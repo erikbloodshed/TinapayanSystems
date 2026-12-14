@@ -8,7 +8,7 @@ using TinapayanRMS.UseCases.Database;
 namespace TinapayanRMS.UseCases.Tests.Database;
 
 /// <summary>
-/// The backups folder as the screens see it: Back Up Now takes a manual backup, which the Backups tab shows as Manual, and
+/// The backups folder as the screens see it: Back Up Now takes a manual backup, which the Backups page shows as Manual, and
 /// Start Over empties the database only with its name and the app's password typed.
 /// </summary>
 public class BackupLibraryTests

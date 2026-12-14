@@ -24,7 +24,7 @@ window.tinapayanVim = (() => {
     const EDITABLE_TYPES = new Set(["", "text", "search", "number", "password", "email", "tel", "url"]);
     const KEY_CODES = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Home: 36, End: 35, Enter: 13, Escape: 27, Delete: 46, F2: 113, z: 90, y: 89 };
     const TREE_KEYS = { Down: "ArrowDown", Up: "ArrowUp", Left: "ArrowLeft", Right: "ArrowRight", First: "Home", Last: "End", Open: "Enter", Delete: "Delete", Rename: "F2" };
-    const HINT_TARGETS = "a[href], button, input, select, textarea, [role=tab], [role=treeitem], .e-toolbar-item, .e-checkbox-wrapper, .e-grid tr.e-row, .e-popup-open .e-list-item, .tree-menu li";
+    const HINT_TARGETS = "a[href], button, summary, input, select, textarea, [role=tab], [role=treeitem], .e-toolbar-item, .e-checkbox-wrapper, .e-grid tr.e-row, .e-popup-open .e-list-item, .tree-menu li";
     const HINT_WRAPPERS = "a[href], button, [role=tab], .e-toolbar-item, .e-checkbox-wrapper";
     const CONTEXT_NAMES = { Field: "in a field", Table: "in a table", Tree: "in a list", Other: "on a button, a tab or a check box" };
 

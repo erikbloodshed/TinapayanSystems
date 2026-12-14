@@ -3,7 +3,7 @@ using TinapayanMMS.UseCases.QuickFind;
 
 namespace TinapayanMMS.Server.Endpoints;
 
-/// <summary>Settings → Data's CSV files out and in, for administrators, and Find's records (docs/plan/server.md).</summary>
+/// <summary>Settings → Import and Export's CSV files out and in, for administrators, and Find's records (docs/plan/server.md).</summary>
 internal static class DataEndpoints
 {
     public static IEndpointRouteBuilder MapData(this IEndpointRouteBuilder endpoints)

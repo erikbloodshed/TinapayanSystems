@@ -1,4 +1,4 @@
-using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Settings;
 using TinapayanSMS.ApplicationCore.Interfaces;
 using TinapayanSMS.ApplicationCore.Rules;
 using TinapayanSMS.Domain.Entities;
@@ -9,11 +9,11 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanSMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Sales tab: the VAT rate and the Senior Citizen and PWD discount a new sales order starts with, which Save
+/// Settings' Sales and Dates page: the VAT rate and the Senior Citizen and PWD discount a new sales order starts with, which Save
 /// saves (an order keeps the rates it was made with, so a change reaches only orders started after it); and how the
 /// shop's dates are shown, saved and put in use as it's picked (DateText), for every screen, printout and export.
 /// </summary>
-public sealed class SalesSettingsState : ScreenState
+public sealed class SalesSettingsState : SettingsFormState
 {
     private readonly ISalesSettingsRepository _settings;
 
@@ -21,20 +21,25 @@ public sealed class SalesSettingsState : ScreenState
         : base(logger)
     {
         _settings = settings;
-        LoadCommand = new ScreenCommand(() => LoadSafelyAsync(async () =>
-        {
-            var saved = await _settings.GetAsync(CancellationToken.None);
-            VatPercent = saved.VatPercent;
-            ScPwdDiscountPercent = saved.ScPwdDiscountPercent;
-            _dateStyle = saved.DateStyle;
-            DateText.Style = saved.DateStyle;
-            RaisePropertyChanged(nameof(DateStyle));
-        }));
-        SaveCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
-        {
-            await _settings.SetAsync(new SalesSettings { VatPercent = VatPercent, ScPwdDiscountPercent = ScPwdDiscountPercent }, CancellationToken.None);
-            SuccessMessage = "Saved. New sales orders start with these rates; orders already made keep theirs.";
-        }));
+    }
+
+    // What Save saves; the date format is saved as it's picked.
+    protected override object Fields => (VatPercent, ScPwdDiscountPercent);
+
+    protected override async Task ReadAsync()
+    {
+        var saved = await _settings.GetAsync(CancellationToken.None);
+        VatPercent = saved.VatPercent;
+        ScPwdDiscountPercent = saved.ScPwdDiscountPercent;
+        _dateStyle = saved.DateStyle;
+        DateText.Style = saved.DateStyle;
+        RaisePropertyChanged(nameof(DateStyle));
+    }
+
+    protected override async Task WriteAsync()
+    {
+        await _settings.SetAsync(new SalesSettings { VatPercent = VatPercent, ScPwdDiscountPercent = ScPwdDiscountPercent }, CancellationToken.None);
+        SuccessMessage = "Saved. New sales orders start with these rates; orders already made keep theirs.";
     }
 
     private decimal _vatPercent = SalesSettings.DefaultVatPercent;
@@ -76,8 +81,4 @@ public sealed class SalesSettingsState : ScreenState
             RaisePropertyChanged(nameof(DateStyle));
             SuccessMessage = $"Dates now show as {DateText.Of(new DateOnly(2026, 12, 8))}. The other PCs follow the next time they open Sales Orders or start TinapayanSMS.";
         });
-
-    public ScreenCommand LoadCommand { get; }
-
-    public ScreenCommand SaveCommand { get; }
 }

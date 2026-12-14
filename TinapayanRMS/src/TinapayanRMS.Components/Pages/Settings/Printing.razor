@@ -3,12 +3,13 @@
 
 @* How printouts are laid out, kept in the database for every computer the shop prints from (PrintSettings): the paper,
    which way up and the margins; then what's on each printout: the shop's heading and the note at each page's foot, the
-   type's size, and what's left out. Print, Export to PDF and the Price Simulator's report all use it; one Save keeps both
+   type's size, and what's left out. Print, Export to PDF and the Price Simulator's report all use it; one Save, at the foot, keeps both
    cards. *@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">Paper</h2>
-        <p class="caption">The paper printouts are laid out for: Print, Export to PDF and the Price Simulator's report. The pages break for it, so "Continued on page" names the right page. Choose the same paper in the print window.</p>
+        <p class="caption">What printouts are laid out for. Choose the same paper in the print window.</p>
+        <MoreAbout>Print, Export to PDF and the Price Simulator's report all use it. The pages break for this paper, so "Continued on page" names the right page.</MoreAbout>
 
         <FormRow Label="Paper" For="paper-size">
             <PickField ID="paper-size" TItem="KeyValuePair<PaperSize, string>" Items="State!.PaperSizes" TextOf="p => p.Value"
@@ -26,10 +27,6 @@
                        Tooltip="The blank paper around each page. The foot's is a little deeper, for the page number." />
         </FormRow>
         <p class="caption form-extra">@State!.PrintedAreaText</p>
-
-        <div class="button-row form-extra">
-            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
-        </div>
     </section>
 
     <section class="card fixed-card">
@@ -72,12 +69,9 @@
                 <span class="tip-host" data-title="The suggested price's markup, VAT and price beside the current price's, under the costing."><SfCheckBox Label="Suggested beside current price" @bind-Checked="State!.PrintsPriceComparison" /></span>
             </div>
         </FormRow>
-
-        <div class="button-row form-extra">
-            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
-        </div>
     </section>
 </div>
+<SettingsSaveBar Form="State!" />
 
 @code {
     [Inject] private IFileDialogs Dialogs { get; set; } = null!;

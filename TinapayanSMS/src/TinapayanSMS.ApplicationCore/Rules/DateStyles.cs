@@ -5,7 +5,7 @@ using TinapayanSMS.Domain.Enums;
 namespace TinapayanSMS.ApplicationCore.Rules;
 
 /// <summary>
-/// The date styles a shop can pick (Settings → Sales), each with the patterns that draw it: .NET's, for the app's own
+/// The date styles a shop can pick (Settings → Sales and Dates), each with the patterns that draw it: .NET's, for the app's own
 /// text; Syncfusion's, for a date picker, which types back in the same pattern; and Excel's, for an export's date cells.
 /// .NET's writes its separators as they are, since a plain / is the culture's own date separator, which isn't a slash
 /// everywhere; month and day names are English, whatever the PC's own language.

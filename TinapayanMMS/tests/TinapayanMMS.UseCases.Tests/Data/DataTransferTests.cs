@@ -13,7 +13,7 @@ using TinapayanMMS.UseCases.Tests.Fixtures;
 
 namespace TinapayanMMS.UseCases.Tests.Data;
 
-/// <summary>Settings → Data: items, suppliers and stock as CSV, out and back in.</summary>
+/// <summary>Settings → Import and Export: items, suppliers and stock as CSV, out and back in.</summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)

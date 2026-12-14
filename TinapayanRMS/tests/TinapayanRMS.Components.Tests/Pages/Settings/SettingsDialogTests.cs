@@ -1,145 +1,94 @@
 using AwesomeAssertions;
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
-using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Components.Settings;
 using Tinapayan.Shared.Components.App;
 using Tinapayan.Shared.Testing.Components;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Components.Pages.Settings;
 using TinapayanRMS.Components.Tests.Fixtures;
-using TinapayanRMS.Components.Vim;
 using CostingDefaults = TinapayanRMS.Domain.Entities.CostingDefaults;
 
 namespace TinapayanRMS.Components.Tests.Pages.Settings;
 
-/// <summary>
-/// The Settings dialog (SettingsDialog over SettingsSections): its tabs down the left, the one picked beside them; its ✕ or a
-/// move to another address closes it, unless a tab is at work; and the screens under it are told once its tab has gone.
-/// </summary>
+/// <summary>The app's own pages (SettingsPages) in the Settings dialog, whose ways are the shared tests' (Shared/tests).</summary>
 public class SettingsDialogTests
 {
-    private static BunitContext NewContext(IBusyWork? busy = null)
+    private static BunitContext NewContext()
     {
         var context = AppServices.NewContext();
         context.Services.AddSingleton<ICostingDefaultsRepository>(new InMemoryCostingDefaults());
         context.Services.AddSingleton<UseCases.Database.IBackupLibrary>(new EmptyBackups());
         context.Services.AddSingleton<IFileDialogs>(new FakeFileDialogs());
-        if (busy is not null)
-        {
-            context.Services.AddScoped(_ => busy);
-        }
-
         return context.RenderingAsTheWebView();
     }
 
     [Test]
-    public async Task It_lists_the_tabs_down_the_left_and_shows_the_one_picked()
+    public async Task It_lists_the_pages_by_group_and_opens_on_Costing()
     {
         await using var context = NewContext();
         var sections = context.Services.GetRequiredService<SettingsSections>();
         var dialog = context.Render<SettingsDialog>();
 
-        await dialog.InvokeAsync(() => sections.Open(SettingsSection.Keyboard));
+        await dialog.InvokeAsync(() => sections.Open());
 
-        await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-dialog .settings-tab.active").TextContent.Should().Be("Keyboard"));
-        dialog.FindAll(".settings-tab").Select(tab => tab.TextContent).Should().Equal(
-            "Units of Measure", "Material Categories", "Suppliers", "MMS Server", "Product Categories", "Product Tags", "Roles", "Costing Defaults",
-            "Printing", "Keyboard", "Security", "Databases", "Backups", "About");
-        dialog.Find(".settings-tab-page").TextContent.Should().Contain("Vim keys");
-
-        await dialog.FindAll(".settings-tab").Single(tab => tab.TextContent == "Printing").ClickAsync(new MouseEventArgs());
-
-        await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab-page").TextContent.Should().Contain("On Each Printout"));
-        sections.Showing.Should().Be(SettingsSection.Printing);
+        await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab.active").TextContent.Should().Be("Costing"));
+        dialog.FindAll(".settings-group, .settings-tab").Select(line => line.TextContent).Should().Equal(
+            "Shop", "Costing", "Printing",
+            "Lists", "Material Categories", "Product Categories", "Product Tags", "Recipe Roles", "Suppliers", "Units of Measure",
+            "Personal", "Keyboard",
+            "Connections", "TinapayanMMS",
+            "System", "Password and Lock", "Backups", "Databases", "Start Over", "About");
+        dialog.FindAll(".settings-tab.clears-data").Select(tab => tab.TextContent).Should().Equal("Start Over");
     }
 
     [Test]
-    public async Task Its_close_button_closes_it_and_draws_no_tab()
+    public async Task The_pages_drawn_with_no_database_each_draw_under_their_own_heading()
     {
         await using var context = NewContext();
         var sections = context.Services.GetRequiredService<SettingsSections>();
         var dialog = context.Render<SettingsDialog>();
-        await dialog.InvokeAsync(() => sections.Open(SettingsSection.Keyboard));
-        await dialog.WaitForAssertionAsync(() => dialog.FindAll(".settings-tab-page").Should().ContainSingle());
 
-        await dialog.Find(".e-dlg-closeicon-btn").ClickAsync(new MouseEventArgs());
-
-        await dialog.WaitForAssertionAsync(() => sections.Showing.Should().BeNull());
-        await dialog.WaitForAssertionAsync(() => dialog.FindAll(".settings-tab-page").Should().BeEmpty());
-    }
-
-    // As with the Print dialog: the activity bar, Find, Back and Forward all go to another address.
-    [Test]
-    public async Task A_move_to_another_address_closes_it_and_the_screens_are_told_once_its_tab_has_gone()
-    {
-        await using var context = NewContext();
-        var sections = context.Services.GetRequiredService<SettingsSections>();
-        var vimKeys = context.Services.GetRequiredService<VimKeysState>();
-        var dialog = context.Render<SettingsDialog>();
-        object? onShowWhenTold = new();
-        using var follow = sections.OnClosed(() =>
+        foreach (var (page, text) in new (SettingsPage, string)[]
+                 {
+                     (SettingsPages.Costing, "Every Product's Price"),
+                     (SettingsPages.Printing, "On Each Printout"),
+                     (SettingsPages.Keyboard, "Vim keys"),
+                     (SettingsPages.Mms, "Address"),
+                     (SettingsPages.Backups, "Also Copy To"),
+                     (SettingsPages.Databases, "Open Now"),
+                     (SettingsPages.StartOver, "Empty the Database"),
+                 })
         {
-            onShowWhenTold = vimKeys.Screen;
-            return Task.CompletedTask;
-        });
-        await dialog.InvokeAsync(() => sections.Open(SettingsSection.Printing));
-        await dialog.WaitForAssertionAsync(() => vimKeys.Screen.Should().NotBeNull("the tab is a screen, shown as it's drawn"));
+            await dialog.InvokeAsync(() => sections.OpenAsync(page));
 
-        await dialog.InvokeAsync(() => context.Services.GetRequiredService<NavigationManager>().NavigateTo("reports"));
-
-        await dialog.WaitForAssertionAsync(() => onShowWhenTold.Should().BeNull("the tab had gone by then, so its reads can't land in it"));
-        sections.Showing.Should().BeNull();
-    }
-
-    // What a tab at work asks next (Open it now?) needs its tab there to answer it.
-    [Test]
-    public async Task While_a_tab_is_at_work_neither_its_close_button_nor_a_move_closes_it()
-    {
-        var busy = new Busy();
-        await using var context = NewContext(busy);
-        var sections = context.Services.GetRequiredService<SettingsSections>();
-        var dialog = context.Render<SettingsDialog>();
-        await dialog.InvokeAsync(() => sections.Open(SettingsSection.Keyboard));
-        await dialog.WaitForAssertionAsync(() => dialog.FindAll(".settings-tab-page").Should().ContainSingle());
-
-        await dialog.Find(".e-dlg-closeicon-btn").ClickAsync(new MouseEventArgs());
-        await dialog.InvokeAsync(() => context.Services.GetRequiredService<NavigationManager>().NavigateTo("reports"));
-
-        sections.Showing.Should().Be(SettingsSection.Keyboard);
-
-        busy.KeepsWindowOpen = null;
-        await dialog.Find(".e-dlg-closeicon-btn").ClickAsync(new MouseEventArgs());
-        await dialog.WaitForAssertionAsync(() => sections.Showing.Should().BeNull());
+            await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab-page").TextContent.Should().Contain(text));
+            dialog.Find(".settings-page-name").TextContent.Should().Be(page.Name);
+            dialog.FindAll(".screen-error").Should().BeEmpty();
+        }
     }
 
     [Test]
-    public async Task A_tab_shown_and_closed_is_let_go()
+    public async Task A_rate_changed_is_asked_about_before_Costing_is_left_and_No_puts_it_back()
     {
         await using var context = NewContext();
         var sections = context.Services.GetRequiredService<SettingsSections>();
         var dialog = context.Render<SettingsDialog>();
+        var questions = context.Render<Tinapayan.Shared.Components.Controls.ConfirmationHost>();
+        await dialog.InvokeAsync(() => sections.OpenAsync(SettingsPages.Costing));
+        await dialog.WaitForAssertionAsync(() => dialog.Find("#labor-percent").GetAttribute("value").Should().Be("0.00"));
 
-        var shown = await ShowKeyboardAsync(dialog, sections);
-        await dialog.InvokeAsync(() => sections.Close());
-        await dialog.WaitForAssertionAsync(() => dialog.FindAll(".settings-tab-page").Should().BeEmpty());
-        dialog.Render();
+        await dialog.Find("#labor-percent").InputAsync("25");
+        await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-save-state").TextContent.Should().Be("You have unsaved changes."));
+        var picking = dialog.FindAll(".settings-tab").Single(tab => tab.TextContent == "Printing").ClickAsync(new MouseEventArgs());
 
-        shown.IsCollected().Should().BeTrue("the tab lives only while it's shown; its state is the page's");
-    }
+        await questions.WaitForAssertionAsync(() => questions.Markup.Should().Contain("Save the changes to Costing?"));
+        sections.Showing.Should().Be(SettingsPages.Costing);
 
-    // Kept out of the test, so nothing of the test's holds the tab.
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static async Task<WeakReference> ShowKeyboardAsync(IRenderedComponent<SettingsDialog> dialog, SettingsSections sections)
-    {
-        await dialog.InvokeAsync(() => sections.Open(SettingsSection.Keyboard));
-        await dialog.WaitForAssertionAsync(() => dialog.FindComponents<Keyboard>().Should().ContainSingle());
-        return new WeakReference(dialog.FindComponent<Keyboard>().Instance);
-    }
-
-    private sealed class Busy : IBusyWork
-    {
-        public string? KeepsWindowOpen { get; set; } = "Settings → Backups is still at work (Backing up).";
+        await questions.FindAll("button").Single(button => button.TextContent.Trim() == "No").ClickAsync(new MouseEventArgs());
+        await picking;
+        await dialog.WaitForAssertionAsync(() => sections.Showing.Should().Be(SettingsPages.Printing));
+        context.Services.GetRequiredService<Presentation.Settings.CostingDefaultsState>().EditingLaborPercent.Should().Be(0m);
     }
 
     private sealed class InMemoryCostingDefaults : ICostingDefaultsRepository

@@ -1,7 +1,7 @@
 using System.Windows.Input;
 using Tinapayan.Shared.Components.Vim;
 using Tinapayan.Shared.Core.Interfaces;
-using TinapayanRMS.Components.Pages.Settings;
+using Tinapayan.Shared.Components.Settings;
 using TinapayanRMS.Components.Printing;
 using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.Settings;

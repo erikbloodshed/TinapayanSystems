@@ -130,7 +130,7 @@ public sealed class SubRecipeRoleRepository(IDbContextFactory<TinapayanRMSDbCont
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Every role in its order, ties by name, as the Roles tab lists them.</summary>
+    /// <summary>Every role in its order, ties by name, as the Recipe Roles page lists them.</summary>
     private static Task<List<SubRecipeRole>> InOrderAsync(TinapayanRMSDbContext dbContext, CancellationToken cancellationToken) =>
         dbContext.SubRecipeRoles.OrderBy(r => r.SortOrder).ThenBy(r => r.Name).ToListAsync(cancellationToken);
 

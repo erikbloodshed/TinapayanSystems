@@ -15,7 +15,7 @@ public sealed record DefaultLocationChange(int? LocationId);
 /// <summary>A sign-in: the session's token, sent with every request after it, and who it's for.</summary>
 public sealed record SignedIn(string Token, SignedInUser User, int AutoLockMinutes);
 
-/// <param name="PcName">The PC the app runs on, as it names itself: Settings → Server lists the sessions by it.</param>
+/// <param name="PcName">The PC the app runs on, as it names itself: Settings → Sign-Ins lists the sessions by it.</param>
 public sealed record SignInRequest(string UserName, string Password, string PcName);
 
 /// <summary>The administrator an empty server's first app creates (docs/plan/server.md).</summary>
@@ -38,8 +38,8 @@ public sealed record UserSaveRequest(
     int Id, string UserName, string FullName, bool IsAdministrator, bool IsActive, IReadOnlyList<AreaRight> Rights,
     string? NewPassword, DateTime? OpenedSavedAt);
 
-/// <summary>A running sign-in, as Settings → Server lists them.</summary>
+/// <summary>A running sign-in, as Settings → Sign-Ins lists them.</summary>
 public sealed record SessionInfo(long Id, string UserName, string FullName, string PcName, DateTime StartedAt, DateTime LastSeenAt, bool IsYours);
 
-/// <summary>Settings → Server's session hours and auto-lock minutes.</summary>
+/// <summary>Settings → Sign-Ins's session hours and auto-lock minutes.</summary>
 public sealed record SecuritySettingsDetail(int SessionHours, int AutoLockMinutes);

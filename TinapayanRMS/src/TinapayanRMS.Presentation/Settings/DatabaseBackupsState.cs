@@ -9,7 +9,7 @@ using TinapayanRMS.UseCases.Database;
 
 namespace TinapayanRMS.Presentation.Settings;
 
-/// <summary>A row of the Backups tab's backups: when it was taken, what took it, and how big it is.</summary>
+/// <summary>A row of the Backups page's backups: when it was taken, what took it, and how big it is.</summary>
 public sealed class DatabaseBackupRow(DatabaseBackup backup)
 {
     public DatabaseBackup Backup => backup;
@@ -34,11 +34,10 @@ public sealed class DatabaseBackupRow(DatabaseBackup backup)
 }
 
 /// <summary>
-/// Settings' Backups tab: the backups in the backups folder, newest first, and what can be done with them. Open Folder
+/// Settings' Backups page: the backups in the backups folder, newest first, and what can be done with them. Open Folder
 /// shows the folder in File Explorer; Back Up Now takes one; Copy to… puts one elsewhere, such as a USB stick; Restore and Restore from File…
 /// put one back over the database, after a confirmation, and restart the app, whose screens all hold what was there before.
-/// Start Over empties the database, the password with it, after a safety backup, once the database's name and the app's
-/// password are typed, and restarts the app, which then asks for a new password. Restore as New Database… makes a new
+/// Restore as New Database… makes a new
 /// database from the picked backup, leaving the open one as it is, and offers to open it (Settings → Databases).
 /// </summary>
 public sealed class DatabaseBackupsState : ScreenState, IBusyWork
@@ -50,9 +49,6 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
 
     /// <summary>Set while a restore runs: closing then would cut it short, and the app restarts by itself once it's done.</summary>
     private bool _restoring;
-
-    /// <summary>Set while Start Over runs, as <see cref="_restoring"/> is while a restore does.</summary>
-    private bool _startingOver;
 
     public ObservableCollection<DatabaseBackupRow> Backups { get; } = [];
 
@@ -83,7 +79,6 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     /// <inheritdoc/>
     public string? KeepsWindowOpen => BusyText is null ? null
         : _restoring ? "A restore is running, and closing now would cut it short. TinapayanRMS restarts by itself once it's done."
-        : _startingOver ? "Start Over is running, and closing now would cut it short. TinapayanRMS restarts by itself once it's done."
         : $"Settings → Backups is still at work ({BusyText.TrimEnd('…')}). Close TinapayanRMS once it's done.";
 
     /// <summary>Input: the backup's file name, to suggest. Output: where to copy it, or null when cancelled. The page shows the Save dialog (IFileDialogs).</summary>
@@ -105,17 +100,14 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     /// <summary>Makes a new database from the picked backup under a name typed, the open one untouched; then offers to open it.</summary>
     public ScreenCommand RestoreAsNewCommand { get; }
 
-    /// <summary>Empties the database, after asking, the database's name and the app's password typed, and a safety backup.</summary>
-    public ScreenCommand StartOverCommand { get; }
-
-    /// <summary>Output: what was typed, or null when cancelled. The page shows the Prompts dialog (Start Over's name and password).</summary>
+    /// <summary>Output: what was typed, or null when cancelled. The page shows the Prompts dialog (Restore as New Database's name).</summary>
     public Interaction<TextPromptRequest, string?> PromptForText { get; } = new();
 
     /// <summary>What takes the day's backup and copies it to the second folder; null in a screen built without it.</summary>
     private readonly AutomaticBackups? _automatic;
 
     /// <summary>How the automatic backups' messages are worded.</summary>
-    public static AutomaticBackupWords Words { get; } = new("The Backups tab in Settings");
+    public static AutomaticBackupWords Words { get; } = new("The Backups page in Settings");
 
     /// <summary>Where each automatic backup is copied as well; "None" when nowhere.</summary>
     public string CopyFolderText => _automatic?.CopyFolder ?? "None";
@@ -255,8 +247,6 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
             }),
             Idle);
 
-        StartOverCommand = new ScreenCommand(() => RunSafelyAsync(StartOverAsync), Idle);
-
         RestoreAsNewCommand = new ScreenCommand(
             () => RunSafelyAsync(() => RestoreAsNewAsync(SelectedBackup!.Backup)),
             () => IdleWithBackup() && databases is not null && openDatabase is not null);
@@ -288,64 +278,6 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     public static string RestoreAsNewMessage(DatabaseBackup backup) =>
         $"A name for a new database holding the backup taken {backup.TakenAt:MMMM d, yyyy 'at' h:mm tt}: letters, digits and _. "
         + "The database open now isn't touched.";
-
-    /// <summary>
-    /// Asks, then for the database's name and the app's password (when it has one), then empties the database and restarts
-    /// the app. A wrong name or password is refused by the library (BackupLibrary.StartOverAsync), with nothing changed.
-    /// </summary>
-    private async Task StartOverAsync()
-    {
-        var database = await Task.Run(() => _backups.DatabaseNameAsync(CancellationToken.None));
-        if (!await ConfirmDelete.Handle(ConfirmStartOverText(database)))
-        {
-            return;
-        }
-
-        var typed = await PromptForText.Handle(new TextPromptRequest(StartOverTitle, "Database name", string.Empty, $"To start over, type the database's name: {database}."));
-        if (typed is null)
-        {
-            return;
-        }
-
-        string? password = null;
-        if (await Task.Run(() => _backups.HasPasswordAsync(CancellationToken.None)))
-        {
-            password = await PromptForText.Handle(new TextPromptRequest(StartOverTitle, "Password", string.Empty, "And the app's password.", Password: true));
-            if (password is null)
-            {
-                return;
-            }
-        }
-
-        _startingOver = true;
-        try
-        {
-            var safety = await WhileBusyAsync(
-                "Starting over… TinapayanRMS restarts when it's done.",
-                () => Task.Run(() => _backups.StartOverAsync(typed, password, CancellationToken.None)));
-            _restartApp(StartedOverText(database, safety));
-        }
-        finally
-        {
-            _startingOver = false;
-        }
-    }
-
-    public const string StartOverTitle = "Start Over";
-
-    public static string ConfirmStartOverText(string database) =>
-        $"Start over with an empty database in place of {database}?"
-        + Environment.NewLine + Environment.NewLine
-        + "Everything in it goes: every raw material, price, sub-recipe and product, the units, categories, roles and costing "
-        + "defaults, the printing settings and the password. Anything not saved yet on the other screens is lost too. A safety "
-        + "backup of the data as it is now is taken first, and restoring it brings everything back."
-        + Environment.NewLine + Environment.NewLine
-        + "TinapayanRMS restarts when it's done, and asks for a new password.";
-
-    public static string StartedOverText(string database, DatabaseBackup safety) =>
-        $"{database} is empty, as a new database is."
-        + Environment.NewLine + Environment.NewLine
-        + $"The data from before is in the safety backup {Path.GetFileName(safety.Path)}. TinapayanRMS restarts now, and asks for a new password.";
 
     /// <summary>
     /// Asks before restoring <paramref name="backup"/>, giving the day it was taken from the file itself, then restores it

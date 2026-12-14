@@ -50,7 +50,7 @@ public class RoleIntoOtherSectionsPersistenceTests(DatabaseFixture fixture) : Pe
         var save = () => SaveRecipeAsync(productId, recipe);
 
         await save.Should().ThrowAsync<BusinessRuleException>().WithMessage(
-            "Sponge can't be on Dough's lines: Settings → Roles doesn't let a Sponge section go into another.*");
+            "Sponge can't be on Dough's lines: Settings → Recipe Roles doesn't let a Sponge section go into another.*");
         await using var dbContext = CreateDbContext();
         (await dbContext.ProductSubRecipeUsages.AnyAsync(u => u.ProductId == productId, Cancellation)).Should().BeFalse();
     }
@@ -121,7 +121,7 @@ public class RoleIntoOtherSectionsPersistenceTests(DatabaseFixture fixture) : Pe
         var toFilling = () => subRecipes.MoveAsync([new SubRecipeMove(spongeId, fillingRoleId)], Cancellation);
 
         await toFilling.Should().ThrowAsync<BusinessRuleException>().WithMessage(
-            "Ube Bun has Ube Sponge on another section's lines, and Settings → Roles doesn't let a Filling section go into another.*");
+            "Ube Bun has Ube Sponge on another section's lines, and Settings → Recipe Roles doesn't let a Filling section go into another.*");
 
         // The dough isn't on another's lines, and a role that can go into one takes the sponge.
         await subRecipes.MoveAsync([new SubRecipeMove(doughId, fillingRoleId), new SubRecipeMove(spongeId, starterRoleId)], Cancellation);

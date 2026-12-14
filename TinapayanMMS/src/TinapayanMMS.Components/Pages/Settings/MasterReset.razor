@@ -1,0 +1,65 @@
+@inherits ScreenBase<MasterResetState>
+
+@* Settings → Master Reset, an administrator's alone (docs/adr/0028), on a page of its own so nothing used every day is beside it.
+   Its boxes are drawn afresh after each try, the password cleared. *@
+<div class="card-wrap">
+    <section class="card fixed-card clears-data-card">
+        <h2 class="section-header">Clear Everything</h2>
+        <p class="caption">Every item, supplier, purchase order, receipt, requisition, release, return, count, stock level and lot goes, with every unit, category, location, department and other user, and every setting goes back to its default.</p>
+        <p class="caption">Your own account stays, and this window stays signed in; every other is signed out. MMS Server backs the database up first (Settings → Backups lists it), and resets nothing if it can't.</p>
+        <div @key="_attempt">
+            <FormRow Label="Type RESET" For="reset-word">
+                <TextField ID="reset-word" Value="@State!.ResetWord" ValueChanged="v => Typed(() => State!.ResetWord = v)" CssClass="field-narrow" />
+            </FormRow>
+            <FormRow Label="Your Password" For="reset-password">
+                <TextField ID="reset-password" Password="true" Value="@State!.ResetPassword" ValueChanged="v => Typed(() => State!.ResetPassword = v)"
+                           OnEnter="ResetAsync" CssClass="field-narrow" />
+            </FormRow>
+        </div>
+        <div class="button-row form-extra">
+            <ActionButton Label="Reset Everything" Icon="AppIcon.Warning" OnClick="ResetAsync" Disabled="_busy" />
+        </div>
+    </section>
+</div>
+
+@code {
+    private bool _busy;
+    private int _attempt;
+
+    protected override ScreenCommand? LoadCommand => null;
+
+    // Enter in the password box comes here too: a reset under way isn't asked for again.
+    private async Task ResetAsync()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await State!.ResetCommand.ExecuteAsync();
+        }
+        finally
+        {
+            _busy = false;
+            _attempt++;
+        }
+    }
+
+    // What was typed isn't there for whoever opens the page next.
+    protected override void Dispose(bool disposing)
+    {
+        State?.ForgetTyped();
+        base.Dispose(disposing);
+    }
+
+    private void Typed(Action set)
+    {
+        if (!_busy)
+        {
+            set();
+        }
+    }
+}

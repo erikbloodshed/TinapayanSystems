@@ -84,13 +84,57 @@
     color: var(--accent-foreground);
 }
 
+/* Settings' tables that need more than a form's width. */
+.sessions-card,
+.backups-card,
+.connected-apps-card {
+    width: 760px;
+    max-width: 100%;
+}
+
+/* A settings page's table: lines between its rows, its headings over what they head. */
+.settings-dialog .sheet-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.settings-dialog .sheet-table thead th {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--color-sf-border);
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.settings-dialog .sheet-table tbody td {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.settings-dialog .sheet-table td.number,
+.settings-dialog .sheet-table th.number {
+    text-align: right;
+}
+
+.settings-dialog .sheet-table .caption {
+    margin: 0;
+}
+
+.settings-dialog .data-table td {
+    border-bottom: none;
+}
+
+.settings-dialog .list-pick {
+    font: inherit;
+}
+
 .users-list {
     min-width: 260px;
     max-width: 320px;
 }
 
-.rights-table td:not(:first-child),
-.rights-table th:not(:first-child) {
+.settings-dialog .rights-table td:not(:first-child),
+.settings-dialog .rights-table th:not(:first-child) {
     text-align: center;
     width: 72px;
 }
@@ -371,7 +415,7 @@
     width: 80px;
 }
 
-/* Settings → Data: a row a list, its Export and Import beside it; the lines an import refused under them. */
+/* Settings → Import and Export: a row a list, its Export and Import beside it; the lines an import refused under them. */
 .data-table th {
     width: 140px;
     text-align: left;

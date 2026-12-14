@@ -1,7 +1,7 @@
 namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
-/// How long a sign-in lasts and how soon an idle window locks itself, for every PC (Settings → Server). One row at most
+/// How long a sign-in lasts and how soon an idle window locks itself, for every PC (Settings → Sign-Ins). One row at most
 /// (<see cref="SingletonId"/>); no row reads as the defaults.
 /// </summary>
 public sealed class SecuritySettings

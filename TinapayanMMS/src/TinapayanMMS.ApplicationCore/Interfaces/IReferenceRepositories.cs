@@ -37,7 +37,7 @@ public interface ILocationRepository : IListRepository<Location>
     Task<bool> IsUsedAsync(int id, CancellationToken cancellationToken);
 }
 
-/// <summary>Settings → Stores: one row, its defaults when there's none.</summary>
+/// <summary>Settings → Stock and Purchasing: one row, its defaults when there's none.</summary>
 public interface IStoresSettingsRepository
 {
     Task<StoresSettings> GetAsync(CancellationToken cancellationToken);

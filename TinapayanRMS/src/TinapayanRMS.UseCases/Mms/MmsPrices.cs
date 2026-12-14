@@ -41,7 +41,7 @@ public sealed record MmsPriceReview(IReadOnlyList<MmsPriceChange> Changes, IRead
 /// </summary>
 public interface IMmsPrices
 {
-    /// <summary>Whether this PC is connected to MMS at all (Settings → MMS Server).</summary>
+    /// <summary>Whether this PC is connected to MMS at all (Settings → TinapayanMMS).</summary>
     bool IsOn { get; }
 
     Task<MmsStatus> GetStatusAsync(CancellationToken cancellationToken);

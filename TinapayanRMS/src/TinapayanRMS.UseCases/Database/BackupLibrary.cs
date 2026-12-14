@@ -5,7 +5,7 @@ using TinapayanRMS.ApplicationCore.Interfaces;
 namespace TinapayanRMS.UseCases.Database;
 
 /// <summary>
-/// The backups folder and what's done with it: Settings' Backups tab (list, back up now, copy out, restore, restore from a
+/// The backups folder and what's done with it: Settings' Backups page (list, back up now, copy out, restore, restore from a
 /// file) and the day's automatic backup (AutomaticBackups). Taking a backup never changes the database; restoring one
 /// replaces everything in it, after a safety backup of what was there. A refusal is a <see cref="BusinessRuleException"/>,
 /// in words for the shop's staff.

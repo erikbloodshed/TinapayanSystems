@@ -3,7 +3,7 @@
    Summary, from the parts and their wastage through labor, overhead and administrative to the base cost, each with its
    share of the price; under it, in the same table so its columns line up with the breakdown's, the suggested selling
    price beside the current store price, each as its markup, VAT and price (the markup one row, each price's percentage
-   before its amount, as "(30.0%) 30.00"), the suggested one also rounded up as Settings → Costing Defaults → Price Rounding says. *@
+   before its amount, as "(30.0%) 30.00"), the suggested one also rounded up as Settings → Costing → Price Rounding says. *@
 <div class="costing">
     <div class="costing-heading">
         <h2 class="panel-header">Costing Summary</h2>
@@ -60,7 +60,7 @@
                         <td class="number">@line.Share.ToString("N1")%</td>
                     </tr>
                 }
-                <tr data-title="What's lost in making, as a cost: the category's Wastage %, or else the shop's (Settings → Costing Defaults).">
+                <tr data-title="What's lost in making, as a cost: the category's Wastage %, or else the shop's (Settings → Costing).">
                     <td>Wastage (@State.Costing.Costs.WastagePercent.ToString("0.##")% of @State.Costing.Costs.PartsBase)</td>
                     <td class="number">@State.Costing.Costs.Wastage.ToString("N2")</td>
                     <td class="number share">@State.Costing.Costs.WastageShare.ToString("N1")%</td>

@@ -391,7 +391,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         (settings.Address, settings.Key) = (" https://new-pc:5292 ", " s3cret ");
         _mms.Trouble = new UntrustedMmsException("CD", changed: false);
 
-        await settings.SaveAndTestCommand.ExecuteAsync();
+        await settings.SaveCommand.ExecuteAsync();
 
         (settings.Shown?.Fingerprint, MmsSettings.ReadFrom(viewState)).Should().Be(("CD", new MmsSettings("https://new-pc:5292", "s3cret")));
         _mms.Trouble = null;

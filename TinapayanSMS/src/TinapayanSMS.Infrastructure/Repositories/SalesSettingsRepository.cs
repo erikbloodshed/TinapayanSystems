@@ -6,7 +6,7 @@ using TinapayanSMS.Domain.Enums;
 
 namespace TinapayanSMS.Infrastructure.Repositories;
 
-/// <summary>Settings → Sales: one row, or the law's rates and 12/08/2026 dates while there's none.</summary>
+/// <summary>Settings → Sales and Dates: one row, or the law's rates and 12/08/2026 dates while there's none.</summary>
 public sealed class SalesSettingsRepository(IDbContextFactory<TinapayanSMSDbContext> dbContextFactory) : ISalesSettingsRepository
 {
     public async Task<SalesSettings> GetAsync(CancellationToken cancellationToken)

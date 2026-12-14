@@ -208,7 +208,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var approved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await UseCase<IPurchaseOrderEditor>(buyer).PlaceAsync(new PurchaseOrderStep(id, approved.UpdatedAt), Cancellation);
 
-        submitted.TaxRate.Should().Be(12m, "Settings → Stores reads 12% until it's saved");
+        submitted.TaxRate.Should().Be(12m, "Settings → Stock and Purchasing reads 12% until it's saved");
         (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Total.Should().Be(5600m, "4 sacks at 1,250 after discount, and 12% VAT");
         var choices = await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation);
         choices.TaxRate.Should().Be(10m);

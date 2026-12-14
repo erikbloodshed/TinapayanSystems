@@ -1,7 +1,7 @@
 @using TinapayanMMS.ApplicationCore.Rules
 
 @* An item's Stock tab (ItemFormView): its lots with stock, by place, earliest expiry first. A lot within the near-expiry days
-   (Settings → Stores) shows orange, and one past its date red (docs/adr/0023). *@
+   (Settings → Stock and Purchasing) shows orange, and one past its date red (docs/adr/0023). *@
 <div class="tab-card">
     <h2 class="section-header">Stock</h2>
     @if (State.EditingId == 0)

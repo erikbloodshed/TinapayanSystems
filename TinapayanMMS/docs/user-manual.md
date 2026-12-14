@@ -59,45 +59,31 @@ it, so everyone sees the same stock.
 
 ## 3. Settings
 
-Click the gear at the bottom of the bar down the left.
+Click the gear at the bottom of the bar down the left. Its pages are listed down its left in five groups, the same ones in
+TinapayanRMS and TinapayanSMS:
 
-### Units of Measure
+| Group | Pages |
+|---|---|
+| **Shop** | Stock and Purchasing, Printing |
+| **Lists** | Categories, Departments, Locations, Units of Measure |
+| **Personal** | My Account, Keyboard |
+| **Connections** | Connected Apps*, Server Certificate* |
+| **System** | Users*, Sign-Ins*, Import and Export*, Backups*, Master Reset*, About |
 
-The units stock is counted, bought and issued in: kg, sack, tray. Type into any cell, or into the last row to add a
-unit, then click **Save** to save every change at once; **Discard Changes** puts the table back as last saved. Each
-unit needs a name and an abbreviation of its own. **Remove** takes the picked row out, and Save deletes it, unless an
-item uses it.
+\* Only an administrator is shown these.
 
-### Categories
+**Find a page** by typing in **Search settings**, above the list: a page's name, or anything on it (*VAT*, say). What was found shows under the page's name, and **Enter** opens the first.
 
-The categories items are filed in. A **Code Format** gives a new item in the category its code: with `FLR-####`, the
-first is FLR-0001, then FLR-0002. The run of `#` is where the number goes, and as many `#` as there are digits. Leave it
-empty to type each item's code yourself. A category an item is filed in can't be deleted.
+Each page says at its top what it's for and, at the right, who it's for: **Everyone in the shop** (kept with the shop's data, the same on every PC), **Only you, on every PC** (kept with your account), **Only you, on this PC**, or **This PC**. **More about this** opens the rest of what a page has to say.
 
-### Locations
+**Save and Discard** are at the foot of a page, and can be pressed once something on it has changed. **Save** keeps every change on the page; **Discard** puts the page back as last saved. Leaving a page with changes you haven't saved, for another page, by closing Settings, by going to another screen or by closing the app, asks first: **Yes** saves them, **No** throws them away, and **Cancel** stays on the page.
 
-The places stock is kept, each with its **Sublocations** (a shelf, a bin), a comma between each: `A1, A2, B1`, and its
-**Address** if it's away from the shop. Sublocations are suggestions: one typed on a form that isn't listed is added.
+Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type does nothing. Going to another screen closes it too.
 
-- **Default**: the shop's default location, where new requisitions and receipt lines start for anyone who hasn't picked
-  their own in My Account, and where imported items are put away. The **Warehouse** is the default to start with. Tick
-  **Default** on another location to make it the default instead: only one location is, and it must be active.
-- **Remove** and **Save** delete a location nothing uses yet, with its sublocations. The default can be deleted only once
-  another is the default. A location that an item, a form or stock uses can't be deleted, so its history stays whole:
-  untick **Active** to take it out of use. Anyone whose own default it was starts at the shop's default again.
+**The lists** are tables you type into: type into any cell, or into the last row to add one, then **Save**. **Remove** takes the picked row out,
+and Save deletes it.
 
-### Departments
-
-The departments that ask the warehouse for stock: Production, Store, Kitchen, Packaging, Utilities, and any other. None
-is there to start with: add yours here, or type a new one's name on a requisition. Type into the last row to add one,
-then click **Save**.
-Each needs a name of its own. A requisition names the department asking, and its releases and returns keep it.
-
-- **Remove** and **Save** delete a department no requisition names yet. One that's named can't be deleted, so its
-  history stays whole: untick **Active** to take it out of use. A department out of use isn't offered on a new
-  requisition; the requisitions that already name it keep it.
-
-### Stores
+### Stock and Purchasing
 
 **Near Expiry**: a lot expiring within this many days shows in orange, and on the Expiring report (30 unless changed).
 
@@ -116,6 +102,41 @@ right to edit Settings.
   name as the window's title has it), a **Logo** beside them (**Choose…** a PNG or JPEG picture, at most 512 KB), a **Note
   at the Foot** of every page, and the **Type Size**.
 
+### Categories
+
+The categories items are filed in. A **Code Format** gives a new item in the category its code: with `FLR-####`, the
+first is FLR-0001, then FLR-0002. The run of `#` is where the number goes, and as many `#` as there are digits. Leave it
+empty to type each item's code yourself. A category an item is filed in can't be deleted.
+
+### Departments
+
+The departments that ask the warehouse for stock: Production, Store, Kitchen, Packaging, Utilities, and any other. None
+is there to start with: add yours here, or type a new one's name on a requisition. Type into the last row to add one,
+then click **Save**.
+Each needs a name of its own. A requisition names the department asking, and its releases and returns keep it.
+
+- **Remove** and **Save** delete a department no requisition names yet. One that's named can't be deleted, so its
+  history stays whole: untick **Active** to take it out of use. A department out of use isn't offered on a new
+  requisition; the requisitions that already name it keep it.
+
+### Locations
+
+The places stock is kept, each with its **Sublocations** (a shelf, a bin), a comma between each: `A1, A2, B1`, and its
+**Address** if it's away from the shop. Sublocations are suggestions: one typed on a form that isn't listed is added.
+
+- **Default**: the shop's default location, where new requisitions and receipt lines start for anyone who hasn't picked
+  their own in My Account, and where imported items are put away. The **Warehouse** is the default to start with. Tick
+  **Default** on another location to make it the default instead: only one location is, and it must be active.
+- **Remove** and **Save** delete a location nothing uses yet, with its sublocations. The default can be deleted only once
+  another is the default. A location that an item, a form or stock uses can't be deleted, so its history stays whole:
+  untick **Active** to take it out of use. Anyone whose own default it was starts at the shop's default again.
+
+### Units of Measure
+
+The units stock is counted, bought and issued in: kg, sack, tray. Each
+unit needs a name and an abbreviation of its own. **Remove** takes the picked row out, and Save deletes it, unless an
+item uses it.
+
 ### My Account
 
 Who you're signed in as.
@@ -124,6 +145,34 @@ Who you're signed in as.
   from the Chiller). It's saved as you pick it. Leave it empty for the shop's default.
 - To change your password, type your **Current Password**, then the **New Password** twice, and
 click **Change Password**.
+
+### Keyboard
+
+**Vim keys** moves round the app and runs its commands from the keyboard. Off until you tick it, and kept for you on this PC.
+
+### Connected Apps (administrators only)
+
+The keys the shop's other apps ask MMS for things with. Each opens only what it was made for.
+
+**TinapayanRMS** reads the price list: the items, and what each supplier sells them at. To connect it, pick **The price list, to
+read** under **Opens**, click **Make a Key**, and copy the key into TinapayanRMS's Settings → TinapayanMMS on each PC that uses it.
+**It shows only once.** It's told each price with VAT when the supplier is registered for it, except an item whose last order's line had
+**VAT** unticked.
+
+**TinapayanBMS** sees what the warehouse has, asks for production's materials, and says what never arrived. To connect it:
+1. In **Users**, add a user for it alone, such as *TinapayanBMS*: not an administrator, with the **Edit** right in
+   **Requisitions** and **Returns** and no other. Nobody signs in as it: give it a long password and forget it.
+2. Here, pick **Production's requisitions** under **Opens**, that user under **Raised By**, pick **Production** under **Department**, and click **Make a Key**.
+3. Copy the key into TinapayanBMS's Settings → MMS Server, on each PC that uses it. **It shows only once.**
+
+**Last Used** says when each key last asked for something. **Remove** takes a key away at once, for a PC that's lost or
+leaves the shop: make another for the PCs that stay. A requisition from TinapayanBMS shows on **Requisitions** like any
+other, raised by that user, with who asked for it in its remarks, and waits for approval.
+
+### Server Certificate (administrators only)
+
+The fingerprint of MMS Server's certificate, as this PC trusts it. Each PC shows the server's the
+first time it connects; trust it there only if it's the same.
 
 ### Users (administrators only)
 
@@ -138,9 +187,16 @@ Everyone who can sign in. Click **New User**, or a person in the list, then fill
   something to approve (purchase orders, requisitions, and stock control's adjustments, counts and wastage). Ticking Edit
   or Approve ticks View too.
 
-Click **Save**. MMS always keeps at least one active administrator.
+Click **Save**, at the foot of the page. Picking someone else before that asks about what you've changed. MMS always keeps at least one active administrator.
 
-### Data (administrators only)
+### Sign-Ins (administrators only)
+
+- **Signed In**: who is signed in, on which PC, and when they were last active. Each person shows at most once for each
+  PC. **End** signs that window out at its next step.
+- **Signing In**: how many hours a sign-in lasts before the password is asked for again, and after how many idle minutes
+  a window locks itself (0 for never). Click **Save**.
+
+### Import and Export (administrators only)
 
 Items, suppliers, their catalogs and stock as CSV files, which Excel opens and saves. **Export** saves a list; change it in Excel and
 **Import** it again, or import a list of your own. A file's columns are read by the names in its first row, in any order:
@@ -162,52 +218,33 @@ a column it leaves out changes nothing.
 An import says what it added and changed, and lists each line it refused, with why. The rest of an Items, Suppliers or
 Supplier Catalogs file still goes in; a Stock file posts nothing until every line is right.
 
-### Server (administrators only)
+### Backups (administrators only)
 
-- **Certificate**: the fingerprint of MMS Server's certificate, as this PC trusts it. Each PC shows the server's the
-  first time it connects; trust it there only if it's the same.
-- **Signed In**: who is signed in, on which PC, and when they were last active. Each person shows at most once for each
-  PC. **End** signs that window out at its next step.
-- **Signing In**: how many hours a sign-in lasts before the password is asked for again, and after how many idle minutes
-  a window locks itself (0 for never). Click **Save**.
-- **Backups**: MMS Server backs the data up once a day by itself, as it starts or within the hour after midnight, and before
-  every update. The newest 14 daily backups are kept. **Back Up Now** takes one at once. They're on the office PC, in
-  %ProgramData%\TinapayanMMS\Backups, which only its administrators can open: each one is the whole shop's data.
-  - **Also Copy To** is a second folder each daily backup is copied to as well, so a broken office PC doesn't take them
-    all. It's a folder **on the office PC**, wherever you're typing: plug a USB stick in there, make a folder on it, type it
-    in full (`E:\MMS Backups`) and click **Set**. The newest is copied at once. A folder inside someone's own OneDrive or
-    Documents is closed to MMS Server, and it says so. **Stop Copying** stops it; what was copied stays. Each copy is the whole
-    shop's data, and anyone who can open the folder can read it: keep the stick locked away, and on the PC's own disk use a
-    folder only administrators can open.
-  - **Last Proved**: once a week the newest backup is restored into a scratch copy, which is then deleted, to prove it
-    would bring the data back.
-  - While there's no second folder, a reminder shows across an administrator's window: **Set a Folder** opens this tab, and
-    **×** hides it until the app starts again. If daily backups stop for some days, or one won't restore, that shows there
-    too, with why, until it's put right.
-- **Connected Apps**: the keys the shop's other apps ask MMS for things with. Each opens only what it was made for.
+MMS Server backs the data up once a day by itself, as it starts or within the hour after midnight, and before
+every update. The newest 14 daily backups are kept. **Back Up Now** takes one at once. They're on the office PC, in
+%ProgramData%\TinapayanMMS\Backups, which only its administrators can open: each one is the whole shop's data.
+- **Also Copy To** is a second folder each daily backup is copied to as well, so a broken office PC doesn't take them
+  all. It's a folder **on the office PC**, wherever you're typing: plug a USB stick in there, make a folder on it, type it
+  in full (`E:\MMS Backups`) and click **Set**. The newest is copied at once. A folder inside someone's own OneDrive or
+  Documents is closed to MMS Server, and it says so. **Stop Copying** stops it; what was copied stays. Each copy is the whole
+  shop's data, and anyone who can open the folder can read it: keep the stick locked away, and on the PC's own disk use a
+  folder only administrators can open.
+- **Last Proved**: once a week the newest backup is restored into a scratch copy, which is then deleted, to prove it
+  would bring the data back.
+- While there's no second folder, a reminder shows across an administrator's window: **Set a Folder** opens this page, and
+  **×** hides it until the app starts again. If daily backups stop for some days, or one won't restore, that shows there
+  too, with why, until it's put right.
 
-  **TinapayanRMS** reads the price list: the items, and what each supplier sells them at. To connect it, pick **The price list, to
-  read** under **Opens**, click **Make a Key**, and copy the key into TinapayanRMS's Settings → MMS Server on each PC that uses it.
-  **It shows only once.** It's told each price with VAT when the supplier is registered for it, except an item whose last order's line had
-  **VAT** unticked.
+### Master Reset (administrators only)
 
-  **TinapayanBMS** sees what the warehouse has, asks for production's materials, and says what never arrived. To connect it:
-  1. In **Users**, add a user for it alone, such as *TinapayanBMS*: not an administrator, with the **Edit** right in
-     **Requisitions** and **Returns** and no other. Nobody signs in as it: give it a long password and forget it.
-  2. Here, pick **Production's requisitions** under **Opens**, that user under **Raised By**, pick **Production** under **Department**, and click **Make a Key**.
-  3. Copy the key into TinapayanBMS's Settings → MMS Server, on each PC that uses it. **It shows only once.**
-
-  **Last Used** says when each key last asked for something. **Remove** takes a key away at once, for a PC that's lost or
-  leaves the shop: make another for the PCs that stay. A requisition from TinapayanBMS shows on **Requisitions** like any
-  other, raised by that user, with who asked for it in its remarks, and waits for approval.
-- **Master Reset**: puts MMS back as it was the day it was installed. Every item, supplier, form, stock level and lot
-  goes, with every unit, category, location, department and other user, and every setting goes back to its default
-  (Warehouse is the only location again). Your own account stays and your window stays signed in; everyone else is
-  signed out and can't sign in again until you add them. Type **RESET** in capitals and your password, then click
-  **Reset Everything**. MMS Server backs the data up first (a `before-start-over` backup in **Backups**) and resets nothing
-  if it can't. If the reset was a mistake, that backup brings everything back: on the office PC, with MMS Server
-  stopped, `scripts\Setup-Database.ps1 -Database tinapayan -Backup <the backup>` restores it, and says first how to set
-  the data there now aside.
+Puts MMS back as it was the day it was installed. Every item, supplier, form, stock level and lot
+goes, with every unit, category, location, department and other user, and every setting goes back to its default
+(Warehouse is the only location again). Your own account stays and your window stays signed in; everyone else is
+signed out and can't sign in again until you add them. Type **RESET** in capitals and your password, then click
+**Reset Everything**. MMS Server backs the data up first (a `before-start-over` backup in **Backups**) and resets nothing
+if it can't. If the reset was a mistake, that backup brings everything back: on the office PC, with MMS Server
+stopped, `scripts\Setup-Database.ps1 -Database tinapayan -Backup <the backup>` restores it, and says first how to set
+the data there now aside.
 
 ### About
 
@@ -266,7 +303,7 @@ Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert**
       purchasing unit: 1 case = 600 pc.
   - **Active**: untick it for an item you don't keep any more. Items are never deleted.
 - **Stock**: its lots on hand, each at its place, earliest expiry first, and the total. A lot within the near-expiry days
-  (Settings → Stores) shows orange; one past its date shows red.
+  (Settings → Stock and Purchasing) shows orange; one past its date shows red.
 - **Stock Card**: every movement of its stock, oldest first, with what came in, what went out and the balance after it.
   A release or a return shows the department it went to or came back from. Click a form's number to open it.
 - **Suppliers**: who sells it. Type into the last row to add one: the supplier, their code for it, their own pack if it
@@ -349,7 +386,7 @@ Approve**, **Declined**, **Approved**, **Open** (placed, and partly received: "�
   - **Amount**: the quantity times the price, less the discount.
 
   The figures above the lines add it up: **Subtotal** (every line before discount), **Discount** (when there is one),
-  **VAT** at Settings → Stores' rate on the taxed lines' amounts, and **Total**. **Save** keeps it as a draft;
+  **VAT** at Settings → Stock and Purchasing' rate on the taxed lines' amounts, and **Total**. **Save** keeps it as a draft;
   **Delete** deletes a draft never submitted (an administrator can delete more: see below). **Copy** starts a new
   draft with the order's supplier, place and lines, dated today.
 - **Submit** asks for its approval and numbers it (PO-2026-0001). Someone with the right to approve purchase orders, other
@@ -472,7 +509,7 @@ Order Status, its order).
   less what came back to stores.
 - **Low Stock**: the items at or below their reorder point, with what's on order. Purchase Orders' **Reorder Stock** makes
   the orders.
-- **Expiring**: the lots with stock past their expiry, or within Settings → Stores' near-expiry days, soonest first.
+- **Expiring**: the lots with stock past their expiry, or within Settings → Stock and Purchasing' near-expiry days, soonest first.
 - **Purchase Order Status**: every line of every order past its draft: ordered, received, what of it went back on the
   order's Return tab, and still to come while it's on order.
 
@@ -492,7 +529,7 @@ setup. What setup installed before TinapayanMMS (.NET, PostgreSQL) stays, so a s
 - **The server's PC first** (the office PC, which keeps the shop's data): answer **The server's PC**. Setup lists what
   it will do, then installs PostgreSQL 19 with a postgres password it makes, the app and MMS Server, which starts as a
   Windows service with the PC. At the end it shows the address the other PCs use and the certificate's fingerprint (the
-  app shows it in **Settings → Server** too), and offers to show the postgres password, for pgAdmin. That password is
+  app shows it in **Settings → Server Certificate** too), and offers to show the postgres password, for pgAdmin. That password is
   kept on the PC for its administrators alone (`%ProgramData%\Tinapayan\Postgres\pgpass.conf`), so no setup of the shop's
   apps asks for it again. Where PostgreSQL 19 was installed before, by someone else, setup asks for its postgres password
   once, and checks it there and then. PostgreSQL is on port 5432, its own, as TinapayanRMS has it: where the PostgreSQL

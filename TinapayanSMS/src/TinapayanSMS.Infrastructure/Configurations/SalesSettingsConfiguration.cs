@@ -5,7 +5,7 @@ using TinapayanSMS.Domain.Enums;
 
 namespace TinapayanSMS.Infrastructure.Configurations;
 
-/// <summary>Settings → Sales: one row at most, its rates in range, its date style by name (an existing row takes 12/08/2026).</summary>
+/// <summary>Settings → Sales and Dates: one row at most, its rates in range, its date style by name (an existing row takes 12/08/2026).</summary>
 public sealed class SalesSettingsConfiguration : IEntityTypeConfiguration<SalesSettings>
 {
     public void Configure(EntityTypeBuilder<SalesSettings> builder)

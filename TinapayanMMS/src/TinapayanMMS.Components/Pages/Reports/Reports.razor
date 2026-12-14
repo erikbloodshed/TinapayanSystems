@@ -162,7 +162,7 @@
                             <h2 class="section-header">@ReportsState.ExpiringTitle</h2>
                             @ExportButtons(ReportsState.ExpiringTitle)
                         </div>
-                        <p class="caption">The lots with stock that are past their expiry, or within Settings → Stores' near-expiry days of it, soonest first. Days Left is below 0 for a lot past its date. Double-click a row to open its item.</p>
+                        <p class="caption">The lots with stock that are past their expiry, or within Settings → Stock and Purchasing' near-expiry days of it, soonest first. Days Left is below 0 for a lot past its date. Double-click a row to open its item.</p>
                         <SelfDrawn>
                             <SfGrid @ref="_expiring" ID="report-expiring" TValue="ExpiringRow" DataSource="State!.Expiring" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
                                     AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">

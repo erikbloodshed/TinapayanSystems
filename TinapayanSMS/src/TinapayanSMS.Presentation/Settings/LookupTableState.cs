@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Settings;
 using TinapayanSMS.ApplicationCore.Interfaces;
 using ILogger = Serilog.ILogger;
 
@@ -8,13 +9,13 @@ namespace TinapayanSMS.Presentation.Settings;
 /// <summary>
 /// One of Settings' tables typed straight into (product categories): a row per item and an add row under them; Remove
 /// takes the row picked out, and one Save writes every row added, changed or removed, as one transaction, asking first
-/// when any is removed (<see cref="ILookupTableEditor{TItem}"/>). Discard Changes reads the table back. Each table says
+/// when any is removed (<see cref="ILookupTableEditor{TItem}"/>). Discard reads the table back. Each table says
 /// what its rows are, what Delete asks, and what Save says it did. As TinapayanRMS's, without its tables kept in an
 /// order of their own: the rows are by name.
 /// </summary>
 /// <typeparam name="TRow">The table's row.</typeparam>
 /// <typeparam name="TItem">The kind of item the table holds.</typeparam>
-public abstract class LookupTableState<TRow, TItem> : ScreenState
+public abstract class LookupTableState<TRow, TItem> : ScreenState, ISettingsForm
     where TRow : LookupTableRow<TItem>
     where TItem : class
 {
@@ -36,8 +37,13 @@ public abstract class LookupTableState<TRow, TItem> : ScreenState
 
         RemoveCommand = ScreenCommand.Of(() => Remove(SelectedRow!), () => SelectedRow is not null);
 
+        // Put back as last read before they're read again, so a read that fails doesn't leave the changes there to be saved after all.
         DiscardCommand = new ScreenCommand(
-            () => RunSafelyAsync(async () => ShowStored(await Editor.GetAllAsync(CancellationToken.None))),
+            () => RunSafelyAsync(async () =>
+            {
+                ShowStored([.. Rows.Concat(_removed).Where(row => !row.IsNew).Select(row => row.Stored!)]);
+                ShowStored(await Editor.GetAllAsync(CancellationToken.None));
+            }),
             () => HasUnsavedChanges);
     }
 

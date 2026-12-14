@@ -31,7 +31,7 @@ internal static class BackupsRegistration
         services.AddSingleton<IBackupsLog, BackupsLog>();
         services.AddSingleton(provider => new AutomaticBackups(
             provider.GetRequiredService<DatabaseBackups>(), provider.GetRequiredService<IViewStateStore>(), provider.GetRequiredService<IBackupsLog>(),
-            new AutomaticBackupWords("Settings → Server")));
+            new AutomaticBackupWords("Settings → Backups")));
         services.AddHostedService<DailyBackups>();
         return services;
     }

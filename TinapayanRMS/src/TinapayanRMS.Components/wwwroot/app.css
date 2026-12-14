@@ -95,7 +95,7 @@
     font-size: 0.9em;
 }
 
-/* Settings → MMS Server: a certificate's fingerprint has no spaces to wrap at. */
+/* Settings → TinapayanMMS: a certificate's fingerprint has no spaces to wrap at. */
 .fingerprint {
     overflow-wrap: anywhere;
 }

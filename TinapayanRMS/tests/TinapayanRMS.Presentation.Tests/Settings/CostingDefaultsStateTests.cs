@@ -14,7 +14,7 @@ using TinapayanRMS.UseCases.Settings;
 
 namespace TinapayanRMS.Presentation.Tests.Settings;
 
-/// <summary>Settings' Costing Defaults tab: loads what's saved, saves what's typed and picked, and refuses a negative percentage.</summary>
+/// <summary>Settings' Costing page: loads what's saved, saves what's typed and picked, and refuses a negative percentage.</summary>
 [NotInParallel(DatabaseCollection.A)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.A)]
 public class CostingDefaultsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)

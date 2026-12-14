@@ -3,11 +3,12 @@
 
 @* How printouts are laid out, kept by MMS Server for every PC (PrintSettings): the paper, which way up and the margins;
    then what's on each printout: the shop's heading and the note at each page's foot, and the type's size. Every form's
-   slip and every report's printout, printed or exported to PDF, use it; one Save keeps both cards. *@
+   slip and every report's printout, printed or exported to PDF, use it; one Save, at the foot, keeps both cards. *@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">Paper</h2>
-        <p class="caption">The paper printouts are laid out for: every form's slip and every report, printed or saved as a PDF. The pages break for it, so "Continued on page" names the right page. Choose the same paper in the print window.</p>
+        <p class="caption">What every slip and report is laid out for, printed or saved as a PDF. Choose the same paper in the print window.</p>
+        <MoreAbout>The pages break for this paper, so "Continued on page" names the right page.</MoreAbout>
 
         <FormRow Label="Paper" For="paper-size">
             <PickField ID="paper-size" TItem="KeyValuePair<PaperSize, string>" Items="State!.PaperSizes" TextOf="p => p.Value"
@@ -25,10 +26,6 @@
                        Tooltip="The blank paper around each page. The foot's is a little deeper, for the page number." />
         </FormRow>
         <p class="caption form-extra">@State!.PrintedAreaText</p>
-
-        <div class="button-row form-extra">
-            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
-        </div>
     </section>
 
     <section class="card fixed-card">
@@ -63,12 +60,9 @@
                        Value="State!.TypeSizes.FirstOrDefault(s => s.Key == State!.EditingTypeSize)" ValueChanged="s => State!.EditingTypeSize = s.Key"
                        Tooltip="Compact fits more rows on each page; Large is easier to read at arm's length." />
         </FormRow>
-
-        <div class="button-row form-extra">
-            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
-        </div>
     </section>
 </div>
+<SettingsSaveBar Form="State!" />
 
 @code {
     [Inject] private IFileDialogs Dialogs { get; set; } = null!;

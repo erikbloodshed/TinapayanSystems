@@ -4,7 +4,7 @@ using TinapayanMMS.Presentation.Settings;
 
 namespace TinapayanMMS.Presentation.Tests.Settings;
 
-/// <summary>KeyboardState: the Vim keys' box on Settings' Keyboard tab, kept for the Windows user.</summary>
+/// <summary>KeyboardState: the Vim keys' box on Settings' Keyboard page, kept for the Windows user.</summary>
 public class KeyboardStateTests
 {
     [Test]

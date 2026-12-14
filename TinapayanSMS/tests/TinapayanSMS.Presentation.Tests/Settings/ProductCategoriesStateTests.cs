@@ -10,7 +10,7 @@ using TinapayanSMS.Tests.Common.Fixtures;
 namespace TinapayanSMS.Presentation.Tests.Settings;
 
 /// <summary>
-/// Settings' Products tab: the categories the products are in, each a row whose code format is typed and saved with the
+/// Settings' Product Categories page: the categories the products are in, each a row whose code format is typed and saved with the
 /// rest at once; a format that isn't one run of # refused with why; a category removed asked about first.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]

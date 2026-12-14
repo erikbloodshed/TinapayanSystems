@@ -14,7 +14,7 @@ using TinapayanRMS.UseCases.SubRecipes;
 namespace TinapayanRMS.Presentation.Tests.Settings;
 
 /// <summary>
-/// Settings' Roles table: its Product-owned tick saved with the rest, asked about first when it moves sub-recipes
+/// Settings' Recipe Roles table: its Product-owned tick saved with the rest, asked about first when it moves sub-recipes
 /// (saying how many), and never for the Packaging role; its Into other sections tick, kept while a product has a section
 /// in the role on another's lines; and the roles' order, the rows' own, which Save writes.
 /// </summary>

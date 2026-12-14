@@ -1,21 +1,20 @@
 @typeparam TRow where TRow : LookupTableRow<TItem>
 @typeparam TItem where TItem : class
 
-@* One of Settings' tables typed straight into (LookupTableState): its card, a caption, the table with its add row, and
-   Remove, Discard Changes and Save under it. The tab gives its columns. *@
+@* One of Settings' tables typed straight into (LookupTableState): the table with its add row, Remove under it, and the
+   page's Discard and Save. The page gives its columns, and what else there is to say of it (About). *@
 <section class="card table-card">
-    <h2 class="section-header">@Title</h2>
-    <p class="caption">@Caption</p>
+    <p class="caption">Type into any cell, or into the last row to add one.</p>
+    <MoreAbout>@About</MoreAbout>
     <div class="table-card-lines">
         <LineGrid TRow="TRow" Items="State.Rows" NewItem="State.NewRow" SelectedItem="State.SelectedRow" SelectedItemChanged="_pick" Header="Header" Row="Row"
                   Reorderable="Reorderable" />
     </div>
     <div class="button-row">
         <CommandButton Command="State.RemoveCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" Tooltip="@RemoveTooltip" />
-        <CommandButton Command="State.DiscardCommand" Icon="AppIcon.Cancel" Label="Discard Changes" Tooltip="Puts every row back as last saved." />
-        <CommandButton Command="State.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
     </div>
 </section>
+<SettingsSaveBar Form="State" />
 
 @code {
     // Made once, not on every drawing.
@@ -23,9 +22,8 @@
 
     [Parameter, EditorRequired] public LookupTableState<TRow, TItem> State { get; set; } = null!;
 
-    [Parameter, EditorRequired] public string Title { get; set; } = null!;
-
-    [Parameter, EditorRequired] public string Caption { get; set; } = null!;
+    /// <summary>What's worth knowing of the table besides typing into it: what a change reaches, what can't be deleted.</summary>
+    [Parameter, EditorRequired] public string About { get; set; } = null!;
 
     /// <summary>What Remove's tooltip says a removed row comes to on Save.</summary>
     [Parameter, EditorRequired] public string RemoveTooltip { get; set; } = null!;
@@ -34,7 +32,7 @@
 
     [Parameter, EditorRequired] public RenderFragment<TRow> Row { get; set; } = null!;
 
-    /// <summary>Whether a row is dragged by its row header into its place, for a table whose order is the items' own (Roles).</summary>
+    /// <summary>Whether a row is dragged by its row header into its place, for a table whose order is the items' own (Recipe Roles).</summary>
     [Parameter] public bool Reorderable { get; set; }
 
     protected override void OnInitialized() => _pick = EventCallback.Factory.Create<TRow?>(this, row => State.SelectedRow = row);

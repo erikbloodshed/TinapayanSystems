@@ -24,7 +24,7 @@ public class ProductRulesSectionLineTests
         ]);
 
         act.Should().Throw<BusinessRuleException>().WithMessage(
-            "Filling: Ube can't be on Dough's lines: Settings → Roles doesn't let a Filling section go into another. Tick Into other sections on the Filling role, or delete its line.");
+            "Filling: Ube can't be on Dough's lines: Settings → Recipe Roles doesn't let a Filling section go into another. Tick Into other sections on the Filling role, or delete its line.");
     }
 
     [Test]

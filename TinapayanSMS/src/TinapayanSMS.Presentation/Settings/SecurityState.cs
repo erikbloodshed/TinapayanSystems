@@ -2,16 +2,17 @@ using Tinapayan.Shared.Core.Rules;
 using ILogger = Serilog.ILogger;
 using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Settings;
 using TinapayanSMS.ApplicationCore.Interfaces;
 
 namespace TinapayanSMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Security tab: the app's password, changed by giving the current one and the new one twice (or, with none
+/// Settings' Password and Lock page: the app's password, changed by giving the current one and the new one twice (or, with none
 /// set, as a restore of an older backup can leave it, set by the new one alone), and the idle minutes before the window
 /// locks itself, which take effect at once (AppLock). Both are kept in the database (AccessSettings).
 /// </summary>
-public sealed class SecurityState : ScreenState
+public sealed class SecurityState : SettingsFormState
 {
     private readonly IAccessSettingsRepository _access;
     private readonly AppLock _appLock;
@@ -54,28 +55,13 @@ public sealed class SecurityState : ScreenState
         set => RaiseAndSetIfChanged(ref _editingAutoLockMinutes, value);
     }
 
-    public ScreenCommand LoadCommand { get; }
-
     public ScreenCommand ChangePasswordCommand { get; }
-
-    public ScreenCommand SaveAutoLockCommand { get; }
 
     public SecurityState(IAccessSettingsRepository access, AppLock appLock, ILogger logger)
         : base(logger)
     {
         _access = access;
         _appLock = appLock;
-
-        LoadCommand = new ScreenCommand(() =>
-        {
-            ClearPasswords();
-            return LoadSafelyAsync(async () =>
-            {
-                var settings = await _access.GetAsync(CancellationToken.None);
-                HasPassword = settings.HasPassword;
-                EditingAutoLockMinutes = settings.AutoLockMinutes;
-            });
-        });
 
         ChangePasswordCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
         {
@@ -95,16 +81,27 @@ public sealed class SecurityState : ScreenState
                 SuccessMessage = "The password was set: the app asks for it as it opens and when it's locked.";
             }
         }));
+    }
 
-        SaveAutoLockCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
-        {
-            var minutes = EditingAutoLockMinutes;
-            await _access.SetAutoLockMinutesAsync(minutes, CancellationToken.None);
-            _appLock.SetAutoLockMinutes(minutes);
-            SuccessMessage = minutes == 0
-                ? "Auto-lock saved: the window locks only when you click Lock."
-                : $"Auto-lock saved: the window locks after {minutes} {(minutes == 1 ? "minute" : "minutes")} without a key, click or scroll.";
-        }));
+    // What Save saves; the password has a button of its own.
+    protected override object Fields => EditingAutoLockMinutes;
+
+    protected override async Task ReadAsync()
+    {
+        ClearPasswords();
+        var settings = await _access.GetAsync(CancellationToken.None);
+        HasPassword = settings.HasPassword;
+        EditingAutoLockMinutes = settings.AutoLockMinutes;
+    }
+
+    protected override async Task WriteAsync()
+    {
+        var minutes = EditingAutoLockMinutes;
+        await _access.SetAutoLockMinutesAsync(minutes, CancellationToken.None);
+        _appLock.SetAutoLockMinutes(minutes);
+        SuccessMessage = minutes == 0
+            ? "Auto-lock saved: the window locks only when you click Lock."
+            : $"Auto-lock saved: the window locks after {minutes} {(minutes == 1 ? "minute" : "minutes")} without a key, click or scroll.";
     }
 
     private void ClearPasswords()

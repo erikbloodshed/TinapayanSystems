@@ -1,7 +1,7 @@
 namespace TinapayanSMS.Domain.Entities;
 
 /// <summary>
-/// The app's one password and how soon an idle window locks itself, set in Settings → Security. The app has one user, so
+/// The app's one password and how soon an idle window locks itself, set in Settings → Password and Lock. The app has one user, so
 /// it's a password with no user name. One row at most (Id 1). No row, or a row with no hash, means no password yet: the app
 /// asks for one to be set as it opens. The password itself is never kept, only a salted PBKDF2 hash of it
 /// (PasswordRules.Hash), with the salt and the iterations it was made with, so a later version can raise the count without

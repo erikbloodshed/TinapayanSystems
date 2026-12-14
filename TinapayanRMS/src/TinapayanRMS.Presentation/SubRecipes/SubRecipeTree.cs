@@ -127,7 +127,7 @@ public sealed class SubRecipeLeafNode(StandaloneSubRecipeRow row) : SubRecipeTre
 }
 
 /// <summary>
-/// The Sub-Recipes list as a tree: a folder for every role, in the roles' order (Settings → Roles), each holding the
+/// The Sub-Recipes list as a tree: a folder for every role, in the roles' order (Settings → Recipe Roles), each holding the
 /// sub-recipes in that role (by name). Refresh merges rather than rebuilds, as RawMaterialTree's does: every folder and
 /// sub-recipe keeps its node, which the tree's selection and open folders are tied to.
 /// </summary>

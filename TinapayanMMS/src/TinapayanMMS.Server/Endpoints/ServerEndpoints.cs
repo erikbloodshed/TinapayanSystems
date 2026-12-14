@@ -4,7 +4,7 @@ using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Server.Endpoints;
 
-/// <summary>Settings → Server (docs/plan/server.md): the sessions, the session hours and auto-lock, the backups, the master reset; and what About tells of the server.</summary>
+/// <summary>Settings' Sign-Ins, Backups and Master Reset (docs/plan/server.md): the sessions, the session hours and auto-lock, the backups, the master reset; and what About tells of the server.</summary>
 internal static class ServerEndpoints
 {
     public static IEndpointRouteBuilder MapServerSettings(this IEndpointRouteBuilder endpoints)

@@ -1,35 +1,53 @@
 using AwesomeAssertions;
-using TinapayanSMS.Components.Pages.Settings;
+using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Components.Controls;
+using Tinapayan.Shared.Components.Settings;
 
-namespace TinapayanSMS.Components.Tests.Pages.Settings;
+namespace Tinapayan.Shared.Components.Tests.Settings;
 
 /// <summary>
-/// SettingsSections: whether the Settings dialog is open and on which tab, and the screens told once it has closed, so they
-/// read again what Settings changed. As TinapayanRMS's.
+/// SettingsSections: whether the Settings dialog is open and on which page, and the screens told once it has closed, so they
+/// read again what Settings changed.
 /// </summary>
 public class SettingsSectionsTests
 {
+    private readonly SignedIn _signedIn = new();
+
+    private SettingsSections NewSections() =>
+        new(TestPages.All, new ServiceCollection().AddSingleton(_signedIn).BuildServiceProvider(), new Confirmations(), new Notices());
+
     [Test]
-    public void Opened_with_no_tab_named_it_shows_the_first_and_open_it_stays_where_it_is()
+    public void Its_pages_are_by_group_and_only_those_for_whoever_is_signed_in()
     {
-        var sections = new SettingsSections();
+        var sections = NewSections();
+        sections.Pages.Should().Equal(TestPages.Rates, TestPages.Units, TestPages.Reset);
+
+        _signedIn.IsAdministrator = true;
+
+        sections.Pages.Should().Equal(TestPages.Rates, TestPages.Units, TestPages.Users, TestPages.Reset);
+    }
+
+    [Test]
+    public async Task Opened_with_no_page_named_it_shows_the_first_and_open_it_stays_where_it_is()
+    {
+        var sections = NewSections();
         var changes = 0;
         sections.Changed += () => changes++;
 
         sections.Open();
-        sections.Showing.Should().Be(SettingsSection.Sales);
+        sections.Showing.Should().Be(TestPages.Rates);
 
-        sections.Open(SettingsSection.Keyboard);
+        await sections.OpenAsync(TestPages.Units);
         sections.Open();
 
-        sections.Showing.Should().Be(SettingsSection.Keyboard, "the gear or :settings again doesn't take it back to the first tab");
+        sections.Showing.Should().Be(TestPages.Units, "the gear or :settings again doesn't take it back to the first page");
         changes.Should().Be(2);
     }
 
     [Test]
     public async Task Each_screen_following_it_is_told_once_it_has_closed_until_it_lets_go()
     {
-        var sections = new SettingsSections();
+        var sections = NewSections();
         var (reports, products) = (0, 0);
         using var reportsFollow = sections.OnClosed(() => { reports++; return Task.CompletedTask; });
         var productsFollow = sections.OnClosed(() => { products++; return Task.CompletedTask; });
@@ -49,7 +67,7 @@ public class SettingsSectionsTests
     [Test]
     public async Task The_screen_a_move_opened_isnt_told_of_the_closing_the_move_made()
     {
-        var sections = new SettingsSections();
+        var sections = NewSections();
         var (left, arrived) = (0, 0);
         using var leftFollow = sections.OnClosed(() => { left++; return Task.CompletedTask; });
         sections.Open();
@@ -70,7 +88,7 @@ public class SettingsSectionsTests
     [Test]
     public async Task A_screen_shown_while_it_was_open_is_told_when_its_closed_where_it_stands()
     {
-        var sections = new SettingsSections();
+        var sections = NewSections();
         var told = 0;
         sections.Open();
         using var follow = sections.OnClosed(() => { told++; return Task.CompletedTask; });

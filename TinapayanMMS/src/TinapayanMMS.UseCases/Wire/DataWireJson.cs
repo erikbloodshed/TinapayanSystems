@@ -4,7 +4,7 @@ using TinapayanMMS.UseCases.Data;
 
 namespace TinapayanMMS.UseCases.Wire;
 
-/// <summary>Settings → Data's records as they cross the wire: the files' text, and what an import did.</summary>
+/// <summary>Settings → Import and Export's records as they cross the wire: the files' text, and what an import did.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(CsvText))]
 [JsonSerializable(typeof(DataImportRequest))]

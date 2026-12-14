@@ -96,7 +96,7 @@ public static class ProductRules
                 if (!usedSection.CanGoIntoOtherSections)
                 {
                     throw new BusinessRuleException(
-                        $"{usedSection.Name} can't be on {section.Name}'s lines: Settings → Roles doesn't let a {usedSection.RoleName} section go into "
+                        $"{usedSection.Name} can't be on {section.Name}'s lines: Settings → Recipe Roles doesn't let a {usedSection.RoleName} section go into "
                         + $"another. Tick Into other sections on the {usedSection.RoleName} role, or delete its line.");
                 }
 

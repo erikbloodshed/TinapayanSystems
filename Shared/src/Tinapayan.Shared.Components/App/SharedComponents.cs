@@ -1,9 +1,11 @@
 using Tinapayan.Shared.Components.Controls;
+using Tinapayan.Shared.Components.Settings;
 using Tinapayan.Shared.Components.Vim;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 using Tinapayan.Shared.Core.Services;
 using Tinapayan.Shared.Presentation.App;
+using Tinapayan.Shared.Presentation.Screens;
 
 namespace Tinapayan.Shared.Components.App;
 
@@ -41,12 +43,16 @@ public static class SharedComponents
         return services;
     }
 
-    /// <summary>The page's Settings dialog, which the screens load again after.</summary>
-    public static IServiceCollection AddSettingsDialog<TSettings>(this IServiceCollection services)
-        where TSettings : class, ISettingsDialog
+    /// <summary>
+    /// The page's Settings dialog over the app's <paramref name="pages"/> (docs/adr/0013-settings-in-groups.md): the screens load
+    /// again after it, and the window asks about its unsaved changes as it closes.
+    /// </summary>
+    public static IServiceCollection AddSettingsDialog(this IServiceCollection services, IReadOnlyList<SettingsPage> pages)
     {
-        services.AddScoped<TSettings>();
-        services.AddScoped<ISettingsDialog>(provider => provider.GetRequiredService<TSettings>());
+        services.AddScoped(provider => new SettingsSections(
+            pages, provider, provider.GetRequiredService<Confirmations>(), provider.GetRequiredService<Notices>()));
+        services.AddScoped<ISettingsDialog>(provider => provider.GetRequiredService<SettingsSections>());
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<SettingsSections>());
         return services;
     }
 

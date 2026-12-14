@@ -11,7 +11,7 @@ using TinapayanSMS.Tests.Common.Fixtures;
 namespace TinapayanSMS.Presentation.Tests.Settings;
 
 /// <summary>
-/// Settings' Sales tab: a date format picked is saved for the shop and put in use at once, every date the app draws
+/// Settings' Sales and Dates page: a date format picked is saved for the shop and put in use at once, every date the app draws
 /// following it; opening the tab puts the shop's in use.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]

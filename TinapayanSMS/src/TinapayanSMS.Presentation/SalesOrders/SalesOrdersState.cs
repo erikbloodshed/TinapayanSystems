@@ -95,7 +95,7 @@ public sealed class SalesOrdersState : RecordViewState<SalesOrderForm>, IFoldere
 
     private SalesSettings _salesSettings = new();
 
-    /// <summary>The rates a new order starts with (Settings → Sales).</summary>
+    /// <summary>The rates a new order starts with (Settings → Sales and Dates).</summary>
     public SalesSettings SalesSettings
     {
         get => _salesSettings;

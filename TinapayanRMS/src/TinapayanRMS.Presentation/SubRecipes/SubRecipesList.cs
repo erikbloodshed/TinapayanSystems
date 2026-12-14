@@ -76,7 +76,7 @@ public sealed class SubRecipesList : RecordList, IListTreeScreen, IDisposable
 
     /// <summary>What the name box on a role's folder says when pointed at: the prompts used to say it.</summary>
     private const string RoleHint =
-        "A role: a folder here, and a section in the recipes that use it. Its place and whether products own it are set in Settings, on the Roles tab.";
+        "A role: a folder here, and a section in the recipes that use it. Its place and whether products own it are set in Settings → Recipe Roles.";
 
     private readonly ISubRecipesListHost _host;
     private readonly ObservableCollection<SubRecipeRole> _roles;
@@ -233,7 +233,7 @@ public sealed class SubRecipesList : RecordList, IListTreeScreen, IDisposable
 
     /// <summary>
     /// The list's New Folder: a "New folder" row for its name to be typed into (TreeNameEdit), and the name typed adds a
-    /// role after the others, as Settings → Roles adds one.
+    /// role after the others, as Settings → Recipe Roles adds one.
     /// </summary>
     public ScreenCommand NewRoleCommand { get; }
 

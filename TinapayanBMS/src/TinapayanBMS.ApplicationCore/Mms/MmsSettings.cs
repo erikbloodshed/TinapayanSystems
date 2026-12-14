@@ -7,7 +7,7 @@ namespace TinapayanBMS.ApplicationCore.Mms;
 /// view state on each PC as <see cref="Sms.SmsSettings"/> is. With no address there's no warehouse to ask.
 /// </summary>
 /// <param name="Address">Its address, as https://office-pc:5292; null when the link is off.</param>
-/// <param name="Key">The key made in MMS's Settings → Server, under Connected Apps.</param>
+/// <param name="Key">The key made in MMS's Settings → Connected Apps.</param>
 /// <param name="Fingerprint">Its certificate's, as accepted here the first time; null until then.</param>
 public sealed record MmsSettings(string? Address, string? Key, string? Fingerprint = null)
 {

@@ -63,7 +63,7 @@ public sealed class TinapayanSMSDbContext : DbContext
     /// <summary>The next number of each numbered form, a year at a time.</summary>
     public DbSet<FormSeries> FormSeries => Set<FormSeries>();
 
-    /// <summary>Settings → Sales: one row at most (SalesSettings.SingletonId).</summary>
+    /// <summary>Settings → Sales and Dates: one row at most (SalesSettings.SingletonId).</summary>
     public DbSet<SalesSettings> SalesSettings => Set<SalesSettings>();
 
     public DbSet<PrintSettings> PrintSettings => Set<PrintSettings>();

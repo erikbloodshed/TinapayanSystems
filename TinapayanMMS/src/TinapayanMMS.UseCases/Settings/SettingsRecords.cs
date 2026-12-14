@@ -24,7 +24,7 @@ internal static class LocationDetails
 /// <summary>A department as Settings lists and saves it, and a requisition picks from it (docs/adr/0026).</summary>
 public sealed record DepartmentDetail(int Id, string Name, bool IsActive);
 
-/// <summary>Settings → Stores.</summary>
+/// <summary>Settings → Stock and Purchasing.</summary>
 public sealed record StoresSettingsDetail(int NearExpiryDays, decimal TaxRate = StoresSettings.DefaultTaxRate);
 
 /// <summary>A table's Save: the rows added and changed, and the ids of those removed, written in one go.</summary>

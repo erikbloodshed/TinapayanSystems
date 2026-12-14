@@ -82,7 +82,7 @@ For a purchased material, the buffered cost is a **fixed amount**. A new brand p
 
 ### Wastage
 
-**Wastage %** is a cost allowance for what's lost making a product: dough left in the mixer, a filling that cooks down, a tray that burns. It's one figure for the whole shop, set in Settings → Costing Defaults (3% unless you change it there), and a product category can set its own in its place (Settings → Product Categories): say 5% for Cakes, whose batters stick to the pans, while everything else stays at the shop's 3%. Every product adds its category's figure, or the shop's if its category doesn't set one, to its costing as a percentage of its **sub-recipes (ingredients) cost**: 3% of 100.00 of ingredients is 3.00 more. Packaging isn't wasted, so it's left out.
+**Wastage %** is a cost allowance for what's lost making a product: dough left in the mixer, a filling that cooks down, a tray that burns. It's one figure for the whole shop, set in Settings → Costing (3% unless you change it there), and a product category can set its own in its place (Settings → Product Categories): say 5% for Cakes, whose batters stick to the pans, while everything else stays at the shop's 3%. Every product adds its category's figure, or the shop's if its category doesn't set one, to its costing as a percentage of its **sub-recipes (ingredients) cost**: 3% of 100.00 of ingredients is 3.00 more. Packaging isn't wasted, so it's left out.
 
 Wastage is a cost, not lost weight. A batch's pieces share out the whole batch, and the wastage goes on the product's Costing tab. A composite product adds it once, on everything it holds, so its products' ingredients are never charged wastage twice. It uses its own category's figure (or the shop's), not those of the products in it.
 
@@ -112,7 +112,7 @@ A **product** is something the shop sells. It is made from:
 Other terms you'll see on a product:
 
 - **Quantity Required** is how many finished pieces make one sellable unit. It's 1 for a product sold by the piece, and 8 for a "Box of 8". The recipe is always written per piece. The costing is per sellable unit.
-- **Stage**: every product is either in **Innovation** (still being worked out) or in **Production** (made and sold). A new product goes in Production, unless you change that in Settings → Costing Defaults.
+- **Stage**: every product is either in **Innovation** (still being worked out) or in **Production** (made and sold). A new product goes in Production, unless you change that in Settings → Costing.
 - **Clone** and **Create Variant** start a new product from an existing one. See [Clone tab](#clone-tab).
 - **Versions**: each Save that changes a product's recipe or price is kept as a version you can compare with and go back to. See [History tab](#history-tab).
 
@@ -122,7 +122,7 @@ A **composite product** is made of two or more other products, such as a *Pasalu
 
 - Each product in it brings its **recipe cost**: what its sub-recipes (ingredients) cost for one of it, as that product's own Costing tab shows.
 - A product's packaging stays out. The composite's own packaging covers the box and anything wrapping the pieces in it. If the pieces go into the box already in their own packaging, tick **Include each product's packaging** on the composite's Products tab. Each product's packaging then joins the composite's.
-- It can also have sub-recipes of its own, such as icing over a whole party box, but only in **product-owned** roles (see [Roles](#roles)). With the usual roles that's Topping, Filling and Pan Greasing, never Dough or Sponge. Its sections are sized for one whole composite.
+- It can also have sub-recipes of its own, such as icing over a whole party box, but only in **product-owned** roles (see [Roles](#recipe-roles)). With the usual roles that's Topping, Filling and Pan Greasing, never Dough or Sponge. Its sections are sized for one whole composite.
 - A composite can hold another composite, but it can never end up holding itself.
 - A composite is always one sellable unit, so it has no **Quantity Required**.
 - You choose whether a product is a composite when you make it. That can't change once it's saved.
@@ -176,7 +176,7 @@ The app has one password, for whoever uses it: there's no user name.
 - **When the app opens** it asks for the password before it shows anything else: the whole window, under its title bar, is the sign-in page, with the app's name, the password box and the button in a column down the middle. Type it and press **Enter** or **Sign In**. The very first time, or after the password was cleared (see [Troubleshooting](#14-troubleshooting-and-questions)), it asks you to **set** one instead: type it in both boxes, at least 6 characters. Capitals, spaces and accents all count, exactly as typed. When the PC has more than one of the app's databases, the others are listed under the password box: press one to open it instead (see [Databases](#databases)). Each database has its own password.
 - **The first time the app opens on a PC**, PostgreSQL doesn't know it yet, so the sign-in page says **TinapayanRMS can't sign in to PostgreSQL on this PC yet** and asks for the password of PostgreSQL's *postgres* account, the one chosen when PostgreSQL was installed. Type it and press **Set Up**. The app makes its own account in PostgreSQL, keeps that account's password for your Windows user so it's never asked for again, and goes on to ask you to set the app's password. A wrong one says so, and changes nothing. If another Windows user of the PC set the app up first, it asks instead for the password of the app's account there, which is in that user's `%APPDATA%\postgresql\pgpass.conf`. If PostgreSQL isn't installed or isn't running, the page says so instead: install it, or start its service, then press **Try Again**.
 - **Lock** (the padlock at the top right, before Back) covers the window with the password box at once, for when you step away. Everything stays as you left it underneath, changes not yet saved included, and the password brings you back to it. A question the app was asking as it locked is answered No (or Cancel, and nothing is saved or thrown away), and a name being typed for it is cancelled, so nobody can answer it without the password: start it again once you're back. While it's locked, only the password box takes typing, and the title bar keeps just **Minimize**, **Maximize** and **Close**.
-- **The window locks itself** after 15 minutes without a key press, a click, a scroll or a mouse movement in it. Change the time, or turn it off, in [Settings → Security](#security). A backup running in Settings → Backups carries on while it's locked. Windows' print window counts as no movement in the app, so one left open is cancelled as the window locks, and nothing is printed: its preview doesn't stay on the screen for anyone to read. Sign in and press **Print** again to go on.
+- **The window locks itself** after 15 minutes without a key press, a click, a scroll or a mouse movement in it. Change the time, or turn it off, in [Settings → Password and Lock](#password-and-lock). A backup running in Settings → Backups carries on while it's locked. Windows' print window counts as no movement in the app, so one left open is cancelled as the window locks, and nothing is printed: its preview doesn't stay on the screen for anyone to read. Sign in and press **Print** again to go on.
 - **A wrong password** says so, and the box empties. After five wrong ones in a row, the next try has to wait 30 seconds.
 - **Closing a locked window** still asks about changes you haven't saved, as it always does.
 - The password is kept in the app's data, so it's the same for every Windows user on the PC, and a backup keeps the password it had: restoring an older backup brings back the password from then. Anyone who can sign in to Windows as the app's user can clear it (see [Troubleshooting](#14-troubleshooting-and-questions)), so keep that Windows sign-in to yourself too.
@@ -300,8 +300,8 @@ On a new database, the app first asks you to set its password (see [Signing in a
 1. **Units of measure** (Settings → Units of Measure): the units you buy and use things in: g, kg, piece, pack, bag, cm, roll, and so on.
 2. **Material categories** (Settings → Material Categories): how raw materials are grouped, such as Flour, Dairy, In-House, Boxes and Ribbons. Each category is for ingredients, made ingredients or packaging.
 3. **Product categories** (Settings → Product Categories): how products are grouped, such as Breads, Cakes and Pastries.
-4. **Roles** (Settings → Roles): the parts of a recipe. Dough, Filling, Topping, Inclusion, Finishing and Packaging are there from the start.
-5. **Costing defaults** (Settings → Costing Defaults): the stage a new product goes in, the labour, overhead, administrative and markup percentages that it starts with, the cost buffer a new raw material starts with, and the shop's VAT and wastage.
+4. **Roles** (Settings → Recipe Roles): the parts of a recipe. Dough, Filling, Topping, Inclusion, Finishing and Packaging are there from the start.
+5. **Costing defaults** (Settings → Costing): the stage a new product goes in, the labour, overhead, administrative and markup percentages that it starts with, the cost buffer a new raw material starts with, and the shop's VAT and wastage.
 6. **Raw materials**: every purchased ingredient and packaging material with its prices, then the linked ingredients.
 7. **Sub-recipes**: the doughs, fillings and packaging sets shared by more than one product, and the recipes of the shop's made ingredients, such as a syrup or an icing.
 8. **Made ingredients**, on the Raw Materials screen, each made from one of those sub-recipes.
@@ -313,82 +313,35 @@ You don't have to finish each list before moving on. You can add a category or u
 
 ## 4. Settings
 
-Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its fourteen tabs are listed down its left: **Units of Measure**, **Material Categories**, **Suppliers**, **MMS Server**, **Product Categories**, **Product Tags**, **Roles**, **Costing Defaults**, **Printing**, **Keyboard**, **Security**, **Databases**, **Backups** and **About**. It opens on the first, and a click on another shows it. Units of Measure, Material Categories, Suppliers, Product Categories, Product Tags and Roles are tables you type into, one row each, with no form beside them. Click any cell and type to change it. To add one, type into the last row, marked **+**: it becomes a row of its own, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with no name, say, or two with one name in any case, *Breads* and *breads*). When you've removed any, Save first asks whether to delete them. **Discard Changes** puts every row back as last saved. A row you added and left empty isn't saved. Unsaved changes stay while Settings is closed and opened again, and one added meanwhile from another screen's picker (a product's Category picker, say) joins the table.
+Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its pages are listed down its left in five groups, the same ones in TinapayanMMS and TinapayanSMS:
 
-Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** or **Databases** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed: a new unit or category, a role, a default. What's typed but not saved in Costing Defaults, Printing or Security is gone the next time you open them, as they show what's saved; a table keeps what's half typed. Locking the window covers Settings with the rest, and the password brings it back as it was.
+| Group | Pages |
+|---|---|
+| **Shop** | [Costing](#costing), [Printing](#printing) |
+| **Lists** | [Material Categories](#material-categories), [Product Categories](#product-categories), [Product Tags](#product-tags), [Recipe Roles](#recipe-roles), [Suppliers](#suppliers), [Units of Measure](#units-of-measure) |
+| **Personal** | [Keyboard](#keyboard) |
+| **Connections** | [TinapayanMMS](#tinapayanmms) |
+| **System** | [Password and Lock](#password-and-lock), [Backups](#backups), [Databases](#databases), [Start Over](#start-over), [About](#about) |
 
-### Units of Measure
+It opens on the first page, and a click on another shows it.
 
-The units are a table you type into (see [Settings](#4-settings)). Each unit has a **Name** and an **Abbreviation** (for example *kilogram* and *kg*). Names are always saved in lowercase, so typing *Kilogram* over *kilogram* changes nothing. No two units share a name or an abbreviation, in any case.
+**Find a page** by typing in **Search settings**, above the list: a page's name, or anything on it (*VAT*, say). What was found shows under the page's name, and **Enter** opens the first.
 
-A unit that's in use can't be deleted. This means a price or a packaging line is in it, and the message tells you which; Save then saves none of the table's changes, so put the unit's row back with **Discard Changes**, or make the other changes again. Renaming a unit renames it everywhere. A unit's name also says its size, though: millimetres, centimetres, metres, inches, grams, kilograms and the like are known by name, and packaging lines typed in one are costed through it. So a unit a packaging line is typed in, or the base unit of a material with such lines, can only be renamed to another name of the same size (*inch* to *inches*, say, keeping *in*); Save says which lines stand in the way of any other.
+Each page says at its top what it's for and, at the right, who it's for: **Everyone in the shop** (kept with the shop's data, the same on every PC), **Only you, on this PC**, or **This PC**. **More about this** opens the rest of what a page has to say.
 
-### Material Categories
+**Save and Discard** are at the foot of a page, and can be pressed once something on it has changed. **Save** keeps every change on the page; **Discard** puts the page back as last saved. Leaving a page with changes you haven't saved, for another page, by closing Settings, by going to another screen or by closing the app, asks first: **Yes** saves them, **No** throws them away, and **Cancel** stays on the page.
 
-The categories are a table you type into (see [Settings](#4-settings)), with a picker in each row's **Type** cell; a new row's Type is Ingredient unless you pick another, and stays empty until you type or pick something in the row. Each category has a **Name** and a **Type**:
+Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type does nothing. Going to another screen closes it too.
 
-- **Ingredient**: for purchased and linked ingredients, such as Flour and Dairy.
-- **Made**: for made ingredients, and only them, such as In-House.
-- **Packaging**: for packaging materials, such as Boxes and Labels.
+While **Backups**, **Start Over** or **Databases** is at work, Settings stays open on that page until it's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed: a new unit or category, a role, a default. Locking the window covers Settings with the rest, and the password brings it back as it was.
 
-Every material goes in a category of its own type, and no other. A made ingredient can only go in a Made category, and a Made category takes nothing else.
+**The lists** are tables you type into, one row each, with no form beside them. Click any cell and type to change it. To add one, type into the last row, marked **+**: it becomes a row of its own, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with no name, say, or two with one name in any case, *Breads* and *breads*). When you've removed any, Save first asks whether to delete them. A row you added and left empty isn't saved. One added meanwhile from another screen's picker (a product's Category picker, say) joins the table.
 
-A category's type can only change when everything in it fits the new type. For example, an ingredient category that holds only made ingredients can become a Made one. If anything in it wouldn't fit, the message says how many materials to move out first. A category with materials in it can't be deleted. Either refusal stops the whole Save: nothing else in the table is saved until you put that row right, or put it back with **Discard Changes**.
+### Costing
 
-A made ingredient saved in an ingredient category before Made categories existed stays there, but it can't be saved again until it's in a Made category. Make a Made category, or change an ingredient category that holds only made ingredients to Made, then drag the made ingredient into it.
+Two cards: **Costing Defaults** is what a new product or raw material starts with, and **Every Product's Price** is what every product is priced with, saved ones too. A third, **Stored Costs**, works the kept costs out again.
 
-### Suppliers
-
-The suppliers are a table you type into (see [Settings](#4-settings)), one **Name** each, no two alike in any case: who you buy raw materials from, such as *Divisoria Trading*. A brand price's **Supplier** cell picks one of them (see [Purchase Cost Setup](#purchased-materials-purchase-cost-setup)), and you'll mostly add one by typing its name there. Here you can add one ahead, or rename one, which renames it on every price, in Price History and in **Basis**, since they all point at the supplier rather than hold its name. A supplier that a price, a Price History entry or a material's Basis still names can't be deleted: the message says how many of each, and Save then saves none of the table's changes. Rename it instead, or pick another supplier there first. A supplier you added from a Supplier cell is on the list at once, before the material is saved, so it can be deleted meanwhile: the cell then shows nothing, **Basis** calls it *a supplier no longer listed*, and **Save** says the supplier was deleted. Pick another, or leave the cell empty.
-
-**Suppliers typed before the list (December 2026).** Each name you had typed into a Supplier cell became a supplier of the list, names that differ only in case or spaces as one, so every price, Price History entry and Basis still shows the supplier it did.
-
-### MMS Server
-
-TinapayanMMS is the app that buys and stores the materials. With it connected, a raw material's prices can come from there instead of being typed twice (see [Prices from TinapayanMMS](#prices-from-tinapayanmms)). Leave the address empty if you don't use it: RMS then shows nothing of it.
-
-Do this once on each PC:
-
-1. **In TinapayanMMS**, an administrator opens Settings → Server → **Connected Apps**, picks **The price list, to read** under **Opens**, and clicks **Make a Key**. The key shows only once: copy it.
-2. **Here**, type the **Address**, such as `https://office-pc:5292` (the name of the PC MMS Server runs on), paste the **Key**, and press **Save and Test**.
-3. The first time, it shows the server's **fingerprint**. Compare it with the one in TinapayanMMS's Settings → Server, under **Certificate**, and press **They're the Same: Accept It** only if they are. If they aren't, another PC is answering: don't accept it.
-
-The address and key are kept for your Windows account on this PC.
-
-### Product Categories
-
-The categories are a table you type into (see [Settings](#4-settings)).
-
-Each category has a **Name**, and can have its own **Wastage %** (0 to 100), which its products are priced with in place of the shop's (see [Wastage](#wastage)). Leave it blank, as it starts, and its products use the shop's Wastage % from Costing Defaults. Changing it reprices the category's products, saved ones included.
-
-A category can also have its own **Labor %**, **Overhead %**, **Administrative %** and **Markup %**: what a new product in the category starts with, each in place of the one in [Costing Defaults](#costing-defaults). Leave one blank, as each starts, and the category uses Costing Defaults' for it, so a Cakes category can set only its Labor % and Markup % and take the rest from Costing Defaults. These are starting values, as Costing Defaults' are: changing them changes no saved product. A new product you haven't saved yet takes its category's costing when you pick the category, and again if the category's costing changes, unless you've typed into it. **Apply Costing Defaults…** on the Products list gives each product its own category's (see [The list](#the-list-2) under Products).
-
-A category can also have its own **Warn Below %**, in place of the one in [Costing Defaults](#costing-defaults): its products are flagged as short of their target markup only once their price earns under both their Markup Metric and this. Unlike the costing percentages, it reaches saved products too, as the Wastage % does.
-
-A percentage cell left blank uses Costing Defaults' figure (the shop's, for Wastage %), which it shows greyed once the row has a name; one with no figure there (a blank Warn Below % in Costing Defaults) stays empty; hover over a column's heading for what it does. Products don't need a category, and the Products list's search finds a category's products when you pick **Categories** beside it. A category isn't a folder of the Products list: the list's folders are your own (see [The list](#the-list-2) under Products). Deleting a category leaves its products uncategorized, in whatever folder they're in.
-
-### Product Tags
-
-The tags are a table you type into (see [Settings](#4-settings)), one **Name** each, no two alike in any case. A tag is a label any number of products can carry, such as *Holiday*, *Best seller* or *Gift box*, to find them together whatever their category and folder. You'll mostly add one by typing it into a product's **Tags** box (see [Extra Info tab](#extra-info-tab) under Products); here you can rename one, which renames it on every product carrying it, or delete one, which takes it off them. Nothing else about a product changes: a tag isn't part of its costing.
-
-### Roles
-
-The roles are a table you type into (see [Settings](#4-settings)), in their order. Each role has:
-
-- **Name**: what the section is called in a recipe, such as Dough or Filling.
-- **Its place in the table**: where the role's sections go in a recipe, the top one first. A new role goes where its row is, at the bottom unless you move it. To change a role's place, drag its row by its left edge (the handle shows as you point at it) to where it goes; **Save** saves the order with the rest, and **Discard Changes** puts it back.
-- **Product-owned**: a section made in a product in this role stays that product's own. It's edited in the product's recipe instead of on the Sub-Recipes screen, and other products can copy it but not link it, except its variants. Turning this on or off for a role that's already used asks first, as you press **Save**, and says how many sub-recipes will move; one question covers every role you turned, and any you removed. The Packaging role's ticks can't be changed. A section of one that you were changing in a product keeps what you typed, and that product's **Save** is refused until you press **Revert** and make the change again.
-  - These are also the only roles a composite product can have sections in. So Product-owned can't be turned off while a composite has a section in the role; the message names the composites. Take the section out there first.
-  - A section you make in a product in this role starts at a Yield of 1, so its Weight/piece is the whole batch (see [Piece size](#piece-size-weight-per-piece-and-yield)).
-- **Into other sections**: a section in this role can be a line of another section of the same product, as a sponge goes into the dough (see [A section on another section's lines](#a-section-on-another-sections-lines)). Only sections in these roles are offered in a line's Ingredient list.
-  - It can't be turned off while a product has a section in the role on another's lines; the message names the products. Take the section off those lines first.
-  - The roles already used that way when this came in (2026-11-26) were ticked for you. Every other role starts without it, a new one too.
-
-The **Packaging** role is special. Sub-recipes in it are packaging sets. It can be renamed but not deleted, and it can't be product-owned or go into another section.
-
-A role can't be deleted while any sub-recipe uses it.
-
-### Costing Defaults
+**Costing Defaults**
 
 **New Products In** is where **New** on the Products screen files a product when you name it: **Production** (the default) or **Innovation**. That's the **New** shown while no product is open, and **New Product** under the list's search box while nothing in the list is highlighted. Like **Type** on Material Categories, it's a picker you can type into to narrow its list, as on the screens. **New Product Here**, and **New Product** with a folder or product highlighted, still file it in that folder, and a clone or variant still goes in Innovation, in the folder with the same path as its source's.
 
@@ -397,23 +350,25 @@ Under it are the four percentages a **new** product's costing starts with, unles
 - **Labor %**, **Overhead %** and **Administrative %** (office, permits, bookkeeping): each is a percentage of the product's sub-recipes (ingredients) cost.
 - **Markup %**: added on the base cost (materials, wastage, labour, overhead and administrative).
 
+**Cost Buffer %** is what a new raw material's [cost buffer](#cost-buffer) starts with on the Raw Materials screen. It starts at 10%, and can be anything from 0 to 100. It only matters for a purchased material: a linked ingredient takes the buffer of the one it's linked to, and a made ingredient has none of its own.
+
+Each product keeps its own stage and percentages, and each raw material its own cost buffer, from its first Save. Changing those defaults doesn't change anything saved. Changing the Wastage % does: it reprices every product. A new product you haven't saved yet moves to the new stage, since you didn't pick one for it, and to the new percentages unless you've typed into them. A new raw material you haven't saved moves to the new cost buffer, unless you've typed one. **Undo** never brings the old defaults back on either: undoing your typing goes back to the new ones.
+
+**Every Product's Price**
+
 **VAT %** is the shop's VAT, added on top of every product's marked-up price. It isn't where a new product starts: **every** product is priced with it, saved ones included, so changing it changes every product's suggested price. A product's Costing Summary shows what it adds to the price, but you change it only here.
 
-Under them, **Wastage %** is the shop's [wastage](#wastage): a percentage of every product's sub-recipes (ingredients) cost, added to its costing. It starts at 3%, and can be anything from 0 to 100. Like the VAT, it isn't where a new product starts: **every** product is priced with it, saved ones included, unless its category sets its own (Settings → Product Categories), so changing it changes those products' costs and suggested prices.
+**Wastage %** is the shop's [wastage](#wastage): a percentage of every product's sub-recipes (ingredients) cost, added to its costing. It starts at 3%, and can be anything from 0 to 100. Like the VAT, it isn't where a new product starts: **every** product is priced with it, saved ones included, unless its category sets its own (Settings → Product Categories), so changing it changes those products' costs and suggested prices.
 
 **Price Rounding** rounds a suggested price up to a price you'd charge: up to the next 0.25, 0.50, 1, 5 or 10, or **None** (the default). It's always rounded up, so the rounded price still earns at least the markup. The exact figures don't change: the rounded price is shown beside them, in the last row of a product's Costing tab, under the **Suggested Price** (*Rounded up to the next 0.25*), in the **Rounded Price** column of Reports' Product Cost Summary, and in the Price Simulator.
 
 **Warn Below %** is the markup a product's current price can fall to before it's flagged as short: the amber Markup % in its header and on its Costing tab, the ⚠ in the Products list, and the **Short By** column in Reports. A product is flagged only when its price earns under both its own **Markup Metric** and this. At 28%, a product aiming for 30% is flagged once it earns under 28%, and one aiming for 20% still once it earns under its 20%: a product that meets its own target is never flagged. Leave it blank, as it starts, to flag any shortfall from the Markup Metric. A product category can set its own in place of this one (Settings → [Product Categories](#product-categories)). It changes no cost or price, only which products are flagged.
 
-**Cost Buffer %** is what a new raw material's [cost buffer](#cost-buffer) starts with on the Raw Materials screen. It starts at 10%, and can be anything from 0 to 100. It only matters for a purchased material: a linked ingredient takes the buffer of the one it's linked to, and a made ingredient has none of its own.
-
-Each product keeps its own stage and percentages, and each raw material its own cost buffer, from its first Save. Changing those defaults doesn't change anything saved. Changing the Wastage % does: it reprices every product. A new product you haven't saved yet moves to the new stage, since you didn't pick one for it, and to the new percentages unless you've typed into them. A new raw material you haven't saved moves to the new cost buffer, unless you've typed one. **Undo** never brings the old defaults back on either: undoing your typing goes back to the new ones.
-
-**Stored Costs**, to the right of the defaults, has a **Recalculate Costs** button. The app keeps every made and linked ingredient's cost up to date as you save. You only need this button if the database was changed outside the app, for example by a script. It works those costs out again from what they're made of, and a green notice says how many were out of date. Sub-recipes and products need nothing: their costs are always worked out fresh from their lines. Purchased materials keep their prices.
+**Stored Costs** has a **Recalculate Costs** button. The app keeps every made and linked ingredient's cost up to date as you save. You only need this button if the database was changed outside the app, for example by a script. It works those costs out again from what they're made of, and a green notice says how many were out of date. Sub-recipes and products need nothing: their costs are always worked out fresh from their lines. Purchased materials keep their prices.
 
 ### Printing
 
-How printouts are laid out and what's on them: [Print](#8-printing-recipes-and-costings), [Export to PDF](#exporting-a-product-to-pdf) and the [Price Simulator's report](#printing-a-price-simulator-report) all use it. It has two cards, and either card's **Save** keeps both.
+How printouts are laid out and what's on them: [Print](#8-printing-recipes-and-costings), [Export to PDF](#exporting-a-product-to-pdf) and the [Price Simulator's report](#printing-a-price-simulator-report) all use it. It has two cards, and the **Save** at the foot keeps both.
 
 **Paper**:
 
@@ -433,34 +388,89 @@ Under them, a line says how much of the paper each page prints on, such as *Each
 
 These settings are kept in the database, so every computer the shop prints from uses them. Before they're saved, printouts are A4, portrait, with normal margins and normal type, with no heading or note, and with everything printed.
 
+### Material Categories
+
+The categories are a table you type into (see [Settings](#4-settings)), with a picker in each row's **Type** cell; a new row's Type is Ingredient unless you pick another, and stays empty until you type or pick something in the row. Each category has a **Name** and a **Type**:
+
+- **Ingredient**: for purchased and linked ingredients, such as Flour and Dairy.
+- **Made**: for made ingredients, and only them, such as In-House.
+- **Packaging**: for packaging materials, such as Boxes and Labels.
+
+Every material goes in a category of its own type, and no other. A made ingredient can only go in a Made category, and a Made category takes nothing else.
+
+A category's type can only change when everything in it fits the new type. For example, an ingredient category that holds only made ingredients can become a Made one. If anything in it wouldn't fit, the message says how many materials to move out first. A category with materials in it can't be deleted. Either refusal stops the whole Save: nothing else in the table is saved until you put that row right, or put it back with **Discard**.
+
+A made ingredient saved in an ingredient category before Made categories existed stays there, but it can't be saved again until it's in a Made category. Make a Made category, or change an ingredient category that holds only made ingredients to Made, then drag the made ingredient into it.
+
+### Product Categories
+
+The categories are a table you type into (see [Settings](#4-settings)).
+
+Each category has a **Name**, and can have its own **Wastage %** (0 to 100), which its products are priced with in place of the shop's (see [Wastage](#wastage)). Leave it blank, as it starts, and its products use the shop's Wastage % from Costing Defaults. Changing it reprices the category's products, saved ones included.
+
+A category can also have its own **Labor %**, **Overhead %**, **Administrative %** and **Markup %**: what a new product in the category starts with, each in place of the one in [Costing Defaults](#costing). Leave one blank, as each starts, and the category uses Costing Defaults' for it, so a Cakes category can set only its Labor % and Markup % and take the rest from Costing Defaults. These are starting values, as Costing Defaults' are: changing them changes no saved product. A new product you haven't saved yet takes its category's costing when you pick the category, and again if the category's costing changes, unless you've typed into it. **Apply Costing Defaults…** on the Products list gives each product its own category's (see [The list](#the-list-2) under Products).
+
+A category can also have its own **Warn Below %**, in place of the one in [Costing Defaults](#costing): its products are flagged as short of their target markup only once their price earns under both their Markup Metric and this. Unlike the costing percentages, it reaches saved products too, as the Wastage % does.
+
+A percentage cell left blank uses Costing Defaults' figure (the shop's, for Wastage %), which it shows greyed once the row has a name; one with no figure there (a blank Warn Below % in Costing Defaults) stays empty; hover over a column's heading for what it does. Products don't need a category, and the Products list's search finds a category's products when you pick **Categories** beside it. A category isn't a folder of the Products list: the list's folders are your own (see [The list](#the-list-2) under Products). Deleting a category leaves its products uncategorized, in whatever folder they're in.
+
+### Product Tags
+
+The tags are a table you type into (see [Settings](#4-settings)), one **Name** each, no two alike in any case. A tag is a label any number of products can carry, such as *Holiday*, *Best seller* or *Gift box*, to find them together whatever their category and folder. You'll mostly add one by typing it into a product's **Tags** box (see [Extra Info tab](#extra-info-tab) under Products); here you can rename one, which renames it on every product carrying it, or delete one, which takes it off them. Nothing else about a product changes: a tag isn't part of its costing.
+
+### Recipe Roles
+
+The roles are a table you type into (see [Settings](#4-settings)), in their order. Each role has:
+
+- **Name**: what the section is called in a recipe, such as Dough or Filling.
+- **Its place in the table**: where the role's sections go in a recipe, the top one first. A new role goes where its row is, at the bottom unless you move it. To change a role's place, drag its row by its left edge (the handle shows as you point at it) to where it goes; **Save** saves the order with the rest, and **Discard** puts it back.
+- **Product-owned**: a section made in a product in this role stays that product's own. It's edited in the product's recipe instead of on the Sub-Recipes screen, and other products can copy it but not link it, except its variants. Turning this on or off for a role that's already used asks first, as you press **Save**, and says how many sub-recipes will move; one question covers every role you turned, and any you removed. The Packaging role's ticks can't be changed. A section of one that you were changing in a product keeps what you typed, and that product's **Save** is refused until you press **Revert** and make the change again.
+  - These are also the only roles a composite product can have sections in. So Product-owned can't be turned off while a composite has a section in the role; the message names the composites. Take the section out there first.
+  - A section you make in a product in this role starts at a Yield of 1, so its Weight/piece is the whole batch (see [Piece size](#piece-size-weight-per-piece-and-yield)).
+- **Into other sections**: a section in this role can be a line of another section of the same product, as a sponge goes into the dough (see [A section on another section's lines](#a-section-on-another-sections-lines)). Only sections in these roles are offered in a line's Ingredient list.
+  - It can't be turned off while a product has a section in the role on another's lines; the message names the products. Take the section off those lines first.
+  - The roles already used that way when this came in (2026-11-26) were ticked for you. Every other role starts without it, a new one too.
+
+The **Packaging** role is special. Sub-recipes in it are packaging sets. It can be renamed but not deleted, and it can't be product-owned or go into another section.
+
+A role can't be deleted while any sub-recipe uses it.
+
+### Suppliers
+
+The suppliers are a table you type into (see [Settings](#4-settings)), one **Name** each, no two alike in any case: who you buy raw materials from, such as *Divisoria Trading*. A brand price's **Supplier** cell picks one of them (see [Purchase Cost Setup](#purchased-materials-purchase-cost-setup)), and you'll mostly add one by typing its name there. Here you can add one ahead, or rename one, which renames it on every price, in Price History and in **Basis**, since they all point at the supplier rather than hold its name. A supplier that a price, a Price History entry or a material's Basis still names can't be deleted: the message says how many of each, and Save then saves none of the table's changes. Rename it instead, or pick another supplier there first. A supplier you added from a Supplier cell is on the list at once, before the material is saved, so it can be deleted meanwhile: the cell then shows nothing, **Basis** calls it *a supplier no longer listed*, and **Save** says the supplier was deleted. Pick another, or leave the cell empty.
+
+**Suppliers typed before the list (December 2026).** Each name you had typed into a Supplier cell became a supplier of the list, names that differ only in case or spaces as one, so every price, Price History entry and Basis still shows the supplier it did.
+
+### Units of Measure
+
+The units are a table you type into (see [Settings](#4-settings)). Each unit has a **Name** and an **Abbreviation** (for example *kilogram* and *kg*). Names are always saved in lowercase, so typing *Kilogram* over *kilogram* changes nothing. No two units share a name or an abbreviation, in any case.
+
+A unit that's in use can't be deleted. This means a price or a packaging line is in it, and the message tells you which; Save then saves none of the table's changes, so put the unit's row back with **Discard**, or make the other changes again. Renaming a unit renames it everywhere. A unit's name also says its size, though: millimetres, centimetres, metres, inches, grams, kilograms and the like are known by name, and packaging lines typed in one are costed through it. So a unit a packaging line is typed in, or the base unit of a material with such lines, can only be renamed to another name of the same size (*inch* to *inches*, say, keeping *in*); Save says which lines stand in the way of any other.
+
 ### Keyboard
 
 **Vim keys** turns on the keys described in [Vim keys](#vim-keys). The change takes effect at once.
 
 The setting is kept for you on this computer, not in the bakeshop's data. Turning it on doesn't change the app for anyone else, or for you on another computer.
 
-### Security
+### TinapayanMMS
+
+TinapayanMMS is the app that buys and stores the materials. With it connected, a raw material's prices can come from there instead of being typed twice (see [Prices from TinapayanMMS](#prices-from-tinapayanmms)). Leave the address empty if you don't use it: RMS then shows nothing of it.
+
+Do this once on each PC:
+
+1. **In TinapayanMMS**, an administrator opens Settings → **Connected Apps**, picks **The price list, to read** under **Opens**, and clicks **Make a Key**. The key shows only once: copy it.
+2. **Here**, type the **Address**, such as `https://office-pc:5292` (the name of the PC MMS Server runs on), paste the **Key**, and press **Save and Test**.
+3. The first time, it shows the server's **fingerprint**. Compare it with the one in TinapayanMMS's Settings → **Server Certificate**, and press **They're the Same: Accept It** only if they are. If they aren't, another PC is answering: don't accept it.
+
+The address and key are kept for your Windows account on this PC.
+
+### Password and Lock
 
 The app's password and how soon the window locks itself (see [Signing in and locking](#signing-in-and-locking)). Both are kept in the app's data, not just for you.
 
 - **Password**: to change it, type the **Current Password**, then the new one in **New Password** and again in **Type It Again**, and press **Change Password** (or **Enter**). The boxes empty after each try. If there's no password (after restoring a backup from before passwords, say), there's no Current Password box: type the new one twice and press **Set Password**.
-- **Auto-Lock**: **Lock After (Minutes)** is how long the window waits, with no key press, click, scroll or mouse movement in it, before it locks itself: 1 to 240, or **0** to lock it only when you click **Lock**. Press **Save**; it takes effect at once.
-
-### Databases
-
-A database holds a whole set of the app's data: its raw materials, sub-recipes, products, settings and password. The app can keep several on this PC, such as the shop's own, a practice copy to try things in, or another branch's, and works in one at a time. Which one it opens is kept for you, on this computer: another Windows user on the PC keeps their own.
-
-- **Open Now** is the database the app is working in. When it isn't the installed one, the title bar shows its name in amber beside the app's name, so a practice copy is never taken for the shop's own data.
-- **Installed** is the database named when TinapayanRMS was installed (see [Install TinapayanRMS with its setup](#install-tinapayanrms-with-its-setup)). The Recipe API, which the shop's other apps read the recipes from, always reads this one, whichever the app has open.
-- The list shows every database of the app's on this PC, with its **Size (MB)**, and which is **Installed** and which is **Open now**.
-- **Open** starts the app again on the database picked in the list. It asks first. Anything not saved on the other screens is asked about as closing the window asks, and **Cancel** there leaves the app as it was. The database opened asks for its own password: each one has its own.
-- **New Empty Database…** asks for a name, made of letters, digits and _ (such as *practice* or *branch_2*; capitals are made small, and a name starting *tinapayanrms_test_* or *tinapayanrms_bench_* is kept for the app's own tests), makes a database with nothing in it yet, and asks whether to open it now. Opened, it asks you to set its password, then start as in [First-time setup](#3-first-time-setup).
-- To make one from a backup, such as a practice copy of today's data, use **Restore as New Database…** on the [Backups](#backups) tab.
-- **Refresh** lists the databases again.
-
-The sign-in page shows the open database's name under *TinapayanRMS*. When there are others, a database icon sits in the page's bottom left corner: press it for the list of the others, and pick one to open it instead. From the keyboard, Tab to the icon and press Enter to open the list; the arrow keys move through it, Enter opens the one picked and Esc closes the list. So a practice database whose password you've forgotten never keeps you out of the shop's own.
-
-Each database has its own backups, named after it, in the same folder (see [Backups](#backups)). The app takes the day's automatic backup of the database it has open, so a database nobody opens gets no new automatic backups. A database isn't deleted from the app: ask whoever set up the app if one is no longer needed.
+- **Auto-Lock**: **Lock After (Minutes)** is how long the window waits, with no key press, click, scroll or mouse movement in it, before it locks itself: 1 to 240, or **0** to lock it only when you click **Lock**. Press **Save**, at the foot of the page; it takes effect at once.
 
 ### Backups
 
@@ -476,7 +486,7 @@ Backups of all of the data in the database the app has open: every raw material,
   - **Before start over**: the safety backup **Start Over…** takes of the data it empties.
   - Only automatic backups are ever deleted by the app. Delete others in File Explorer when you no longer need them.
 - **Also Copy To** is a second folder each automatic backup is copied to as well, such as a USB stick that stays plugged in or a OneDrive folder. Press **Choose…** to pick it: the newest automatic backup is copied there straight away. The newest 14 automatic backups are kept there too; nothing else in the folder is touched. **Stop Copying** stops it, and leaves what was copied. If the folder isn't there when a backup is taken (the USB stick was taken out), the backup is still taken here, and a note in amber says it wasn't copied. The note stays until a copy goes through or you change the folder. The folder is kept for you on this computer.
-  - While **Also Copy To** is empty, a reminder across the top of every screen says every backup is on this computer only. **Choose a Folder** opens this tab, and **×** hides the reminder until TinapayanRMS starts again.
+  - While **Also Copy To** is empty, a reminder across the top of every screen says every backup is on this computer only. **Choose a Folder** opens this page, and **×** hides the reminder until TinapayanRMS starts again.
 - **Last Proved** says when a backup was last checked by restoring it. Once a week, after the day's automatic backup, the app restores the newest backup it took itself into a scratch copy (a file put in the backups folder by hand, or changed since the app wrote it, is never checked this way), counts the raw materials, sub-recipes and products in it, and deletes the copy. Your data isn't touched, and nothing changes on the screens. This shows that the backups would bring the data back. If the backup won't restore, a note in amber under **Last Proved** says why. A warning across the top of every screen says so too, until a backup restores. The app tries again the next day. Ask whoever set up the app to look into it.
 - If an automatic backup can't be taken, a note in amber under **Folder** says why, and the app tries again within the hour. The note stays until one is taken, even if you close the app and open it again. If they keep failing, and the newest backup is three days old or more, a warning across the top of every screen says so until a backup is taken. Ask whoever set up the app to look into it.
 - A file in the folder ending in *.partial* is a backup still being written, or one that was cut short, by a power cut for example. It isn't listed, it can't be restored, and the app deletes one that's left behind after a day.
@@ -489,11 +499,32 @@ Backups of all of the data in the database the app has open: every raw material,
   - A backup of another database (its **Database** isn't the one open) can be restored too, and the question says so first: its data takes the place of the open database's. To keep both, use **Restore as New Database…** instead.
 - **Restore as New Database…** makes a new database holding the backup picked in the list, and leaves the database open now as it is: no safety backup is needed. It asks for the new database's name, suggesting the backup's database's name with *_copy*, then asks whether to open it now (see [Databases](#databases)). It keeps the backup's password. A backup from an earlier version is brought up to date, and one from a later version is refused, as a restore's is.
 - **Restore from File…** restores a backup file from elsewhere, such as a USB stick or another computer. Pick the file, and it's copied into the folder and restored as above.
-- **Start Over…**, under the list, empties the data, as a new database is: every raw material, price, sub-recipe and product, every setting (units, categories, roles, costing defaults, printing) and the password. Use it to clear out a trial before the shop's real recipes go in. It asks first, then asks you to type the database's name, shown in the question, and then the app's password. A wrong one is refused, and nothing changes. It takes a **Before start over** backup of the data as it is, empties it, and TinapayanRMS restarts and asks you to set a new password, then start as in [First-time setup](#3-first-time-setup). To undo it, restore the **Before start over** backup.
 
-A backup or a restore can take a little while. The tab says what it's doing until it's done, and the window can't be closed meanwhile. If the computer goes off in the middle of a restore, the app puts the data back as it was before the restore the next time it starts.
+A backup or a restore can take a little while. The page says what it's doing until it's done, and the window can't be closed meanwhile. If the computer goes off in the middle of a restore, the app puts the data back as it was before the restore the next time it starts.
 
 Backups are *.backup* files. The *.bak* files the app made before 21 October 2026, when it kept its data in SQL Server, aren't listed and can't be restored. Everything they held was carried over into the app's data on that day.
+
+### Databases
+
+A database holds a whole set of the app's data: its raw materials, sub-recipes, products, settings and password. The app can keep several on this PC, such as the shop's own, a practice copy to try things in, or another branch's, and works in one at a time. Which one it opens is kept for you, on this computer: another Windows user on the PC keeps their own.
+
+- **Open Now** is the database the app is working in. When it isn't the installed one, the title bar shows its name in amber beside the app's name, so a practice copy is never taken for the shop's own data.
+- **Installed** is the database named when TinapayanRMS was installed (see [Install TinapayanRMS with its setup](#install-tinapayanrms-with-its-setup)). The Recipe API, which the shop's other apps read the recipes from, always reads this one, whichever the app has open.
+- The list shows every database of the app's on this PC, with its **Size (MB)**, and which is **Installed** and which is **Open now**.
+- **Open** starts the app again on the database picked in the list. It asks first. Anything not saved on the other screens is asked about as closing the window asks, and **Cancel** there leaves the app as it was. The database opened asks for its own password: each one has its own.
+- **New Empty Database…** asks for a name, made of letters, digits and _ (such as *practice* or *branch_2*; capitals are made small, and a name starting *tinapayanrms_test_* or *tinapayanrms_bench_* is kept for the app's own tests), makes a database with nothing in it yet, and asks whether to open it now. Opened, it asks you to set its password, then start as in [First-time setup](#3-first-time-setup).
+- To make one from a backup, such as a practice copy of today's data, use **Restore as New Database…** on the [Backups](#backups) page.
+- **Refresh** lists the databases again.
+
+The sign-in page shows the open database's name under *TinapayanRMS*. When there are others, a database icon sits in the page's bottom left corner: press it for the list of the others, and pick one to open it instead. From the keyboard, Tab to the icon and press Enter to open the list; the arrow keys move through it, Enter opens the one picked and Esc closes the list. So a practice database whose password you've forgotten never keeps you out of the shop's own.
+
+Each database has its own backups, named after it, in the same folder (see [Backups](#backups)). The app takes the day's automatic backup of the database it has open, so a database nobody opens gets no new automatic backups. A database isn't deleted from the app: ask whoever set up the app if one is no longer needed.
+
+### Start Over
+
+**Start Over…** empties the data, as a new database is: every raw material, price, sub-recipe and product, every setting (units, categories, roles, costing defaults, printing) and the password. Use it to clear out a trial before the shop's real recipes go in. It asks first, then asks you to type the database's name, shown in the question, and then the app's password. A wrong one is refused, and nothing changes. It takes a **Before start over** backup of the data as it is, empties it, and TinapayanRMS restarts and asks you to set a new password, then start as in [First-time setup](#3-first-time-setup). To undo it, restore the **Before start over** backup.
+
+It's in red, and on a page of its own, so it's never beside what you use every day.
 
 ### About
 
@@ -608,7 +639,7 @@ The material's **current cost** comes from the **dearest** price per base unit: 
 
 <a id="cost-buffer"></a>**Cost buffer.** Under the brand table are **Cost Buffer %**, **Buffered Cost** and **Per**:
 
-- A new material's **Cost Buffer %** starts at the default in Settings → Costing Defaults, 10% unless you change it there. Set it to 0 for no buffer.
+- A new material's **Cost Buffer %** starts at the default in Settings → Costing, 10% unless you change it there. Set it to 0 for no buffer.
 - Typing the **Cost Buffer %** works out the **Buffered Cost** as the brand it's costed at (see Basis) plus that percentage.
 - Typing the **Buffered Cost** works out the percentage.
 - **Per** chooses the unit the buffered cost is shown and typed in, and the header's costs with it: the base unit, a standard unit of its kind (a kilogram, for an ingredient), or one of the packs its prices are for, named with what it holds, such as *bag of 25 kg*. Two sizes of one pack are two choices. It's always stored per base unit, so choosing another unit there isn't a change to save: **Save** doesn't light up for it, though **Undo** takes it back. A material opens on the pack of the price it's costed at (see Basis), or on the base unit while it has no price in a pack.
@@ -621,7 +652,7 @@ On a material's first price, Save works out the buffered cost from the percentag
 
 Every Save that changes a purchased material's cost adds an entry to its **Price History**.
 
-<a id="prices-from-tinapayanmms"></a>**Prices from TinapayanMMS.** One raw material is often several items there: *All Purpose Flour* may be General Milling, Swan and Family. Each row here can be matched to the item it is, once this PC is connected ([Settings → MMS Server](#mms-server)).
+<a id="prices-from-tinapayanmms"></a>**Prices from TinapayanMMS.** One raw material is often several items there: *All Purpose Flour* may be General Milling, Swan and Family. Each row here can be matched to the item it is, once this PC is connected ([Settings → TinapayanMMS](#tinapayanmms)).
 
 - **Match a row you have:** click its **MMS** cell (*Match…*), find the item by part of its name, code or supplier, click it, and press **Match**.
 - **Add a row from an item:** press **Add from MMS**, pick the item and press **Add**. The supplier, the item's name as the brand, the pack and the price are filled in. If its pack isn't one of your units of measure, it's priced by the kilogram, or the base unit.
@@ -713,7 +744,7 @@ The list is on the left. To its right, **each sub-recipe you open has a tab of i
 
 ### The list
 
-The list has a folder for each role, in the order set in Settings → Roles, with the sub-recipes in that role inside it, by name. Each folder shows how many it holds. When a product saves a new section, it's saved here under a name made from the product and the role, such as *Cheese Roll Dough*. If the section has its own name, that's added after them, as in *Cheese Roll Filling: Ube*.
+The list has a folder for each role, in the order set in Settings → Recipe Roles, with the sub-recipes in that role inside it, by name. Each folder shows how many it holds. When a product saves a new section, it's saved here under a name made from the product and the role, such as *Cheese Roll Dough*. If the section has its own name, that's added after them, as in *Cheese Roll Filling: Ube*.
 
 Right-click menus:
 
@@ -729,7 +760,7 @@ Dragging sub-recipes onto another role's folder changes their role straight away
 
 **New Folder** adds a *New folder* row after the roles: type the role's name and press **Enter** to add it. **New Sub-Recipe** and **New … Here** add a row for the new sub-recipe in its role's folder: type its name and press **Enter**. **New Sub-Recipe** (under the search box, or in the empty space's menu) goes in the role of the highlighted row in the list: that role's folder, or that sub-recipe's role, so with the Packaging role or a packaging set highlighted it starts a packaging set. With nothing highlighted, it goes in the first role. The name goes into the new sub-recipe's tab, but **it isn't saved yet**: add its lines and press **Save**. **Esc**, or clicking away before you've typed a name, adds nothing: the tab stays on the new sub-recipe.
 
-A new role from the list goes after the others and isn't product-owned. Change its place and **Product-owned** in Settings → Roles.
+A new role from the list goes after the others and isn't product-owned. Change its place and **Product-owned** in Settings → Recipe Roles.
 
 #### Make In-House Ingredient
 
@@ -842,14 +873,14 @@ Right-click menus:
 
 - **Rename** (or F2, or clicking the product you've already picked once more, slowly: a double-click doesn't rename) turns the product's name into a box with the name selected. Type the new name and press **Enter**, or click away, and it's saved straight away. **Esc** leaves the name as it was. **Rename** on a folder (or F2 with the folder picked) does the same for the folder.
 - **New Folder** adds a *New folder* row, its name selected, inside the folder or stage you right-clicked. From the button on the toolbar above the search, it goes inside the folder you've picked, or the folder of the product you've picked, or at the top of Production. Type its name and press **Enter**: the folder is saved there and picked. **Esc**, an empty name, or clicking away before you've typed one, adds nothing. Two folders side by side can't have the same name, whatever the capitals; the same name in another folder is fine.
-- **New Product Here**, **New Composite Product Here**, and **New Product** and **New Composite Product** on the toolbar above the search, add a *New product* row, its name selected, to the folder the product goes in. Type its name and press **Enter**: the product is saved there and then, with Settings' costing defaults, and opens on the right for you to fill in its recipe, packaging and price. **Esc**, or clicking away before you've typed a name (on the form, or on another product), adds nothing, so no product called *New product* is saved by accident. Clicking the form leaves it on the new product, for you to fill in, name and **Save**. **New Product** and **New Composite Product** on the toolbar above the search (or in the empty space's menu) put it where the highlighted row in the list is: in that folder (**Production** or **Innovation** itself: at the top of that stage), or in the folder of that product. With nothing highlighted, or the **Deleted** folder or a deleted product, they put it in the stage set in Settings → Costing Defaults, Production unless you change it, at the top of the stage. Until the product is saved, a tag in the header says where it will go, such as **Goes in Production** or **Goes in Production › Rolls**. A product started from a folder has no category until you pick one on its form. New, New Folder and their "Here" forms clear the search and the category filter first, so the new row shows.
+- **New Product Here**, **New Composite Product Here**, and **New Product** and **New Composite Product** on the toolbar above the search, add a *New product* row, its name selected, to the folder the product goes in. Type its name and press **Enter**: the product is saved there and then, with Settings' costing defaults, and opens on the right for you to fill in its recipe, packaging and price. **Esc**, or clicking away before you've typed a name (on the form, or on another product), adds nothing, so no product called *New product* is saved by accident. Clicking the form leaves it on the new product, for you to fill in, name and **Save**. **New Product** and **New Composite Product** on the toolbar above the search (or in the empty space's menu) put it where the highlighted row in the list is: in that folder (**Production** or **Innovation** itself: at the top of that stage), or in the folder of that product. With nothing highlighted, or the **Deleted** folder or a deleted product, they put it in the stage set in Settings → Costing, Production unless you change it, at the top of the stage. Until the product is saved, a tag in the header says where it will go, such as **Goes in Production** or **Goes in Production › Rolls**. A product started from a folder has no category until you pick one on its form. New, New Folder and their "Here" forms clear the search and the category filter first, so the new row shows.
 - **A composite product can't be saved until it holds two products**, so its name goes into the form instead. Its row keeps the name until you press **Save**.
 
 If the name is already taken, a message says so and the box stays open with what you typed, to change it.
 
 **Clone…** and **Create Variant…** put the new product in Innovation, in the folder with the same path as the source's (made if it isn't there).
 
-A ⚠ after a product's name means its **Current Price** earns less than the **Markup Metric** on its Costing tab, and less than the [Warn Below %](#costing-defaults) if one is set. A section mark (the icon of a recipe section) means one of its recipe sections has neither a **Weight per Piece** nor a **Yield**: that section adds nothing to the product's cost until one is typed, so its costs and suggested price leave it out. The marks are worked out from the products as saved, a moment after the list loads, so a product you've just saved shows its new marks the next time the Products tab opens.
+A ⚠ after a product's name means its **Current Price** earns less than the **Markup Metric** on its Costing tab, and less than the [Warn Below %](#costing) if one is set. A section mark (the icon of a recipe section) means one of its recipe sections has neither a **Weight per Piece** nor a **Yield**: that section adds nothing to the product's cost until one is typed, so its costs and suggested price leave it out. The marks are worked out from the products as saved, a moment after the list loads, so a product you've just saved shows its new marks the next time the Products tab opens.
 
 ### The header
 
@@ -900,7 +931,7 @@ The recipe has a tab for every section: each sub-recipe, named by its role, then
 
 Add Sub-Recipe is only for recipe sections. Packaging is added on the Packaging tab.
 
-**The tabs' order.** The sections come in the order of their roles, as set in **Settings → Roles**. Two or more sections in the same role, such as *Filling: Ube* and *Filling: Cheese*, come in the order they were first saved, until you change it. To change it, drag one of their tabs onto another tab of the same role: it takes that tab's place. Press **Esc** while dragging to cancel; letting go of the mouse afterwards does nothing. A tab dropped on a tab of another role, or anywhere else, stays where it was, so a Dough tab can't go after a Filling tab. The new order is part of the recipe: **Undo** puts it back, **Save** keeps it and records a version, whose changes read like *Filling sections reordered: Filling: Cheese, Filling: Ube*, and Reports, printouts and the History tab show the sections in the same order. Dragging a tab back where it was saved leaves nothing to save, and **Restore** on the History tab puts back the order that version had. A section from **Sub-Recipes** moved to another role there goes last among its new role's sections in every product that uses it.
+**The tabs' order.** The sections come in the order of their roles, as set in **Settings → Recipe Roles**. Two or more sections in the same role, such as *Filling: Ube* and *Filling: Cheese*, come in the order they were first saved, until you change it. To change it, drag one of their tabs onto another tab of the same role: it takes that tab's place. Press **Esc** while dragging to cancel; letting go of the mouse afterwards does nothing. A tab dropped on a tab of another role, or anywhere else, stays where it was, so a Dough tab can't go after a Filling tab. The new order is part of the recipe: **Undo** puts it back, **Save** keeps it and records a version, whose changes read like *Filling sections reordered: Filling: Cheese, Filling: Ube*, and Reports, printouts and the History tab show the sections in the same order. Dragging a tab back where it was saved leaves nothing to save, and **Restore** on the History tab puts back the order that version had. A section from **Sub-Recipes** moved to another role there goes last among its new role's sections in every product that uses it.
 
 #### A section's form
 
@@ -922,7 +953,7 @@ A section's changes go into the recipe when you leave its tab, or when you press
 
 Some sections go into another: a sponge or a tangzhong into the dough, say. On the dough's tab, pick **Sponge (section)** in a line's Ingredient list, just above the ingredients. Its **Grams** fill in with the sponge's whole batch weight, its Total weight. To use only part of it, type its grams, or its Baker's %, as for any line. A sponge with no lines yet weighs nothing, so its grams are left for you to type:
 
-- The list only has sections whose role has **Into other sections** ticked in Settings → Roles (see [Roles](#roles)), so a Filling or a Topping isn't offered unless you tick it for that role. A role ticked while a product is open shows up in the list when you come back to Products. A line that already holds a section keeps showing it even if its role is unticked behind the app's back, but **Save** then says what's wrong.
+- The list only has sections whose role has **Into other sections** ticked in Settings → Recipe Roles (see [Roles](#recipe-roles)), so a Filling or a Topping isn't offered unless you tick it for that role. A role ticked while a product is open shows up in the list when you come back to Products. A line that already holds a section keeps showing it even if its role is unticked behind the app's back, but **Save** then says what's wrong.
 
 - The line costs its grams at the sponge's cost per gram, and the dough's **Total weight**, **Batch cost** and pieces take it in, as any line's.
 - Change the sponge on its own tab, and the dough's line follows its cost.
@@ -1015,7 +1046,7 @@ Save needs at least **two different products** in a composite.
 
 ### Costing tab
 
-On the left are the product's four metrics, **Labor Metric**, **Overhead Metric**, **Admin Metric** and **Markup Metric**. A new product's metrics start with the Costing Defaults, or its category's own where it sets them, and change when you pick another category until you type into them. The VAT is the same for every product, so it isn't set here: the summary on the right shows what it adds to the price, and it's changed only in Settings → Costing Defaults.
+On the left are the product's four metrics, **Labor Metric**, **Overhead Metric**, **Admin Metric** and **Markup Metric**. A new product's metrics start with the Costing Defaults, or its category's own where it sets them, and change when you pick another category until you type into them. The VAT is the same for every product, so it isn't set here: the summary on the right shows what it adds to the price, and it's changed only in Settings → Costing.
 
 Each metric has two boxes. The first is its percentage, shown to one decimal with its % sign. The second is what that percentage comes to in pesos for one sellable unit, shown to two decimals. Type in either box and the other one follows. For example, with ₱20.00 of sub-recipes, typing **5.00** in Labor Metric's peso box sets its percentage to **25.0%**.
 
@@ -1049,7 +1080,7 @@ Each column shows, for its price:
 
 For example, with a base cost of ₱100.00, a Markup Metric of 30% and 12% VAT, the suggested price is ₱145.60: ₱30.00 of markup and ₱15.60 of VAT. A store price of ₱134.40 is ₱120.00 before VAT, so it earns ₱20.00 (20%) and holds ₱14.40 of VAT.
 
-The Markup's percentages are in lighter text, so the amounts stand out. The store price's Markup turns **amber** when it earns less than the Markup Metric (and less than the [Warn Below %](#costing-defaults), if one is set), and **red** when it doesn't cover the base cost, as the header's Markup % does. With no Current Price entered, its column shows dashes. When Settings sets a [price rounding](#costing-defaults), a last row shows the suggested price rounded up, such as *Rounded up to the next 0.25*.
+The Markup's percentages are in lighter text, so the amounts stand out. The store price's Markup turns **amber** when it earns less than the Markup Metric (and less than the [Warn Below %](#costing), if one is set), and **red** when it doesn't cover the base cost, as the header's Markup % does. With no Current Price entered, its column shows dashes. When Settings sets a [price rounding](#costing), a last row shows the suggested price rounded up, such as *Rounded up to the next 0.25*.
 
 Everything updates as you type, before you save. See [How costs are worked out](#12-how-costs-are-worked-out).
 
@@ -1178,11 +1209,11 @@ One row for every product, as it's saved:
 - **Packaging Cost**: the **Packaging** row of the Costing tab. For a composite product that includes its products' packaging, theirs is counted too.
 - **Labor Cost**, **Overhead Cost** and **Admin Cost**: the Costing tab's Labor, Overhead and Admin metrics in pesos, each a percentage of the ingredients cost.
 - **Base Cost** and **Suggested Price**: as the product's Costing tab works them out.
-- **Rounded Price**: the suggested price rounded up as Settings → Costing Defaults → **Price Rounding** says; the same as the suggested price with no rounding set. The base cost is the six costs before it added up, and the suggested price is the Costing tab's **Suggested Price**.
+- **Rounded Price**: the suggested price rounded up as Settings → Costing → **Price Rounding** says; the same as the suggested price with no rounding set. The base cost is the six costs before it added up, and the suggested price is the Costing tab's **Suggested Price**.
 - **Current Price**: what the shop charges now, as entered on the product. Blank if none is entered.
 - **Markup %**: what the current price earns on the base cost, as the product's header shows it. Blank without a current price.
 - **Target Markup %**: the **Markup Metric** on the product's Costing tab, what you're aiming for.
-- **Short By**: how many percentage points **Markup %** is under **Target Markup %**. Blank when it isn't flagged short (under both its Target Markup % and any [Warn Below %](#costing-defaults)), or there's no current price.
+- **Short By**: how many percentage points **Markup %** is under **Target Markup %**. Blank when it isn't flagged short (under both its Target Markup % and any [Warn Below %](#costing)), or there's no current price.
 - **No Piece Size**: the product's recipe sections that have neither a weight per piece nor a yield, such as **Topping**. Each adds nothing to the product's costs until one is typed. Blank when every section has one.
 
 Sort by **Markup %** to see which products earn the least, or by **Short By** to see which fall furthest short of what you're aiming for. Sort by **No Piece Size** to bring the products missing a piece size together.
@@ -1389,7 +1420,7 @@ This happens as soon as you save. A product you had open on the Products screen 
 All figures below are per sellable unit.
 
 1. **Sub-recipes** = the sum of the sections' cost per piece × Quantity Required.
-2. **Wastage** = the product's category's Wastage % (Settings → Product Categories), or the shop's (Settings → Costing Defaults) when its category doesn't set one, **of the sub-recipes alone**.
+2. **Wastage** = the product's category's Wastage % (Settings → Product Categories), or the shop's (Settings → Costing) when its category doesn't set one, **of the sub-recipes alone**.
 3. **Packaging** = the sum of the packaging lines, which are already per sellable unit, plus the bulk packaging's share: the cost of one bulk pack's lines ÷ **Products per pack**. A ₱12.00 box and ₱0.60 of tape for 6 products adds ₱2.10.
 4. **Labor**, **Overhead** and **Administrative** = their percentage **of the sub-recipes alone**. Packaging and wastage aren't included.
 5. **Base cost** = sub-recipes + wastage + packaging + labour + overhead + administrative.
@@ -1480,7 +1511,7 @@ The app keeps costs at full precision and rounds them only for display. So a tot
 
 ### Check whether a product's price still earns enough
 
-Open the product and compare the header's **Markup %**, which is what the current price earns, with the **Markup Metric** on the Costing tab, which is what you're aiming for: the header's figure is amber when it's short. In the Products list, a ⚠ marks every product that's short. Both wait for the **Warn Below %** (Settings → Costing Defaults, or the product's category): with one set, a product a hair under its target isn't marked. For an overview of all products, look at **Reports → Product Cost Summary** and sort by **Short By**.
+Open the product and compare the header's **Markup %**, which is what the current price earns, with the **Markup Metric** on the Costing tab, which is what you're aiming for: the header's figure is amber when it's short. In the Products list, a ⚠ marks every product that's short. Both wait for the **Warn Below %** (Settings → Costing, or the product's category): with one set, a product a hair under its target isn't marked. For an overview of all products, look at **Reports → Product Cost Summary** and sort by **Short By**.
 
 ### Bring back a deleted product
 
@@ -1513,16 +1544,16 @@ Plan it in the shop's planning app: see [Production Plan](#11-production-plan).
 
 ### Back up to a USB stick
 
-To have it done every day, set the USB stick as **Also Copy To** on the **Backups** tab and leave it plugged in. To copy one now:
+To have it done every day, set the USB stick as **Also Copy To** on the **Backups** page and leave it plugged in. To copy one now:
 
 1. Put in the USB stick.
-2. Open **Settings**, then the **Backups** tab.
+2. Open **Settings**, then the **Backups** page.
 3. Press **Back Up Now**. The new backup is picked in the list.
 4. Press **Copy To…**, pick the USB stick, and press **Save**.
 
 ### Restore a backup
 
-1. Open **Settings**, then the **Backups** tab.
+1. Open **Settings**, then the **Backups** page.
 2. Pick the backup in the list. For a backup on a USB stick, press **Restore from File…** and pick the file instead.
 3. Press **Restore**, read the message, and press **Yes**.
 4. Wait while it restores. The window then starts its screens afresh, with the backup's data.
@@ -1531,7 +1562,7 @@ If the data restored wasn't the one you wanted, the **Before restore** backup ho
 
 ### Practise on a copy of the shop's data
 
-1. Open **Settings**, then the **Backups** tab, and press **Back Up Now**. The new backup is picked in the list.
+1. Open **Settings**, then the **Backups** page, and press **Back Up Now**. The new backup is picked in the list.
 2. Press **Restore as New Database…**, type a name such as *practice*, and press **OK**.
 3. When it asks whether to open it now, press **Yes**. The app starts again on the copy, with *practice* in amber in the title bar. Sign in with the shop's usual password.
 4. Try whatever you like: the shop's own data isn't touched.
@@ -1693,10 +1724,10 @@ An app that keeps its own copy of the recipes keeps working from it while the Re
 ## 14. Troubleshooting and questions
 
 **"Couldn't reach MMS Server at …"**
-Check that the PC MMS Server runs on is on, then the address in [Settings → MMS Server](#mms-server). Your prices stay as they are meanwhile.
+Check that the PC MMS Server runs on is on, then the address in [Settings → TinapayanMMS](#tinapayanmms). Your prices stay as they are meanwhile.
 
 **"This key is another app's", or "MMS Server doesn't know this key"**
-The key was removed, or made for something else. Make another in TinapayanMMS's Settings → Server, under Connected Apps, to open *The price list, to read*, and paste it into Settings → MMS Server on each PC.
+The key was removed, or made for something else. Make another in TinapayanMMS's Settings → Connected Apps, to open *The price list, to read*, and paste it into Settings → TinapayanMMS on each PC.
 
 **"Something can't be deleted."**
 It's still in use. The message says where. For example:
@@ -1717,7 +1748,7 @@ A composite is made of two or more different products. For more of one product, 
 **"… can only have sections in product-owned roles …"**
 A composite product's own sections can only be in a role with **Product-owned** ticked in Settings ▸ Roles, such as Topping or Filling. Pick one of those, or tick Product-owned for the role. Settings also won't untick Product-owned, nor the Sub-Recipes screen move a sub-recipe out of such a role, while a composite has a section there: the message names it.
 
-**"… can't be on Dough's lines: Settings → Roles doesn't let a … section go into another …"**
+**"… can't be on Dough's lines: Settings → Recipe Roles doesn't let a … section go into another …"**
 A line of a section holds another section whose role doesn't have **Into other sections** ticked in Settings ▸ Roles. Tick it for that role, or delete the line. Settings won't untick it while a product has a section in the role on another's lines, nor will the Sub-Recipes screen move such a sub-recipe into a role without it: the message names the products. Take the section off those lines first, or pick a role that has it.
 
 **A product can't go into a composite.**

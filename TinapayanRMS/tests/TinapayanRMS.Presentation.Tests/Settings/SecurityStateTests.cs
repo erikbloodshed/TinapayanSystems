@@ -10,7 +10,7 @@ using TinapayanRMS.UseCases.Access;
 
 namespace TinapayanRMS.Presentation.Tests.Settings;
 
-/// <summary>Settings' Security tab: changes the password with the current one, sets one when there's none, and saves the auto-lock.</summary>
+/// <summary>Settings' Password and Lock page: changes the password with the current one, sets one when there's none, and saves the auto-lock.</summary>
 [NotInParallel(DatabaseCollection.A)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.A)]
 public class SecurityStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -89,14 +89,14 @@ public class SecurityStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
         state.EditingAutoLockMinutes.Should().Be(15);
 
         state.EditingAutoLockMinutes = 3;
-        await state.SaveAutoLockCommand.ExecuteAsync();
+        await state.SaveCommand.ExecuteAsync();
 
         state.SuccessMessage.Should().Be("Auto-lock saved: the window locks after 3 minutes without a key, click or scroll.");
         _appLock.AutoLockMinutes.Should().Be(3);
         (await Repository().GetAsync(Cancellation)).AutoLockMinutes.Should().Be(3);
 
         state.EditingAutoLockMinutes = 241;
-        await state.SaveAutoLockCommand.ExecuteAsync();
+        await state.SaveCommand.ExecuteAsync();
         state.ErrorMessage.Should().Be("The auto-lock must be from 0 (never) to 240 minutes.");
         _appLock.AutoLockMinutes.Should().Be(3);
     });

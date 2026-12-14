@@ -55,7 +55,8 @@ public class ServiceRegistrationTests
         var asked = context.Services.GetServices<Tinapayan.Shared.Presentation.Screens.IOpenForms>().Select(v => v.GetType()).ToList();
 
         registered.Should().NotBeEmpty();
-        asked.Should().BeEquivalentTo(registered, "a record view whose tabs aren't asked about lets the window close over their unsaved changes");
+        // The Settings page showing can hold changes as well.
+        asked.Should().BeEquivalentTo([.. registered, typeof(Tinapayan.Shared.Components.Settings.SettingsSections)], "a record view whose tabs aren't asked about lets the window close over their unsaved changes");
     }
 
     // A record view, directly or through a base of its own (the Wastage and Adjustments views share one).

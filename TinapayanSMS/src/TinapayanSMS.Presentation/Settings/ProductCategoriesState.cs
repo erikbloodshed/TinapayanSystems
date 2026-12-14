@@ -5,7 +5,7 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanSMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Products tab: the categories the Products list files products in, each with the code format a new product
+/// Settings' Product Categories page: the categories the Products list files products in, each with the code format a new product
 /// in it takes its code from (BRD-#### gives BRD-0001, then BRD-0002), as a table typed straight into
 /// (LookupTableState). Renaming a category renames its products'; deleting one leaves its products uncategorized. A
 /// category is also added by typing it into a product's Category picker.

@@ -8,7 +8,7 @@ using TinapayanSMS.Tests.Common.Fixtures;
 namespace TinapayanSMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// Settings → Sales: no row reads as the law's rates and 12/08/2026 dates; the date style is saved on its own, and the
+/// Settings → Sales and Dates: no row reads as the law's rates and 12/08/2026 dates; the date style is saved on its own, and the
 /// rates' save leaves it as it was.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]

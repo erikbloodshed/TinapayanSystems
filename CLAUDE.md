@@ -14,6 +14,8 @@ for work in its folder.** This file covers only what's above them.
 - **Build settings**: `Directory.Build.props`, `Directory.Packages.props` (every package's version), `global.json`,
   `.editorconfig`, `.globalconfig` and `BannedSymbols.txt` are here, for every project. No app has a copy.
 - **Decisions about more than one app** are records in `docs/adr/`; an app's own stay in its `docs/adr/`.
+- **Settings is one dialog** (docs/adr/0013-settings-in-groups.md), but for TinapayanBMS's: five groups in one order, a page a subject, one
+  Save at its foot. An app lists its own pages in `Pages/Settings/SettingsPages.cs`.
 - **The apps' setup is one program**, `Tinapayan.Shared.Setup` (docs/adr/0003-one-setup.md): an app's `installer/` only says
   what the app is. Its administrator's scripts are in `Shared/installer/scripts`, told the same by the app's
   `installer/app.psd1`; an app's own `scripts/` call them.

@@ -193,7 +193,7 @@
 
     private void OnStatusChanged() => InvokeAsync(StateHasChanged).Forget(Logger);
 
-    private void OpenBackupSettings() => Settings.Open(SettingsSection.Backups);
+    private Task OpenBackupSettings() => Settings.OpenAsync(SettingsPages.Backups);
 
     // A restore replaced what every screen holds: load the window's page again, which builds every screen afresh. From the
     // first screen: Settings was open over another one, whose address may name a record the restored data doesn't have.

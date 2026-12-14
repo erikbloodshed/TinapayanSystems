@@ -18,12 +18,12 @@ public sealed class NewProductPlace : ObservableState
     /// </summary>
     private bool _inDefaultStage = true;
 
-    /// <summary>The stage New files a product in (Settings → Costing Defaults), as of the last LoadCommand.</summary>
+    /// <summary>The stage New files a product in (Settings → Costing), as of the last LoadCommand.</summary>
     private ProductStage _defaultStage = CostingDefaults.DefaultNewProductStage;
 
     private ProductStage _stage = CostingDefaults.DefaultNewProductStage;
     /// <summary>
-    /// The stage Save files a new product in: the one Settings → Costing Defaults gives a new product after New
+    /// The stage Save files a new product in: the one Settings → Costing gives a new product after New
     /// (Production unless it says otherwise), or the stage of the folder New Product Here was picked on (<see cref="FolderId"/>).
     /// </summary>
     public ProductStage Stage

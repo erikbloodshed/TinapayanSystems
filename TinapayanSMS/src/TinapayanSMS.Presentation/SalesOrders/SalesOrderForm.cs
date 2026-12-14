@@ -314,7 +314,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         else if (EditingId == 0 && !History.IsDirty
             && (VatPercent != _view.SalesSettings.VatPercent || ScPwdDiscountPercent != _view.SalesSettings.ScPwdDiscountPercent))
         {
-            // A blank form made before Settings → Sales' rates were read: it starts again with them.
+            // A blank form made before Settings → Sales and Dates' rates were read: it starts again with them.
             ClearForm();
         }
 

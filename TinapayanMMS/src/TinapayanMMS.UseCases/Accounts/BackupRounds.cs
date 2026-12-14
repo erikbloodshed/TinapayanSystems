@@ -28,7 +28,7 @@ public sealed class BackupRounds(AutomaticBackups automatic, BackupSchedule sche
             var (overdue, proof) => overdue ?? proof,
         };
 
-    /// <summary>How the backups stand, for Settings → Server and the window's banner.</summary>
+    /// <summary>How the backups stand, for Settings → Backups and the window's banner.</summary>
     public BackupStatus Status => new(
         schedule.IsDaily, automatic.CopyFolder, automatic.LastProof, automatic.LastBackupProblem, automatic.LastCopyProblem, automatic.LastProofProblem, Warning);
 

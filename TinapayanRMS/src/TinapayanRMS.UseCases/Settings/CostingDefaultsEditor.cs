@@ -6,7 +6,7 @@ using TinapayanRMS.Domain.Entities;
 namespace TinapayanRMS.UseCases.Settings;
 
 /// <summary>
-/// Settings' Costing Defaults tab: what a new product and a new raw material start with and what every product is priced
+/// Settings' Costing page: what a new product and a new raw material start with and what every product is priced
 /// with (<see cref="CostingDefaults"/>), and working every stored cost out again. A refusal is a
 /// <see cref="BusinessRuleException"/>, in words for the shop's staff.
 /// </summary>

@@ -1,7 +1,7 @@
 namespace TinapayanSMS.Domain.Enums;
 
 /// <summary>
-/// How the app shows a date, for the whole shop (Settings → Sales). Each style's patterns are DateStyles'; December 8,
+/// How the app shows a date, for the whole shop (Settings → Sales and Dates). Each style's patterns are DateStyles'; December 8,
 /// 2026 is shown as each one's example.
 /// </summary>
 public enum DateStyle

@@ -30,7 +30,7 @@ public interface ISubRecipeRoleRepository
 
     /// <summary>
     /// Numbers the roles with <paramref name="ids"/> 1, 2, 3… in that order, and any role not among them after, in the
-    /// order it had: Settings' Roles table's order, as its Save writes it.
+    /// order it had: Settings' Recipe Roles table's order, as its Save writes it.
     /// </summary>
     Task ReorderAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken);
 

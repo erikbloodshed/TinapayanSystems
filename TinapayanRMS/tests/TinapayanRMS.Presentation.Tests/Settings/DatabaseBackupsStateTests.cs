@@ -22,7 +22,7 @@ using TinapayanRMS.UseCases.Database;
 namespace TinapayanRMS.Presentation.Tests.Settings;
 
 /// <summary>
-/// Settings' Backups tab against real backups and restores, of a database of each test's own (ThrowawayDatabase), so
+/// Settings' Backups page against real backups and restores, of a database of each test's own (ThrowawayDatabase), so
 /// a restore never touches the database the other UI tests share. Named as a database Settings lists
 /// (ThrowawayDatabase.ListedName), since Restore as New Database names the new one after it, and the tests' usual names
 /// are refused.
@@ -211,11 +211,14 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
         _backups.List().Should().BeEmpty();
     });
 
+    // Settings → Start Over, here for the real backups and database it takes.
+    private StartOverState CreateStartOver() => new(new BackupLibrary(_backups, new AccessSettingsRepository(_database.CreateDbContextFactory())), _restarts.Add, new LoggerConfiguration().CreateLogger());
+
     [Test]
     public Task Start_Over_asks_takes_the_name_and_the_password_then_empties_the_database_and_restarts() => UiThread.RunAsync(async () =>
     {
         await new AccessSettingsRepository(_database.CreateDbContextFactory()).CreatePasswordAsync("open sesame 1", Cancellation);
-        var state = CreateState();
+        var state = CreateStartOver();
         await AddCategoryAsync("Breads");
         string? asked = null;
         state.ConfirmDelete.RegisterHandler(interaction =>
@@ -233,21 +236,21 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
         await state.StartOverCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        asked.Should().Be(DatabaseBackupsState.ConfirmStartOverText(_database.Name));
+        asked.Should().Be(StartOverState.ConfirmText(_database.Name));
         prompts.Select(p => (p.Label, p.Password)).Should().Equal(("Database name", false), ("Password", true));
         (await CategoryNamesAsync()).Should().BeEmpty();
         (await new AccessSettingsRepository(_database.CreateDbContextFactory()).GetAsync(Cancellation)).HasPassword
             .Should().BeFalse("the password goes with everything else, and the app asks for a new one");
         var safety = _backups.List().Should().ContainSingle().Which;
         safety.Kind.Should().Be(BackupKind.BeforeStartOver);
-        _restarts.Should().Equal(DatabaseBackupsState.StartedOverText(_database.Name, safety));
+        _restarts.Should().Equal(StartOverState.DoneText(_database.Name, safety));
     });
 
     [Test]
     public Task Start_Over_with_the_wrong_password_says_so_and_changes_nothing() => UiThread.RunAsync(async () =>
     {
         await new AccessSettingsRepository(_database.CreateDbContextFactory()).CreatePasswordAsync("open sesame 1", Cancellation);
-        var state = CreateState();
+        var state = CreateStartOver();
         await AddCategoryAsync("Breads");
         state.ConfirmDelete.RegisterHandler(interaction => interaction.SetOutput(true));
         state.PromptForText.RegisterHandler(interaction => interaction.SetOutput(interaction.Input.Password ? "open says me" : _database.Name));
@@ -263,7 +266,7 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
     [Test]
     public Task Start_Over_the_user_declines_or_cancels_changes_nothing() => UiThread.RunAsync(async () =>
     {
-        var state = CreateState();
+        var state = CreateStartOver();
         await AddCategoryAsync("Breads");
         var answer = false;
         state.ConfirmDelete.RegisterHandler(interaction => interaction.SetOutput(answer));

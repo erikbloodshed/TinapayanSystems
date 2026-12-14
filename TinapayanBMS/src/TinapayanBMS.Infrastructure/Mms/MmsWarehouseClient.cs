@@ -144,7 +144,7 @@ public sealed class MmsWarehouseClient(IViewStateStore viewState, HttpMessageHan
         {
             HttpStatusCode.UnprocessableEntity or HttpStatusCode.Conflict or HttpStatusCode.Forbidden when error is not null => new BusinessRuleException(error.Error),
             HttpStatusCode.Unauthorized => new MmsUnavailableException(
-                "MMS Server didn't accept this PC's key. Check it in Settings → MMS Server, or make another in TinapayanMMS's Settings → Server, under Connected Apps."),
+                "MMS Server didn't accept this PC's key. Check it in Settings → MMS Server, or make another in TinapayanMMS's Settings → Connected Apps."),
             HttpStatusCode.NotFound => new MmsUnavailableException("MMS Server is older than this app: update TinapayanMMS on its PC first."),
             _ => new MmsUnavailableException($"MMS Server at {address} answered with an error ({(int)answer.StatusCode}). Its log says more."),
         };

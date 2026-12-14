@@ -1,7 +1,7 @@
 namespace TinapayanSMS.Domain.Entities;
 
 /// <summary>
-/// A category products are filed in (Breads, Cakes, Pastries), set up in Settings → Products, and the code format a new
+/// A category products are filed in (Breads, Cakes, Pastries), set up in Settings → Product Categories, and the code format a new
 /// product in it takes its code from: BRD-#### gives BRD-0001, then BRD-0002. A product holds its category by name
 /// (<see cref="Product.Category"/>), so a rename here renames its products' too, and every product's category is one of
 /// these.

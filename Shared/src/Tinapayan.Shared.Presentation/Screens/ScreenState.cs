@@ -93,6 +93,10 @@ public abstract class ScreenState : ObservableState, IScreenPartHost
     /// </summary>
     public Interaction<string, UnsavedChangesAnswer> ConfirmUnsavedChanges { get; } = new();
 
+    /// <summary>What's asked before a form with changes to <paramref name="name"/> is left, and what each answer does.</summary>
+    public static string UnsavedChangesQuestion(string name) =>
+        $"Save the changes to {name}?\n\nYes saves them. No throws them away. Cancel keeps them, and you stay on {name}.";
+
     /// <summary>Set while the question about unsaved changes is up, so a second one arriving meanwhile is turned away.</summary>
     private bool _isAskingAboutUnsavedChanges;
 
@@ -122,8 +126,7 @@ public abstract class ScreenState : ObservableState, IScreenPartHost
             _isAskingAboutUnsavedChanges = true;
             try
             {
-                answer = await ConfirmUnsavedChanges.Handle(
-                    $"Save the changes to {name}?\n\nYes saves them. No throws them away. Cancel keeps them, and you stay on {name}.");
+                answer = await ConfirmUnsavedChanges.Handle(UnsavedChangesQuestion(name));
             }
             finally
             {

@@ -135,7 +135,7 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
             Terminal.Problem(note);
         }
 
-        Terminal.Note("Its certificate's fingerprint, as Settings → Server shows it on the server's PC:");
+        Terminal.Note("Its certificate's fingerprint, as Settings → Server Certificate shows it on the server's PC:");
         Terminal.Note(check.Fingerprint ?? "");
         var trust = AnsiConsole.Confirm("   Trust this certificate? (Otherwise the app shows it at its first sign-in.)", defaultValue: true);
         return answers with { Server = check, TrustCertificate = trust };

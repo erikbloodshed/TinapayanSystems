@@ -42,8 +42,8 @@ public sealed class UntrustedMmsException : MmsUnavailableException
 
     public UntrustedMmsException(string fingerprint, bool changed)
         : base(changed
-            ? "MMS Server's certificate isn't the one this PC accepted. If MMS Server was set up again or moved to another PC, check the new fingerprint in Settings → MMS Server; if not, don't."
-            : "This PC hasn't accepted MMS Server's certificate yet. Check its fingerprint in Settings → MMS Server.")
+            ? "MMS Server's certificate isn't the one this PC accepted. If MMS Server was set up again or moved to another PC, check the new fingerprint in Settings → TinapayanMMS; if not, don't."
+            : "This PC hasn't accepted MMS Server's certificate yet. Check its fingerprint in Settings → TinapayanMMS.")
     {
         Fingerprint = fingerprint;
         Changed = changed;

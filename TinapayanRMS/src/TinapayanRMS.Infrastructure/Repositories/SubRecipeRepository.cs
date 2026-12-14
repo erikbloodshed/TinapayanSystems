@@ -206,7 +206,7 @@ public sealed class SubRecipeRepository(IDbContextFactory<TinapayanRMSDbContext>
                 && await ProductSubRecipeUsageRepository.ProductsWithSectionLinesInRoleAsync(dbContext, stored.RoleId, stored.Id, cancellationToken) is [_, ..] products)
             {
                 throw new BusinessRuleException(
-                    $"{ProductComponentRepository.NamesHave(products)} {stored.Name} on another section's lines, and Settings → Roles doesn't let "
+                    $"{ProductComponentRepository.NamesHave(products)} {stored.Name} on another section's lines, and Settings → Recipe Roles doesn't let "
                     + $"a {role.Name} section go into another. Take it off those lines first, or pick a role that can.");
             }
 

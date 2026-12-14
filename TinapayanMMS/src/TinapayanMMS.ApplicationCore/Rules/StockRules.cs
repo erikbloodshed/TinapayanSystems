@@ -6,7 +6,7 @@ public enum ExpiryState
     /// <summary>No expiry, or more than the near-expiry days off.</summary>
     Fine,
 
-    /// <summary>Within the near-expiry days (Settings → Stores): orange.</summary>
+    /// <summary>Within the near-expiry days (Settings → Stock and Purchasing): orange.</summary>
     Near,
 
     /// <summary>Past its date: red, and never released.</summary>

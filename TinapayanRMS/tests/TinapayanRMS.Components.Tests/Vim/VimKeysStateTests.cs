@@ -4,6 +4,7 @@ using Tinapayan.Shared.Components.Vim;
 using TinapayanRMS.Presentation.Printing;
 using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.Reports;
+using Tinapayan.Shared.Components.Settings;
 using TinapayanRMS.Components.Pages.Settings;
 using TinapayanRMS.Components.Printing;
 using TinapayanRMS.Components.Shared;
@@ -37,7 +38,7 @@ public class VimKeysStateTests
 
         keys.Run("set").Should().Be(new VimCommandResult());
 
-        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsSection.UnitsOfMeasure);
+        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsPages.Costing);
     }
 
     // The record under Settings can't be seen: a :w or :delete there would act on it unseen.

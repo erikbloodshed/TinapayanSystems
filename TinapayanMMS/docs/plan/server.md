@@ -73,7 +73,7 @@ nothing else, as production's doesn't open this.
 ## Sessions
 
 - A sign-in makes a random 32-byte token, of which the server keeps only the SHA-256 hash, in `user_sessions`, with the
-  user, the PC's name, when it started, when it was last seen and when it ends (the session hours in Settings → Server).
+  user, the PC's name, when it started, when it was last seen and when it ends (the session hours in Settings → Sign-Ins).
 - Each request moves its last-seen time on, at most once a minute. A session past its end, ended by an administrator, or
   whose user was made inactive, gives 401, and the app shows its sign-in panel.
 - **A user is signed in once on each PC.** The app signs out as it ends (`SignOutAsAppEnds`, a hosted service of the

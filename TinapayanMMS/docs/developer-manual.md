@@ -187,7 +187,7 @@ card. A day is a `DateField` (`SfDatePicker`, one undo step a change).
 **The wire's JSON is source-generated contexts by area**: `WireJson` (accounts, settings, server), `StockWireJson`
 (items, receiving, stock), `PurchasingWireJson` (purchase orders, Reorder Stock, the approvals waiting, returns to the
 supplier), `RequisitionsWireJson` (requisitions, releases and returns to stores), `StockControlWireJson` (wastage,
-adjustments, count sheets and transfers), `ReportsWireJson` (the reports) and `DataWireJson` (Settings → Data's CSV),
+adjustments, count sheets and transfers), `ReportsWireJson` (the reports) and `DataWireJson` (Settings → Import and Export's CSV),
 each kept under its coupling limit;
 MMS Server chains them all. A new area's records get a context of their own, chained in `ServerHost`. A form's number
 comes from `IFormNumberSource`.
@@ -201,12 +201,12 @@ before its end, each taking its quantity from its From place and adding it to it
 `stock_levels`, and a report of an earlier day reads the stock as it was. A day crosses the wire as `yyyy-MM-dd` in the
 address.
 
-**Settings → Data's CSV crosses the wire as text** (`CsvText`, `DataImportRequest`): the app reads and writes the files,
+**Settings → Import and Export's CSV crosses the wire as text** (`CsvText`, `DataImportRequest`): the app reads and writes the files,
 MMS Server parses them (`CsvFormat`, TinapayanHub's) and imports items and suppliers through `IItemEditor` and
 `ISupplierEditor`, so their rules hold. Opening stock (`OpeningStock`) is posted as one adjustment of Opening movements,
 the administrator's import its own approval, and only once every line reads right.
 
-**Settings → Server's Master Reset** (ADR 0028, `IMasterReset`) backs up first, then `DatabaseReset` empties every table
+**Settings → Master Reset** (ADR 0028, `IMasterReset`) backs up first, then `DatabaseReset` empties every table
 of the EF model, both in one unit of work holding the writes' lock, but `users`, `user_access_rights` and `user_sessions`, which keep the administrator
 who asked and their sign-in. A new table is emptied with no change there; a new seed row (`HasData`) must be put back
 there as the Warehouse is (`LocationConfiguration.Warehouse`), since the compiled model carries no seed data. A required
@@ -232,10 +232,16 @@ adds its count to `ApprovalsWaiting`, which the title bar's badge shows (`Approv
 **A record view is registered as `IOpenForms`** beside itself, so the window's Close asks about its unsaved tabs
 (`ServiceRegistrationTests` checks every one is).
 
+**Settings is the dialog the shop's apps share**, its pages in the same five groups in each (the repository's
+[ADR 0013](../../docs/adr/0013-settings-in-groups.md)): MMS's are in `Pages/Settings/SettingsPages.cs`, the server's own (Connected
+Apps, Server Certificate, Users, Sign-Ins, Import and Export, Backups, Master Reset) listed for an administrator alone. A page with
+something to save draws a `SettingsSaveBar` at its foot over its state, a `SettingsFormState` or another `ISettingsForm`, and is
+never left with changes unsaved without asking. TinapayanRMS's developer manual says how to add one ("Add a page to Settings").
+
 **A list Settings keeps** (units, categories, locations, departments) is a table typed straight into, as TinapayanRMS's are: its
 editor derives from `LookupTableEditor<TItem>` (UseCases/Settings: rights, the names apart, one transaction, one live
 change), its client from `LookupTableClient<TItem>`, its endpoints come from `MapTable`, its screen state derives from
-`LookupTableState<TRow, TItem>` with a `LookupTableRow<TItem>`, and its tab is a `LookupTable` with the columns. Its
+`LookupTableState<TRow, TItem>` with a `LookupTableRow<TItem>`, and its page is a `LookupTable` with the columns. Its
 records are small ones of UseCases' own, not the entities. One a form names is checked before it's deleted, so the
 refusal names it: `ListRepository.IsReferencedAsync` finds every table with a Restrict foreign key to it in the model
 (the locations' and the departments' `IsUsedAsync`). A form's picker of such a list that adds a name typed into it (an

@@ -6,7 +6,7 @@ namespace TinapayanRMS.UseCases.Settings;
 
 /// <summary>
 /// How every printout is laid out (<see cref="PrintSettings"/>), kept in the database for every computer the shop prints
-/// from: read as each printout is prepared, and saved by Settings' Printing tab. A refusal is a
+/// from: read as each printout is prepared, and saved by Settings' Printing page. A refusal is a
 /// <see cref="BusinessRuleException"/>, in words for the shop's staff.
 /// </summary>
 public interface IPrintSettingsEditor

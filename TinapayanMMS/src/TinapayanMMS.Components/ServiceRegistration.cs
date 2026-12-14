@@ -48,7 +48,9 @@ public static class ServiceRegistration
         services.AddScoped<SignInState>();
         services.AddScoped<MyAccountState>();
         services.AddScoped<UsersState>();
-        services.AddScoped<ServerState>();
+        services.AddScoped<ServerSessionsState>();
+        services.AddScoped<ServerBackupsState>();
+        services.AddScoped<MasterResetState>();
         services.AddScoped<ConnectedAppsState>();
         services.AddScoped<ResetAnnouncer>();
         services.AddScoped<UnitsOfMeasureState>();
@@ -100,7 +102,7 @@ public static class ServiceRegistration
 
         services.AddScreenReloads<ChangeReloads>();
         services.AddSharedComponents<VimKeysState>("TinapayanMMS", "A form or an item has changes you haven't saved.");
-        services.AddSettingsDialog<Pages.Settings.SettingsSections>();
+        services.AddSettingsDialog(Pages.Settings.SettingsPages.All);
         services.AddAbout(viewStateFile);
         services.AddSingleton<IAboutPart, ServerAboutPart>();
 

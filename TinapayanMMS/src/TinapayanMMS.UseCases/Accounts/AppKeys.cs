@@ -8,13 +8,13 @@ using TinapayanMMS.UseCases.Changes;
 
 namespace TinapayanMMS.UseCases.Accounts;
 
-/// <summary>A connected app as Settings → Server lists it; with no user or department for a key that only reads.</summary>
+/// <summary>A connected app as Settings → Connected Apps lists it; with no user or department for a key that only reads.</summary>
 public sealed record AppKeyDetail(int Id, string Name, AppKeyUse Opens, string? User, string? Department, DateTime CreatedAt, DateTime? LastUsedAt);
 
 /// <summary>A key to make: which app it's for and what it opens; for production's, the user what it files is raised by, and the department it asks for.</summary>
 public sealed record AppKeyRequest(string Name, int? UserId, int? DepartmentId, AppKeyUse Opens = AppKeyUse.Production);
 
-/// <summary>Settings → Server's Connected Apps (docs/adr/0038), an administrator's alone.</summary>
+/// <summary>Settings → Connected Apps (docs/adr/0038), an administrator's alone.</summary>
 public interface IAppKeys
 {
     Task<IReadOnlyList<AppKeyDetail>> ListAsync(CancellationToken cancellationToken);

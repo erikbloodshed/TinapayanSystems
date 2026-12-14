@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Components.Vim;
+using Tinapayan.Shared.Components.Settings;
 using TinapayanSMS.Components.Pages.Settings;
 using TinapayanSMS.Components.Printing;
 using TinapayanSMS.Components.Tests.Fixtures;
@@ -37,7 +38,7 @@ public class VimKeysStateTests
 
         keys.Run("set").Should().Be(new VimCommandResult());
 
-        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsSection.Sales);
+        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsPages.SalesAndDates);
     }
 
     // The record under Settings can't be seen: a :w or :delete there would act on it unseen.
@@ -103,7 +104,7 @@ public class VimKeysStateTests
         await using var context = AppServices.NewContext();
         var keys = context.Services.GetRequiredService<VimKeysState>();
 
-        // Settings' Sales tab has no records to save or open, and nothing to print: it's on show, and the commands say so.
+        // Settings' Sales and Dates page has no records to save or open, and nothing to print: it's on show, and the commands say so.
         keys.Show(context.Services.GetRequiredService<SalesSettingsState>());
 
         keys.Run(line).Message.Should().Be(message);

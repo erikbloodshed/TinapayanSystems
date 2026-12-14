@@ -26,7 +26,8 @@ public static class AppServices
         context.Services.AddSyncfusionBlazor();
         context.Services.AddSharedComponents<TestVimKeys>(AppName, UnsavedChanges);
         context.Services.AddSingleton(Log.Logger);
-        context.Services.AddSettingsDialog<TestSettings>();
+        context.Services.AddScoped<TestSettings>();
+        context.Services.AddScoped<ISettingsDialog>(provider => provider.GetRequiredService<TestSettings>());
         context.Services.AddSingleton<FakeAppWindow>();
         context.Services.AddSingleton<IAppWindow>(provider => provider.GetRequiredService<FakeAppWindow>());
         return context;

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Settings;
 using TinapayanMMS.UseCases.Settings;
 using ILogger = Serilog.ILogger;
 
@@ -7,10 +8,10 @@ namespace TinapayanMMS.Presentation.Settings;
 
 /// <summary>
 /// One of Settings' tables typed straight into (units, categories, locations): every row's changes kept until Save writes
-/// them in one go, or Discard Changes puts them back. Another PC's save shows at once in the rows with nothing typed in
+/// them in one go, or Discard puts them back. Another PC's save shows at once in the rows with nothing typed in
 /// them; a row being typed into keeps what's typed (docs/adr/0012). TinapayanRMS's, without the reordering.
 /// </summary>
-public abstract class LookupTableState<TRow, TItem> : ScreenState
+public abstract class LookupTableState<TRow, TItem> : ScreenState, ISettingsForm
     where TRow : LookupTableRow<TItem>
     where TItem : class
 {
@@ -26,8 +27,13 @@ public abstract class LookupTableState<TRow, TItem> : ScreenState
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(async () => Merge(await Editor.GetAllAsync(CancellationToken.None))));
         SaveCommand = new ScreenCommand(() => RunSafelyAsync(SaveAsync), () => HasUnsavedChanges);
         RemoveCommand = ScreenCommand.Of(() => Remove(SelectedRow!), () => SelectedRow is { } row && CanRemove(row));
+        // Put back as last read before they're read again, so a read that fails doesn't leave the changes there to be saved after all.
         DiscardCommand = new ScreenCommand(
-            () => RunSafelyAsync(async () => ShowStored(await Editor.GetAllAsync(CancellationToken.None))),
+            () => RunSafelyAsync(async () =>
+            {
+                ShowStored([.. Rows.Concat(_removed).Where(row => !row.IsNew).Select(row => row.Stored!)]);
+                ShowStored(await Editor.GetAllAsync(CancellationToken.None));
+            }),
             () => HasUnsavedChanges);
     }
 

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Components.Web;
 using TinapayanMMS.Components.Layout;
+using Tinapayan.Shared.Components.Settings;
 using TinapayanMMS.Components.Pages.Settings;
 using TinapayanMMS.Components.Tests.Fixtures;
 
@@ -40,7 +41,7 @@ public class ActivityBarTests
 
         await bar.Find("button.activity-item[aria-label='Settings']").ClickAsync(new MouseEventArgs());
 
-        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsSections.FirstSection);
+        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsPages.StockAndPurchasing);
         context.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/items/42", "the screen under it stays as it was");
         Marked(bar).Should().Equal("Items");
     }

@@ -9,7 +9,7 @@ namespace TinapayanRMS.UseCases.SubRecipes;
 
 /// <summary>
 /// What the Sub-Recipes list does to a role, its folders: adds one after the others, renames one, deletes one; and
-/// Settings' Roles table (<see cref="ILookupTableEditor{TItem}"/>), whose Save writes every changed row and the roles'
+/// Settings' Recipe Roles table (<see cref="ILookupTableEditor{TItem}"/>), whose Save writes every changed row and the roles'
 /// order at once, turning a role product-owned or back among them. A refusal is a <see cref="BusinessRuleException"/>,
 /// in words for the shop's staff.
 /// </summary>

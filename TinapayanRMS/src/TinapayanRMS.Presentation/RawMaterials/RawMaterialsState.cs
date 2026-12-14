@@ -119,7 +119,7 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     /// <summary>The suppliers every form's prices pick from (Settings → Suppliers), as of the last load or a Supplier cell's add.</summary>
     public RawMaterialSuppliers Suppliers { get; }
 
-    /// <summary>What a new material's Cost Buffer % starts at (Settings → Costing Defaults), as of the last load.</summary>
+    /// <summary>What a new material's Cost Buffer % starts at (Settings → Costing), as of the last load.</summary>
     internal decimal DefaultCostBufferPercent { get; private set; } = CostingDefaults.DefaultCostBufferPercent;
 
     /// <summary>Reads the materials, categories, units of measure and Settings' cost buffer again, and merges them into the list and every open form.</summary>

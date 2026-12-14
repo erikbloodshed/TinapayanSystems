@@ -10,7 +10,7 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.Presentation.Tests.Settings;
 
-/// <summary>Settings → Server's Connected Apps (docs/adr/0038), over the use cases in process: a key made, shown once, and removed.</summary>
+/// <summary>Settings → Connected Apps (docs/adr/0038), over the use cases in process: a key made, shown once, and removed.</summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class ConnectedAppsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -60,7 +60,7 @@ public class ConnectedAppsStateTests(DatabaseFixture fixture) : PersistenceTestB
         state.Opens = AppKeyUseChoice.Of(AppKeyUse.Prices);
         await state.CreateCommand.ExecuteAsync();
 
-        (state.ErrorMessage, state.MadeFor).Should().Be((null, "TinapayanRMS's Settings → MMS Server"));
+        (state.ErrorMessage, state.MadeFor).Should().Be((null, "TinapayanRMS's Settings → TinapayanMMS"));
         state.Keys.Select(k => (k.Name, k.Opens, k.User, k.Department)).Should().Equal(("Costing", AppKeyUse.Prices, null, null));
     });
 }

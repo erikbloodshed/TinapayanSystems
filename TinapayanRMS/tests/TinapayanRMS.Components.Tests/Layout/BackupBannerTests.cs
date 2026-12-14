@@ -8,6 +8,7 @@ using Tinapayan.Shared.Components.App;
 using Tinapayan.Shared.Testing.Components;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Components.Layout;
+using Tinapayan.Shared.Components.Settings;
 using TinapayanRMS.Components.Pages.Settings;
 using TinapayanRMS.Components.Tests.Fixtures;
 
@@ -64,7 +65,7 @@ public class BackupBannerTests
     }
 
     [Test]
-    public async Task Choose_a_Folder_opens_Settings_on_its_Backups_tab()
+    public async Task Choose_a_Folder_opens_Settings_on_its_Backups_page()
     {
         await using var context = NewContext();
         context.Services.GetRequiredService<AppLock>().Unlock();
@@ -72,7 +73,7 @@ public class BackupBannerTests
 
         await layout.Find("#copy-folder-banner button:not(.app-banner-close)").ClickAsync(new MouseEventArgs());
 
-        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsSection.Backups);
+        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsPages.Backups);
         await layout.WaitForAssertionAsync(() => layout.Find(".settings-tab-page").TextContent.Should().Contain("Also Copy To"));
         layout.Find("main.app-page").HasAttribute("inert").Should().BeTrue("the screen under it is out of reach, of the keys too");
     }

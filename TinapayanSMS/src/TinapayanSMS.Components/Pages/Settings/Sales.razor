@@ -1,7 +1,7 @@
 @using TinapayanSMS.Domain.Enums
 @inherits ScreenBase<SalesSettingsState>
 
-@* The rates a new sales order starts with (SalesSettings), and how the shop's dates are shown. An order keeps its own rates, so a change reaches only orders
+@* Settings → Sales and Dates: the rates a new sales order starts with (SalesSettings), and how the shop's dates are shown. An order keeps its own rates, so a change reaches only orders
    started after it. *@
 <div class="card-wrap">
     <section class="card fixed-card">
@@ -18,9 +18,6 @@
                 </FormRow>
             </div>
         </CascadingValue>
-        <div class="button-row form-extra">
-            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
-        </div>
         <p class="caption form-extra">A sales order keeps the rates it was started with, so a change here reaches only orders started after it.</p>
     </section>
     <section class="card fixed-card">
@@ -37,6 +34,7 @@
         <p class="caption form-extra">Saved for the whole shop as soon as it's picked, and type dates into a date box the same way. The other PCs follow the next time they open Sales Orders or start TinapayanSMS.</p>
     </section>
 </div>
+<SettingsSaveBar Form="State!" SaveTooltip="Saves the rates. The date format is saved as it's picked." />
 
 @code {
     protected override ScreenCommand LoadCommand => State!.LoadCommand;

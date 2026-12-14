@@ -3,7 +3,7 @@ using TinapayanSMS.Domain.Enums;
 namespace TinapayanSMS.Domain.Entities;
 
 /// <summary>
-/// Settings → Sales: the rates a new sales order starts with. One row at most (Id 1); no row is the law's rates as of 2026:
+/// Settings → Sales and Dates: the rates a new sales order starts with. One row at most (Id 1); no row is the law's rates as of 2026:
 /// 12% VAT, and 20% off for a Senior Citizen or PWD. An order keeps the rates it was made with.
 /// </summary>
 public sealed class SalesSettings

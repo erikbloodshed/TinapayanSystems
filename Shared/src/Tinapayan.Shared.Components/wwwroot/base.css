@@ -461,7 +461,7 @@ html, body {
     margin-right: 4px;
 }
 
-/* The Settings dialog (Pages/Settings/SettingsDialog): its tabs listed down the left, the one picked beside them, each
+/* The Settings dialog (Settings/SettingsDialog): its pages listed down the left, the one picked beside them, each
    scrolling on its own. Syncfusion fixes a dialog's tallest height as it opens, which a window made larger would outgrow. */
 .settings-dialog.e-dialog {
     max-height: none !important;
@@ -522,6 +522,167 @@ html, body {
     flex-direction: column;
     min-width: 0;
     overflow: auto;
+}
+
+/* The Settings dialog's own list (Settings/SettingsDialog): the search box over the pages by group, which scroll under it. */
+.settings-nav {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    width: 208px;
+    min-height: 0;
+    /* The box's ring while it has the cursor. */
+    padding: 2px;
+}
+
+.settings-nav .settings-tabs {
+    flex: 1;
+    width: auto;
+    min-height: 0;
+}
+
+/* Closer together than a short list's, so a long one shows whole in most windows. */
+.settings-nav .settings-tab {
+    padding-block: 2px;
+}
+
+.settings-group {
+    flex: none;
+    margin: 6px 10px 0;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.settings-group:first-child {
+    margin-top: 4px;
+}
+
+/* What's on a page that a search found it by, under its name. */
+.settings-found {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.settings-none-found {
+    margin: 8px 10px;
+    color: var(--muted-foreground);
+    font-size: 13px;
+}
+
+/* A page that clears the app's data. */
+.settings-tab.clears-data,
+.clears-data-card .section-header {
+    color: var(--color-sf-danger);
+}
+
+.clears-data-card {
+    border-color: var(--color-sf-danger);
+}
+
+/* Over every page: its name, what it's for and who it's for. */
+.settings-page-header {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+    padding: 4px 4px 0;
+}
+
+.settings-page-name {
+    margin: 0 0 2px;
+    color: var(--heading-foreground);
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.settings-page-summary {
+    max-width: 72ch;
+    margin: 0;
+    color: var(--muted-foreground);
+}
+
+.settings-reach {
+    flex: none;
+    padding: 3px 10px;
+    background: var(--card-background);
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* At a page's foot, in reach however far it's scrolled: its one Discard and one Save. */
+.settings-save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding: 10px 16px;
+    background: var(--card-background);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+}
+
+.settings-save-bar.has-changes {
+    border-color: var(--color-sf-primary);
+}
+
+.settings-save-bar .glyph {
+    margin-right: 4px;
+}
+
+.settings-save-state {
+    flex: 1;
+    color: var(--heading-foreground);
+    font-weight: 600;
+}
+
+/* What fills the page or wraps over it keeps off the bar. */
+.settings-tab-page > .card-wrap,
+.settings-tab-page > .table-card,
+.settings-tab-page > .list-card {
+    margin-bottom: 12px;
+}
+
+.settings-tab-page > .list-card {
+    flex: 1;
+    height: auto;
+}
+
+/* The rest of what a page says about itself (MoreAbout). */
+.more-about {
+    margin-bottom: 12px;
+    font-size: 13px;
+}
+
+.more-about > summary {
+    width: fit-content;
+    color: var(--accent-foreground);
+    cursor: pointer;
+}
+
+.more-about > summary:focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.more-about-text {
+    max-width: 84ch;
+    padding-top: 6px;
+    color: var(--muted-foreground);
+    line-height: 1.45;
 }
 
 /* Find (Ctrl+K): its box over the matches, which scroll under it. */

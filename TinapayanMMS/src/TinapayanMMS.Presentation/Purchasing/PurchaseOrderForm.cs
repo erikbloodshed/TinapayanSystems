@@ -262,7 +262,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     public PurchaseOrderLineRow? SelectedLine { get => _selectedLine; set => RaiseAndSetIfChanged(ref _selectedLine, value); }
 
-    /// <summary>The VAT rate it's charged: Settings → Stores' while its lines can change, then the one it was submitted at.</summary>
+    /// <summary>The VAT rate it's charged: Settings → Stock and Purchasing' while its lines can change, then the one it was submitted at.</summary>
     public decimal TaxRate => _saved is { } saved && !PurchaseOrderRules.CanEditLines(saved.Status) ? saved.TaxRate : Choices.TaxRate;
 
     /// <summary>Its Subtotal, Discount, VAT and Total as typed.</summary>

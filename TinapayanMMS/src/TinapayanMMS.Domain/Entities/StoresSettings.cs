@@ -1,7 +1,7 @@
 namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
-/// The warehouse's own settings (Settings → Stores): how many days before its expiry a lot shows as near (docs/adr/0023).
+/// The warehouse's own settings (Settings → Stock and Purchasing): how many days before its expiry a lot shows as near (docs/adr/0023).
 /// One row at most (<see cref="SingletonId"/>); none reads as the defaults.
 /// </summary>
 public sealed class StoresSettings

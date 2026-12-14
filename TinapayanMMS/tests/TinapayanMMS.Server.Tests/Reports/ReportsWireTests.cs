@@ -9,7 +9,7 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.Server.Tests.Reports;
 
-/// <summary>The reports and Settings → Data over the wire: days in the address, CSV in the body, the rights as the server checks them.</summary>
+/// <summary>The reports and Settings → Import and Export over the wire: days in the address, CSV in the body, the rights as the server checks them.</summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class ReportsWireTests(DatabaseFixture fixture) : WireTestBase(fixture)

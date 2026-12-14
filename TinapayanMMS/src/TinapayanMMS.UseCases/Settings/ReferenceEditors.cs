@@ -29,7 +29,7 @@ public interface ILocationEditor : ILookupTableEditor<LocationDetail>;
 /// </summary>
 public interface IDepartmentEditor : ILookupTableEditor<DepartmentDetail>;
 
-/// <summary>Settings → Stores.</summary>
+/// <summary>Settings → Stock and Purchasing.</summary>
 public interface IStoresSettingsEditor
 {
     Task<StoresSettingsDetail> GetAsync(CancellationToken cancellationToken);

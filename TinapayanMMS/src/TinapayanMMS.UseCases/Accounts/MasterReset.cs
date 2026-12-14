@@ -10,7 +10,7 @@ namespace TinapayanMMS.UseCases.Accounts;
 public sealed record MasterResetRequest(string Password, string Confirmation);
 
 /// <summary>
-/// Settings → Server's Master Reset, an administrator's alone (docs/adr/0028): MMS as on the day it was installed, every
+/// Settings → Master Reset, an administrator's alone (docs/adr/0028): MMS as on the day it was installed, every
 /// record, form, stock level and setting gone but the account of the administrator who asks, who stays signed in. MMS
 /// Server backs the database up first, and nothing is emptied if it can't.
 /// </summary>

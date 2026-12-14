@@ -6,7 +6,7 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Roles tab: the sections a product's recipe is split into (Dough, Filling, …), in their order, which of them
+/// Settings' Recipe Roles page: the sections a product's recipe is split into (Dough, Filling, …), in their order, which of them
 /// are product-owned (a section made in a product stays that product's own), and which can go into another section (a
 /// sponge on the dough's lines), as a table typed straight into (LookupTableState). A row is dragged into its place, and
 /// Save writes the order with the rest; a new role goes where its row is. Save asks first when it turns a role

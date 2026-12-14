@@ -61,7 +61,7 @@ public interface IReportQueries
 
     Task<IReadOnlyList<LowStockRow>> LowStockAsync(CancellationToken cancellationToken);
 
-    /// <summary>The lots with stock that are past their expiry or near it today (Settings → Stores), soonest first.</summary>
+    /// <summary>The lots with stock that are past their expiry or near it today (Settings → Stock and Purchasing), soonest first.</summary>
     Task<IReadOnlyList<ExpiringRow>> ExpiringAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<OrderStatusRow>> PurchaseOrderStatusAsync(CancellationToken cancellationToken);

@@ -3,7 +3,7 @@ using TinapayanSMS.Domain.Entities;
 
 namespace TinapayanSMS.ApplicationCore.Rules;
 
-/// <summary>What Settings → Sales can hold.</summary>
+/// <summary>What Settings → Sales and Dates can hold.</summary>
 public static class SalesSettingsRules
 {
     public static void EnsureValid(SalesSettings settings)

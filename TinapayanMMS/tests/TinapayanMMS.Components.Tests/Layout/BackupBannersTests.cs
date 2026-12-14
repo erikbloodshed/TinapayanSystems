@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Components.Layout;
+using Tinapayan.Shared.Components.Settings;
 using TinapayanMMS.Components.Pages.Settings;
 using TinapayanMMS.Components.Tests.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
@@ -36,13 +37,13 @@ public class BackupBannersTests
     }
 
     [Test]
-    public async Task With_no_second_folder_the_reminder_opens_Settings_on_Server_and_closes()
+    public async Task With_no_second_folder_the_reminder_opens_Settings_on_Backups_and_closes()
     {
         await using var context = NewContext(Fine with { CopyFolder = null }, out _);
         var banners = context.Render<BackupBanners>();
 
         await banners.FindAll("#copy-folder-banner button")[0].ClickAsync(new());
-        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsSection.Server);
+        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsPages.Backups);
 
         await banners.Find(".app-banner-close").ClickAsync(new());
         await banners.WaitForAssertionAsync(() => banners.FindAll("#copy-folder-banner").Should().BeEmpty());

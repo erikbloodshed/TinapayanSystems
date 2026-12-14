@@ -1,30 +1,22 @@
-using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Settings;
 using TinapayanMMS.UseCases.Settings;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Presentation.Settings;
 
 /// <summary>
-/// Settings → Stores: how many days before its expiry a lot shows as near (docs/adr/0023), and the VAT rate a purchase
+/// Settings → Stock and Purchasing: how many days before its expiry a lot shows as near (docs/adr/0023), and the VAT rate a purchase
 /// order's taxed lines are charged (docs/adr/0027).
 /// </summary>
-public sealed class StoresState : ScreenState
+public sealed class StoresState : SettingsFormState
 {
     private readonly IStoresSettingsEditor _editor;
-
-    private StoresSettingsDetail? _stored;
 
     public StoresState(IStoresSettingsEditor editor, ILogger logger)
         : base(logger)
     {
         _editor = editor;
-        LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
-        SaveCommand = new ScreenCommand(() => RunSafelyAsync(SaveAsync), () => HasEdits);
     }
-
-    public ScreenCommand LoadCommand { get; }
-
-    public ScreenCommand SaveCommand { get; }
 
     private decimal? _nearExpiryDays;
 
@@ -43,25 +35,18 @@ public sealed class StoresState : ScreenState
         set => RaiseAndSetIfChanged(ref _taxRate, value);
     }
 
-    public bool HasEdits => _stored is { } stored && (NearExpiryDays != stored.NearExpiryDays || TaxRate != stored.TaxRate);
+    protected override object Fields => (NearExpiryDays, TaxRate);
 
-    private async Task LoadAsync()
+    protected override async Task ReadAsync()
     {
-        var keepTyped = HasEdits;
-        _stored = await _editor.GetAsync(CancellationToken.None);
-        if (!keepTyped)
-        {
-            NearExpiryDays = _stored.NearExpiryDays;
-            TaxRate = _stored.TaxRate;
-        }
+        var stored = await _editor.GetAsync(CancellationToken.None);
+        (NearExpiryDays, TaxRate) = (stored.NearExpiryDays, stored.TaxRate);
     }
 
-    private async Task SaveAsync()
+    protected override async Task WriteAsync()
     {
         var days = NearExpiryDays is { } typed && typed == decimal.Truncate(typed) && typed is >= 0 and <= 36500 ? (int)typed : -1;
         await _editor.SaveAsync(new StoresSettingsDetail(days, TaxRate ?? -1m), CancellationToken.None);
-        _stored = null;
-        await LoadAsync();
-        SuccessMessage = "Stores settings saved.";
+        SuccessMessage = "Stock and purchasing settings saved.";
     }
 }

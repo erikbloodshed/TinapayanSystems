@@ -7,7 +7,7 @@ namespace TinapayanRMS.UseCases.Database;
 
 /// <summary>
 /// The databases on this PC's server that hold the app's data, and which one the app opens for this Windows user
-/// (Settings → Databases, Restore as New Database on the Backups tab, and the sign-in panel's Open Another Database). A
+/// (Settings → Databases, Restore as New Database on the Backups page, and the sign-in panel's Open Another Database). A
 /// new one is made empty or from a backup, under a name DatabaseNameRules takes; the database open is never touched. What
 /// the user opens takes effect as the app starts again, which the screen asks the window for. A refusal is a
 /// <see cref="BusinessRuleException"/>, in words for the shop's staff.

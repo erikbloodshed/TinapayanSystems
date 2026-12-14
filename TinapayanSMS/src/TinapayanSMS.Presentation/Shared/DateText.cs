@@ -5,7 +5,7 @@ using TinapayanSMS.Domain.Enums;
 namespace TinapayanSMS.Presentation.Shared;
 
 /// <summary>
-/// How the app shows a date: in the shop's style (Settings → Sales, SalesSettings.DateStyle), 12/08/2026 until it's
+/// How the app shows a date: in the shop's style (Settings → Sales and Dates, SalesSettings.DateStyle), 12/08/2026 until it's
 /// changed, whatever the PC's own date settings. The style is read as the app starts (StartupTasks), and again whenever
 /// Sales Orders reads the settings, and put in use at once where Settings saves it; what's drawn next shows it. A time
 /// follows as "h:mm tt". File names keep yyyy-MM-dd: a name can't hold a slash.

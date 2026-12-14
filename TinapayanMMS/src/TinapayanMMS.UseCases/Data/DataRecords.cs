@@ -1,6 +1,6 @@
 namespace TinapayanMMS.UseCases.Data;
 
-/// <summary>What Settings → Data imports and exports.</summary>
+/// <summary>What Settings → Import and Export imports and exports.</summary>
 public enum DataKind
 {
     /// <summary>The items, with their units, reorder figures, preferred supplier and default place.</summary>
@@ -27,7 +27,7 @@ public sealed record DataImportRequest(DataKind Kind, string Csv);
 /// </summary>
 public sealed record ImportResult(int Added, int Updated, IReadOnlyList<string> Problems, string? FormNumber = null);
 
-/// <summary>Settings → Data, for administrators: CSV files in and out, their columns read by the header's names.</summary>
+/// <summary>Settings → Import and Export, for administrators: CSV files in and out, their columns read by the header's names.</summary>
 public interface IDataTransfer
 {
     Task<CsvText> ExportAsync(DataKind kind, CancellationToken cancellationToken);

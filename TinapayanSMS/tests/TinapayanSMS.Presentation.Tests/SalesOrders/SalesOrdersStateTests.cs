@@ -12,7 +12,7 @@ using TinapayanSMS.Tests.Common.Fixtures;
 namespace TinapayanSMS.Presentation.Tests.SalesOrders;
 
 /// <summary>
-/// The Sales Orders view: a new order taken today at Settings → Sales' rates, its customer bringing their terms and prices,
+/// The Sales Orders view: a new order taken today at Settings → Sales and Dates' rates, its customer bringing their terms and prices,
 /// its totals as it's typed, saved, confirmed, cancelled with the reason, and copied to a new draft.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]

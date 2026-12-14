@@ -152,9 +152,9 @@ Where TinapayanMMS, the app that runs the warehouse, is. The [Stock](#12-stock) 
 
 Do this once, in this order:
 
-1. **In TinapayanMMS**, an administrator makes a key for TinapayanBMS in Settings → Server → **Connected Apps**. Its manual has the steps. The key shows only once.
+1. **In TinapayanMMS**, an administrator makes a key for TinapayanBMS in Settings → **Connected Apps**. Its manual has the steps. The key shows only once.
 2. **Here**, type the **Address**, `https://`, the name of the PC MMS Server runs on, and `:5292`, such as `https://office-pc:5292`. Paste the **Key**, and press **Save and Test**.
-3. The first time, it shows the server's **fingerprint**. Compare it with the one in TinapayanMMS's Settings → Server, and press **They're the Same: Accept It** only if they are. If they aren't, another PC is answering: don't accept it.
+3. The first time, it shows the server's **fingerprint**. Compare it with the one in TinapayanMMS's Settings → **Server Certificate**, and press **They're the Same: Accept It** only if they are. If they aren't, another PC is answering: don't accept it.
 4. It then says which department the requisitions are for. If that's not production's, make the key again in TinapayanMMS for the right one.
 
 Each raw material needs its item in TinapayanMMS, brought in there with **Import from TinapayanRMS** on its Items screen. TinapayanMMS counts them in kilograms and TinapayanBMS in grams: the two convert between them by themselves. Like the Recipe API, the address and key are kept for each Windows user on each PC.
@@ -756,7 +756,7 @@ A command that can't be used where you are says why in a bar at the bottom of th
 | "TinapayanSMS didn't accept this PC" | Type the key TinapayanSMS's `Setup-SalesOrderApi.ps1` shows, on the PC holding its data, in Settings → Sales Order API. If it has no key yet, TinapayanSMS answers only its own PC: run that script there. |
 | "Sales orders from TinapayanSMS need a look: …" | An order Production already answered was changed or cancelled in TinapayanSMS. Compare the two and put the order right here by hand (with **Change**, or by not accepting the replacement). |
 | "Couldn't reach MMS Server at …" | Check that the PC MMS Server runs on is on, then the address in [Settings → MMS Server](#mms-server). Nothing is lost meanwhile: a requisition stays as *Not sent yet* |
-| "MMS Server didn't accept this PC's key" | The key was revoked or mistyped. Make another in TinapayanMMS's Settings → Server, under Connected Apps, and paste it into Settings → MMS Server on each PC |
+| "MMS Server didn't accept this PC's key" | The key was revoked or mistyped. Make another in TinapayanMMS's Settings → Connected Apps, and paste it into Settings → MMS Server on each PC |
 | "MMS has no item in use for …" when sending a requisition | Bring the material in with **Import from TinapayanRMS** on TinapayanMMS's Items screen, then issue the requisition again |
 | "MMS keeps these in another unit than TinapayanRMS: …" | The item's standard unit in TinapayanMMS has to be kilograms (kg) or grams (g). Put it right there, then issue the requisition again |
 | "Never synced from TinapayanRMS", and the screens are empty | TinapayanBMS hasn't copied the recipes yet. Connect it in [Settings](#4-settings), then press **Sync**. |

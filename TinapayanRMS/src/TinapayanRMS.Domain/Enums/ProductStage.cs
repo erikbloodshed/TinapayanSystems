@@ -5,10 +5,10 @@ public enum ProductStage
 {
     /// <summary>
     /// Under development, the Products list's Innovation folder. A clone or variant starts here, and a new product when
-    /// Settings → Costing Defaults says so. Called ResearchAndDevelopment until 2026-11-09 (ProductStageConverter).
+    /// Settings → Costing says so. Called ResearchAndDevelopment until 2026-11-09 (ProductStageConverter).
     /// </summary>
     Innovation,
 
-    /// <summary>Made and sold. A new product starts here unless Settings → Costing Defaults says otherwise.</summary>
+    /// <summary>Made and sold. A new product starts here unless Settings → Costing says otherwise.</summary>
     Production,
 }

@@ -346,7 +346,7 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
         state.Recipe.PickRecipeTab(Tab(state, "Sponge"));
         await state.SaveCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().StartWith("Sponge can't be on Dough's lines: Settings → Roles doesn't let a Sponge section go into another.");
+        state.ErrorMessage.Should().StartWith("Sponge can't be on Dough's lines: Settings → Recipe Roles doesn't let a Sponge section go into another.");
         (await SavedSectionLinesAsync()).Should().Equal((300m, 1));
     });
 

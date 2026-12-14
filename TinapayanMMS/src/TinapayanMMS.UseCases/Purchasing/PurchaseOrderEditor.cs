@@ -400,7 +400,7 @@ internal sealed class PurchaseOrderEditor(
         changes.Published(ChangeArea.PurchaseOrders, step.Id);
     }
 
-    // The order as typed, over the one saved: a draft or declined one takes its lines as typed, at Settings → Stores' VAT
+    // The order as typed, over the one saved: a draft or declined one takes its lines as typed, at Settings → Stock and Purchasing' VAT
     // rate; an approved one only its prices and discounts, which go back for approval when a line's price after discount is
     // above the one approved.
     private async Task<PurchaseOrder> PrepareAsync(PurchaseOrderSaveRequest request, int userId, CancellationToken cancellationToken)

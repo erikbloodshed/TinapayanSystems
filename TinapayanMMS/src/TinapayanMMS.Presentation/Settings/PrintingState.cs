@@ -1,5 +1,6 @@
 using System.Reactive;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Settings;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
@@ -10,14 +11,17 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanMMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Printing tab (TinapayanRMS's): the paper printouts are laid out for, which way up and the margins; the shop's
+/// Settings' Printing page (TinapayanRMS's): the paper printouts are laid out for, which way up and the margins; the shop's
 /// heading (name, address line, logo) and the note at each page's foot; and the type's size. Kept by MMS Server for every
 /// PC; Save puts them in use at once (PrintPage). Saving needs Settings' Edit right.
 /// </summary>
-public sealed class PrintingState : ScreenState
+public sealed class PrintingState : SettingsFormState
 {
     private readonly IPrintSettingsEditor _editor;
     private readonly PrintPage _page;
+
+    /// <summary>What the last Save kept, its names tidied: what the printouts use, and what the fields show then.</summary>
+    private PrintSettingsDetail? _kept;
 
     public PrintingState(IPrintSettingsEditor editor, PrintPage page, ILogger logger)
         : base(logger)
@@ -25,17 +29,6 @@ public sealed class PrintingState : ScreenState
         _editor = editor;
         _page = page;
 
-        // What's saved replaces the fields: a choice left unsaved doesn't outlive the visit.
-        LoadCommand = new ScreenCommand(() => LoadSafelyAsync(async () => Show(await _editor.GetAsync(CancellationToken.None))));
-        SaveCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
-        {
-            await _editor.SaveAsync(Editing, CancellationToken.None);
-            // As it's kept, names tidied: what the printouts use, and what the fields show.
-            var saved = await _editor.GetAsync(CancellationToken.None);
-            Show(saved);
-            _page.Use(saved);
-            SuccessMessage = "Printing saved. Every printout uses it from now on, on every PC.";
-        }));
         ChooseLogoCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
         {
             if (await ChooseLogoFile.Handle(Unit.Default) is not { } path)
@@ -77,10 +70,6 @@ public sealed class PrintingState : ScreenState
         KeyValuePair.Create(PrintTypeSize.Normal, "Normal"),
         KeyValuePair.Create(PrintTypeSize.Large, "Large"),
     ];
-
-    public ScreenCommand LoadCommand { get; }
-
-    public ScreenCommand SaveCommand { get; }
 
     public ScreenCommand ChooseLogoCommand { get; }
 
@@ -189,6 +178,25 @@ public sealed class PrintingState : ScreenState
         get => _editingTypeSize;
         set => RaiseAndSetIfChanged(ref _editingTypeSize, value);
     }
+
+    protected override object Fields =>
+        (EditingPaperSize, EditingOrientation, EditingMargins, Typed(EditingShopName), Typed(EditingShopAddress), Typed(EditingFooterNote), EditingLogo,
+            EditingTypeSize);
+
+    protected override async Task ReadAsync() => Show(await _editor.GetAsync(CancellationToken.None));
+
+    protected override async Task WriteAsync()
+    {
+        await _editor.SaveAsync(Editing, CancellationToken.None);
+        _kept = await _editor.GetAsync(CancellationToken.None);
+        _page.Use(_kept);
+        SuccessMessage = "Printing saved. Every printout uses it from now on, on every PC.";
+    }
+
+    protected override void ShowAsKept() => Show(_kept!);
+
+    // A box typed in and emptied again holds an empty text where nothing is kept.
+    private static string Typed(string? text) => text ?? string.Empty;
 
     private PrintSettingsDetail Editing => new(
         EditingPaperSize, EditingOrientation, EditingMargins, EditingShopName, EditingShopAddress, EditingLogo?.Picture, EditingLogo?.ContentType,

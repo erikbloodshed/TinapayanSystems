@@ -1,4 +1,5 @@
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Settings;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Accounts;
@@ -66,9 +67,9 @@ public sealed class AreaRightRow(AccessArea area) : ObservableState
 
 /// <summary>
 /// Settings → Users, an administrator's alone (docs/adr/0004): the users down the left, the one picked in a form beside
-/// them with its rights per area, saved as a whole. A user who has left is made inactive, never deleted.
+/// them with its rights per area, saved as a whole. Another isn't shown over changes unsaved without asking. A user who has left is made inactive, never deleted.
 /// </summary>
-public sealed class UsersState : ScreenState
+public sealed class UsersState : ScreenState, ISettingsForm
 {
     private readonly IUserEditor _editor;
 
@@ -77,8 +78,15 @@ public sealed class UsersState : ScreenState
     {
         _editor = editor;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
-        NewCommand = ScreenCommand.Of(StartNew);
-        SaveCommand = new ScreenCommand(() => RunSafelyAsync(SaveAsync));
+        NewCommand = new ScreenCommand(async () =>
+        {
+            if (await MayLeaveFormAsync())
+            {
+                StartNew();
+            }
+        });
+        SaveCommand = new ScreenCommand(() => RunSafelyAsync(SaveAsync), () => HasUnsavedChanges);
+        DiscardCommand = ScreenCommand.Of(PutBack, () => HasUnsavedChanges);
         Rights = [.. Enum.GetValues<AccessArea>().Select(area => new AreaRightRow(area))];
     }
 
@@ -87,6 +95,8 @@ public sealed class UsersState : ScreenState
     public ScreenCommand NewCommand { get; }
 
     public ScreenCommand SaveCommand { get; }
+
+    public ScreenCommand DiscardCommand { get; }
 
     private IReadOnlyList<UserDetail> _users = [];
 
@@ -149,7 +159,39 @@ public sealed class UsersState : ScreenState
         set => RaiseAndSetIfChanged(ref _newPassword, value ?? string.Empty);
     }
 
-    public void Pick(UserDetail user)
+    /// <summary>Shows <paramref name="user"/> in the form, as the list has them now, once the one there may be left.</summary>
+    public async Task PickAsync(UserDetail user)
+    {
+        // The one shown already: picking them again leaves what's typed alone.
+        if (Picked?.Id != user.Id && await MayLeaveFormAsync())
+        {
+            Show(Users.FirstOrDefault(u => u.Id == user.Id) ?? user);
+        }
+    }
+
+    private Task<bool> MayLeaveFormAsync() => AskAboutUnsavedChangesAsync(
+        HasUnsavedChanges,
+        string.IsNullOrWhiteSpace(FullName) ? "the new user" : FullName.Trim(),
+        async () =>
+        {
+            await SaveCommand.ExecuteAsync();
+            return !HasUnsavedChanges;
+        },
+        () => DiscardCommand.ExecuteAsync());
+
+    private void PutBack()
+    {
+        if (Picked is { } picked)
+        {
+            Show(picked);
+        }
+        else
+        {
+            StartNew();
+        }
+    }
+
+    private void Show(UserDetail user)
     {
         Picked = user;
         UserName = user.UserName;
@@ -181,21 +223,24 @@ public sealed class UsersState : ScreenState
     }
 
     /// <summary>Whether the form holds edits the user typed: a reload then leaves it alone (docs/adr/0012).</summary>
-    public bool HasEdits =>
+    public bool HasUnsavedChanges =>
         NewPassword.Length > 0
         || (Picked is { } picked
             ? UserName != picked.UserName || FullName != picked.FullName || IsAdministrator != picked.IsAdministrator
-              || IsActive != picked.IsActive || !Rights.Where(r => r.CanView).Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit, r.CanApprove)).SequenceEqual(picked.Rights)
+              || IsActive != picked.IsActive || !TickedRights.SequenceEqual(picked.Rights.Where(r => r.CanView).OrderBy(r => r.Area))
             : UserName.Length > 0 || FullName.Length > 0 || IsAdministrator || Rights.Any(r => r.CanView));
+
+    // In the areas' order, the form's.
+    private IEnumerable<AreaRight> TickedRights => Rights.Where(r => r.CanView).OrderBy(r => r.Area).Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit, r.CanApprove));
 
     // Another PC's save shows in the list at once, and in the form only while nothing is typed there: otherwise the form's
     // Save is refused by the saved-version check, and the user reopens the record to see what was saved.
     private async Task LoadAsync()
     {
         Users = await _editor.ListAsync(CancellationToken.None);
-        if (Picked is { } picked && !HasEdits && Users.FirstOrDefault(u => u.Id == picked.Id) is { } fresh)
+        if (Picked is { } picked && !HasUnsavedChanges && Users.FirstOrDefault(u => u.Id == picked.Id) is { } fresh)
         {
-            Pick(fresh);
+            Show(fresh);
         }
     }
 
@@ -203,12 +248,12 @@ public sealed class UsersState : ScreenState
     {
         var request = new UserSaveRequest(
             Picked?.Id ?? 0, UserName, FullName, IsAdministrator, IsActive,
-            [.. Rights.Where(r => r.CanView).Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit, r.CanApprove))],
+            [.. TickedRights],
             NewPassword.Length == 0 ? null : NewPassword,
             Picked is { } picked ? SavedVersionRules.OpenedAs(picked.UpdatedAt) : null);
         var id = await _editor.SaveAsync(request, CancellationToken.None);
         Users = await _editor.ListAsync(CancellationToken.None);
-        Pick(Users.Single(u => u.Id == id));
+        Show(Users.Single(u => u.Id == id));
         SuccessMessage = $"{UserName} is saved.";
     }
 }

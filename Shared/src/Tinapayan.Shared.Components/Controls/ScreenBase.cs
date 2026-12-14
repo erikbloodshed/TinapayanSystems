@@ -225,18 +225,7 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
         }
 
         _leaveWarning = on;
-        try
-        {
-            await Browser.InvokeVoidAsync("tinapayan.setLeaveWarning", on);
-        }
-        catch (JSDisconnectedException)
-        {
-            // The page has gone, a reload taking it away: there's nothing left to warn.
-        }
-        catch (InvalidOperationException)
-        {
-            // A component rendered without a page to call (a test's, say).
-        }
+        await LeaveWarning.SetAsync(Browser, on);
     }
 
     private void OnStatePropertyChanged(object? sender, PropertyChangedEventArgs e)

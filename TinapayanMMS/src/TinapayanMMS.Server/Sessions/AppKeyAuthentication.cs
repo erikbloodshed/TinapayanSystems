@@ -70,11 +70,11 @@ internal sealed class AppKeyAuthentication(
 
     protected override Task HandleChallengeAsync(AuthenticationProperties properties) =>
         ApiErrors.WriteAsync(Context, StatusCodes.Status401Unauthorized, new ApiError(
-            "MMS Server doesn't know this key. Make one in TinapayanMMS's Settings → Server, under Connected Apps, and type it in again.", ApiErrorKind.NotSignedIn));
+            "MMS Server doesn't know this key. Make one in TinapayanMMS's Settings → Connected Apps, and type it in again.", ApiErrorKind.NotSignedIn));
 
     protected override Task HandleForbiddenAsync(AuthenticationProperties properties) =>
         ApiErrors.WriteAsync(Context, StatusCodes.Status401Unauthorized, new ApiError(
-            "This key is another app's: it doesn't open this. Make one for this app in TinapayanMMS's Settings → Server, under Connected Apps.", ApiErrorKind.NotSignedIn));
+            "This key is another app's: it doesn't open this. Make one for this app in TinapayanMMS's Settings → Connected Apps.", ApiErrorKind.NotSignedIn));
 }
 
 /// <summary>The request's key, as AppKeyAuthentication found it.</summary>

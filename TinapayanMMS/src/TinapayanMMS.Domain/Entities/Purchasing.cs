@@ -34,7 +34,7 @@ public sealed class PurchaseOrder
     /// <summary>The supplier's own number for it: their quotation or order number.</summary>
     public string? SupplierReference { get; set; }
 
-    /// <summary>The VAT rate, a percentage, taken from Settings → Stores while its lines can change and kept from then on.</summary>
+    /// <summary>The VAT rate, a percentage, taken from Settings → Stock and Purchasing while its lines can change and kept from then on.</summary>
     public decimal TaxRate { get; set; }
 
     public string? Remarks { get; set; }

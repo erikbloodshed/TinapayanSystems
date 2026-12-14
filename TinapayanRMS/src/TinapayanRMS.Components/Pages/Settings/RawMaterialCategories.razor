@@ -2,9 +2,9 @@
 @inherits ScreenBase<RawMaterialCategoriesState>
 
 @* A table typed straight into (LookupTable). The add row's Type shows nothing until something is typed or picked in it. *@
-<LookupTable TRow="RawMaterialCategoryRow" TItem="RawMaterialCategory" State="State!" Title="Material Categories"
+<LookupTable TRow="RawMaterialCategoryRow" TItem="RawMaterialCategory" State="State!"
              RemoveTooltip="Takes the picked row out. Save deletes the category, unless materials are in it."
-             Caption="Type into any cell, or into the last row to add a category, then press Save to save every change at once. Every material goes in a category of its own type: a made ingredient only in a Made one, and a Made one takes nothing else. A category's type can change only when everything in it fits the new one, and a category with materials in it can't be deleted.">
+             About="Every material goes in a category of its own type: a made ingredient only in a Made one, and a Made one takes nothing else. A category's type can change only when everything in it fits the new one, and a category with materials in it can't be deleted.">
     <Header>
         <th>Name</th>
         <th class="col-wide" data-title="Ingredient: bought or linked. Made: made ingredients only. Packaging: packaging.">Type</th>

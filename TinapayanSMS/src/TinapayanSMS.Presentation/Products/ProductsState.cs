@@ -41,7 +41,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IFolderedListH
     private IReadOnlyList<ProductCategory> _categoryList = [];
 
     /// <summary>
-    /// The product categories, by name, each with its code format (Settings → Products): what a product's Category picker
+    /// The product categories, by name, each with its code format (Settings → Product Categories): what a product's Category picker
     /// lists, and what a new product's code is taken from.
     /// </summary>
     public IReadOnlyList<ProductCategory> Categories

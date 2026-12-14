@@ -11,7 +11,7 @@ using TinapayanSMS.Tests.Common.Fixtures;
 namespace TinapayanSMS.Presentation.Tests.Settings;
 
 /// <summary>
-/// Settings' Printing tab: loads what's saved, saves what's picked and puts it in use for the printouts at once, and says
+/// Settings' Printing page: loads what's saved, saves what's picked and puts it in use for the printouts at once, and says
 /// how much of the paper each page prints on.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]

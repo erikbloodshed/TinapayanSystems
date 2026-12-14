@@ -6,7 +6,7 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Material Categories tab: the raw material categories, each for ingredients, made ingredients or packaging,
+/// Settings' Material Categories page: the raw material categories, each for ingredients, made ingredients or packaging,
 /// as a table typed straight into (LookupTableState).
 /// </summary>
 public sealed class RawMaterialCategoriesState(IRawMaterialCategoryEditor editor, ILogger logger)

@@ -64,7 +64,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
     /// <summary>Each details tab shown, Cost Setup first: the Dependents tab's shares are worked out as it shows.</summary>
     private readonly BehaviorSubject<int> _detailsTabs = new(0);
 
-    // What a new material's Cost Buffer % starts at (Settings → Costing Defaults), as of the view's last load.
+    // What a new material's Cost Buffer % starts at (Settings → Costing), as of the view's last load.
     private decimal _defaultCostBufferPercent;
 
     /// <summary>The material whose price history, brand prices and BOM the tables hold; null for none (a new material).</summary>

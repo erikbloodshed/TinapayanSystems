@@ -11,7 +11,7 @@ public sealed record AppKeyUseChoice(AppKeyUse Use, string Label, string App, st
 {
     public static IReadOnlyList<AppKeyUseChoice> All { get; } =
     [
-        new(AppKeyUse.Prices, "The price list, to read", "TinapayanRMS", "TinapayanRMS's Settings → MMS Server"),
+        new(AppKeyUse.Prices, "The price list, to read", "TinapayanRMS", "TinapayanRMS's Settings → TinapayanMMS"),
         new(AppKeyUse.Production, "Production's requisitions", "TinapayanBMS", "TinapayanBMS's Settings → MMS Server"),
     ];
 
@@ -19,7 +19,7 @@ public sealed record AppKeyUseChoice(AppKeyUse Use, string Label, string App, st
 }
 
 /// <summary>
-/// Settings → Server's Connected Apps (docs/adr/0038): the keys the shop's other apps ask MMS for things with, making one,
+/// Settings → Connected Apps (docs/adr/0038): the keys the shop's other apps ask MMS for things with, making one,
 /// which shows once, and removing one.
 /// </summary>
 public sealed class ConnectedAppsState : ScreenState

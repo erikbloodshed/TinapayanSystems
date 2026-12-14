@@ -12,7 +12,7 @@ using TinapayanRMS.UseCases.Tests.Fixtures;
 namespace TinapayanRMS.UseCases.Tests.Settings;
 
 /// <summary>
-/// Settings' Costing Defaults tab: saved and read back, a percentage a product's costing would refuse refused with the same
+/// Settings' Costing page: saved and read back, a percentage a product's costing would refuse refused with the same
 /// words before anything is written, and the stored costs worked out again.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]

@@ -164,6 +164,26 @@ public static class ServiceRegistration
         services.AddScoped(provider => new KeyboardState(
             provider.GetRequiredService<IViewStateStore>(), provider.GetRequiredService<VimKeysState>().Set));
 
+        AddDataSafety(services);
+
+        // Started by the MAUI app once it's built, as a web host starts its hosted services.
+        services.AddHostedService<StartupTasks>();
+
+        services.AddSharedComponents<VimKeysState>(AppName, "A product, sub-recipe or raw material has changes you haven't saved.");
+        services.AddScoped<ScreenLinks>();
+        services.AddScoped<PrintPreviews>();
+        services.AddSettingsDialog(Pages.Settings.SettingsPages.All);
+        AddAbout(services, configuration, viewStateFile);
+
+        // The web view's own print dialog.
+        services.AddScoped<IPagePrinter, WebViewPagePrinter>();
+
+        return services;
+    }
+
+    /// <summary>The data's safety: the day's backup, and Settings' Backups, Start Over and Databases pages.</summary>
+    private static void AddDataSafety(IServiceCollection services)
+    {
         // The day's automatic backup and its copy to a second folder, checked every hour (StartupTasks). The second folder
         // and the last problems are kept in the view state.
         services.AddSingleton(provider => (IDailyBackups)provider.GetRequiredService<IBackupLibrary>());
@@ -178,6 +198,13 @@ public static class ServiceRegistration
         // A backup or restore running there keeps the window open (UnsavedChangesGuard): closing ends the process.
         services.AddScoped<IBusyWork>(provider => provider.GetRequiredService<DatabaseBackupsState>());
 
+        // Settings → Start Over, which restarts the app as a restore does, and keeps the window open while it runs.
+        services.AddScoped(provider => new StartOverState(
+            provider.GetRequiredService<IBackupLibrary>(),
+            message => provider.GetRequiredService<AppStatus>().AnnounceRestore(message),
+            provider.GetRequiredService<Serilog.ILogger>()));
+        services.AddScoped<IBusyWork>(provider => provider.GetRequiredService<StartOverState>());
+
         // Settings → Databases, and the sign-in panel's list: opening one starts the app again on it (DatabaseSwitch).
         services.AddScoped<DatabaseSwitch>();
         services.AddScoped(provider => new DatabasesState(
@@ -186,19 +213,6 @@ public static class ServiceRegistration
             provider.GetRequiredService<Serilog.ILogger>()));
         // A database being made keeps the window open, as a backup does.
         services.AddScoped<IBusyWork>(provider => provider.GetRequiredService<DatabasesState>());
-        // Started by the MAUI app once it's built, as a web host starts its hosted services.
-        services.AddHostedService<StartupTasks>();
-
-        services.AddSharedComponents<VimKeysState>(AppName, "A product, sub-recipe or raw material has changes you haven't saved.");
-        services.AddScoped<ScreenLinks>();
-        services.AddScoped<PrintPreviews>();
-        services.AddSettingsDialog<Pages.Settings.SettingsSections>();
-        AddAbout(services, configuration, viewStateFile);
-
-        // The web view's own print dialog.
-        services.AddScoped<IPagePrinter, WebViewPagePrinter>();
-
-        return services;
     }
 
     /// <summary>

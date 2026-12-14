@@ -1,4 +1,5 @@
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Settings;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
@@ -9,14 +10,14 @@ using TinapayanRMS.UseCases.Settings;
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Costing Defaults tab: the stage New files a new product in, the labor, overhead, administrative,
+/// Settings' Costing page: the stage New files a new product in, the labor, overhead, administrative,
 /// markup and VAT percentages its costing starts with, the Cost Buffer % a new raw material starts with
 /// (RawMaterialsState), the shop-wide Wastage % every product is priced with, and the Warn Below % every product's
 /// short-of-target flag waits for. Saving the defaults changes no saved product or material, but the wastage reprices every
 /// product. Its second card works every stored cost out again
 /// (RecalculateCostsCommand).
 /// </summary>
-public sealed class CostingDefaultsState : ScreenState
+public sealed class CostingDefaultsState : SettingsFormState
 {
     private readonly ICostingDefaultsEditor _editor;
 
@@ -107,9 +108,6 @@ public sealed class CostingDefaultsState : ScreenState
         set => RaiseAndSetIfChanged(ref _editingMarkupFloorPercent, value);
     }
 
-    public ScreenCommand LoadCommand { get; }
-    public ScreenCommand SaveCommand { get; }
-
     /// <summary>
     /// Recalculate Costs: every made and linked ingredient's costs worked out again from what they're made of
     /// (ICostingDefaultsEditor.RecalculateCostsAsync), for after the database was changed outside the app. Says how many
@@ -123,48 +121,51 @@ public sealed class CostingDefaultsState : ScreenState
         _editor = editor;
         EditingPriceRounding = PriceRoundingOptions[0];
 
-        // What's saved replaces the fields: an unsaved edit doesn't outlive the dialog it was typed in.
-        LoadCommand = new ScreenCommand(() => LoadSafelyAsync(async () =>
-        {
-            var defaults = await _editor.GetAsync(CancellationToken.None);
-            EditingNewProductStage = defaults.NewProductStage;
-            EditingLaborPercent = defaults.LaborPercent;
-            EditingOverheadPercent = defaults.OverheadPercent;
-            EditingAdministrativePercent = defaults.AdministrativePercent;
-            EditingMarkupPercent = defaults.MarkupPercent;
-            EditingVatPercent = defaults.VatPercent;
-            EditingWastagePercent = defaults.WastagePercent;
-            EditingCostBufferPercent = defaults.CostBufferPercent;
-            EditingPriceRounding = PriceRoundingOptions.FirstOrDefault(o => o.Step == defaults.PriceRoundingStep) ?? PriceRoundingOptions[0];
-            EditingMarkupFloorPercent = defaults.MarkupFloorPercent;
-        }));
-
-        SaveCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
-        {
-            // Checked as a product's own costing is, with the same messages: a refusal is shown with why.
-            await _editor.SaveAsync(
-                new CostingDefaults
-                {
-                    NewProductStage = EditingNewProductStage,
-                    LaborPercent = EditingLaborPercent,
-                    OverheadPercent = EditingOverheadPercent,
-                    AdministrativePercent = EditingAdministrativePercent,
-                    MarkupPercent = EditingMarkupPercent,
-                    VatPercent = EditingVatPercent,
-                    WastagePercent = EditingWastagePercent,
-                    CostBufferPercent = EditingCostBufferPercent,
-                    PriceRoundingStep = EditingPriceRounding.Step,
-                    MarkupFloorPercent = EditingMarkupFloorPercent,
-                },
-                CancellationToken.None);
-            SuccessMessage = "Costing defaults saved. New products and raw materials start with them, and every product is priced with the VAT and the wastage.";
-        }));
-
         RecalculateCostsCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
         {
             var result = await _editor.RecalculateCostsAsync(CancellationToken.None);
             SuccessMessage = RecalculatedText(result);
         }));
+    }
+
+    protected override object Fields =>
+        (EditingNewProductStage, EditingLaborPercent, EditingOverheadPercent, EditingAdministrativePercent, EditingMarkupPercent,
+            EditingVatPercent, EditingWastagePercent, EditingCostBufferPercent, EditingPriceRounding, EditingMarkupFloorPercent);
+
+    protected override async Task ReadAsync()
+    {
+        var defaults = await _editor.GetAsync(CancellationToken.None);
+        EditingNewProductStage = defaults.NewProductStage;
+        EditingLaborPercent = defaults.LaborPercent;
+        EditingOverheadPercent = defaults.OverheadPercent;
+        EditingAdministrativePercent = defaults.AdministrativePercent;
+        EditingMarkupPercent = defaults.MarkupPercent;
+        EditingVatPercent = defaults.VatPercent;
+        EditingWastagePercent = defaults.WastagePercent;
+        EditingCostBufferPercent = defaults.CostBufferPercent;
+        EditingPriceRounding = PriceRoundingOptions.FirstOrDefault(o => o.Step == defaults.PriceRoundingStep) ?? PriceRoundingOptions[0];
+        EditingMarkupFloorPercent = defaults.MarkupFloorPercent;
+    }
+
+    protected override async Task WriteAsync()
+    {
+        // Checked as a product's own costing is, with the same messages: a refusal is shown with why.
+        await _editor.SaveAsync(
+            new CostingDefaults
+            {
+                NewProductStage = EditingNewProductStage,
+                LaborPercent = EditingLaborPercent,
+                OverheadPercent = EditingOverheadPercent,
+                AdministrativePercent = EditingAdministrativePercent,
+                MarkupPercent = EditingMarkupPercent,
+                VatPercent = EditingVatPercent,
+                WastagePercent = EditingWastagePercent,
+                CostBufferPercent = EditingCostBufferPercent,
+                PriceRoundingStep = EditingPriceRounding.Step,
+                MarkupFloorPercent = EditingMarkupFloorPercent,
+            },
+            CancellationToken.None);
+        SuccessMessage = "Costing saved. New products and raw materials start with it, and every product is priced with the VAT and the wastage.";
     }
 
     /// <summary>"Costs recalculated: 2 made or linked ingredients were out of date, and are right now."</summary>

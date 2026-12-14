@@ -6,7 +6,7 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Product Categories tab: what the Products list groups products under, a list of its own apart from raw
+/// Settings' Product Categories page: what the Products list groups products under, a list of its own apart from raw
 /// material categories, as a table typed straight into (LookupTableState); deleting a category leaves its products
 /// uncategorized. A category can set the Wastage % its products are priced with in place of the shop-wide one, and the
 /// costing percentages its new products start with and Apply Costing Defaults gives them, and the Warn Below % its

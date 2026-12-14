@@ -15,7 +15,7 @@
             @foreach (var user in State!.Users)
             {
                 <li @key="user.Id">
-                    <button type="button" class="list-pick @(State.Picked?.Id == user.Id ? "active" : null)" @onclick="() => State.Pick(user)">
+                    <button type="button" class="list-pick @(State.Picked?.Id == user.Id ? "active" : null)" @onclick="() => State.PickAsync(user)">
                         <span>@user.FullName</span>
                         <span class="caption">@user.UserName@(user.IsAdministrator ? " · administrator" : null)@(user.IsActive ? null : " · inactive")</span>
                     </button>
@@ -67,12 +67,9 @@
                 </tbody>
             </table>
         }
-
-        <div class="button-row form-extra">
-            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
-        </div>
     </section>
 </div>
+<SettingsSaveBar Form="State!" SaveTooltip="Saves the user shown." />
 
 @code {
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;

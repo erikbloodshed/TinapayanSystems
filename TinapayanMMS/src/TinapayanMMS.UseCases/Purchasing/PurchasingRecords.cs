@@ -21,7 +21,7 @@ public sealed record PurchaseOrderLineDetail(
 
 /// <summary>
 /// A purchase order as its form edits it: where it's received into, the supplier's reference, and its VAT rate (the
-/// server's to set: Settings → Stores' while its lines can change).
+/// server's to set: Settings → Stock and Purchasing' while its lines can change).
 /// </summary>
 public sealed record PurchaseOrderDetail(
     int Id, string? Number, PurchaseOrderStatus Status, DateOnly OrderedOn, int SupplierId, DateOnly? ExpectedOn, string? Remarks, string? Reason,
@@ -42,7 +42,7 @@ public sealed record LastOrderedPrice(int ItemId, decimal StandardUnitPrice);
 
 /// <summary>
 /// What a purchase order's form picks from: the items, units, suppliers (those registered for VAT among them) and
-/// locations; the catalogs and the prices last ordered at; and Settings → Stores' VAT rate.
+/// locations; the catalogs and the prices last ordered at; and Settings → Stock and Purchasing' VAT rate.
 /// </summary>
 public sealed record PurchasingChoices(
     IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<Choice> Suppliers, IReadOnlyList<CatalogPrice> Prices,

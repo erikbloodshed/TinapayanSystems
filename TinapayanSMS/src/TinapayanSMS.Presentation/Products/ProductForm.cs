@@ -28,7 +28,7 @@ public sealed record ProductFormSnapshot(
 /// TinapayanRMS product it is, for TinapayanBMS to plan its orders by. A product's form holds no more than its row, so
 /// picking one fills it at once. A Save is refused over a save since the form opened it.
 /// <para>
-/// A new product takes its code from its category's code format (Settings → Products) as the category is picked: the
+/// A new product takes its code from its category's code format (Settings → Product Categories) as the category is picked: the
 /// next number among the products' codes. A code typed over stays; a saved product keeps its code whatever its category,
 /// as its orders and TinapayanBMS know it by it.
 /// </para>

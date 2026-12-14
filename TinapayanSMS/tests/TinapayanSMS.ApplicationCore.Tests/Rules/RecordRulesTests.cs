@@ -6,7 +6,7 @@ using TinapayanSMS.Domain.Enums;
 
 namespace TinapayanSMS.ApplicationCore.Tests.Rules;
 
-/// <summary>What a customer, a product and Settings → Sales must hold to be saved, each refusal saying what to put right.</summary>
+/// <summary>What a customer, a product and Settings → Sales and Dates must hold to be saved, each refusal saying what to put right.</summary>
 public class RecordRulesTests
 {
     [Test]

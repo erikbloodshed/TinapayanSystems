@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Components.Vim;
+using Tinapayan.Shared.Components.Settings;
 using TinapayanMMS.Components.Pages.Settings;
 using TinapayanMMS.Components.Tests.Fixtures;
 using TinapayanMMS.Components.Vim;
@@ -28,14 +29,14 @@ public class VimKeysStateTests
     }
 
     [Test]
-    public async Task Settings_opens_its_dialog_over_the_screen_on_its_first_tab()
+    public async Task Settings_opens_its_dialog_over_the_screen_on_its_first_page()
     {
         await using var context = AppServices.NewContext();
         var keys = context.Services.GetRequiredService<VimKeysState>();
 
         keys.Run("set").Should().Be(new VimCommandResult());
 
-        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsSections.FirstSection);
+        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsPages.StockAndPurchasing);
     }
 
     [Test]

@@ -7,7 +7,7 @@ namespace TinapayanRMS.ApplicationCore.Mms;
 /// view state on each PC. With no address there are no prices to take from it, and nothing of it shows.
 /// </summary>
 /// <param name="Address">Its address, as https://office-pc:5292; null when the link is off.</param>
-/// <param name="Key">The key made in TinapayanMMS's Settings → Server, under Connected Apps, to read the price list.</param>
+/// <param name="Key">The key made in TinapayanMMS's Settings → Connected Apps, to read the price list.</param>
 /// <param name="Fingerprint">Its certificate's, as accepted here the first time; null until then.</param>
 public sealed record MmsSettings(string? Address, string? Key, string? Fingerprint = null)
 {

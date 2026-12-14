@@ -5,7 +5,7 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Suppliers tab: who purchased materials are bought from, as a table typed straight into (LookupTableState):
+/// Settings' Suppliers page: who purchased materials are bought from, as a table typed straight into (LookupTableState):
 /// added, renamed (which renames the supplier on every price, price history entry and Basis naming it) or deleted, which a
 /// supplier still named on any of them refuses. A supplier is also added by typing it into a price's Supplier cell.
 /// </summary>

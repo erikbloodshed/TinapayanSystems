@@ -30,18 +30,18 @@ public sealed class ProductCosting : ObservableState
     }
 
     /// <summary>
-    /// What a new product's costing starts with (Settings → Costing Defaults, each in place of which its category sets its
+    /// What a new product's costing starts with (Settings → Costing, each in place of which its category sets its
     /// own), as of the screen's last load.
     /// </summary>
     private NewProductCosting _defaults = NewProductCosting.None;
 
     /// <summary>
-    /// The shop-wide Wastage % (Settings → Costing Defaults), as of the screen's last load: what a product is priced with
+    /// The shop-wide Wastage % (Settings → Costing), as of the screen's last load: what a product is priced with
     /// unless its category sets its own.
     /// </summary>
     private decimal _wastagePercent = CostingDefaults.DefaultWastagePercent;
 
-    /// <summary>The shop's VAT (Settings → Costing Defaults), as of the screen's last load: what every product is priced with.</summary>
+    /// <summary>The shop's VAT (Settings → Costing), as of the screen's last load: what every product is priced with.</summary>
     private decimal _vatPercent;
 
     /// <summary>What the rounded selling price is rounded up to a multiple of (CostingDefaults.PriceRoundingStep).</summary>

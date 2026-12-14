@@ -35,7 +35,7 @@ public sealed class StartupTasks(
         await BackUpHourlyAsync(stoppingToken);
     }
 
-    // The shop's date style (Settings → Sales), for every date the screens draw: read as soon as the database can be, while
+    // The shop's date style (Settings → Sales and Dates), for every date the screens draw: read as soon as the database can be, while
     // the sign-in panel still shows. One that can't be read leaves 12/08/2026, and Sales Orders reads it again as it opens.
     private async Task UseShopsDateStyleAsync(CancellationToken cancellationToken)
     {

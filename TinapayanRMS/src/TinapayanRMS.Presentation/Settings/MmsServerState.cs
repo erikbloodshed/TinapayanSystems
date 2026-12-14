@@ -1,5 +1,6 @@
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Settings;
 using TinapayanRMS.ApplicationCore.Mms;
 using TinapayanRMS.UseCases.Mms;
 using ILogger = Serilog.ILogger;
@@ -7,11 +8,11 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' MMS Server tab: where TinapayanMMS's server is from this PC, and the key its price list is read with. Save and Test saves them for this
+/// Settings' TinapayanMMS page: where TinapayanMMS's server is from this PC, and the key its price list is read with. Save and Test saves them for this
 /// Windows user and asks MMS Server at once. The first time, and whenever its certificate has changed, its fingerprint is
 /// shown to be compared with the one on the server's own Settings, and accepted before anything is asked of it.
 /// </summary>
-public sealed class MmsServerState : ScreenState
+public sealed class MmsServerState : SettingsFormState
 {
     private readonly IViewStateStore _viewState;
     private readonly IMmsPrices _mms;
@@ -21,8 +22,6 @@ public sealed class MmsServerState : ScreenState
     {
         _viewState = viewState;
         _mms = mms;
-        LoadCommand = ScreenCommand.Of(Load);
-        SaveAndTestCommand = new ScreenCommand(() => RunSafelyAsync(SaveAndTestAsync));
         TrustCommand = new ScreenCommand(() => RunSafelyAsync(TrustAsync), () => Shown is not null);
     }
 
@@ -48,20 +47,22 @@ public sealed class MmsServerState : ScreenState
         }
     }
 
-    public ScreenCommand LoadCommand { get; }
-
-    public ScreenCommand SaveAndTestCommand { get; }
-
     /// <summary>Accepts the certificate shown, then asks again.</summary>
     public ScreenCommand TrustCommand { get; }
 
-    private void Load()
+    protected override object Fields => (Address, Key);
+
+    // Nothing changed is still worth asking of the server again.
+    protected override bool CanSave => true;
+
+    protected override Task ReadAsync()
     {
         var saved = MmsSettings.ReadFrom(_viewState);
         (Address, Key, Shown) = (saved.Address ?? string.Empty, saved.Key ?? string.Empty, null);
+        return Task.CompletedTask;
     }
 
-    private async Task SaveAndTestAsync()
+    protected override async Task WriteAsync()
     {
         var before = MmsSettings.ReadFrom(_viewState);
         var address = string.IsNullOrWhiteSpace(Address) ? null : Address.Trim();
@@ -70,6 +71,7 @@ public sealed class MmsServerState : ScreenState
         var fingerprint = string.Equals(before.Address, address, StringComparison.OrdinalIgnoreCase) ? before.Fingerprint : null;
         new MmsSettings(address, string.IsNullOrWhiteSpace(Key) ? null : Key.Trim(), fingerprint).WriteTo(_viewState);
         (Address, Shown) = (address ?? string.Empty, null);
+        MarkSaved();
         if (address is null)
         {
             SuccessMessage = "Saved. This PC isn't connected to TinapayanMMS, and nothing of it shows.";

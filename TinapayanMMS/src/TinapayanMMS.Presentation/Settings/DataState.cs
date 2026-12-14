@@ -9,7 +9,7 @@ namespace TinapayanMMS.Presentation.Settings;
 public sealed record CsvFile(string FileName, string Text);
 
 /// <summary>
-/// Settings → Data, an administrator's: items, suppliers and stock as CSV files, out and in (IDataTransfer). An import
+/// Settings → Import and Export, an administrator's: items, suppliers and stock as CSV files, out and in (IDataTransfer). An import
 /// says what it added and updated, and lists each line it refused with why.
 /// </summary>
 public sealed class DataState : ScreenState

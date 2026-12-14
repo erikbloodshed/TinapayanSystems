@@ -1,5 +1,6 @@
 using System.Reactive;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Settings;
 using TinapayanSMS.ApplicationCore.Interfaces;
 using TinapayanSMS.ApplicationCore.Rules;
 using TinapayanSMS.Domain.Entities;
@@ -10,14 +11,17 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanSMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Printing tab: the paper printouts are laid out for, which way up and the margins; the shop's heading (name,
+/// Settings' Printing page: the paper printouts are laid out for, which way up and the margins; the shop's heading (name,
 /// address line, logo) and the note at each page's foot; and the type's size. Kept in the
 /// database (PrintSettings), for every computer the shop prints from; Save puts them in use at once (PrintPage).
 /// </summary>
-public sealed class PrintingState : ScreenState
+public sealed class PrintingState : SettingsFormState
 {
     private readonly IPrintSettingsRepository _settings;
     private readonly PrintPage _page;
+
+    /// <summary>What the last Save kept, its names tidied: what the printouts use, and what the fields show then.</summary>
+    private PrintSettings? _kept;
 
     /// <summary>What the Paper picker offers, each with its size.</summary>
     public IReadOnlyList<KeyValuePair<PaperSize, string>> PaperSizes { get; } =
@@ -143,9 +147,6 @@ public sealed class PrintingState : ScreenState
         set => RaiseAndSetIfChanged(ref _editingTypeSize, value);
     }
 
-    public ScreenCommand LoadCommand { get; }
-    public ScreenCommand SaveCommand { get; }
-
     /// <summary>Choose Logo: a PNG or JPEG picture, through <see cref="ChooseLogoFile"/>, shown until Save keeps it.</summary>
     public ScreenCommand ChooseLogoCommand { get; }
 
@@ -161,32 +162,6 @@ public sealed class PrintingState : ScreenState
         _settings = settings;
         _page = page;
 
-        // What's saved replaces the fields: a choice left unsaved doesn't outlive the visit.
-        LoadCommand = new ScreenCommand(() => LoadSafelyAsync(async () =>
-        {
-            var settings = await _settings.GetAsync(CancellationToken.None);
-            EditingPaperSize = settings.PaperSize;
-            EditingOrientation = settings.Orientation;
-            EditingMargins = settings.Margins;
-            EditingShopName = settings.ShopName;
-            EditingShopAddress = settings.ShopAddress;
-            EditingFooterNote = settings.FooterNote;
-            EditingLogo = settings.Logo is { } logo ? (logo, settings.LogoContentType!) : null;
-            EditingTypeSize = settings.TypeSize;
-        }));
-
-        SaveCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
-        {
-            // As it's kept, names tidied: what the printouts use, and what the fields show.
-            await _settings.SetAsync(Editing, CancellationToken.None);
-            var settings = await _settings.GetAsync(CancellationToken.None);
-            EditingShopName = settings.ShopName;
-            EditingShopAddress = settings.ShopAddress;
-            EditingFooterNote = settings.FooterNote;
-            _page.Use(settings);
-            SuccessMessage = "Printing saved. Print and Export to PDF use it from now on.";
-        }));
-
         ChooseLogoCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
         {
             if (await ChooseLogoFile.Handle(Unit.Default) is not { } path)
@@ -201,6 +176,37 @@ public sealed class PrintingState : ScreenState
 
         RemoveLogoCommand = ScreenCommand.Of(() => EditingLogo = null, () => EditingLogo is not null);
     }
+
+    protected override object Fields =>
+        (EditingPaperSize, EditingOrientation, EditingMargins, Typed(EditingShopName), Typed(EditingShopAddress), Typed(EditingFooterNote), EditingLogo,
+            EditingTypeSize);
+
+    protected override async Task ReadAsync()
+    {
+        var settings = await _settings.GetAsync(CancellationToken.None);
+        EditingPaperSize = settings.PaperSize;
+        EditingOrientation = settings.Orientation;
+        EditingMargins = settings.Margins;
+        EditingShopName = settings.ShopName;
+        EditingShopAddress = settings.ShopAddress;
+        EditingFooterNote = settings.FooterNote;
+        EditingLogo = settings.Logo is { } logo ? (logo, settings.LogoContentType!) : null;
+        EditingTypeSize = settings.TypeSize;
+    }
+
+    protected override async Task WriteAsync()
+    {
+        await _settings.SetAsync(Editing, CancellationToken.None);
+        _kept = await _settings.GetAsync(CancellationToken.None);
+        _page.Use(_kept);
+        SuccessMessage = "Printing saved. Print and Export to PDF use it from now on.";
+    }
+
+    protected override void ShowAsKept() =>
+        (EditingShopName, EditingShopAddress, EditingFooterNote) = (_kept!.ShopName, _kept.ShopAddress, _kept.FooterNote);
+
+    // A box typed in and emptied again holds an empty text where nothing is kept.
+    private static string Typed(string? text) => text ?? string.Empty;
 
     private PrintSettings Editing => new()
     {

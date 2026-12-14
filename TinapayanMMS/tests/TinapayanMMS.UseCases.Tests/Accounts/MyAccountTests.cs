@@ -7,7 +7,7 @@ using TinapayanMMS.UseCases.Tests.Fixtures;
 
 namespace TinapayanMMS.UseCases.Tests.Accounts;
 
-/// <summary>IMyAccount and IServerSettings: a user's own password, and Settings → Server.</summary>
+/// <summary>IMyAccount and IServerSettings: a user's own password, and Settings' Sign-Ins.</summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class MyAccountTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)

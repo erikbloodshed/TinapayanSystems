@@ -49,7 +49,7 @@ public sealed class BackupRoundsTests : IDisposable
         _clock.Advance(TimeSpan.FromHours(1));
         await rounds.RunAsync(Cancellation);
 
-        rounds.Warning.Should().Contain("isn't backed up").And.Contain("Settings → Server lists the backups");
+        rounds.Warning.Should().Contain("isn't backed up").And.Contain("Settings → Backups lists the backups");
         _backups.Refusal = null;
         _clock.Advance(TimeSpan.FromHours(1));
         await rounds.RunAsync(Cancellation);
@@ -101,7 +101,7 @@ public sealed class BackupRoundsTests : IDisposable
     public async Task A_copy_slower_than_the_app_waits_goes_on_and_its_end_is_told()
     {
         var rounds = new BackupRounds(
-            new AutomaticBackups(_backups, new JsonViewStateStore(_record), _backups, new AutomaticBackupWords("Settings → Server")), new BackupSchedule(IsDaily: true), _changes, new NoPatience());
+            new AutomaticBackups(_backups, new JsonViewStateStore(_record), _backups, new AutomaticBackupWords("Settings → Backups")), new BackupSchedule(IsDaily: true), _changes, new NoPatience());
         _backups.Copying = new TaskCompletionSource();
 
         await rounds.SetCopyFolderAsync(Path.GetTempPath(), Taken(_clock.Now), Cancellation);
@@ -132,7 +132,7 @@ public sealed class BackupRoundsTests : IDisposable
         new(BackupRules.FileNameFor("stores", BackupKind.Automatic, at), "stores", BackupKind.Automatic, at, 5);
 
     private BackupRounds Create() => new(
-        new AutomaticBackups(_backups, new JsonViewStateStore(_record), _backups, new AutomaticBackupWords("Settings → Server")), new BackupSchedule(IsDaily: true), _changes, _clock);
+        new AutomaticBackups(_backups, new JsonViewStateStore(_record), _backups, new AutomaticBackupWords("Settings → Backups")), new BackupSchedule(IsDaily: true), _changes, _clock);
 
     private sealed class StandIn : IDailyBackups, IBackupsLog
     {

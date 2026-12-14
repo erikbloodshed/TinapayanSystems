@@ -3,7 +3,7 @@ using TinapayanSMS.Domain.Enums;
 
 namespace TinapayanSMS.ApplicationCore.Interfaces;
 
-/// <summary>Settings → Sales: the rates a new order starts with, and how the shop's dates are shown.</summary>
+/// <summary>Settings → Sales and Dates: the rates a new order starts with, and how the shop's dates are shown.</summary>
 public interface ISalesSettingsRepository
 {
     /// <summary>The one row, or the law's rates while there's none.</summary>

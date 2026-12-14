@@ -55,10 +55,10 @@ public sealed class SalesOrder
     /// <summary>How VAT applies to this order: the customer's treatment to start with.</summary>
     public VatTreatment VatTreatment { get; set; }
 
-    /// <summary>The VAT rate the order is worked out at: Settings → Sales' to start with (12).</summary>
+    /// <summary>The VAT rate the order is worked out at: Settings → Sales and Dates' to start with (12).</summary>
     public decimal VatPercent { get; set; }
 
-    /// <summary>The Senior Citizen or PWD discount's rate: Settings → Sales' to start with (20).</summary>
+    /// <summary>The Senior Citizen or PWD discount's rate: Settings → Sales and Dates' to start with (20).</summary>
     public decimal ScPwdDiscountPercent { get; set; }
 
     /// <summary>The expanded withholding tax withheld, as a percent of the sale net of VAT: the customer's to start with.</summary>

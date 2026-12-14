@@ -91,7 +91,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         }
 
         services.AddSingleton<IServerBackups>(new NoBackups());
-        services.AddSingleton(new AutomaticBackups(new NoBackups(), new JsonViewStateStore(Path.Combine(Path.GetTempPath(), $"tinapayanmms-{Guid.NewGuid():N}.json")), new NoBackups(), new AutomaticBackupWords("Settings → Server")));
+        services.AddSingleton(new AutomaticBackups(new NoBackups(), new JsonViewStateStore(Path.Combine(Path.GetTempPath(), $"tinapayanmms-{Guid.NewGuid():N}.json")), new NoBackups(), new AutomaticBackupWords("Settings → Backups")));
         services.AddSingleton(new BackupSchedule(IsDaily: true));
         services.AddSingleton<ICurrentUser>(new TestCurrentUser(user));
         services.AddSingleton<RecordedChanges>();

@@ -59,7 +59,7 @@ public class SetupFindsTheServerTests
         found[0].Name.Should().Be(Environment.MachineName);
         found[0].Address.Should().EndWith($":{server.HttpsPort}");
         found[0].Version.Should().Be(StatusEndpoints.Version);
-        found[0].Fingerprint.Should().Be(server.Fingerprint, "setup's fingerprint is the one Settings → Server and Setup-Server.ps1 show");
+        found[0].Fingerprint.Should().Be(server.Fingerprint, "setup's fingerprint is the one Settings → Server Certificate and Setup-Server.ps1 show");
     }
 
     [Test]

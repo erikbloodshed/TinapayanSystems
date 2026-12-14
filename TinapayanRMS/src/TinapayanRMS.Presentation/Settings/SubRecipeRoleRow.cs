@@ -3,7 +3,7 @@ using TinapayanRMS.Domain.Entities;
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// A row of Settings' Roles table: a role's name and its two ticks, Product-owned and Into other sections, neither of
+/// A row of Settings' Recipe Roles table: a role's name and its two ticks, Product-owned and Into other sections, neither of
 /// which the Packaging role takes. Its place is the row's in the table.
 /// </summary>
 public sealed class SubRecipeRoleRow : LookupTableRow<SubRecipeRole>

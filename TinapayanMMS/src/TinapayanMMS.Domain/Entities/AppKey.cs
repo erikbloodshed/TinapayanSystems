@@ -3,7 +3,7 @@ using TinapayanMMS.Domain.Enums;
 namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
-/// A key another of the shop's apps connects with (docs/adr/0038, Settings → Server): TinapayanBMS, to ask for production's
+/// A key another of the shop's apps connects with (docs/adr/0038, Settings → Connected Apps): TinapayanBMS, to ask for production's
 /// materials, or TinapayanRMS, to read prices (docs/adr/0039). Only its SHA-256 is kept, so the key itself shows once, as it's
 /// made. What production files with it is raised by its user, one of its own with no more rights than that needs, for its
 /// department; a key that only reads has neither. Removed, it opens nothing.

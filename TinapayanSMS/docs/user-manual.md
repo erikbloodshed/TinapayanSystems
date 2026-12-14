@@ -25,7 +25,7 @@ TinapayanSMS is Tinapayan Festival Bakeshoppe's sales order app. It keeps the sh
 - **Product**: something the shop sells, with its list price **including VAT** (12%) when it's VATable. A product Production makes names its **TinapayanRMS product**, so TinapayanBMS knows what to make.
 - **Sales order (SO)**: what a customer ordered, for a day. It's a **draft** until it's **confirmed**; confirming gives it its number, *SO-2026-0001*, fixes it, and sends it on to Production. A confirmed order is later **completed** (picked up or delivered) or **cancelled** (with the reason, and kept on record).
 - **Every figure is to the centavo**, each line worked out on its own and the order's totals their sums, so the lines always add up to the totals.
-- **Dates are month first**, mm/dd/yyyy, until **Settings → Sales → Date Format** says otherwise: *12/08/2026* is December 8, 2026. Type them that way into a date box too. A time follows as *9:12 AM*.
+- **Dates are month first**, mm/dd/yyyy, until **Settings → Sales and Dates → Date Format** says otherwise: *12/08/2026* is December 8, 2026. Type them that way into a date box too. A time follows as *9:12 AM*.
 
 ## 2. Getting around the app
 
@@ -56,7 +56,7 @@ The app has one password, for whoever uses it.
 
 - **When the app opens** it asks for the password before it shows anything else. The very first time it asks you to **set** one: type it in both boxes, at least 6 characters.
 - **Lock** (the padlock at the top right) covers the window with the password box at once. Everything stays as you left it underneath, unsaved changes included.
-- **The window locks itself** after 15 minutes without a key press, click or mouse movement. Change the time, or turn it off, in [Settings → Security](#security).
+- **The window locks itself** after 15 minutes without a key press, click or mouse movement. Change the time, or turn it off, in [Settings → Password and Lock](#password-and-lock).
 - After five wrong passwords in a row, the next try has to wait 30 seconds.
 
 ### What an update does
@@ -67,7 +67,7 @@ The first time a new version opens, it takes a backup (listed in **Settings → 
 
 1. **Install TinapayanSMS** with its setup, on the PC that holds the data first ([Install TinapayanSMS with its setup](#install-tinapayansms-with-its-setup), below). It sets PostgreSQL up too.
 2. **Open TinapayanSMS** and set the app's password.
-3. **Check the rates** in **Settings → Sales**: VAT 12% and the Senior Citizen and PWD discount 20%, unless the law changes.
+3. **Check the rates** in **Settings → Sales and Dates**: VAT 12% and the Senior Citizen and PWD discount 20%, unless the law changes.
 4. **Add the products** on the **Products** screen, then **the customers** on the **Customers** screen, with the prices that differ from the list.
 5. **More than one PC?** All of them share one database: see [Use TinapayanSMS on several PCs](#use-tinapayansms-on-several-pcs).
 6. **Sending the orders to Production**: see [Sending orders to TinapayanBMS](#10-sending-orders-to-tinapayanbms).
@@ -112,11 +112,19 @@ Close TinapayanSMS on every PC. On the PC that holds the database, in PowerShell
 
 ## 4. Settings
 
-The gear at the bottom of the activity bar opens **Settings** in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its seven tabs are listed down its left: **Sales**, **Products**, **Printing**, **Keyboard**, **Security**, **Backups** and **About**. It opens on **Sales**, and a click on another tab shows it. Keyboard is kept for each Windows user on each PC; the rest is kept in the app's data, the same for everyone.
+The gear at the bottom of the activity bar opens **Settings** in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its pages are listed down its left in groups, the same ones in TinapayanRMS and TinapayanMMS: **Shop** (Sales and Dates, Printing), **Lists** (Product Categories), **Personal** (Keyboard) and **System** (Password and Lock, Backups, About). It opens on **Sales and Dates**, and a click on another page shows it.
 
-Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed. What's typed but not saved in a tab is gone the next time you open it, as each tab shows what's saved. Locking the window covers Settings with the rest, and the password brings it back as it was.
+**Find a page** by typing in **Search settings**, above the list: a page's name, or anything on it (*VAT*, say). What was found shows under the page's name, and **Enter** opens the first.
 
-### Sales
+Each page says at its top what it's for and, at the right, who it's for: **Everyone in the shop** (kept with the shop's data, the same on every PC), **Only you, on this PC**, or **This PC**. **More about this** opens the rest of what a page has to say.
+
+**Save and Discard** are at the foot of a page, and can be pressed once something on it has changed. **Save** keeps every change on the page; **Discard** puts the page back as last saved. Leaving a page with changes you haven't saved, for another page, by closing Settings, by going to another screen or by closing the app, asks first: **Yes** saves them, **No** throws them away, and **Cancel** stays on the page.
+
+Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type does nothing. Going to another screen closes it too.
+
+While **Backups** is at work, Settings stays open on that page until it's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed. Locking the window covers Settings with the rest, and the password brings it back as it was.
+
+### Sales and Dates
 
 - **VAT Rate %**: the VAT in the price of a VATable product, 12% by default.
 - **SC/PWD Discount %**: a Senior Citizen's or PWD's discount, 20% by default.
@@ -125,35 +133,35 @@ A new sales order starts with these. An order keeps the rates it was made with, 
 
 - **Date Format**: how every screen, printout and Excel export shows a date, for the whole shop: *12/08/2026* (mm/dd/yyyy, the first), *08/12/2026* (dd/mm/yyyy), *2026-12-08*, *Dec 8, 2026*, *8 Dec 2026* or *Tue 12/08/2026*. It's saved as soon as it's picked, with no **Save**, and this PC shows it at once; the others follow the next time they open Sales Orders or start TinapayanSMS. Type a date into a date box in the same order; single digits will do (*1/5/2027*), and so will a date without its weekday.
 
-### Products
-
-The **Product Categories** the Products list files products in, each with the **Code Format** a new product in it takes its code from. Type straight into the table: into any cell to change it, or into the empty row at the foot to add a category. Then press **Save**, which saves every change at once.
-
-- **Code Format**: the pattern of the codes, with a run of **#** where the number goes. *BRD-####* gives the first bread *BRD-0001*, the next *BRD-0002*, and so on: each new product takes the number after the highest code already in that form, padded to as many digits as there are #. Text after the #s is kept too (*####-B* gives *0001-B*). Leave it blank to type the category's codes yourself.
-- **Renaming** a category renames it on its products too.
-- **Remove** takes the picked category out; **Save** asks first, then deletes it, and its products are left uncategorized. **Discard Changes** puts the table back as last saved.
-
-A category is also added from a product's **Category** picker (below), and every category a product was already in is here after the update.
-
 ### Printing
 
 The paper, orientation and margins printouts use, and the shop's name, address, logo and note printed on each: a sales order and its slip (see [Printing an order](#printing-an-order)).
+
+### Product Categories
+
+The categories the Products list files products in, each with the **Code Format** a new product in it takes its code from. Type straight into the table: into any cell to change it, or into the empty row at the foot to add a category. Then press **Save**, which saves every change at once.
+
+- **Code Format**: the pattern of the codes, with a run of **#** where the number goes. *BRD-####* gives the first bread *BRD-0001*, the next *BRD-0002*, and so on: each new product takes the number after the highest code already in that form, padded to as many digits as there are #. Text after the #s is kept too (*####-B* gives *0001-B*). Leave it blank to type the category's codes yourself.
+- **Renaming** a category renames it on its products too.
+- **Remove** takes the picked category out; **Save** asks first, then deletes it, and its products are left uncategorized. **Discard** puts the table back as last saved.
+
+A category is also added from a product's **Category** picker (below), and every category a product was already in is here after the update.
 
 ### Keyboard
 
 Tick **Vim keys** to move round the app and run its commands from the keyboard (see [Vim keys](#11-vim-keys)).
 
-### Security
+### Password and Lock
 
 - **Password**: type the **Current Password**, then the new one twice, and press **Change Password**.
-- **Auto-Lock**: **Lock After (Minutes)**, 1 to 240, or **0** to lock only when you press **Lock**.
+- **Auto-Lock**: **Lock After (Minutes)**, 1 to 240, or **0** to lock only when you press **Lock**. Press **Save**, at the foot of the page.
 
 ### Backups
 
 Backups of all of the app's data: the customers, the products, every sales order, the settings and the password.
 
 - The backups are kept in *C:\ProgramData\TinapayanSMS\Backups*. **Open Folder** shows it. Only the Windows user who uses TinapayanSMS on this computer (and its administrators) can open the folder: a backup holds all the data. If the app says the folder belongs to another Windows user, ask whoever looks after the computer to make you the folder's owner, or to delete it after copying out any backups worth keeping, so the app makes it again for you. After an update, open the app first as the Windows user who uses it: bringing the data up to the new version needs a backup, which no other Windows user can take.
-- **Automatic** backups are taken each day while the app is open; the newest 14 are kept. **Also Copy To** copies each one to a second folder too, such as a USB stick or a OneDrive folder: until it's set, a reminder across the top of every screen says the backups are on this PC only, and its **Choose a Folder** opens this tab.
+- **Automatic** backups are taken each day while the app is open; the newest 14 are kept. **Also Copy To** copies each one to a second folder too, such as a USB stick or a OneDrive folder: until it's set, a reminder across the top of every screen says the backups are on this PC only, and its **Choose a Folder** opens this page.
 - Once a week the app proves the newest backup it took itself (never a file put in the folder by hand, or changed since) by restoring it into a scratch copy and counting the customers, products and sales orders in it. **Last Proved** says when.
 - **Back Up Now** takes one at once. **Copy To…** saves a copy of the one picked where you choose. **Restore** puts the one picked back in place of all the data, after a safety backup (**Before restore**). **Restore from File…** restores a backup file from elsewhere.
 
@@ -187,7 +195,7 @@ The list shows the products in folders by their **Category**.
 
 - **Name**: unique.
 - **Category**: the folder it's listed in, such as *Breads* or *Pastries*, picked from the categories (type a few letters of its name). For a new product, the list shows beside each category the code picking it would give. Typing a name that isn't a category yet asks whether to add it, with its **Code Format**: it offers one made from the name (*Cookies* is offered *COO-####*), which you can type over, or clear for none. **Cancel** puts back the category the product had.
-- **Code**: unique. A new product takes it from its category's code format (Settings → Products) the moment the category is picked: clicked in the list, chosen with the arrow keys, Enter or Tab, or its whole name typed (*breads* will do), which also closes the list, so the code shows below it at once; part of a name waits for Enter or Tab. Picking *Breads*, with the format *BRD-####*, gives it the next of *BRD-0001*, *BRD-0002* and on. Picking another category moves the code to that one's, until you type a code of your own over it, which then stays. A category with no format leaves the code for you to type, such as *PAN-001*. If someone else saves a product with the same code meanwhile, the code moves on to the next once the list is read again (on coming back to Products, or closing Settings). A saved product keeps its code when its category changes: its orders, and TinapayanBMS, know it by it.
+- **Code**: unique. A new product takes it from its category's code format (Settings → Product Categories) the moment the category is picked: clicked in the list, chosen with the arrow keys, Enter or Tab, or its whole name typed (*breads* will do), which also closes the list, so the code shows below it at once; part of a name waits for Enter or Tab. Picking *Breads*, with the format *BRD-####*, gives it the next of *BRD-0001*, *BRD-0002* and on. Picking another category moves the code to that one's, until you type a code of your own over it, which then stays. A category with no format leaves the code for you to type, such as *PAN-001*. If someone else saves a product with the same code meanwhile, the code moves on to the next once the list is read again (on coming back to Products, or closing Settings). A saved product keeps its code when its category changes: its orders, and TinapayanBMS, know it by it.
 - **Unit**: how it's sold, such as *pc*, *box* or *dozen*.
 - **List Price**: the price for anyone without a price of their own, **including VAT** when it's VATable.
 - **Vatable**: ticked for a product sold with VAT. Clear it for one that isn't (it's then VAT-exempt sales to anyone).

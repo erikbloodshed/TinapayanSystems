@@ -15,7 +15,7 @@ Part of [PLAN.md](../../PLAN.md), the project guide: the Sub-Recipes screen and 
 ## What it keeps
 
 - **The standalone sub-recipes, recipes and packaging sets, which no product owns** (`SubRecipes`/`SubRecipesState`, an icon on the activity bar between Raw Materials and Products). Products link them, and follow every change saved here, or copy them, from their recipe (Domain Model). A sub-recipe in a product-owned role is that product's own, edited in its recipe and never listed here; one a product saved in any other role is listed here, named after the product and the role (`SubRecipeRules.StandaloneNameFor`).
-- **The roles are the list's folders**, ordered and marked product-owned in Settings → Roles (below). The list can add, rename and delete a role too.
+- **The roles are the list's folders**, ordered and marked product-owned in Settings → Recipe Roles (below). The list can add, rename and delete a role too.
 - **The screen reads and writes through its use cases** (docs/adr/0002, phase 1, 2026-11-20): `ISubRecipeQueries` (the view's catalog, read side by side; a sub-recipe's lines; the Made categories), `ISubRecipeEditor` (Save with its checks and versions, Delete, Rename, Move, Make In-House Ingredient) and `ISubRecipeRoleEditor` (the list's roles), in `TinapayanRMS.UseCases/SubRecipes/`. No class of the screen holds a repository.
 - **The view holds the list, and each form a draft and a part** (PLAN.md's Conventions, "A screen's part owns its tab"): the view's `List` (`SubRecipesList`: the tree, the search, the menus, the moves, the naming in place and Make In-House Ingredient), and each form's `Draft` (`SubRecipeDraft`: the name, the role, and the `Batch` (`SubRecipeBatch`: a recipe's lines, the Base and its caption, the batch's figures and Scale) and `PackagingSet` (`SubRecipePackagingSet`, below) parts, with their capture, restore, re-pointing after a load and save request) and `Dependents` (`SubRecipeDependents`). The form keeps which sub-recipe it shows, Save, the Remove Line both tables share, and the undo history over the draft; the view keeps the load, which merges into every form. The list asks the view what it needs through `ISubRecipesListHost`, which the view implements explicitly, answering for the form showing, or for the form holding the sub-recipe a rename or a move acts on; the batch asks only for the form's undo recorder and a way to show Scale's message. The subscriptions that reach from one part to another are the draft's or the form's.
 
@@ -74,7 +74,7 @@ Part of [PLAN.md](../../PLAN.md), the project guide: the Sub-Recipes screen and 
 
 ## The list
 
-- **A tree one level deep: a folder for every role, in the Roles tab's order** (`SubRecipeTree`, drawn by `FolderTree`), each holding its sub-recipes by name and showing how many. The Packaging role's folder holds the packaging sets. A search shows only the folders holding a match, opened.
+- **A tree one level deep: a folder for every role, in the Recipe Roles page's order** (`SubRecipeTree`, drawn by `FolderTree`), each holding its sub-recipes by name and showing how many. The Packaging role's folder holds the packaging sets. A search shows only the folders holding a match, opened.
 - **It's built as the Raw Materials and Products trees are** (`FolderTree`), and shares their parts:
   - `TreeSelection`, for `SelectedTreeNodes`/`SelectedTreeNode` against `SelectedRow` (`SyncTreeSelection`, `TreeSelectionChanged`).
   - `TreeLeaves` and `TreeRows`, `TreeMenuItem` and `TreeMenu`, and the move notice with Undo (`MoveNoticeBar`).
@@ -95,7 +95,7 @@ Part of [PLAN.md](../../PLAN.md), the project guide: the Sub-Recipes screen and 
   - **Rename Role**, typed in place, calls `UpdateAsync` with the role's `IsProductOwned` as it is, so nothing changes owner and nothing is asked.
   - **New and New … Here add the new sub-recipe's row** (`SubRecipesList.NewInList`, `SubRecipeTree.PendingSubRecipe`, `SubRecipeLeafNode.IsNew`): "New sub-recipe" or "New packaging set", last in its role's folder. **New Sub-Recipe from the list's toolbar or empty space takes the highlighted row's role** (`SubRecipeTree.RoleIdOf`, the user's, 2026-11-22): the role's folder picked, or the picked sub-recipe's role, so the Packaging role or a packaging set starts a packaging set; with nothing picked, or a row still being named, the first role, as the view's New (the empty view's, `:new`) does. **The name typed goes into the form, not the database**, as an undo step that Save is offered for (`NameNewSubRecipe`): a sub-recipe needs a line before it can be saved. The row keeps the name until Save files it, or until the form leaves it (`ClearForm` ends it: New again, Copy, Don't Save, Delete). It has no menu, isn't dragged, isn't counted and loads nothing when picked. The prompts (`PromptForName`) are gone from this screen; Make In-House Ingredient keeps its own.
   - **Delete Role** reads "Delete Role (holds 2)" and is greyed while a sub-recipe in the list is in it, counting every one, not a search's matches. It isn't offered on the Packaging role, which can't be deleted. A role only products' own sub-recipes are in is refused by the database, as on the Roles tab.
-- **The empty space**: New Sub-Recipe, New Folder, Expand All and Collapse All. The roles' order and Product-owned are changed on the Roles tab.
+- **The empty space**: New Sub-Recipe, New Folder, Expand All and Collapse All. The roles' order and Product-owned are changed on the Recipe Roles page.
 - Tests: `SubRecipeTreeTests`, `SubRecipesStateTreeTests` (every menu, each item run as the menu runs it, a refused move, the closed folders, each name typed in place, and the tabs: the preview tab taken and kept, a tab closed with changes or none, New and a pick over changes in a tab of their own) and `SubRecipeMovePersistenceTests`; the strip in `RecordTabStripTests`, and the window's closing over a tab not showing in `UnsavedChangesGuardTests` (Components.Tests).
 
 ## Loading
@@ -106,9 +106,9 @@ Part of [PLAN.md](../../PLAN.md), the project guide: the Sub-Recipes screen and 
   - A form load counts itself (`_formLoadVersion`), so one overtaken by another pick or New drops its lines rather than adding them twice.
 - Tests: `StandaloneSubRecipePersistenceTests`, `SubRecipesStateRefreshTests` and a `ProductsStateRefreshTests` test that links one.
 
-## Settings → Roles
+## Settings → Recipe Roles
 
-- **The Roles tab** (`Pages/Settings/SubRecipeRoles` over `SubRecipeRolesState`) lists the roles in recipe order, the order the Sub-Recipes list's folders and a product's recipe tabs follow, beside a form of Name and Product-owned. The form resets after Save and Delete, as the other lookup tabs' do (Application Architecture, Settings).
+- **The Recipe Roles page** (`Pages/Settings/SubRecipeRoles` over `SubRecipeRolesState`) lists the roles in recipe order, the order the Sub-Recipes list's folders and a product's recipe tabs follow, beside a form of Name and Product-owned. The form resets after Save and Delete, as the other lookup tabs' do (Application Architecture, Settings).
 - **The order has no box: the rows are dragged into it** by their row headers (`LookupTable`'s `Reorderable`, since 2026-12-01; Move Up and Move Down until then), and Save writes it with the rest (`SubRecipeRoleRepository.ReorderAsync`, numbering the roles 1, 2, 3… in the table's order).
   - `AddAsync` numbers a new role one past the last, whatever it's given, and `UpdateAsync` leaves the order alone.
   - `MoveAsync` and `DeleteAsync` number every role 1…n again (ties by name, the order the tab lists them in), so the order never has a gap.

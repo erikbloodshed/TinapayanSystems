@@ -16,7 +16,7 @@
         <FormRow Label="Key" For="mms-key">
             <TextField ID="mms-key" @bind-Value="State!.Key" Password="true" />
         </FormRow>
-        <p class="caption form-extra">Where MMS Server is from this PC: https://, the name of the PC that runs it, and :5292. The key is made in TinapayanMMS, in Settings → Server, under Connected Apps. With them, Stock → Requirements shows what the warehouse has, and Requisitions sends production's there. Kept for your Windows account on this PC.</p>
+        <p class="caption form-extra">Where MMS Server is from this PC: https://, the name of the PC that runs it, and :5292. The key is made in TinapayanMMS, in Settings → Connected Apps. With them, Stock → Requirements shows what the warehouse has, and Requisitions sends production's there. Kept for your Windows account on this PC.</p>
         <div class="button-row">
             <CommandButton Command="State!.SaveAndTestCommand" Icon="AppIcon.Save" Label="Save and Test" Primary="true"
                            Tooltip="Saves the address and key, and asks MMS Server whether it answers there and knows the key." />
@@ -28,7 +28,7 @@
                 @(shown.Changed
                     ? "The server's certificate isn't the one this PC accepted before. That's as it should be only if MMS Server was set up again or moved to another PC."
                     : "This PC hasn't met this server before.")
-                Compare this with the fingerprint in TinapayanMMS's Settings → Server, under Certificate. Accept it only if they're the same.
+                Compare this with the fingerprint in TinapayanMMS's Settings → Server Certificate. Accept it only if they're the same.
             </p>
             <p id="mms-fingerprint" class="fingerprint">@shown.Fingerprint</p>
             <div class="button-row">

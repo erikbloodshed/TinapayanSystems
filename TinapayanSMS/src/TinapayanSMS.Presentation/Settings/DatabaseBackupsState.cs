@@ -9,7 +9,7 @@ using TinapayanSMS.Presentation.Shared;
 
 namespace TinapayanSMS.Presentation.Settings;
 
-/// <summary>A row of the Backups tab's backups: when it was taken, what took it, and how big it is.</summary>
+/// <summary>A row of the Backups page's backups: when it was taken, what took it, and how big it is.</summary>
 public sealed class DatabaseBackupRow(DatabaseBackup backup)
 {
     public DatabaseBackup Backup => backup;
@@ -30,7 +30,7 @@ public sealed class DatabaseBackupRow(DatabaseBackup backup)
 }
 
 /// <summary>
-/// Settings' Backups tab: the backups in the backups folder, newest first, and what can be done with them. Open Folder
+/// Settings' Backups page: the backups in the backups folder, newest first, and what can be done with them. Open Folder
 /// shows the folder in File Explorer; Back Up Now takes one; Copy to… puts one elsewhere, such as a USB stick; Restore and Restore from File…
 /// put one back over the database, after a confirmation, and restart the app, whose screens all hold what was there before.
 /// </summary>
@@ -93,7 +93,7 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     private readonly AutomaticBackups? _automatic;
 
     /// <summary>How the automatic backups' messages are worded: their dates as the shop has them (DateText).</summary>
-    public static AutomaticBackupWords Words { get; } = new("The Backups tab in Settings")
+    public static AutomaticBackupWords Words { get; } = new("The Backups page in Settings")
     {
         Moment = DateText.WithTime,
         Day = DateText.Of,

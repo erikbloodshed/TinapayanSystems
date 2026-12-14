@@ -5,7 +5,7 @@ namespace TinapayanMMS.Setup.Servers;
 
 /// <summary>
 /// Checks the MMS Server at an address (docs/adr/0030): its <c>/status</c> over HTTPS, which anyone may read, gives its
-/// version, and the connection its certificate, whose fingerprint setup shows for comparing with Settings → Server's.
+/// version, and the connection its certificate, whose fingerprint setup shows for comparing with Settings → Server Certificate's.
 /// Nothing is sent but the request, so the certificate is taken as it is: whether it's trusted is the person's to say,
 /// by its fingerprint (docs/adr/0003). One the app on this PC trusts already must be that one.
 /// </summary>
@@ -47,7 +47,7 @@ public static class ServerProbe
         catch (HttpRequestException) when (trusted is not null && fingerprint is not null && !FingerprintRules.Same(trusted, fingerprint))
         {
             return ServerCheck.Failed(address,
-                $"The server at {address} has another certificate than the one this PC trusts ({trusted}). Compare it with Settings → Server's on the server's PC.");
+                $"The server at {address} has another certificate than the one this PC trusts ({trusted}). Compare it with Settings → Server Certificate's on the server's PC.");
         }
         catch (HttpRequestException)
         {

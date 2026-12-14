@@ -154,7 +154,7 @@
                 </FormRow>
                 <FormRow Label="VAT Rate %" For="so-vat-rate">
                     <NumberField ID="so-vat-rate" TValue="decimal" @bind-Value="State!.VatPercent" Format="N2" Min="0" Max="100" ReadOnly="!State!.CanEdit"
-                                 Tooltip="From Settings → Sales as the order was started." />
+                                 Tooltip="From Settings → Sales and Dates as the order was started." />
                 </FormRow>
                 <FormRow Label="Order Discount %" For="so-discount">
                     <NumberField ID="so-discount" TValue="decimal" @bind-Value="State!.OrderDiscountPercent" Format="N2" Min="0" Max="100" ReadOnly="!State!.CanEdit"
@@ -183,7 +183,7 @@
                     </FormRow>
                     <FormRow Label="Discount %" For="so-scpwd-rate">
                         <NumberField ID="so-scpwd-rate" TValue="decimal" @bind-Value="State!.ScPwdDiscountPercent" Format="N2" Min="0" Max="100" ReadOnly="!State!.CanEdit"
-                                     Tooltip="Off the price without VAT, on the lines marked SC/PWD. From Settings → Sales as the order was started." />
+                                     Tooltip="Off the price without VAT, on the lines marked SC/PWD. From Settings → Sales and Dates as the order was started." />
                     </FormRow>
                 </div>
             }

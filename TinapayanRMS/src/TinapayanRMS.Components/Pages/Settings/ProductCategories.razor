@@ -1,18 +1,18 @@
 @inherits ScreenBase<ProductCategoriesState>
 
-@* A table typed straight into (LookupTable). A percentage left blank is Costing Defaults' own, which its cell shows
+@* A table typed straight into (LookupTable). A percentage left blank is the shop's (Settings → Costing), which its cell shows
    greyed. *@
-<LookupTable TRow="ProductCategoryRow" TItem="ProductCategory" State="State!" Title="Product Categories"
+<LookupTable TRow="ProductCategoryRow" TItem="ProductCategory" State="State!"
              RemoveTooltip="Takes the picked row out. Save deletes the category, and its products are left uncategorized."
-             Caption="Type into any cell, or into the last row to add a category, then press Save to save every change at once. A blank percentage uses Costing Defaults' own, shown greyed. Wastage % prices every product in the category, and Warn Below % flags them: changing either reaches saved products too. The costing percentages are only what a new product starts with, and what Apply Costing Defaults gives a product: changing them changes no saved product. A composite product uses its own category's, not its products'.">
+             About="A blank percentage uses the shop's (Settings → Costing), shown greyed. Wastage % prices every product in the category, and Warn Below % flags them: changing either reaches saved products too. The costing percentages are only what a new product starts with, and what Apply Costing Defaults gives a product: changing them changes no saved product. A composite product uses its own category's, not its products'.">
     <Header>
         <th>Name</th>
-        <th class="col-number" data-title="Replaces the shop-wide Wastage % (Costing Defaults) for this category's products.">Wastage %</th>
-        <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Labor %.">Labor %</th>
-        <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Overhead %.">Overhead %</th>
-        <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Administrative %.">Admin %</th>
-        <th class="col-number" data-title="What a new product in this category starts with, in place of Costing Defaults' Markup %.">Markup %</th>
-        <th class="col-number" data-title="Its products are flagged when their current price earns under both their Markup Metric and this, in place of Costing Defaults' Warn Below %.">Warn Below %</th>
+        <th class="col-number" data-title="Replaces the shop's Wastage % (Settings → Costing) for this category's products.">Wastage %</th>
+        <th class="col-number" data-title="What a new product in this category starts with, in place of the shop's (Settings → Costing).">Labor %</th>
+        <th class="col-number" data-title="What a new product in this category starts with, in place of the shop's (Settings → Costing).">Overhead %</th>
+        <th class="col-number" data-title="What a new product in this category starts with, in place of the shop's (Settings → Costing).">Admin %</th>
+        <th class="col-number" data-title="What a new product in this category starts with, in place of the shop's (Settings → Costing).">Markup %</th>
+        <th class="col-number" data-title="Its products are flagged when their current price earns under both their Markup Metric and this, in place of the shop's (Settings → Costing).">Warn Below %</th>
     </Header>
     <Row Context="row">
         <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.Name), static (ProductCategoryRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
@@ -32,8 +32,8 @@
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 
-    // A blank percentage shows, greyed, the figure it stands for (the shop-wide Wastage %, Costing Defaults' own), but only
-    // on a row with a name: the add row, and a row whose name was cleared, stay empty. Costing Defaults' Warn Below % can
+    // A blank percentage shows, greyed, the figure it stands for (Settings → Costing's), but only
+    // on a row with a name: the add row, and a row whose name was cleared, stay empty. Its Warn Below % can
     // be blank itself (flag any shortfall), and so is its cell.
     private static string? DefaultIn(ProductCategoryRow row, decimal? figure) =>
         string.IsNullOrWhiteSpace(row.Name) || figure is not { } value ? null : value.ToString("N2");

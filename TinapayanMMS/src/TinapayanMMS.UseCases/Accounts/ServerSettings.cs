@@ -8,7 +8,7 @@ using TinapayanMMS.UseCases.Changes;
 namespace TinapayanMMS.UseCases.Accounts;
 
 /// <summary>
-/// Settings → Server, an administrator's alone (docs/plan/server.md): who is signed in where, ending a sign-in, the session
+/// Settings' Sign-Ins and Backups, an administrator's alone (docs/plan/server.md): who is signed in where, ending a sign-in, the session
 /// hours and auto-lock, and the backups.
 /// </summary>
 public interface IServerSettings
