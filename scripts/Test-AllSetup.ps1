@@ -49,9 +49,10 @@ $started = Get-Date
 # Setup writes UTF-8.
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
+# The SQL goes in by psql's input: an argument loses the quotes round a name in Windows PowerShell, and in some in PowerShell 7.
 function Get-Postgres([string]$Sql, [string]$In = 'postgres') {
     $env:PGPASSFILE = $keptPass
-    & $psql -h localhost -U postgres -d $In --no-password -q -At -c $Sql
+    $Sql | & $psql -h localhost -U postgres -d $In --no-password -q -At -v ON_ERROR_STOP=1 -f -
 }
 
 function Get-Shown([string]$Copy) { (Get-ItemProperty -LiteralPath "$uninstallKeys\$Copy" -ErrorAction SilentlyContinue).DisplayVersion }
@@ -61,16 +62,20 @@ function Get-Copies { ($apps | ForEach-Object { "$_ $(Get-Shown "$_-$Name")" }) 
 
 function Get-Sections { Get-Postgres "SELECT string_agg(nspname, ',' ORDER BY nspname) FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname NOT IN ('information_schema', 'public')" $database }
 
-# What the shop has, which no run may touch.
+# What the shop has, which no run may touch. What can't be read stops the try-out: nothing would show a change to it.
 function Get-Shop {
     $versions = ($apps | ForEach-Object { "$_ $(Get-Shown $_)" }) -join ', '
     $services = (Get-Service Tinapayan* | Where-Object Name -NotLike "*$Name" | ForEach-Object { "$($_.Name) $($_.Status)" }) -join ', '
     $updates = if ((Get-Postgres "SELECT count(*) FROM pg_database WHERE datname = 'tinapayan'") -eq '1') {
         ($apps | ForEach-Object {
             $section = $_.Substring('Tinapayan'.Length).ToLowerInvariant()
-            if (Get-Postgres "SELECT to_regclass('$section.`"__EFMigrationsHistory`"')" 'tinapayan') { "$section $(Get-Postgres "SELECT count(*) FROM $section.`"__EFMigrationsHistory`"" 'tinapayan')" }
+            $there = Get-Postgres "SELECT count(*) FROM pg_tables WHERE schemaname = '$section' AND tablename = '__EFMigrationsHistory'" 'tinapayan'
+            if ($LASTEXITCODE -ne 0) { throw "The shop's database couldn't be read, so nothing could tell whether a run changed it." }
+            $history = "$section.`"__EFMigrationsHistory`""
+            if ($there -eq '1') { "$section $(Get-Postgres "SELECT count(*) FROM $history" 'tinapayan')" }
         }) -join ', '
     }
+    if ($LASTEXITCODE -ne 0) { throw "The shop's database couldn't be read, so nothing could tell whether a run changed it." }
     "$versions; $services; updates: $updates"
 }
 
