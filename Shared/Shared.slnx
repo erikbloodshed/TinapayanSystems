@@ -5,6 +5,7 @@
     <Project Path="src/Tinapayan.Shared.Postgres/Tinapayan.Shared.Postgres.csproj" />
     <Project Path="src/Tinapayan.Shared.Presentation/Tinapayan.Shared.Presentation.csproj" />
     <Project Path="src/Tinapayan.Shared.Setup/Tinapayan.Shared.Setup.csproj" />
+    <Project Path="src/Tinapayan.Shared.Setup.All/Tinapayan.Shared.Setup.All.csproj" />
     <Project Path="src/Tinapayan.Shared.Setup.Terminal/Tinapayan.Shared.Setup.Terminal.csproj" />
     <Project Path="src/Tinapayan.Shared.Windows/Tinapayan.Shared.Windows.csproj" />
   </Folder>

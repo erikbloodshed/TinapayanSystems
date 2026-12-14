@@ -18,9 +18,12 @@ public static class Terminal
     public static string? LogFile { get; private set; }
 
     /// <summary>The log of the run in <paramref name="folder"/>, and the app's accent from here on.</summary>
-    public static void Open(AppDescription app, string folder)
+    public static void Open(AppDescription app, string folder) => Open(app.Accent, folder);
+
+    /// <summary>The log of a run about no one app, and the colour it has from here on.</summary>
+    public static void Open((byte Red, byte Green, byte Blue) colour, string folder)
     {
-        accent = new Color(app.Accent.Red, app.Accent.Green, app.Accent.Blue);
+        accent = new Color(colour.Red, colour.Green, colour.Blue);
         Folders.Protect(folder);
         LogFile = Path.Combine(folder, $"setup-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}.log");
         log = new StreamWriter(LogFile, append: true, new UTF8Encoding(false)) { AutoFlush = true };

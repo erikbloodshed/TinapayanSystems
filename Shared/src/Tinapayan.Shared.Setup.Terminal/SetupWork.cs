@@ -125,7 +125,7 @@ public abstract class SetupWork(SetupCommandLine options)
 
     protected void OfferToOpen(bool confirmed)
     {
-        if (!options.Unattended && confirmed && File.Exists(identity.AppExe) && identity.IsShop
+        if (!options.Unattended && !options.OneOfSeveral && confirmed && File.Exists(identity.AppExe) && identity.IsShop
             && AnsiConsole.Confirm($"\n   Open {identity.AppName} now?", defaultValue: true))
         {
             Lifeline.OpenApp(identity.AppExe);

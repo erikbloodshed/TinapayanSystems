@@ -47,7 +47,8 @@ $reachesAll = @($changed | Where-Object {
     $_ -match '^Shared/' -or $_ -match '^(Directory\.(Build|Packages)\.(props|targets)|global\.json|\.editorconfig|\.globalconfig|BannedSymbols\.txt|NuGet\.config)$'
 })
 foreach ($name in $everyApp) {
-    $own = @($changed | Where-Object { $_.StartsWith("$name/", [StringComparison]::Ordinal) })
+    # The list of the apps the setup of them all is built from is held to them by the shared projects' tests.
+    $own = @($changed | Where-Object { $_.StartsWith("$name/", [StringComparison]::Ordinal) -or ($name -eq 'Shared' -and $_ -eq 'installer/apps.json') })
     if ($reachesAll.Count -gt 0) {
         [pscustomobject]@{ Name = $name; Why = "shared: $($reachesAll[0])$(if ($reachesAll.Count -gt 1) { " and $($reachesAll.Count - 1) more" })" }
     } elseif ($own.Count -gt 0) {

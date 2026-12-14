@@ -6,5 +6,6 @@
     <Compile Include="..\..\testing\Setup\*.cs" LinkBase="Setup" />
     <PackageReference Include="CsCheck" />
     <ProjectReference Include="..\..\src\Tinapayan.Shared.Setup.Terminal\Tinapayan.Shared.Setup.Terminal.csproj" />
+    <ProjectReference Include="..\..\src\Tinapayan.Shared.Setup.All\Tinapayan.Shared.Setup.All.csproj" />
   </ItemGroup>
 </Project>

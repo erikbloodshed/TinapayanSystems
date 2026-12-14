@@ -1,0 +1,36 @@
+{
+  "apps": [
+    {
+      "name": "TinapayanMMS",
+      "about": "raw-materials stores",
+      "msiUpgradeCode": "{DA828E82-35A7-4A48-B7F7-9ED54684B7B9}",
+      "here": ["--server"],
+      "hereForOthers": ["--server"],
+      "otherPc": ["--workstation", "{pc}"]
+    },
+    {
+      "name": "TinapayanRMS",
+      "about": "recipes and costing",
+      "msiUpgradeCode": "{4E4A8926-1F88-40FF-A780-B8EC774B5CE3}",
+      "here": ["--no-other-pcs"],
+      "hereForOthers": ["--other-pcs"],
+      "otherPc": ["--server", "{pc}"]
+    },
+    {
+      "name": "TinapayanSMS",
+      "about": "sales orders",
+      "msiUpgradeCode": "{F00AE85E-8060-4834-A07F-23268D9E17E4}",
+      "here": ["--no-other-pcs"],
+      "hereForOthers": ["--other-pcs"],
+      "otherPc": ["--server", "{pc}"]
+    },
+    {
+      "name": "TinapayanBMS",
+      "about": "production",
+      "msiUpgradeCode": "{A1615E5E-2ADC-4177-9D93-53DB5DD4D464}",
+      "here": ["--no-other-pcs"],
+      "hereForOthers": ["--other-pcs"],
+      "otherPc": ["--server", "{pc}"]
+    }
+  ]
+}

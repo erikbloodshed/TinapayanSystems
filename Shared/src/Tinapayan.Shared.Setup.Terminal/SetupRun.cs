@@ -38,7 +38,8 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
 
         var host = new Host();
         InstallPlan PlanFor(SetupAnswers answers) => InstallPlanRules.For(machine, flow.Action(answers), flow.Choose(answers, host), Identity);
-        var answers = options.Unattended ? await UnattendedAsync(flow) : await new Questions(flow, new LocalPostgres(), PlanFor).AskAsync(CancellationToken.None);
+        var answers = options.Unattended ? await UnattendedAsync(flow) : await new Questions(flow, new LocalPostgres(), PlanFor)
+            .AskAsync(options.OneOfSeveral ? flow.Told(options.Request) : new SetupAnswers(), CancellationToken.None);
         if (answers is null)
         {
             Terminal.End("Nothing was changed.");

@@ -40,6 +40,28 @@ public class SetupFlowTests
     }
 
     [Test]
+    public void Run_by_the_setup_of_all_the_shops_apps_it_asks_only_whats_left()
+    {
+        SetupAnswers Told(SetupFlow flow, params string[] args)
+        {
+            var options = SetupOptions.Parse(["--one-of-several", .. args], out var problem);
+            problem.Should().BeNull();
+            options.OneOfSeveral.Should().BeTrue();
+            return flow.Told(options.Request);
+        }
+
+        var bare = new SetupFlow(Machines.Bare, uninstall: false, TinapayanMMSApp.Shop);
+        Told(bare, "--server").Should().Be(ServersPc);
+        Told(bare, "--workstation", "office-pc").Should().Be(Workstation);
+        bare.Next(Told(bare, "--workstation", "office-pc")).Should().Be(SetupQuestion.Server, "its certificate is still to be trusted");
+
+        var update = new SetupFlow(Machines.InstalledServer with { PostgresPasswordKept = true }, uninstall: false, TinapayanMMSApp.Shop);
+        update.Next(Told(update)).Should().BeNull("it was gone ahead with there");
+        var again = new SetupFlow(Machines.SetupsServer, uninstall: false, TinapayanMMSApp.Shop);
+        again.Next(Told(again)).Should().Be(SetupQuestion.Change);
+    }
+
+    [Test]
     public void A_server_that_doesnt_answer_is_taken_only_when_asked()
     {
         var flow = new SetupFlow(Machines.Bare, uninstall: false, TinapayanMMSApp.Shop);

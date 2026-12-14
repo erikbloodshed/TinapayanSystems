@@ -197,6 +197,19 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         found.Where(server => server.Answered && !IsThisPc(server.Name)).ToList() is [var only] ? only : null;
 
     /// <summary>
+    /// What's answered already where the setup of all the shop's apps runs this one (the repository's docs/adr/0012): on a first install
+    /// the PC's role; an update, gone ahead with there.
+    /// </summary>
+    public SetupAnswers Told(UnattendedRequest request) => Start switch
+    {
+        SetupStart.FirstInstall => new SetupAnswers
+        {
+            Role = request.Role switch { "server" => PcRole.Server, "workstation" => PcRole.Workstation, _ => null },
+        },
+        _ => new SetupAnswers { Confirmed = Start == SetupStart.Update },
+    };
+
+    /// <summary>
     /// A run with nobody to ask (docs/adr/0029): what the questions would have asked comes from the command line, or from
     /// what's installed. Whatever it lacks stops it before anything changes, saying which (setup ends with 1603).
     /// </summary>

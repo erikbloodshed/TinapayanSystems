@@ -9,10 +9,9 @@ namespace Tinapayan.Shared.Setup.Terminal;
 /// </summary>
 internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres, Func<SetupAnswers, InstallPlan> planFor)
 {
-    /// <summary>The answers, or null when setup was told not to go ahead.</summary>
-    public async Task<SetupAnswers?> AskAsync(CancellationToken ct)
+    /// <summary>The answers, from those there are already (<paramref name="answers"/>), or null when setup was told not to go ahead.</summary>
+    public async Task<SetupAnswers?> AskAsync(SetupAnswers answers, CancellationToken ct)
     {
-        var answers = new SetupAnswers();
         while (flow.Next(answers) is { } question)
         {
             answers = question switch

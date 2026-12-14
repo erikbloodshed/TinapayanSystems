@@ -35,6 +35,23 @@ public class SetupFlowTests
     }
 
     [Test]
+    public void Run_by_the_setup_of_all_the_apps_it_asks_only_whats_left()
+    {
+        var request = new UnattendedRequest(Uninstall: false, Repair: false, Database: null, Api: null, PostgresPassword: null);
+
+        var here = Flow(Machines.Bare).Told(request with { LetsOtherPcsIn = true });
+        here.Should().Be(new SetupAnswers { Place = DatabasePlace.ThisPcForOthers, Database = "tinapayan" });
+        Flow(Machines.Bare).Next(here).Should().Be(SetupQuestion.Api);
+        Flow(Machines.Bare).Told(request with { LetsOtherPcsIn = false }).Place.Should().Be(DatabasePlace.ThisPc);
+        var away = Flow(Machines.Bare).Told(request with { Server = "office-pc" });
+        Flow(Machines.Bare).Next(away).Should().Be(SetupQuestion.RolePassword, "each app has its own");
+        Flow(Machines.Bare).Told(request).Should().Be(new SetupAnswers(), "told nothing, it asks it all");
+
+        Flow(Machines.InstalledWithApi).Next(Flow(Machines.InstalledWithApi).Told(request)).Should().BeNull("an update was gone ahead with there");
+        Flow(Machines.SetUp).Next(Flow(Machines.SetUp).Told(request)).Should().Be(SetupQuestion.Change);
+    }
+
+    [Test]
     public void A_first_install_offers_the_database_installed_here_before()
     {
         Flow(Machines.Bare with { DatabaseName = "tinapayancafe_shop" }).DefaultDatabase.Should().Be("tinapayancafe_shop");

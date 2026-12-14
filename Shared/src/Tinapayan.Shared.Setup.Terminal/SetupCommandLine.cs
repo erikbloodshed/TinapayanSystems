@@ -32,6 +32,12 @@ public abstract record SetupCommandLine
 
     public bool Crash { get; init; }
 
+    /// <summary>
+    /// Run by the setup of all the shop's apps (the repository's docs/adr/0012), which has asked what to install and where
+    /// the data is: an update asks nothing it was told there, a first install only what's left, and the app isn't offered to be opened.
+    /// </summary>
+    public bool OneOfSeveral { get; init; }
+
     public bool Help { get; init; }
 
     /// <summary>Build-Installer's: the parts to append to this exe, and the setup to write.</summary>
@@ -73,6 +79,7 @@ public abstract record SetupCommandLine
         ["--recover"] = options => options with { Recover = true },
         ["--from-copy"] = options => options with { FromCopy = true },
         ["--crash"] = options => options with { Crash = true },
+        ["--one-of-several"] = options => options with { OneOfSeveral = true },
         ["--help"] = options => options with { Help = true },
         ["-h"] = options => options with { Help = true },
         ["/?"] = options => options with { Help = true },

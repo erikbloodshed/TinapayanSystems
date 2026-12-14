@@ -7,7 +7,7 @@ decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have th
 |---|---|---|
 | [0001](0001-shared-core.md) | One shared core for the four apps, managed from the repository's root | Accepted 2026-12-12 |
 | [0002](0002-one-database-a-section-an-app.md) | One database for the shop, a section of it for each app | Accepted 2026-12-12; finished by 0004 |
-| [0003](0003-one-setup.md) | One setup for the four apps | Accepted 2026-12-12 |
+| [0003](0003-one-setup.md) | One setup for the four apps | Accepted 2026-12-12; one file for them all besides, by 0012 |
 | [0004](0004-the-data-moves-into-one-database.md) | Each app's data moves into the one database, and the old one is kept read-only | Accepted 2026-12-12 |
 | [0005](0005-the-shops-other-pcs-open-the-database.md) | The shop's other PCs open the one database over its network | Accepted 2026-12-12 |
 | [0006](0006-shared-screens.md) | What the apps' screens are built on, shared | Accepted 2026-12-13 |
@@ -16,3 +16,4 @@ decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have th
 | [0009](0009-ci-in-parallel.md) | CI on GitHub again, the apps side by side | Accepted 2026-12-13; its check on the PC replaced by 0010 |
 | [0010](0010-a-quick-check-before-a-push.md) | Before a push, only what the change can affect | Accepted 2026-12-13 |
 | [0011](0011-about.md) | Settings' About, the same in the four apps | Accepted 2026-12-14 |
+| [0012](0012-one-file-for-all-the-apps.md) | One setup file for all the apps, beside each app's own | Accepted 2026-12-14 |

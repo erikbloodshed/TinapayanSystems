@@ -17,6 +17,9 @@ for work in its folder.** This file covers only what's above them.
 - **The apps' setup is one program**, `Tinapayan.Shared.Setup` (docs/adr/0003-one-setup.md): an app's `installer/` only says
   what the app is. Its administrator's scripts are in `Shared/installer/scripts`, told the same by the app's
   `installer/app.psd1`; an app's own `scripts/` call them.
+- **One file installs them all** (docs/adr/0012-one-file-for-all-the-apps.md): `scripts/Build-AllSetup.ps1` builds each app's
+  setup and the one that carries them, into `artifacts/installer/`; `scripts/Test-AllSetup.ps1` tries it on test copies (an
+  administrator's terminal). `installer/apps.json` lists the apps, in the order they're installed.
 
 ## Checks
 

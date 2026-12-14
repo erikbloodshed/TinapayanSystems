@@ -283,6 +283,24 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
     };
 
     /// <summary>
+    /// What's answered already where the setup of all the shop's apps runs this one (the repository's docs/adr/0012): on a first install
+    /// where the data is, in the database the apps share unless one was named; an update, gone ahead with there.
+    /// </summary>
+    public SetupAnswers Told(UnattendedRequest request)
+    {
+        if (Start != SetupStart.FirstInstall)
+        {
+            return new SetupAnswers { Confirmed = Start == SetupStart.Update };
+        }
+
+        DatabasePlace? place = request.Server is { Length: > 0 } ? DatabasePlace.OtherPc
+            : request.LetsOtherPcsIn is not { } letsIn ? null
+            : letsIn && Identity.IsShop ? DatabasePlace.ThisPcForOthers
+            : DatabasePlace.ThisPc;
+        return place is null ? new SetupAnswers() : new SetupAnswers { Place = place, Server = request.Server, Database = request.Database ?? DefaultDatabase };
+    }
+
+    /// <summary>
     /// A run with nobody to ask (the repository's docs/adr/0003): what the questions would have asked comes from the command line, or from
     /// what's installed. Whatever it lacks stops it before anything changes, saying which (setup ends with 1603).
     /// </summary>

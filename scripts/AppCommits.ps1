@@ -1,4 +1,4 @@
-# Dot-sourced by each app's scripts\Build-Installer.ps1: the commits its installer is built from, which are the
+# Dot-sourced by scripts\Build-Setup.ps1 and Build-AllSetup.ps1: the commits its installer is built from, which are the
 # app's own and those of what the shop's four apps share, and none of another app's.
 
 # What every app is built from beside its own folder, from the repository's top.
@@ -10,6 +10,17 @@ $script:SharedPaths = @(':(top)Shared', ':(top)Directory.Build.props', ':(top)Di
 function Get-CommitCount([string]$Folder) {
     $count = git -C $Folder rev-list --count --full-history HEAD -- . @script:SharedPaths
     if ($LASTEXITCODE -eq 0) { "$count".Trim() }
+}
+
+# The version the app's setup has at this commit: its window's ApplicationDisplayVersion (1.0) and its commits. Nothing when
+# either can't be told.
+function Get-AppVersion([string]$Folder) {
+    $app = Split-Path -Leaf $Folder
+    $project = Join-Path $Folder "src\$app.Maui\$app.Maui.csproj"
+    $display = ([xml](Get-Content -LiteralPath $project -Raw)).Project.PropertyGroup.ApplicationDisplayVersion |
+        Where-Object { $_ } | Select-Object -First 1
+    $commits = Get-CommitCount $Folder
+    if ($display -and $commits) { "$display.$commits" }
 }
 
 # Whether any of it has changes not committed, which the installer would carry under the last commit's version.

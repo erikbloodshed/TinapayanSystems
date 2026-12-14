@@ -14,9 +14,12 @@ public static partial class Lifeline
     private static string Schtasks => Path.Combine(Environment.SystemDirectory, "schtasks.exe");
 
     /// <summary>This setup's turn, or null when another setup on the PC holds it past <paramref name="wait"/>.</summary>
-    public static Mutex? TakeTurn(InstallIdentity identity, TimeSpan wait)
+    public static Mutex? TakeTurn(InstallIdentity identity, TimeSpan wait) => TakeTurn(identity.MutexName, wait);
+
+    /// <summary>The turn held under <paramref name="name"/>, or null when another run holds it past <paramref name="wait"/>.</summary>
+    public static Mutex? TakeTurn(string name, TimeSpan wait)
     {
-        var mutex = new Mutex(false, identity.MutexName);
+        var mutex = new Mutex(false, name);
         try
         {
             if (mutex.WaitOne(wait))

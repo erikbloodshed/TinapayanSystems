@@ -102,13 +102,10 @@ if ($UpdatePrerequisites) {
 }
 
 if (-not $Version) {
-    $displayVersion = ([xml](Get-Content -LiteralPath $project -Raw)).Project.PropertyGroup.ApplicationDisplayVersion |
-        Where-Object { $_ } | Select-Object -First 1
-    $commits = Get-CommitCount $repo
-    if (-not $commits -or -not $displayVersion) {
+    $Version = Get-AppVersion $repo
+    if (-not $Version) {
         throw 'Could not work out the version: pass -Version.'
     }
-    $Version = "$displayVersion.$commits"
 }
 
 # The license key is compiled into the app, and the build fails without it. A shell opened before the variable was

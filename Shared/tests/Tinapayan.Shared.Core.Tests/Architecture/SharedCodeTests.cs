@@ -20,6 +20,7 @@ public sealed partial class SharedCodeTests
         ["Tinapayan.Shared.Setup"] = [],
         ["Tinapayan.Shared.Windows"] = ["Tinapayan.Shared.Components"],
         ["Tinapayan.Shared.Setup.Terminal"] = ["Tinapayan.Shared.Setup"],
+        ["Tinapayan.Shared.Setup.All"] = ["Tinapayan.Shared.Setup.Terminal"],
     };
 
     [Test]

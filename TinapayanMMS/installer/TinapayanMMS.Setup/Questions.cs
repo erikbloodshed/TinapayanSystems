@@ -10,7 +10,8 @@ namespace TinapayanMMS.Setup;
 /// to change, which MMS Server (found on the network or typed, checked, its fingerprint shown to compare), the postgres
 /// password where someone else installed PostgreSQL (checked as it's typed), and what setup will do, to go ahead with.
 /// </summary>
-internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgresPasswordCheck postgres, Func<SetupAnswers, InstallPlan> planFor)
+internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgresPasswordCheck postgres, Func<SetupAnswers, InstallPlan> planFor,
+    string? toldServer = null)
 {
     private const string Workstation = "A workstation: the app, reaching MMS Server on the server's PC";
     private const string ServersPc = "The server's PC: MMS Server, PostgreSQL 19 with pgAdmin, and the app (the shop's data is kept here)";
@@ -18,10 +19,17 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
 
     private IReadOnlyList<ServerCheck>? found;
 
-    /// <summary>The answers, or null when setup was told not to go ahead.</summary>
-    public async Task<SetupAnswers?> AskAsync(CancellationToken ct)
+    // The server's PC as the setup of all the shop's apps was told it: tried first, once.
+    private string? told = toldServer;
+
+    /// <summary>The answers, from those there are already (<paramref name="answers"/>), or null when setup was told not to go ahead.</summary>
+    public async Task<SetupAnswers?> AskAsync(SetupAnswers answers, CancellationToken ct)
     {
-        var answers = new SetupAnswers();
+        if (answers.Role is { } role && !await TakesRoleAsync(role, ct))
+        {
+            answers = answers with { Role = null };
+        }
+
         while (flow.Next(answers) is { } question)
         {
             answers = question switch
@@ -48,16 +56,19 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
         var choice = AnsiConsole.Prompt(new SelectionPrompt<string>().AddChoices(Workstation, ServersPc));
         Terminal.Log($"   chose: {choice}");
         var role = choice == ServersPc ? PcRole.Server : PcRole.Workstation;
-        if (role == PcRole.Server && flow.OtherServerNote(role, await FoundAsync(ct)) is { } note)
+        return await TakesRoleAsync(role, ct) ? answers with { Role = role } : answers;
+    }
+
+    // A second server's PC is one too many, unless the server is moving: said before it's taken.
+    private async Task<bool> TakesRoleAsync(PcRole role, CancellationToken ct)
+    {
+        if (role != PcRole.Server || flow.OtherServerNote(role, await FoundAsync(ct)) is not { } note)
         {
-            Terminal.Problem(note);
-            if (!AnsiConsole.Confirm("   Make this PC the server's PC all the same?", defaultValue: false))
-            {
-                return answers;
-            }
+            return true;
         }
 
-        return answers with { Role = role };
+        Terminal.Problem(note);
+        return AnsiConsole.Confirm("   Make this PC the server's PC all the same?", defaultValue: false);
     }
 
     private SetupAnswers Change(SetupAnswers answers)
@@ -73,9 +84,15 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
     private async Task<SetupAnswers> ServerAsync(SetupAnswers answers, CancellationToken ct)
     {
         Terminal.Part("Which MMS Server does this PC use?");
-        var answered = (await FoundAsync(ct)).Where(server => server.Answered).ToList();
+        var toldFirst = ServerAddressRules.TryNormalize(told, out var toldAddress, out _) ? toldAddress : null;
+        told = null;
+        var answered = toldFirst is null ? (await FoundAsync(ct)).Where(server => server.Answered).ToList() : [];
         ServerCheck check;
-        if (flow.OnlyServer(answered) is { } only && AnsiConsole.Confirm($"   Use {only.Label}, at {only.Address}?"))
+        if (toldFirst is not null)
+        {
+            check = await AnsiConsole.Status().StartAsync($"Checking {toldFirst}…", _ => servers.CheckAsync(toldFirst, null, ct));
+        }
+        else if (flow.OnlyServer(answered) is { } only && AnsiConsole.Confirm($"   Use {only.Label}, at {only.Address}?"))
         {
             check = only;
         }

@@ -515,6 +515,11 @@ setup. What setup installed before TinapayanMMS (.NET, PostgreSQL) stays, so a s
   uninstall it.
 - **Uninstalling** removes the app, and MMS Server on the server's PC. PostgreSQL, pgAdmin, .NET and the shop's data
   stay, so installing again later asks for nothing.
+- **Several of the shop's apps at once**: `TinapayanSystems-Setup-1.0.<n>.exe` is one file with all four. It shows which the
+  PC has, with those to update chosen already (all of them on a PC with none): **Up** and **Down** move, **Space** chooses
+  or leaves out, **Enter** goes on. It asks once where the shop's data is, then runs each app's own setup in turn, which
+  asks only what's left. The PC that holds the data is the server's PC. An app that fails is put back as it was and those
+  done before it stay: run the file again for the rest.
 - **For IT**: `TinapayanMMS-Setup-1.0.<n>.exe --server --yes`, or `--workstation office-pc --fingerprint <fingerprint>
   --yes`, installs asking nothing; `--layout <folder>` copies setup and every prerequisite into a folder for a PC with no
   internet; `--help` lists them all. Exit codes: 0 done, 1602 cancelled, 1603 failed (and put back). Each run's log is
