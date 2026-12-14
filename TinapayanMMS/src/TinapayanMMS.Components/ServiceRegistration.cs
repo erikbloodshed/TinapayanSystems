@@ -101,6 +101,8 @@ public static class ServiceRegistration
         services.AddScreenReloads<ChangeReloads>();
         services.AddSharedComponents<VimKeysState>("TinapayanMMS", "A form or an item has changes you haven't saved.");
         services.AddSettingsDialog<Pages.Settings.SettingsSections>();
+        services.AddAbout(viewStateFile);
+        services.AddSingleton<IAboutPart, ServerAboutPart>();
 
         // The web view's own print dialog.
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();

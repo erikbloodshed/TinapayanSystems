@@ -110,7 +110,7 @@ Close TinapayanSMS on every PC. On the PC that holds the database, in PowerShell
 
 ## 4. Settings
 
-The gear at the bottom of the activity bar opens **Settings** in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its six tabs are listed down its left: **Sales**, **Products**, **Printing**, **Keyboard**, **Security** and **Backups**. It opens on **Sales**, and a click on another tab shows it. Keyboard is kept for each Windows user on each PC; the rest is kept in the app's data, the same for everyone.
+The gear at the bottom of the activity bar opens **Settings** in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its seven tabs are listed down its left: **Sales**, **Products**, **Printing**, **Keyboard**, **Security**, **Backups** and **About**. It opens on **Sales**, and a click on another tab shows it. Keyboard is kept for each Windows user on each PC; the rest is kept in the app's data, the same for everyone.
 
 Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type doesn't lose what you've typed. Going to another screen (the activity bar, Find, **Back**) closes it too. While **Backups** is at work, Settings stays open until that's done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed. What's typed but not saved in a tab is gone the next time you open it, as each tab shows what's saved. Locking the window covers Settings with the rest, and the password brings it back as it was.
 
@@ -154,6 +154,15 @@ Backups of all of the app's data: the customers, the products, every sales order
 - **Automatic** backups are taken each day while the app is open; the newest 14 are kept. **Also Copy To** copies each one to a second folder too, such as a USB stick or a OneDrive folder: until it's set, a reminder across the top of every screen says the backups are on this PC only, and its **Choose a Folder** opens this tab.
 - Once a week the app proves the newest backup it took itself (never a file put in the folder by hand, or changed since) by restoring it into a scratch copy and counting the customers, products and sales orders in it. **Last Proved** says when.
 - **Back Up Now** takes one at once. **Copy To…** saves a copy of the one picked where you choose. **Restore** puts the one picked back in place of all the data, after a safety backup (**Before restore**). **Restore from File…** restores a backup file from elsewhere.
+
+### About
+
+Which version this is, what it runs on, and what it's connected to: the first things to look at when the app works on one computer and not on another.
+
+- **TinapayanSMS**: its **Version** (*1.0.800 (commit 6c89b34)*, say), this **Computer**'s name, the versions of **Windows**, **.NET** and **WebView2** it runs on, and the **Folder** it's installed in and the one its **Logs** are in.
+- **Database**: its **Name**, the app's **Section** of it, the **Server** (the computer PostgreSQL is on, and its port), where the **Backups** are, and the **PostgreSQL** version.
+
+If the database can't be reached, its card says so in amber, and the rest still shows. **Copy** puts all of it on the clipboard, to paste into a message when you ask for help: there's no password or key in it.
 
 ## 5. Customers
 

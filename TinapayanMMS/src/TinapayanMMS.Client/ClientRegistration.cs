@@ -22,6 +22,7 @@ using TinapayanMMS.UseCases.Reports;
 using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Returns;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Status;
 using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.StockControl;
 using TinapayanMMS.UseCases.Suppliers;
@@ -54,6 +55,7 @@ public static class ClientRegistration
         services.AddSingleton<IMyAccount, MyAccountClient>();
         services.AddSingleton<IUserEditor, UserEditorClient>();
         services.AddSingleton<IServerSettings, ServerSettingsClient>();
+        services.AddSingleton<IServerAbout, ServerAboutClient>();
         services.AddSingleton<IAppKeys, AppKeysClient>();
         services.AddSingleton<IMasterReset, MasterResetClient>();
         services.AddSingleton<IUnitOfMeasureEditor, UnitOfMeasureEditorClient>();

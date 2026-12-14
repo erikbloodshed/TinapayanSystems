@@ -11,6 +11,7 @@ using TinapayanMMS.UseCases.Reports;
 using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Returns;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Status;
 using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.StockControl;
 using TinapayanMMS.UseCases.Suppliers;
@@ -32,6 +33,7 @@ public static class UseCaseRegistration
         services.AddScoped<IUserEditor, UserEditor>();
         services.AddSingleton<BackupRounds>();
         services.AddScoped<IServerSettings, ServerSettings>();
+        services.AddScoped<IServerAbout, ServerAboutReader>();
         services.AddScoped<IMasterReset, MasterReset>();
         services.AddScoped<IAppKeys, AppKeys>();
         services.AddScoped<IUnitOfMeasureEditor, UnitOfMeasureEditor>();

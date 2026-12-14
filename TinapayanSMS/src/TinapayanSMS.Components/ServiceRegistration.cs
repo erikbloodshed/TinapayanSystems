@@ -118,6 +118,21 @@ public static class ServiceRegistration
         // The page's hosts: its toasts, its questions, its screens' reloads and the window's close question.
         services.AddSharedComponents<VimKeysState>(AppName, "An order, customer or product has changes you haven't saved.");
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();
+        AddAbout(services, configuration, viewStateFile);
         return services;
+    }
+
+    /// <summary>
+    /// Settings' About (the repository's docs/adr/0011-about.md): the app, the database it has open. Apart from
+    /// AddTinapayanSMS, so the composition root's coupling stays within what CA1506 allows.
+    /// </summary>
+    private static void AddAbout(IServiceCollection services, IConfiguration configuration, string viewStateFile)
+    {
+        services.AddAbout(viewStateFile);
+        services.AddSingleton<IAboutPart>(new DatabaseAbout(
+            new DatabaseInfo(
+                configuration.GetConnectionString("Default") ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value."),
+                TinapayanSMSDbContext.Section),
+            DatabaseBackups.DefaultFolder));
     }
 }

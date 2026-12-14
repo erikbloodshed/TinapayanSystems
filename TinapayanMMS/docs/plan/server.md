@@ -40,6 +40,8 @@ listens and every hour after. The second folder, what it took and what last went
 - **`POST /api/v1/accounts/first-administrator`** (no session, only while there's no user) and
   **`POST /api/v1/accounts/sign-in`** (no session): a session token and the user with their rights. A refused sign-in
   takes as long and says the same, whichever was wrong.
+- **`GET /api/v1/server/about`** (anyone signed in): the server's version, its PC with its Windows and .NET, and its database and
+  PostgreSQL's version, for Settings' About (the repository's ADR 0011).
 - **Everything else needs a session** (`Authorization: Bearer <token>`): one endpoint per use-case method, in
   `Endpoints/<Area>Endpoints.cs`, which reads the request record, calls the use case, and writes its result. The use case
   checks the rights (ADR 0004).

@@ -209,6 +209,20 @@ Supplier Catalogs file still goes in; a Stock file posts nothing until every lin
   stopped, `scripts\Setup-Database.ps1 -Database tinapayan -Backup <the backup>` restores it, and says first how to set
   the data there now aside.
 
+### About
+
+Which version this is, what it runs on, and where its server and database are: the first things to look at when the app works
+on one PC and not on another.
+
+- **TinapayanMMS**: the app on this PC. Its **Version**, the PC's name, the versions of **Windows**, **.NET** and **WebView2** it
+  runs on, and the folders it's installed in (**Folder**) and keeps its log in (**Logs**).
+- **MMS Server**: the **Address** this PC reaches it at, its own **Version**, the PC it runs on with its Windows and .NET, and the
+  **Database** it keeps: its name, MMS's **Section** of it, the **Database Server** (its PC and port) and the **PostgreSQL** version.
+
+The app and the server should show the same version: if they don't, run the newer setup on the PC that's behind. If the server
+can't be asked, its card says why in amber, and the rest still shows. **Copy** puts all of it on the clipboard, to paste into a
+message when you ask for help: there's no password or key in it.
+
 ## 4. Items
 
 Click **Items** on the bar down the left. The items are listed down the left in a folder for each category (and **No

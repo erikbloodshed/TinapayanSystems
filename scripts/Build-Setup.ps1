@@ -135,7 +135,8 @@ foreach ($folder in $published, $servicePublished, $setupPublished, $carriedScri
     }
 }
 Write-Host "Publishing $App $Version (a few minutes)..."
-dotnet publish $project --configuration Release --output $published --nologo
+# The setup's version, which the app then shows in its Settings' About and writes in its log.
+dotnet publish $project --configuration Release --output $published --nologo "-p:ApplicationDisplayVersion=$Version"
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed with exit code $LASTEXITCODE."
 }

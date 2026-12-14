@@ -193,11 +193,27 @@ public static class ServiceRegistration
         services.AddScoped<ScreenLinks>();
         services.AddScoped<PrintPreviews>();
         services.AddSettingsDialog<Pages.Settings.SettingsSections>();
+        AddAbout(services, configuration, viewStateFile);
 
         // The web view's own print dialog.
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Settings' About (the repository's docs/adr/0011-about.md): the app, the database it has open, and the other apps it asks. Apart from
+    /// AddTinapayanRMS, so the composition root's coupling stays within what CA1506 allows.
+    /// </summary>
+    private static void AddAbout(IServiceCollection services, IConfiguration configuration, string viewStateFile)
+    {
+        services.AddAbout(viewStateFile);
+        services.AddSingleton<IAboutPart>(new DatabaseAbout(
+            new DatabaseInfo(
+                configuration.GetConnectionString("Default") ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value."),
+                TinapayanRMSDbContext.Section),
+            DatabaseBackups.DefaultFolder));
+        services.AddSingleton<IAboutPart, OtherAppsAbout>();
     }
 
     /// <summary>

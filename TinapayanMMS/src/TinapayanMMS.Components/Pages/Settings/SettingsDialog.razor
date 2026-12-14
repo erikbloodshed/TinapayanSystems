@@ -67,6 +67,7 @@
         (SettingsSection.Users, "Users", typeof(Users), true),
         (SettingsSection.Server, "Server", typeof(Server), true),
         (SettingsSection.Data, "Data", typeof(Data), true),
+        (SettingsSection.About, "About", typeof(AboutApp), false),
     ];
 
     private static Type PageOf(SettingsSection section) => Pages.First(page => page.Section == section).Page;

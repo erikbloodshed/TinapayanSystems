@@ -62,6 +62,7 @@
         (SettingsSection.Keyboard, "Keyboard", typeof(Keyboard)),
         (SettingsSection.Security, "Security", typeof(Security)),
         (SettingsSection.Backups, "Backups", typeof(DatabaseBackups)),
+        (SettingsSection.About, "About", typeof(AboutApp)),
     ];
 
     private static Type PageOf(SettingsSection section) => Pages.First(page => page.Section == section).Page;

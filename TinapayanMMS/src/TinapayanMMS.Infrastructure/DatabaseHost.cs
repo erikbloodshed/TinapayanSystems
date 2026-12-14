@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Interfaces;
+using Tinapayan.Shared.Postgres;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Infrastructure.Repositories;
 using TinapayanMMS.Infrastructure.Services;
@@ -24,6 +25,7 @@ public static class DatabaseHost
         services.AddSingleton(factory);
         services.AddSingleton<IDbContextFactory<TinapayanMMSDbContext>>(factory);
         services.AddSingleton<IUnitOfWork>(factory);
+        services.AddSingleton<IDatabaseInfo>(new DatabaseInfo(connectionString, TinapayanMMSDbContext.Section));
 
         services.AddSingleton<IUserRepository, UserRepository>();
         services.AddSingleton<ISessionRepository, SessionRepository>();

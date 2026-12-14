@@ -158,6 +158,7 @@ public static class ServiceRegistration
         services.AddSharedComponents<VimKeysState>(AppName, "A plan, group or mix has changes you haven't saved.");
         services.AddScreenReloads<ScreenReloads>();
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();
+        AddAbout(services, configuration, viewStateFile);
         return services;
     }
 
@@ -173,5 +174,20 @@ public static class ServiceRegistration
             provider.GetRequiredService<AutomaticBackups>()));
         // A backup or restore running there keeps the window open (UnsavedChangesGuard): closing ends the process.
         services.AddScoped<IBusyWork>(provider => provider.GetRequiredService<DatabaseBackupsState>());
+    }
+
+    /// <summary>
+    /// Settings' About (the repository's docs/adr/0011-about.md): the app, the database it has open, and the other apps it asks. Apart from
+    /// AddTinapayanBMS, so the composition root's coupling stays within what CA1506 allows.
+    /// </summary>
+    private static void AddAbout(IServiceCollection services, IConfiguration configuration, string viewStateFile)
+    {
+        services.AddAbout(viewStateFile);
+        services.AddSingleton<IAboutPart>(new DatabaseAbout(
+            new DatabaseInfo(
+                configuration.GetConnectionString("Default") ?? throw new InvalidOperationException("Missing 'ConnectionStrings:Default' configuration value."),
+                TinapayanBMSDbContext.Section),
+            DatabaseBackups.DefaultFolder));
+        services.AddSingleton<IAboutPart, OtherAppsAbout>();
     }
 }

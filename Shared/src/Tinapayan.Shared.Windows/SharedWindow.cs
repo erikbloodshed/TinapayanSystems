@@ -1,4 +1,5 @@
 using Microsoft.Maui.LifecycleEvents;
+using Microsoft.Web.WebView2.Core;
 using Tinapayan.Shared.Components.App;
 
 namespace Tinapayan.Shared.Windows;
@@ -12,8 +13,22 @@ public static class SharedWindow
         builder.Services.AddSingleton<IFileDialogs, FileDialogs>();
         builder.Services.AddSingleton<AppWindowChrome>();
         builder.Services.AddSingleton<IAppWindow>(provider => provider.GetRequiredService<AppWindowChrome>());
+        builder.Services.AddSingleton(_ => new RuntimeVersion("WebView2", WebViewVersion()));
         return builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows
             .OnWindowCreated(WindowsWindow.Configure)
             .OnPlatformMessage(WindowsWindow.OnMessage)));
+    }
+
+    // The WebView2 runtime the pages are drawn by, which Windows updates by itself.
+    private static string WebViewVersion()
+    {
+        try
+        {
+            return CoreWebView2Environment.GetAvailableBrowserVersionString();
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or FileNotFoundException)
+        {
+            return "Not found";
+        }
     }
 }

@@ -16,6 +16,7 @@ public enum SettingsSection
     Users,
     Server,
     Data,
+    About,
 }
 
 /// <summary>

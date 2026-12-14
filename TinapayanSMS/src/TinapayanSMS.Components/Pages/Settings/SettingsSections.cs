@@ -11,6 +11,7 @@ public enum SettingsSection
     Keyboard,
     Security,
     Backups,
+    About,
 }
 
 /// <summary>

@@ -753,6 +753,25 @@ html, body {
     white-space: nowrap;
 }
 
+/* Settings' About: Copy, over the cards. */
+.about-actions {
+    margin-bottom: 16px;
+}
+
+/* What each fact is, and the fact, a long folder wrapping so all of it can be read and picked up. */
+.about-facts {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 8px;
+    margin: 0;
+}
+
+.about-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
 .icon-only .glyph {
     margin-right: 0;
 }

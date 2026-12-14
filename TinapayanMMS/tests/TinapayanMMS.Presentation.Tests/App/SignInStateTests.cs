@@ -135,6 +135,8 @@ public class SignInStateTests
 
         public string ServerName => "office-pc";
 
+        public string Address => "https://office-pc:5292";
+
         public string? TrustedFingerprint => Trusted;
 
         public event Action? SessionEnded;

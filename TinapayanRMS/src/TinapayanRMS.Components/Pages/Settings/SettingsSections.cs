@@ -18,6 +18,7 @@ public enum SettingsSection
     Security,
     Databases,
     Backups,
+    About,
 }
 
 /// <summary>

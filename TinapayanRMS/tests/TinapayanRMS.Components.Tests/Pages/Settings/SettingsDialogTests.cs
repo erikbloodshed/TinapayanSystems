@@ -45,7 +45,7 @@ public class SettingsDialogTests
         await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-dialog .settings-tab.active").TextContent.Should().Be("Keyboard"));
         dialog.FindAll(".settings-tab").Select(tab => tab.TextContent).Should().Equal(
             "Units of Measure", "Material Categories", "Suppliers", "MMS Server", "Product Categories", "Product Tags", "Roles", "Costing Defaults",
-            "Printing", "Keyboard", "Security", "Databases", "Backups");
+            "Printing", "Keyboard", "Security", "Databases", "Backups", "About");
         dialog.Find(".settings-tab-page").TextContent.Should().Contain("Vim keys");
 
         await dialog.FindAll(".settings-tab").Single(tab => tab.TextContent == "Printing").ClickAsync(new MouseEventArgs());

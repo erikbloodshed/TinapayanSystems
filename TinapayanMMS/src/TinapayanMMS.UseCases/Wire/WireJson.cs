@@ -15,6 +15,7 @@ namespace TinapayanMMS.UseCases.Wire;
 /// </summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(ServerStatus))]
+[JsonSerializable(typeof(ServerAbout))]
 [JsonSerializable(typeof(ApiError))]
 [JsonSerializable(typeof(SignInStatus))]
 [JsonSerializable(typeof(SignInRequest))]

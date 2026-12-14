@@ -1,5 +1,6 @@
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Status;
 using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Client.Accounts;
@@ -85,6 +86,13 @@ public sealed class ServerSettingsClient(ServerConnection server) : IServerSetti
 
     public Task<BackupStatus> SetBackupCopyFolderAsync(string? folder, CancellationToken cancellationToken) =>
         server.PostAsync("/api/v1/server/backups/copy-folder", new BackupCopyFolder(folder), WireJson.Default.BackupCopyFolder, WireJson.Default.BackupStatus, cancellationToken);
+}
+
+/// <summary>IServerAbout over the wire: <c>/api/v1/server/about</c>.</summary>
+public sealed class ServerAboutClient(ServerConnection server) : IServerAbout
+{
+    public Task<ServerAbout> GetAsync(CancellationToken cancellationToken) =>
+        server.GetAsync("/api/v1/server/about", WireJson.Default.ServerAbout, cancellationToken);
 }
 
 /// <summary>IMasterReset over the wire: <c>/api/v1/server/reset</c>.</summary>

@@ -15,3 +15,4 @@ decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have th
 | [0008](0008-one-stylesheet.md) | One stylesheet for what the apps share | Accepted 2026-12-13 |
 | [0009](0009-ci-in-parallel.md) | CI on GitHub again, the apps side by side | Accepted 2026-12-13; its check on the PC replaced by 0010 |
 | [0010](0010-a-quick-check-before-a-push.md) | Before a push, only what the change can affect | Accepted 2026-12-13 |
+| [0011](0011-about.md) | Settings' About, the same in the four apps | Accepted 2026-12-14 |

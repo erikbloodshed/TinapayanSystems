@@ -118,7 +118,7 @@ Close TinapayanBMS on every PC. On the PC that holds the database, in PowerShell
 
 ## 4. Settings
 
-The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Sales Order API**, **MMS Server**, **Keyboard**, **Orders**, **Staff**, **Printing**, **Security** and **Database**. The Recipe API, the Sales Order API, MMS Server and Keyboard are kept for each Windows user on each PC; Orders, Staff, Printing and Security are kept in the app's data, the same for everyone.
+The gear at the bottom of the activity bar, down the window's left edge, opens **Settings**, with a tab for each part: **Recipe API**, **Sales Order API**, **MMS Server**, **Keyboard**, **Orders**, **Staff**, **Printing**, **Security**, **Database** and **About**. The Recipe API, the Sales Order API, MMS Server and Keyboard are kept for each Windows user on each PC; Orders, Staff, Printing and Security are kept in the app's data, the same for everyone.
 
 ### Recipe API
 
@@ -220,7 +220,6 @@ Backups of all of the app's data: the groups, the mixes' division, every pack, t
 - **Also Copy To** is a second folder each automatic backup is copied to as well, such as a USB stick that stays plugged in or a OneDrive folder. Press **Choose…** to pick it: the newest automatic backup is copied there straight away. The newest 14 automatic backups are kept there too; nothing else in the folder is touched. **Stop Copying** stops it, and leaves what was copied. If the folder isn't there when a backup is taken (the USB stick was taken out), the backup is still taken here, and a note in amber says it wasn't copied. The note stays until a copy goes through or you change the folder. The folder is kept for you on this computer.
   - While **Also Copy To** is empty, a reminder across the top of every screen says every backup is on this computer only. **Choose a Folder** opens this tab, and **×** hides the reminder until TinapayanBMS starts again.
 - **Last Proved** says when a backup was last checked by restoring it. Once a week, after the day's automatic backup, the app restores the newest backup it took itself into a scratch copy (never a file put in the folder by hand, or changed since the app wrote it), counts the groups, packs, saved plans and copied mixes in it, and deletes the copy. Your data isn't touched, and nothing changes on the screens. This shows that the backups would bring the data back. If the backup won't restore, a note in amber under **Last Proved** says why. A warning across the top of every screen says so too, until a backup restores. The app tries again the next day. Ask whoever set up the app to look into it.
-- **App Version** shows which build of TinapayanBMS this is. Give it when you report a problem.
 - If an automatic backup can't be taken, a note in amber under **Folder** says why, and the app tries again within the hour. The note stays until one is taken, even if you close the app and open it again. If they keep failing, and the newest backup is three days old or more, a warning across the top of every screen says so until a backup is taken. Ask whoever set up the app to look into it.
 - A file in the folder ending in *.partial* is a backup still being written, or one that was cut short, by a power cut for example. It isn't listed, it can't be restored, and the app deletes one that's left behind after a day.
 - **Back Up Now** takes a backup straight away.
@@ -232,6 +231,16 @@ Backups of all of the app's data: the groups, the mixes' division, every pack, t
 - **Restore from File…** restores a backup file from elsewhere, such as a USB stick or another computer. Pick the file, and it's copied into the folder and restored as above.
 
 A backup or a restore can take a little while. The tab says what it's doing until it's done, and the window can't be closed meanwhile. If the computer goes off in the middle of a restore, the app puts the data back as it was before the restore the next time it starts.
+
+### About
+
+Which version this is, what it runs on, and what it's connected to: the first things to look at when the app works on one computer and not on another.
+
+- **TinapayanBMS**: its **Version** (*1.0.800 (commit 6c89b34)*, say), this **Computer**'s name, the versions of **Windows**, **.NET** and **WebView2** it runs on, and the **Folder** it's installed in and the one its **Logs** are in.
+- **Database**: its **Name**, the app's **Section** of it, the **Server** (the computer PostgreSQL is on, and its port), where the **Backups** are, and the **PostgreSQL** version.
+- **Connected To**: where this computer reaches TinapayanRMS's **Recipe API**, TinapayanSMS's **Sales Order API** and **MMS Server**, or *Not connected*.
+
+If the database can't be reached, its card says so in amber, and the rest still shows. **Copy** puts all of it on the clipboard, to paste into a message when you ask for help: there's no password or key in it.
 
 ## 5. Sync from TinapayanRMS
 

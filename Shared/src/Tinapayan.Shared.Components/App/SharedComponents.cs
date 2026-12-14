@@ -50,6 +50,21 @@ public static class SharedComponents
         return services;
     }
 
+    /// <summary>
+    /// Settings' About (docs/adr/0011-about.md), with its card on the app itself. The app adds its others after it, each an
+    /// <see cref="IAboutPart"/>, in the order they're to show.
+    /// </summary>
+    /// <param name="services">The app's services.</param>
+    /// <param name="viewStateFile">The app's view state, in this Windows user's folder of it: its log is in logs, beside it.</param>
+    public static IServiceCollection AddAbout(this IServiceCollection services, string viewStateFile)
+    {
+        services.AddScoped<AboutState>();
+        return services.AddSingleton<IAboutPart>(provider => new AppAbout(
+            provider.GetRequiredService<AppIdentity>(),
+            Path.Combine(Path.GetDirectoryName(viewStateFile) ?? string.Empty, "logs"),
+            provider.GetServices<RuntimeVersion>()));
+    }
+
     /// <summary>The day's automatic backup of <typeparamref name="TBackups"/>, kept in the view state and logged to the app's log.</summary>
     public static IServiceCollection AddAutomaticBackups<TBackups>(this IServiceCollection services, AutomaticBackupWords words)
         where TBackups : class, IDailyBackups =>

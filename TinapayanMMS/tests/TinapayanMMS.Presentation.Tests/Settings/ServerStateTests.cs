@@ -67,6 +67,8 @@ public class ServerStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     {
         public string ServerName => "localhost";
 
+        public string Address => "https://localhost:5292";
+
         public string? TrustedFingerprint => null;
 
         public event Action? SessionEnded

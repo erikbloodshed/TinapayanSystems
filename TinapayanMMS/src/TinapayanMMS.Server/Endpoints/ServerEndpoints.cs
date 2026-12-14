@@ -1,14 +1,16 @@
 using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.Status;
 using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Server.Endpoints;
 
-/// <summary>Settings → Server (docs/plan/server.md): the sessions, the session hours and auto-lock, the backups, the master reset.</summary>
+/// <summary>Settings → Server (docs/plan/server.md): the sessions, the session hours and auto-lock, the backups, the master reset; and what About tells of the server.</summary>
 internal static class ServerEndpoints
 {
     public static IEndpointRouteBuilder MapServerSettings(this IEndpointRouteBuilder endpoints)
     {
         var server = endpoints.MapGroup("/api/v1/server").RequireAuthorization();
+        server.MapGet("/about", (IServerAbout about, CancellationToken ct) => about.GetAsync(ct));
         server.MapGet("/sessions", (IServerSettings settings, CancellationToken ct) => settings.ListSessionsAsync(ct));
         server.MapPost("/sessions/{id:long}/end", async (long id, IServerSettings settings, CancellationToken ct) =>
         {
