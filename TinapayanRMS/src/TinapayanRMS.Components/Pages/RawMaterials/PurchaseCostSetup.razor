@@ -64,14 +64,15 @@
             <td class="cell-number">@row.BufferPercent?.ToString("N2")</td>
             @if (ShowsMms)
             {
+                @* A row with nothing typed yet says nothing here, but its cell still opens the Match dialog, which fills the row in. *@
                 <td class="cell-text">
                     <button type="button" class="mms-cell @(row.Mms is null ? "muted" : null)" @onclick="@(Cells.Of(row, "Mms", (BrandPriceRow r) => Match.OpenAsync(State.PurchaseCost, r)))"
-                            data-title="@MmsTip(row)">
+                            data-title="@MmsTip(row)" aria-label="@(row.Mms?.Name ?? "Match")">
                         @if (row.Mms is { TakesPrice: true })
                         {
                             <Icon Of="AppIcon.Sync" />
                         }
-                        <span>@(row.Mms?.Name ?? "Match…")</span>
+                        <span>@(row.Mms?.Name ?? (row.IsBlank ? null : "Match…"))</span>
                     </button>
                 </td>
             }

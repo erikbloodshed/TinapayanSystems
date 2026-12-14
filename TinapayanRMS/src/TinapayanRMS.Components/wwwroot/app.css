@@ -50,6 +50,7 @@
     gap: 6px;
     width: 100%;
     max-width: 150px;
+    min-height: 1lh; /* a blank row's has no text to give it a height to click */
     padding: 0 8px;
     border: 0;
     background: none;
