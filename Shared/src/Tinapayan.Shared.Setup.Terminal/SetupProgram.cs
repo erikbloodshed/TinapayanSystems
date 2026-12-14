@@ -83,6 +83,12 @@ public static class SetupProgram
             }
         }
 
+        if (Payload.Missing(options.App, parts) is { } missing)
+        {
+            Console.Error.WriteLine(missing);
+            return ExitCodes.Failed;
+        }
+
         var manifest = Payload.Write(Environment.ProcessPath!, parts, options.Pack.GetValueOrDefault("--version", "1.0.0"), options.Pack["--out"]);
         Console.WriteLine($"Packed {manifest.Files.Count} files into {options.Pack["--out"]}.");
         return ExitCodes.Success;

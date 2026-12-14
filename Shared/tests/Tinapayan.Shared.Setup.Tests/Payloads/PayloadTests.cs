@@ -62,6 +62,19 @@ public class PayloadTests : IDisposable
     }
 
     [Test]
+    public void A_setup_without_the_app_or_the_service_it_runs_isnt_made()
+    {
+        var app = (Payload.App, Path.Combine(root, "app"));
+        var service = (Payload.Service, Path.Combine(root, "priceapi"));
+
+        Payload.Missing(TestApps.WithApi, [app, service]).Should().BeNull();
+        Payload.Missing(TestApps.Plain, [app]).Should().BeNull("it runs no service");
+        Payload.Missing(TestApps.WithApi, [app]).Should().Contain("TinapayanCafe.PriceApi.exe").And.Contain("Build-Installer.ps1");
+        Payload.Missing(TestApps.WithApi, [app, (Payload.Service, Path.Combine(root, "scripts"))]).Should().Contain("TinapayanCafe.PriceApi.exe", "the folder hasn't it");
+        Payload.Missing(TestApps.Plain, [service]).Should().Contain("TinapayanCafe.Maui.exe");
+    }
+
+    [Test]
     public void A_setup_file_changed_anywhere_in_what_it_carries_is_refused()
     {
         Pack();

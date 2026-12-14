@@ -32,6 +32,20 @@ public static class Payload
     private const int TrailerLength = 8 + 8 + 32 + 8;
     private static ReadOnlySpan<byte> Mark => "TRMSPAY1"u8;
 
+    /// <summary>
+    /// Why a setup of these folders wouldn't install <paramref name="app"/>, or null: one without the app's exe, or its service's, puts
+    /// the install back as it was once Windows can't find the file, so it's never made.
+    /// </summary>
+    public static string? Missing(AppDescription app, IReadOnlyList<(string Part, string Folder)> parts)
+    {
+        bool Has(string part, string exe) => parts.Any(p => p.Part == part && File.Exists(System.IO.Path.Combine(p.Folder, exe)));
+
+        return !Has(App, app.Exe) ? $"{app.Name}'s {app.Exe} isn't in what was given to pack (--app)."
+            : app.Service is { } service && !Has(Service, service.Exe)
+                ? $"The {service.Title}'s {service.Exe} isn't in what was given to pack (--service-files), and {app.Name}'s setup installs it: build it with {app.Name}'s scripts\\Build-Installer.ps1."
+            : null;
+    }
+
     /// <summary>Writes <paramref name="stub"/> (setup's exe as built) with the folders' files appended, into <paramref name="output"/>.</summary>
     public static PayloadManifest Write(string stub, IReadOnlyList<(string Part, string Folder)> parts, string version, string output)
     {

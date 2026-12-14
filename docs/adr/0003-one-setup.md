@@ -22,7 +22,9 @@ folder of its own, so the second app installed on a PC asked for a password the 
   workstations, so its exe derives its run and its command line from the shared ones (`SetupWork`, `SetupCommandLine`) and
   plans over the same transaction and steps (its ADR 0034).
 - **The setups are built by one script** (`scripts/Build-Setup.ps1`, which each app's `Build-Installer.ps1` calls) and
-  install the same prerequisites (`Shared/installer/prerequisites.json`).
+  install the same prerequisites (`Shared/installer/prerequisites.json`). Run by itself, it hands over to the app's own, which
+  knows the app's service. One built without it (2026-12-15, RMS 1.0.774) failed at the Recipe API's start and put itself
+  back, so a setup isn't packed without the exes its `AppDescription` names.
 - **The postgres password is kept once on a PC**, in `%ProgramData%\Tinapayan\Postgres`, for its administrators alone. A
   setup reads the places the earlier setups kept it in (`AppDescription.EarlierPasswordPlaces`) where that one has none,
   and leaves them as they are, as an older setup may still look there. A kept one PostgreSQL refuses is asked for again.

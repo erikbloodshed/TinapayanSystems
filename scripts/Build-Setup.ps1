@@ -2,7 +2,8 @@
 .SYNOPSIS
     Builds an app's setup, <App>-Setup-<version>.exe (or, with -Offline, -Offline.exe): one file that installs the app,
     what it runs as a Windows service and whatever a PC lacks, in a terminal, and puts everything back if anything fails
-    (docs/adr/0003). Each app's own scripts\Build-Installer.ps1 calls it for that app.
+    (docs/adr/0003). Each app's own scripts\Build-Installer.ps1 calls it for that app,
+    saying what it runs as a service and which scripts it carries. Run by itself, this one hands over to that.
 
 .DESCRIPTION
     Publishes the app (src\<App>.Maui, Release: framework-dependent ReadyToRun, unpackaged, with the Windows App SDK in
@@ -64,6 +65,18 @@ param(
 $ErrorActionPreference = 'Stop'
 $top = Split-Path -Parent $PSScriptRoot
 $repo = Join-Path $top $App
+
+# Run by itself, it doesn't know the app's service, and a setup without one fails at its install: the app's own script does.
+if (-not $UpdatePrerequisites -and $MyInvocation.ScriptName -notlike '*\Build-Installer.ps1') {
+    $own = Join-Path $repo 'scripts\Build-Installer.ps1'
+    if (-not (Test-Path -LiteralPath $own)) { throw "$App isn't one of the apps: there's no $own." }
+    $given = @{}
+    if ($Version) { $given['Version'] = $Version }
+    # Splatted, a switch doesn't come through the app's script as one.
+    if ($Offline) { & $own @given -Offline } else { & $own @given }
+    exit $LASTEXITCODE
+}
+
 . (Join-Path $PSScriptRoot 'AppCommits.ps1')
 $project = Join-Path $repo "src\$App.Maui\$App.Maui.csproj"
 $setupProject = Join-Path $repo "installer\$App.Setup\$App.Setup.csproj"
