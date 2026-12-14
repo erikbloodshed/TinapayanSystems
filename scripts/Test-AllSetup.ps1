@@ -42,8 +42,8 @@ $database = "tinapayan_$suffix"
 $uninstallKeys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
 $runFolder = Join-Path $env:ProgramData 'TinapayanSetup\Run'
 $psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
-$keptPass = Join-Path $env:ProgramData 'Tinapayan\Postgres\pgpass.conf'
-if (-not (Test-Path -LiteralPath $keptPass)) { throw "No setup has kept this PC's postgres password ($keptPass): try an app's own setup first." }
+$keptPass = @('Tinapayan') + $apps | ForEach-Object { Join-Path $env:ProgramData "$_\Postgres\pgpass.conf" } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $keptPass) { throw "No setup has kept this PC's postgres password (%ProgramData%\Tinapayan\Postgres): try an app's own setup first." }
 $started = Get-Date
 
 # Setup writes UTF-8.
