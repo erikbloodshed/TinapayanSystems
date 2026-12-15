@@ -15,7 +15,6 @@ public class VimKeysStateTests
     [Arguments("items", "items")]
     [Arguments("sup", "suppliers")]
     [Arguments("pu", "purchase-orders")]
-    [Arguments("rec", "receiving")]
     [Arguments("req", "requisitions")]
     [Arguments("ret", "returns")]
     [Arguments("sto", "stock-control")]

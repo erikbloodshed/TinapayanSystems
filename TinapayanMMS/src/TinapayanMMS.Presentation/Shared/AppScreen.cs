@@ -9,7 +9,6 @@ public enum AppScreen
     Items,
     Suppliers,
     PurchaseOrders,
-    Receiving,
     Requisitions,
     Returns,
     StockControl,

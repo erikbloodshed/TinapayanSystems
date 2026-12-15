@@ -285,7 +285,7 @@ internal sealed class PurchaseOrderEditor(
         PublishDropped(dropped);
     }
 
-    // The draft receipts an order's step let go of, gone from Receiving's lists too.
+    // The draft receipts an order's step let go of, told to every PC.
     private void PublishDropped(IReadOnlyList<int> receiptIds)
     {
         foreach (var receiptId in receiptIds)

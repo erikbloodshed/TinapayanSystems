@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Infrastructure.Services;
@@ -71,9 +72,23 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
                     movement.FormType, movement.FormId, movement.FormNumber, Department = department == null ? null : department.Name, user.FullName,
                 })
             .ToListAsync(cancellationToken);
+
+        // The order each RR and RTV was made on, which the stock card opens for it.
+        var receiptIds = rows.Where(r => r.FormType == FormNumbers.Receipts).Select(r => r.FormId).Distinct().ToList();
+        var returnIds = rows.Where(r => r.FormType == FormNumbers.SupplierReturns).Select(r => r.FormId).Distinct().ToList();
+        var receiptOrders = await dbContext.Receipts.AsNoTracking().Where(r => receiptIds.Contains(r.Id))
+            .ToDictionaryAsync(r => r.Id, r => r.PurchaseOrderId, cancellationToken);
+        var returnOrders = await dbContext.SupplierReturns.AsNoTracking().Where(r => returnIds.Contains(r.Id))
+            .ToDictionaryAsync(r => r.Id, r => r.PurchaseOrderId, cancellationToken);
         return [.. rows.Select(r => new ItemMovement(
             r.Id, r.OccurredAt, r.Type, r.LotNumber, r.Quantity, Place(r.From, r.FromSublocation), Place(r.To, r.ToSublocation),
-            r.FormType, r.FormId, r.FormNumber, r.Department, r.FullName))];
+            r.FormType, r.FormId, r.FormNumber, r.Department, r.FullName,
+            r.FormType switch
+            {
+                FormNumbers.Receipts => receiptOrders.GetValueOrDefault(r.FormId),
+                FormNumbers.SupplierReturns => returnOrders.GetValueOrDefault(r.FormId),
+                _ => null,
+            }))];
     }
 
     public async Task<bool> HasMovementsAsync(int itemId, CancellationToken cancellationToken)
@@ -157,23 +172,6 @@ public sealed class ReceiptRepository(IDbContextFactory<TinapayanMMSDbContext> d
         }
 
         return receipts;
-    }
-
-    public async Task<IReadOnlyDictionary<int, string>> LotsOnlyFromOrdersAsync(IReadOnlyCollection<int> lotIds, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        // A line that names no order line came with no order, whatever its receipt was against.
-        var came = await (
-                from line in dbContext.Set<ReceiptLine>().AsNoTracking()
-                join receipt in dbContext.Receipts on line.ReceiptId equals receipt.Id
-                where receipt.Status == ReceiptStatus.Posted && !line.IsRejected && line.LotId != null && lotIds.Contains(line.LotId.Value)
-                select new { LotId = line.LotId!.Value, OrderId = line.PurchaseOrderLineId == null ? null : receipt.PurchaseOrderId })
-            .ToListAsync(cancellationToken);
-        var onOrders = came.GroupBy(c => c.LotId).Where(g => g.All(c => c.OrderId is not null))
-            .ToDictionary(g => g.Key, g => g.Select(c => c.OrderId!.Value).Distinct().Order().ToList());
-        var orderIds = onOrders.Values.SelectMany(ids => ids).Distinct().ToList();
-        var numbers = await dbContext.PurchaseOrders.AsNoTracking().Where(o => orderIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id, o => o.Number ?? string.Empty, cancellationToken);
-        return onOrders.ToDictionary(l => l.Key, l => string.Join(" and ", l.Value.Select(id => numbers.GetValueOrDefault(id, string.Empty))));
     }
 
     public async Task SetLineLotsAsync(IReadOnlyList<(int LineId, int LotId, string LotNumber)> lots, CancellationToken cancellationToken)

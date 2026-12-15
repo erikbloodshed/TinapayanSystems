@@ -22,10 +22,7 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(MakeOrdersRequest))]
 [JsonSerializable(typeof(IReadOnlyList<int>))]
 [JsonSerializable(typeof(ApprovalsWaiting))]
-[JsonSerializable(typeof(IReadOnlyList<SupplierReturnSummary>))]
 [JsonSerializable(typeof(SupplierReturnDetail))]
-[JsonSerializable(typeof(SupplierReturnSaveRequest))]
-[JsonSerializable(typeof(SupplierReturnChoices))]
 [JsonSerializable(typeof(IdResult))]
 [JsonSerializable(typeof(TextResult))]
 public sealed partial class PurchasingWireJson : JsonSerializerContext;

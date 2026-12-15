@@ -51,8 +51,8 @@ public class RequisitionEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         var w = await WorldAsync();
         using var requester = w.Requester;
         using var supervisor = w.Supervisor;
-        await UseCase<IReceiptEditor>(requester).PostAsync(new ReceiptSaveRequest(new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
-            [new ReceiptLineDetail(w.Flour, w.Kg, 100m, "L1", null, Location.WarehouseId, string.Empty, null, false, null)]), null), Cancellation);
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(requester), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
+            [new ReceiptLineDetail(w.Flour, w.Kg, 100m, "L1", null, Location.WarehouseId, string.Empty, null, false, null)]));
         (await UseCase<IPurchaseOrderQueries>(requester).ReorderAsync(Cancellation)).Should().BeEmpty("100 kg is above the 80 kg reorder point");
 
         var id = await UseCase<IRequisitionEditor>(requester).SubmitAsync(new RequisitionSaveRequest(Draft(w, 30m), null), Cancellation);

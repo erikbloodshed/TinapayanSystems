@@ -35,10 +35,13 @@ public interface IFormNumberSource
 /// <summary>A lot's stock at a place, as the item's Stock tab and a return's lot pickers list it.</summary>
 public sealed record LotAtPlace(int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate, DateOnly ReceivedOn, int LocationId, string Location, string Sublocation, decimal Quantity);
 
-/// <summary>A movement of an item, as its stock card lists it, with the form that made it.</summary>
+/// <summary>
+/// A movement of an item, as its stock card lists it, with the form that made it, and the purchase order an RR or RTV was
+/// made on (docs/adr/0027).
+/// </summary>
 public sealed record ItemMovement(
     long Id, DateTime OccurredAt, StockMovementType Type, string LotNumber, decimal Quantity, string? From, string? To,
-    string FormType, int FormId, string FormNumber, string? Department, string UserName);
+    string FormType, int FormId, string FormNumber, string? Department, string UserName, int? PurchaseOrderId = null);
 
 /// <summary>Stock as the screens read it.</summary>
 public interface IStockReads
@@ -77,12 +80,6 @@ public interface IReceiptRepository
     Task<int> SaveAsync(Receipt receipt, CancellationToken cancellationToken);
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Of <paramref name="lotIds"/>, the lots that came in only on purchase orders' lines, each with the numbers of the
-    /// orders it came on ("PO-2026-0001 and PO-2026-0002"): their goods go back on the order's Return tab (docs/adr/0027).
-    /// </summary>
-    Task<IReadOnlyDictionary<int, string>> LotsOnlyFromOrdersAsync(IReadOnlyCollection<int> lotIds, CancellationToken cancellationToken);
 
     /// <summary>The lots the posted lines made, and their lot numbers as posted.</summary>
     Task SetLineLotsAsync(IReadOnlyList<(int LineId, int LotId, string LotNumber)> lots, CancellationToken cancellationToken);

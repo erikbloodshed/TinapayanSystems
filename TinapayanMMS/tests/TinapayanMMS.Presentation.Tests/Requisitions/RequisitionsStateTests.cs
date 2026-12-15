@@ -11,6 +11,7 @@ using TinapayanMMS.Presentation.Tests.Fixtures;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Returns;
 using TinapayanMMS.UseCases.Stock;
@@ -220,11 +221,11 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
             0, "F1", "Flour", null, null, kg, null, null, bag, 25m, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
         var mills = await UseCase<ISupplierEditor>(requester).SaveAsync(
             new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
-        await UseCase<IReceiptEditor>(requester).PostAsync(new ReceiptSaveRequest(new ReceiptDetail(0, null, ReceiptStatus.Draft, new DateOnly(2026, 12, 9), mills, null, null, null, null, null,
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(requester), new ReceiptDetail(0, null, ReceiptStatus.Draft, new DateOnly(2026, 12, 9), mills, null, null, null, null, null,
         [
             new ReceiptLineDetail(flour, kg, 60m, "LATE", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null, false, null),
             new ReceiptLineDetail(flour, kg, 80m, "SOON", new DateOnly(2027, 1, 1), Location.WarehouseId, "A1", null, false, null),
-        ]), null), Cancellation);
+        ]));
         return new World(requester, supervisor, Signed(requesterUser), Signed(supervisorUser), flour, production);
     }
 

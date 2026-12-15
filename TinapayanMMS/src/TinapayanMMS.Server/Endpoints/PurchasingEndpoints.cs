@@ -1,5 +1,4 @@
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Server.Endpoints;
@@ -38,18 +37,6 @@ internal static class PurchasingEndpoints
             new TextResult(await editor.ReturnAsync(request, ct)));
         orders.MapPost("/make", (MakeOrdersRequest request, IPurchaseOrderEditor editor, CancellationToken ct) => editor.MakeOrdersAsync(request, ct));
         endpoints.MapGet("/api/v1/approvals", (IApprovalQueries queries, CancellationToken ct) => queries.GetWaitingAsync(ct)).RequireAuthorization();
-
-        var returns = endpoints.MapGroup("/api/v1/supplier-returns").RequireAuthorization();
-        returns.MapGet("/", (ISupplierReturnQueries queries, CancellationToken ct) => queries.ListAsync(ct));
-        returns.MapGet("/{id:int}", (int id, ISupplierReturnQueries queries, CancellationToken ct) => queries.GetAsync(id, ct));
-        returns.MapGet("/choices", (ISupplierReturnQueries queries, CancellationToken ct) => queries.GetChoicesAsync(ct));
-        returns.MapPost("/", async (SupplierReturnSaveRequest request, ISupplierReturnEditor editor, CancellationToken ct) => new IdResult(await editor.SaveAsync(request, ct)));
-        returns.MapPost("/post", async (SupplierReturnSaveRequest request, ISupplierReturnEditor editor, CancellationToken ct) => new IdResult(await editor.PostAsync(request, ct)));
-        returns.MapDelete("/{id:int}", async (int id, ISupplierReturnEditor editor, CancellationToken ct) =>
-        {
-            await editor.DeleteAsync(id, ct);
-            return Results.NoContent();
-        });
         return endpoints;
     }
 

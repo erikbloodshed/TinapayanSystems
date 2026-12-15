@@ -89,9 +89,10 @@ public sealed class StockMovement
 }
 
 /// <summary>
-/// A receiving report, RR (the Receiving screen): what came in from a supplier, line by line, each with its lot, expiry,
-/// place and whether it was accepted. A draft takes no number and can change; posting numbers it and brings its accepted
-/// lines into stock, and it never changes after (docs/adr/0024).
+/// A receiving report, RR, made on a purchase order's Receive tab (docs/adr/0027): what came in from a supplier, line by
+/// line, each with its lot, expiry, place and whether it was accepted. A draft takes no number and can change; posting
+/// numbers it and brings its accepted lines into stock, and it never changes after (docs/adr/0024). One from before has
+/// no order: Receiving took those until 2026-12-15.
 /// </summary>
 public sealed class Receipt
 {

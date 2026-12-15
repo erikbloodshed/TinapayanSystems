@@ -4,19 +4,21 @@ namespace TinapayanMMS.UseCases.Purchasing;
 
 /// <summary>
 /// A line a posted receipt against the order brought in, as the order's Receive tab lists it: the receipt, the order's
-/// line, what came in its unit, the lot, its expiry and place, and whether it was rejected.
+/// line, what came in its unit, the lot, its expiry and place, and whether it was rejected; the receipt's reference and
+/// the line's temperature, for its slip.
 /// </summary>
 public sealed record ReceivedOrderLine(
     int ReceiptId, int ReceiptLineId, string Number, DateOnly ReceivedOn, int PurchaseOrderLineId, int ItemId, int UnitId, decimal Quantity, decimal StandardQuantity,
-    string LotNumber, DateOnly? ExpiryDate, int LocationId, string Sublocation, bool IsRejected, string? RejectReason);
+    string LotNumber, DateOnly? ExpiryDate, int LocationId, string Sublocation, bool IsRejected, string? RejectReason, string? Reference = null, decimal? Temperature = null);
 
 /// <summary>
 /// A line a posted return made on the order took back, as its Return tab lists it: the return, the receipt line whose goods
-/// went back and the order line that brought them in, the lot, the place it went from, and how much, in standard units.
+/// went back and the order line that brought them in, the lot, the place it went from, and how much, in standard units;
+/// why it went back, for its slip.
 /// </summary>
 public sealed record ReturnedOrderLine(
     int ReturnId, int ReturnLineId, string Number, DateOnly ReturnedOn, int ReceiptLineId, int PurchaseOrderLineId, int ItemId, string LotNumber,
-    int LocationId, string Sublocation, decimal Quantity);
+    int LocationId, string Sublocation, decimal Quantity, string? Reason = null);
 
 /// <summary>
 /// Goods of the order that can go back, as a Return line picks them: a receipt line's lot at a place it's at, what's on hand

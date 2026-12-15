@@ -91,7 +91,7 @@ const [port, command, ...args] = process.argv.slice(2);
 const recordScreens = [];
 
 async function smoke(page, quiet) {
-  const screens = ['items', 'suppliers', 'purchase-orders', 'receiving', 'requisitions', 'returns', 'stock-control', 'reports'];
+  const screens = ['items', 'suppliers', 'purchase-orders', 'requisitions', 'returns', 'stock-control', 'reports'];
   // The web view asks for a favicon on every move, which the app hasn't ("Failed to load resource:
   // net::ERR_ADDRESS_UNREACHABLE", the address only in the message's location): not a failure.
   const consoleErrors = [];

@@ -16,7 +16,7 @@ changes is what lies behind them: the app holds no database, and signing in is a
   mode, the approvals waiting for the signed-in user, Find, Lock, Back, Forward, then Minimize, Maximize and Close), and
   Windows takes the gaps between its buttons as the caption. Anything clickable added to the bar must be a `button`,
   `a` or `input`, or it's taken as caption.
-- **An activity bar** down the left edge, as Visual Studio Code's: Items, Suppliers, Purchase Orders, Receiving,
+- **An activity bar** down the left edge, as Visual Studio Code's: Items, Suppliers, Purchase Orders,
   Requisitions, Returns, Stock Control and Reports, then Settings at the foot. A screen the signed-in user has no View
   right for isn't shown.
 - **No zoom and no drops from outside the window**, as TinapayanRMS's.

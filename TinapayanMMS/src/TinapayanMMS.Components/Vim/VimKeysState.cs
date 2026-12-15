@@ -23,7 +23,6 @@ public sealed class VimKeysState(IViewStateStore viewState, SettingsSections set
         AppScreen.Items => "items",
         AppScreen.Suppliers => "suppliers",
         AppScreen.PurchaseOrders => "purchase-orders",
-        AppScreen.Receiving => "receiving",
         AppScreen.Requisitions => "requisitions",
         AppScreen.Returns => "returns",
         AppScreen.StockControl => "stock-control",

@@ -21,7 +21,7 @@
                 {
                     var (item, quantity, place) = State.ReturnedTextOf(line);
                     <tr @key="line.ReturnLineId">
-                        <td><a href="receiving/returns/@line.ReturnId">@line.Number</a></td>
+                        <td><a href="" @onclick="() => PrintReturn(line.ReturnId)" @onclick:preventDefault data-title="Print: previews this return's slip.">@line.Number</a></td>
                         <td>@line.ReturnedOn.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
                         <td>@item</td>
                         <td class="number-column">@quantity</td>
@@ -78,6 +78,11 @@
     private RowHandlers Cells => _cells ??= new(this);
 
     [Parameter, EditorRequired] public PurchaseOrderForm State { get; set; } = null!;
+
+    [Inject] private PrintPreviews Previews { get; set; } = null!;
+
+    // An RTV's number: its slip, to print or save as a PDF.
+    private void PrintReturn(int returnId) => Previews.Show(FormPrintouts.OfReturn(State, returnId, DateTime.Now));
 
     // The place first, so the lot picked finds its place when its pick fills in how much.
     private static void Pick(PurchaseOrderReturnRow row, ReturnLotChoice? choice)

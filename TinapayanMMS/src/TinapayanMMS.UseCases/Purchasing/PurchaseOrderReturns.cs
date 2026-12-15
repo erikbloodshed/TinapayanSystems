@@ -31,7 +31,7 @@ internal sealed class PurchaseOrderReturns(
                 .Where(l => l.ReceiptLineId is { } id && orderLineOf.ContainsKey(id))
                 .Select(l => new ReturnedOrderLine(
                     r.Id, l.Id, r.Number!, r.ReturnedOn, l.ReceiptLineId!.Value, orderLineOf[l.ReceiptLineId.Value], l.ItemId, string.Empty, l.LocationId,
-                    l.Sublocation, l.Quantity)))
+                    l.Sublocation, l.Quantity, r.Reason)))
             .ToList();
         var left = await LeftAsync(posted, all, cancellationToken);
         var lots = (await stock.AllLotsAsync(cancellationToken)).ToLookup(l => l.LotId);

@@ -77,8 +77,8 @@ public class RequisitionWireTests(DatabaseFixture fixture) : WireTestBase(fixtur
         var mills = await On<ISupplierEditor>(store).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await On<IItemEditor>(store).SaveAsync(new ItemSaveRequest(new(
             0, "F1", "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
-        await On<IReceiptEditor>(store).PostAsync(new ReceiptSaveRequest(new ReceiptDetail(0, null, ReceiptStatus.Draft, today, mills, null, null, null, null, null,
-            [new ReceiptLineDetail(flour, kg, 50m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null, false, null)]), null), Cancellation);
+        await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(store), new ReceiptDetail(0, null, ReceiptStatus.Draft, today, mills, null, null, null, null, null,
+            [new ReceiptLineDetail(flour, kg, 50m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null, false, null)]));
         var id = await On<IRequisitionEditor>(store).SubmitAsync(new RequisitionSaveRequest(new RequisitionDetail(
             0, null, RequisitionStatus.Draft, today, today, kitchen, Location.WarehouseId, null, null, 0, null, null, null, null,
             [new RequisitionLineDetail(0, flour, kg, 30m)]), null), Cancellation);

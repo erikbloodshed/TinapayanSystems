@@ -57,7 +57,7 @@ internal sealed class PurchaseOrderStockEditor(
                 .Where(l => l.PurchaseOrderLineId is not null)
                 .Select(l => new ReceivedOrderLine(
                     r.Id, l.Id, r.Number!, r.ReceivedOn, l.PurchaseOrderLineId!.Value, l.ItemId, l.UnitId, l.Quantity, l.StandardQuantity,
-                    l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.IsRejected, l.RejectReason)))],
+                    l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.IsRejected, l.RejectReason, r.Reference, l.Temperature)))],
             returnDraft,
             returned,
             returnable);

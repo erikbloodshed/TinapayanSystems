@@ -178,15 +178,15 @@ the one to copy.
 joins. Nothing else writes `stock_levels` or `stock_movements`. A numbered form takes its number with
 `TakeNumberAsync(series, year)` in the same transaction, as it's posted, never as a draft is saved (ADR 0024).
 
-**A numbered form's screen** (Receiving; the forms after it) is a record view whose list is the generic `FormsList` over a
+**A numbered form's screen** (Purchase Orders; the forms after it) is a record view whose list is the generic `FormsList` over a
 `FormTree` (a folder per step, newest first, a draft deletable): its view maps its summaries to `FormListEntry`s and
 implements `IFormsListHost`; `Shared/FormsListCard.razor` draws it. A form's lines are a `LineGrid` typed straight into,
 as TinapayanRMS's are: a wide one gets a class with a minimum width and its narrow columns' widths, and scrolls in its
 card. A day is a `DateField` (`SfDatePicker`, one undo step a change).
 
 **The wire's JSON is source-generated contexts by area**: `WireJson` (accounts, settings, server), `StockWireJson`
-(items, receiving, stock), `PurchasingWireJson` (purchase orders, Reorder Stock, the approvals waiting, returns to the
-supplier), `RequisitionsWireJson` (requisitions, releases and returns to stores), `StockControlWireJson` (wastage,
+(items, stock), `PurchasingWireJson` (purchase orders, their receipts and returns, Reorder Stock, the approvals
+waiting), `RequisitionsWireJson` (requisitions, releases and returns to stores), `StockControlWireJson` (wastage,
 adjustments, count sheets and transfers), `ReportsWireJson` (the reports) and `DataWireJson` (Settings → Import and Export's CSV),
 each kept under its coupling limit;
 MMS Server chains them all. A new area's records get a context of their own, chained in `ServerHost`. A form's number

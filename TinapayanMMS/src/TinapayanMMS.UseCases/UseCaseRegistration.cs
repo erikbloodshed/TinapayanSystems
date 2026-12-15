@@ -45,8 +45,6 @@ public static class UseCaseRegistration
         services.AddScoped<ISupplierEditor, SupplierEditor>();
         services.AddScoped<IItemQueries, ItemQueries>();
         services.AddScoped<IItemEditor, ItemEditor>();
-        services.AddScoped<IReceiptQueries, ReceiptQueries>();
-        services.AddScoped<IReceiptEditor, ReceiptEditor>();
         services.AddScoped<ReceiptPosting>();
         services.AddScoped<PurchaseOrderReturns>();
         services.AddScoped<IStockQueries, StockQueries>();
@@ -54,8 +52,6 @@ public static class UseCaseRegistration
         services.AddScoped<IPurchaseOrderEditor, PurchaseOrderEditor>();
         services.AddScoped<IPurchaseOrderStockEditor, PurchaseOrderStockEditor>();
         services.AddScoped<IApprovalQueries, ApprovalQueries>();
-        services.AddScoped<ISupplierReturnQueries, SupplierReturnQueries>();
-        services.AddScoped<ISupplierReturnEditor, SupplierReturnEditor>();
         services.AddScoped<IRequisitionQueries, RequisitionQueries>();
         services.AddScoped<RequisitionEditor>();
         services.AddScoped<IRequisitionEditor>(provider => provider.GetRequiredService<RequisitionEditor>());

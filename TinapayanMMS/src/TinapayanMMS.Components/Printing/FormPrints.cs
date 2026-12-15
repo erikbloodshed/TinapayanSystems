@@ -1,6 +1,5 @@
 using TinapayanMMS.Presentation.Printing;
 using TinapayanMMS.Presentation.Purchasing;
-using TinapayanMMS.Presentation.Receiving;
 using TinapayanMMS.Presentation.Requisitions;
 using TinapayanMMS.Presentation.Returns;
 using TinapayanMMS.Presentation.StockControl;
@@ -19,8 +18,6 @@ public static class FormPrints
             new("With expected quantities", FormPrintouts.Of(sheet, blind: false, printedAt)),
         ],
         PurchaseOrderForm order => One(FormPrintouts.Of(order, printedAt)),
-        ReceiptForm receipt => One(FormPrintouts.Of(receipt, printedAt)),
-        SupplierReturnForm supplierReturn => One(FormPrintouts.Of(supplierReturn, printedAt)),
         RequisitionForm requisition => One(FormPrintouts.Of(requisition, printedAt)),
         StoresReturnForm storesReturn => One(FormPrintouts.Of(storesReturn, printedAt)),
         StockAdjustmentForm adjustment => One(FormPrintouts.Of(adjustment, printedAt)),

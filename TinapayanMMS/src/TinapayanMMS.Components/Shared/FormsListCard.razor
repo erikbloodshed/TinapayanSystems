@@ -50,7 +50,7 @@
     /// <summary>The search box's hint: what a form's number and caption can be searched by.</summary>
     [Parameter] public string SearchHint { get; set; } = "Search by number, date or who";
 
-    /// <summary>A screen's own buttons, after New: Purchase Orders' Reorder Stock, Receiving's Returns to Supplier.</summary>
+    /// <summary>A screen's own buttons, after New: Purchase Orders' Reorder Stock.</summary>
     [Parameter] public RenderFragment? Toolbar { get; set; }
 
     private static string KeyOf(FormTreeNode node) => node switch

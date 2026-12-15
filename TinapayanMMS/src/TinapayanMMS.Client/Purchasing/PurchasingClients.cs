@@ -1,6 +1,5 @@
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Client.Purchasing;
@@ -72,30 +71,4 @@ public sealed class ApprovalQueriesClient(ServerConnection server) : IApprovalQu
 {
     public Task<ApprovalsWaiting> GetWaitingAsync(CancellationToken cancellationToken) =>
         server.GetAsync("/api/v1/approvals", PurchasingWireJson.Default.ApprovalsWaiting, cancellationToken);
-}
-
-/// <summary>ISupplierReturnQueries over the wire: <c>/api/v1/supplier-returns</c>.</summary>
-public sealed class SupplierReturnQueriesClient(ServerConnection server) : ISupplierReturnQueries
-{
-    public Task<IReadOnlyList<SupplierReturnSummary>> ListAsync(CancellationToken cancellationToken) =>
-        server.GetAsync("/api/v1/supplier-returns", PurchasingWireJson.Default.IReadOnlyListSupplierReturnSummary, cancellationToken);
-
-    public Task<SupplierReturnDetail> GetAsync(int id, CancellationToken cancellationToken) =>
-        server.GetAsync(FormattableString.Invariant($"/api/v1/supplier-returns/{id}"), PurchasingWireJson.Default.SupplierReturnDetail, cancellationToken);
-
-    public Task<SupplierReturnChoices> GetChoicesAsync(CancellationToken cancellationToken) =>
-        server.GetAsync("/api/v1/supplier-returns/choices", PurchasingWireJson.Default.SupplierReturnChoices, cancellationToken);
-}
-
-/// <summary>ISupplierReturnEditor over the wire: <c>/api/v1/supplier-returns</c>.</summary>
-public sealed class SupplierReturnEditorClient(ServerConnection server) : ISupplierReturnEditor
-{
-    public async Task<int> SaveAsync(SupplierReturnSaveRequest request, CancellationToken cancellationToken) =>
-        (int)(await server.PostAsync("/api/v1/supplier-returns", request, PurchasingWireJson.Default.SupplierReturnSaveRequest, PurchasingWireJson.Default.IdResult, cancellationToken)).Id;
-
-    public async Task<int> PostAsync(SupplierReturnSaveRequest request, CancellationToken cancellationToken) =>
-        (int)(await server.PostAsync("/api/v1/supplier-returns/post", request, PurchasingWireJson.Default.SupplierReturnSaveRequest, PurchasingWireJson.Default.IdResult, cancellationToken)).Id;
-
-    public Task DeleteAsync(int id, CancellationToken cancellationToken) =>
-        server.DeleteAsync(FormattableString.Invariant($"/api/v1/supplier-returns/{id}"), cancellationToken);
 }

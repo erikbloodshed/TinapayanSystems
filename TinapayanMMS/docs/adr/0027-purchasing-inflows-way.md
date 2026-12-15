@@ -97,13 +97,34 @@ line, over keeping the refusal or adding an unexpected line.
   discount; the order completes; how much has come stays at most 100%, and nothing is still to come or on order.
 - The approval is still of what was ordered: the warning is where the extra is seen, and the RR keeps it.
 
+## Amended 2026-12-15: everything bought goes through a purchase order
+
+The owner, of inFlow doing everything on the order: asked, they chose to remove the Receiving and Returns to Supplier
+screens, over keeping them for what comes or goes back with no order.
+- **Goods come in only on an order's Receive tab and go back only on its Return tab.** What's bought without one (at the
+  market, say) needs an order made, approved and placed first. MMS Server's `/api/v1/receipts` and
+  `/api/v1/supplier-returns`, and their use cases, are gone; `ReceiptPosting` is what the Receive tab posts with.
+- **An RR's or RTV's number on its tab previews its slip**, printed from the order's Received or Returned table (with the
+  receipt's reference, each line's temperature, and the return's reason). Quick Find and the Stock Card open an RR or
+  RTV with its order.
+- **A lot that came with no order can't go back to the supplier**: opening stock, an adjustment, or an RR from before.
+  It's written off by an adjustment or wastage instead. An RR or RTV from before with no order stays in the tables and
+  on the Stock Card (its number not a link), and out of Quick Find; the shop's database had none.
+- The Receiving right stays: it's the Receive and Return tabs' Edit, and as before it goes with Purchase Orders' View,
+  without which a storekeeper sees no order to receive on.
+- A draft RR or RTV from before with no order is left in its table, with no screen to post or delete it; nor does an
+  app from before find Receiving on the server any more (it gets an error there) or warn of what's over on Receive.
+  The shop's database had neither, and every PC is updated with the server.
+
 ## Rejected
 
 - **Receiving on Receiving, started from the order.** Two forms for one purchase, the one the owner asked to change.
+- **Keeping Receiving and Returns to Supplier for what comes with no order.** Two ways to receive, and a purchase that
+  skips its approval; the owner chose one way.
 - **A table of pending receive lines on the order.** It would repeat the receipt line's lot, expiry, place,
   temperature and rejection, and need a link to the RR that posted it.
 - **Receiving more than ordered, with a confirmation.** The approval is of what's bought; more comes on a receipt with no
-  order, where it's plain to see. (Taken up 2026-12-15, at the owner's word: see below.)
+  order, where it's plain to see. (Taken up 2026-12-15, at the owner's word: see above.)
 - **A return reopening the order.** The returned quantity would count as on order for Reorder Stock while nothing is
   coming, and a received or closed order would change step after its approval.
 - **Freight, payments and a Paid step**, as inFlow has. Paying suppliers is accounting's, and stock is counted, not

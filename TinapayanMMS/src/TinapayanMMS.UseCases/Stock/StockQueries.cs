@@ -11,10 +11,13 @@ public sealed record StockLotLine(int LotId, string LotNumber, DateOnly? ExpiryD
 /// <summary>An item's Stock tab: its lots by place, earliest expiry first, and the total.</summary>
 public sealed record ItemStock(IReadOnlyList<StockLotLine> Lots, decimal Total);
 
-/// <summary>A line of an item's stock card: a movement, what came in or went out, and the balance after it.</summary>
+/// <summary>
+/// A line of an item's stock card: a movement, what came in or went out, and the balance after it; the purchase order an
+/// RR or RTV was made on.
+/// </summary>
 public sealed record StockCardLine(
     long Id, DateTime OccurredAt, StockMovementType Type, string FormType, int FormId, string FormNumber, string LotNumber,
-    decimal In, decimal Out, decimal Balance, string? From, string? To, string? Department, string User);
+    decimal In, decimal Out, decimal Balance, string? From, string? To, string? Department, string User, int? PurchaseOrderId = null);
 
 /// <summary>An item's stock as the Items screen shows it, with Items' View right.</summary>
 public interface IStockQueries
@@ -56,7 +59,7 @@ internal sealed class StockQueries(IStockReads reads, IStoresSettingsRepository 
                 _ => (0m, 0m),
             };
             balance += into - outOf;
-            lines.Add(new(m.Id, m.OccurredAt, m.Type, m.FormType, m.FormId, m.FormNumber, m.LotNumber, into, outOf, balance, m.From, m.To, m.Department, m.UserName));
+            lines.Add(new(m.Id, m.OccurredAt, m.Type, m.FormType, m.FormId, m.FormNumber, m.LotNumber, into, outOf, balance, m.From, m.To, m.Department, m.UserName, m.PurchaseOrderId));
         }
 
         return lines;

@@ -13,6 +13,8 @@ using TinapayanMMS.Infrastructure.Services;
 using TinapayanMMS.UseCases;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
+using TinapayanMMS.UseCases.Purchasing;
+using TinapayanMMS.UseCases.Receiving;
 
 namespace TinapayanMMS.Tests.Common.Fixtures;
 
@@ -69,6 +71,51 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         await dbContext.SaveChangesAsync(Cancellation);
         return department.Id;
     }
+
+    /// <summary>
+    /// Brings <paramref name="receipt"/>'s lines into stock as goods come in, on a purchase order's Receive tab (docs/adr/0027):
+    /// an order placed with its supplier for them, a line a receipt line, is put straight into the database (its approval
+    /// isn't what's tested), and <paramref name="receiving"/> receives on it. The RR's number.
+    /// </summary>
+    protected async Task<string> ReceiveOnAnOrderAsync(IPurchaseOrderStockEditor receiving, ReceiptDetail receipt)
+    {
+        ArgumentNullException.ThrowIfNull(receiving);
+        ArgumentNullException.ThrowIfNull(receipt);
+        var order = new PurchaseOrder
+        {
+            Number = $"PO-TEST-{Guid.NewGuid():N}"[..20],
+            Status = PurchaseOrderStatus.Placed,
+            OrderedOn = receipt.ReceivedOn,
+            SupplierId = receipt.SupplierId,
+        };
+        await using (var dbContext = CreateDbContext())
+        {
+            order.CreatedByUserId = await dbContext.Users.Select(u => u.Id).FirstAsync(Cancellation);
+            var items = await dbContext.Items.ToDictionaryAsync(i => i.Id, Cancellation);
+            order.Lines = [.. receipt.Lines.Select((l, i) =>
+            {
+                var factor = ReceivingFactor(items[l.ItemId], l.UnitId);
+                return new PurchaseOrderLine
+                {
+                    SortOrder = i + 1, ItemId = l.ItemId, UnitId = l.UnitId, UomFactor = factor, Quantity = l.Quantity,
+                    StandardQuantity = UnitConversionRules.ToStandard(l.Quantity, factor),
+                };
+            })];
+            dbContext.PurchaseOrders.Add(order);
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        var onOrder = receipt with
+        {
+            PurchaseOrderId = order.Id,
+            Lines = [.. receipt.Lines.Select((l, i) => l with { PurchaseOrderLineId = order.Lines[i].Id })],
+        };
+        return await receiving.ReceiveAsync(new PurchaseOrderStockRequest(order.Id, onOrder, order.UpdatedAt), Cancellation);
+    }
+
+    // How many standard units one of the item's unit is: its purchasing or issuing unit's factor, else 1.
+    private static decimal ReceivingFactor(Item item, int unitId) =>
+        unitId == item.PurchasingUnitId ? item.PurchasingFactor ?? 1m : unitId == item.IssuingUnitId ? item.IssuingFactor ?? 1m : 1m;
 
     protected static UserAccessRight Right(AccessArea area, bool view = true, bool edit = false, bool approve = false) =>
         new() { Area = area, CanView = view, CanEdit = edit, CanApprove = approve };

@@ -335,42 +335,13 @@ Click **Save**. If someone else saved the same supplier while you were typing, S
 to see what they saved. Under the form, **Catalog** lists the items the supplier sells, as each item's Suppliers table
 has them: change them on the item. Seeing suppliers needs the Suppliers right's View, and changing them its Edit.
 
-## 6. Receiving
-
-Click **Receiving** on the bar down the left to record what comes in from a supplier with no purchase order: a receiving
-report (RR). Goods against a purchase order are received on the order's **Receive** tab instead (7. Purchase Orders); the
-reports that made are listed here too, each with a link to its order. The reports are listed down the left in **Drafts**
-and **Posted**, newest first; search by number, date or supplier. Click one to open it in a tab, or **+** for a new one.
-
-- At the top: the day it was **Received**, the **Supplier**, and their **Reference** (their delivery receipt or invoice
-  number). A report made on an order shows its **Purchase Order**: click it to open the order.
-- **Lines**, typed straight into the table: type into the last row to add one, Tab from cell to cell.
-  - **Item**: pick it, and the line starts in its purchasing unit (a sack), at its default place, its expiry suggested
-    from its shelf life.
-  - **Quantity** and **Unit** (any of the item's units). **Standard** shows what it comes to in the item's standard unit.
-  - **Lot**: the supplier's lot number. Leave it empty and posting names the lot after the receipt and line
-    (RR-2026-0001/2).
-  - **Expiry**: needed for an item that expires.
-  - **Location** and **Sublocation**: where it's put away: the item's default place to start with, else your own default
-    location, else the shop's. A sublocation typed that isn't listed yet is added.
-  - **°C**: the temperature taken on arrival, for chilled and frozen goods.
-  - **Rejected**, with a **Reason**: a line rejected on arrival doesn't come into stock.
-- **Save** keeps it as a draft: no number, nothing in stock yet. **Delete** deletes a draft.
-- **Post** asks first, then numbers it (RR-2026-0001) and brings its accepted lines into stock, each as a lot. The items'
-  last supplier becomes this one. A posted receipt never changes: a mistake is put right by a return to the
-  supplier or an adjustment.
-
-**Returns to Supplier** (the arrow above Receiving's list) sends stock back: the day, the supplier and why, then a line
-for each lot going back. Pick the item, then one of its lots at its place (each shows how much is there), and type how
-much goes back, in the item's standard unit. **Post** takes it out of stock (RTV-2026-0001); a posted return never changes.
-It's for stock bought without a purchase order: a lot that came only on orders goes back on its order's **Return** tab
-(7. Purchase Orders), and the returns made there are listed here too, each with a link to its order.
-
-## 7. Purchase Orders
+## 6. Purchase Orders
 
 Click **Purchase Orders** on the bar down the left. The orders are listed down the left by step: **Drafts**, **To
 Approve**, **Declined**, **Approved**, **Open** (placed, and partly received: "· 40% received"), **Completed** (one
 completed short says how much came: "· 75% received"), and **Cancelled**. Click one to open it, or **+** for a new one.
+Everything bought from a supplier goes through an order: goods come in on its **Receive** tab and go back on its
+**Return** tab. What's bought without one, at the market say, needs an order made for it first.
 
 - **A new order**: the day **Ordered**, the **Supplier**, the day the delivery is **Expected**, where it's received into
   (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order
@@ -396,7 +367,7 @@ completed short says how much came: "· 75% received"), and **Cancelled**. Click
   deliveries can be received on its Receive tab.
 - **Receive** a placed order's goods on its **Receive** tab, under the lines (the tab says how much has come: Receive
   (40%)). It needs Receiving's Edit right.
-  - **Received** lists what has come, receipt by receipt (click a number to open the RR), rejected lines greyed.
+  - **Received** lists what has come, receipt by receipt (click a number to preview its slip, to print or save as a PDF), rejected lines greyed.
   - **To Receive**: the day the goods came, the supplier's **Reference**, then a line for each lot that came. **Auto
     Fill** adds a line for each order line with what's still to come, in its unit, received into the order's place (else
     the item's), with its expiry from its shelf life; change a quantity to what actually came, type the lot, or add a
@@ -409,14 +380,14 @@ completed short says how much came: "· 75% received"), and **Cancelled**. Click
     than was ordered: 1 sk of Flour (line 1)"), and the order line shows it ("5 of 4").
 - **Return** goods that came on the order on its **Return** tab, next to Receive, once something has come. It needs
   Receiving's Edit right.
-  - **Returned** lists what went back, return by return (click a number to open the RTV). The order's lines show it
+  - **Returned** lists what went back, return by return (click a number to preview its slip). The order's lines show it
     too: Received reads "3 of 4, 1 back".
   - **To Return**: the day it goes back and why, then a line for each lot going back. Pick the **Lot**: each of the
     lots the order's receipts brought in, at each place it's at now, with how much of it can go back from there; it
     starts with all of that, so change it to what goes. Returns count in the item's standard unit.
   - **Save** keeps the lines with the Receive tab's. **Return** asks first, then posts them as a return to the supplier
     (RTV-2026-0001) and takes them out of stock. More than came on a receipt, less what has gone back of it, is refused.
-    A return doesn't make the order still to come again: for a replacement, copy the order or receive it with no order.
+    A return doesn't make the order still to come again: for a replacement, copy the order.
 - **An order completes** by itself once everything ordered has come. **Complete Order** completes a placed order
   yourself: when some of it is still to come, it asks why the rest won't come. **Cancel Order** one nothing has come
   against. Either lets go of the lines waiting on its Receive tab; goods that came can still go back on its Return tab.
@@ -431,7 +402,7 @@ haven't taken yet, plus what's on order, is at or below their reorder point. Eac
 one it came from) at their last price. Change a quantity, untick what to leave, and click **Make Purchase Orders**: a
 draft for each supplier opens, to check and submit.
 
-## 8. Requisitions
+## 7. Requisitions
 
 A department (production, the store, the kitchen, packaging, utilities) asks the warehouse for materials with a
 requisition. Click **Requisitions** on the bar down the left. They're listed by step: **Drafts**, **To Approve**,
@@ -458,7 +429,7 @@ materials, then **Post Release**: it's numbered (MIS-2026-0001), the lots leave 
 partly released, or released once everything has gone. Release again later for the rest. A lot with too little left, or
 past its date on the day, is refused, saying which.
 
-## 9. Returns
+## 8. Returns
 
 What a department didn't use comes back with a return. Click **Returns** on the bar down the left; they're listed as
 **Drafts** and **Posted**, and searched by number or department.
@@ -470,7 +441,7 @@ What a department didn't use comes back with a return. Click **Returns** on the 
 - **Save** keeps it as a draft. **Post** numbers it (RTS-2026-0001) and brings the lines back into stock, to the lot and
   place they left. Nothing comes back beyond what was released less what came back before. A posted return never changes.
 
-## 10. Stock Control
+## 9. Stock Control
 
 Click **Stock Control** on the bar down the left. It has four views, switched by the buttons above each list:
 **Wastage**, **Adjustments**, **Count Sheets** and **Transfers**. Each lists its forms by step; click one to open it, or **+**
@@ -497,7 +468,7 @@ for a new one. Every change to stock here is in the item's standard unit (kg, sa
 A posted form never changes: correct one with another form. Nothing may leave stock beyond what a lot holds at its place;
 the refusal says which lot, where, and how much is there.
 
-## 11. Reports
+## 10. Reports
 
 Click **Reports** on the bar down the left. Each report is a tab, worked out from every movement of stock, so a report as
 of an earlier day shows the stock as it was then. Click a heading to sort, and its funnel to filter. **Excel** and **CSV**
@@ -517,7 +488,7 @@ Order Status, its order).
 - **Purchase Order Status**: every line of every order past its draft: ordered, received, what of it went back on the
   order's Return tab, and still to come while it's on order.
 
-## 12. Installing and updating
+## 11. Installing and updating
 
 Your administrator installs TinapayanMMS on each PC with its setup, `TinapayanMMS-Setup-1.0.<n>.exe`. It's one file that
 runs in a terminal window, saying each step as it does it. Windows asks for an administrator as it starts. It installs

@@ -40,10 +40,6 @@
 @code {
     [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
 
-    // The screen that shows the form a movement came from; more join as their screens come.
-    private static string? AddressOf(StockCardLine line) => line.FormType switch
-    {
-        "RR" => $"receiving/{line.FormId}",
-        _ => null,
-    };
+    // The screen that shows the form a movement came from: an RR's or RTV's purchase order; more join as their screens come.
+    private static string? AddressOf(StockCardLine line) => line.PurchaseOrderId is { } order ? $"purchase-orders/{order}" : null;
 }

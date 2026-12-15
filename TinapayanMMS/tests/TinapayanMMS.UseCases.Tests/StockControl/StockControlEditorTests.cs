@@ -154,10 +154,10 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     private static async Task<decimal> TotalAsync(World w) => (await UseCase<IStockQueries>(w.Keeper).GetItemStockAsync(w.Flour, Cancellation)).Total;
 
     // Receives one lot of flour; its lot's id.
-    private static async Task<int> ReceiveAsync(World w, string lot, int locationId, string sublocation, decimal kilos)
+    private async Task<int> ReceiveAsync(World w, string lot, int locationId, string sublocation, decimal kilos)
     {
-        await UseCase<IReceiptEditor>(w.Keeper).PostAsync(new ReceiptSaveRequest(new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
-            [new ReceiptLineDetail(w.Flour, w.Kg, kilos, lot, new DateOnly(2027, 3, 1), locationId, sublocation, null, false, null)]), null), Cancellation);
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(w.Keeper), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
+            [new ReceiptLineDetail(w.Flour, w.Kg, kilos, lot, new DateOnly(2027, 3, 1), locationId, sublocation, null, false, null)]));
         return (await UseCase<IStockControlQueries>(w.Keeper).GetChoicesAsync(Cancellation)).Lots.First(l => l.LotNumber == lot).LotId;
     }
 

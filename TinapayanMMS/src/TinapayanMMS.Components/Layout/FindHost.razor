@@ -32,9 +32,10 @@
                 <table class="line-grid">
                     <thead><tr><th>Name</th><th class="col-kind">Kind</th><th class="col-group">Detail</th></tr></thead>
                     <tbody>
-                        @foreach (var result in Find.Results)
+                        @for (var row = 0; row < Find.Results.Count; row++)
                         {
-                            <tr @key="result" id="@RowId(result)" class="@(ReferenceEquals(result, Find.SelectedResult) ? "selected" : "")"
+                            var result = Find.Results[row];
+                            <tr @key="result" id="@RowId(row)" class="@(ReferenceEquals(result, Find.SelectedResult) ? "selected" : "")"
                                 @onclick="() => Find.SelectedResult = result" @ondblclick="() => OpenResult(result)">
                                 <td class="cell-text">@result.Name</td>
                                 <td class="cell-text muted">@result.Kind</td>
@@ -115,9 +116,9 @@
         }
 
         var at = Find.SelectedResult is { } picked ? Find.Results.IndexOf(picked) : -1;
-        var result = Find.Results[Math.Clamp(at + step, 0, Find.Results.Count - 1)];
-        Find.SelectedResult = result;
-        await JS.InvokeVoidAsync("tinapayan.scrollIntoView", RowId(result));
+        var next = Math.Clamp(at + step, 0, Find.Results.Count - 1);
+        Find.SelectedResult = Find.Results[next];
+        await JS.InvokeVoidAsync("tinapayan.scrollIntoView", RowId(next));
     }
 
     // The match opens on its own screen at its own address: the screen being left asks about its unsaved changes first.
@@ -132,7 +133,8 @@
         Navigation.NavigateTo(result.Address);
     }
 
-    private static string RowId(FoundRecord result) => "find-" + result.Address.Replace('/', '-');
+    // A row's id, by its place in the list: an order, its RRs and its RTVs share one address (docs/adr/0027).
+    private static string RowId(int row) => $"find-row-{row}";
 
     // Find's changes come in a row (a load sets its results, their note and the pick): drawn once for them all.
     private void OnFindChanged(object? sender, PropertyChangedEventArgs e) => Redraws.Request();

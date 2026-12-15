@@ -99,26 +99,6 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Select(o => o.Number).Should().Equal("PO-2026-0001");
     }
 
-    [Test]
-    public async Task A_return_to_the_supplier_goes_over_the_wire()
-    {
-        var (buyer, manager, flour, sack, mills) = await WorldAsync();
-        using var _ = buyer;
-        using var __ = manager;
-        await On<IReceiptEditor>(buyer).PostAsync(new ReceiptSaveRequest(new ReceiptDetail(0, null, ReceiptStatus.Draft, new DateOnly(2026, 12, 9), mills, null, null, null, null, null,
-            [new ReceiptLineDetail(flour, sack, 1m, "L1", null, Location.WarehouseId, string.Empty, null, false, null)]), null), Cancellation);
-        var lot = (await On<ISupplierReturnQueries>(buyer).GetChoicesAsync(Cancellation)).Lots.Single();
-        var request = new SupplierReturnSaveRequest(new SupplierReturnDetail(0, null, ReceiptStatus.Draft, new DateOnly(2026, 12, 9), mills, "Torn", null, null, null,
-            [new SupplierReturnLineDetail(flour, lot.LotId, lot.LocationId, lot.Sublocation, 5m)]), null);
-
-        var draft = await On<ISupplierReturnEditor>(buyer).SaveAsync(request, Cancellation);
-        await On<ISupplierReturnEditor>(buyer).DeleteAsync(draft, Cancellation);
-        var id = await On<ISupplierReturnEditor>(buyer).PostAsync(request, Cancellation);
-
-        (await On<ISupplierReturnQueries>(buyer).ListAsync(Cancellation)).Single().Number.Should().Be("RTV-2026-0001");
-        (await On<ISupplierReturnQueries>(buyer).GetAsync(id, Cancellation)).Lines.Single().Quantity.Should().Be(5m);
-    }
-
     private async Task<(ServiceProvider Buyer, ServiceProvider Manager, int Flour, int Sack, int Mills)> WorldAsync()
     {
         await SeedUserAsync("buyer", rights:

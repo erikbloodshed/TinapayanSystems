@@ -106,12 +106,12 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var w = await WorldAsync();
         using var keeper = w.Keeper;
         using var manager = w.Manager;
-        await UseCase<IReceiptEditor>(keeper).PostAsync(new ReceiptSaveRequest(new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
             [
                 new ReceiptLineDetail(w.Flour, w.Kg, 5m, "LATE", Today.AddDays(200), Location.WarehouseId, "A1", null, false, null),
                 new ReceiptLineDetail(w.Flour, w.Kg, 6m, "SOON", Today.AddDays(3), Location.WarehouseId, "A1", null, false, null),
                 new ReceiptLineDetail(w.Flour, w.Kg, 7m, "GONE", Today.AddDays(-2), w.Chiller, "B2", null, false, null),
-            ], null), null), Cancellation);
+            ], null));
 
         var expiring = await UseCase<IReportQueries>(keeper).ExpiringAsync(Cancellation);
 

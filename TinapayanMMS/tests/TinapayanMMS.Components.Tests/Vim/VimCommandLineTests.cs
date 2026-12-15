@@ -33,7 +33,6 @@ public class VimCommandLineTests
     [Arguments("sup", AppScreen.Suppliers)]
     [Arguments("pu", AppScreen.PurchaseOrders)]
     [Arguments("purchases", AppScreen.PurchaseOrders)]
-    [Arguments("rec", AppScreen.Receiving)]
     [Arguments("req", AppScreen.Requisitions)]
     [Arguments("ret", AppScreen.Returns)]
     [Arguments("sto", AppScreen.StockControl)]

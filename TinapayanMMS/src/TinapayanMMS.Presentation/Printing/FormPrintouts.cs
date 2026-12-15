@@ -1,7 +1,6 @@
 using System.Globalization;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Presentation.Purchasing;
-using TinapayanMMS.Presentation.Receiving;
 using TinapayanMMS.Presentation.Requisitions;
 using TinapayanMMS.Presentation.Returns;
 using TinapayanMMS.Presentation.StockControl;
@@ -53,31 +52,52 @@ public static class FormPrintouts
         ? string.Empty
         : line.IsDiscountPercent ? $"{off.ToString("0.####", CultureInfo.CurrentCulture)}%" : off.ToString("#,0.00##", CultureInfo.CurrentCulture);
 
-    public static Printout Of(ReceiptForm form, DateTime printedAt)
+    /// <summary>
+    /// The slip of a receiving report posted on <paramref name="form"/>'s Receive tab (docs/adr/0027), from its Received
+    /// table: what came, each line's lot, place and temperature, and whether it was accepted.
+    /// </summary>
+    public static Printout OfReceipt(PurchaseOrderForm form, int receiptId, DateTime printedAt)
     {
         ArgumentNullException.ThrowIfNull(form);
+        var lines = form.Received.Where(l => l.ReceiptId == receiptId).ToList();
+        var first = lines.FirstOrDefault();
         return Form(
-            $"Receiving Report {form.Number}", form.Number, printedAt,
+            $"Receiving Report {first?.Number}", first?.Number ?? "", printedAt,
             [
-                new("Supplier", form.Supplier?.Name ?? ""), new("Received", Day(form.ReceivedOnValue)), new("Purchase order", form.OrderNumber ?? ""),
-                new("Reference", form.Reference), new("Posted", form.PostedText ?? ""), new("Remarks", form.Remarks),
+                new("Supplier", form.Supplier?.Name ?? ""), new("Received", Day(first?.ReceivedOn)), new("Purchase order", form.Number ?? ""),
+                new("Reference", first?.Reference ?? ""),
             ],
             new PrintedTable(
                 null,
-                [new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Lot"), new("Expiry", KeepsToOneLine: true), new("Place"), new("Temp °C", IsNumber: true), new("Accepted")],
-                [.. form.Lines.Where(l => l.Item is not null).Select(l => Row(
-                    l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation, l.LotNumber, Day(l.ExpiryDate), Place(l.Location?.Name, l.Sublocation),
-                    Quantity(l.Temperature), l.IsRejected ? $"No: {l.RejectReason}" : "Yes"))]),
+                [new("Item"), new("Quantity", IsNumber: true), new("Lot"), new("Expiry", KeepsToOneLine: true), new("Place"), new("Temp °C", IsNumber: true), new("Accepted")],
+                [.. lines.Select(l =>
+                {
+                    var (item, quantity, place) = form.ReceivedTextOf(l);
+                    return Row(item, quantity, l.LotNumber, Day(l.ExpiryDate), place, Quantity(l.Temperature), l.IsRejected ? $"No: {l.RejectReason}" : "Yes");
+                })]),
             ["Received by", "Checked by"]);
     }
 
-    public static Printout Of(SupplierReturnForm form, DateTime printedAt)
+    /// <summary>The slip of a return to the supplier posted on <paramref name="form"/>'s Return tab, from its Returned table.</summary>
+    public static Printout OfReturn(PurchaseOrderForm form, int returnId, DateTime printedAt)
     {
         ArgumentNullException.ThrowIfNull(form);
+        var lines = form.Returned.Where(l => l.ReturnId == returnId).ToList();
+        var first = lines.FirstOrDefault();
         return Form(
-            $"Return to Supplier {form.Number}", form.Number, printedAt,
-            [new("Supplier", form.Supplier?.Name ?? ""), new("Returned", Day(form.ReturnedOnValue)), new("Why", form.Reason), new("Posted", form.PostedText ?? "")],
-            LotTable(form.Lines.Where(l => l.Item is not null).Select(l => (l.Item!, l.Lot, l.Quantity)), form.Choices.Units),
+            $"Return to Supplier {first?.Number}", first?.Number ?? "", printedAt,
+            [
+                new("Supplier", form.Supplier?.Name ?? ""), new("Returned", Day(first?.ReturnedOn)), new("Purchase order", form.Number ?? ""),
+                new("Why", first?.Reason ?? ""),
+            ],
+            new PrintedTable(
+                null,
+                [new("Item"), new("Lot"), new("Place"), new("Quantity", IsNumber: true)],
+                [.. lines.Select(l =>
+                {
+                    var (item, quantity, place) = form.ReturnedTextOf(l);
+                    return Row(item, l.LotNumber, place, quantity);
+                })]),
             ["Released by", "Received for the supplier by"]);
     }
 

@@ -1,6 +1,6 @@
 @* A purchase order's Receive tab (PurchaseOrderFormView, docs/adr/0027): what has come, receipt by receipt, then the
-   goods to receive now, typed straight into as Receiving's lines are, each naming the order's line it brings in. Auto
-   Fill adds a line for each order line with what's still to come; Save keeps them, Receive posts them as an RR. *@
+   goods to receive now, typed straight into, each naming the order's line it brings in. Auto Fill adds a line for each
+   order line with what's still to come; Save keeps them, Receive posts them as an RR. An RR's number prints its slip. *@
 <div class="tab-card">
     @if (State.Received.Count > 0)
     {
@@ -23,7 +23,7 @@
                     {
                         var (item, quantity, place) = State.ReceivedTextOf(line);
                         <tr @key="line.ReceiptLineId" class="@(line.IsRejected ? "muted" : "")">
-                            <td><a href="receiving/@line.ReceiptId">@line.Number</a></td>
+                            <td><a href="" @onclick="() => PrintReceipt(line.ReceiptId)" @onclick:preventDefault data-title="Print: previews this receiving report's slip.">@line.Number</a></td>
                             <td>@line.ReceivedOn.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
                             <td>@item</td>
                             <td class="number-column">@quantity</td>
@@ -108,4 +108,9 @@
     private RowHandlers Cells => _cells ??= new(this);
 
     [Parameter, EditorRequired] public PurchaseOrderForm State { get; set; } = null!;
+
+    [Inject] private PrintPreviews Previews { get; set; } = null!;
+
+    // An RR's number: its slip, to print or save as a PDF.
+    private void PrintReceipt(int receiptId) => Previews.Show(FormPrintouts.OfReceipt(State, receiptId, DateTime.Now));
 }

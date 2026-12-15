@@ -5,6 +5,7 @@ using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Returns;
@@ -151,9 +152,9 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     private static StoresReturnSaveRequest Return(int id, int departmentId, int releaseLineId, decimal quantity) =>
         new(new StoresReturnDetail(id, null, ReceiptStatus.Draft, Today, departmentId, null, null, null, null, [new StoresReturnLineDetail(releaseLineId, quantity)]), null);
 
-    private static async Task ReceiveAsync(World w, params (string Lot, DateOnly Expiry, int LocationId, string Sublocation, decimal Kilos)[] lots) =>
-        await UseCase<IReceiptEditor>(w.Keeper).PostAsync(new ReceiptSaveRequest(new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
-            [.. lots.Select(l => new ReceiptLineDetail(w.Flour, w.Kg, l.Kilos, l.Lot, l.Expiry, l.LocationId, l.Sublocation, null, false, null))]), null), Cancellation);
+    private async Task ReceiveAsync(World w, params (string Lot, DateOnly Expiry, int LocationId, string Sublocation, decimal Kilos)[] lots) =>
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(w.Keeper), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
+            [.. lots.Select(l => new ReceiptLineDetail(w.Flour, w.Kg, l.Kilos, l.Lot, l.Expiry, l.LocationId, l.Sublocation, null, false, null))]));
 
     // A requisition of flour for the department, raised by the keeper and approved in full by the supervisor; its id.
     private static async Task<int> ApprovedAsync(World w, int departmentId, decimal kilos)

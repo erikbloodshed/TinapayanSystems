@@ -5,9 +5,9 @@ using TinapayanMMS.UseCases.Settings;
 namespace TinapayanMMS.Presentation.Receiving;
 
 /// <summary>
-/// A line of a receipt, typed straight into its table: the item, one of its units and how much, the lot and its expiry,
-/// where it's put away, the temperature taken, and whether it was rejected and why. Picking the item fills in what it
-/// starts with (ReceiptForm.TakeItemDefaults).
+/// A line of a purchase order's Receive tab, typed straight into its table: the order line it brings in, its item, one of
+/// its units and how much, the lot and its expiry, where it's put away, the temperature taken, and whether it was
+/// rejected and why. Picking the order line fills in what it starts with (PurchaseOrderForm.FillReceiveRow).
 /// </summary>
 public sealed class ReceiptLineRow : ObservableRow
 {
