@@ -113,31 +113,21 @@ public class LineGridTests
     }
 
     [Test]
-    public async Task A_line_asked_of_has_its_box_under_it_which_is_no_line_and_picks_none()
+    public async Task Rows_drawn_above_the_lines_are_no_lines_and_pick_none()
     {
         await using var context = AppServices.NewContext();
         Line? picked = null;
         var grid = Render(context, more => more
-            .Add(g => g.Detail, line => $"<span class=\"box\">{line.Name}'s lot</span>")
-            .Add(g => g.ShowsDetail, line => line.Name == "Water")
-            .Add(g => g.DetailColumns, 1)
+            .Add(g => g.Leading, "<tr class=\"line-fixed\"><td class=\"row-header\"></td><td class=\"done\">Sugar, received</td></tr>")
             .Add(g => g.SelectedItemChanged, line => picked = line));
 
-        grid.FindAll("tbody tr").Select(row => row.ClassList.Contains("line-detail")).Should().Equal(false, false, true, false);
-        grid.Find("tr.line-detail span.box").TextContent.Should().Be("Water's lot");
-        grid.Find("tr.line-detail span.box").ParentElement!.GetAttribute("colspan").Should().Be("1", "it spans the line's own cells, no more");
+        grid.FindAll("tbody tr").Select(row => row.ClassList.Contains("line-fixed")).Should().Equal(true, false, false, false);
+        grid.Find("tr.line-fixed td.done").TextContent.Should().Be("Sugar, received");
         grid.FindAll("td.name").Select(cell => cell.TextContent).Should().Equal("Flour", "Water", "");
-
-        var box = grid.Find("tr.line-detail");
-        (box.GetAttribute("blazor:onclick"), box.GetAttribute("blazor:onfocusin")).Should().Be(((string?)null, (string?)null), "a click in a line's box doesn't pick a line");
+        var done = grid.Find("tr.line-fixed");
+        (done.GetAttribute("blazor:onclick"), done.GetAttribute("blazor:onfocusin"))
+            .Should().Be(((string?)null, (string?)null), "a click on a row above the lines doesn't pick a line");
         picked.Should().BeNull();
-
-        // The box goes as the screen stops asking for it, and the lines keep their handlers.
-        var before = grid.FindAll("tbody tr:not(.line-detail)").Select(row => row.GetAttribute("blazor:onclick")).ToList();
-        await grid.InvokeAsync(() => _lines[1].Name = "Milk");
-        grid.Render();
-        grid.FindAll("tr.line-detail").Should().BeEmpty();
-        grid.FindAll("tbody tr").Select(row => row.GetAttribute("blazor:onclick")).Should().Equal(before);
     }
 
     [Test]

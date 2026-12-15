@@ -185,4 +185,10 @@ public sealed class ReceiptLine
     /// delivery with no order.
     /// </summary>
     public decimal? UnitPrice { get; set; }
+
+    /// <summary>
+    /// The day it came, as its row on the order's Receive tab says (inFlow's Receive Date, docs/adr/0027): its RR's date
+    /// once it's posted; none on a line from before rows had their own day, which takes its receipt's.
+    /// </summary>
+    public DateOnly? ReceivedOn { get; set; }
 }

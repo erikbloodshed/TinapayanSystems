@@ -91,7 +91,8 @@ internal static class ReceiptMapping
     public static ReceiptDetail Detail(Receipt r, string? postedBy) => new(
         r.Id, r.Number, r.Status, r.ReceivedOn, r.SupplierId, r.Reference, r.Remarks, postedBy, r.PostedAt, r.UpdatedAt,
         [.. r.Lines.Select(l => new ReceiptLineDetail(
-            l.ItemId, l.UnitId, l.Quantity, l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.Temperature, l.IsRejected, l.RejectReason, l.UomFactor, l.StandardQuantity, l.PurchaseOrderLineId, l.UnitPrice))],
+            l.ItemId, l.UnitId, l.Quantity, l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.Temperature, l.IsRejected, l.RejectReason, l.UomFactor, l.StandardQuantity, l.PurchaseOrderLineId, l.UnitPrice,
+            l.ReceivedOn))],
         r.PurchaseOrderId);
 
     public static Receipt Entity(ReceiptDetail d) => new()
@@ -115,6 +116,7 @@ internal static class ReceiptMapping
             Temperature = l.Temperature,
             IsRejected = l.IsRejected,
             RejectReason = l.RejectReason,
+            ReceivedOn = l.ReceivedOn,
         })],
     };
 }

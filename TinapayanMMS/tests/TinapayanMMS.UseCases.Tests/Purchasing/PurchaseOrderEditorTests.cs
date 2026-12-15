@@ -158,6 +158,40 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
+    public async Task Each_row_keeps_its_own_day_and_its_RR_or_RTV_takes_the_day_and_reason_of_the_row_posted()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await PlacedAsync(w);
+        var lineId = placed.Lines.Single().Id;
+        var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
+        var sack = Receipt(w, null, lineId, 1m).Lines.Single();
+        var twoDays = Receipt(w, null, lineId, 1m) with
+        {
+            Lines = [sack with { ReceivedOn = Today.AddDays(1) }, sack with { LotNumber = "L2", ReceivedOn = Today.AddDays(2) }],
+        };
+
+        await stock.SaveAsync(new PurchaseOrderStockRequest(placed.Id, twoDays, placed.UpdatedAt), Cancellation);
+        var saved = (await stock.GetAsync(placed.Id, Cancellation)).ReceiveDraft!;
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, saved, await SavedAtAsync(buyer, placed.Id), Posting: [1]), Cancellation);
+        var received = await stock.GetAsync(placed.Id, Cancellation);
+        var lot = received.Returnable.Single();
+        var going = OnOrder(placed.Id, lot, 5m).Lines.Single();
+        var twoReasons = OnOrder(placed.Id, lot, 5m, reason: null) with
+        {
+            Lines = [going with { ReturnedOn = Today.AddDays(3), Reason = "Torn" }, going with { ReturnedOn = Today.AddDays(4), Reason = "Wet" }],
+        };
+        await stock.ReturnAsync(new PurchaseOrderStockRequest(placed.Id, null, await SavedAtAsync(buyer, placed.Id), twoReasons, Posting: [1]), Cancellation);
+        var returned = await stock.GetAsync(placed.Id, Cancellation);
+
+        saved.Lines.Select(l => l.ReceivedOn).Should().Equal(Today.AddDays(1), Today.AddDays(2));
+        received.Received.Single().Should().Match<ReceivedOrderLine>(l => l.Number == "RR-2026-0001" && l.LotNumber == "L2" && l.ReceivedOn == Today.AddDays(2));
+        received.ReceiveDraft!.Lines.Single().ReceivedOn.Should().Be(Today.AddDays(1), "the row left keeps its own day");
+        returned.Returned.Single().Should().Match<ReturnedOrderLine>(l => l.Number == "RTV-2026-0001" && l.ReturnedOn == Today.AddDays(4) && l.Reason == "Wet");
+        returned.ReturnDraft!.Lines.Single().Should().Match<SupplierReturnLineDetail>(l => l.ReturnedOn == Today.AddDays(3) && l.Reason == "Torn");
+    }
+
+    [Test]
     public async Task Receive_with_Completes_completes_the_order_once_nothing_is_to_come_and_takes_Purchase_Orders_Edit_right()
     {
         var w = await WorldAsync();

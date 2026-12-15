@@ -9,15 +9,19 @@ using TinapayanMMS.UseCases.Receiving;
 
 namespace TinapayanMMS.Presentation.Purchasing;
 
-/// <summary>A lot of the order that can go back, as a Return line picks it: "RR-2026-0001 · Bread Flour · MILL-881 · Warehouse (75 kg)".</summary>
+/// <summary>A lot of the order that can go back, as a Return row picks it: "RR-2026-0001 · Bread Flour · MILL-881 · Warehouse (75 kg)".</summary>
 public sealed record ReturnLotChoice(ReturnableLot Lot, string Text);
 
+/// <summary>A returned line as the Return tab shows it above the rows waiting, in their columns.</summary>
+public sealed record ReturnedRowText(string Lot, string Quantity, string Unit);
+
 /// <summary>
-/// Returning on a purchase order (docs/adr/0027), once something has come against it: an order line's Return puts a line
-/// to send back under it, a lot one of the order's receipts brought in for that line, at a place it's at, all of it that
-/// can go. Save keeps them as the order's draft with the lines to receive (IPurchaseOrderStockEditor), Post Return posts
-/// them as one numbered RTV. The Return tab lists what went back, return by return. They're in the form's undo with the
-/// rest of it, and need Receiving's Edit right.
+/// Returning on a purchase order's Return tab (docs/adr/0027), once something has come against it, as its Receive tab
+/// receives: each row a lot one of the order's receipts brought in, at a place it's at, how much goes back, the day and
+/// why (the row above's to start with). A row's Return posts that row alone, at once, as a numbered RTV, and takes it out
+/// of stock; it moves up among the rows returned, with its check mark. Auto Fill adds a row for each lot with all of it
+/// that can go back. Save keeps the rows waiting as the order's draft with the Receive tab's (IPurchaseOrderStockEditor).
+/// They're in the form's undo with the rest of it, and need Receiving's Edit right.
 /// </summary>
 public sealed partial class PurchaseOrderForm
 {
@@ -42,34 +46,22 @@ public sealed partial class PurchaseOrderForm
     /// <summary>What a Delete sends: the order as this form opened it, so one saved since is refused.</summary>
     internal PurchaseOrderStep DeleteStep => new(EditingId, SavedVersionToSend);
 
-    public ScreenCommand ReturnCommand { get; private set; } = null!;
+    public ScreenCommand ReturnAutoFillCommand { get; private set; } = null!;
 
-    /// <summary>The lines to send back now, each under the order line that brought its lot in.</summary>
+    public ScreenCommand RemoveReturnLineCommand { get; private set; } = null!;
+
+    /// <summary>The rows waiting to go back, each a lot one of the order's receipts brought in.</summary>
     public ObservableCollection<PurchaseOrderReturnRow> ReturnLines { get; } = [];
+
+    /// <summary>The Return tab's add row: a row on the day and for the reason of the one above it, or today.</summary>
+    public Func<PurchaseOrderReturnRow> NewReturnLine => () => WatchedReturn(NewReturnRow());
+
+    private PurchaseOrderReturnRow? _selectedReturnLine;
+
+    public PurchaseOrderReturnRow? SelectedReturnLine { get => _selectedReturnLine; set => RaiseAndSetIfChanged(ref _selectedReturnLine, value); }
 
     /// <summary>What the order's posted returns took back, oldest first.</summary>
     public IReadOnlyList<ReturnedOrderLine> Returned => _returned;
-
-    private DateOnly _returnedOn;
-
-    /// <summary>The day the goods go back, as the date field binds it.</summary>
-    public DateOnly? ReturnedOnValue
-    {
-        get => _returnedOn;
-        set
-        {
-            if (value is { } day && day != _returnedOn)
-            {
-                _returnedOn = day;
-                RaisePropertyChanged();
-            }
-        }
-    }
-
-    private string _returnReason = string.Empty;
-
-    /// <summary>Why the goods go back, for the supplier: needed to Return.</summary>
-    public string ReturnReason { get => _returnReason; set => RaiseAndSetIfChanged(ref _returnReason, value ?? string.Empty); }
 
     /// <summary>The Return tab shows with the Receive tab: from the day the order's placed.</summary>
     public bool ShowsReturnTab => ShowsReceiveTab;
@@ -77,65 +69,23 @@ public sealed partial class PurchaseOrderForm
     /// <summary>Goods can go back on it now: something has come against it, for someone with Receiving's Edit right.</summary>
     public bool CanReturn => AreDetailsReady && EditingId != 0 && PurchaseOrderReturningRules.CanReturn(Status) && _user.CanEdit(AccessArea.Receiving);
 
-    /// <summary>The order's lots a Return line can send back, each at a place it's at.</summary>
+    /// <summary>A row's Return: goods can go back on the order now, its own changes are saved, and the row is typed in full.</summary>
+    public bool CanPostReturn(PurchaseOrderReturnRow row) => CanReturn && !OrderChanged && ReturnLines.Contains(row) && IsReady(row);
+
+    // Whether a row is typed enough for the server to keep it: a lot of the order at a place it's at, and how much.
+    private bool IsReady(PurchaseOrderReturnRow row) => ReturnLotOf(row) is not null && row.Quantity is > 0m;
+
+    /// <summary>The order's lots a Return row can send back, each at a place it's at.</summary>
     public IReadOnlyList<ReturnLotChoice> ReturnLotChoices => _returnLotChoices;
-
-    /// <summary>The lots an order line brought in that can go back, each at a place it's at; with none, every lot.</summary>
-    public IReadOnlyList<ReturnLotChoice> ReturnLotChoicesOf(PurchaseOrderLineRow? line) =>
-        line is null ? _returnLotChoices : [.. _returnLotChoices.Where(c => c.Lot.PurchaseOrderLineId == line.LineId)];
-
-    /// <summary>An order line's Return: something it brought in is still at a place it can go back from.</summary>
-    public bool CanReturnOn(PurchaseOrderLineRow line) => CanReturn && line.LineId != 0 && NextLotOf(line) is not null;
-
-    /// <summary>
-    /// The lines to send back under an order line, in the order they were put there; with none, those whose lot is under
-    /// no line (none picked, or one that can no longer go back), to pick again or take away.
-    /// </summary>
-    public IEnumerable<PurchaseOrderReturnRow> ReturnLinesOf(PurchaseOrderLineRow? line) =>
-        ReturnLines.Where(r => OrderLineOf(r) is { } id ? line is not null && id == line.LineId : line is null);
-
-    private int? OrderLineOf(PurchaseOrderReturnRow row) =>
-        _returnable.FirstOrDefault(l => l.ReceiptLineId == row.ReceiptLineId)?.PurchaseOrderLineId is { } id && Lines.Any(l => l.LineId == id) ? id : null;
-
-    /// <summary>
-    /// Return on an order line, as one undo step: a line to send back under it, the first of its lots with some that can still
-    /// go back from its place, less what's already under it to go, all of what's left.
-    /// </summary>
-    public void ReturnOn(PurchaseOrderLineRow line) => AsUndoStep(() =>
-    {
-        if (CanReturn && NextLotOf(line) is { } next)
-        {
-            ReturnLines.Add(WatchedReturn(new PurchaseOrderReturnRow
-            {
-                ReceiptLineId = next.Lot.ReceiptLineId, LocationId = next.Lot.LocationId, Sublocation = next.Lot.Sublocation, Quantity = next.Left,
-            }));
-        }
-    });
-
-    /// <summary>Takes a line to send back away from under its order line, as one undo step.</summary>
-    public void RemoveReturn(PurchaseOrderReturnRow row) => AsUndoStep(() => ReturnLines.Remove(row));
-
-    /// <summary>The lines to send back, as the bar under the order's lines counts them: "1 line to return".</summary>
-    public string ToReturnText => ReturnLines.Count(l => !l.IsBlank) is var n and > 0 ? $"{n} {(n == 1 ? "line" : "lines")} to return" : string.Empty;
-
-    // The first of an order line's lots, at a place, with some left to go back after what's already under it to go.
-    private (ReturnableLot Lot, decimal Left)? NextLotOf(PurchaseOrderLineRow line) =>
-        _returnable.Where(l => l.PurchaseOrderLineId == line.LineId)
-            .Select(l => (Lot: l, Left: Math.Min(l.OnHand, l.Left) - ReturnLines
-                .Where(r => r.ReceiptLineId == l.ReceiptLineId && r.LocationId == l.LocationId && r.Sublocation == l.Sublocation)
-                .Sum(r => r.Quantity ?? 0m)))
-            .Where(x => x.Left > 0m)
-            .Select(x => ((ReturnableLot, decimal)?)x)
-            .FirstOrDefault();
 
     public ReturnLotChoice? ReturnLotOf(PurchaseOrderReturnRow row) =>
         _returnLotChoices.FirstOrDefault(c => c.Lot.ReceiptLineId == row.ReceiptLineId && c.Lot.LocationId == row.LocationId && c.Lot.Sublocation == row.Sublocation);
 
-    /// <summary>A line going back's unit: its item's standard unit, which returns count in.</summary>
+    /// <summary>A row going back's unit: its item's standard unit, which returns count in.</summary>
     public string ReturnUnitOf(PurchaseOrderReturnRow row) =>
         _returnable.FirstOrDefault(l => l.ReceiptLineId == row.ReceiptLineId) is { } lot ? StandardUnitOf(lot.ItemId) : string.Empty;
 
-    /// <summary>A returned line's item, how much went back, its lot and where it went from, as the Returned table shows them.</summary>
+    /// <summary>A returned line's item, how much went back, its lot and where it went from, as its slip shows them.</summary>
     public (string Item, string Quantity, string Place) ReturnedTextOf(ReturnedOrderLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -143,6 +93,43 @@ public sealed partial class PurchaseOrderForm
             Choices.Items.FirstOrDefault(i => i.Id == line.ItemId)?.Name ?? "?",
             $"{line.Quantity.ToString("#,0.####", CultureInfo.CurrentCulture)} {StandardUnitOf(line.ItemId)}",
             PlaceText(line.LocationId, line.Sublocation));
+    }
+
+    /// <summary>A returned line in the Return tab's columns: the lot as a row picks it, how much, and its unit.</summary>
+    public ReturnedRowText ReturnedRowOf(ReturnedOrderLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var receipt = _received.FirstOrDefault(r => r.ReceiptLineId == line.ReceiptLineId)?.Number;
+        return new(
+            string.Join(" · ", new[] { receipt, Choices.Items.FirstOrDefault(i => i.Id == line.ItemId)?.Name ?? "?", line.LotNumber, PlaceText(line.LocationId, line.Sublocation) }
+                .Where(part => !string.IsNullOrEmpty(part))),
+            line.Quantity.ToString("#,0.####", CultureInfo.CurrentCulture),
+            StandardUnitOf(line.ItemId));
+    }
+
+    /// <summary>A row's Return: that row alone posted at once as an RTV, on its day and for its reason, its lot taken out of stock.</summary>
+    public async Task ReturnRowAsync(PurchaseOrderReturnRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (CanPostReturn(row))
+        {
+            await RunSafelyAsync(() => PostReturnRowAsync(row));
+        }
+    }
+
+    // A row posted alone, on its own day for its own reason: the tab's other rows typed in full go with it and are kept as the
+    // order's draft; one not typed in full stays on the form, unsaved, in its place, as what's typed on the Receive tab does.
+    private async Task PostReturnRowAsync(PurchaseOrderReturnRow row)
+    {
+        var typed = ReceiveChanged ? CaptureReceive() : null;
+        var rows = ReturnLines.Where(l => !l.IsBlank).ToList();
+        var sent = rows.Where(r => r == row || IsReady(r)).ToList();
+        var left = sent.Count < rows.Count ? new PurchaseOrderReturnSnapshot([.. rows.Where(r => r != row).Select(r => r.ToSnapshot())]) : null;
+        var request = new PurchaseOrderStockRequest(EditingId, null, SavedVersionToSend, ReturnOf(sent), Posting: [sent.IndexOf(row)]);
+        var number = await _stock.ReturnAsync(request, CancellationToken.None);
+        await ShowSavedAsync(EditingId);
+        KeepTyped(typed, left);
+        SuccessMessage = $"{number} is posted: the goods are out of stock, back to the supplier.";
     }
 
     // What of an order line went back, in its own unit: "1 back".
@@ -166,9 +153,40 @@ public sealed partial class PurchaseOrderForm
     private void InitReturn()
     {
         WatchForSave(ReturnLines);
-        ReturnCommand = new ScreenCommand(
-            () => RunWithConfirmationAsync("Send these back to the supplier? A return (RTV) is posted for them and takes them out of stock, and never changes after.", ReturnAsync),
-            () => CanReturn && !OrderChanged && ReturnLines.Any(l => !l.IsBlank));
+        ReturnAutoFillCommand = ScreenCommand.Of(() => AsUndoStep(ReturnAutoFill), () => CanReturn);
+        RemoveReturnLineCommand = ScreenCommand.Of(() => ReturnLines.Remove(SelectedReturnLine!), () => SelectedReturnLine is not null && CanReturn);
+    }
+
+    // A row on the day and for the reason of the row above (inFlow's), or today.
+    private PurchaseOrderReturnRow NewReturnRow() =>
+        ReturnLines.LastOrDefault(l => !l.IsBlank) is { } above
+            ? new() { ReturnedOn = above.ReturnedOn, Reason = above.Reason }
+            : new() { ReturnedOn = _view.Today };
+
+    // A row for each lot that can still go back from its place, with all of it that can, less what rows already send back
+    // of it there, and never more of a receipt line than is left of it to go back (inFlow's Auto Fill returns the order).
+    private void ReturnAutoFill()
+    {
+        var leftOfLine = new Dictionary<int, decimal>();
+        foreach (var lot in _returnable)
+        {
+            var left = leftOfLine.TryGetValue(lot.ReceiptLineId, out var was)
+                ? was
+                : lot.Left - ReturnLines.Where(r => r.ReceiptLineId == lot.ReceiptLineId).Sum(r => r.Quantity ?? 0m);
+            var here = lot.OnHand - ReturnLines
+                .Where(r => r.ReceiptLineId == lot.ReceiptLineId && r.LocationId == lot.LocationId && r.Sublocation == lot.Sublocation)
+                .Sum(r => r.Quantity ?? 0m);
+            var take = Math.Min(here, left);
+            if (take > 0m)
+            {
+                var row = NewReturnRow();
+                (row.ReceiptLineId, row.LocationId, row.Sublocation, row.Quantity) = (lot.ReceiptLineId, lot.LocationId, lot.Sublocation, take);
+                ReturnLines.Add(WatchedReturn(row));
+                left -= take;
+            }
+
+            leftOfLine[lot.ReceiptLineId] = left;
+        }
     }
 
     private PurchaseOrderReturnRow WatchedReturn(PurchaseOrderReturnRow row)
@@ -194,12 +212,15 @@ public sealed partial class PurchaseOrderForm
     }
 
     private PurchaseOrderReturnSnapshot? CaptureReturn() =>
-        ShowsReturnTab ? new(_returnedOn, ReturnReason, [.. ReturnLines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]) : null;
+        ShowsReturnTab ? new([.. ReturnLines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]) : null;
 
+    // The draft as saved, each line on its own day and for its own reason, or its return's when it was saved before rows had
+    // their own.
     private PurchaseOrderReturnSnapshot? ReturnSnapshotOf(PurchaseOrderStock? stock) =>
         stock?.ReturnDraft is { } draft
-            ? new(draft.ReturnedOn, draft.Reason ?? string.Empty, [.. draft.Lines.Select(l => new PurchaseOrderReturnLineSnapshot(l.ReceiptLineId, l.LocationId, l.Sublocation, l.Quantity))])
-            : ShowsReturnTab ? new(_view.Today, string.Empty, []) : null;
+            ? new([.. draft.Lines.Select(l => new PurchaseOrderReturnLineSnapshot(
+                l.ReceiptLineId, l.LocationId, l.Sublocation, l.Quantity, l.ReturnedOn ?? draft.ReturnedOn, l.Reason ?? draft.Reason ?? string.Empty))])
+            : ShowsReturnTab ? new([]) : null;
 
     private void TakeStock(PurchaseOrderStock? stock)
     {
@@ -240,28 +261,32 @@ public sealed partial class PurchaseOrderForm
 
     private void ShowReturn(PurchaseOrderReturnSnapshot? s)
     {
-        _returnedOn = s?.ReturnedOn ?? _view.Today;
-        RaisePropertyChanged(nameof(ReturnedOnValue));
-        ReturnReason = s?.Reason ?? string.Empty;
         ReturnLines.Clear();
         foreach (var line in s?.Lines ?? [])
         {
             ReturnLines.Add(WatchedReturn(new PurchaseOrderReturnRow
             {
                 ReceiptLineId = line.ReceiptLineId, LocationId = line.LocationId, Sublocation = line.Sublocation, Quantity = line.Quantity,
+                ReturnedOn = line.ReturnedOn, Reason = line.Reason,
             }));
         }
 
+        SelectedReturnLine = null;
     }
 
-    private SupplierReturnDetail ReturnPart() => new(
-        0, null, ReceiptStatus.Draft, _returnedOn, _saved?.SupplierId ?? 0, Kept(ReturnReason), null, null, null,
-        [.. ReturnLines.Where(l => !l.IsBlank).Select(l => new SupplierReturnLineDetail(
-            _returnable.FirstOrDefault(r => r.ReceiptLineId == l.ReceiptLineId)?.ItemId ?? 0, 0, l.LocationId, l.Sublocation, l.Quantity ?? 0m, l.ReceiptLineId))],
+    private SupplierReturnDetail ReturnPart() => ReturnOf(ReturnLines.Where(l => !l.IsBlank));
+
+    // Rows as a return draft, dated today with no reason of its own: each row goes back on its own day for its own reason, so
+    // one with none is asked why rather than given another row's.
+    private SupplierReturnDetail ReturnOf(IEnumerable<PurchaseOrderReturnRow> rows) => new(
+        0, null, ReceiptStatus.Draft, _view.Today, _saved?.SupplierId ?? 0, null, null, null, null,
+        [.. rows.Select(l => new SupplierReturnLineDetail(
+            _returnable.FirstOrDefault(r => r.ReceiptLineId == l.ReceiptLineId)?.ItemId ?? 0, 0, l.LocationId, l.Sublocation, l.Quantity ?? 0m, l.ReceiptLineId,
+            l.ReturnedOn, Kept(l.Reason)))],
         EditingId);
 
     // The tabs' drafts as typed, each sent only while it can be edited. Receive and Return send their own tab's alone, so a
-    // line half typed on the other doesn't stop them; what's typed there stays on the form (KeepTyped).
+    // row half typed on the other doesn't stop them; what's typed there stays on the form (KeepTyped).
     private PurchaseOrderStockRequest StockRequest(bool receiving = true, bool returning = true) => new(
         EditingId, CanReceive && receiving ? ReceiptPart() : null, SavedVersionToSend, CanReturn && returning ? ReturnPart() : null);
 
@@ -270,14 +295,5 @@ public sealed partial class PurchaseOrderForm
         await _stock.SaveAsync(StockRequest(), CancellationToken.None);
         await ShowSavedAsync(EditingId);
         SuccessMessage = "The lines to receive and return are saved.";
-    }
-
-    private async Task ReturnAsync()
-    {
-        var typed = ReceiveChanged ? CaptureReceive() : null;
-        var number = await _stock.ReturnAsync(StockRequest(receiving: false), CancellationToken.None);
-        await ShowSavedAsync(EditingId);
-        KeepTyped(typed, null);
-        SuccessMessage = $"{number} is posted: the goods are out of stock, back to the supplier.";
     }
 }

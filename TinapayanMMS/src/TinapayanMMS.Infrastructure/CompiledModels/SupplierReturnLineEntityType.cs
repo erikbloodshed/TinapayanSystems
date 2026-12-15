@@ -22,7 +22,7 @@ public partial class SupplierReturnLineEntityType
             "TinapayanMMS.Domain.Entities.SupplierReturnLine",
             typeof(SupplierReturnLine),
             baseEntityType,
-            propertyCount: 9,
+            propertyCount: 11,
             foreignKeyCount: 5,
             unnamedIndexCount: 5,
             keyCount: 1);
@@ -76,6 +76,16 @@ public partial class SupplierReturnLineEntityType
         quantity.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         quantity.AddAnnotation("Relational:ColumnName", "quantity");
 
+        var reason = runtimeEntityType.AddProperty(
+            "Reason",
+            typeof(string),
+            propertyInfo: typeof(SupplierReturnLine).GetProperty("Reason", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SupplierReturnLine).GetField("<Reason>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 300);
+        reason.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        reason.AddAnnotation("Relational:ColumnName", "reason");
+
         var receiptLineId = runtimeEntityType.AddProperty(
             "ReceiptLineId",
             typeof(int?),
@@ -84,6 +94,15 @@ public partial class SupplierReturnLineEntityType
             nullable: true);
         receiptLineId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         receiptLineId.AddAnnotation("Relational:ColumnName", "receipt_line_id");
+
+        var returnedOn = runtimeEntityType.AddProperty(
+            "ReturnedOn",
+            typeof(DateOnly?),
+            propertyInfo: typeof(SupplierReturnLine).GetProperty("ReturnedOn", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SupplierReturnLine).GetField("<ReturnedOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        returnedOn.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        returnedOn.AddAnnotation("Relational:ColumnName", "returned_on");
 
         var sortOrder = runtimeEntityType.AddProperty(
             "SortOrder",

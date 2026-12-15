@@ -10,7 +10,7 @@ namespace TinapayanMMS.UseCases.Receiving;
 public sealed record ReceiptLineDetail(
     int ItemId, int UnitId, decimal Quantity, string LotNumber, DateOnly? ExpiryDate, int LocationId, string Sublocation,
     decimal? Temperature, bool IsRejected, string? RejectReason, decimal UomFactor = 0m, decimal StandardQuantity = 0m, int? PurchaseOrderLineId = null,
-    decimal? UnitPrice = null);
+    decimal? UnitPrice = null, DateOnly? ReceivedOn = null);
 
 /// <summary>A receiving report: an order's Receive tab's draft, or one posted; a draft has no number.</summary>
 public sealed record ReceiptDetail(

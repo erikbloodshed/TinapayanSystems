@@ -2346,13 +2346,10 @@ input.e-input {
     background: var(--accent-soft);
 }
 
-/* A line's box under it (LineGrid's Detail): its own height, its fields on the list's background, a margin of 4px. */
-.line-grid tr.line-detail {
-    height: auto;
-}
-
-.line-grid tr.line-detail > td:not(.row-header) {
-    padding: 4px;
+/* A row above the lines (LineGrid's Leading): what's done, its cells as text on the list's background, padded as a line's
+   field is. */
+.line-grid tr.line-fixed > td:not(.row-header) {
+    padding: 0 8px;
     background: var(--list-background);
 }
 

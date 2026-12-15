@@ -113,35 +113,46 @@ internal sealed class PurchaseOrderStockEditor(
         return number;
     }
 
-    // Readies the Receive tab's draft for a Receive that posts only the lines at the request's indexes: the rest move into a
-    // new draft, with its header, so an order's RRs keep the order they were posted in. The draft left to post is checked
-    // again on its own, so a line typed in a unit that doesn't divide what's still to come brings in all of it. The new
-    // draft; none when it posts them all.
+    // Readies the Receive tab's draft for a Receive. One that posts only the lines at the request's indexes moves the rest
+    // into a new draft, with its header, so an order's RRs keep the order they were posted in; the draft left to post is
+    // checked again on its own, so a line typed in a unit that doesn't divide what's still to come brings in all of it. The
+    // RR is dated the day its rows came, when they say one, else the tab's date, and its lines say the same. The new draft;
+    // none when it posts them all.
     private async Task<Receipt?> SplitAsync(PurchaseOrder order, Receipt draft, IReadOnlyList<int>? indexes, CancellationToken cancellationToken)
     {
         var posted = PurchaseOrderRules.PostedLines(draft.Lines.Count, indexes);
-        if (posted.Count == draft.Lines.Count)
+        Receipt? kept = null;
+        if (posted.Count < draft.Lines.Count)
         {
-            return null;
-        }
-
-        var kept = new Receipt
-        {
-            Status = ReceiptStatus.Draft, ReceivedOn = draft.ReceivedOn, SupplierId = draft.SupplierId, PurchaseOrderId = draft.PurchaseOrderId,
-            Reference = draft.Reference, Remarks = draft.Remarks, CreatedByUserId = draft.CreatedByUserId,
-            Lines = [.. draft.Lines.Where((_, i) => !posted.Contains(i))],
-        };
-        draft.Lines = [.. posted.Select(i => draft.Lines[i])];
-        foreach (var lines in new[] { draft.Lines, kept.Lines })
-        {
-            for (var i = 0; i < lines.Count; i++)
+            kept = new Receipt
             {
-                lines[i].SortOrder = i + 1;
+                Status = ReceiptStatus.Draft, ReceivedOn = draft.ReceivedOn, SupplierId = draft.SupplierId, PurchaseOrderId = draft.PurchaseOrderId,
+                Reference = draft.Reference, Remarks = draft.Remarks, CreatedByUserId = draft.CreatedByUserId,
+                Lines = [.. draft.Lines.Where((_, i) => !posted.Contains(i))],
+            };
+            draft.Lines = [.. posted.Select(i => draft.Lines[i])];
+            foreach (var lines in new[] { draft.Lines, kept.Lines })
+            {
+                for (var i = 0; i < lines.Count; i++)
+                {
+                    lines[i].SortOrder = i + 1;
+                }
             }
+
+            await receipts.SaveAsync(kept, cancellationToken);
+            PurchaseOrderReceivingRules.Check(order, draft);
         }
 
-        await receipts.SaveAsync(kept, cancellationToken);
-        PurchaseOrderReceivingRules.Check(order, draft);
+        if (draft.Lines.Select(l => l.ReceivedOn).Distinct().ToList() is [{ } day])
+        {
+            draft.ReceivedOn = day;
+        }
+
+        foreach (var line in draft.Lines)
+        {
+            line.ReceivedOn = draft.ReceivedOn;
+        }
+
         return kept;
     }
 

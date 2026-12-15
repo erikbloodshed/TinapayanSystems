@@ -80,6 +80,7 @@ internal sealed class PurchaseOrderReturns(
             Lines = [.. typed.Lines.Select(l => new SupplierReturnLine
             {
                 ReceiptLineId = l.ReceiptLineId, LocationId = l.LocationId, Sublocation = l.Sublocation ?? string.Empty, Quantity = l.Quantity,
+                ReturnedOn = l.ReturnedOn, Reason = TextRules.Optional(l.Reason, SupplierReturn.ReasonMaxLength, "why it goes back"),
             })],
         };
         var returnable = await LeftAsync(receipts, all, cancellationToken);
@@ -108,33 +109,47 @@ internal sealed class PurchaseOrderReturns(
     }
 
     /// <summary>
-    /// Readies a draft <see cref="PrepareAsync"/> kept for a Return that posts only the lines at <paramref name="indexes"/>:
-    /// the rest move into a new draft, with its header, so an order's RTVs keep the order they were posted in. Nothing
-    /// moves when it posts them all.
+    /// Readies a draft <see cref="PrepareAsync"/> kept for a Return. One that posts only the lines at
+    /// <paramref name="indexes"/> moves the rest into a new draft, with its header, so an order's RTVs keep the order they
+    /// were posted in. The RTV goes back on the day its rows say and for their reason, when they say one, else the tab's,
+    /// and its lines say the same.
     /// </summary>
     public async Task SplitAsync(SupplierReturn draft, IReadOnlyList<int>? indexes, CancellationToken cancellationToken)
     {
         var posted = PurchaseOrderRules.PostedLines(draft.Lines.Count, indexes);
-        if (posted.Count == draft.Lines.Count)
+        if (posted.Count < draft.Lines.Count)
         {
-            return;
-        }
-
-        var kept = new SupplierReturn
-        {
-            Status = ReceiptStatus.Draft, ReturnedOn = draft.ReturnedOn, SupplierId = draft.SupplierId, PurchaseOrderId = draft.PurchaseOrderId,
-            Reason = draft.Reason, CreatedByUserId = draft.CreatedByUserId, Lines = [.. draft.Lines.Where((_, i) => !posted.Contains(i))],
-        };
-        draft.Lines = [.. posted.Select(i => draft.Lines[i])];
-        foreach (var lines in new[] { draft.Lines, kept.Lines })
-        {
-            for (var i = 0; i < lines.Count; i++)
+            var kept = new SupplierReturn
             {
-                lines[i].SortOrder = i + 1;
+                Status = ReceiptStatus.Draft, ReturnedOn = draft.ReturnedOn, SupplierId = draft.SupplierId, PurchaseOrderId = draft.PurchaseOrderId,
+                Reason = draft.Reason, CreatedByUserId = draft.CreatedByUserId, Lines = [.. draft.Lines.Where((_, i) => !posted.Contains(i))],
+            };
+            draft.Lines = [.. posted.Select(i => draft.Lines[i])];
+            foreach (var lines in new[] { draft.Lines, kept.Lines })
+            {
+                for (var i = 0; i < lines.Count; i++)
+                {
+                    lines[i].SortOrder = i + 1;
+                }
             }
+
+            await returns.SaveAsync(kept, cancellationToken);
         }
 
-        await returns.SaveAsync(kept, cancellationToken);
+        if (draft.Lines.Select(l => l.ReturnedOn).Distinct().ToList() is [{ } day])
+        {
+            draft.ReturnedOn = day;
+        }
+
+        if (draft.Lines.Select(l => l.Reason).Distinct().ToList() is [{ } reason])
+        {
+            draft.Reason = reason;
+        }
+
+        foreach (var line in draft.Lines)
+        {
+            (line.ReturnedOn, line.Reason) = (draft.ReturnedOn, draft.Reason);
+        }
     }
 
     /// <summary>
@@ -195,6 +210,6 @@ internal sealed class PurchaseOrderReturns(
 
     private static SupplierReturnDetail Detail(SupplierReturn found, int orderId) => new(
         found.Id, found.Number, found.Status, found.ReturnedOn, found.SupplierId, found.Reason, null, found.PostedAt, found.UpdatedAt,
-        [.. found.Lines.Select(l => new SupplierReturnLineDetail(l.ItemId, l.LotId, l.LocationId, l.Sublocation, l.Quantity, l.ReceiptLineId))],
+        [.. found.Lines.Select(l => new SupplierReturnLineDetail(l.ItemId, l.LotId, l.LocationId, l.Sublocation, l.Quantity, l.ReceiptLineId, l.ReturnedOn, l.Reason))],
         orderId);
 }

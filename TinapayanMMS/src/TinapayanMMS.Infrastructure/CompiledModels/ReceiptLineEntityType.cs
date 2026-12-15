@@ -22,7 +22,7 @@ public partial class ReceiptLineEntityType
             "TinapayanMMS.Domain.Entities.ReceiptLine",
             typeof(ReceiptLine),
             baseEntityType,
-            propertyCount: 18,
+            propertyCount: 19,
             foreignKeyCount: 6,
             unnamedIndexCount: 6,
             keyCount: 1);
@@ -120,6 +120,15 @@ public partial class ReceiptLineEntityType
             sentinel: 0);
         receiptId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         receiptId.AddAnnotation("Relational:ColumnName", "receipt_id");
+
+        var receivedOn = runtimeEntityType.AddProperty(
+            "ReceivedOn",
+            typeof(DateOnly?),
+            propertyInfo: typeof(ReceiptLine).GetProperty("ReceivedOn", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(ReceiptLine).GetField("<ReceivedOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        receivedOn.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        receivedOn.AddAnnotation("Relational:ColumnName", "received_on");
 
         var rejectReason = runtimeEntityType.AddProperty(
             "RejectReason",

@@ -6,8 +6,8 @@ namespace TinapayanMMS.Presentation.Receiving;
 
 /// <summary>
 /// A line of a purchase order's Receive tab, typed straight into its table: the order line it brings in, its item, one of
-/// its units and how much, the lot and its expiry, where it's put away, the temperature taken, and whether it was
-/// rejected and why. Picking the order line fills in what it starts with (PurchaseOrderForm.FillReceiveRow).
+/// its units and how much, the lot and its expiry, where it's put away, the temperature taken, the day it came, and whether
+/// it was rejected and why. Picking the order line fills in what it starts with (PurchaseOrderForm.FillReceiveRow).
 /// </summary>
 public sealed class ReceiptLineRow : ObservableRow
 {
@@ -56,7 +56,12 @@ public sealed class ReceiptLineRow : ObservableRow
 
     public string RejectReason { get => _rejectReason; set => RaiseAndSetIfChanged(ref _rejectReason, value ?? string.Empty); }
 
-    /// <summary>Nothing picked or typed: a row left so is no line.</summary>
+    private DateOnly? _receivedOn;
+
+    /// <summary>The day it came (inFlow's Receive Date): its RR's date when it's received.</summary>
+    public DateOnly? ReceivedOn { get => _receivedOn; set => RaiseAndSetIfChanged(ref _receivedOn, value); }
+
+    /// <summary>Nothing picked or typed: a row left so is no line. Its day alone, which it starts with, isn't typing.</summary>
     public bool IsBlank => Item is null && Quantity is null && LotNumber.Length == 0 && ExpiryDate is null;
 
     /// <summary>How many standard units one of the line's unit is, as its item has it now.</summary>
@@ -69,21 +74,10 @@ public sealed class ReceiptLineRow : ObservableRow
         : null;
 
     public ReceiptLineSnapshot ToSnapshot() =>
-        new(Item?.Id, Unit?.Id, Quantity, LotNumber, ExpiryDate, Location?.Id, Sublocation, Temperature, IsRejected, RejectReason, OrderLineId);
+        new(Item?.Id, Unit?.Id, Quantity, LotNumber, ExpiryDate, Location?.Id, Sublocation, Temperature, IsRejected, RejectReason, OrderLineId, ReceivedOn);
 }
 
 /// <summary>A receipt's line as an undo step holds it, its picks by id.</summary>
 public sealed record ReceiptLineSnapshot(
     int? ItemId, int? UnitId, decimal? Quantity, string LotNumber, DateOnly? ExpiryDate, int? LocationId, string Sublocation, decimal? Temperature, bool IsRejected, string RejectReason,
-    int? OrderLineId = null);
-
-/// <summary>A receipt's form as one undo step holds it: which receipt, its header and its lines in order.</summary>
-public sealed record ReceiptFormSnapshot(
-    int EditingId, DateOnly ReceivedOn, int? SupplierId, string Reference, string Remarks, IReadOnlyList<ReceiptLineSnapshot> Lines)
-    : IFormSnapshot<ReceiptFormSnapshot>
-{
-    private static readonly ReceiptLineSnapshot[] NoLines = [];
-
-    public bool ShowsSameAs(ReceiptFormSnapshot other) =>
-        this with { Lines = NoLines } == other with { Lines = NoLines } && Lines.SequenceEqual(other.Lines);
-}
+    int? OrderLineId = null, DateOnly? ReceivedOn = null);

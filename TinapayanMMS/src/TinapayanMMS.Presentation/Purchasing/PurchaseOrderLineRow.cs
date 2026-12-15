@@ -113,23 +113,24 @@ public sealed record PurchaseOrderFormSnapshot(
 }
 
 /// <summary>
-/// An order's Return tab as an undo step holds it (docs/adr/0027): the day the goods go back, why, and the lines going
-/// back; none until something has come against the order.
+/// An order's Return tab as an undo step holds it (docs/adr/0027): the rows going back, each on its own day and for its own
+/// reason; none until something has come against the order.
 /// </summary>
-public sealed record PurchaseOrderReturnSnapshot(DateOnly ReturnedOn, string Reason, IReadOnlyList<PurchaseOrderReturnLineSnapshot> Lines)
+public sealed record PurchaseOrderReturnSnapshot(IReadOnlyList<PurchaseOrderReturnLineSnapshot> Lines)
 {
-    private static readonly PurchaseOrderReturnLineSnapshot[] NoLines = [];
-
-    public bool ShowsSameAs(PurchaseOrderReturnSnapshot other) =>
-        this with { Lines = NoLines } == other with { Lines = NoLines } && Lines.SequenceEqual(other.Lines);
+    public bool ShowsSameAs(PurchaseOrderReturnSnapshot other) => Lines.SequenceEqual(other.Lines);
 }
 
-/// <summary>A line going back as an undo step holds it: the receipt line whose goods go, the place they go from, and how much.</summary>
-public sealed record PurchaseOrderReturnLineSnapshot(int? ReceiptLineId, int LocationId, string Sublocation, decimal? Quantity);
+/// <summary>
+/// A row going back as an undo step holds it: the receipt line whose goods go, the place they go from, how much, the day
+/// and why.
+/// </summary>
+public sealed record PurchaseOrderReturnLineSnapshot(
+    int? ReceiptLineId, int LocationId, string Sublocation, decimal? Quantity, DateOnly? ReturnedOn = null, string Reason = "");
 
 /// <summary>
 /// A line of an order's Return tab, typed straight into its table: the receipt line whose lot goes back, at a place it's at,
-/// and how much, in the item's standard unit.
+/// how much, in the item's standard unit, the day it goes back and why.
 /// </summary>
 public sealed class PurchaseOrderReturnRow : ObservableRow
 {
@@ -149,17 +150,27 @@ public sealed class PurchaseOrderReturnRow : ObservableRow
 
     public decimal? Quantity { get => _quantity; set => RaiseAndSetIfChanged(ref _quantity, value); }
 
-    /// <summary>Nothing picked or typed: a row left so is no line.</summary>
+    private DateOnly? _returnedOn;
+
+    /// <summary>The day it goes back: its RTV's date when it's returned.</summary>
+    public DateOnly? ReturnedOn { get => _returnedOn; set => RaiseAndSetIfChanged(ref _returnedOn, value); }
+
+    private string _reason = string.Empty;
+
+    /// <summary>Why it goes back, for the supplier: its RTV's reason, needed to return it.</summary>
+    public string Reason { get => _reason; set => RaiseAndSetIfChanged(ref _reason, value ?? string.Empty); }
+
+    /// <summary>Nothing picked or typed: a row left so is no line. Its day and reason alone, which it starts with, aren't typing.</summary>
     public bool IsBlank => ReceiptLineId is null && Quantity is null;
 
-    public PurchaseOrderReturnLineSnapshot ToSnapshot() => new(ReceiptLineId, LocationId, Sublocation, Quantity);
+    public PurchaseOrderReturnLineSnapshot ToSnapshot() => new(ReceiptLineId, LocationId, Sublocation, Quantity, ReturnedOn, Reason);
 }
 
 /// <summary>
-/// An order's Receive tab as an undo step holds it (docs/adr/0027): the day the goods came, the supplier's reference, and
-/// the lines to receive, each naming its order line; none while the order isn't placed.
+/// An order's Receive tab as an undo step holds it (docs/adr/0027): the supplier's reference, and the rows to receive, each
+/// naming its order line and the day it came; none while the order isn't placed.
 /// </summary>
-public sealed record PurchaseOrderReceiveSnapshot(DateOnly ReceivedOn, string Reference, IReadOnlyList<ReceiptLineSnapshot> Lines)
+public sealed record PurchaseOrderReceiveSnapshot(string Reference, IReadOnlyList<ReceiptLineSnapshot> Lines)
 {
     private static readonly ReceiptLineSnapshot[] NoLines = [];
 

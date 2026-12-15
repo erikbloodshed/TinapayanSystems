@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215110936_VoidOnReopen";
+    public override string LastMigrationId => "20261215141500_DayAndReasonOnAnOrdersTabRows";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -968,6 +968,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("ReceiptId")
                     .HasColumnType("integer")
                     .HasColumnName("receipt_id");
+
+                b.Property<DateOnly?>("ReceivedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("received_on");
 
                 b.Property<string>("RejectReason")
                     .HasMaxLength(200)
@@ -2342,9 +2346,19 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(18,4)")
                     .HasColumnName("quantity");
 
+                b.Property<string>("Reason")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("reason")
+                    .UseCollation("case_insensitive");
+
                 b.Property<int?>("ReceiptLineId")
                     .HasColumnType("integer")
                     .HasColumnName("receipt_line_id");
+
+                b.Property<DateOnly?>("ReturnedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("returned_on");
 
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer")

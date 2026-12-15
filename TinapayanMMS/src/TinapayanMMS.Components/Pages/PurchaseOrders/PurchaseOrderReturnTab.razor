@@ -1,48 +1,90 @@
-@* A purchase order's Return tab (PurchaseOrderFormView, docs/adr/0027): what went back, return by return, a voided one
-   muted. An RTV's number prints its slip. Goods go back from the order's own lines (PurchaseOrderLineBox). *@
+@* A purchase order's Return tab (PurchaseOrderFormView, docs/adr/0027), as its Receive tab: one table of what goes back,
+   each row a lot one of the order's receipts brought in, picked at a place it's at. The rows returned are on top
+   (LineGrid's Leading), each with its check mark and its RTV, whose number prints its slip; under them the rows waiting,
+   each with the day it goes back and why, and its Return, which posts it alone, at once, as an RTV and takes it out of
+   stock. Auto Fill adds a row for each lot with all of it that can go back. *@
 <div class="tab-card">
-    @if (State.Returned.Count > 0)
+    @if (State.CanReturn || State.Returned.Count > 0)
     {
-        <h2 class="section-header">Returned</h2>
-        <table class="sheet-table received-lines">
-            <thead>
-                <tr>
-                    <th>Return</th>
-                    <th class="col-date">Returned</th>
-                    <th>Item</th>
-                    <th class="number-column">Quantity</th>
-                    <th class="col-lot">Lot</th>
-                    <th>From</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var line in State.Returned)
-                {
-                    var (item, quantity, place) = State.ReturnedTextOf(line);
-                    <tr @key="line.ReturnLineId" class="@(line.IsVoided ? "muted" : "")">
-                        <td><a href="" @onclick="() => PrintReturn(line.ReturnId)" @onclick:preventDefault data-title="Print: previews this return's slip.">@line.Number</a>@(line.IsVoided ? " · voided" : "")</td>
-                        <td>@line.ReturnedOn.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
-                        <td>@item</td>
-                        <td class="number-column">@quantity</td>
-                        <td>@line.LotNumber</td>
-                        <td>@place</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <div class="table-card-lines return-lines">
+            <LineGrid TRow="PurchaseOrderReturnRow" Items="State.ReturnLines" NewItem="@(State.CanReturn ? State.NewReturnLine : null)" ReadOnly="@(!State.CanReturn)"
+                      @bind-SelectedItem="State.SelectedReturnLine">
+                <Header>
+                    <th data-title="A lot the order's receipts brought in, at a place it's at, with how much of it can go back from there.">Lot</th>
+                    <th class="col-number">Quantity</th>
+                    <th class="col-unit" data-title="The item's standard unit: returns count in it.">Unit</th>
+                    <th class="col-date" data-title="The day it goes back: the row above's, or today, to start with. Its RTV is dated so.">Returned</th>
+                    <th class="col-reason" data-title="Why it goes back, for the supplier: wet sacks, the wrong item, past its date. The row above's to start with.">Why</th>
+                    <th class="col-post"></th>
+                </Header>
+                <Leading>
+                    @foreach (var line in State.Returned)
+                    {
+                        var text = State.ReturnedRowOf(line);
+                        <tr @key="line.ReturnLineId" class="line-fixed @(line.IsVoided ? "voided" : "")">
+                            <td class="row-header" data-title="Returned">✓</td>
+                            <td class="cell-text">@text.Lot</td>
+                            <td class="cell-text col-number">@text.Quantity</td>
+                            <td class="cell-text">@text.Unit</td>
+                            <td class="cell-text">@line.ReturnedOn.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
+                            <td class="cell-text">@line.Reason</td>
+                            <td class="cell-text col-post">
+                                <a href="" @onclick="() => PrintReturn(line.ReturnId)" @onclick:preventDefault data-title="Print: previews this return's slip.">@line.Number</a>@(line.IsVoided ? " · voided" : "")
+                            </td>
+                        </tr>
+                    }
+                </Leading>
+                <Row Context="row">
+                    <td>
+                        <PickField TItem="ReturnLotChoice" Items="State.ReturnLotChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="520px" Disabled="!State.CanReturn"
+                                   Value="State.ReturnLotOf(row)" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.ReceiptLineId), static (PurchaseOrderReturnRow r, ReturnLotChoice? v) => Pick(r, v)))" />
+                    </td>
+                    <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.Quantity), static (PurchaseOrderReturnRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0"
+                                     ReadOnly="!State.CanReturn" CssClass="cell-field" /></td>
+                    <td class="cell-text muted">@State.ReturnUnitOf(row)</td>
+                    <td><DateField Value="row.ReturnedOn" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.ReturnedOn), static (PurchaseOrderReturnRow r, DateOnly? v) => r.ReturnedOn = v))"
+                                   ReadOnly="!State.CanReturn" CssClass="cell-field" /></td>
+                    <td><TextField Value="@row.Reason" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.Reason), static (PurchaseOrderReturnRow r, string v) => r.Reason = v))" ReadOnly="!State.CanReturn" CssClass="cell-field" /></td>
+                    <td class="col-post">
+                        @if (State.CanReturn)
+                        {
+                            <ActionButton Label="Return" Icon="AppIcon.Apply" Disabled="@(!State.CanPostReturn(row))" OnClick="() => State.ReturnRowAsync(row)"
+                                          Tooltip="Return: posts this row alone as a return to the supplier (RTV) and takes it out of stock. It can't change after." />
+                        }
+                    </td>
+                </Row>
+            </LineGrid>
+        </div>
+        @if (State.CanReturn)
+        {
+            <div class="button-row form-extra">
+                <CommandButton Command="State.RemoveReturnLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                <CommandButton Command="State.ReturnAutoFillCommand" Icon="AppIcon.Upload" Label="Auto Fill" Tooltip="Auto Fill: a row for each lot of the order that can still go back, all of it" />
+            </div>
+        }
     }
-
-    @if (State.Returned.Count == 0)
+    else
     {
-        <p class="caption">Nothing has gone back: Return on an order line sends back what it brought in.</p>
+        <p class="caption">Nothing of it can go back until something has come against it.</p>
     }
 </div>
 
 @code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
     [Parameter, EditorRequired] public PurchaseOrderForm State { get; set; } = null!;
 
     [Inject] private PrintPreviews Previews { get; set; } = null!;
 
     // An RTV's number: its slip, to print or save as a PDF.
     private void PrintReturn(int returnId) => Previews.Show(FormPrintouts.OfReturn(State, returnId, DateTime.Now));
+
+    // The place first, so the lot picked finds its place when its pick fills in how much.
+    private static void Pick(PurchaseOrderReturnRow row, ReturnLotChoice? choice)
+    {
+        (row.LocationId, row.Sublocation) = (choice?.Lot.LocationId ?? 0, choice?.Lot.Sublocation ?? string.Empty);
+        row.ReceiptLineId = choice?.Lot.ReceiptLineId;
+    }
 }

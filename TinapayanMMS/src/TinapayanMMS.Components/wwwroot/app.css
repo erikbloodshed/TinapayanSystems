@@ -253,12 +253,11 @@
 }
 
 .order-lines .line-grid {
-    min-width: 1040px;
+    min-width: 960px;
 }
 
-/* An order's lines: narrower figures than a line grid's own, so the item keeps its room beside the Received column and
-   the line's three buttons; in a narrow window the card scrolls sideways rather than squeeze it. A width leaves out the
-   cell's padding, 17px. */
+/* An order's lines: narrower figures than a line grid's own, so the item keeps its room beside the Received column; in a
+   narrow window the card scrolls sideways rather than squeeze it. A width leaves out the cell's padding, 17px. */
 .order-lines .line-grid th.col-code,
 .order-lines .line-grid th.col-number {
     width: 72px;
@@ -272,97 +271,96 @@
     width: 76px;
 }
 
-/* An order line's Receive, Reject and Return, in its last column, each a small icon. */
-.order-lines .line-grid th.col-actions {
-    width: 88px;
+/* An order's Receive and Return tabs (PurchaseOrderReceiveTab, PurchaseOrderReturnTab): wide enough for every column, the
+   card scrolling sideways in a narrow window; the order line or the lot takes what the fixed columns leave. A width
+   leaves out the cell's padding, 17px. */
+.receipt-lines .line-grid {
+    min-width: 1180px;
 }
 
-.order-lines .line-grid td.col-actions {
-    text-align: center;
-    white-space: nowrap;
-    padding: 0 2px;
+.return-lines .line-grid {
+    min-width: 900px;
 }
 
-.order-lines .line-grid td.col-actions .e-btn {
-    min-width: 0;
-    padding: 2px 5px;
-    margin: 0 1px;
+.receipt-lines .line-grid th.col-number,
+.return-lines .line-grid th.col-number {
+    width: 72px;
 }
 
-/* The box under an order line (PurchaseOrderLineBox): its lines to receive and send back, each a table with the order's
-   look, narrow enough to fit under the order's lines: the lot takes what the fixed columns leave. */
-.line-box {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.line-box .line-box-lines th {
-    padding: 0 5px;
-}
-
-.line-box .line-box-lines th.col-kind {
-    width: 52px;
-}
-
-.line-box .line-box-lines td.col-kind {
-    padding: 0 5px;
-    color: var(--muted-foreground);
-}
-
-.line-box tr.rejected td.col-kind {
-    color: #d20f39;
-}
-
-.line-box .line-box-lines th.col-number {
-    width: 64px;
-}
-
-.line-box .line-box-lines th.col-unit {
+.receipt-lines .line-grid th.col-unit,
+.return-lines .line-grid th.col-unit {
     width: 56px;
 }
 
-.line-box .line-box-lines th.col-date {
+.receipt-lines .line-grid th.col-lot,
+.receipt-lines .line-grid th.col-location {
+    width: 110px;
+}
+
+.receipt-lines .line-grid th.col-date,
+.return-lines .line-grid th.col-date {
     width: 132px;
 }
 
-.line-box .line-box-lines th.col-location {
-    width: 100px;
+.receipt-lines .line-grid th.col-sublocation {
+    width: 80px;
 }
 
-.line-box .line-box-lines th.col-sublocation {
-    width: 64px;
-}
-
-.line-box .line-box-lines th.col-temperature {
-    width: 36px;
+.receipt-lines .line-grid th.col-temperature {
+    width: 44px;
     text-align: right;
 }
 
-.line-box .line-box-lines th.col-reason {
+.return-lines .line-grid th.col-reason {
+    width: 220px;
+}
+
+/* A row's own buttons at its end, Receive and Reject or Return; on a row received or returned, its form's number. */
+.receipt-lines .line-grid th.col-post {
+    width: 176px;
+}
+
+.return-lines .line-grid th.col-post {
     width: 120px;
 }
 
-.line-box .line-box-lines th.col-remove {
-    width: 28px;
+.line-grid td.col-post {
+    white-space: nowrap;
+    padding: 0 4px;
 }
 
-.line-box .line-box-lines td.col-remove {
+.line-grid td.col-post .e-btn {
+    padding: 2px 8px;
+    margin-right: 4px;
+}
+
+/* A row received or returned (LineGrid's Leading): its check mark in the row header, green, or red when it was turned
+   away; one voided struck through. */
+.line-grid tr.line-fixed > td.row-header {
     text-align: center;
+    color: var(--color-sf-success);
 }
 
-.line-box .line-box-lines td.col-remove .e-btn {
-    min-width: 0;
-    padding: 2px 4px;
+.line-grid tr.line-fixed.rejected > td.row-header {
+    color: var(--color-sf-danger);
 }
 
-/* Under an order's lines while some are to receive or send back: how many, the day, the supplier's paper, and Post. */
-.post-bar {
+.line-grid tr.line-fixed.rejected > td:not(.row-header),
+.line-grid tr.line-fixed.voided > td:not(.row-header) {
+    color: var(--muted-foreground);
+}
+
+.line-grid tr.line-fixed.voided > td:not(.row-header, .col-post) {
+    text-decoration: line-through;
+}
+
+/* Under a tab's rows: how much of the order has come, its supplier's paper, and the tab's buttons. */
+.tab-footer {
     margin-top: 8px;
     align-items: center;
 }
 
-.post-bar-count {
+.tab-footer-figure {
     font-weight: 600;
     margin-right: 8px;
 }

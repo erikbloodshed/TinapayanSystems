@@ -64,6 +64,7 @@ public sealed class SupplierReturnLineConfiguration : IEntityTypeConfiguration<S
     public void Configure(EntityTypeBuilder<SupplierReturnLine> builder)
     {
         builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
+        builder.Property(l => l.Reason).HasMaxLength(SupplierReturn.ReasonMaxLength);
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);

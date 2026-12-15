@@ -191,3 +191,36 @@ Order tab that brings in all that's still to come and completes the order.
 - **`PurchaseOrderStockRequest.Completes`**: once Receive has posted, an order nothing of which is still to come is
   completed in the same transaction, as Complete Order completes it, and what's left typed on the tab is let go of. It
   takes Purchase Orders' Edit right as well as Receiving's. With something still to come the order stays open.
+
+## Amended 2026-12-15: the Receive and Return tabs, a row at a time
+
+Supersedes "receiving and returning on the order's own lines" above. The owner pointed again at inFlow's manual (its
+Receive tab, page 119): receiving isn't on the order's lines but on the Receive tab, each row a lot that came, with its
+own Receive Date and a Received button that posts it. Asked, they chose a row's Receive posting that row at once, the
+Return tab working the same way, and Receive Everything on the Order tab.
+- **The Receive tab is one table** (LineGrid with its `Leading` rows, a Shared control's, in place of the box under a
+  line): the rows received on top, read-only, each with a ✓ (a ✕ when it was turned away) and its RR, which prints its
+  slip, listed by the day each came; the rows waiting under them, typed straight into: the order line it brings in,
+  quantity, unit, lot, expiry, place, °C, and the day it came (inFlow's Receive Date: the row above's, or today). A
+  row's **Receive** posts it alone as an RR dated its day (`PurchaseOrderStockRequest.Posting`); its **Reject** asks why
+  and posts it turned away. When a row brings in the last of the order, Receive asks whether to complete it. **Auto
+  Fill** adds a row for each order line with some still to come; the **Supplier's DR** under the rows goes on each RR
+  posted. **Complete Order** sits under the rows, as inFlow's Complete does.
+- **The Return tab is the same**: each row a lot at a place, how much, the day it goes back and why (the row above's to
+  start with), and its **Return** posting it alone as an RTV on that day for that reason. **Auto Fill** adds a row for
+  each lot with all of it that can go back, never more of a receipt line than is left of it.
+- **Receive Everything**, on the Order tab, brings in all that's still to come, as ordered, into the order's place,
+  today, as one RR, and completes the order (`Completes`), after asking. It waits while rows are typed on the Receive
+  tab, whose rows have their own days.
+- **Each row's day and reason are kept** with its tab's draft: `receipt_lines.received_on` and
+  `supplier_return_lines.returned_on` and `reason`, nullable (a migration), so a row waiting keeps its own when another is
+  posted or the order is saved. An RR is dated its rows' day when they say one, an RTV goes on its rows' day for their
+  reason, else the tab's, and their lines then say the same; a line from before rows had their own takes its form's.
+- **Each row posts on its own.** A row's Receive or Return sends the tab's other rows typed in full with it, kept as the
+  draft; a row only half typed (no order line, quantity or place, or an expiring item's expiry) can't be kept on the
+  server, so it stays on the form, unsaved, in its place, and doesn't stop the post. A row's own buttons wait until it's
+  typed in full. A row with no reason isn't given another's: the draft says none of its own.
+- **Completing is asked** only when the row brings in the last of the order, no other row waits on the Receive tab (Complete
+  Order lets go of them) and nothing typed is unsaved.
+- The order's lines lose their Receive, Reject and Return buttons, the boxes under them and the post bars; LineGrid's
+  `Detail`, `ShowsDetail` and `DetailColumns` are gone.

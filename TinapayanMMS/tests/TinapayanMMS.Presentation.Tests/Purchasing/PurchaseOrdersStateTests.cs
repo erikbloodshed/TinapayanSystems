@@ -69,11 +69,11 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         // The order changed and a line typed to receive: Receive waits for Save, which keeps both.
         await form.AutoFillCommand.ExecuteAsync();
         form.Lines.Single().Quantity = 5m;
-        form.ReceiveCommand.CanExecute().Should().BeFalse("goods come in against the order as saved");
+        form.CanPostReceive(form.ReceiveLines.Single()).Should().BeFalse("goods come in against the order as saved");
         await form.SaveCommand.ExecuteAsync();
         form.ErrorMessage.Should().BeNull();
         (form.HasUnsavedChanges, form.Lines.Single().Quantity, form.ReceiveLines.Single().Quantity).Should().Be((false, (decimal?)5m, (decimal?)4m));
-        form.ReceiveCommand.CanExecute().Should().BeTrue();
+        form.CanPostReceive(form.ReceiveLines.Single()).Should().BeTrue();
 
         var adminUser = await SeedUserAsync("admin", isAdministrator: true);
         using var admin = UseCasesAs(adminUser);
@@ -164,67 +164,173 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
-    public Task Receive_and_Reject_on_the_orders_lines_put_lines_under_them_and_Post_Receipt_makes_one_RR_of_them_all() => UiThread.RunAsync(async () =>
+    public Task Each_row_of_the_Receive_tab_is_received_or_rejected_alone_as_its_own_RR_and_the_last_asks_to_complete_the_order() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
-            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
-            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m), new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 2m, 1250m)]), null), Cancellation);
-        using var view = await ViewAsync(buyer, w.BuyerUser);
-        view.OpenRecord(id);
-        var form = view.Form!;
-        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
-        var (first, second) = (form.Lines[0], form.Lines[1]);
-        form.CanReturnOn(first).Should().BeFalse("nothing has come to go back");
-
-        form.ReceiveOn(first);
-        var got = form.ReceiveLines.Single();
-        got.Should().Match<ReceiptLineRow>(l => l.Quantity == 4m && l.Unit!.Abbreviation == "sk" && l.OrderLineId == first.LineId && l.Location!.Id == Location.WarehouseId && !l.IsRejected);
-        (form.HasStaged(first), form.HasStaged(second)).Should().Be((true, false));
-        got.Quantity = 3m;
-        form.ReceiveOn(first);
-        form.ReceiveLinesOf(first).Select(l => l.Quantity).Should().Equal([3m, 1m], "a second Receive on a line takes what the first left of it");
-        form.RejectOn(second);
-        var turnedAway = form.ReceiveLinesOf(second).Single();
-        (turnedAway.Quantity, turnedAway.IsRejected).Should().Be(((decimal?)2m, true));
-        await form.UndoCommand.ExecuteAsync();
-        form.ReceiveLinesOf(second).Should().BeEmpty("Reject is a step in the form's undo");
-        await form.RedoCommand.ExecuteAsync();
-        form.ReceiveLinesOf(second).Single().RejectReason = "Wet sacks";
-        form.ToReceiveText.Should().Be("3 lines to receive");
+        var form = await OpenTwoLinesAsync(w);
+        await form.AutoFillCommand.ExecuteAsync();
+        var (first, second) = (form.ReceiveLines[0], form.ReceiveLines[1]);
+        (first.Quantity, first.OrderLineId, first.ReceivedOn, second.Quantity).Should().Be(
+            ((decimal?)4m, (int?)form.Lines[0].LineId, (DateOnly?)new DateOnly(2026, 12, 9), (decimal?)2m), "Auto Fill dates each row today");
+        first.Quantity = 3m;
+        first.ReceivedOn = new DateOnly(2026, 12, 8);
+        second.ReceivedOn = new DateOnly(2026, 12, 7);
+        form.NewReceiveLine().ReceivedOn.Should().Be(new DateOnly(2026, 12, 7), "a new row starts on the day of the row above");
         form.ReceiveReference = "DR-88";
 
-        await form.ReceiveCommand.ExecuteAsync();
+        await form.ReceiveRowAsync(first);
 
         form.ErrorMessage.Should().BeNull();
-        form.SuccessMessage.Should().Be("RR-2026-0001 is posted. The rest of PO-2026-0001 is still to come: if it won't, complete the order.");
-        form.Received.Select(l => (l.Number, l.Quantity, l.IsRejected)).Should().Equal([("RR-2026-0001", 3m, false), ("RR-2026-0001", 1m, false), ("RR-2026-0001", 2m, true)]);
-        (form.ReceiveLines.Count, form.ToReceiveText, form.ReceivedTextOf(form.Lines[0]), form.ReceivedTextOf(form.Lines[1])).Should().Be((0, "", "4 of 4", "0 of 2"));
+        form.SuccessMessage.Should().Be("RR-2026-0001 is posted.");
+        form.Received.Single().Should().Match<ReceivedOrderLine>(l =>
+            l.Number == "RR-2026-0001" && l.Quantity == 3m && l.ReceivedOn == new DateOnly(2026, 12, 8) && l.Reference == "DR-88");
+        var waiting = form.ReceiveLines.Single();
+        (waiting.Quantity, waiting.ReceivedOn, form.HasUnsavedChanges).Should().Be(
+            ((decimal?)2m, (DateOnly?)new DateOnly(2026, 12, 7), false), "the row left waits on its own day, saved with the post");
+
+        string? why = null;
+        using (form.AskReason.RegisterHandler(q =>
+        {
+            why = q.Input.Message;
+            q.SetOutput("Wet sacks");
+        }))
+        {
+            await form.RejectRowAsync(waiting);
+        }
+
+        why.Should().Be("Why was Flour turned away?");
+        form.ErrorMessage.Should().BeNull();
+        form.SuccessMessage.Should().Be("RR-2026-0002 is posted: it was turned away, and is still to come on PO-2026-0001.");
+        form.Received.Select(l => (l.Number, l.Quantity, l.IsRejected, l.RejectReason))
+            .Should().Equal([("RR-2026-0002", 2m, true, "Wet sacks"), ("RR-2026-0001", 3m, false, null)], "they're listed by the day each came");
+        (form.ReceiveLines.Count, form.ReceivedTextOf(form.Lines[0]), form.ReceivedTextOf(form.Lines[1])).Should().Be((0, "3 of 4", "0 of 2"));
+
+        await form.AutoFillCommand.ExecuteAsync();
+        form.ReceiveLines.Select(l => l.Quantity).Should().Equal(1m, 2m);
+        await form.ReceiveRowAsync(form.ReceiveLines[0]);
+        form.Status.Should().Be(PurchaseOrderStatus.PartlyReceived, "line 2 is still to come, so nothing was asked");
+        string? asked = null;
+        using (form.ConfirmDelete.RegisterHandler(q =>
+        {
+            asked = q.Input;
+            q.SetOutput(true);
+        }))
+        {
+            await form.ReceiveRowAsync(form.ReceiveLines.Single());
+        }
+
+        asked.Should().Be("Everything ordered on PO-2026-0001 has come. Complete it now?");
+        (form.Status, form.StatusText, form.SuccessMessage).Should().Be((PurchaseOrderStatus.Received, "Completed", "PO-2026-0001 is completed."));
+        form.ErrorMessage.Should().BeNull();
     });
 
     [Test]
-    public Task A_line_to_receive_whose_order_line_is_taken_away_shows_on_no_line_to_take_away() => UiThread.RunAsync(async () =>
+    public Task A_row_posts_on_its_own_while_another_is_half_typed_and_completing_waits_for_the_rows_left() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
-            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
-            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m), new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 2m, 1250m)]), null), Cancellation);
-        using var view = await ViewAsync(buyer, w.BuyerUser);
-        view.OpenRecord(id);
-        var form = view.Form!;
-        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
-        form.ReceiveOn(form.Lines[1]);
-        form.HasStagedOnNoLine.Should().BeFalse();
+        var form = await OpenTwoLinesAsync(w);
+        await form.AutoFillCommand.ExecuteAsync();
+        var halfTyped = form.NewReceiveLine();
+        form.ReceiveLines.Add(halfTyped);
+        halfTyped.LotNumber = "L9";
+        (form.CanPostReceive(halfTyped), form.CanPostReceive(form.ReceiveLines[0])).Should().Be((false, true));
+
+        await form.ReceiveRowAsync(form.ReceiveLines[0]);
+
+        form.ErrorMessage.Should().BeNull();
+        form.ReceiveLines.Select(l => (l.Quantity, l.LotNumber)).Should().Equal([((decimal?)2m, ""), (null, "L9")], "the row typed in half stays in its place");
+        form.HasUnsavedChanges.Should().BeTrue("the row typed in half isn't saved");
+        (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(form.EditingId, Cancellation)).ReceiveDraft!.Lines.Single().Quantity
+            .Should().Be(2m, "the row typed in full is kept as the draft");
+        string? asked = null;
+        using (form.ConfirmDelete.RegisterHandler(q =>
+        {
+            asked = q.Input;
+            q.SetOutput(false);
+        }))
+        {
+            await form.ReceiveRowAsync(form.ReceiveLines[0]);
+        }
+
+        form.ErrorMessage.Should().BeNull();
+        (form.Status, form.StatusText).Should().Be((PurchaseOrderStatus.PartlyReceived, "All received"));
+        asked.Should().BeNull("a row still waits on the Receive tab, which completing would let go of");
+        form.ReceiveLines.Single().LotNumber.Should().Be("L9");
+    });
+
+    [Test]
+    public Task A_return_row_goes_back_for_its_own_reason_and_one_with_none_is_asked_why() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var form = await OpenTwoLinesAsync(w);
+        await form.AutoFillCommand.ExecuteAsync();
+        await form.ReceiveRowAsync(form.ReceiveLines[0]);
+        await form.ReturnAutoFillCommand.ExecuteAsync();
+        var wet = form.ReturnLines.Single();
+        (wet.Quantity, wet.Reason) = (10m, "Wet sacks");
+        await form.ReturnAutoFillCommand.ExecuteAsync();
+        var noReason = form.ReturnLines[1];
+        (noReason.Quantity, noReason.Reason).Should().Be(((decimal?)90m, "Wet sacks"), "Auto Fill starts a row as the row above, with what's left of the lot");
+        noReason.Reason = string.Empty;
+
+        await form.ReturnRowAsync(noReason);
+
+        form.ErrorMessage.Should().Be("Type why it goes back.", "it isn't given another row's reason");
+        form.Returned.Should().BeEmpty();
+        await form.ReturnRowAsync(wet);
+        form.ErrorMessage.Should().BeNull();
+        form.Returned.Single().Should().Match<ReturnedOrderLine>(l => l.Reason == "Wet sacks" && l.Quantity == 10m);
+        form.ReturnLines.Single().Should().Match<PurchaseOrderReturnRow>(l => l.Reason == string.Empty && l.Quantity == 90m, "the row left keeps its own reason, none");
+    });
+
+    [Test]
+    public Task Receive_Everything_brings_in_all_still_to_come_as_one_RR_today_and_completes_the_order() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var form = await OpenTwoLinesAsync(w);
+        form.ReceiveEverythingCommand.CanExecute().Should().BeTrue();
+        await form.AutoFillCommand.ExecuteAsync();
+        form.ReceiveEverythingCommand.CanExecute().Should().BeFalse("rows wait on the Receive tab");
+        await form.UndoCommand.ExecuteAsync();
+        string? asked = null;
+        using (form.ConfirmDelete.RegisterHandler(q =>
+        {
+            asked = q.Input;
+            q.SetOutput(true);
+        }))
+        {
+            await form.ReceiveEverythingCommand.ExecuteAsync();
+        }
+
+        asked.Should().Be("Receive everything still to come of PO-2026-0001 into stock today, as ordered, and complete it? A receiving report is posted for it, and never changes after.");
+        form.ErrorMessage.Should().BeNull();
+        (form.Status, form.SuccessMessage).Should().Be((PurchaseOrderStatus.Received, "RR-2026-0001 is posted: everything on PO-2026-0001 came, and it's completed."));
+        form.Received.Select(l => (l.Number, l.Quantity, l.ReceivedOn))
+            .Should().Equal(("RR-2026-0001", 4m, new DateOnly(2026, 12, 9)), ("RR-2026-0001", 2m, new DateOnly(2026, 12, 9)));
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(150m);
+    });
+
+    [Test]
+    public Task A_row_whose_order_line_is_taken_away_goes_with_it_when_the_order_is_saved() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var form = await OpenTwoLinesAsync(w);
+        await form.AutoFillCommand.ExecuteAsync();
 
         form.SelectedLine = form.Lines[1];
         await form.RemoveLineCommand.ExecuteAsync();
 
-        var stray = form.ReceiveLinesOf(null).Single();
-        (form.HasStagedOnNoLine, form.ToReceiveText).Should().Be((true, "1 line to receive"), "it's still to post, so it shows under the lines to take away");
-        form.RemoveReceive(stray);
-        (form.HasStagedOnNoLine, form.ToReceiveText, form.ReceiveLines.Count).Should().Be((false, "", 0));
+        form.OrderLineOf(form.ReceiveLines[1]).Should().BeNull("its order line is gone");
+        form.CanPostReceive(form.ReceiveLines[0]).Should().BeFalse("the order's own change is saved first");
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        form.ReceiveLines.Select(l => l.OrderLineId).Should().Equal(form.Lines.Single().LineId);
+        form.CanPostReceive(form.ReceiveLines.Single()).Should().BeTrue();
     });
 
     [Test]
@@ -257,10 +363,10 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await form.SaveCommand.ExecuteAsync();
         form.ErrorMessage.Should().BeNull();
         (form.HasUnsavedChanges, form.ReceiveLines.Single().Quantity).Should().Be((false, (decimal?)3m), "the draft is read back as saved");
-        await form.ReceiveCommand.ExecuteAsync();
+        await form.ReceiveRowAsync(form.ReceiveLines.Single());
 
         form.ErrorMessage.Should().BeNull();
-        form.SuccessMessage.Should().Be("RR-2026-0001 is posted. The rest of PO-2026-0001 is still to come: if it won't, complete the order.");
+        form.SuccessMessage.Should().Be("RR-2026-0001 is posted.");
         (form.Status, form.ReceiveTabText, form.ReceiveLines.Count, form.Received.Single().Quantity).Should().Be((PurchaseOrderStatus.PartlyReceived, "Receive (75%)", 0, 3m));
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4");
         var adminUser = await SeedUserAsync("admin", isAdministrator: true);
@@ -279,30 +385,27 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await Settle.UntilAsync(form, () => form.AreDetailsReady);
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(75m);
 
-        var line = form.Lines.Single();
-        form.CanReturnOn(line).Should().BeTrue();
-        var lot = form.ReturnLotChoicesOf(line).Single();
-        lot.Text.Should().Be("RR-2026-0001 · Flour · RR-2026-0001/1 · Warehouse (75 kg)");
-        form.ReturnOn(line);
+        await form.ReturnAutoFillCommand.ExecuteAsync();
         var back = form.ReturnLines.Single();
-        (back.ReceiptLineId, back.Quantity, form.HasStaged(line), form.ReturnLinesOf(line).Single()).Should().Be(
-            (lot.Lot.ReceiptLineId, (decimal?)75m, true, back), "Return starts under its line with all of the lot that can go back");
+        form.ReturnLotOf(back)!.Text.Should().Be("RR-2026-0001 · Flour · RR-2026-0001/1 · Warehouse (75 kg)");
+        (back.Quantity, back.ReturnedOn).Should().Be(((decimal?)75m, (DateOnly?)new DateOnly(2026, 12, 9)), "Auto Fill sends back all of each lot that can go, today");
         back.Quantity = 25m;
-        form.ReturnReason = "Wet sacks";
-        await form.ReturnCommand.ExecuteAsync();
+        await form.ReturnRowAsync(back);
+        form.ErrorMessage.Should().Be("Type why it goes back.", "an RTV says why");
+        back.Reason = "Wet sacks";
+        (form.NewReturnLine().Reason, form.NewReturnLine().ReturnedOn).Should().Be(("Wet sacks", (DateOnly?)new DateOnly(2026, 12, 9)), "a new row starts as the row above");
+        await form.ReturnRowAsync(back);
 
         form.ErrorMessage.Should().BeNull();
         form.SuccessMessage.Should().Be("RTV-2026-0001 is posted: the goods are out of stock, back to the supplier.");
-        (form.Status, form.ReturnLines.Count, form.Returned.Single().Quantity).Should().Be((PurchaseOrderStatus.PartlyReceived, 0, 25m));
+        (form.Status, form.ReturnLines.Count, form.Returned.Single().Quantity, form.Returned.Single().Reason)
+            .Should().Be((PurchaseOrderStatus.PartlyReceived, 0, 25m, (string?)"Wet sacks"));
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4, 1 back");
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(50m);
 
-        form.ReturnOn(form.Lines.Single());
-        var halfTyped = form.ReturnLines.Single();
-        halfTyped.ReceiptLineId = null;
+        var halfTyped = form.NewReturnLine();
+        form.ReturnLines.Add(halfTyped);
         halfTyped.Quantity = 5m;
-        (form.ReturnLinesOf(form.Lines.Single()).Any(), form.ReturnLinesOf(null).Single(), form.HasStagedOnNoLine).Should().Be(
-            (false, halfTyped, true), "with its lot cleared it's on no line, and shows under them to pick again or take away");
         await form.SaveCommand.ExecuteAsync();
         form.ErrorMessage.Should().Be("Line 1: pick the lot of PO-2026-0001 that goes back.", "Save keeps both tabs as typed");
         await form.AutoFillCommand.ExecuteAsync();
@@ -310,20 +413,33 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         string? asked = null;
         using (form.ConfirmDelete.RegisterHandler(q =>
         {
-            asked = q.Input;
-            q.SetOutput(true);
+            asked ??= q.Input;
+            q.SetOutput(q.Input.StartsWith("More than", StringComparison.Ordinal));
         }))
         {
-            await form.ReceiveCommand.ExecuteAsync();
+            await form.ReceiveRowAsync(form.ReceiveLines.Single());
         }
 
-        asked.Should().StartWith("More than was ordered: 1 sk of Flour (line 1). Receive these into stock?");
+        asked.Should().StartWith("More than was ordered: 1 sk of Flour (line 1). Receive it into stock?");
         form.ErrorMessage.Should().BeNull("a Return line half typed, never saved, doesn't stop Receive");
         (form.Status, form.StatusText, form.ReceivedTextOf(form.Lines.Single()))
             .Should().Be((PurchaseOrderStatus.PartlyReceived, "All received", "5 of 4, 1 back"), "it stays open until it's completed");
-        form.SuccessMessage.Should().Be("RR-2026-0002 is posted: everything on PO-2026-0001 has come. Complete Order completes it.");
+        form.SuccessMessage.Should().Be("RR-2026-0002 is posted: everything on PO-2026-0001 has come.", "No to completing it leaves it open");
         (form.ReturnLines.Single().Quantity, form.HasUnsavedChanges).Should().Be(((decimal?)5m, true), "what's typed on the Return tab stays, still to save");
     });
+
+    // An open order of 4 and 2 sacks of flour, its form opened and ready to receive; the view stays open with it.
+    private static async Task<PurchaseOrderForm> OpenTwoLinesAsync(World w)
+    {
+        var id = await UseCase<IPurchaseOrderEditor>(w.Buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m), new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 2m, 1250m)]), null), Cancellation);
+        var view = await ViewAsync(w.Buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
+        return form;
+    }
 
     private static async Task<PurchaseOrdersState> ViewAsync(ServiceProvider services, SignedInUser user)
     {

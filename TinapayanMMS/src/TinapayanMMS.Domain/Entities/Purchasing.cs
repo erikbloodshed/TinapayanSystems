@@ -149,4 +149,12 @@ public sealed class SupplierReturnLine
 
     /// <summary>The order's receipt line whose goods go back, on a return made on a purchase order; none otherwise.</summary>
     public int? ReceiptLineId { get; set; }
+
+    /// <summary>
+    /// The day it goes back and why, as its row on the order's Return tab says (docs/adr/0027): its RTV's once it's posted;
+    /// none on a line from before rows had their own, which takes its return's.
+    /// </summary>
+    public DateOnly? ReturnedOn { get; set; }
+
+    public string? Reason { get; set; }
 }
