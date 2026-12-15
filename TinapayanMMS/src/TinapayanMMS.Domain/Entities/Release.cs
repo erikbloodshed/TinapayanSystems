@@ -1,7 +1,7 @@
 namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
-/// A release, MIS (docs/adr/0024): materials issued from stock against an approved requisition, posted at once and never
+/// A release, MIS (docs/adr/0024): materials issued from stock with its requisition (docs/adr/0041), posted at once and never
 /// changed after. Each line takes a lot from a place; together they count against the requisition's lines.
 /// </summary>
 public sealed class Release

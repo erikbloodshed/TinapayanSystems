@@ -177,7 +177,7 @@ public static class PurchaseOrderRules
 public static class ReorderRules
 {
     /// <summary>
-    /// Whether the item is due: its on hand, less what approved requisitions haven't taken yet, plus what's on order, is at or
+    /// Whether the item is due: its on hand, less what requisitions partly released haven't taken yet, plus what's on order, is at or
     /// below its reorder point. An item with no reorder point is never due.
     /// </summary>
     public static bool IsDue(decimal onHand, decimal committed, decimal onOrder, decimal? reorderPoint) =>

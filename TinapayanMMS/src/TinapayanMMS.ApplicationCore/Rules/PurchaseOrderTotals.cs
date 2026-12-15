@@ -35,7 +35,7 @@ public static class PurchaseOrderTotals
         ? line.Quantity * line.UnitPrice * (1m - (line.Discount / 100m))
         : line.Quantity * (line.UnitPrice - line.Discount)));
 
-    /// <summary>The price of one of the line's unit after discount, to 4 decimals, as the approval keeps it; never below 0.</summary>
+    /// <summary>The price of one of the line's unit after discount, to 4 decimals; never below 0.</summary>
     public static decimal NetUnitPrice(decimal unitPrice, decimal discount, bool isDiscountPercent) => Math.Round(
         Math.Max(0m, isDiscountPercent ? unitPrice * (1m - (discount / 100m)) : unitPrice - discount), UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
 

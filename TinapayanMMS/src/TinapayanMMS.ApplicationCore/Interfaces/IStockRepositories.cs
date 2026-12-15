@@ -103,7 +103,7 @@ public interface IPurchaseOrderRepository
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 
-    /// <summary>What's on order of each item, in standard units: submitted, approved and placed orders' lines not yet come.</summary>
+    /// <summary>What's on order of each item, in standard units: open orders' lines not yet come.</summary>
     Task<IReadOnlyDictionary<int, decimal>> OnOrderAsync(CancellationToken cancellationToken);
 
     /// <summary>
@@ -162,7 +162,7 @@ public interface IRequisitionRepository
     /// </summary>
     Task LockAsync(int id, CancellationToken cancellationToken);
 
-    /// <summary>What approved requisitions haven't taken yet, of each item, in standard units: Reorder Stock counts it.</summary>
+    /// <summary>What requisitions partly released before haven't taken yet, of each item, in standard units: Reorder Stock counts it.</summary>
     Task<IReadOnlyDictionary<int, decimal>> CommittedAsync(CancellationToken cancellationToken);
 }
 

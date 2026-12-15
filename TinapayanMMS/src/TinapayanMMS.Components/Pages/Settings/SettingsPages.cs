@@ -70,7 +70,7 @@ public static class SettingsPages
     };
 
     public static SettingsPage Users { get; } = new(
-        "Users", SettingsGroup.System, typeof(Users), "Who can sign in, and what each may see, change and approve.", SettingsReach.Everyone)
+        "Users", SettingsGroup.System, typeof(Users), "Who can sign in, and what each may see and change.", SettingsReach.Everyone)
     {
         Holds = ["New User", "Password", "Administrator", "Rights"],
         IsListed = Administrators,
