@@ -53,6 +53,35 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     }
 
     [Test]
+    public async Task One_draft_posted_on_two_PCs_at_once_is_posted_once()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
+        var draft = await UseCase<IStockAdjustmentEditor>(keeper).SaveAsync(Wastage(w, lot, 10m, WastageReason.Damaged), Cancellation);
+        var post = Wastage(w, lot, 10m, WastageReason.Damaged) with { Adjustment = Wastage(w, lot, 10m, WastageReason.Damaged).Adjustment with { Id = draft } };
+
+        // Each on a PC of its own: its own connection and transaction.
+        using var otherPc = UseCasesAs(w.KeeperUser);
+        var outcomes = await Task.WhenAll(new[] { keeper, otherPc }.Select(pc => Task.Run(async () =>
+        {
+            try
+            {
+                await UseCase<IStockAdjustmentEditor>(pc).PostAsync(post, Cancellation);
+                return null;
+            }
+            catch (BusinessRuleException e)
+            {
+                return e.Message;
+            }
+        })));
+
+        outcomes.Count(o => o is null).Should().Be(1, "the second waits for the first, then finds it posted");
+        outcomes.Single(o => o is not null).Should().Be("WR-2026-0001 is posted, so it can't change.");
+        (await TotalAsync(w)).Should().Be(20m, "10 kg went out once");
+    }
+
+    [Test]
     public async Task An_adjustment_takes_from_a_lot_and_opens_a_new_one_and_one_submitted_before_is_posted_as_a_draft()
     {
         var w = await WorldAsync();
@@ -159,7 +188,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         return (await UseCase<IStockControlQueries>(w.Keeper).GetChoicesAsync(Cancellation)).Lots.First(l => l.LotNumber == lot).LotId;
     }
 
-    private sealed record World(ServiceProvider Keeper, ServiceProvider Qa, int Kg, int Flour, int Mills, int Chiller);
+    private sealed record World(ServiceProvider Keeper, ServiceProvider Qa, int Kg, int Flour, int Mills, int Chiller, User KeeperUser);
 
     // The keeper posts the forms with Stock Control's Edit right; QA only sees them.
     private async Task<World> WorldAsync()
@@ -179,6 +208,6 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
             new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
             0, "F1", "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
-        return new World(keeper, UseCasesAs(qaUser), kg, flour, mills, chiller);
+        return new World(keeper, UseCasesAs(qaUser), kg, flour, mills, chiller, keeperUser);
     }
 }

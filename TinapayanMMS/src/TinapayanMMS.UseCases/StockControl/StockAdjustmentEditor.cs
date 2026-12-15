@@ -183,6 +183,8 @@ internal sealed class StockAdjustmentEditor(
         await LinesAsync(found, cancellationToken);
         if (found.Id != 0)
         {
+            // Locked first: of two Posts of one draft, the second waits, then finds it posted (saved since) and is refused.
+            await adjustments.LockAsync(found.Id, cancellationToken);
             var stored = await adjustments.FindAsync(found.Id, cancellationToken) ?? throw new BusinessRuleException(StockAdjustmentQueries.GoneText);
             // One submitted for approval before (docs/adr/0041) is a draft like any other.
             if (stored.Status is not (AdjustmentStatus.Draft or AdjustmentStatus.Submitted) || stored.Kind != found.Kind)

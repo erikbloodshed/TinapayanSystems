@@ -12,6 +12,9 @@ public interface IStockAdjustmentRepository
     Task<int> SaveAsync(StockAdjustment adjustment, CancellationToken cancellationToken);
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>Locks the form's row to the end of the transaction: two saves or posts of it take turns.</summary>
+    Task LockAsync(int id, CancellationToken cancellationToken);
 }
 
 /// <summary>The count sheets, each written with its lines.</summary>

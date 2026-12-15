@@ -9,6 +9,12 @@ namespace TinapayanMMS.Infrastructure.Repositories;
 /// <summary>The wastage reports and adjustments; a save writes an adjustment's lines anew.</summary>
 public sealed class StockAdjustmentRepository(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory) : IStockAdjustmentRepository
 {
+    public async Task LockAsync(int id, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlAsync($"SELECT id FROM stock_adjustments WHERE id = {id} FOR UPDATE", cancellationToken);
+    }
+
     public async Task<IReadOnlyList<StockAdjustment>> ListAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
