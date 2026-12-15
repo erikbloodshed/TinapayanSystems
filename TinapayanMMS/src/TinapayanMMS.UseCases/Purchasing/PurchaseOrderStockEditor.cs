@@ -167,7 +167,9 @@ internal sealed class PurchaseOrderStockEditor(
 
         if (!PurchaseOrderRules.IsOpen(order.Status))
         {
-            throw new BusinessRuleException($"{order.Number} isn't placed, or has come in already: nothing more comes against it.");
+            throw new BusinessRuleException(PurchaseOrderRules.IsCompleted(order.Status)
+                ? $"{order.Number} is completed: reopen it to receive more against it."
+                : $"{order.Number} isn't placed: nothing comes against it yet.");
         }
 
         var known = await ReceivingItems.OfAsync(items, receipt.Lines.Select(l => l.ItemId), cancellationToken);

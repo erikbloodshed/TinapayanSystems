@@ -52,7 +52,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
             new PurchaseOrderStockRequest(id, Receipt(w, null, placed.Lines.Single().Id, 3m), placed.UpdatedAt), Cancellation);
         var partly = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         (number, partly.Status, partly.Lines.Single().ReceivedStandardQuantity).Should().Be(("RR-2026-0001", PurchaseOrderStatus.PartlyReceived, 75m));
-        await UseCase<IPurchaseOrderEditor>(buyer).CloseShortAsync(new PurchaseOrderStep(id, partly.UpdatedAt, "Out of stock at the mill"), Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, partly.UpdatedAt, "Out of stock at the mill"), Cancellation);
 
         (await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).Status.Should().Be(PurchaseOrderStatus.ClosedShort);
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(75m);
@@ -96,7 +96,46 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task Closing_an_order_short_lets_go_of_its_receive_draft_and_Receiving_leaves_an_orders_goods_to_it()
+    public async Task An_order_completed_short_asks_why_and_reopened_is_on_order_again_then_completes_in_full_by_itself()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var _ = w.Manager;
+        var placed = await PlacedAsync(w);
+        var lineId = placed.Lines.Single().Id;
+        var editor = UseCase<IPurchaseOrderEditor>(buyer);
+        var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 3m), placed.UpdatedAt), Cancellation);
+        var partly = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
+
+        var noReason = () => editor.CompleteAsync(new PurchaseOrderStep(placed.Id, partly.UpdatedAt), Cancellation);
+        await noReason.Should().ThrowAsync<BusinessRuleException>();
+        await editor.CompleteAsync(new PurchaseOrderStep(placed.Id, partly.UpdatedAt, "Mill out of stock"), Cancellation);
+        var completed = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
+        var receiveOnCompleted = () => stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 1m), completed.UpdatedAt), Cancellation);
+        await receiveOnCompleted.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is completed: reopen it to receive more against it.");
+
+        await editor.ReopenAsync(new PurchaseOrderStep(placed.Id, completed.UpdatedAt), Cancellation);
+        var reopened = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
+        var reopenAgain = () => editor.ReopenAsync(new PurchaseOrderStep(placed.Id, reopened.UpdatedAt), Cancellation);
+        await reopenAgain.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is partly received, not completed.");
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 1m), reopened.UpdatedAt), Cancellation);
+        var full = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
+
+        (completed.Status, completed.Reason).Should().Be((PurchaseOrderStatus.ClosedShort, "Mill out of stock"));
+        (reopened.Status, reopened.Reason).Should().Be((PurchaseOrderStatus.PartlyReceived, (string?)null));
+        full.Status.Should().Be(PurchaseOrderStatus.Received, "the last sack came, so it completes by itself");
+
+        // Reopened in full, it stays open until it's completed again, now with no reason asked.
+        await editor.ReopenAsync(new PurchaseOrderStep(placed.Id, full.UpdatedAt), Cancellation);
+        var open = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
+        await editor.CompleteAsync(new PurchaseOrderStep(placed.Id, open.UpdatedAt), Cancellation);
+        (open.Status, (await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation)).Status)
+            .Should().Be((PurchaseOrderStatus.PartlyReceived, PurchaseOrderStatus.Received));
+    }
+
+    [Test]
+    public async Task Completing_an_order_short_lets_go_of_its_receive_draft_and_Receiving_leaves_an_orders_goods_to_it()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -107,7 +146,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var saved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
 
         var onReceiving = () => UseCase<IReceiptEditor>(buyer).PostAsync(new ReceiptSaveRequest(Receipt(w, placed.Id, lineId, 1m), null), Cancellation);
-        await UseCase<IPurchaseOrderEditor>(buyer).CloseShortAsync(new PurchaseOrderStep(placed.Id, saved.UpdatedAt, "Mill closed"), Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(placed.Id, saved.UpdatedAt, "Mill closed"), Cancellation);
 
         await onReceiving.Should().ThrowAsync<BusinessRuleException>().WithMessage(ReceiptEditor.OnTheOrderText);
         (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(placed.Id, Cancellation)).ReceiveDraft.Should().BeNull();
@@ -400,7 +439,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var received = async () => await editor.DeleteAsync(new PurchaseOrderStep(rejected.Id, await SavedAtAsync(buyer, rejected.Id)), Cancellation);
 
         await received.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("RR-2026-0001 came against PO-2026-0004, so it's kept: close it short or cancel it instead.", "a posted receipt never changes, rejected or not");
+            .WithMessage("RR-2026-0001 came against PO-2026-0004, so it's kept: complete it or cancel it instead.", "a posted receipt never changes, rejected or not");
         (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Select(o => o.Number).Should().Equal("PO-2026-0004");
         await using (var db = CreateDbContext())
         {

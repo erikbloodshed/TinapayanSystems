@@ -23,8 +23,8 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
     public const string DeclinedFolder = "Declined";
     public const string ApprovedFolder = "Approved";
     public const string OpenFolder = "Open";
-    public const string ReceivedFolder = "Received";
-    public const string ClosedFolder = "Closed";
+    public const string CompletedFolder = "Completed";
+    public const string CancelledFolder = "Cancelled";
 
     private readonly IPurchaseOrderQueries _queries;
     private readonly IPurchaseOrderEditor _editor;
@@ -45,7 +45,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         _logger = logger;
         List = new FormsList(
             this,
-            new FormTree([DraftsFolder, ToApproveFolder, DeclinedFolder, ApprovedFolder, OpenFolder, ReceivedFolder, ClosedFolder], new HashSet<string> { DraftsFolder, ToApproveFolder }),
+            new FormTree([DraftsFolder, ToApproveFolder, DeclinedFolder, ApprovedFolder, OpenFolder, CompletedFolder, CancelledFolder], new HashSet<string> { DraftsFolder, ToApproveFolder }),
             "New order",
             DraftsFolder);
         Reorder = new ReorderState(queries, editor, this, logger);
@@ -73,11 +73,11 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     protected override PurchaseOrderForm NewForm() => new(this, _queries, _editor, _stock, _user, _logger);
 
-    /// <summary>A step in words: "Partly received".</summary>
+    /// <summary>A step in words: "Partly received"; received in full and completed short are both "Completed".</summary>
     public static string StepText(PurchaseOrderStatus status) => status switch
     {
         PurchaseOrderStatus.PartlyReceived => "Partly received",
-        PurchaseOrderStatus.ClosedShort => "Closed short",
+        PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => "Completed",
         _ => status.ToString(),
     };
 
@@ -88,17 +88,16 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         PurchaseOrderStatus.Declined => DeclinedFolder,
         PurchaseOrderStatus.Approved => ApprovedFolder,
         PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived => OpenFolder,
-        PurchaseOrderStatus.Received => ReceivedFolder,
-        _ => ClosedFolder,
+        PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => CompletedFolder,
+        _ => CancelledFolder,
     };
 
     private static FormListEntry EntryOf(PurchaseOrderSummary o)
     {
-        // The folder says the rest; an open order says how much has come, a closed one how it closed.
+        // The folder says the rest; an open order, or one completed short, says how much has come.
         var step = o.Status switch
         {
-            PurchaseOrderStatus.PartlyReceived => $" · {o.ReceivedPercent.ToString(CultureInfo.CurrentCulture)}% received",
-            PurchaseOrderStatus.ClosedShort or PurchaseOrderStatus.Cancelled => $" · {StepText(o.Status)}",
+            PurchaseOrderStatus.PartlyReceived or PurchaseOrderStatus.ClosedShort => $" · {o.ReceivedPercent.ToString(CultureInfo.CurrentCulture)}% received",
             _ => null,
         };
         return new(

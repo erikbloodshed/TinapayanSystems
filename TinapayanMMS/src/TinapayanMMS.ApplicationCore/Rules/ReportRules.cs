@@ -90,7 +90,7 @@ public static class ReportRules
 
     /// <summary>
     /// What's still to come of a purchase order's line: what was ordered less what's come in, while the order is on order
-    /// (submitted, approved, placed or partly received); nothing once it's received, closed short, cancelled or declined.
+    /// (submitted, approved, placed or partly received); nothing once it's completed, cancelled or declined.
     /// </summary>
     public static decimal StillToCome(PurchaseOrderStatus status, decimal ordered, decimal received) =>
         status is PurchaseOrderStatus.Submitted or PurchaseOrderStatus.Approved or PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived
@@ -109,7 +109,7 @@ public static class ReportRules
     public static string Words(PurchaseOrderStatus status) => status switch
     {
         PurchaseOrderStatus.PartlyReceived => "Partly received",
-        PurchaseOrderStatus.ClosedShort => "Closed short",
+        PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => "Completed",
         _ => status.ToString(),
     };
 

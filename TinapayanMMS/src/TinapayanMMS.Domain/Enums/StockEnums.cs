@@ -21,7 +21,10 @@ public enum ReceiptStatus
     Posted,
 }
 
-/// <summary>A purchase order's step (docs/adr/0024).</summary>
+/// <summary>
+/// A purchase order's step (docs/adr/0024). <see cref="Received"/> and <see cref="ClosedShort"/> are one step to the user,
+/// Completed: everything came, or Complete Order ended it with some still to come (docs/adr/0027). Stored by name.
+/// </summary>
 public enum PurchaseOrderStatus
 {
     Draft,
@@ -30,7 +33,11 @@ public enum PurchaseOrderStatus
     Declined,
     Placed,
     PartlyReceived,
+
+    /// <summary>Completed, everything ordered having come.</summary>
     Received,
+
+    /// <summary>Completed by Complete Order with some still to come, and why.</summary>
     ClosedShort,
     Cancelled,
 }

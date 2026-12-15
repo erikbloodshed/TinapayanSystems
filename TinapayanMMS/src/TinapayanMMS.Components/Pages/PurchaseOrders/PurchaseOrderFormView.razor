@@ -42,7 +42,11 @@
                 }
                 @if (State!.CanEdit && State!.Status is Domain.Enums.PurchaseOrderStatus.Placed or Domain.Enums.PurchaseOrderStatus.PartlyReceived)
                 {
-                    <CommandButton Command="State!.CloseShortCommand" Icon="AppIcon.Cancel" Label="Close Short" Tooltip="Close Short: the rest won't come (asks why)." />
+                    <CommandButton Command="State!.CompleteCommand" Icon="AppIcon.Apply" Label="Complete Order" Tooltip="Complete Order: nothing more will come against it (asks why if some is still to come)." />
+                }
+                @if (State!.CanEdit && State!.Status is Domain.Enums.PurchaseOrderStatus.Received or Domain.Enums.PurchaseOrderStatus.ClosedShort)
+                {
+                    <CommandButton Command="State!.ReopenCommand" Icon="AppIcon.Restore" Label="Reopen" Tooltip="Reopen: goods can come against it again (asks first)." />
                 }
                 @if (State!.CanCancel)
                 {

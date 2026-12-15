@@ -41,8 +41,14 @@ public interface IPurchaseOrderEditor
     /// <summary>Placed with the supplier: goods can come against it, and their catalog takes its prices.</summary>
     Task PlaceAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
 
-    /// <summary>Closes a placed order whose rest won't come.</summary>
-    Task CloseShortAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
+    /// <summary>
+    /// Complete Order: ends a placed order, with why when some of it is still to come (completed short), and lets go of the
+    /// lines typed on its Receive tab. One that has come in full completes by itself as it's received.
+    /// </summary>
+    Task CompleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
+
+    /// <summary>Reopens a completed order: goods can come against it again, and what's still to come is on order again.</summary>
+    Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
 
     /// <summary>Cancels an order nothing has come against.</summary>
     Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
@@ -228,17 +234,34 @@ internal sealed class PurchaseOrderEditor(
             }
         }, cancellationToken: cancellationToken);
 
-    public async Task CloseShortAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
+    public async Task CompleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
     {
         IReadOnlyList<int> dropped = [];
         await StepAsync(step, [PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived], "placed", async order =>
         {
-            order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why the rest won't come");
-            order.Status = PurchaseOrderStatus.ClosedShort;
+            if (PurchaseOrderRules.EndsShort(order.Lines))
+            {
+                order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why the rest won't come");
+                order.Status = PurchaseOrderStatus.ClosedShort;
+            }
+            else
+            {
+                order.Reason = null;
+                order.Status = PurchaseOrderStatus.Received;
+            }
+
             dropped = await DropReceiveDraftAsync(order.Id, cancellationToken);
         }, cancellationToken: cancellationToken);
         PublishDropped(dropped);
     }
+
+    public Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
+        StepAsync(step, [PurchaseOrderStatus.Received, PurchaseOrderStatus.ClosedShort], "completed", order =>
+        {
+            order.Status = PurchaseOrderRules.ReopenedStatus(order.Lines);
+            order.Reason = null;
+            return Task.CompletedTask;
+        }, cancellationToken: cancellationToken);
 
     public async Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
     {
@@ -251,7 +274,7 @@ internal sealed class PurchaseOrderEditor(
             {
                 if (order.Lines.Any(l => l.ReceivedStandardQuantity > 0m))
                 {
-                    throw new BusinessRuleException($"Goods have come against {order.Number}: close it short instead.");
+                    throw new BusinessRuleException($"Goods have come against {order.Number}: complete it instead.");
                 }
 
                 order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why it's cancelled");
@@ -312,8 +335,8 @@ internal sealed class PurchaseOrderEditor(
             // What can still be done with it instead: Cancel only while nothing was accepted, and nothing once it's closed.
             var instead = order.Status switch
             {
-                PurchaseOrderStatus.Placed when order.Lines.All(l => l.ReceivedStandardQuantity == 0m) => ": close it short or cancel it instead",
-                PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived => ": close it short instead",
+                PurchaseOrderStatus.Placed when order.Lines.All(l => l.ReceivedStandardQuantity == 0m) => ": complete it or cancel it instead",
+                PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived => ": complete it instead",
                 _ => string.Empty,
             };
             throw new BusinessRuleException($"{string.Join(" and ", posted)} came against {order.Number}, so it's kept{instead}.");
@@ -490,7 +513,7 @@ internal sealed class PurchaseOrderEditor(
     internal static string Words(PurchaseOrderStatus status) => status switch
     {
         PurchaseOrderStatus.PartlyReceived => "partly received",
-        PurchaseOrderStatus.ClosedShort => "closed short",
+        PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => "completed",
         _ => status.ToString().ToLowerInvariant(),
     };
 }

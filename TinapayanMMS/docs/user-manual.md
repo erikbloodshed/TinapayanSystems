@@ -369,8 +369,8 @@ It's for stock bought without a purchase order: a lot that came only on orders g
 ## 7. Purchase Orders
 
 Click **Purchase Orders** on the bar down the left. The orders are listed down the left by step: **Drafts**, **To
-Approve**, **Declined**, **Approved**, **Open** (placed, and partly received: "· 40% received"), **Received**, and
-**Closed** (closed short or cancelled). Click one to open it, or **+** for a new one.
+Approve**, **Declined**, **Approved**, **Open** (placed, and partly received: "· 40% received"), **Completed** (one
+completed short says how much came: "· 75% received"), and **Cancelled**. Click one to open it, or **+** for a new one.
 
 - **A new order**: the day **Ordered**, the **Supplier**, the day the delivery is **Expected**, where it's received into
   (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order
@@ -416,11 +416,14 @@ Approve**, **Declined**, **Approved**, **Open** (placed, and partly received: "�
   - **Save** keeps the lines with the Receive tab's. **Return** asks first, then posts them as a return to the supplier
     (RTV-2026-0001) and takes them out of stock. More than came on a receipt, less what has gone back of it, is refused.
     A return doesn't make the order still to come again: for a replacement, copy the order or receive it with no order.
-- **Close Short** a placed order whose rest won't come, saying why; **Cancel Order** one nothing has come against. Either
-  lets go of the lines waiting on its Receive tab; goods that came can still go back on its Return tab.
+- **An order completes** by itself once everything ordered has come. **Complete Order** completes a placed order
+  yourself: when some of it is still to come, it asks why the rest won't come. **Cancel Order** one nothing has come
+  against. Either lets go of the lines waiting on its Receive tab; goods that came can still go back on its Return tab.
+- **Reopen** a completed order to receive more against it (it asks first; it needs Purchase Orders' Edit right). It's
+  open again, and what's still to come counts as on order for Reorder Stock, until it completes again.
 - **An administrator can Delete any order nothing has come against**, at any step, approved, placed or cancelled
   included, with the lines waiting on its Receive tab. Its number isn't used again. Once anything has been received on
-  it, even if all of it was rejected, it's kept: close it short or cancel it instead.
+  it, even if all of it was rejected, it's kept: complete it or cancel it instead.
 
 **Reorder Stock** (the calculator above the list) lists the items due: what's on hand, less what approved requisitions
 haven't taken yet, plus what's on order, is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last

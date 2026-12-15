@@ -36,7 +36,9 @@ public sealed class PurchaseOrderEditorClient(ServerConnection server) : IPurcha
 
     public Task PlaceAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Step("place", step, cancellationToken);
 
-    public Task CloseShortAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Step("close-short", step, cancellationToken);
+    public Task CompleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Step("complete", step, cancellationToken);
+
+    public Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Step("reopen", step, cancellationToken);
 
     public Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Step("cancel", step, cancellationToken);
 

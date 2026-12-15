@@ -32,7 +32,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         using var keeper = w.Keeper;
         using var manager = w.Manager;
 
-        // Four sacks ordered, three received into Warehouse/A1 (75 kg), the rest closed short.
+        // Four sacks ordered, three received into Warehouse/A1 (75 kg), the rest completed short.
         var order = await UseCase<IPurchaseOrderEditor>(keeper).SubmitAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
             0, null, PurchaseOrderStatus.Draft, Today, w.Mills, null, null, null, 0, null, null, null, null, [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]), null), Cancellation);
         await UseCase<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(order, await SavedAtAsync(keeper, order)), Cancellation);
@@ -42,7 +42,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
             [new ReceiptLineDetail(w.Flour, w.Sack, 3m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null, false, null, PurchaseOrderLineId: placed.Lines.Single().Id)]),
             placed.UpdatedAt), Cancellation);
         var lowWhileOnOrder = await UseCase<IReportQueries>(keeper).LowStockAsync(Cancellation);
-        await UseCase<IPurchaseOrderEditor>(keeper).CloseShortAsync(new PurchaseOrderStep(order, await SavedAtAsync(keeper, order), "Out at the mill"), Cancellation);
+        await UseCase<IPurchaseOrderEditor>(keeper).CompleteAsync(new PurchaseOrderStep(order, await SavedAtAsync(keeper, order), "Out at the mill"), Cancellation);
         var lot = (await UseCase<IStockControlQueries>(keeper).GetChoicesAsync(Cancellation)).Lots.Single().LotId;
 
         // 30 kg released to Production, and 2 kg of it back.

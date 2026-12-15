@@ -21,7 +21,8 @@ namespace TinapayanMMS.Presentation.Purchasing;
 /// straight into a table as TinapayanRMS's are. What it lets the user do follows its step and their rights (docs/adr/0024):
 /// a draft or declined one is typed into and submitted; a submitted one is approved or declined by someone else with the
 /// Approve right; an approved one's prices confirmed (one above the approved price sends it back) and it's placed; a placed
-/// one closed short; one nothing has come against cancelled. A reason is asked for (AskReason) where a step needs one.
+/// one completed (asking why while some is still to come), and a completed one reopened; one nothing has come against
+/// cancelled. A reason is asked for (AskReason) where a step needs one.
 /// Each line has its discount and VAT, and the order its Subtotal, Discount, VAT and Total (docs/adr/0027); Copy starts a
 /// new order like it.
 /// </summary>
@@ -81,9 +82,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         PlaceCommand = new ScreenCommand(
             () => RunWithConfirmationAsync($"Place {Number} with {Supplier?.Name}? Goods can then come against it.", () => StepAsync(_editor.PlaceAsync, null, "placed")),
             () => !History.IsDirty && CanEdit && Status == PurchaseOrderStatus.Approved);
-        CloseShortCommand = new ScreenCommand(
-            () => AskedAsync("Close Short", "Why won't the rest come?", reason => StepAsync(_editor.CloseShortAsync, reason, "closed short")),
-            () => !History.IsDirty && CanEdit && PurchaseOrderRules.IsOpen(Status));
+        (CompleteCommand, ReopenCommand) = CompletionCommands();
         CancelOrderCommand = new ScreenCommand(
             () => AskedAsync("Cancel Order", "Why is it cancelled?", reason => StepAsync(_editor.CancelAsync, reason, "cancelled")),
             () => !History.IsDirty && CanCancel);
@@ -109,7 +108,11 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     public ScreenCommand PlaceCommand { get; }
 
-    public ScreenCommand CloseShortCommand { get; }
+    /// <summary>Complete Order: ends a placed order, asking why while some of it is still to come.</summary>
+    public ScreenCommand CompleteCommand { get; }
+
+    /// <summary>Reopen: a completed order takes goods again.</summary>
+    public ScreenCommand ReopenCommand { get; }
 
     public ScreenCommand CancelOrderCommand { get; }
 
@@ -583,6 +586,22 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     {
         await ShowSavedAsync(await _editor.SubmitAsync(Request(), CancellationToken.None));
         SuccessMessage = $"{Number} is submitted for approval.";
+    }
+
+    // Complete Order and Reopen, for someone with Edit, on an order saved as it shows.
+    private (ScreenCommand Complete, ScreenCommand Reopen) CompletionCommands() => (
+        new ScreenCommand(CompleteAsync, () => !History.IsDirty && AreDetailsReady && CanEdit && PurchaseOrderRules.IsOpen(Status)),
+        new ScreenCommand(
+            () => RunWithConfirmationAsync($"Reopen {Number}? Goods can come against it again.", () => StepAsync(_editor.ReopenAsync, null, "reopened")),
+            () => !History.IsDirty && AreDetailsReady && CanEdit && PurchaseOrderRules.IsCompleted(Status)));
+
+    // Complete Order: a question when everything has come, else why the rest won't.
+    private Task CompleteAsync()
+    {
+        var endsShort = _saved?.Lines.Any(l => PurchaseOrderRules.Remaining(l.StandardQuantity, l.ReceivedStandardQuantity) > 0m) ?? false;
+        return endsShort
+            ? AskedAsync("Complete Order", $"Some of {Number} is still to come. Why won't the rest come?", reason => StepAsync(_editor.CompleteAsync, reason, "completed"))
+            : RunWithConfirmationAsync($"Complete {Number}? Everything ordered has come.", () => StepAsync(_editor.CompleteAsync, null, "completed"));
     }
 
     private async Task AskedAsync(string title, string question, Func<string, Task> step)

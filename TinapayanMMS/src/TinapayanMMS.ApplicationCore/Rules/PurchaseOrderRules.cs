@@ -35,6 +35,22 @@ public static class PurchaseOrderRules
     public static bool NeedsReapproval(IEnumerable<PurchaseOrderLine> lines) =>
         lines.Any(l => l.ApprovedUnitPrice is { } approved && PurchaseOrderTotals.NetUnitPrice(l) > approved);
 
+    /// <summary>
+    /// Whether it's completed: everything came (Received), or Complete Order ended it with some still to come (ClosedShort).
+    /// The two are one step to the user, Completed; the stored value keeps whether it ended short (docs/adr/0027).
+    /// </summary>
+    public static bool IsCompleted(PurchaseOrderStatus status) => status is PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort;
+
+    /// <summary>Whether Complete Order ends it short, asking why: some of a line is still to come.</summary>
+    public static bool EndsShort(IEnumerable<PurchaseOrderLine> lines) => lines.Any(l => Remaining(l) > 0m);
+
+    /// <summary>
+    /// The step a completed order is reopened to: partly received once anything has come, else placed. Even one that has
+    /// come in full stays open until it's completed again or more is received on it.
+    /// </summary>
+    public static PurchaseOrderStatus ReopenedStatus(IEnumerable<PurchaseOrderLine> lines) =>
+        lines.Any(l => l.ReceivedStandardQuantity > 0m) ? PurchaseOrderStatus.PartlyReceived : PurchaseOrderStatus.Placed;
+
     /// <summary>Whether it can be cancelled: raised and not received into, nor closed.</summary>
     public static bool CanCancel(PurchaseOrderStatus status) =>
         status is PurchaseOrderStatus.Submitted or PurchaseOrderStatus.Approved or PurchaseOrderStatus.Declined or PurchaseOrderStatus.Placed;

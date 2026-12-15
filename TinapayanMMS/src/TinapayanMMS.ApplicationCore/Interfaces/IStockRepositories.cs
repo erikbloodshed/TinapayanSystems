@@ -110,7 +110,7 @@ public interface IPurchaseOrderRepository
     Task<IReadOnlyDictionary<int, decimal>> OnOrderAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Each item's line on the latest order placed with it (placed, received or closed short), the last such line on that
+    /// Each item's line on the latest order placed with it (placed, received or completed), the last such line on that
     /// order; a line given free passed over.
     /// </summary>
     Task<IReadOnlyList<PurchaseOrderLine>> LastOrderedLinesAsync(CancellationToken cancellationToken);

@@ -196,7 +196,9 @@ public class PurchaseOrderFormUndoTests
 
         public Task PlaceAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task CloseShortAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task CompleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Task.CompletedTask;
 

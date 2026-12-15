@@ -63,7 +63,12 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         (await On<IPurchaseOrderStockEditor>(buyer).ReturnAsync(new PurchaseOrderStockRequest(id, null, afterReceipt.UpdatedAt, back), Cancellation)).Should().Be("RTV-2026-0001");
         (await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation)).Returned.Single().Quantity.Should().Be(10m);
         placed = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await On<IPurchaseOrderEditor>(buyer).CloseShortAsync(new PurchaseOrderStep(id, placed.UpdatedAt, "Changed our mind"), Cancellation);
+        await On<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, placed.UpdatedAt, "Changed our mind"), Cancellation);
+        var completed = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        await On<IPurchaseOrderEditor>(buyer).ReopenAsync(new PurchaseOrderStep(id, completed.UpdatedAt), Cancellation);
+        var reopened = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        reopened.Status.Should().Be(PurchaseOrderStatus.PartlyReceived);
+        await On<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, reopened.UpdatedAt, "Changed our mind"), Cancellation);
 
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Should().Match<PurchaseOrderSummary>(
             o => o.Number == "PO-2026-0001" && o.Status == PurchaseOrderStatus.ClosedShort && o.Total == 5040m);
@@ -89,7 +94,7 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         await buyers.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0002 has been submitted, so it's kept: cancel it instead. Only an administrator can delete it.");
         var closedAt = (await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).UpdatedAt;
         var received = () => On<IPurchaseOrderEditor>(admin).DeleteAsync(new PurchaseOrderStep(id, closedAt), Cancellation);
-        await received.Should().ThrowAsync<BusinessRuleException>().WithMessage("RR-2026-0001 came against PO-2026-0001, so it's kept.", "closed short, there's nothing more to do with it");
+        await received.Should().ThrowAsync<BusinessRuleException>().WithMessage("RR-2026-0001 came against PO-2026-0001, so it's kept.", "completed, there's nothing more to do with it");
         await On<IPurchaseOrderEditor>(admin).DeleteAsync(new PurchaseOrderStep(otherId, cancelledAt), Cancellation);
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Select(o => o.Number).Should().Equal("PO-2026-0001");
     }

@@ -253,6 +253,6 @@ public sealed partial class PurchaseOrderForm
         KeepTyped(null, typed);
         SuccessMessage = Status == PurchaseOrderStatus.Received
             ? $"{number} is posted: everything on {Number} has come."
-            : $"{number} is posted. The rest of {Number} is still to come: if it won't, Close Short the order.";
+            : $"{number} is posted. The rest of {Number} is still to come: if it won't, complete the order.";
     }
 }

@@ -19,7 +19,11 @@ internal static class PurchasingEndpoints
         MapStep(orders, "/approve", (editor, step, ct) => editor.ApproveAsync(step, ct));
         MapStep(orders, "/decline", (editor, step, ct) => editor.DeclineAsync(step, ct));
         MapStep(orders, "/place", (editor, step, ct) => editor.PlaceAsync(step, ct));
-        MapStep(orders, "/close-short", (editor, step, ct) => editor.CloseShortAsync(step, ct));
+        MapStep(orders, "/complete", (editor, step, ct) => editor.CompleteAsync(step, ct));
+
+        // An app from before Complete Order (2026-12-15) still sends Close Short, with its reason: the same step.
+        MapStep(orders, "/close-short", (editor, step, ct) => editor.CompleteAsync(step, ct));
+        MapStep(orders, "/reopen", (editor, step, ct) => editor.ReopenAsync(step, ct));
         MapStep(orders, "/cancel", (editor, step, ct) => editor.CancelAsync(step, ct));
         MapStep(orders, "/delete", (editor, step, ct) => editor.DeleteAsync(step, ct));
         orders.MapGet("/{id:int}/stock", (int id, IPurchaseOrderStockEditor editor, CancellationToken ct) => editor.GetAsync(id, ct));

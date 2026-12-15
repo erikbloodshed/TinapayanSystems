@@ -31,7 +31,7 @@ public sealed record PurchaseOrderDetail(
 /// <summary>A purchase order's Save or Submit: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
 public sealed record PurchaseOrderSaveRequest(PurchaseOrderDetail Order, DateTime? OpenedSavedAt);
 
-/// <summary>A step taken on a saved order (Approve, Decline, Place, Close Short, Cancel), with why where it needs one.</summary>
+/// <summary>A step taken on a saved order (Approve, Decline, Place, Complete, Reopen, Cancel), with why where it needs one.</summary>
 public sealed record PurchaseOrderStep(int Id, DateTime? OpenedSavedAt, string? Reason = null);
 
 /// <summary>A supplier's catalog entry for an item: their code, and their last price per their pack, as a new line starts from.</summary>

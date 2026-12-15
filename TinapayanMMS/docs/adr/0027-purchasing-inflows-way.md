@@ -34,7 +34,7 @@ side: stock leaves the warehouse only by releases to the departments.
   puts in what's left; **Receive** posts the draft, numbered then, and the tab starts empty again, so an order is
   received in parts as often as it's delivered. Receiving and returning need Receiving's Edit right.
 - **Nothing comes in beyond what's left on a line.** More than was ordered is a delivery with no order, on Receiving.
-- **A return doesn't reopen the order.** The line counts what went back; what's still to come and the order's step stay.
+- **A return doesn't reopen the order** (only Reopen does, amended below). The line counts what went back; what's still to come and the order's step stay.
 - **Receiving and Returns to Supplier keep what has no order**: a delivery with no purchase order, and a return of stock
   that came without one.
 - **Placing an order keeps each item's price before discount** in the supplier's catalog. A discount is a deal, not the
@@ -65,6 +65,25 @@ order that can go has no return.
   it short once something was, nothing once it's closed.
 - **Its number isn't used again**: the series keeps counting, and the list shows the gap.
 - Everyone else still deletes only a draft never submitted.
+
+## Amended 2026-12-15: Complete Order, one Completed step, and Reopen
+
+The owner, again with inFlow's *create and complete a purchase order*: "Inflow has this capability to mark a purchase
+order as complete". Asked, they chose one Complete button for Close Short, Received and Closed Short becoming one
+Completed step, and reopening a completed order by anyone with Purchase Orders' Edit right.
+- **Complete Order** takes the place of Close Short, on a placed or partly received order. While some of a line is still
+  to come it asks why, as Close Short did; with nothing to come it only asks first. Its Receive tab's draft goes, as
+  before.
+- **One step to the user, Completed**: the list's folder, the order's Step tile and Purchase Order Status say Completed
+  whether everything came or not; the list says how much came of one completed short ("· 75% received"). An order still
+  completes by itself as its last goods are received. The database keeps the two values it had, `Received` (everything
+  came) and `ClosedShort` (completed with some still to come, and why), so no row changes and an order still tells
+  which it was. The list's folders are Open, Completed and Cancelled where Open, Received and Closed were.
+- **Reopen** (Edit) takes a completed order back to Partly Received, or to Placed when nothing came, and drops why it
+  was completed short. What's still to come counts as on order again for Reorder Stock. A reopened order completes
+  again by itself, as its last goods are received, or by Complete Order.
+- The steps' endpoints are `/purchase-orders/complete` and `/reopen`. `/close-short` stays, as Complete Order, for an
+  app from before that's still sending it.
 
 ## Rejected
 

@@ -4,8 +4,8 @@ namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
 /// A purchase order, PO (the Purchase Orders screen, docs/adr/0024): a draft until submitted, which numbers it; approved or
-/// declined by someone with the Approve right who didn't raise it; placed with the supplier; then received, in part or in
-/// full, or closed short, or cancelled. A line's price after discount confirmed above the one approved sends it back for
+/// declined by someone with the Approve right who didn't raise it; placed with the supplier; then received, in parts, and
+/// completed, by itself once everything has come or by Complete Order, and reopened if more is to come; or cancelled. A line's price after discount confirmed above the one approved sends it back for
 /// approval. Each line has its discount and says whether VAT is charged on it (docs/adr/0027).
 /// </summary>
 public sealed class PurchaseOrder
@@ -45,7 +45,7 @@ public sealed class PurchaseOrder
 
     public DateTime? ApprovedAt { get; set; }
 
-    /// <summary>Why it was declined, or closed short, or cancelled.</summary>
+    /// <summary>Why it was declined, or completed with some still to come, or cancelled.</summary>
     public string? Reason { get; set; }
 
     public DateTime? UpdatedAt { get; set; }
