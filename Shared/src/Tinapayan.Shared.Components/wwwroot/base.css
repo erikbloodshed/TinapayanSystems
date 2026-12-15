@@ -2346,6 +2346,16 @@ input.e-input {
     background: var(--accent-soft);
 }
 
+/* A line's box under it (LineGrid's Detail): its own height, its fields on the list's background, a margin of 4px. */
+.line-grid tr.line-detail {
+    height: auto;
+}
+
+.line-grid tr.line-detail > td:not(.row-header) {
+    padding: 4px;
+    background: var(--list-background);
+}
+
 /* Where the line dragged would go: a bar along the top of the line it's over when it goes up, the bottom when it goes
    down. Inset shadows, so the rows don't move as the bar does. */
 .line-grid tr.drop-above td {

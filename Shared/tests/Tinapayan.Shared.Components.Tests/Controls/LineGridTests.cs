@@ -113,6 +113,32 @@ public class LineGridTests
     }
 
     [Test]
+    public async Task A_line_asked_of_has_its_box_under_it_which_is_no_line_and_picks_none()
+    {
+        await using var context = AppServices.NewContext();
+        Line? picked = null;
+        var grid = Render(context, more => more
+            .Add(g => g.Detail, line => $"<span class=\"box\">{line.Name}'s lot</span>")
+            .Add(g => g.ShowsDetail, line => line.Name == "Water")
+            .Add(g => g.SelectedItemChanged, line => picked = line));
+
+        grid.FindAll("tbody tr").Select(row => row.ClassList.Contains("line-detail")).Should().Equal(false, false, true, false);
+        grid.Find("tr.line-detail span.box").TextContent.Should().Be("Water's lot");
+        grid.FindAll("td.name").Select(cell => cell.TextContent).Should().Equal("Flour", "Water", "");
+
+        var box = grid.Find("tr.line-detail");
+        (box.GetAttribute("blazor:onclick"), box.GetAttribute("blazor:onfocusin")).Should().Be(((string?)null, (string?)null), "a click in a line's box doesn't pick a line");
+        picked.Should().BeNull();
+
+        // The box goes as the screen stops asking for it, and the lines keep their handlers.
+        var before = grid.FindAll("tbody tr:not(.line-detail)").Select(row => row.GetAttribute("blazor:onclick")).ToList();
+        await grid.InvokeAsync(() => _lines[1].Name = "Milk");
+        grid.Render();
+        grid.FindAll("tr.line-detail").Should().BeEmpty();
+        grid.FindAll("tbody tr").Select(row => row.GetAttribute("blazor:onclick")).Should().Equal(before);
+    }
+
+    [Test]
     public async Task The_lines_are_followed_by_an_add_row()
     {
         await using var context = AppServices.NewContext();

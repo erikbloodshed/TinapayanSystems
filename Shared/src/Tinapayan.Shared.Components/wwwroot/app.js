@@ -484,7 +484,9 @@ window.tinapayan = {
 
     // The first field of a table's row (LineGrid's Insert Line): its line's first cell, ready to type.
     focusLineCell(tableId, row) {
-        const line = document.getElementById(tableId)?.tBodies[0]?.rows[row];
+        // A line's box under it (LineGrid's Detail) is a row of the table's but not a line: it's left out of the count.
+        const lines = [...(document.getElementById(tableId)?.tBodies[0]?.rows ?? [])].filter(r => !r.classList.contains("line-detail"));
+        const line = lines[row];
         const field = line?.querySelector("input:not([readonly]):not([disabled]), textarea, select");
         if (field) {
             field.focus();

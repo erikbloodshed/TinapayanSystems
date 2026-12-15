@@ -10,7 +10,9 @@
    matters, a line is dragged by its row header to its new place, as one undo step: with the pointer, by app.js's
    watchLineDrag, since the Windows web view never hands the page the browser's own drag and drop. Insert Line, or the
    Insert key while the table has the cursor, puts a blank line in above the one picked, or at the bottom with none,
-   and its first cell takes the cursor. *@
+   and its first cell takes the cursor. A line the screen asks it of (ShowsDetail) has a box under it (Detail), a row of
+   its own across the table: what's typed there belongs to the line, but clicking or typing in it doesn't pick a line,
+   nor does it count as one. *@
 <table @ref="_table" id="@_id" class="line-grid @(InsertKey ? "inserts-lines" : "")" @onkeydown="OnKeyDownAsync">
     @if (Items.Count == 0 && (_draft is null || ReadOnly) && EmptyText is not null)
     {
@@ -48,6 +50,13 @@
                 </td>
                 @Row(row)
             </tr>
+            @if (!isDraft && Detail is not null && ShowsDetail?.Invoke(row) == true)
+            {
+                <tr @key="new DetailOf(row)" class="line-detail">
+                    <td class="row-header"></td>
+                    <td colspan="999" @onkeydown:stopPropagation="true">@Detail(row)</td>
+                </tr>
+            }
         }
     </tbody>
 </table>
@@ -135,6 +144,15 @@
     /// itself (InsertLineAsync) works in any table with an add row.
     /// </summary>
     [Parameter] public bool InsertKey { get; set; }
+
+    /// <summary>The box under a line, drawn while <see cref="ShowsDetail"/> says so: a receipt's lot under an order's line.</summary>
+    [Parameter] public RenderFragment<TRow>? Detail { get; set; }
+
+    /// <summary>Whether a line has its box under it now.</summary>
+    [Parameter] public Func<TRow, bool>? ShowsDetail { get; set; }
+
+    // A line's box's key: the line's, told apart from the line's own row, so the two keep their rows as lines come and go.
+    private sealed record DetailOf(TRow Row);
 
     /// <summary>The screen's undo history, which an inserted line goes into as one step.</summary>
     [CascadingParameter] public IUndoRecorder? Recorder { get; set; }
