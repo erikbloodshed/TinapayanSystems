@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.UseCases.Requisitions;
 using ILogger = Serilog.ILogger;
 
@@ -102,7 +103,7 @@ public sealed class ReleaseState : ScreenState
         var picked = Rows.Where(r => r.Line == line).Sum(r => r.Quantity ?? 0m);
         var unit = UnitOf(line);
         return ($"{ItemOf(line)}: {line.Remaining.ToString("#,0.####", CultureInfo.CurrentCulture)} {unit} to release, "
-            + $"{picked.ToString("#,0.####", CultureInfo.CurrentCulture)} {unit} picked", picked < line.Remaining);
+            + $"{picked.ToString("#,0.####", CultureInfo.CurrentCulture)} {unit} picked", picked < line.Remaining - UnitConversionRules.RoundingOf(line.UomFactor));
     });
 
     private async Task LoadAsync()

@@ -38,7 +38,7 @@ public static class PurchaseOrderReceivingRules
         {
             var lines = receipt.Lines.Where(l => l.PurchaseOrderLineId == orderLine.Id && !l.IsRejected).ToList();
             var gap = PurchaseOrderRules.Remaining(orderLine) - lines.Sum(l => l.StandardQuantity);
-            if (lines.Count > 0 && gap != 0m && Math.Abs(gap) <= lines.Sum(l => RoundingOf(l.UomFactor)))
+            if (lines.Count > 0 && gap != 0m && Math.Abs(gap) <= lines.Sum(l => UnitConversionRules.RoundingOf(l.UomFactor)))
             {
                 // What's to come typed in a unit it doesn't divide into (11 pcs as 3.6667 packs of 3) is all of it.
                 lines[^1].StandardQuantity += gap;
@@ -55,7 +55,7 @@ public static class PurchaseOrderReceivingRules
         var byLine = typed.GroupBy(t => t.OrderLineId).ToDictionary(g => g.Key, g => (Sum: g.Sum(t => t.StandardQuantity), Count: g.Count()));
         return [.. lines
             .Where(l => byLine.ContainsKey(l.LineId))
-            .Select(l => (l.LineId, l.UomFactor, Over: byLine[l.LineId].Sum - l.Remaining, Slack: byLine[l.LineId].Count * RoundingOf(l.UomFactor)))
+            .Select(l => (l.LineId, l.UomFactor, Over: byLine[l.LineId].Sum - l.Remaining, Slack: byLine[l.LineId].Count * UnitConversionRules.RoundingOf(l.UomFactor)))
             .Where(x => x.Over > x.Slack)
             .Select(x => (x.LineId, InOrderUnit(x.UomFactor, x.Over)))];
     }
@@ -79,10 +79,6 @@ public static class PurchaseOrderReceivingRules
             .Where(x => x.Left > 0m)
             .Select(x => (x.LineId, InOrderUnit(x.UomFactor, x.Left)))];
     }
-
-    // How far from what was meant a quantity typed to 4 places in a unit worth factor standard units can come, once in
-    // standard units: half a step in its unit, and half a step more as it's rounded.
-    private static decimal RoundingOf(decimal factor) => 0.00005m * Math.Max(factor, 0m) + 0.00005m;
 
     private static decimal InOrderUnit(decimal factor, decimal standard) =>
         factor <= 0m ? standard : Math.Round(standard / factor, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);

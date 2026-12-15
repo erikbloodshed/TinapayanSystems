@@ -18,6 +18,13 @@ public static class UnitConversionRules
     /// <summary><paramref name="quantity"/> of a unit worth <paramref name="factor"/> standard units, in standard units.</summary>
     public static decimal ToStandard(decimal quantity, decimal factor) => Math.Round(quantity * factor, Decimals, MidpointRounding.AwayFromZero);
 
+    /// <summary>
+    /// How far from what was meant a quantity typed to 4 places in a unit worth <paramref name="factor"/> standard units can
+    /// come once in standard units: half a step in its unit, and half a step more as it's rounded. 11 pcs typed as 3.6667
+    /// packs of 3 is 11.0001.
+    /// </summary>
+    public static decimal RoundingOf(decimal factor) => 0.00005m * Math.Max(factor, 0m) + 0.00005m;
+
     /// <summary>A price per one unit worth <paramref name="fromFactor"/>, as a price per one worth <paramref name="toFactor"/>.</summary>
     public static decimal Rescale(decimal unitPrice, decimal fromFactor, decimal toFactor) =>
         fromFactor <= 0m ? unitPrice : Math.Round(unitPrice * toFactor / fromFactor, Decimals, MidpointRounding.AwayFromZero);

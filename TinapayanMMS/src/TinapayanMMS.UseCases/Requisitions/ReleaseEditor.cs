@@ -154,8 +154,8 @@ internal sealed class ReleaseEditor(
         cancellationToken);
 
     // The lines as asked, each a lot of its requisition line's item at a place with stock, in date on the day, each of the
-    // requisition's lines taking all that's still to be released, no more and no less. StockPoster refuses one that takes a
-    // place below 0.
+    // requisition's lines taking all that's still to be released, no more and no less but for its unit's rounding (3.6667
+    // packs of 3 is 11.0001 pcs, and 11 on hand releases it). StockPoster refuses one that takes a place below 0.
     private async Task<List<ReleaseLine>> LinesAsync(ReleaseRequest request, Requisition found, CancellationToken cancellationToken)
     {
         var names = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id, i => i.Name);
@@ -192,7 +192,7 @@ internal sealed class ReleaseEditor(
         {
             var taken = lines.Where(l => l.RequisitionLineId == line.Id).Sum(l => l.Quantity);
             var remaining = RequisitionRules.Remaining(line);
-            if (taken != remaining)
+            if (Math.Abs(taken - remaining) > UnitConversionRules.RoundingOf(line.UomFactor))
             {
                 throw new BusinessRuleException(taken < remaining
                     ? $"{names.GetValueOrDefault(line.ItemId, "An item")}: {taken:#,0.####} picked of the {remaining:#,0.####} to release. A requisition is released all at once: pick the rest, or change its quantity to what's released."

@@ -137,6 +137,29 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
             c => c.Type == StockMovementType.StoresReturn && c.In == 2m && c.Department == "Production");
     }
 
+    [Test]
+    public async Task A_line_typed_in_a_unit_that_doesnt_divide_its_standard_one_is_released_from_what_is_on_hand()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await UseCase<IUnitOfMeasureEditor>(keeper).SaveAsync(new([new UnitOfMeasureDetail(0, "pack", "pk")], [], []), Cancellation);
+        var pack = (await UseCase<IUnitOfMeasureEditor>(keeper).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "pk").Id;
+        var eggs = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
+            0, "E1", "Eggs", null, null, w.Kg, null, null, pack, 3m, null, null, null, null, Location.WarehouseId, "A1", false, null, null, true, null, null, []), null), Cancellation);
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
+            [new ReceiptLineDetail(eggs, w.Kg, 11m, "E-1", null, Location.WarehouseId, "A1", null, false, null)]));
+        var id = await UseCase<IRequisitionEditor>(keeper).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
+            0, null, RequisitionStatus.Draft, Today, Today.AddDays(1), w.Production, Location.WarehouseId, null, null, 0, null, null,
+            [new RequisitionLineDetail(0, eggs, pack, 3.6667m)]), null), Cancellation);
+
+        var plan = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(id, Cancellation);
+        await UseCase<IReleaseEditor>(keeper).PostAsync(Request(plan, "Juan", plan.Lines.Single().Proposed), Cancellation);
+
+        (plan.Lines.Single().Remaining, plan.Lines.Single().Proposed.Single().Quantity).Should().Be((11.0001m, 11m), "3.6667 packs of 3 is 11.0001, and 11 is on hand");
+        (await UseCase<IRequisitionQueries>(keeper).GetAsync(id, Cancellation)).Status.Should().Be(RequisitionStatus.Released);
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(eggs, Cancellation)).Total.Should().Be(0m);
+    }
+
     private static string Lot(ReleasePlanLine line, int lotId) => line.Lots.First(l => l.LotId == lotId).LotNumber;
 
     private static ReleaseRequest Request(ReleasePlan plan, string receivedBy, IReadOnlyList<ProposedPick> picks) => new(
