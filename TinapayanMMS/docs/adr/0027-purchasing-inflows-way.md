@@ -104,6 +104,8 @@ screens, over keeping them for what comes or goes back with no order.
 - **Goods come in only on an order's Receive tab and go back only on its Return tab.** What's bought without one (at the
   market, say) needs an order made, approved and placed first. MMS Server's `/api/v1/receipts` and
   `/api/v1/supplier-returns`, and their use cases, are gone; `ReceiptPosting` is what the Receive tab posts with.
+- **Every order shows its Order, Receive and Return tabs**, a new draft's too, as inFlow's do: before the order is
+  placed, Receive and Return say what has to happen first (submit, approval, Place), so the tabs are seen from the start.
 - **An RR's or RTV's number on its tab previews its slip**, printed from the order's Received or Returned table (with the
   receipt's reference, each line's temperature, and the return's reason). Quick Find and the Stock Card open an RR or
   RTV with its order.

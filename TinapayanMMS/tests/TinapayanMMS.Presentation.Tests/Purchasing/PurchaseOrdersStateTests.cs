@@ -45,10 +45,13 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         (line.Unit?.Abbreviation, line.UnitPrice).Should().Be(("sk", (decimal?)1250m));
         line.Quantity = 4m;
         form.Total.Should().Be(5000m);
+        (form.ShowsReceiveTab, form.ReceiveTabText, form.ReceiveNotYetText).Should().Be(
+            (false, "Receive", "Goods come in here once the order is placed: submit it, have it approved, then Place it."));
         await form.SubmitCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
         (form.Number, form.Status, form.CanDecide, form.CanEditLines).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Submitted, false, false));
+        form.ReceiveNotYetText.Should().Be("Goods come in here once the order is approved and placed.");
         using var managerView = await ViewAsync(manager, w.ManagerUser);
         managerView.OpenRecord(form.EditingId);
         await Settle.UntilAsync(managerView.Form!, () => managerView.Form!.AreDetailsReady && managerView.Form.EditingId == form.EditingId);
@@ -151,7 +154,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await view.LoadCommand.ExecuteAsync();
         var form = view.Form;
         await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Status == PurchaseOrderStatus.Placed);
-        (form.ShowsReceiveTab, form.CanReceive, form.ReceiveTabText).Should().Be((true, true, "Receive (0%)"));
+        (form.ShowsReceiveTab, form.CanReceive, form.ReceiveTabText, form.ReceiveNotYetText).Should().Be((true, true, "Receive (0%)", (string?)null));
         await form.AutoFillCommand.ExecuteAsync();
         form.ReceiveLines.Single().Should().Match<ReceiptLineRow>(l =>
             l.Quantity == 4m && l.Unit!.Abbreviation == "sk" && l.OrderLineId == form.Lines.Single().LineId && l.Location!.Id == Location.WarehouseId);

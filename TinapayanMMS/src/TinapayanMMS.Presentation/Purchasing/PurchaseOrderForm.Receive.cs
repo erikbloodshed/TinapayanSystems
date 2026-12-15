@@ -66,8 +66,22 @@ public sealed partial class PurchaseOrderForm
     /// <summary>The supplier's delivery receipt or invoice number for the goods to receive.</summary>
     public string ReceiveReference { get => _receiveReference; set => RaiseAndSetIfChanged(ref _receiveReference, value ?? string.Empty); }
 
-    /// <summary>The Receive tab shows: the order is placed, or has been.</summary>
+    /// <summary>The Receive tab shows what's come and what to receive: the order is placed, or has been.</summary>
     public bool ShowsReceiveTab => ShowsReceived && EditingId != 0;
+
+    /// <summary>
+    /// What the Receive and Return tabs say before the order is placed (every order shows them, as inFlow does): what has
+    /// to happen first. Null once it's placed.
+    /// </summary>
+    public string? ReceiveNotYetText => ShowsReceiveTab
+        ? null
+        : Status switch
+        {
+            PurchaseOrderStatus.Submitted => "Goods come in here once the order is approved and placed.",
+            PurchaseOrderStatus.Approved => "Goods come in here once the order is placed: Place it when it's sent to the supplier.",
+            PurchaseOrderStatus.Cancelled => "A cancelled order takes no goods.",
+            _ => "Goods come in here once the order is placed: submit it, have it approved, then Place it.",
+        };
 
     /// <summary>Goods can be received on it now: placed and not all come, for someone with Receiving's Edit right.</summary>
     public bool CanReceive => AreDetailsReady && EditingId != 0 && PurchaseOrderRules.IsOpen(Status) && _user.CanEdit(AccessArea.Receiving);

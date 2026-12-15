@@ -130,34 +130,45 @@
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
-        @if (State!.ShowsReceiveTab)
-        {
-            <SfTab @bind-SelectedItem="State!.SelectedTab" HeaderPlacement="HeaderPosition.Bottom" LoadOn="ContentLoad.Init" CssClass="details-tabs">
-                <TabItems>
-                    <TabItem>
-                        <ChildContent><TabHeader Text="Order" /></ChildContent>
-                        <ContentTemplate>@OrderLines</ContentTemplate>
-                    </TabItem>
-                    <TabItem>
-                        <ChildContent><TabHeader Text="@State!.ReceiveTabText" /></ChildContent>
-                        <ContentTemplate><PurchaseOrderReceiveTab State="State!" /></ContentTemplate>
-                    </TabItem>
-                    <TabItem>
-                        <ChildContent><TabHeader Text="Return" /></ChildContent>
-                        <ContentTemplate><PurchaseOrderReturnTab State="State!" /></ContentTemplate>
-                    </TabItem>
-                </TabItems>
-            </SfTab>
-        }
-        else
-        {
-            @OrderLines
-        }
+        <SfTab @bind-SelectedItem="State!.SelectedTab" HeaderPlacement="HeaderPosition.Bottom" LoadOn="ContentLoad.Init" CssClass="details-tabs">
+            <TabItems>
+                <TabItem>
+                    <ChildContent><TabHeader Text="Order" /></ChildContent>
+                    <ContentTemplate>@OrderLines</ContentTemplate>
+                </TabItem>
+                <TabItem>
+                    <ChildContent><TabHeader Text="@State!.ReceiveTabText" /></ChildContent>
+                    <ContentTemplate>
+                        @if (State!.ShowsReceiveTab)
+                        {
+                            <PurchaseOrderReceiveTab State="State!" />
+                        }
+                        else
+                        {
+                            <div class="tab-card"><p class="caption">@State!.ReceiveNotYetText</p></div>
+                        }
+                    </ContentTemplate>
+                </TabItem>
+                <TabItem>
+                    <ChildContent><TabHeader Text="Return" /></ChildContent>
+                    <ContentTemplate>
+                        @if (State!.ShowsReturnTab)
+                        {
+                            <PurchaseOrderReturnTab State="State!" />
+                        }
+                        else
+                        {
+                            <div class="tab-card"><p class="caption">Goods that came on the order go back here, once something has come.</p></div>
+                        }
+                    </ContentTemplate>
+                </TabItem>
+            </TabItems>
+        </SfTab>
     </section>
 </CascadingValue>
 
 @code {
-    // The order's own lines and remarks: the whole card until it's placed, then its Order tab.
+    // The order's own lines and remarks: its Order tab.
     private RenderFragment OrderLines => __builder =>
     {
             <div class="tab-card">

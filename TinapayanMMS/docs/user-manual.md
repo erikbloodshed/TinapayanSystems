@@ -341,7 +341,9 @@ Click **Purchase Orders** on the bar down the left. The orders are listed down t
 Approve**, **Declined**, **Approved**, **Open** (placed, and partly received: "· 40% received"), **Completed** (one
 completed short says how much came: "· 75% received"), and **Cancelled**. Click one to open it, or **+** for a new one.
 Everything bought from a supplier goes through an order: goods come in on its **Receive** tab and go back on its
-**Return** tab. What's bought without one, at the market say, needs an order made for it first.
+**Return** tab. What's bought without one, at the market say, needs an order made for it first. An order has three tabs
+along its foot, **Order**, **Receive** and **Return**, from the moment it's opened: Order holds its lines; Receive and
+Return say what has to happen first until the order is placed.
 
 - **A new order**: the day **Ordered**, the **Supplier**, the day the delivery is **Expected**, where it's received into
   (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order
@@ -365,7 +367,7 @@ Everything bought from a supplier goes through an order: goods come in on its **
 - **An approved order**: confirm its prices and discounts with the supplier, typing any that changed. A line whose price
   after discount comes to more than the one approved sends the order back for approval; a lower one doesn't. **Place** it once it's ordered: the supplier's catalog takes its prices before discount, and
   deliveries can be received on its Receive tab.
-- **Receive** a placed order's goods on its **Receive** tab, under the lines (the tab says how much has come: Receive
+- **Receive** a placed order's goods on its **Receive** tab (the tab says how much has come: Receive
   (40%)). It needs Receiving's Edit right.
   - **Received** lists what has come, receipt by receipt (click a number to preview its slip, to print or save as a PDF), rejected lines greyed.
   - **To Receive**: the day the goods came, the supplier's **Reference**, then a line for each lot that came. **Auto
