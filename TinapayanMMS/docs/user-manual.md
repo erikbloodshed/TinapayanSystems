@@ -19,8 +19,8 @@ how to do the everyday jobs. It doesn't assume any technical knowledge.
 - **Forms.** Everything that moves stock is a numbered form: a receipt (RR), a release (MIS), a return (RTS), a wastage
   report (WR), an adjustment (ADJ), a count sheet (CS), a transfer (ST). A form you've posted can't be changed; a
   mistake is put right by another form.
-- **Approvals.** A requisition, an adjustment and a wastage report wait for someone with the right to approve them (a
-  purchase order doesn't: it's open once it's saved), and nobody can approve their own. When something waits for you, the title bar shows how many beside a
+- **Approvals.** An adjustment and a wastage report wait for someone with the right to approve them (a purchase order
+  doesn't: it's open once it's saved; nor does a requisition: it's released as it's typed in), and nobody can approve their own. When something waits for you, the title bar shows how many beside a
   clipboard: click it to go there.
 - **Signing in.** Everyone has their own user name and password. What you can see and do depends on the rights your
   administrator gave you.
@@ -184,7 +184,7 @@ Everyone who can sign in. Click **New User**, or a person in the list, then fill
 - **Administrator**: every right, and Users. **Active**: untick it when someone leaves. They can't sign in any more,
   and anywhere they're signed in now ends, but what they did keeps their name.
 - **Rights**, one row per part of MMS: **View** to see it, **Edit** to change it, and **Approve** where that part has
-  something to approve (requisitions, and stock control's adjustments, counts and wastage). Ticking Edit
+  something to approve (stock control's adjustments, counts and wastage). Ticking Edit
   or Approve ticks View too.
 
 Click **Save**, at the foot of the page. Picking someone else before that asks about what you've changed. MMS always keeps at least one active administrator.
@@ -398,37 +398,33 @@ Return wait for a new order to be saved. Nothing waits for an approval.
 - **An administrator can Delete any order nothing has come against**, open or cancelled, with the lines waiting on its Receive tab. Its number isn't used again. Once anything has been received on
   it, even if all of it was rejected, it's kept: complete it or cancel it instead.
 
-**Reorder Stock** (the calculator above the list) lists the items due: what's on hand, less what approved requisitions
-haven't taken yet, plus what's on order, is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
+**Reorder Stock** (the calculator above the list) lists the items due: what's on hand, less what requisitions partly
+released before haven't taken yet, plus what's on order, is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
 one it came from) at their last price. Change a quantity, untick what to leave, and click **Make Purchase Orders**: an
 order for each supplier is saved, numbered and open, and opens in a tab.
 
 ## 7. Requisitions
 
-A department (production, the store, the kitchen, packaging, utilities) asks the warehouse for materials with a
-requisition. Click **Requisitions** on the bar down the left. They're listed by step: **Drafts**, **To Approve**,
-**Rejected**, **To Release** (approved, and partly released) and **Done** (released, closed short or cancelled). Search
-by number or by department. Click one to open it, or **+** for a new one.
+A department (production, the store, the kitchen, packaging, utilities) asks the warehouse for materials on its paper
+requisition slip. The warehouse types the slip in as it releases the materials: nothing waits for an approval. Click
+**Requisitions** on the bar down the left. They're listed by step: **To Release** (typed in, not released yet),
+**Released** and **Cancelled**. Search by number, department or slip number. Click one to open it, or **+** for a new one.
 
-- **A new requisition**: the **Department** asking for it (from Settings → Departments: type a name that isn't one yet
-  and leave the box to be asked whether to add it, with the right to change Settings), the day it's **Asked**, the day
-  it's **Needed**, and where it's issued from (**Issue From**: your own default location to start with, else the
-  shop's). Then a line for each item: pick it, and type how much. A line starts in the item's issuing unit (a bag, say);
-  switch to another of its units if you like. **Save** keeps it as a draft; **Delete** deletes a draft never submitted.
-- **Submit** asks for its approval and numbers it (MRS-2026-0001). Someone with the right to approve requisitions, other
-  than you, opens it (the clipboard in the title bar counts what waits for them), types in the **Approved** column how much
-  of each line is approved (what was asked, to start with, and never more), then clicks **Approve**. Or **Reject** it,
-  saying why: a rejected requisition is changed and submitted again.
-- **An approved requisition** waits to be released. **Close Short** one whose rest won't be released, saying why;
-  **Cancel** one nothing has been released against.
-
-**Releasing** (with the right to release): open an approved requisition and click **Release**. Under its lines, the lots
-to take are proposed: only lots still in date on the day it's needed, from where it's issued from first (the earliest
-expiry first), then from anywhere else, marked **Elsewhere**. Change a lot or a quantity, add or remove a row, and check
-the total under the table: it's in orange while less is picked than is still to come. Type who **Received** the
-materials, then **Post Release**: it's numbered (MIS-2026-0001), the lots leave stock at once, and the requisition shows as
-partly released, or released once everything has gone. Release again later for the rest. A lot with too little left, or
-past its date on the day, is refused, saying which.
+- **A new requisition**: the **Department** on the slip (from Settings → Departments: type a name that isn't one yet
+  and leave the box to be asked whether to add it, with the right to change Settings), the slip's number (**Slip No.**),
+  the **Date** on the slip, and where it's issued from (**Issue From**: your
+  own default location to start with, else the shop's). Then a line for each item: pick it, and type how much. A line
+  starts in the item's issuing unit (a bag, say); switch to another of its units if you like. **Save** keeps it to
+  release later; **Delete** deletes one never released.
+- **Release** (with the right to release) saves it, then proposes the lots to take under its lines: only lots still in
+  date on the day it's released (today, to start with), from where it's issued from first (the earliest expiry first), then from anywhere else, marked
+  **Elsewhere**. Change a lot or a quantity, add or remove a row, and check the total under the table: it's in orange
+  until exactly what's asked is picked. Type who **Received** the materials, then **Post Release**: the requisition is
+  numbered (MRS-2026-0001) and the release too (MIS-2026-0001), and the lots leave stock at once. A requisition is
+  released all at once: if the warehouse hasn't got it all, change the line's quantity to what's given. A lot with too
+  little left, or past its date on the day, is refused, saying which. **Close** the panel to change the lines again.
+- **One from before** that waited for approval shows under To Release: release it, or **Cancel** it, saying why. One
+  partly released before is released for the rest, or **Close Short**, saying why.
 
 ## 8. Returns
 

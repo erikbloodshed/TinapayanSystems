@@ -4,7 +4,7 @@
 
 - **What it is:** the raw-materials stores (warehouse) system of Tinapayan Festival Bakeshoppe. Stock comes in from
   suppliers and goes out by issuance to the departments (production, the store, the kitchen…), not by sales: **receive**
-  (stock up), a department files a **requisition**, a supervisor **approves** it, the warehouse **releases** it (stock
+  (stock up), a department hands in a paper **requisition** slip, the warehouse types it in as it **releases** it (stock
   down), unused material is **returned** (stock up). Around that: the item master with its units, suppliers and their
   catalogs, purchase orders and Reorder Stock, wastage, adjustments, count sheets and transfers, at any number of
   locations, by lot and expiry.
@@ -85,7 +85,7 @@ and last changed them and when.
   administrator, active, default location. At least one active administrator always remains.
 - **`UserAccessRight`**: a user's View, Edit and Approve for an area: Items, Suppliers, PurchaseOrders, Receiving,
   Requisitions, Releases, Returns, StockControl, Reports, Settings. Edit brings View; Approve applies to
-  PurchaseOrders, Requisitions and StockControl.
+  StockControl alone (ADR 0041).
 - **`UserSession`**: a session's token (hashed), user, PC name, started, last seen, ends.
 - **`SecuritySettings`** (one row): session hours, auto-lock minutes.
 
@@ -143,8 +143,8 @@ changes.
 | `PurchaseOrder` | PO | Open (stored Placed) at its first save, numbered, its lines changing until a receipt is posted against it, then its prices and header while it's open (ADR 0041) → Partly Received → Completed: by itself once everything has come (Received), or by Complete Order, asking why while some is still to come (stored ClosedShort); a completed order reopened (Edit) takes goods again; Cancelled before any receipt; an administrator may delete one at any step before any receipt (ADR 0027). Received into a location, with the supplier's reference; each line a discount (% or off each unit) and VAT or not, the order's rate Settings' at each save until a receipt is posted, then kept (ADR 0027, 0041) | none |
 | `Receipt` | RR | Posted; made on an open purchase order's Receive tab, the only way goods come in from a supplier (at most one draft an order, each line naming its order line, more than is still to come accepted after a warning, priced at the order line's price after discount: ADR 0027); each line a lot, expiry, place, temperature, accepted or rejected with a reason | + Receipt per accepted line |
 | `SupplierReturn` | RTV | Posted, from lots received, with a reason; one made on a purchase order's Return tab (at most one draft an order) names the order and each line its receipt line, never more of it than it accepted less what went back, counted on the order line's ReturnedStandardQuantity without making it still to come (ADR 0027); the only way stock goes back to a supplier: a lot that came with no order can't | − SupplierReturn |
-| `Requisition` | MRS | Draft → Submitted → Approved (at most what was asked) or Rejected (Approve, not the requester) → Partly Released → Released, or Closed Short; Cancelled before any release. Names the department asking (ADR 0026) and an issue-from location | none |
-| `Release` | MIS | Posted against an approved requisition; who received it, by name | − Release |
+| `Requisition` | MRS | Draft → Released, all at once, numbered as it's released (ADR 0041). The paper slip's number, the department asking (ADR 0026) and an issue-from location. One from before reads Submitted, Approved or Rejected as a draft: Cancelled; Partly Released → Released or Closed Short | none |
+| `Release` | MIS | Posted with its requisition, every line in full; who received it, by name | − Release |
 | `StoresReturn` | RTS | Posted, back to the lot released, at most what was released to that department less earlier returns | + StoresReturn |
 | `Wastage` | WR | Draft → Submitted (numbered) → Approved, and posted at once, or Declined with a reason (StockControl Approve, not the raiser); each line a lot at its place, with its reason: Expired, Damaged, Spoiled, Spilled, Pests or Other | − Wastage on approving |
 | `StockAdjustment` | ADJ | Draft → Submitted (numbered) → Approved, and posted at once, or Declined with a reason (StockControl Approve, not the raiser); each line On Hand, New Qty and Difference, Before kept as it was on approving; a line may open a new lot (found or opening stock), bringing stock in | ± Adjustment |
@@ -198,7 +198,7 @@ scripts of only the components listed in `syncfusion.js`.
 - **A release's lots are proposed by `ReleaseRules.ProposeLots`**: the issue-from location first (the item's default
   sublocation before others), then other locations, flagged; only lots in date on the needed day; earliest expiry,
   then earliest received, then the largest quantity. What can't be covered stays open on the requisition.
-- **Reorder Stock** lists the items whose on hand, less what approved requisitions haven't taken, plus what's on order,
+- **Reorder Stock** lists the items whose on hand, less what requisitions partly released before haven't taken, plus what's on order,
   is at or below the reorder point; it suggests the reorder quantity in purchasing units, rounded up, from the preferred
   supplier or else the last, and makes one open purchase order per supplier.
 - **A count sheet posts the counted quantity less its snapshot**, so issuing can go on while it's counted.

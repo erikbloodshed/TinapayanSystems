@@ -5,9 +5,9 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Requisitions view: the requisition's buttons (those its step and the user's rights allow), its figures,
-   its header (the department asking, when it's needed, where it's released from), then its lines typed straight into, as
-   TinapayanRMS's tables are. On a submitted one, the approver types each line's approved quantity before Approve; on an
-   approved one, Release opens the Release panel under the lines. *@
+   its header (the department asking, its slip's number, the day, where it's released from), then its lines typed straight
+   into, as the department's paper slip has them. Release saves it and opens the Release panel under the lines, which
+   releases all of it at once (docs/adr/0041). *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
@@ -19,23 +19,18 @@
                     <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
                     <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
                     <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
-                    <CommandButton Command="State!.SubmitCommand" Icon="AppIcon.Apply" Label="Submit" Primary="true" Tooltip="Submit: saves it and asks for approval. Numbered the first time." />
-                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes a draft never submitted (asks first)." />
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes a draft never released (asks first)." />
                 }
-                @if (State!.CanDecide)
+                @if (Domain.Enums.RequisitionStatus.Draft == State!.Status || Domain.Enums.RequisitionStatus.PartlyReleased == State!.Status)
                 {
-                    <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve" Primary="true" Tooltip="Approve: each line at its Approved quantity." />
-                    <CommandButton Command="State!.RejectCommand" Icon="AppIcon.Cancel" Label="Reject" Tooltip="Reject: sends it back, with why." />
+                    <CommandButton Command="State!.ReleaseCommand" Icon="AppIcon.Requisitions" Label="Release" Primary="true"
+                                   Tooltip="Release: saves it, then the lots proposed for every line, to release all of it at once (MIS)." />
                 }
-                @if (State!.CanRelease)
-                {
-                    <CommandButton Command="State!.ReleaseCommand" Icon="AppIcon.Requisitions" Label="Release" Primary="true" Tooltip="Release: the lots proposed for what's still to come, to post as a release (MIS)." />
-                }
-                @if (State!.CanEdit && State!.Status is Domain.Enums.RequisitionStatus.Approved or Domain.Enums.RequisitionStatus.PartlyReleased)
+                @if (State!.CanEdit && State!.Status == Domain.Enums.RequisitionStatus.PartlyReleased)
                 {
                     <CommandButton Command="State!.CloseShortCommand" Icon="AppIcon.Cancel" Label="Close Short" Tooltip="Close Short: the rest won't be released (asks why)." />
                 }
-                @if (State!.CanEdit && State!.Status is Domain.Enums.RequisitionStatus.Submitted or Domain.Enums.RequisitionStatus.Approved or Domain.Enums.RequisitionStatus.Rejected)
+                @if (State!.CanEdit && State!.Status == Domain.Enums.RequisitionStatus.Draft && State!.Number is not null)
                 {
                     <CommandButton Command="State!.CancelCommand" Icon="AppIcon.Delete" Label="Cancel" Tooltip="Cancel: nothing has been released against it, and nothing will (asks why)." />
                 }
@@ -47,23 +42,16 @@
         <div class="figure-tiles">
             <div class="figure-tile tile-rosewater">
                 <div class="figure-label">Number</div>
-                <div class="figure-value">@(State!.Number ?? "Given on submitting")</div>
+                <div class="figure-value">@(State!.Number ?? "Given on releasing")</div>
             </div>
             <div class="figure-tile tile-yellow">
                 <div class="figure-label">Step</div>
                 <div class="figure-value">@State!.StatusText</div>
             </div>
-            @if (State!.ApprovedText is { } approved)
-            {
-                <div class="figure-tile tile-teal">
-                    <div class="figure-label">Approved</div>
-                    <div class="figure-value figure-small">@approved</div>
-                </div>
-            }
             @if (State!.RaisedText is { } raised)
             {
                 <div class="figure-tile tile-mauve">
-                    <div class="figure-label">Asked By</div>
+                    <div class="figure-label">Typed In By</div>
                     <div class="figure-value figure-small">@raised</div>
                 </div>
             }
@@ -80,12 +68,13 @@
                        OnArrive="State!.DepartmentPicker.Begin" OnTyped="t => State!.DepartmentSearchText = t" OnLeave="State!.DepartmentPicker.CommitAsync"
                        Tooltip="The department asking for it: production, the store, the kitchen. Type a new one's name to add it." />
 
-            <label class="form-label" for="mrs-requested">Asked</label>
-            <DateField ID="mrs-requested" Value="State!.RequestedOnValue" ValueChanged="d => State!.RequestedOnValue = d" ReadOnly="!State!.CanEditLines" />
+            <label class="form-label" for="mrs-slip">Slip No.</label>
+            <TextField ID="mrs-slip" @bind-Value="State!.SlipNumber" ReadOnly="!State!.CanEditLines" CssClass="field-narrow"
+                       Tooltip="The number on the department's paper slip" />
 
-            <label class="form-label" for="mrs-needed">Needed</label>
-            <DateField ID="mrs-needed" Value="State!.NeededOnValue" ValueChanged="d => State!.NeededOnValue = d" ReadOnly="!State!.CanEditLines"
-                       Tooltip="When the department needs it: a release takes only lots still in date then" />
+            <label class="form-label" for="mrs-requested">Date</label>
+            <DateField ID="mrs-requested" Value="State!.RequestedOnValue" ValueChanged="d => State!.RequestedOnValue = d" ReadOnly="!State!.CanEditLines"
+                       Tooltip="The date on the slip. It's released today, so only lots still in date today are taken" />
 
             <label class="form-label" for="mrs-issue-from">Issue From</label>
             <PickField TItem="LocationDetail" ID="mrs-issue-from" Items="State!.Choices.Locations.Where(l => l.IsActive || l == State!.IssueFrom)" Value="State!.IssueFrom"
@@ -98,15 +87,14 @@
         <div class="tab-card">
             <h2 class="section-header">Lines</h2>
             <div class="table-card-lines">
-                <LineGrid TRow="RequisitionLineRow" Items="State!.Lines" NewItem="@(State!.CanEditLines ? State!.NewLine : null)" ReadOnly="@(!State!.CanEditLines && !State!.CanDecide)"
+                <LineGrid TRow="RequisitionLineRow" Items="State!.Lines" NewItem="@(State!.CanEditLines ? State!.NewLine : null)" ReadOnly="@(!State!.CanEditLines)"
                           @bind-SelectedItem="State!.SelectedLine">
                     <Header>
                         <th>Item</th>
-                        <th class="col-number">Asked</th>
+                        <th class="col-number">Quantity</th>
                         <th class="col-unit" data-title="One of the item's units: its issuing unit to start with.">Unit</th>
-                        @if (State!.ShowsApproved)
+                        @if (State!.ShowsReleased)
                         {
-                            <th class="col-number" data-title="What's approved, in the line's unit: at most what was asked.">Approved</th>
                             <th class="col-number" data-title="What's been released against it, in the line's unit.">Released</th>
                         }
                     </Header>
@@ -124,10 +112,8 @@
                                 <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
                             </PickField>
                         </td>
-                        @if (State!.ShowsApproved)
+                        @if (State!.ShowsReleased)
                         {
-                            <td><NumberField TValue="decimal?" Value="row.ApprovedQuantity" ValueChanged="@(Cells.Of(row, nameof(RequisitionLineRow.ApprovedQuantity), static (RequisitionLineRow r, decimal? v) => r.ApprovedQuantity = v))" Format="#,0.####" Min="0"
-                                             ReadOnly="!State!.CanDecide" CssClass="cell-field" /></td>
                             <td class="cell-text muted col-number">@State!.ReleasedTextOf(row)</td>
                         }
                     </Row>

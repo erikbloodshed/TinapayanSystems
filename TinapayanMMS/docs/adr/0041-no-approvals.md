@@ -5,8 +5,8 @@ the approval, it is not recommended here. the same should be done with the requi
 receive through a physical form and only entered to this app upon released", with inFlow's user manual as the reference. The
 owner's answers, each asked: an order open once saved; a requisition one form, released at once; TinapayanBMS's requisitions
 refused; wastage and adjustments without approval too. Supersedes ADR 0024's approvals, and ADR 0027's Submit, Approve and
-Place. Done for purchase orders; requisitions, TinapayanBMS's requisitions, wastage, adjustments and count sheets follow, each
-as an amendment here.
+Place. Done for purchase orders, and for requisitions and TinapayanBMS's (amended below, superseding ADR 0038's filing);
+wastage, adjustments and count sheets follow, as an amendment here.
 
 ## Context
 
@@ -48,7 +48,33 @@ takes goods straight away.
   approval where the shop wants one.
 - Purchase Orders' Approve right no longer does anything; the right itself goes when nothing uses it.
 
+## Amendment, 2026-12-15: a requisition is typed in from its slip and released at once
+
+The owner: "the requisition is being receive through a physical form and only entered to this app upon released", and,
+asked, "One form, released at once" and, of TinapayanBMS's requisitions, "Stop taking them".
+
+- **A requisition is the department's paper slip, typed in as it's released.** Its form holds the department, the slip's
+  number (`SlipNumber`, new), the day, where it's issued from and its lines. Save keeps it a draft, unnumbered, to release
+  later; it needs nobody else. `NeededOn` is kept, set to the slip's date or today, whichever is later, and the release is
+  dated today to start with: a slip typed in late never lets out a lot that has expired since.
+- **Release saves it, then posts every line in full** (`ReleaseEditor`): the lots are proposed earliest expiry first as
+  before, the release (MIS) numbers the requisition (MRS) as it posts, and the requisition is Released. A line picked short
+  is refused, saying to pick the rest or change the line to what's given: nothing is left waiting.
+- **Submit, Approve and Reject are gone**, with their endpoints, `RequisitionApproval`, the approver's stamps and each line's
+  approved quantities (`approved_by_user_id`, `approved_at`, `approved_quantity`, `approved_standard_quantity`, by migration
+  `RequisitionsReleasedInOneGo`). The approvals counter no longer counts requisitions.
+- **One from before reads by `RequisitionRules.Now`**: Submitted, Approved or Rejected as a draft, to release or cancel (with
+  why; a numbered one isn't deleted), kept with its reason. One partly released is released for the rest, or closed short.
+  Only those count as promised in Reorder Stock and TinapayanBMS's stock. No migration changes the data: the shop has none.
+  An approver's cut isn't carried over, so one partly released before releases up to what was asked.
+- **An app from before still saves**: its Submit (`/requisitions/submit`) saves the requisition, a draft.
+- **TinapayanBMS's new requisitions are refused** (`ProductionDesk.FileAsync`, 422, saying production's slip is typed in at
+  the warehouse); one it filed before is still told, cancelled and sent back against, as ADR 0038 has it.
+- The folders are To Release, Released and Cancelled; the list shows the slip's number.
+
 ## Rejected
 
 - **A draft, then Place**: one more step for a check nobody makes; inFlow has none.
 - **Keeping approval for prices above the catalog's**: the owner turned approval down for purchasing as a whole.
+- **Keeping the requisition, dropping only its approval** (saved, numbered, released in part over days): the slip is already
+  the request, and the warehouse enters it only when the goods go.

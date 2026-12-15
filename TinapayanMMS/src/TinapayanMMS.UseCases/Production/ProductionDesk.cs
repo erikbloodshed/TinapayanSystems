@@ -47,7 +47,7 @@ public interface IProductionDesk
 internal sealed class ProductionDesk(
     ICurrentApp app, RequisitionEditor requisitionEditor, StoresReturnEditor returnEditor, IRequisitionRepository requisitions, IReleaseRepository releases,
     IStoresReturnRepository returns, IItemRepository items, IUnitOfMeasureRepository units, ILocationRepository locations, IDepartmentRepository departments,
-    IUserRepository users, IStockReads stock) : IProductionDesk
+    IStockReads stock) : IProductionDesk
 {
     public const string GoneText = "MMS has no requisition from this app under that id.";
 
@@ -70,10 +70,11 @@ internal sealed class ProductionDesk(
                 i.RmsMaterialId!.Value, i.Name, unitsOf.ToldIn(i), unitsOf.Tell(i, inDate[i.Id].Sum()), unitsOf.Tell(i, promised.GetValueOrDefault(i.Id) - own.GetValueOrDefault(i.Id))))];
     }
 
-    // What's approved and not released of the requisition asked besides: the stock is set aside for the one who asks.
+    // What's set aside and not released of the requisition asked besides (one partly released from before): the stock is
+    // set aside for the one who asks.
     private async Task<Dictionary<int, decimal>> OwnPromiseAsync(Guid? besides, CancellationToken cancellationToken) =>
-        besides is { } sourceId && await requisitions.FindBySourceAsync(sourceId, cancellationToken) is { Status: RequisitionStatus.Approved or RequisitionStatus.PartlyReleased } own
-            ? EnsureOurs(own).Lines.GroupBy(l => l.ItemId).ToDictionary(g => g.Key, g => g.Sum(l => Math.Max(0m, (l.ApprovedStandardQuantity ?? 0m) - l.ReleasedStandardQuantity)))
+        besides is { } sourceId && await requisitions.FindBySourceAsync(sourceId, cancellationToken) is { Status: RequisitionStatus.PartlyReleased } own
+            ? EnsureOurs(own).Lines.GroupBy(l => l.ItemId).ToDictionary(g => g.Key, g => g.Sum(RequisitionRules.Remaining))
             : [];
 
     public async Task<ProductionRequisition> FileAsync(Guid sourceId, ProductionRequest request, CancellationToken cancellationToken)
@@ -83,14 +84,8 @@ internal sealed class ProductionDesk(
             return await DetailAsync(EnsureOurs(filed), cancellationToken);
         }
 
-        var lines = await LinesAsync(request.Lines, cancellationToken);
-        var by = TextRules.Required(request.RequestedBy, Release.ReceivedByMaxLength, "who asks for the materials");
-        var remarks = TextRules.Optional(request.Remarks, Requisition.RemarksMaxLength - Release.ReceivedByMaxLength - 60, "the remarks");
-        var detail = new RequisitionDetail(
-            0, null, RequisitionStatus.Draft, request.RequestedOn, request.NeededOn, app.Key.DepartmentId!.Value, await IssueFromAsync(cancellationToken),
-            $"Asked for by {by} in {app.Key.Name}.{(remarks is null ? string.Empty : " " + remarks)}", null, 0, null, null, null, null, lines);
-        await requisitionEditor.SubmitAsync(new RequisitionSaveRequest(detail, null), sourceId, cancellationToken);
-        return await GetAsync(sourceId, cancellationToken);
+        // A department asks on its paper slip, which the warehouse types in as it releases it (docs/adr/0041).
+        throw new BusinessRuleException("MMS takes requisitions on the department's paper slip now: the warehouse types it in as it releases the materials.");
     }
 
     public async Task<ProductionRequisition> GetAsync(Guid sourceId, CancellationToken cancellationToken) =>
@@ -155,33 +150,6 @@ internal sealed class ProductionDesk(
     private async Task<ProductionUnits> UnitsAsync(CancellationToken cancellationToken) =>
         new((await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation));
 
-    // Each material's item, in its standard unit. Nothing is guessed at: everything that doesn't match is named.
-    private async Task<IReadOnlyList<RequisitionLineDetail>> LinesAsync(IReadOnlyList<ProductionLine> asked, CancellationToken cancellationToken)
-    {
-        var linked = await LinkedItemsAsync(cancellationToken);
-        var unitsOf = await UnitsAsync(cancellationToken);
-        var missing = asked.Where(l => !linked.ContainsKey(l.RmsMaterialId)).Select(l => l.Name).ToList();
-        if (missing.Count > 0)
-        {
-            throw new BusinessRuleException(
-                $"MMS has no item in use for {string.Join(", ", missing)}.");
-        }
-
-        var otherUnit = asked.Where(l => !unitsOf.ToldIn(linked[l.RmsMaterialId]).Equals(l.Unit, StringComparison.OrdinalIgnoreCase))
-            .Select(l => $"{l.Name} ({unitsOf.StandardOf(linked[l.RmsMaterialId])} in MMS, {l.Unit} in TinapayanRMS)").ToList();
-        return otherUnit.Count == 0
-            ? [.. asked.Select(l => new RequisitionLineDetail(0, linked[l.RmsMaterialId].Id, linked[l.RmsMaterialId].StandardUnitId, unitsOf.Ask(linked[l.RmsMaterialId], l.Quantity)))]
-            : throw new BusinessRuleException($"MMS keeps these in another unit than TinapayanRMS: {string.Join(", ", otherUnit)}. Their standard unit in MMS has to be the same.");
-    }
-
-    // Where a new form of the key's user starts, as the screens have it: their default location, the shop's, or the first in use.
-    private async Task<int> IssueFromAsync(CancellationToken cancellationToken)
-    {
-        var active = (await locations.GetAllAsync(cancellationToken)).Where(l => l.IsActive).ToList();
-        var from = active.FirstOrDefault(l => l.Id == app.Key.User!.DefaultLocationId) ?? active.FirstOrDefault(l => l.IsDefault) ?? active.FirstOrDefault();
-        return from?.Id ?? throw new BusinessRuleException("MMS has no location in use to release from (Settings → Locations).");
-    }
-
     private async Task<ProductionRequisition> DetailAsync(Requisition r, CancellationToken cancellationToken)
     {
         var byId = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id);
@@ -189,12 +157,13 @@ internal sealed class ProductionDesk(
         var places = (await locations.GetAllAsync(cancellationToken)).ToDictionary(l => l.Id, l => l.Name);
         var released = await releases.OfRequisitionAsync(r.Id, cancellationToken);
         var lots = await stock.LotsByIdAsync([.. released.SelectMany(x => x.Lines).Select(l => l.LotId).Distinct()], cancellationToken);
-        var decidedBy = r.ApprovedByUserId is { } by ? (await users.FindAsync(by, cancellationToken))?.FullName : null;
+        // Nobody approves one now (docs/adr/0041): what's released is what was asked, once it's released.
+        var isReleased = r.Status is RequisitionStatus.PartlyReleased or RequisitionStatus.Released or RequisitionStatus.ClosedShort;
         return new(
-            r.SourceId!.Value, r.Number!, r.Status, r.Reason, decidedBy, r.ApprovedAt,
+            r.SourceId!.Value, r.Number!, r.Status, r.Reason, null, null,
             [.. r.Lines.Select(l => new ProductionRequisitionLine(
                 byId[l.ItemId].RmsMaterialId ?? 0, byId[l.ItemId].Name, unitsOf.ToldIn(byId[l.ItemId]), unitsOf.Tell(byId[l.ItemId], l.StandardQuantity),
-                l.ApprovedStandardQuantity is { } approved ? unitsOf.Tell(byId[l.ItemId], approved) : null, unitsOf.Tell(byId[l.ItemId], l.ReleasedStandardQuantity)))],
+                isReleased ? unitsOf.Tell(byId[l.ItemId], l.StandardQuantity) : null, unitsOf.Tell(byId[l.ItemId], l.ReleasedStandardQuantity)))],
             [.. released.SelectMany(x => x.Lines.OrderBy(l => l.SortOrder).Select(l => new ProductionLot(
                 l.Id, x.Number, x.ReleasedOn, byId[l.ItemId].RmsMaterialId ?? 0, byId[l.ItemId].Name, lots[l.LotId].LotNumber, lots[l.LotId].ExpiryDate, places.GetValueOrDefault(l.LocationId, "?"),
                 unitsOf.Tell(byId[l.ItemId], l.Quantity))))]);

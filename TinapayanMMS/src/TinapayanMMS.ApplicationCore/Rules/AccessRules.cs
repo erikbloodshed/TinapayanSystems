@@ -11,9 +11,11 @@ namespace TinapayanMMS.ApplicationCore.Rules;
 /// </summary>
 public static class AccessRules
 {
-    /// <summary>The areas with an approval step: purchase orders, requisitions, and stock control's adjustments, counts and wastage.</summary>
-    public static bool HasApproval(AccessArea area) =>
-        area is AccessArea.PurchaseOrders or AccessArea.Requisitions or AccessArea.StockControl;
+    /// <summary>
+    /// The areas with an approval step: stock control's adjustments, counts and wastage. Purchase orders and requisitions have
+    /// none (docs/adr/0041): an Approve stored on them from before does nothing, and isn't offered.
+    /// </summary>
+    public static bool HasApproval(AccessArea area) => area is AccessArea.StockControl;
 
     /// <summary>What each area is called on the Users tab and in a refusal.</summary>
     public static string NameOf(AccessArea area) => area switch

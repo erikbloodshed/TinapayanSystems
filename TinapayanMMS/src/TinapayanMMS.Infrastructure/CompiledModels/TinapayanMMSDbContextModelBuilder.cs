@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("d930dcb6-0b51-47f8-ab49-520374bda8af"), entityTypeCount: 37)
+        : base(skipDetectChanges: false, modelId: new Guid("d5009aa9-017c-4d62-84d3-eb6adca8b105"), entityTypeCount: 37)
     {
     }
 
@@ -96,9 +96,8 @@ public partial class TinapayanMMSDbContextModel
         ReleaseLineEntityType.CreateForeignKey4(releaseLine, release);
         ReleaseLineEntityType.CreateForeignKey5(releaseLine, requisitionLine);
         RequisitionEntityType.CreateForeignKey1(requisition, user);
-        RequisitionEntityType.CreateForeignKey2(requisition, user);
-        RequisitionEntityType.CreateForeignKey3(requisition, department);
-        RequisitionEntityType.CreateForeignKey4(requisition, location);
+        RequisitionEntityType.CreateForeignKey2(requisition, department);
+        RequisitionEntityType.CreateForeignKey3(requisition, location);
         RequisitionLineEntityType.CreateForeignKey1(requisitionLine, item);
         RequisitionLineEntityType.CreateForeignKey2(requisitionLine, requisition);
         RequisitionLineEntityType.CreateForeignKey3(requisitionLine, unitOfMeasure);

@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.Domain.Entities;
@@ -13,7 +14,7 @@ using TinapayanMMS.UseCases.Tests.Fixtures;
 
 namespace TinapayanMMS.UseCases.Tests.Requisitions;
 
-/// <summary>Requisitions (docs/adr/0024): raised for a department, approved or rejected by someone else with the right.</summary>
+/// <summary>Requisitions (docs/adr/0024, 0041): typed in from a department's slip, saved a draft, released all at once.</summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class RequisitionEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -21,70 +22,49 @@ public class RequisitionEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     private static readonly DateOnly Today = new(2026, 12, 9);
 
     [Test]
-    public async Task The_requester_cant_approve_their_own_and_the_supervisor_approves_less_than_was_asked()
+    public async Task A_requisition_is_saved_a_draft_with_its_slips_number_and_one_from_before_that_waited_for_approval_reads_as_a_draft()
     {
         var w = await WorldAsync();
         using var requester = w.Requester;
-        using var supervisor = w.Supervisor;
-        var id = await UseCase<IRequisitionEditor>(requester).SubmitAsync(new RequisitionSaveRequest(Draft(w, 30m), null), Cancellation);
-        var submitted = await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation);
-        (submitted.Number, submitted.Status, submitted.Lines.Single().StandardQuantity).Should().Be(("MRS-2026-0001", RequisitionStatus.Submitted, 30m));
-        (await UseCase<IApprovalQueries>(supervisor).GetWaitingAsync(Cancellation)).Requisitions.Should().Be(1);
-        (await UseCase<IApprovalQueries>(requester).GetWaitingAsync(Cancellation)).Requisitions.Should().Be(0, "nobody waits on their own");
-
-        var own = () => UseCase<IRequisitionEditor>(requester).ApproveAsync(new RequisitionApproval(id, submitted.UpdatedAt, []), Cancellation);
-        await own.Should().ThrowAsync<BusinessRuleException>().WithMessage("You raised MRS-2026-0001, so someone else approves it.");
-        var tooMuch = () => UseCase<IRequisitionEditor>(supervisor).ApproveAsync(
-            new RequisitionApproval(id, submitted.UpdatedAt, [new ApprovedLine(submitted.Lines.Single().Id, 31m)]), Cancellation);
-        await tooMuch.Should().ThrowAsync<BusinessRuleException>().WithMessage("Flour: approve from 0 to the 30 asked.");
-        await UseCase<IRequisitionEditor>(supervisor).ApproveAsync(
-            new RequisitionApproval(id, submitted.UpdatedAt, [new ApprovedLine(submitted.Lines.Single().Id, 20m)]), Cancellation);
-
-        var approved = await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation);
-        (approved.Status, approved.ApprovedBy, approved.Lines.Single().ApprovedStandardQuantity).Should().Be((RequisitionStatus.Approved, "supervisor (test)", (decimal?)20m));
+        var id = await UseCase<IRequisitionEditor>(requester).SaveAsync(new RequisitionSaveRequest(Draft(w, 30m) with { SlipNumber = " 0412 " }, null), Cancellation);
+        var saved = await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation);
+        (saved.Number, saved.Status, saved.SlipNumber, saved.Lines.Single().StandardQuantity).Should().Be(((string?)null, RequisitionStatus.Draft, "0412", 30m));
+        (await UseCase<IRequisitionQueries>(requester).ListAsync(Cancellation)).Single().SlipNumber.Should().Be("0412");
         requester.GetRequiredService<RecordedChanges>().Published.Should().Contain((Changes.ChangeArea.Requisitions, (long)id));
+
+        await using (var db = CreateDbContext())
+        {
+            var waiting = await db.Requisitions.SingleAsync(r => r.Id == id, Cancellation);
+            (waiting.Status, waiting.Number) = (RequisitionStatus.Submitted, "MRS-2026-0001");
+            await db.SaveChangesAsync(Cancellation);
+        }
+
+        var before = await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation);
+        before.Status.Should().Be(RequisitionStatus.Draft, "nothing waits for an approval now");
+        var deleting = () => UseCase<IRequisitionEditor>(requester).DeleteAsync(id, Cancellation);
+        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("MRS-2026-0001 is numbered, so it's kept: cancel it instead.");
+        await UseCase<IRequisitionEditor>(requester).CancelAsync(new RequisitionStep(id, before.UpdatedAt, "Batch moved"), Cancellation);
+        (await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation)).Status.Should().Be(RequisitionStatus.Cancelled);
     }
 
     [Test]
-    public async Task What_an_approved_requisition_hasnt_taken_counts_against_reorder_stock()
+    public async Task Only_what_a_requisition_partly_released_before_hasnt_taken_counts_against_reorder_stock()
     {
         var w = await WorldAsync();
         using var requester = w.Requester;
-        using var supervisor = w.Supervisor;
         await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(requester), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
             [new ReceiptLineDetail(w.Flour, w.Kg, 100m, "L1", null, Location.WarehouseId, string.Empty, null, false, null)]));
-        (await UseCase<IPurchaseOrderQueries>(requester).ReorderAsync(Cancellation)).Should().BeEmpty("100 kg is above the 80 kg reorder point");
+        var id = await UseCase<IRequisitionEditor>(requester).SaveAsync(new RequisitionSaveRequest(Draft(w, 30m), null), Cancellation);
+        (await UseCase<IPurchaseOrderQueries>(requester).ReorderAsync(Cancellation)).Should().BeEmpty("a draft holds nothing back: 100 kg is above the 80 kg reorder point");
 
-        var id = await UseCase<IRequisitionEditor>(requester).SubmitAsync(new RequisitionSaveRequest(Draft(w, 30m), null), Cancellation);
-        var submitted = await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation);
-        await UseCase<IRequisitionEditor>(supervisor).ApproveAsync(new RequisitionApproval(id, submitted.UpdatedAt, []), Cancellation);
+        await using (var db = CreateDbContext())
+        {
+            var partly = await db.Requisitions.SingleAsync(r => r.Id == id, Cancellation);
+            (partly.Status, partly.Number) = (RequisitionStatus.PartlyReleased, "MRS-2026-0001");
+            await db.SaveChangesAsync(Cancellation);
+        }
 
-        (await UseCase<IPurchaseOrderQueries>(requester).ReorderAsync(Cancellation)).Single().Name.Should().Be("Flour", "100 kg less the 30 kg promised is at or below 80 kg");
-    }
-
-    [Test]
-    public async Task A_rejected_requisition_says_why_is_changed_and_submitted_again_and_one_never_released_is_cancelled()
-    {
-        var w = await WorldAsync();
-        using var requester = w.Requester;
-        using var supervisor = w.Supervisor;
-        var id = await UseCase<IRequisitionEditor>(requester).SubmitAsync(new RequisitionSaveRequest(Draft(w, 30m), null), Cancellation);
-        var submitted = await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation);
-
-        var noReason = () => UseCase<IRequisitionEditor>(supervisor).RejectAsync(new RequisitionStep(id, submitted.UpdatedAt), Cancellation);
-        await noReason.Should().ThrowAsync<BusinessRuleException>().WithMessage("Type why it's rejected.");
-        await UseCase<IRequisitionEditor>(supervisor).RejectAsync(new RequisitionStep(id, submitted.UpdatedAt, "Too much for one batch"), Cancellation);
-        var rejected = await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation);
-        await UseCase<IRequisitionEditor>(requester).SubmitAsync(
-            new RequisitionSaveRequest(rejected with { Lines = [rejected.Lines.Single() with { Quantity = 15m }] }, rejected.UpdatedAt), Cancellation);
-        var again = await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation);
-        await UseCase<IRequisitionEditor>(requester).CancelAsync(new RequisitionStep(id, again.UpdatedAt, "Batch moved"), Cancellation);
-
-        (rejected.Status, rejected.Reason).Should().Be((RequisitionStatus.Rejected, "Too much for one batch"));
-        (again.Number, again.Status, again.Lines.Single().StandardQuantity).Should().Be(("MRS-2026-0001", RequisitionStatus.Submitted, 15m));
-        (await UseCase<IRequisitionQueries>(requester).GetAsync(id, Cancellation)).Status.Should().Be(RequisitionStatus.Cancelled);
-        var deleting = () => UseCase<IRequisitionEditor>(requester).DeleteAsync(id, Cancellation);
-        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("MRS-2026-0001 has been submitted, so it's kept*");
+        (await UseCase<IPurchaseOrderQueries>(requester).ReorderAsync(Cancellation)).Single().Name.Should().Be("Flour", "100 kg less the 30 kg still to go is at or below 80 kg");
     }
 
     [Test]
@@ -92,7 +72,6 @@ public class RequisitionEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         var w = await WorldAsync();
         using var requester = w.Requester;
-        using var _ = w.Supervisor;
         var retired = await SeedDepartmentAsync("Utilities", isActive: false);
         var editor = UseCase<IRequisitionEditor>(requester);
 
@@ -115,27 +94,24 @@ public class RequisitionEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     }
 
     private static RequisitionDetail Draft(World w, decimal kilos) => new(
-        0, null, RequisitionStatus.Draft, Today, Today.AddDays(1), w.Production, Location.WarehouseId, null, null, 0, null, null, null, null,
-        [new RequisitionLineDetail(0, w.Flour, w.Kg, kilos)]);
+        0, null, RequisitionStatus.Draft, Today, Today, w.Production, Location.WarehouseId, null, null, 0, null, null, [new RequisitionLineDetail(0, w.Flour, w.Kg, kilos)]);
 
-    private sealed record World(ServiceProvider Requester, ServiceProvider Supervisor, int Kg, int Flour, int Mills, int Production);
+    private sealed record World(ServiceProvider Requester, int Kg, int Flour, int Mills, int Production);
 
     private async Task<World> WorldAsync()
     {
         var requesterUser = await SeedUserAsync("requester", rights:
         [
             Right(AccessArea.Items, edit: true), Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Receiving, edit: true),
-            Right(AccessArea.PurchaseOrders), Right(AccessArea.Requisitions, edit: true, approve: true),
+            Right(AccessArea.PurchaseOrders), Right(AccessArea.Requisitions, edit: true),
         ]);
-        var supervisorUser = await SeedUserAsync("supervisor", rights: [Right(AccessArea.Requisitions, approve: true)]);
         var requester = UseCasesAs(requesterUser);
-        var supervisor = UseCasesAs(supervisorUser);
         await UseCase<IUnitOfMeasureEditor>(requester).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg")], [], []), Cancellation);
         var kg = (await UseCase<IUnitOfMeasureEditor>(requester).GetAllAsync(Cancellation)).Single().Id;
         var mills = await UseCase<UseCases.Suppliers.ISupplierEditor>(requester).SaveAsync(
             new UseCases.Suppliers.SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(requester).SaveAsync(new ItemSaveRequest(new(
             0, "F1", "Flour", null, null, kg, null, null, null, null, 80m, 100m, mills, null, null, string.Empty, false, null, null, true, null, null, []), null), Cancellation);
-        return new World(requester, supervisor, kg, flour, mills, await SeedDepartmentAsync("Production"));
+        return new World(requester, kg, flour, mills, await SeedDepartmentAsync("Production"));
     }
 }

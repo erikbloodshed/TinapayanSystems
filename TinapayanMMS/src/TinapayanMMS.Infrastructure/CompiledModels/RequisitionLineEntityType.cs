@@ -22,7 +22,7 @@ public partial class RequisitionLineEntityType
             "TinapayanMMS.Domain.Entities.RequisitionLine",
             typeof(RequisitionLine),
             baseEntityType,
-            propertyCount: 11,
+            propertyCount: 9,
             foreignKeyCount: 3,
             unnamedIndexCount: 3,
             keyCount: 1);
@@ -37,28 +37,6 @@ public partial class RequisitionLineEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
-
-        var approvedQuantity = runtimeEntityType.AddProperty(
-            "ApprovedQuantity",
-            typeof(decimal?),
-            propertyInfo: typeof(RequisitionLine).GetProperty("ApprovedQuantity", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(RequisitionLine).GetField("<ApprovedQuantity>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            precision: 18,
-            scale: 4);
-        approvedQuantity.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        approvedQuantity.AddAnnotation("Relational:ColumnName", "approved_quantity");
-
-        var approvedStandardQuantity = runtimeEntityType.AddProperty(
-            "ApprovedStandardQuantity",
-            typeof(decimal?),
-            propertyInfo: typeof(RequisitionLine).GetProperty("ApprovedStandardQuantity", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(RequisitionLine).GetField("<ApprovedStandardQuantity>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            precision: 18,
-            scale: 4);
-        approvedStandardQuantity.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        approvedStandardQuantity.AddAnnotation("Relational:ColumnName", "approved_standard_quantity");
 
         var itemId = runtimeEntityType.AddProperty(
             "ItemId",

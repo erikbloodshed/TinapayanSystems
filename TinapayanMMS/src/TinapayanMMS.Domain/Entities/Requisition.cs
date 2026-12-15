@@ -4,19 +4,22 @@ namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
 /// A material requisition, MRS (the Requisitions screen, docs/adr/0024): a department (production, the store, the kitchen,
-/// docs/adr/0026) asks the warehouse for stock. A draft until submitted, which numbers it; approved, each
-/// line's quantity at most what was asked, or rejected with why, by someone with the Approve right who didn't raise it;
-/// then released (Phase 9), in part or in full, or closed short; or cancelled before anything is released.
+/// docs/adr/0026) asks the warehouse for stock on its paper slip, and the warehouse types it in as it releases it
+/// (docs/adr/0041). A draft until it's released in full, which numbers it, in one go: no approval, no part release.
 /// </summary>
 public sealed class Requisition
 {
     public const int ReasonMaxLength = 300;
     public const int RemarksMaxLength = 500;
+    public const int SlipNumberMaxLength = 30;
 
     public int Id { get; set; }
 
-    /// <summary>MRS-YYYY-####, given as it's first submitted; null for a draft never submitted.</summary>
+    /// <summary>MRS-YYYY-####, given as it's released; null for a draft.</summary>
     public string? Number { get; set; }
+
+    /// <summary>The number on the department's paper slip, as it's written there; null when it has none.</summary>
+    public string? SlipNumber { get; set; }
 
     /// <summary>
     /// The id another app gave it as it sent it (docs/adr/0038), so the same one sent twice is filed once; null for one raised here.
@@ -40,11 +43,7 @@ public sealed class Requisition
 
     public int CreatedByUserId { get; set; }
 
-    public int? ApprovedByUserId { get; set; }
-
-    public DateTime? ApprovedAt { get; set; }
-
-    /// <summary>Why it was rejected, closed short or cancelled.</summary>
+    /// <summary>Why it was closed short or cancelled, from before requisitions were released in one go.</summary>
     public string? Reason { get; set; }
 
     public DateTime? UpdatedAt { get; set; }
@@ -52,7 +51,7 @@ public sealed class Requisition
     public List<RequisitionLine> Lines { get; set; } = [];
 }
 
-/// <summary>A requisition's line: an item in one of its units, what was asked, what was approved, and what's been released.</summary>
+/// <summary>A requisition's line: an item in one of its units, what was asked, and what's been released.</summary>
 public sealed class RequisitionLine
 {
     public int Id { get; set; }
@@ -71,11 +70,6 @@ public sealed class RequisitionLine
     public decimal Quantity { get; set; }
 
     public decimal StandardQuantity { get; set; }
-
-    /// <summary>What was approved, in the line's unit: at most what was asked. Null until it's approved.</summary>
-    public decimal? ApprovedQuantity { get; set; }
-
-    public decimal? ApprovedStandardQuantity { get; set; }
 
     /// <summary>What the releases have taken against it, in standard units.</summary>
     public decimal ReleasedStandardQuantity { get; set; }

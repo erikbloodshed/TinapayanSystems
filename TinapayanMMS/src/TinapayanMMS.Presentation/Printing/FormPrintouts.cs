@@ -105,29 +105,17 @@ public static class FormPrintouts
     {
         ArgumentNullException.ThrowIfNull(form);
         var lines = form.Lines.Where(l => l.Item is not null).ToList();
-        List<PrintedColumn> columns = [new("Item"), new("Asked", IsNumber: true)];
-        if (form.ShowsApproved)
-        {
-            columns.Add(new("Approved", IsNumber: true));
-        }
-
-        columns.AddRange([new("Unit"), new("Released", IsNumber: true)]);
         return Form(
             $"Material Requisition {form.Number}", form.Number, printedAt,
             [
-                new("Department", form.Department?.Name ?? ""), new("Asked", Day(form.RequestedOnValue)), new("Needed", Day(form.NeededOnValue)),
-                new("Issued from", form.IssueFrom?.Name ?? ""), new("Step", form.StatusText), new("Requested by", form.RaisedText ?? ""),
-                new("Approved", form.ApprovedText ?? ""), new("Remarks", form.Remarks),
+                new("Department", form.Department?.Name ?? ""), new("Slip No.", form.SlipNumber), new("Date", Day(form.RequestedOnValue)),
+                new("Issued from", form.IssueFrom?.Name ?? ""), new("Step", form.StatusText), new("Typed in by", form.RaisedText ?? ""), new("Remarks", form.Remarks),
             ],
             new PrintedTable(
                 null,
-                columns,
-                [.. lines.Select(l => (IReadOnlyList<string>)
-                [
-                    l.Item!.Name, Quantity(l.Quantity), .. form.ShowsApproved ? [Quantity(l.ApprovedQuantity)] : Array.Empty<string>(),
-                    l.Unit?.Abbreviation ?? "", Quantity(l.Released),
-                ])]),
-            ["Requested by", "Approved by", "Received by"]);
+                [new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Released", IsNumber: true)],
+                [.. lines.Select(l => (IReadOnlyList<string>)[l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation ?? "", Quantity(l.Released)])]),
+            ["Released by", "Received by"]);
     }
 
     public static Printout Of(StoresReturnForm form, DateTime printedAt)

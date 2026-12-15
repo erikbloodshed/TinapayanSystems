@@ -137,12 +137,6 @@ public class RequisitionFormUndoTests
 
         public Task<int> SaveAsync(RequisitionSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 
-        public Task<int> SubmitAsync(RequisitionSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
-
-        public Task ApproveAsync(RequisitionApproval approval, CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public Task RejectAsync(RequisitionStep step, CancellationToken cancellationToken) => Task.CompletedTask;
-
         public Task CloseShortAsync(RequisitionStep step, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task CancelAsync(RequisitionStep step, CancellationToken cancellationToken) => Task.CompletedTask;

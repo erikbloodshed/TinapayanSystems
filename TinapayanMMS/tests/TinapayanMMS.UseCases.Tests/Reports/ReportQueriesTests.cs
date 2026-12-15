@@ -44,11 +44,9 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var lot = (await UseCase<IStockControlQueries>(keeper).GetChoicesAsync(Cancellation)).Lots.Single().LotId;
 
         // 30 kg released to Production, and 2 kg of it back.
-        var requisition = await UseCase<IRequisitionEditor>(keeper).SubmitAsync(new RequisitionSaveRequest(new RequisitionDetail(
-            0, null, RequisitionStatus.Draft, Today, Today, w.Production, Location.WarehouseId, null, null, 0, null, null, null, null,
+        var requisition = await UseCase<IRequisitionEditor>(keeper).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
+            0, null, RequisitionStatus.Draft, Today, Today, w.Production, Location.WarehouseId, null, null, 0, null, null,
             [new RequisitionLineDetail(0, w.Flour, w.Kg, 30m)]), null), Cancellation);
-        var submitted = await UseCase<IRequisitionQueries>(keeper).GetAsync(requisition, Cancellation);
-        await UseCase<IRequisitionEditor>(manager).ApproveAsync(new RequisitionApproval(requisition, submitted.UpdatedAt, []), Cancellation);
         var plan = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(requisition, Cancellation);
         await UseCase<IReleaseEditor>(keeper).PostAsync(new ReleaseRequest(plan.RequisitionId, plan.SavedAt, Today, "Juan", null,
             [.. plan.Lines.Single().Proposed.Select(p => new ReleasePick(plan.Lines.Single().RequisitionLineId, p.LotId, p.LocationId, p.Sublocation, p.Quantity))]), Cancellation);

@@ -14,8 +14,9 @@ public sealed class Releasing(IReleaseQueries queries, IReleaseEditor editor, IL
 }
 
 /// <summary>
-/// A requisition's Release panel (RequisitionForm): the lots proposed for what's still to be released, earliest expiry
-/// first (ReleaseRules.ProposeLots), typed over straight in their table, then posted as a release, MIS, at once.
+/// A requisition's Release panel (RequisitionForm): the lots proposed for every line, earliest expiry first
+/// (ReleaseRules.ProposeLots), typed over straight in their table, then posted as a release, MIS, at once: all of each line,
+/// never part (docs/adr/0041).
 /// </summary>
 public sealed class ReleaseState : ScreenState
 {
@@ -32,7 +33,7 @@ public sealed class ReleaseState : ScreenState
         NewRow = () => new ReleasePickRow(this);
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
         PostCommand = new ScreenCommand(
-            () => RunWithConfirmationAsync($"Post this release of {_form.Number}? It takes the lots out of stock and can't be changed after.", PostAsync),
+            () => RunWithConfirmationAsync($"Release {_form.Number ?? "this requisition"}? It takes the lots out of stock and can't be changed after.", PostAsync),
             () => Plan is not null && Rows.Any(r => !r.IsBlank));
         RemoveRowCommand = ScreenCommand.Of(() => Rows.Remove(SelectedRow!), () => SelectedRow is not null);
     }

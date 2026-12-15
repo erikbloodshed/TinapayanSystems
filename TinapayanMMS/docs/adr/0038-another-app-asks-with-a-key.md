@@ -1,7 +1,9 @@
 # 0038. TinapayanBMS asks the warehouse with a key of its own
 
 **Status:** Accepted, 2026-12-13, the owner choosing "Move the warehouse from BMS to MMS" and, for its requisitions, "Yes,
-approve in MMS". The server's side of the hand-over ADR 0019 set out; TinapayanBMS's is in its PLAN.md.
+approve in MMS". The server's side of the hand-over ADR 0019 set out; TinapayanBMS's is in its PLAN.md. **Superseded in part,
+2026-12-15, by ADR 0041**: a new requisition is refused, since the warehouse types production's paper slip in as it releases
+it; one filed before is still told, cancelled and sent back against.
 
 ## Context
 

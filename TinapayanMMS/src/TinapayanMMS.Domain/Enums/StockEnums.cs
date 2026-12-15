@@ -52,7 +52,10 @@ public enum PurchaseOrderStatus
     Cancelled,
 }
 
-/// <summary>A requisition's step (docs/adr/0024).</summary>
+/// <summary>
+/// A requisition's step (docs/adr/0024): a draft, then released in full (docs/adr/0041). The others are from before: one
+/// submitted, approved or rejected reads as a draft; one partly released takes the rest, or is closed short.
+/// </summary>
 public enum RequisitionStatus
 {
     Draft,

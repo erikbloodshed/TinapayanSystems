@@ -16,10 +16,10 @@ public sealed class RequisitionConfiguration : IEntityTypeConfiguration<Requisit
         builder.HasIndex(r => r.Status);
         builder.Property(r => r.Remarks).HasMaxLength(Requisition.RemarksMaxLength);
         builder.Property(r => r.Reason).HasMaxLength(Requisition.ReasonMaxLength);
+        builder.Property(r => r.SlipNumber).HasMaxLength(Requisition.SlipNumberMaxLength);
         builder.HasOne<Department>().WithMany().HasForeignKey(r => r.DepartmentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(r => r.IssueFromLocationId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<User>().WithMany().HasForeignKey(r => r.ApprovedByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.RequisitionId).OnDelete(DeleteBehavior.Cascade);
     }
 }
@@ -30,7 +30,7 @@ public sealed class RequisitionLineConfiguration : IEntityTypeConfiguration<Requ
     {
         builder.ToTable("requisition_lines", table => table.HasCheckConstraint(
             "CK_RequisitionLines_Quantities",
-            "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0 AND released_standard_quantity >= 0 AND (approved_quantity IS NULL OR (approved_quantity >= 0 AND approved_quantity <= quantity))"));
+            "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0 AND released_standard_quantity >= 0"));
         builder.Property(l => l.UomFactor).HasPrecision(18, ItemConfiguration.FactorScale);
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<UnitOfMeasure>().WithMany().HasForeignKey(l => l.UnitId).OnDelete(DeleteBehavior.Restrict);

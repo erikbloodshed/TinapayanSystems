@@ -11,7 +11,7 @@ namespace TinapayanMMS.Presentation.App;
 /// </summary>
 public sealed class ApprovalsState : ObservableState, IDisposable
 {
-    private static readonly ChangeArea[] Watched = [ChangeArea.Requisitions, ChangeArea.StockControl, ChangeArea.Users];
+    private static readonly ChangeArea[] Watched = [ChangeArea.StockControl, ChangeArea.Users];
 
     private readonly IApprovalQueries _queries;
     private readonly IChangeNotices _notices;

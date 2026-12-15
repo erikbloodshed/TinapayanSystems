@@ -4,21 +4,26 @@ using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Rules;
 
-/// <summary>A requisition as it's kept, and what each step allows (docs/adr/0024).</summary>
+/// <summary>
+/// A requisition as it's kept, and what each step allows (docs/adr/0024): typed in from the department's slip as it's
+/// released, in one go (docs/adr/0041).
+/// </summary>
 public static class RequisitionRules
 {
-    /// <summary>Whether its lines can still change as typed: a draft, or one rejected.</summary>
-    public static bool CanEditLines(RequisitionStatus status) => status is RequisitionStatus.Draft or RequisitionStatus.Rejected;
+    /// <summary>
+    /// The step one stored before releases went in one go reads as: submitted, approved or rejected, a draft to release.
+    /// </summary>
+    public static RequisitionStatus Now(RequisitionStatus stored) =>
+        stored is RequisitionStatus.Submitted or RequisitionStatus.Approved or RequisitionStatus.Rejected ? RequisitionStatus.Draft : stored;
 
-    /// <summary>Whether it can still be released against.</summary>
-    public static bool IsOpen(RequisitionStatus status) => status is RequisitionStatus.Approved or RequisitionStatus.PartlyReleased;
+    /// <summary>Whether its lines can still change as typed: a draft.</summary>
+    public static bool CanEditLines(RequisitionStatus status) => status == RequisitionStatus.Draft;
 
-    /// <summary>What's still to be released on a line, in standard units; none before it's approved.</summary>
-    public static decimal Remaining(RequisitionLine line) => Math.Max(0m, (line.ApprovedStandardQuantity ?? 0m) - line.ReleasedStandardQuantity);
+    /// <summary>Whether it can still be released: a draft, or one partly released from before.</summary>
+    public static bool IsOpen(RequisitionStatus status) => status is RequisitionStatus.Draft or RequisitionStatus.PartlyReleased;
 
-    /// <summary>The step what's been released leaves an approved requisition at: released once every line has gone in full.</summary>
-    public static RequisitionStatus StatusAfterReleasing(IEnumerable<RequisitionLine> lines) =>
-        lines.All(l => Remaining(l) == 0m) ? RequisitionStatus.Released : RequisitionStatus.PartlyReleased;
+    /// <summary>What's still to be released on a line, in standard units.</summary>
+    public static decimal Remaining(RequisitionLine line) => Math.Max(0m, line.StandardQuantity - line.ReleasedStandardQuantity);
 
     /// <summary>Trims and checks <paramref name="requisition"/>, its lines in order, as PurchaseOrderRules does an order's.</summary>
     public static void Normalize(Requisition requisition, IReadOnlyDictionary<int, ReceivingItem> items)
@@ -26,6 +31,7 @@ public static class RequisitionRules
         ArgumentNullException.ThrowIfNull(requisition);
         ArgumentNullException.ThrowIfNull(items);
         requisition.Remarks = TextRules.Optional(requisition.Remarks, Requisition.RemarksMaxLength, "the remarks");
+        requisition.SlipNumber = TextRules.Optional(requisition.SlipNumber, Requisition.SlipNumberMaxLength, "the slip's number");
         if (requisition.DepartmentId <= 0)
         {
             throw new BusinessRuleException("Pick the department asking for it.");
@@ -69,29 +75,11 @@ public static class RequisitionRules
             line.Quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
             line.UomFactor = factor;
             line.StandardQuantity = UnitConversionRules.ToStandard(line.Quantity, factor);
-            (line.ApprovedQuantity, line.ApprovedStandardQuantity) = (null, null);
         }
 
         if (requisition.Lines.GroupBy(l => l.ItemId).FirstOrDefault(g => g.Count() > 1) is { } twice)
         {
             throw new BusinessRuleException($"{items[twice.Key].Name} is on two lines. Put it on one.");
         }
-    }
-
-    /// <summary>
-    /// Approves <paramref name="line"/> at <paramref name="approved"/> of its unit (what was asked, with none), refused above
-    /// what was asked or below 0.
-    /// </summary>
-    public static void Approve(RequisitionLine line, decimal? approved, string itemName)
-    {
-        ArgumentNullException.ThrowIfNull(line);
-        var quantity = Math.Round(approved ?? line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
-        if (quantity < 0m || quantity > line.Quantity)
-        {
-            throw new BusinessRuleException($"{itemName}: approve from 0 to the {line.Quantity:#,0.####} asked.");
-        }
-
-        line.ApprovedQuantity = quantity;
-        line.ApprovedStandardQuantity = UnitConversionRules.ToStandard(quantity, line.UomFactor);
     }
 }

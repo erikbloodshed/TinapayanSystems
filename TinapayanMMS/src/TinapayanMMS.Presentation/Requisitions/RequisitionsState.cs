@@ -17,11 +17,9 @@ namespace TinapayanMMS.Presentation.Requisitions;
 /// </summary>
 public sealed class RequisitionsState : RecordViewState<RequisitionForm>, IFormsListHost
 {
-    public const string DraftsFolder = "Drafts";
-    public const string ToApproveFolder = "To Approve";
-    public const string RejectedFolder = "Rejected";
     public const string ToReleaseFolder = "To Release";
-    public const string DoneFolder = "Done";
+    public const string ReleasedFolder = "Released";
+    public const string CancelledFolder = "Cancelled";
 
     private readonly IRequisitionQueries _queries;
     private readonly IRequisitionEditor _editor;
@@ -44,9 +42,9 @@ public sealed class RequisitionsState : RecordViewState<RequisitionForm>, IForms
         _logger = logger;
         List = new FormsList(
             this,
-            new FormTree([DraftsFolder, ToApproveFolder, RejectedFolder, ToReleaseFolder, DoneFolder], new HashSet<string> { DraftsFolder, ToApproveFolder, ToReleaseFolder }),
+            new FormTree([ToReleaseFolder, ReleasedFolder, CancelledFolder], new HashSet<string> { ToReleaseFolder }),
             "New requisition",
-            DraftsFolder);
+            ToReleaseFolder);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
     }
@@ -93,27 +91,24 @@ public sealed class RequisitionsState : RecordViewState<RequisitionForm>, IForms
 
     private static string FolderOf(RequisitionStatus status) => status switch
     {
-        RequisitionStatus.Draft => DraftsFolder,
-        RequisitionStatus.Submitted => ToApproveFolder,
-        RequisitionStatus.Rejected => RejectedFolder,
-        RequisitionStatus.Approved or RequisitionStatus.PartlyReleased => ToReleaseFolder,
-        _ => DoneFolder,
+        RequisitionStatus.Draft or RequisitionStatus.PartlyReleased => ToReleaseFolder,
+        RequisitionStatus.Released or RequisitionStatus.ClosedShort => ReleasedFolder,
+        _ => CancelledFolder,
     };
 
-    // Its department first, so a search by the name finds it; then when it's needed and who asked.
+    // Its department first, so a search by the name finds it; then its slip's number, its day and who typed it in.
     private static FormListEntry EntryOf(RequisitionSummary r)
     {
-        var step = r.Status is RequisitionStatus.PartlyReleased or RequisitionStatus.Released or RequisitionStatus.ClosedShort or RequisitionStatus.Cancelled
-            ? $" · {StepText(r.Status)}"
-            : null;
+        var step = r.Status is RequisitionStatus.PartlyReleased or RequisitionStatus.ClosedShort ? $" · {StepText(r.Status)}" : null;
+        var slip = r.SlipNumber is { } number ? $" · slip {number}" : null;
         return new(
             r.Id,
             r.Number ?? "Draft",
-            $"{r.Department} · needed {r.NeededOn.ToString("MMM d", CultureInfo.CurrentCulture)}{(r.CreatedBy is { } by ? $" · {by}" : null)}{step}",
+            $"{r.Department}{slip} · {r.RequestedOn.ToString("MMM d", CultureInfo.CurrentCulture)}{(r.CreatedBy is { } by ? $" · {by}" : null)}{step}",
             FolderOf(r.Status),
             $"{r.RequestedOn:yyyy-MM-dd}/{r.Number}/{r.Id:D9}",
             r.UpdatedAt,
-            r.Status == RequisitionStatus.Draft && r.Number is null);
+            r.Number is null);
     }
 
     private async Task LoadAsync()

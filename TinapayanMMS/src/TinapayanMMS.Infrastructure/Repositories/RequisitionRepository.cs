@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Infrastructure.Services;
@@ -9,12 +10,21 @@ namespace TinapayanMMS.Infrastructure.Repositories;
 /// <summary>The requisitions; a save keeps each line's id, which a release's line refers to.</summary>
 public sealed class RequisitionRepository(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory) : IRequisitionRepository
 {
-    private static readonly RequisitionStatus[] CommittedSteps = [RequisitionStatus.Approved, RequisitionStatus.PartlyReleased];
+    // What a requisition still holds back: only the rest of one partly released before releases went in one go (docs/adr/0041).
+    private static readonly RequisitionStatus[] CommittedSteps = [RequisitionStatus.PartlyReleased];
 
     public async Task<IReadOnlyList<Requisition>> ListAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.Requisitions.AsNoTracking().Include(r => r.Lines).OrderByDescending(r => r.RequestedOn).ThenByDescending(r => r.Id).ToListAsync(cancellationToken);
+        return [.. (await dbContext.Requisitions.AsNoTracking().Include(r => r.Lines).OrderByDescending(r => r.RequestedOn).ThenByDescending(r => r.Id).ToListAsync(cancellationToken))
+            .Select(AsNow)];
+    }
+
+    // One from before releases went in one go, at the step it reads as now (RequisitionRules.Now).
+    private static Requisition AsNow(Requisition found)
+    {
+        found.Status = RequisitionRules.Now(found.Status);
+        return found;
     }
 
     public async Task<Requisition?> FindAsync(int id, CancellationToken cancellationToken)
@@ -22,7 +32,7 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanMMSDbContex
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var found = await dbContext.Requisitions.AsNoTracking().Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
         found?.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
-        return found;
+        return found is null ? null : AsNow(found);
     }
 
     public async Task<Requisition?> FindBySourceAsync(Guid sourceId, CancellationToken cancellationToken)
@@ -30,7 +40,7 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanMMSDbContex
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var found = await dbContext.Requisitions.AsNoTracking().Include(r => r.Lines).SingleOrDefaultAsync(r => r.SourceId == sourceId, cancellationToken);
         found?.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
-        return found;
+        return found is null ? null : AsNow(found);
     }
 
     public async Task<int> SaveAsync(Requisition requisition, CancellationToken cancellationToken)
@@ -83,9 +93,9 @@ public sealed class RequisitionRepository(IDbContextFactory<TinapayanMMSDbContex
         var rows = await (
                 from line in dbContext.Set<RequisitionLine>()
                 join requisition in dbContext.Requisitions on line.RequisitionId equals requisition.Id
-                where CommittedSteps.Contains(requisition.Status) && line.ApprovedStandardQuantity > line.ReleasedStandardQuantity
+                where CommittedSteps.Contains(requisition.Status) && line.StandardQuantity > line.ReleasedStandardQuantity
                 group line by line.ItemId into byItem
-                select new { ItemId = byItem.Key, Quantity = byItem.Sum(l => l.ApprovedStandardQuantity!.Value - l.ReleasedStandardQuantity) })
+                select new { ItemId = byItem.Key, Quantity = byItem.Sum(l => l.StandardQuantity - l.ReleasedStandardQuantity) })
             .ToListAsync(cancellationToken);
         return rows.ToDictionary(r => r.ItemId, r => r.Quantity);
     }

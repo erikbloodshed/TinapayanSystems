@@ -24,14 +24,6 @@ public sealed class RequisitionEditorClient(ServerConnection server) : IRequisit
     public async Task<int> SaveAsync(RequisitionSaveRequest request, CancellationToken cancellationToken) =>
         (int)(await server.PostAsync("/api/v1/requisitions", request, RequisitionsWireJson.Default.RequisitionSaveRequest, RequisitionsWireJson.Default.IdResult, cancellationToken)).Id;
 
-    public async Task<int> SubmitAsync(RequisitionSaveRequest request, CancellationToken cancellationToken) =>
-        (int)(await server.PostAsync("/api/v1/requisitions/submit", request, RequisitionsWireJson.Default.RequisitionSaveRequest, RequisitionsWireJson.Default.IdResult, cancellationToken)).Id;
-
-    public Task ApproveAsync(RequisitionApproval approval, CancellationToken cancellationToken) =>
-        server.PostAsync("/api/v1/requisitions/approve", approval, RequisitionsWireJson.Default.RequisitionApproval, cancellationToken);
-
-    public Task RejectAsync(RequisitionStep step, CancellationToken cancellationToken) => Step("reject", step, cancellationToken);
-
     public Task CloseShortAsync(RequisitionStep step, CancellationToken cancellationToken) => Step("close-short", step, cancellationToken);
 
     public Task CancelAsync(RequisitionStep step, CancellationToken cancellationToken) => Step("cancel", step, cancellationToken);

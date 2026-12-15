@@ -44,7 +44,8 @@ public interface IReleaseEditor
 {
     /// <summary>
     /// Posts it at once: numbered MIS-YYYY-####, its lots taken out of stock with the requisition's department (StockPoster,
-    /// refused below 0), and counted against the requisition's lines, which become partly released or released. Its id.
+    /// refused below 0), and counted against the requisition's lines, all of each, never part (docs/adr/0041). The
+    /// requisition is numbered MRS-YYYY-#### if it isn't yet, and released. Its id.
     /// </summary>
     Task<int> PostAsync(ReleaseRequest request, CancellationToken cancellationToken);
 }
@@ -132,6 +133,7 @@ internal sealed class ReleaseEditor(
             Lines = await LinesAsync(request, found, cancellationToken),
         };
         release.Number = await numbers.TakeNumberAsync(FormNumbers.Releases, release.ReleasedOn.Year, cancellationToken);
+        found.Number ??= await numbers.TakeNumberAsync(FormNumbers.Requisitions, found.RequestedOn.Year, cancellationToken);
         await releases.AddAsync(release, cancellationToken);
         await TakeOutAsync(release, userId, cancellationToken);
         foreach (var line in found.Lines)
@@ -139,7 +141,7 @@ internal sealed class ReleaseEditor(
             line.ReleasedStandardQuantity += release.Lines.Where(l => l.RequisitionLineId == line.Id).Sum(l => l.Quantity);
         }
 
-        found.Status = RequisitionRules.StatusAfterReleasing(found.Lines);
+        found.Status = RequisitionStatus.Released;
         await requisitions.SaveAsync(found, cancellationToken);
         return (release.Id, release.Lines.Select(l => l.ItemId).Distinct().ToList());
     }
@@ -151,8 +153,9 @@ internal sealed class ReleaseEditor(
         userId,
         cancellationToken);
 
-    // The lines as asked, each a lot of its requisition line's item at a place with stock, in date on the day, no line
-    // taking more than is still to be released. StockPoster refuses one that takes a place below 0.
+    // The lines as asked, each a lot of its requisition line's item at a place with stock, in date on the day, each of the
+    // requisition's lines taking all that's still to be released, no more and no less. StockPoster refuses one that takes a
+    // place below 0.
     private async Task<List<ReleaseLine>> LinesAsync(ReleaseRequest request, Requisition found, CancellationToken cancellationToken)
     {
         var names = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id, i => i.Name);
@@ -188,10 +191,12 @@ internal sealed class ReleaseEditor(
         foreach (var line in found.Lines)
         {
             var taken = lines.Where(l => l.RequisitionLineId == line.Id).Sum(l => l.Quantity);
-            if (taken > RequisitionRules.Remaining(line))
+            var remaining = RequisitionRules.Remaining(line);
+            if (taken != remaining)
             {
-                throw new BusinessRuleException(
-                    $"{names.GetValueOrDefault(line.ItemId, "An item")}: {taken:#,0.####} is more than the {RequisitionRules.Remaining(line):#,0.####} still to be released.");
+                throw new BusinessRuleException(taken < remaining
+                    ? $"{names.GetValueOrDefault(line.ItemId, "An item")}: {taken:#,0.####} picked of the {remaining:#,0.####} to release. A requisition is released all at once: pick the rest, or change its quantity to what's released."
+                    : $"{names.GetValueOrDefault(line.ItemId, "An item")}: {taken:#,0.####} is more than the {remaining:#,0.####} to release.");
             }
         }
 

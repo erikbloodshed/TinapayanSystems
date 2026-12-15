@@ -14,13 +14,8 @@ internal static class RequisitionEndpoints
         group.MapGet("/{id:int}", (int id, IRequisitionQueries queries, CancellationToken ct) => queries.GetAsync(id, ct));
         group.MapGet("/choices", (IRequisitionQueries queries, CancellationToken ct) => queries.GetChoicesAsync(ct));
         group.MapPost("/", async (RequisitionSaveRequest request, IRequisitionEditor editor, CancellationToken ct) => new IdResult(await editor.SaveAsync(request, ct)));
-        group.MapPost("/submit", async (RequisitionSaveRequest request, IRequisitionEditor editor, CancellationToken ct) => new IdResult(await editor.SubmitAsync(request, ct)));
-        group.MapPost("/approve", async (RequisitionApproval approval, IRequisitionEditor editor, CancellationToken ct) =>
-        {
-            await editor.ApproveAsync(approval, ct);
-            return Results.NoContent();
-        });
-        MapStep(group, "/reject", (editor, step, ct) => editor.RejectAsync(step, ct));
+        // An app from before requisitions were released in one go (docs/adr/0041) submits: its requisition is saved, a draft.
+        group.MapPost("/submit", async (RequisitionSaveRequest request, IRequisitionEditor editor, CancellationToken ct) => new IdResult(await editor.SaveAsync(request, ct)));
         MapStep(group, "/close-short", (editor, step, ct) => editor.CloseShortAsync(step, ct));
         MapStep(group, "/cancel", (editor, step, ct) => editor.CancelAsync(step, ct));
         group.MapDelete("/{id:int}", async (int id, IRequisitionEditor editor, CancellationToken ct) =>

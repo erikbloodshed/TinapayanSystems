@@ -24,36 +24,33 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     private static readonly DateOnly Today = new(2026, 12, 9);
 
     [Test]
-    public async Task A_release_takes_the_proposed_lots_with_the_department_and_counts_against_the_requisition()
+    public async Task A_draft_is_released_all_at_once_on_the_proposed_lots_with_the_department_and_numbered_as_it_goes()
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        using var supervisor = w.Supervisor;
         await ReceiveAsync(w, ("L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", 30m), ("L2", new DateOnly(2027, 2, 1), Location.WarehouseId, "B2", 20m),
             ("L3", new DateOnly(2027, 1, 15), w.Chiller, "C1", 50m));
-        var id = await ApprovedAsync(w, w.Production, 60m);
+        var id = await DraftAsync(w, w.Production, 60m);
 
         var plan = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(id, Cancellation);
         var line = plan.Lines.Single();
         line.Proposed.Select(p => (Lot(line, p.LotId), p.Quantity, p.IsElsewhere)).Should().Equal(("L2", 20m, false), ("L1", 30m, false), ("L3", 10m, true));
-        await UseCase<IReleaseEditor>(keeper).PostAsync(Request(plan, "Juan", [.. line.Proposed.Take(2)]), Cancellation);
-        var partly = await UseCase<IRequisitionQueries>(keeper).GetAsync(id, Cancellation);
-        var rest = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(id, Cancellation);
-        var tooMuch = () => UseCase<IReleaseEditor>(keeper).PostAsync(Request(rest, "Juan", [rest.Lines.Single().Proposed.Single() with { Quantity = 11m }]), Cancellation);
-        await tooMuch.Should().ThrowAsync<BusinessRuleException>().WithMessage("Flour: 11 is more than the 10 still to be released.");
-        await UseCase<IReleaseEditor>(keeper).PostAsync(Request(rest, "Juan", [.. rest.Lines.Single().Proposed]), Cancellation);
+        var part = () => UseCase<IReleaseEditor>(keeper).PostAsync(Request(plan, "Juan", [.. line.Proposed.Take(2)]), Cancellation);
+        await part.Should().ThrowAsync<BusinessRuleException>().WithMessage("Flour: 50 picked of the 60 to release. A requisition is released all at once*");
+        var tooMuch = () => UseCase<IReleaseEditor>(keeper).PostAsync(Request(plan, "Juan", [.. line.Proposed.Take(2), line.Proposed[2] with { Quantity = 11m }]), Cancellation);
+        await tooMuch.Should().ThrowAsync<BusinessRuleException>().WithMessage("Flour: 61 is more than the 60 to release.");
+        await UseCase<IReleaseEditor>(keeper).PostAsync(Request(plan, "Juan", [.. line.Proposed]), Cancellation);
         var released = await UseCase<IRequisitionQueries>(keeper).GetAsync(id, Cancellation);
         var again = () => UseCase<IReleaseEditor>(keeper).PostAsync(
             new ReleaseRequest(id, released.UpdatedAt, Today, "Juan", null, [new ReleasePick(released.Lines.Single().Id, 1, Location.WarehouseId, "A1", 1m)]), Cancellation);
 
-        (partly.Status, partly.Lines.Single().ReleasedStandardQuantity).Should().Be((RequisitionStatus.PartlyReleased, 50m));
-        (rest.Lines.Single().Remaining, rest.Earlier.Single().Number, rest.Earlier.Single().ReceivedBy).Should().Be((10m, "MIS-2026-0001", "Juan"));
-        (released.Status, released.Lines.Single().ReleasedStandardQuantity).Should().Be((RequisitionStatus.Released, 60m));
+        (released.Number, released.Status, released.Lines.Single().ReleasedStandardQuantity).Should().Be(("MRS-2026-0001", RequisitionStatus.Released, 60m));
+        (await UseCase<IReleaseQueries>(keeper).GetPlanAsync(id, Cancellation)).Earlier.Single().Should().Match<ReleaseSummary>(r => r.Number == "MIS-2026-0001" && r.ReceivedBy == "Juan");
         await again.Should().ThrowAsync<BusinessRuleException>().WithMessage("MRS-2026-0001 is released, so nothing is released against it.");
         (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(40m);
         (await UseCase<IStockQueries>(keeper).GetStockCardAsync(w.Flour, Cancellation)).Where(c => c.Type == StockMovementType.Release)
             .Select(c => (c.FormNumber, c.Department, c.Out)).Should().BeEquivalentTo(
-                [("MIS-2026-0001", "Production", 20m), ("MIS-2026-0001", "Production", 30m), ("MIS-2026-0002", "Production", 10m)]);
+                [("MIS-2026-0001", "Production", 20m), ("MIS-2026-0001", "Production", 30m), ("MIS-2026-0001", "Production", 10m)]);
     }
 
     [Test]
@@ -61,9 +58,8 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        using var supervisor = w.Supervisor;
         await ReceiveAsync(w, ("SOON", new DateOnly(2026, 12, 20), Location.WarehouseId, "A1", 10m));
-        var id = await ApprovedAsync(w, w.Production, 5m);
+        var id = await DraftAsync(w, w.Production, 5m);
         var plan = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(id, Cancellation);
         var pick = plan.Lines.Single().Proposed.Single();
 
@@ -81,12 +77,11 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        using var supervisor = w.Supervisor;
         await ReceiveAsync(w, ("L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", 40m));
         var plans = new List<ReleasePlan>();
         foreach (var department in new[] { w.Production, w.Kitchen })
         {
-            plans.Add(await UseCase<IReleaseQueries>(keeper).GetPlanAsync(await ApprovedAsync(w, department, 30m), Cancellation));
+            plans.Add(await UseCase<IReleaseQueries>(keeper).GetPlanAsync(await DraftAsync(w, department, 30m), Cancellation));
         }
 
         // Each on a PC of its own: its own connection and transaction.
@@ -117,9 +112,8 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        using var supervisor = w.Supervisor;
         await ReceiveAsync(w, ("L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", 50m));
-        var plan = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(await ApprovedAsync(w, w.Production, 30m), Cancellation);
+        var plan = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(await DraftAsync(w, w.Production, 30m), Cancellation);
         await UseCase<IReleaseEditor>(keeper).PostAsync(Request(plan, "Juan", [.. plan.Lines.Single().Proposed]), Cancellation);
         var out1 = (await UseCase<IStoresReturnQueries>(keeper).GetChoicesAsync(Cancellation)).Lines.Single();
         var returns = UseCase<IStoresReturnEditor>(keeper);
@@ -156,18 +150,13 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
         await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(w.Keeper), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
             [.. lots.Select(l => new ReceiptLineDetail(w.Flour, w.Kg, l.Kilos, l.Lot, l.Expiry, l.LocationId, l.Sublocation, null, false, null))]));
 
-    // A requisition of flour for the department, raised by the keeper and approved in full by the supervisor; its id.
-    private static async Task<int> ApprovedAsync(World w, int departmentId, decimal kilos)
-    {
-        var id = await UseCase<IRequisitionEditor>(w.Keeper).SubmitAsync(new RequisitionSaveRequest(new RequisitionDetail(
-            0, null, RequisitionStatus.Draft, Today, Today.AddDays(1), departmentId, Location.WarehouseId, null, null, 0, null, null, null, null,
+    // A requisition of flour for the department, typed in by the keeper and saved; its id.
+    private static Task<int> DraftAsync(World w, int departmentId, decimal kilos) =>
+        UseCase<IRequisitionEditor>(w.Keeper).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
+            0, null, RequisitionStatus.Draft, Today, Today.AddDays(1), departmentId, Location.WarehouseId, null, null, 0, null, null,
             [new RequisitionLineDetail(0, w.Flour, w.Kg, kilos)]), null), Cancellation);
-        var submitted = await UseCase<IRequisitionQueries>(w.Keeper).GetAsync(id, Cancellation);
-        await UseCase<IRequisitionEditor>(w.Supervisor).ApproveAsync(new RequisitionApproval(id, submitted.UpdatedAt, []), Cancellation);
-        return id;
-    }
 
-    private sealed record World(ServiceProvider Keeper, ServiceProvider Supervisor, User KeeperUser, int Kg, int Flour, int Mills, int Chiller, int Production, int Kitchen);
+    private sealed record World(ServiceProvider Keeper, User KeeperUser, int Kg, int Flour, int Mills, int Chiller, int Production, int Kitchen);
 
     private async Task<World> WorldAsync()
     {
@@ -176,9 +165,7 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
             Right(AccessArea.Items, edit: true), Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Receiving, edit: true),
             Right(AccessArea.Requisitions, edit: true), Right(AccessArea.Releases, edit: true), Right(AccessArea.Returns, edit: true),
         ]);
-        var supervisorUser = await SeedUserAsync("supervisor", rights: [Right(AccessArea.Requisitions, approve: true)]);
         var keeper = UseCasesAs(keeperUser);
-        var supervisor = UseCasesAs(supervisorUser);
         await UseCase<IUnitOfMeasureEditor>(keeper).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg")], [], []), Cancellation);
         var kg = (await UseCase<IUnitOfMeasureEditor>(keeper).GetAllAsync(Cancellation)).Single().Id;
         await UseCase<ILocationEditor>(keeper).SaveAsync(new([new LocationDetail(0, "Chiller", true, [])], [], []), Cancellation);
@@ -187,6 +174,6 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
             new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
             0, "F1", "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
-        return new World(keeper, supervisor, keeperUser, kg, flour, mills, chiller, await SeedDepartmentAsync("Production"), await SeedDepartmentAsync("Kitchen"));
+        return new World(keeper, keeperUser, kg, flour, mills, chiller, await SeedDepartmentAsync("Production"), await SeedDepartmentAsync("Kitchen"));
     }
 }

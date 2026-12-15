@@ -11,32 +11,25 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.UseCases.Requisitions;
 
-/// <summary>A requisition as the Requisitions screen lists it, with the department asking, by name.</summary>
+/// <summary>A requisition as the Requisitions screen lists it, with the department asking, by name, and its slip's number.</summary>
 public sealed record RequisitionSummary(
     int Id, string? Number, RequisitionStatus Status, DateOnly RequestedOn, DateOnly NeededOn, int DepartmentId, string Department, int CreatedByUserId, string? CreatedBy,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt, string? SlipNumber = null);
 
-/// <summary>A requisition's line: its id (0 for a new one), the item, a unit of its own, what's asked; then approved and released.</summary>
+/// <summary>A requisition's line: its id (0 for a new one), the item, a unit of its own, what's asked; then what's released.</summary>
 public sealed record RequisitionLineDetail(
-    int Id, int ItemId, int UnitId, decimal Quantity, decimal? ApprovedQuantity = null,
-    decimal UomFactor = 0m, decimal StandardQuantity = 0m, decimal? ApprovedStandardQuantity = null, decimal ReleasedStandardQuantity = 0m);
+    int Id, int ItemId, int UnitId, decimal Quantity, decimal UomFactor = 0m, decimal StandardQuantity = 0m, decimal ReleasedStandardQuantity = 0m);
 
-/// <summary>A requisition as its form edits it.</summary>
+/// <summary>A requisition as its form edits it: the department's slip and its number, typed in as it's released.</summary>
 public sealed record RequisitionDetail(
     int Id, string? Number, RequisitionStatus Status, DateOnly RequestedOn, DateOnly NeededOn, int DepartmentId, int IssueFromLocationId, string? Remarks,
-    string? Reason, int CreatedByUserId, string? CreatedBy, string? ApprovedBy, DateTime? ApprovedAt, DateTime? UpdatedAt, IReadOnlyList<RequisitionLineDetail> Lines);
+    string? Reason, int CreatedByUserId, string? CreatedBy, DateTime? UpdatedAt, IReadOnlyList<RequisitionLineDetail> Lines, string? SlipNumber = null);
 
-/// <summary>A requisition's Save or Submit: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
+/// <summary>A requisition's Save: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
 public sealed record RequisitionSaveRequest(RequisitionDetail Requisition, DateTime? OpenedSavedAt);
 
-/// <summary>A step on a saved requisition (Reject, Close Short, Cancel), with why.</summary>
+/// <summary>A step on a saved requisition (Close Short, Cancel), with why.</summary>
 public sealed record RequisitionStep(int Id, DateTime? OpenedSavedAt, string? Reason = null);
-
-/// <summary>A line's approved quantity, in its unit.</summary>
-public sealed record ApprovedLine(int LineId, decimal Quantity);
-
-/// <summary>Approve: each line's approved quantity, at most what was asked; a line not named is approved in full.</summary>
-public sealed record RequisitionApproval(int Id, DateTime? OpenedSavedAt, IReadOnlyList<ApprovedLine> Lines);
 
 /// <summary>What a requisition's form picks from.</summary>
 public sealed record RequisitionChoices(
@@ -52,25 +45,22 @@ public interface IRequisitionQueries
     Task<RequisitionChoices> GetChoicesAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>A requisition's steps (docs/adr/0024): Edit's to raise, close and cancel; Approve's, not the raiser's, to decide.</summary>
+/// <summary>
+/// A requisition's steps, with Requisitions' Edit right (docs/adr/0024, 0041): saved as a draft until it's released
+/// (IReleaseEditor), which numbers it. Nothing waits for an approval.
+/// </summary>
 public interface IRequisitionEditor
 {
+    /// <summary>Saves it as typed, a draft; its id.</summary>
     Task<int> SaveAsync(RequisitionSaveRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Saves it as typed and asks for its approval, numbering it MRS-YYYY-#### the first time; its id.</summary>
-    Task<int> SubmitAsync(RequisitionSaveRequest request, CancellationToken cancellationToken);
-
-    Task ApproveAsync(RequisitionApproval approval, CancellationToken cancellationToken);
-
-    Task RejectAsync(RequisitionStep step, CancellationToken cancellationToken);
-
-    /// <summary>Closes an approved requisition whose rest won't be released.</summary>
+    /// <summary>Closes one partly released before releases went in one go, whose rest won't be released.</summary>
     Task CloseShortAsync(RequisitionStep step, CancellationToken cancellationToken);
 
-    /// <summary>Cancels one nothing has been released against.</summary>
+    /// <summary>Cancels one numbered before releases went in one go that nothing has been released against.</summary>
     Task CancelAsync(RequisitionStep step, CancellationToken cancellationToken);
 
-    /// <summary>Deletes a draft never submitted.</summary>
+    /// <summary>Deletes a draft never numbered.</summary>
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 }
 
@@ -88,7 +78,7 @@ internal sealed class RequisitionQueries(
         var asking = (await departments.GetAllAsync(cancellationToken)).ToDictionary(d => d.Id, d => d.Name);
         return [.. (await requisitions.ListAsync(cancellationToken)).Select(r => new RequisitionSummary(
             r.Id, r.Number, r.Status, r.RequestedOn, r.NeededOn, r.DepartmentId, asking.GetValueOrDefault(r.DepartmentId, "?"), r.CreatedByUserId,
-            names.GetValueOrDefault(r.CreatedByUserId), r.UpdatedAt))];
+            names.GetValueOrDefault(r.CreatedByUserId), r.UpdatedAt, r.SlipNumber))];
     }
 
     public async Task<RequisitionDetail> GetAsync(int id, CancellationToken cancellationToken)
@@ -96,8 +86,7 @@ internal sealed class RequisitionQueries(
         AccessRules.EnsureCanView(current.User, AccessArea.Requisitions);
         var found = await requisitions.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(GoneText);
         var createdBy = (await users.FindAsync(found.CreatedByUserId, cancellationToken))?.FullName;
-        var approvedBy = found.ApprovedByUserId is { } by ? (await users.FindAsync(by, cancellationToken))?.FullName : null;
-        return RequisitionMapping.Detail(found, createdBy, approvedBy);
+        return RequisitionMapping.Detail(found, createdBy);
     }
 
     public async Task<RequisitionChoices> GetChoicesAsync(CancellationToken cancellationToken)
@@ -115,97 +104,36 @@ internal sealed class RequisitionQueries(
 
 /// <inheritdoc cref="IRequisitionEditor"/>
 internal sealed class RequisitionEditor(
-    IUnitOfWork unitOfWork, IRequisitionRepository requisitions, IItemRepository items, IDepartmentRepository departments, IFormNumberSource numbers,
-    ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IRequisitionEditor
+    IUnitOfWork unitOfWork, IRequisitionRepository requisitions, IItemRepository items, IDepartmentRepository departments, ICurrentUser current, IChangeFeed changes)
+    : IRequisitionEditor
 {
     public async Task<int> SaveAsync(RequisitionSaveRequest request, CancellationToken cancellationToken)
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.Requisitions);
-        var id = await unitOfWork.RunAsync(async () => (await PrepareAsync(request, user.Id, null, cancellationToken)).Id, cancellationToken);
+        var id = await unitOfWork.RunAsync(async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
         changes.Published(ChangeArea.Requisitions, id);
         return id;
-    }
-
-    public Task<int> SubmitAsync(RequisitionSaveRequest request, CancellationToken cancellationToken) => SubmitAsync(request, null, cancellationToken);
-
-    /// <summary>Submit, for one another app sent with an id of its own (docs/adr/0038).</summary>
-    internal async Task<int> SubmitAsync(RequisitionSaveRequest request, Guid? sourceId, CancellationToken cancellationToken)
-    {
-        var user = current.User;
-        AccessRules.EnsureCanEdit(user, AccessArea.Requisitions);
-        var id = await unitOfWork.RunAsync(
-            async () =>
-            {
-                var found = await PrepareAsync(request, user.Id, sourceId, cancellationToken);
-                found.Number ??= await numbers.TakeNumberAsync(FormNumbers.Requisitions, found.RequestedOn.Year, cancellationToken);
-                found.Status = RequisitionStatus.Submitted;
-                found.Reason = null;
-                return await requisitions.SaveAsync(found, cancellationToken);
-            },
-            cancellationToken);
-        changes.Published(ChangeArea.Requisitions, id);
-        return id;
-    }
-
-    public async Task ApproveAsync(RequisitionApproval approval, CancellationToken cancellationToken)
-    {
-        var user = current.User;
-        AccessRules.EnsureCanApprove(user, AccessArea.Requisitions);
-        await StepAsync(approval.Id, approval.OpenedSavedAt, [RequisitionStatus.Submitted], "submitted", async found =>
-        {
-            ApprovalRules.EnsureNotRaiser(user.Id, found.CreatedByUserId, found.Number ?? "this requisition");
-            var names = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id, i => i.Name);
-            foreach (var line in found.Lines)
-            {
-                RequisitionRules.Approve(line, approval.Lines.FirstOrDefault(a => a.LineId == line.Id)?.Quantity, names.GetValueOrDefault(line.ItemId, "An item"));
-            }
-
-            if (found.Lines.All(l => l.ApprovedQuantity == 0m))
-            {
-                throw new BusinessRuleException("Nothing is approved on any line: reject it instead, saying why.");
-            }
-
-            found.Status = RequisitionStatus.Approved;
-            found.ApprovedByUserId = user.Id;
-            found.ApprovedAt = clock.GetLocalNow().DateTime;
-            found.Reason = null;
-        }, checkEdit: false, cancellationToken);
-    }
-
-    public Task RejectAsync(RequisitionStep step, CancellationToken cancellationToken)
-    {
-        var user = current.User;
-        AccessRules.EnsureCanApprove(user, AccessArea.Requisitions);
-        return StepAsync(step.Id, step.OpenedSavedAt, [RequisitionStatus.Submitted], "submitted", found =>
-        {
-            ApprovalRules.EnsureNotRaiser(user.Id, found.CreatedByUserId, found.Number ?? "this requisition");
-            found.Reason = TextRules.Required(step.Reason, Requisition.ReasonMaxLength, "why it's rejected");
-            found.Status = RequisitionStatus.Rejected;
-            return Task.CompletedTask;
-        }, checkEdit: false, cancellationToken);
     }
 
     public Task CloseShortAsync(RequisitionStep step, CancellationToken cancellationToken) =>
-        StepAsync(step.Id, step.OpenedSavedAt, [RequisitionStatus.Approved, RequisitionStatus.PartlyReleased], "approved", found =>
+        StepAsync(step.Id, step.OpenedSavedAt, [RequisitionStatus.PartlyReleased], "partly released", found =>
         {
             found.Reason = TextRules.Required(step.Reason, Requisition.ReasonMaxLength, "why the rest won't be released");
             found.Status = RequisitionStatus.ClosedShort;
-            return Task.CompletedTask;
-        }, checkEdit: true, cancellationToken);
+        }, cancellationToken);
 
     public Task CancelAsync(RequisitionStep step, CancellationToken cancellationToken) =>
-        StepAsync(step.Id, step.OpenedSavedAt, [RequisitionStatus.Submitted, RequisitionStatus.Approved, RequisitionStatus.Rejected], "raised and nothing released against it", found =>
+        StepAsync(step.Id, step.OpenedSavedAt, [RequisitionStatus.Draft], "a draft", found =>
         {
-            if (found.Lines.Any(l => l.ReleasedStandardQuantity > 0m))
+            if (found.Number is null)
             {
-                throw new BusinessRuleException($"Materials have been released against {found.Number}: close it short instead.");
+                throw new BusinessRuleException("A draft never released is deleted, not cancelled.");
             }
 
             found.Reason = TextRules.Required(step.Reason, Requisition.ReasonMaxLength, "why it's cancelled");
             found.Status = RequisitionStatus.Cancelled;
-            return Task.CompletedTask;
-        }, checkEdit: true, cancellationToken);
+        }, cancellationToken);
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
     {
@@ -216,7 +144,7 @@ internal sealed class RequisitionEditor(
                 var stored = await requisitions.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(RequisitionQueries.GoneText);
                 if (stored.Number is not null)
                 {
-                    throw new BusinessRuleException($"{stored.Number} has been submitted, so it's kept: cancel it instead.");
+                    throw new BusinessRuleException($"{stored.Number} is numbered, so it's kept: cancel it instead.");
                 }
 
                 await requisitions.DeleteAsync(id, cancellationToken);
@@ -228,12 +156,9 @@ internal sealed class RequisitionEditor(
 
     // A step on a saved requisition in one of the steps it can be taken from, over the requisition as the form opened it.
     private async Task StepAsync(
-        int id, DateTime? openedSavedAt, RequisitionStatus[] from, string fromWords, Func<Requisition, Task> take, bool checkEdit, CancellationToken cancellationToken)
+        int id, DateTime? openedSavedAt, RequisitionStatus[] from, string fromWords, Action<Requisition> take, CancellationToken cancellationToken)
     {
-        if (checkEdit)
-        {
-            AccessRules.EnsureCanEdit(current.User, AccessArea.Requisitions);
-        }
+        AccessRules.EnsureCanEdit(current.User, AccessArea.Requisitions);
 
         await unitOfWork.RunAsync(
             async () =>
@@ -245,7 +170,7 @@ internal sealed class RequisitionEditor(
                     throw new BusinessRuleException($"{found.Number ?? "The draft"} is {Words(found.Status)}, not {fromWords}.");
                 }
 
-                await take(found);
+                take(found);
                 await requisitions.SaveAsync(found, cancellationToken);
                 return true;
             },
@@ -253,12 +178,11 @@ internal sealed class RequisitionEditor(
         changes.Published(ChangeArea.Requisitions, id);
     }
 
-    // The requisition as typed, over a draft or rejected one saved: its lines as typed, a line naming one not its own a new one.
-    private async Task<Requisition> PrepareAsync(RequisitionSaveRequest request, int userId, Guid? sourceId, CancellationToken cancellationToken)
+    // The requisition as typed, over a draft saved: its lines as typed, a line naming one not its own a new one.
+    private async Task<Requisition> PrepareAsync(RequisitionSaveRequest request, int userId, CancellationToken cancellationToken)
     {
         var typed = RequisitionMapping.Entity(request.Requisition);
         typed.CreatedByUserId = userId;
-        typed.SourceId = sourceId;
         typed.Status = RequisitionStatus.Draft;
         Requisition? stored = null;
         if (typed.Id != 0)
@@ -306,11 +230,10 @@ internal sealed class RequisitionEditor(
 /// <summary>A requisition to and from what crosses the wire.</summary>
 internal static class RequisitionMapping
 {
-    public static RequisitionDetail Detail(Requisition r, string? createdBy, string? approvedBy) => new(
-        r.Id, r.Number, r.Status, r.RequestedOn, r.NeededOn, r.DepartmentId, r.IssueFromLocationId, r.Remarks, r.Reason, r.CreatedByUserId, createdBy, approvedBy, r.ApprovedAt,
-        r.UpdatedAt,
-        [.. r.Lines.Select(l => new RequisitionLineDetail(
-            l.Id, l.ItemId, l.UnitId, l.Quantity, l.ApprovedQuantity, l.UomFactor, l.StandardQuantity, l.ApprovedStandardQuantity, l.ReleasedStandardQuantity))]);
+    public static RequisitionDetail Detail(Requisition r, string? createdBy) => new(
+        r.Id, r.Number, r.Status, r.RequestedOn, r.NeededOn, r.DepartmentId, r.IssueFromLocationId, r.Remarks, r.Reason, r.CreatedByUserId, createdBy, r.UpdatedAt,
+        [.. r.Lines.Select(l => new RequisitionLineDetail(l.Id, l.ItemId, l.UnitId, l.Quantity, l.UomFactor, l.StandardQuantity, l.ReleasedStandardQuantity))],
+        r.SlipNumber);
 
     public static Requisition Entity(RequisitionDetail d) => new()
     {
@@ -320,6 +243,7 @@ internal static class RequisitionMapping
         DepartmentId = d.DepartmentId,
         IssueFromLocationId = d.IssueFromLocationId,
         Remarks = d.Remarks,
+        SlipNumber = d.SlipNumber,
         Lines = [.. d.Lines.Select(l => new RequisitionLine { Id = l.Id, ItemId = l.ItemId, UnitId = l.UnitId, Quantity = l.Quantity })],
     };
 }

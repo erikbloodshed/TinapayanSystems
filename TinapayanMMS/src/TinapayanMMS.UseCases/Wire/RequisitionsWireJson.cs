@@ -11,7 +11,6 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(RequisitionDetail))]
 [JsonSerializable(typeof(RequisitionSaveRequest))]
 [JsonSerializable(typeof(RequisitionStep))]
-[JsonSerializable(typeof(RequisitionApproval))]
 [JsonSerializable(typeof(RequisitionChoices))]
 [JsonSerializable(typeof(ReleasePlan))]
 [JsonSerializable(typeof(ReleaseRequest))]

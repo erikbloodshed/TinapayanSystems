@@ -22,10 +22,10 @@ public partial class RequisitionEntityType
             "TinapayanMMS.Domain.Entities.Requisition",
             typeof(Requisition),
             baseEntityType,
-            propertyCount: 14,
+            propertyCount: 13,
             navigationCount: 1,
-            foreignKeyCount: 4,
-            unnamedIndexCount: 7,
+            foreignKeyCount: 3,
+            unnamedIndexCount: 6,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -38,25 +38,6 @@ public partial class RequisitionEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
-
-        var approvedAt = runtimeEntityType.AddProperty(
-            "ApprovedAt",
-            typeof(DateTime?),
-            propertyInfo: typeof(Requisition).GetProperty("ApprovedAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Requisition).GetField("<ApprovedAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        approvedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        approvedAt.AddAnnotation("Relational:ColumnName", "approved_at");
-        approvedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
-
-        var approvedByUserId = runtimeEntityType.AddProperty(
-            "ApprovedByUserId",
-            typeof(int?),
-            propertyInfo: typeof(Requisition).GetProperty("ApprovedByUserId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Requisition).GetField("<ApprovedByUserId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        approvedByUserId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        approvedByUserId.AddAnnotation("Relational:ColumnName", "approved_by_user_id");
 
         var createdByUserId = runtimeEntityType.AddProperty(
             "CreatedByUserId",
@@ -133,6 +114,16 @@ public partial class RequisitionEntityType
         requestedOn.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         requestedOn.AddAnnotation("Relational:ColumnName", "requested_on");
 
+        var slipNumber = runtimeEntityType.AddProperty(
+            "SlipNumber",
+            typeof(string),
+            propertyInfo: typeof(Requisition).GetProperty("SlipNumber", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Requisition).GetField("<SlipNumber>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 30);
+        slipNumber.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        slipNumber.AddAnnotation("Relational:ColumnName", "slip_number");
+
         var sourceId = runtimeEntityType.AddProperty(
             "SourceId",
             typeof(Guid?),
@@ -169,50 +160,35 @@ public partial class RequisitionEntityType
         key.AddAnnotation("Relational:Name", "pk_requisitions");
 
         var index = runtimeEntityType.AddIndex(
-            new[] { approvedByUserId });
-        index.AddAnnotation("Relational:Name", "ix_requisitions_approved_by_user_id");
+            new[] { createdByUserId });
+        index.AddAnnotation("Relational:Name", "ix_requisitions_created_by_user_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { createdByUserId });
-        index0.AddAnnotation("Relational:Name", "ix_requisitions_created_by_user_id");
+            new[] { departmentId });
+        index0.AddAnnotation("Relational:Name", "ix_requisitions_department_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { departmentId });
-        index1.AddAnnotation("Relational:Name", "ix_requisitions_department_id");
+            new[] { issueFromLocationId });
+        index1.AddAnnotation("Relational:Name", "ix_requisitions_issue_from_location_id");
 
         var index2 = runtimeEntityType.AddIndex(
-            new[] { issueFromLocationId });
-        index2.AddAnnotation("Relational:Name", "ix_requisitions_issue_from_location_id");
-
-        var index3 = runtimeEntityType.AddIndex(
             new[] { number },
             unique: true);
-        index3.AddAnnotation("Relational:Name", "ix_requisitions_number");
+        index2.AddAnnotation("Relational:Name", "ix_requisitions_number");
 
-        var index4 = runtimeEntityType.AddIndex(
+        var index3 = runtimeEntityType.AddIndex(
             new[] { sourceId },
             unique: true);
-        index4.AddAnnotation("Relational:Name", "ix_requisitions_source_id");
+        index3.AddAnnotation("Relational:Name", "ix_requisitions_source_id");
 
-        var index5 = runtimeEntityType.AddIndex(
+        var index4 = runtimeEntityType.AddIndex(
             new[] { status });
-        index5.AddAnnotation("Relational:Name", "ix_requisitions_status");
+        index4.AddAnnotation("Relational:Name", "ix_requisitions_status");
 
         return runtimeEntityType;
     }
 
     public static RuntimeForeignKey CreateForeignKey1(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ApprovedByUserId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_requisitions_users_approved_by_user_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("CreatedByUserId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -224,7 +200,7 @@ public partial class RequisitionEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("DepartmentId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -236,7 +212,7 @@ public partial class RequisitionEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("IssueFromLocationId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

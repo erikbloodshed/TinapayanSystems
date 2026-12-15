@@ -35,14 +35,15 @@ public class UserEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
 
         var id = await editor.SaveAsync(
             new UserSaveRequest(0, "sup", "Supervisor", false, true,
-                [new AreaRight(AccessArea.Requisitions, false, false, true), new AreaRight(AccessArea.Items, false, true, true)],
+                [new AreaRight(AccessArea.StockControl, false, false, true), new AreaRight(AccessArea.Items, false, true, true), new AreaRight(AccessArea.Requisitions, false, true, true)],
                 TestPassword, null),
             Cancellation);
 
         var saved = (await editor.ListAsync(Cancellation)).Single(u => u.Id == id);
         saved.Rights.Should().Equal(
             new AreaRight(AccessArea.Items, true, true, false),
-            new AreaRight(AccessArea.Requisitions, true, false, true));
+            new AreaRight(AccessArea.Requisitions, true, true, false),
+            new AreaRight(AccessArea.StockControl, true, false, true));
     }
 
     [Test]

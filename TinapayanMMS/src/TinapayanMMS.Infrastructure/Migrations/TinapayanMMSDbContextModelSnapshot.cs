@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215061500_RemovePurchaseOrderApproval";
+    public override string LastMigrationId => "20261215064215_RequisitionsReleasedInOneGo";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1172,14 +1172,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
-                b.Property<DateTime?>("ApprovedAt")
-                    .HasColumnType("timestamp without time zone")
-                    .HasColumnName("approved_at");
-
-                b.Property<int?>("ApprovedByUserId")
-                    .HasColumnType("integer")
-                    .HasColumnName("approved_by_user_id");
-
                 b.Property<int>("CreatedByUserId")
                     .HasColumnType("integer")
                     .HasColumnName("created_by_user_id");
@@ -1218,6 +1210,12 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("date")
                     .HasColumnName("requested_on");
 
+                b.Property<string>("SlipNumber")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("slip_number")
+                    .UseCollation("case_insensitive");
+
                 b.Property<Guid?>("SourceId")
                     .HasColumnType("uuid")
                     .HasColumnName("source_id");
@@ -1234,9 +1232,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_requisitions");
-
-                b.HasIndex("ApprovedByUserId")
-                    .HasDatabaseName("ix_requisitions_approved_by_user_id");
 
                 b.HasIndex("CreatedByUserId")
                     .HasDatabaseName("ix_requisitions_created_by_user_id");
@@ -1269,16 +1264,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("id");
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<decimal?>("ApprovedQuantity")
-                    .HasPrecision(18, 4)
-                    .HasColumnType("numeric(18,4)")
-                    .HasColumnName("approved_quantity");
-
-                b.Property<decimal?>("ApprovedStandardQuantity")
-                    .HasPrecision(18, 4)
-                    .HasColumnType("numeric(18,4)")
-                    .HasColumnName("approved_standard_quantity");
 
                 b.Property<int>("ItemId")
                     .HasColumnType("integer")
@@ -1330,7 +1315,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("requisition_lines", t =>
                     {
-                        t.HasCheckConstraint("CK_RequisitionLines_Quantities", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0 AND released_standard_quantity >= 0 AND (approved_quantity IS NULL OR (approved_quantity >= 0 AND approved_quantity <= quantity))");
+                        t.HasCheckConstraint("CK_RequisitionLines_Quantities", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0 AND released_standard_quantity >= 0");
                     });
             });
 
@@ -2876,12 +2861,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.Requisition", b =>
             {
-                b.HasOne("TinapayanMMS.Domain.Entities.User", null)
-                    .WithMany()
-                    .HasForeignKey("ApprovedByUserId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_requisitions_users_approved_by_user_id");
-
                 b.HasOne("TinapayanMMS.Domain.Entities.User", null)
                     .WithMany()
                     .HasForeignKey("CreatedByUserId")
