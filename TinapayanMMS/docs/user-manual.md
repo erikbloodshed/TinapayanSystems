@@ -386,8 +386,10 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     ("More than was ordered: 1 sk of Flour (line 1)"), and the order line shows it ("5 of 4"). When a row brings in the
     last of the order and no other row waits, Receive asks whether to complete it. A row only half typed doesn't stop
     another's Receive: it stays where it is, to finish or remove; its own Receive waits until it's typed in full.
-  - **Reject** asks why the row was turned away at the door, then posts it, rejected, with a red ✕: it doesn't come into
-    stock and stays to come on the order (an order everything was rejected on stays open).
+  - **Reject**, the **✕** beside the row's Receive, asks why the row was turned away at the door, then posts it, rejected,
+    with a red ✕: it doesn't come into stock and stays to come on the order (an order everything was rejected on stays
+    open). In a window too narrow for every column, the rows scroll sideways while each row's Receive and ✕ stay at its
+    right edge.
   - The **Supplier's DR** under the rows, their delivery receipt or invoice number, goes on each RR posted from then on.
     **Save** keeps the rows waiting for later, each on its own day; **Remove** takes the row picked away. The tab says how
     much of the order has come: Receive (40%), and under the rows, "Received 40% of the order".

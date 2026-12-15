@@ -27,10 +27,10 @@
                         var text = State.ReceivedRowOf(line);
                         <tr @key="line.ReceiptLineId" class="line-fixed @(line.IsRejected ? "rejected" : "") @(line.IsVoided ? "voided" : "")">
                             <td class="row-header" data-title="@(line.IsRejected ? "Turned away" : "Received")">@(line.IsRejected ? "✕" : "✓")</td>
-                            <td class="cell-text">@text.OrderLine</td>
+                            <td class="cell-text" data-title="@text.OrderLine">@text.OrderLine</td>
                             <td class="cell-text col-number">@text.Quantity</td>
                             <td class="cell-text">@text.Unit</td>
-                            <td class="cell-text">@line.LotNumber</td>
+                            <td class="cell-text" data-title="@line.LotNumber">@line.LotNumber</td>
                             <td class="cell-text">@line.ExpiryDate?.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
                             <td class="cell-text">@text.Location</td>
                             <td class="cell-text">@line.Sublocation</td>
@@ -69,11 +69,11 @@
                     <td><DateField Value="row.ReceivedOn" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.ReceivedOn), static (ReceiptLineRow r, DateOnly? v) => r.ReceivedOn = v))"
                                    ReadOnly="!State.CanReceive" CssClass="cell-field" /></td>
                     <td class="col-post">
-                        @if (State.CanReceive)
+                        @if (State.CanReceive && State.ReceiveLines.Contains(row))
                         {
                             <ActionButton Label="Receive" Icon="AppIcon.Apply" Disabled="@(!State.CanPostReceive(row))" OnClick="() => State.ReceiveRowAsync(row)"
                                           Tooltip="Receive: posts this row alone as a receiving report (RR) and brings it into stock. It can't change after." />
-                            <ActionButton Label="Reject" Icon="AppIcon.Cancel" Flat="true" Disabled="@(!State.CanPostReject(row))" OnClick="() => State.RejectRowAsync(row)"
+                            <ActionButton Icon="AppIcon.Cancel" Flat="true" Disabled="@(!State.CanPostReject(row))" OnClick="() => State.RejectRowAsync(row)"
                                           Tooltip="Reject: turned away on arrival. It asks why, posts it as an RR, and it stays to come on the order." />
                         }
                     </td>

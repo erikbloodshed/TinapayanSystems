@@ -253,7 +253,7 @@
 }
 
 .order-lines .line-grid {
-    min-width: 960px;
+    min-width: 900px;
 }
 
 /* An order's lines: narrower figures than a line grid's own, so the item keeps its room beside the Received column; in a
@@ -268,7 +268,7 @@
 }
 
 .order-lines .line-grid th.col-received {
-    width: 76px;
+    width: 100px;
 }
 
 /* A purchase order's header, as inFlow's: its supplier, where and when it's received on the left; on the right its
@@ -335,8 +335,8 @@
 }
 
 /* A purchase order's tab's light (TabHeader's icon), as inFlow's: red while there's nothing on it, yellow while it's under
-   way, green when it's done. */
-.details-tabs .e-tab-icon.tab-light {
+   way, green when it's done. Over the theme's own icon size, which is more particular. */
+.details-tabs.e-tab .e-tab-header .e-toolbar-item .e-tab-icon.tab-light {
     width: 10px;
     height: 10px;
     min-width: 10px;
@@ -344,27 +344,27 @@
     margin-right: 6px;
 }
 
-.details-tabs .e-tab-icon.tab-light::before {
+.details-tabs.e-tab .e-tab-header .e-toolbar-item .e-tab-icon.tab-light::before {
     content: none;
 }
 
-.details-tabs .e-tab-icon.light-red {
+.details-tabs.e-tab .e-tab-header .e-toolbar-item .e-tab-icon.light-red {
     background: var(--color-sf-danger);
 }
 
-.details-tabs .e-tab-icon.light-yellow {
+.details-tabs.e-tab .e-tab-header .e-toolbar-item .e-tab-icon.light-yellow {
     background: var(--color-sf-warning);
 }
 
-.details-tabs .e-tab-icon.light-green {
+.details-tabs.e-tab .e-tab-header .e-toolbar-item .e-tab-icon.light-green {
     background: var(--color-sf-success);
 }
 
-/* An order's Receive and Return tabs (PurchaseOrderReceiveTab, PurchaseOrderReturnTab): wide enough for every column, the
-   card scrolling sideways in a narrow window; the order line or the lot takes what the fixed columns leave. A width
-   leaves out the cell's padding, 17px. */
+/* An order's Receive and Return tabs (PurchaseOrderReceiveTab, PurchaseOrderReturnTab): the order line or the lot takes
+   what the fixed columns leave, at least 160px, the card scrolling sideways in a narrow window. A width leaves out the
+   cell's padding and borders, 25px. */
 .receipt-lines .line-grid {
-    min-width: 1180px;
+    min-width: 1240px;
 }
 
 .return-lines .line-grid {
@@ -373,30 +373,33 @@
 
 .receipt-lines .line-grid th.col-number,
 .return-lines .line-grid th.col-number {
-    width: 72px;
+    width: 64px;
 }
 
 .receipt-lines .line-grid th.col-unit,
 .return-lines .line-grid th.col-unit {
-    width: 56px;
+    width: 60px;
 }
 
-.receipt-lines .line-grid th.col-lot,
+.receipt-lines .line-grid th.col-lot {
+    width: 116px;
+}
+
 .receipt-lines .line-grid th.col-location {
     width: 110px;
 }
 
 .receipt-lines .line-grid th.col-date,
 .return-lines .line-grid th.col-date {
-    width: 132px;
+    width: 124px;
 }
 
 .receipt-lines .line-grid th.col-sublocation {
-    width: 80px;
+    width: 72px;
 }
 
 .receipt-lines .line-grid th.col-temperature {
-    width: 44px;
+    width: 36px;
     text-align: right;
 }
 
@@ -406,11 +409,29 @@
 
 /* A row's own buttons at its end, Receive and Reject or Return; on a row received or returned, its form's number. */
 .receipt-lines .line-grid th.col-post {
-    width: 176px;
+    width: 130px;
 }
 
 .return-lines .line-grid th.col-post {
-    width: 120px;
+    width: 100px;
+}
+
+/* The Receive tab's rows are wider than a laptop's window: as the card scrolls sideways, each row's Receive and Reject
+   stay at its right edge, over what scrolls under them. */
+.receipt-lines .line-grid th.col-post,
+.receipt-lines .line-grid td.col-post {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    box-shadow: inset 1px 0 0 var(--card-border);
+}
+
+.receipt-lines .line-grid td.col-post {
+    background: var(--list-background);
+}
+
+.receipt-lines .line-grid tr.selected > td.col-post {
+    background: var(--accent-soft);
 }
 
 .line-grid td.col-post {
@@ -423,8 +444,16 @@
     margin-right: 4px;
 }
 
-/* A row received or returned (LineGrid's Leading): its check mark in the row header, green, or red when it was turned
-   away; one voided struck through. */
+/* A row received or returned (LineGrid's Leading): one line of text, as tall as a row being typed, cut short with its
+   whole in its tooltip; its check mark in the row header, green, or red when it was turned away; one voided struck
+   through. */
+.receipt-lines .line-grid tr.line-fixed > td,
+.return-lines .line-grid tr.line-fixed > td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .line-grid tr.line-fixed > td.row-header {
     text-align: center;
     color: var(--color-sf-success);
