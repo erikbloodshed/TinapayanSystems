@@ -6,7 +6,7 @@ using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Tests.Rules;
 
-/// <summary>A purchase order as it's kept (docs/adr/0024, 0027): its lines' discounts, an item on two lines, the price check.</summary>
+/// <summary>A purchase order as it's kept (docs/adr/0024, 0027, 0041): its lines' discounts, an item on two lines, its steps.</summary>
 public class PurchaseOrderRulesTests
 {
     private static readonly Dictionary<int, ReceivingItem> Items = new()
@@ -43,30 +43,33 @@ public class PurchaseOrderRulesTests
     }
 
     [Test]
-    public async Task A_lines_price_after_discount_above_the_one_approved_goes_back_but_a_lower_one_doesnt()
+    public async Task An_order_from_before_orders_were_open_once_saved_reads_as_open()
     {
-        var approved = Line(price: 100m, discount: 10m, percent: true);
-        approved.ApprovedUnitPrice = 90m;
-
-        PurchaseOrderRules.NeedsReapproval([approved]).Should().BeFalse();
-        approved.Discount = 5m;
-        PurchaseOrderRules.NeedsReapproval([approved]).Should().BeTrue("the discount cut puts the price after it at 95");
-        (approved.UnitPrice, approved.Discount) = (105m, 15m);
-        PurchaseOrderRules.NeedsReapproval([approved]).Should().BeFalse("a price raised but discounted more is 89.25, below 90");
-
-        var other = Line(price: 50m);
-        other.ApprovedUnitPrice = 60m;
-        var raised = Line(price: 70m);
-        raised.ApprovedUnitPrice = 60m;
-        PurchaseOrderRules.NeedsReapproval([other, raised]).Should().BeTrue("each line is checked on its own");
+        Enum.GetValues<PurchaseOrderStatus>().Select(PurchaseOrderRules.Now).Distinct().Should().BeEquivalentTo([
+            PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived, PurchaseOrderStatus.Received, PurchaseOrderStatus.ClosedShort,
+            PurchaseOrderStatus.Cancelled]);
+        PurchaseOrderRules.Now(PurchaseOrderStatus.Submitted).Should().Be(PurchaseOrderStatus.Placed);
+        PurchaseOrderRules.Now(PurchaseOrderStatus.Declined).Should().Be(PurchaseOrderStatus.Cancelled, "a declined order was never sent");
+        (ReportRules.Words(PurchaseOrderStatus.Approved), ReportRules.StillToCome(PurchaseOrderStatus.Draft, 10m, 4m), ReportRules.StillToCome(PurchaseOrderStatus.Declined, 10m, 4m))
+            .Should().Be(("Open", 6m, 0m));
         await Task.CompletedTask;
     }
 
     [Test]
-    public async Task An_order_is_cancelled_once_raised_until_goods_come()
+    public async Task An_open_orders_lines_change_until_a_receipt_is_posted_and_its_prices_while_its_open()
     {
-        Enum.GetValues<PurchaseOrderStatus>().Where(PurchaseOrderRules.CanCancel).Should().Equal(
-            PurchaseOrderStatus.Submitted, PurchaseOrderStatus.Approved, PurchaseOrderStatus.Declined, PurchaseOrderStatus.Placed);
+        PurchaseOrderRules.CanEditLines(PurchaseOrderStatus.Placed, anyReceiptPosted: false).Should().BeTrue();
+        PurchaseOrderRules.CanEditLines(PurchaseOrderStatus.Placed, anyReceiptPosted: true).Should().BeFalse("a posted receipt names its lines, all rejected or not");
+        PurchaseOrderRules.CanEditLines(PurchaseOrderStatus.PartlyReceived, anyReceiptPosted: true).Should().BeFalse();
+        Enum.GetValues<PurchaseOrderStatus>().Select(PurchaseOrderRules.Now).Distinct().Where(PurchaseOrderRules.CanEditPrices).Should().Equal(
+            PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived);
+        await Task.CompletedTask;
+    }
+
+    [Test]
+    public async Task An_order_is_cancelled_while_open_until_goods_come()
+    {
+        Enum.GetValues<PurchaseOrderStatus>().Where(PurchaseOrderRules.CanCancel).Should().Equal(PurchaseOrderStatus.Placed);
         await Task.CompletedTask;
     }
 

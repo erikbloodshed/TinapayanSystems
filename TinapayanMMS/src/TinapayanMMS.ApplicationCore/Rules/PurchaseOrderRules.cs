@@ -4,7 +4,7 @@ using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Rules;
 
-/// <summary>A purchase order as it's kept, and what each step allows (docs/adr/0024).</summary>
+/// <summary>A purchase order as it's kept, and what each step allows (docs/adr/0024, docs/adr/0041).</summary>
 public static class PurchaseOrderRules
 {
     public const decimal MaxPrice = 9_999_999_999m;
@@ -19,21 +19,28 @@ public static class PurchaseOrderRules
         }
     }
 
-    /// <summary>Whether its lines can still change as typed: a draft, or one declined.</summary>
-    public static bool CanEditLines(PurchaseOrderStatus status) => status is PurchaseOrderStatus.Draft or PurchaseOrderStatus.Declined;
+    /// <summary>
+    /// The step an order stored at <paramref name="stored"/> is at: one from before orders were open once saved (a draft,
+    /// submitted, approved or declined) is open (docs/adr/0041), and is stored so at its next save.
+    /// </summary>
+    public static PurchaseOrderStatus Now(PurchaseOrderStatus stored) => stored switch
+    {
+        PurchaseOrderStatus.Draft or PurchaseOrderStatus.Submitted or PurchaseOrderStatus.Approved => PurchaseOrderStatus.Placed,
+        PurchaseOrderStatus.Declined => PurchaseOrderStatus.Cancelled,
+        _ => stored,
+    };
 
-    /// <summary>Whether its prices can be confirmed: approved and not placed yet. One above its approved price goes back.</summary>
-    public static bool CanConfirmPrices(PurchaseOrderStatus status) => status == PurchaseOrderStatus.Approved;
+    /// <summary>
+    /// Whether its lines (items, units, quantities, added or taken away) can still change: open, and no receipt posted
+    /// against it, which names its lines.
+    /// </summary>
+    public static bool CanEditLines(PurchaseOrderStatus status, bool anyReceiptPosted) => status == PurchaseOrderStatus.Placed && !anyReceiptPosted;
+
+    /// <summary>Whether its prices, discounts, expected day, place, reference and remarks can change: open.</summary>
+    public static bool CanEditPrices(PurchaseOrderStatus status) => IsOpen(status);
 
     /// <summary>Whether goods can still come against it.</summary>
     public static bool IsOpen(PurchaseOrderStatus status) => status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived;
-
-    /// <summary>
-    /// Whether a line's price after discount, as confirmed, is above the one approved, which sends the order back for
-    /// approval (docs/adr/0027). Each line on its own, so a price raised can't hide behind another lowered.
-    /// </summary>
-    public static bool NeedsReapproval(IEnumerable<PurchaseOrderLine> lines) =>
-        lines.Any(l => l.ApprovedUnitPrice is { } approved && PurchaseOrderTotals.NetUnitPrice(l) > approved);
 
     /// <summary>
     /// Whether it's completed: everything came (Received), or Complete Order ended it with some still to come (ClosedShort).
@@ -51,9 +58,8 @@ public static class PurchaseOrderRules
     public static PurchaseOrderStatus ReopenedStatus(IEnumerable<PurchaseOrderLine> lines) =>
         lines.Any(l => l.ReceivedStandardQuantity > 0m) ? PurchaseOrderStatus.PartlyReceived : PurchaseOrderStatus.Placed;
 
-    /// <summary>Whether it can be cancelled: raised and not received into, nor closed.</summary>
-    public static bool CanCancel(PurchaseOrderStatus status) =>
-        status is PurchaseOrderStatus.Submitted or PurchaseOrderStatus.Approved or PurchaseOrderStatus.Declined or PurchaseOrderStatus.Placed;
+    /// <summary>Whether it can be cancelled: open and nothing received into it.</summary>
+    public static bool CanCancel(PurchaseOrderStatus status) => status == PurchaseOrderStatus.Placed;
 
     /// <summary>The step what has come in leaves a placed order at: received once every line has come in full.</summary>
     public static PurchaseOrderStatus StatusAfterReceiving(IEnumerable<PurchaseOrderLine> lines)
@@ -85,7 +91,7 @@ public static class PurchaseOrderRules
     /// <summary>What's still to come of <paramref name="ordered"/> standard units once <paramref name="received"/> have.</summary>
     public static decimal Remaining(decimal ordered, decimal received) => Math.Max(0m, ordered - received);
 
-    /// <summary>Whether it has been placed: goods can have come against it.</summary>
+    /// <summary>Whether it's been open, so goods can have come against it: anything but cancelled.</summary>
     public static bool HasBeenPlaced(PurchaseOrderStatus status) =>
         status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived or PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort;
 

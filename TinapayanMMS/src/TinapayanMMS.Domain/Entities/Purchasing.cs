@@ -3,10 +3,10 @@ using TinapayanMMS.Domain.Enums;
 namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
-/// A purchase order, PO (the Purchase Orders screen, docs/adr/0024): a draft until submitted, which numbers it; approved or
-/// declined by someone with the Approve right who didn't raise it; placed with the supplier; then received, in parts, and
-/// completed, by itself once everything has come or by Complete Order, and reopened if more is to come; or cancelled. A line's price after discount confirmed above the one approved sends it back for
-/// approval. Each line has its discount and says whether VAT is charged on it (docs/adr/0027).
+/// A purchase order, PO (the Purchase Orders screen, docs/adr/0024): open from its first save, which numbers it, with no
+/// approval (docs/adr/0041); then received, in parts, and completed, by itself once everything has come or by Complete
+/// Order, and reopened if more is to come; or cancelled. Each line has its discount and says whether VAT is charged on it
+/// (docs/adr/0027).
 /// </summary>
 public sealed class PurchaseOrder
 {
@@ -16,7 +16,7 @@ public sealed class PurchaseOrder
 
     public int Id { get; set; }
 
-    /// <summary>PO-YYYY-####, given as it's first submitted; null for a draft never submitted.</summary>
+    /// <summary>PO-YYYY-####, given as it's first saved; null only on a draft from before orders were open once saved.</summary>
     public string? Number { get; set; }
 
     public PurchaseOrderStatus Status { get; set; }
@@ -41,11 +41,7 @@ public sealed class PurchaseOrder
 
     public int CreatedByUserId { get; set; }
 
-    public int? ApprovedByUserId { get; set; }
-
-    public DateTime? ApprovedAt { get; set; }
-
-    /// <summary>Why it was declined, or completed with some still to come, or cancelled.</summary>
+    /// <summary>Why it was completed with some still to come, or cancelled.</summary>
     public string? Reason { get; set; }
 
     public DateTime? UpdatedAt { get; set; }
@@ -55,7 +51,7 @@ public sealed class PurchaseOrder
 
 /// <summary>
 /// A purchase order's line: an item in one of its units, the quantity and price, its discount and whether VAT is charged
-/// on it, the price approved, and what came.
+/// on it, and what came.
 /// </summary>
 public sealed class PurchaseOrderLine
 {
@@ -85,9 +81,6 @@ public sealed class PurchaseOrderLine
 
     /// <summary>Whether VAT is charged on it: the supplier's registration to start with.</summary>
     public bool IsTaxable { get; set; }
-
-    /// <summary>The price after discount as it was approved; one confirmed above it goes back for approval.</summary>
-    public decimal? ApprovedUnitPrice { get; set; }
 
     /// <summary>What the posted receipts brought in against it, in standard units.</summary>
     public decimal ReceivedStandardQuantity { get; set; }

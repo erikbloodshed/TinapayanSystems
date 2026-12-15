@@ -134,3 +134,9 @@ screens, over keeping them for what comes or goes back with no order.
 - **Tax decided by the item, or ticked on every line.** Whether VAT is charged is the supplier's registration; an exempt
   item is the line's exception.
 - **Prices that include VAT.** The owner's choice: prices without it, the tax added.
+
+## Superseded in part 2026-12-15: no Submit, Approve or Place
+
+ADR 0041: an order is numbered and open at its first save, and its lines change until a receipt is posted against it. What
+this record says of Submit, Approve, Decline, Place, the price confirmed above the one approved, and the rate kept from Submit
+no longer holds; the rest does.

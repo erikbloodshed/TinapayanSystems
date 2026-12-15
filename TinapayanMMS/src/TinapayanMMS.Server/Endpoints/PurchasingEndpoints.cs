@@ -14,10 +14,8 @@ internal static class PurchasingEndpoints
         orders.MapGet("/choices", (IPurchaseOrderQueries queries, CancellationToken ct) => queries.GetChoicesAsync(ct));
         orders.MapGet("/reorder", (IPurchaseOrderQueries queries, CancellationToken ct) => queries.ReorderAsync(ct));
         orders.MapPost("/", async (PurchaseOrderSaveRequest request, IPurchaseOrderEditor editor, CancellationToken ct) => new IdResult(await editor.SaveAsync(request, ct)));
-        orders.MapPost("/submit", async (PurchaseOrderSaveRequest request, IPurchaseOrderEditor editor, CancellationToken ct) => new IdResult(await editor.SubmitAsync(request, ct)));
-        MapStep(orders, "/approve", (editor, step, ct) => editor.ApproveAsync(step, ct));
-        MapStep(orders, "/decline", (editor, step, ct) => editor.DeclineAsync(step, ct));
-        MapStep(orders, "/place", (editor, step, ct) => editor.PlaceAsync(step, ct));
+        // An app from before orders were open once saved (docs/adr/0041) submits: its order is saved, and open.
+        orders.MapPost("/submit", async (PurchaseOrderSaveRequest request, IPurchaseOrderEditor editor, CancellationToken ct) => new IdResult(await editor.SaveAsync(request, ct)));
         MapStep(orders, "/complete", (editor, step, ct) => editor.CompleteAsync(step, ct));
 
         // An app from before Complete Order (2026-12-15) still sends Close Short, with its reason: the same step.

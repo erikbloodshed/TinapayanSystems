@@ -28,7 +28,7 @@ public static class FormPrintouts
             [
                 new("Supplier", form.Supplier?.Name ?? ""), new("Supplier's ref.", form.SupplierReference), new("Ordered", Day(form.OrderedOnValue)),
                 new("Expected", Day(form.ExpectedOn)), new("Receive into", form.Location?.Name ?? ""), new("Step", form.StatusText),
-                new("Raised by", form.RaisedText ?? ""), new("Approved", form.ApprovedText ?? ""), new("Remarks", form.Remarks),
+                new("Raised by", form.RaisedText ?? ""), new("Remarks", form.Remarks),
             ],
             new PrintedTable(
                 null,

@@ -5,8 +5,9 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Purchase Orders view: the order's buttons (those its step and the user's rights allow), its figures, its
-   header, then its lines typed straight into, as TinapayanRMS's tables are. A draft or declined order is typed into; an
-   approved one's prices and discounts, expected day, place and remarks; the rest only show (docs/adr/0024, 0027). *@
+   header, then its lines typed straight into, as TinapayanRMS's tables are. An open order is typed into until a receipt is
+   posted against it, then its prices and discounts, expected day, place and remarks; the rest only show (docs/adr/0027,
+   0041). *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
@@ -14,33 +15,21 @@
                 <ActionButton Icon="AppIcon.Print" Tooltip="Print: previews its slip as it shows now, to print or save as a PDF." OnClick="Print" />
                 @if (State!.CanEdit)
                 {
-                    <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy: a new draft order with this one's supplier, place and lines, dated today." />
+                    <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy: a new order with this one's supplier, place and lines, dated today." />
                 }
                 @if (State!.CanEditPrices || State!.CanReceive)
                 {
-                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="@(State!.CanReceive ? "Save: keeps the lines to receive, for later." : "Save: keeps it as it's typed.")" />
+                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="@(State!.EditingId == 0 ? "Save" : null)" Primary="@(State!.EditingId == 0)"
+                                   Tooltip="@(State!.EditingId == 0 ? "Save: numbers it, and goods can come against it." : "Save: keeps it as it's typed, with the lines to receive and return.")" />
                     <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
                     <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
                     <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
                 }
-                @if (State!.CanEditLines)
+                @if (State!.IsAdministrator || (State!.EditingId != 0 && State!.Number is null))
                 {
-                    <CommandButton Command="State!.SubmitCommand" Icon="AppIcon.Apply" Label="Submit" Primary="true" Tooltip="Submit: saves it and asks for approval. Numbered the first time." />
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: an administrator deletes an order nothing has come against (asks first)." />
                 }
-                @if (State!.CanEditLines || State!.IsAdministrator)
-                {
-                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: a draft never submitted; an administrator can also delete an order nothing has come against (asks first)." />
-                }
-                @if (State!.CanDecide)
-                {
-                    <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve" Primary="true" />
-                    <CommandButton Command="State!.DeclineCommand" Icon="AppIcon.Cancel" Label="Decline" Tooltip="Decline: sends it back, with why." />
-                }
-                @if (State!.CanEdit && State!.Status == Domain.Enums.PurchaseOrderStatus.Approved)
-                {
-                    <CommandButton Command="State!.PlaceCommand" Icon="AppIcon.Apply" Label="Place" Primary="true" Tooltip="Place: it's ordered from the supplier, and goods can come against it." />
-                }
-                @if (State!.CanEdit && State!.Status is Domain.Enums.PurchaseOrderStatus.Placed or Domain.Enums.PurchaseOrderStatus.PartlyReceived)
+                @if (State!.CanEdit && State!.EditingId != 0 && State!.Status is Domain.Enums.PurchaseOrderStatus.Placed or Domain.Enums.PurchaseOrderStatus.PartlyReceived)
                 {
                     <CommandButton Command="State!.CompleteCommand" Icon="AppIcon.Apply" Label="Complete Order" Tooltip="Complete Order: nothing more will come against it (asks why if some is still to come)." />
                 }
@@ -60,7 +49,7 @@
         <div class="figure-tiles">
             <div class="figure-tile tile-rosewater">
                 <div class="figure-label">Number</div>
-                <div class="figure-value">@(State!.Number ?? "Given on submitting")</div>
+                <div class="figure-value">@(State!.Number ?? "Given on saving")</div>
             </div>
             <div class="figure-tile tile-yellow">
                 <div class="figure-label">Step</div>
@@ -86,14 +75,7 @@
                 <div class="figure-label">Total</div>
                 <div class="figure-value">@totals.Total.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
             </div>
-            @if (State!.ApprovedText is { } approved)
-            {
-                <div class="figure-tile tile-teal">
-                    <div class="figure-label">Approved</div>
-                    <div class="figure-value figure-small">@approved</div>
-                </div>
-            }
-            else if (State!.RaisedText is { } raised)
+            @if (State!.RaisedText is { } raised)
             {
                 <div class="figure-tile tile-mauve">
                     <div class="figure-label">Raised By</div>

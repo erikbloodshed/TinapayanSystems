@@ -22,7 +22,7 @@ public partial class PurchaseOrderLineEntityType
             "TinapayanMMS.Domain.Entities.PurchaseOrderLine",
             typeof(PurchaseOrderLine),
             baseEntityType,
-            propertyCount: 15,
+            propertyCount: 14,
             foreignKeyCount: 3,
             unnamedIndexCount: 3,
             keyCount: 1);
@@ -37,17 +37,6 @@ public partial class PurchaseOrderLineEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
-
-        var approvedUnitPrice = runtimeEntityType.AddProperty(
-            "ApprovedUnitPrice",
-            typeof(decimal?),
-            propertyInfo: typeof(PurchaseOrderLine).GetProperty("ApprovedUnitPrice", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(PurchaseOrderLine).GetField("<ApprovedUnitPrice>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            precision: 18,
-            scale: 4);
-        approvedUnitPrice.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        approvedUnitPrice.AddAnnotation("Relational:ColumnName", "approved_unit_price");
 
         var discount = runtimeEntityType.AddProperty(
             "Discount",

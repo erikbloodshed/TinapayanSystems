@@ -11,7 +11,7 @@ namespace TinapayanMMS.Presentation.App;
 /// </summary>
 public sealed class ApprovalsState : ObservableState, IDisposable
 {
-    private static readonly ChangeArea[] Watched = [ChangeArea.PurchaseOrders, ChangeArea.Requisitions, ChangeArea.StockControl, ChangeArea.Users];
+    private static readonly ChangeArea[] Watched = [ChangeArea.Requisitions, ChangeArea.StockControl, ChangeArea.Users];
 
     private readonly IApprovalQueries _queries;
     private readonly IChangeNotices _notices;
@@ -29,7 +29,7 @@ public sealed class ApprovalsState : ObservableState, IDisposable
         _user.Changed += OnUserChanged;
     }
 
-    private ApprovalsWaiting _waiting = new(0);
+    private ApprovalsWaiting _waiting = new();
 
     public ApprovalsWaiting Waiting { get => _waiting; private set => RaiseAndSetIfChanged(ref _waiting, value); }
 
@@ -38,7 +38,7 @@ public sealed class ApprovalsState : ObservableState, IDisposable
     {
         if (_user.User is null)
         {
-            Waiting = new(0);
+            Waiting = new();
             return;
         }
 

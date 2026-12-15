@@ -29,11 +29,10 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     private static readonly ILogger Logger = new LoggerConfiguration().CreateLogger();
 
     [Test]
-    public Task A_new_orders_line_starts_at_the_suppliers_last_price_and_the_manager_not_the_buyer_approves_it() => UiThread.RunAsync(async () =>
+    public Task A_new_orders_line_starts_at_the_suppliers_last_price_and_Save_numbers_it_open_to_receive() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var manager = w.Manager;
         using var buyerView = await ViewAsync(buyer, w.BuyerUser);
 
         await buyerView.List.NewFormCommand.ExecuteAsync();
@@ -45,25 +44,24 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         (line.Unit?.Abbreviation, line.UnitPrice).Should().Be(("sk", (decimal?)1250m));
         line.Quantity = 4m;
         form.Total.Should().Be(5000m);
-        (form.ShowsReceiveTab, form.ReceiveTabText, form.ReceiveNotYetText).Should().Be(
-            (false, "Receive", "Goods come in here once the order is placed: submit it, have it approved, then Place it."));
-        await form.SubmitCommand.ExecuteAsync();
+        (form.ShowsReceiveTab, form.ReceiveTabText, form.ReceiveNotYetText).Should().Be((false, "Receive", "Goods come in here once the order is saved."));
+        await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
-        (form.Number, form.Status, form.CanDecide, form.CanEditLines).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Submitted, false, false));
-        form.ReceiveNotYetText.Should().Be("Goods come in here once the order is approved and placed.");
-        using var managerView = await ViewAsync(manager, w.ManagerUser);
-        managerView.OpenRecord(form.EditingId);
-        await Settle.UntilAsync(managerView.Form!, () => managerView.Form!.AreDetailsReady && managerView.Form.EditingId == form.EditingId);
-        managerView.Form!.CanDecide.Should().BeTrue();
-        await managerView.Form.ApproveCommand.ExecuteAsync();
-        managerView.Form.ErrorMessage.Should().BeNull();
-        await buyerView.LoadCommand.ExecuteAsync();
-        await buyerView.Form!.WhenIdleAsync();
+        form.SuccessMessage.Should().Be("PO-2026-0001 is saved: goods can come against it.");
+        (form.Number, form.Status, form.StatusText, form.CanEditLines).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, "Open", true));
+        (form.ShowsReceiveTab, form.CanReceive, form.ReceiveNotYetText).Should().Be((true, true, (string?)null));
+        buyerView.List.Tree.Folder(PurchaseOrdersState.OpenFolder).Children.Should().ContainSingle();
+        buyerView.Form!.DeleteCommand.CanExecute().Should().BeFalse("only an administrator deletes a numbered order");
 
-        (buyerView.Form.Status, buyerView.Form.CanConfirmPrices).Should().Be((PurchaseOrderStatus.Approved, true));
-        buyerView.List.Tree.Folder(PurchaseOrdersState.ApprovedFolder).Children.Should().ContainSingle();
-        buyerView.Form.DeleteCommand.CanExecute().Should().BeFalse("only an administrator deletes a numbered order");
+        // The order changed and a line typed to receive: Receive waits for Save, which keeps both.
+        await form.AutoFillCommand.ExecuteAsync();
+        form.Lines.Single().Quantity = 5m;
+        form.ReceiveCommand.CanExecute().Should().BeFalse("goods come in against the order as saved");
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        (form.HasUnsavedChanges, form.Lines.Single().Quantity, form.ReceiveLines.Single().Quantity).Should().Be((false, (decimal?)5m, (decimal?)4m));
+        form.ReceiveCommand.CanExecute().Should().BeTrue();
 
         var adminUser = await SeedUserAsync("admin", isAdministrator: true);
         using var admin = UseCasesAs(adminUser);
@@ -91,7 +89,6 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var _ = w.Manager;
         var mills = (await UseCase<ISupplierEditor>(buyer).ListAsync(Cancellation)).Single();
         await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(mills with { IsVatRegistered = true }, mills.UpdatedAt), Cancellation);
         using var view = await ViewAsync(buyer, w.BuyerUser);
@@ -129,11 +126,10 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
-    public Task Reorder_stock_makes_a_draft_that_opens_and_once_placed_its_Receive_tab_brings_part_in_and_its_Return_tab_sends_some_back() => UiThread.RunAsync(async () =>
+    public Task Reorder_stock_makes_an_open_order_that_opens_and_its_Receive_tab_brings_part_in_and_its_Return_tab_sends_some_back() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var manager = w.Manager;
         using var view = await ViewAsync(buyer, w.BuyerUser);
 
         await view.Reorder.LoadCommand.ExecuteAsync();
@@ -144,14 +140,8 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await Settle.UntilAsync(view.Form, () => view.Form.AreDetailsReady && view.Form.EditingId != 0);
         var id = view.Form.EditingId;
         view.Form.Lines.Single().Quantity.Should().Be(4m);
-        var draft = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(buyer).SubmitAsync(new PurchaseOrderSaveRequest(draft, draft.UpdatedAt), Cancellation);
-        var submitted = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(id, submitted.UpdatedAt), Cancellation);
-        var approved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(buyer).PlaceAsync(new PurchaseOrderStep(id, approved.UpdatedAt), Cancellation);
+        view.Reorder.SuccessMessage.Should().Be("1 purchase order made: goods can come against it.");
 
-        await view.LoadCommand.ExecuteAsync();
         var form = view.Form;
         await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Status == PurchaseOrderStatus.Placed);
         (form.ShowsReceiveTab, form.CanReceive, form.ReceiveTabText, form.ReceiveNotYetText).Should().Be((true, true, "Receive (0%)", (string?)null));
@@ -240,19 +230,17 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         return view;
     }
 
-    private sealed record World(ServiceProvider Buyer, ServiceProvider Manager, SignedInUser BuyerUser, SignedInUser ManagerUser, int Flour);
+    private sealed record World(ServiceProvider Buyer, SignedInUser BuyerUser, int Flour);
 
     private async Task<World> WorldAsync()
     {
         var buyerUser = await SeedUserAsync("buyer", rights:
         [
             Right(AccessArea.Items, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true),
-            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true, approve: true),
+            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true),
         ]);
-        var managerUser = await SeedUserAsync("manager", rights: [Right(AccessArea.PurchaseOrders, approve: true)]);
         // The real clock: on a fixed one, a save on one PC stamps the time the other's form took, and nothing shows as saved since.
         var buyer = UseCasesAs(buyerUser);
-        var manager = UseCasesAs(managerUser);
         await UseCase<IUnitOfMeasureEditor>(buyer).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
         var units = await UseCase<IUnitOfMeasureEditor>(buyer).GetAllAsync(Cancellation);
         var (kg, sack) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "sk").Id);
@@ -260,7 +248,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var flour = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
             0, "F1", "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, Location.WarehouseId, string.Empty, false, null, null, true, null, null,
             [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
-        return new World(buyer, manager, Signed(buyerUser), Signed(managerUser), flour);
+        return new World(buyer, Signed(buyerUser), flour);
     }
 
     private static SignedInUser Signed(User user) =>

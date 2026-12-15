@@ -17,7 +17,7 @@ using TinapayanMMS.UseCases.Tests.Fixtures;
 
 namespace TinapayanMMS.UseCases.Tests.Purchasing;
 
-/// <summary>Purchasing (docs/adr/0024): reorder → order → approval → placing → a partial receipt → closing short.</summary>
+/// <summary>Purchasing (docs/adr/0024, 0027, 0041): reorder → an open order → a partial receipt → completing short.</summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -25,31 +25,21 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     private static readonly DateOnly Today = new(2026, 12, 9);
 
     [Test]
-    public async Task Reorder_to_order_to_approval_to_placing_to_a_partial_receipt_to_closing_short()
+    public async Task Reorder_to_an_open_order_to_a_partial_receipt_to_completing_short()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var manager = w.Manager;
 
         var due = (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Single();
         (due.Name, due.Suggested, due.Unit, due.Supplier, due.UnitPrice).Should().Be(("Flour", 4m, "sk", "Mills Co", (decimal?)1250m));
         var id = (await UseCase<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(
             new MakeOrdersRequest([new MakeOrderLine(due.ItemId, due.SupplierId!.Value, due.UnitId, due.Suggested, due.UnitPrice!.Value)]), Cancellation)).Single();
-        var draft = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(buyer).SubmitAsync(new PurchaseOrderSaveRequest(draft, draft.UpdatedAt), Cancellation);
-        var submitted = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        (submitted.Number, submitted.Status).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Submitted));
-        (await UseCase<IApprovalQueries>(manager).GetWaitingAsync(Cancellation)).PurchaseOrders.Should().Be(1);
+        var made = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        (made.Number, made.Status).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed), "an order is open as it's made: no approval, nothing to place");
+        (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Should().BeEmpty("4 sacks are on order");
 
-        var ownApproval = () => UseCase<IPurchaseOrderEditor>(buyer).ApproveAsync(new PurchaseOrderStep(id, submitted.UpdatedAt), Cancellation);
-        await ownApproval.Should().ThrowAsync<BusinessRuleException>().WithMessage("You raised PO-2026-0001, so someone else approves it.");
-        await UseCase<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(id, submitted.UpdatedAt), Cancellation);
-        var approved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(buyer).PlaceAsync(new PurchaseOrderStep(id, approved.UpdatedAt), Cancellation);
-
-        var placed = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         var number = await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(
-            new PurchaseOrderStockRequest(id, Receipt(w, null, placed.Lines.Single().Id, 3m), placed.UpdatedAt), Cancellation);
+            new PurchaseOrderStockRequest(id, Receipt(w, null, made.Lines.Single().Id, 3m), made.UpdatedAt), Cancellation);
         var partly = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         (number, partly.Status, partly.Lines.Single().ReceivedStandardQuantity).Should().Be(("RR-2026-0001", PurchaseOrderStatus.PartlyReceived, 75m));
         await UseCase<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, partly.UpdatedAt, "Out of stock at the mill"), Cancellation);
@@ -60,11 +50,31 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
+    public async Task An_order_saved_a_first_time_is_numbered_and_open_and_one_from_before_that_waited_for_approval_reads_as_open()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var id = await OpenAsync(w);
+        await using (var db = CreateDbContext())
+        {
+            var waiting = await db.PurchaseOrders.SingleAsync(o => o.Id == id, Cancellation);
+            waiting.Status = PurchaseOrderStatus.Submitted;
+            await db.SaveChangesAsync(Cancellation);
+        }
+
+        var order = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        (order.Number, order.Status).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed));
+        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Status.Should().Be(PurchaseOrderStatus.Placed);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(order with { Remarks = "Rush" }, order.UpdatedAt), Cancellation);
+        await using var check = CreateDbContext();
+        (await check.PurchaseOrders.AsNoTracking().SingleAsync(Cancellation)).Status.Should().Be(PurchaseOrderStatus.Placed, "stored as open at its next save");
+    }
+
+    [Test]
     public async Task Goods_received_on_the_order_come_in_parts_each_an_RR()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var _ = w.Manager;
         var placed = await PlacedAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m, Discount: 10m, IsDiscountPercent: true));
         var lineId = placed.Lines.Single().Id;
         var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
@@ -98,7 +108,6 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var _ = w.Manager;
         var placed = await PlacedAsync(w);
 
         await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(
@@ -115,7 +124,6 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var _ = w.Manager;
         var placed = await PlacedAsync(w);
         var lineId = placed.Lines.Single().Id;
         var editor = UseCase<IPurchaseOrderEditor>(buyer);
@@ -154,7 +162,6 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var _ = w.Manager;
         var placed = await PlacedAsync(w);
         var lineId = placed.Lines.Single().Id;
         await UseCase<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 1m), placed.UpdatedAt), Cancellation);
@@ -170,7 +177,6 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var _ = w.Manager;
         var placed = await PlacedAsync(w);
         var lineId = placed.Lines.Single().Id;
         var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
@@ -206,60 +212,74 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task A_price_confirmed_above_the_one_approved_goes_back_for_approval()
+    public async Task An_open_orders_lines_change_until_a_receipt_is_posted_then_only_its_prices_and_header()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var manager = w.Manager;
-        var id = await SubmittedAsync(w);
-        var submitted = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(id, submitted.UpdatedAt), Cancellation);
-        var approved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-
+        var open = await GetAsync(w, await OpenAsync(w));
         await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
-            new PurchaseOrderSaveRequest(approved with { Lines = [approved.Lines.Single() with { UnitPrice = 1300m }] }, approved.UpdatedAt), Cancellation);
+            new PurchaseOrderSaveRequest(open with { Lines = [open.Lines.Single() with { Quantity = 6m }] }, open.UpdatedAt), Cancellation);
+        var changed = await GetAsync(w, open.Id);
+        changed.Lines.Single().StandardQuantity.Should().Be(150m, "nothing has been received: its lines are as typed");
 
-        var back = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        (back.Status, back.Reason, back.Lines.Single().UnitPrice).Should().Be((PurchaseOrderStatus.Submitted, "A confirmed price after discount is above the one approved.", 1300m));
+        await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(
+            new PurchaseOrderStockRequest(open.Id, Receipt(w, null, changed.Lines.Single().Id, 1m), changed.UpdatedAt), Cancellation);
+        var received = await GetAsync(w, open.Id);
+        var moreOrdered = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(received with { Lines = [received.Lines.Single() with { Quantity = 9m, UnitPrice = 1300m }] }, received.UpdatedAt), Cancellation);
+        await moreOrdered.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have been received on PO-2026-0001, so its supplier, date and lines stay as they are*");
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(received with { Remarks = "Price confirmed", Lines = [received.Lines.Single() with { UnitPrice = 1300m }] }, received.UpdatedAt),
+            Cancellation);
+
+        var after = await GetAsync(w, open.Id);
+        (after.Remarks, after.Lines.Single().Quantity, after.Lines.Single().UnitPrice, after.Status)
+            .Should().Be(("Price confirmed", 6m, 1300m, PurchaseOrderStatus.PartlyReceived), "a posted receipt names its line, so only the price changes");
     }
 
     [Test]
-    public async Task A_discount_cut_after_approval_goes_back_but_a_price_raised_and_discounted_more_doesnt()
+    public async Task A_save_keeps_in_the_suppliers_catalog_only_a_price_it_typed_and_a_receive_line_goes_with_its_order_lines_item()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var manager = w.Manager;
-        var id = await SubmittedAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m, Discount: 10m, IsDiscountPercent: true));
-        var submitted = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(id, submitted.UpdatedAt), Cancellation);
-        var approved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        var older = await GetAsync(w, await OpenAsync(w));
+        await OpenAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1300m));
+        await UseCase<IPurchaseOrderStockEditor>(buyer).SaveAsync(
+            new PurchaseOrderStockRequest(older.Id, Receipt(w, null, older.Lines.Single().Id, 1m), older.UpdatedAt), Cancellation);
+        var drafted = await GetAsync(w, older.Id);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(drafted with { Remarks = "Call first" }, drafted.UpdatedAt), Cancellation);
 
-        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
-            new PurchaseOrderSaveRequest(approved with { Lines = [approved.Lines.Single() with { UnitPrice = 1300m, Discount = 15m }] }, approved.UpdatedAt), Cancellation);
-        var confirmed = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
-            new PurchaseOrderSaveRequest(confirmed with { Lines = [confirmed.Lines.Single() with { Discount = 5m }] }, confirmed.UpdatedAt), Cancellation);
-        var back = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        (await LastPriceAsync()).Should().Be(1300m, "saving the older order's remarks leaves the newer order's price");
+        (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(older.Id, Cancellation)).ReceiveDraft.Should().NotBeNull("its line is still flour");
 
-        approved.Lines.Single().ApprovedUnitPrice.Should().Be(1125m, "the price approved is the one after its 10% discount");
-        (confirmed.Status, confirmed.Lines.Single().UnitPrice).Should().Be((PurchaseOrderStatus.Approved, 1300m), "1,300 less 15% is 1,105, below 1,125");
-        (back.Status, back.Reason).Should().Be((PurchaseOrderStatus.Submitted, "A confirmed price after discount is above the one approved."));
+        var sugar = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
+            0, "S1", "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, null, null, w.Mills, null, null, string.Empty, false, null, null, true, null, null, []), null), Cancellation);
+        var remarked = await GetAsync(w, older.Id);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(remarked with { Lines = [remarked.Lines.Single() with { ItemId = sugar, UnitPrice = 2000m }] }, remarked.UpdatedAt), Cancellation);
+
+        (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(older.Id, Cancellation)).ReceiveDraft.Should().BeNull("its flour line now orders sugar");
+        (await LastPriceAsync()).Should().Be(1300m);
+        (await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation)).Prices.Single(p => p.ItemId == sugar).LastPrice.Should().Be(2000m);
+
+        async Task<decimal?> LastPriceAsync() =>
+            (await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation)).Prices.Single(p => p.SupplierId == w.Mills && p.ItemId == w.Flour).LastPrice;
     }
 
     [Test]
-    public async Task An_orders_VAT_is_kept_at_the_rate_it_was_submitted_at_and_placing_keeps_the_price_before_discount()
+    public async Task An_orders_VAT_is_Settings_rate_until_goods_come_then_the_one_it_kept_and_the_catalog_keeps_the_price_before_discount()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var manager = w.Manager;
-        var id = await SubmittedAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1300m, Discount: 50m, IsTaxable: true));
+        var id = await OpenAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1300m, Discount: 50m, IsTaxable: true));
+        var open = await GetAsync(w, id);
+        await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(new PurchaseOrderStockRequest(id, Receipt(w, null, open.Lines.Single().Id, 1m), open.UpdatedAt), Cancellation);
         await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, 10m), Cancellation);
-        var submitted = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(id, submitted.UpdatedAt), Cancellation);
-        var approved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(buyer).PlaceAsync(new PurchaseOrderStep(id, approved.UpdatedAt), Cancellation);
+        var received = await GetAsync(w, id);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(received with { Remarks = "Kept" }, received.UpdatedAt), Cancellation);
 
-        submitted.TaxRate.Should().Be(12m, "Settings → Stock and Purchasing reads 12% until it's saved");
+        open.TaxRate.Should().Be(12m, "Settings → Stock and Purchasing reads 12% until it's saved");
+        (await GetAsync(w, id)).TaxRate.Should().Be(12m, "received into, it keeps its rate");
         (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Total.Should().Be(5600m, "4 sacks at 1,250 after discount, and 12% VAT");
         var choices = await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation);
         choices.TaxRate.Should().Be(10m);
@@ -268,38 +288,31 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task A_draft_is_listed_at_todays_VAT_rate_and_a_submitted_order_at_the_rate_it_kept()
+    public async Task An_order_nothing_has_come_against_takes_todays_VAT_rate_at_its_next_save()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var _ = w.Manager;
-        var taxed = new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m, IsTaxable: true);
-        var draft = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(Draft(w, taxed), null), Cancellation);
-        var submitted = await SubmittedAsync(w, taxed);
+        var id = await OpenAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m, IsTaxable: true));
         await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, 10m), Cancellation);
 
-        var list = await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation);
-
-        list.Single(o => o.Id == draft).Total.Should().Be(5500m, "a draft's form shows it at today's 10%");
-        list.Single(o => o.Id == submitted).Total.Should().Be(5600m, "a submitted order keeps the 12% it had");
+        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Total.Should().Be(5600m, "listed at the 12% it was saved at");
+        var open = await GetAsync(w, id);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(open, open.UpdatedAt), Cancellation);
+        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Total.Should().Be(5500m, "saved again at today's 10%");
     }
 
     [Test]
-    public async Task An_inactive_location_and_a_delivery_expected_before_the_order_are_refused_even_once_approved()
+    public async Task An_inactive_location_and_a_delivery_expected_before_the_order_are_refused()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var manager = w.Manager;
         await UseCase<ILocationEditor>(buyer).SaveAsync(new([new LocationDetail(0, "Old Room", false, [])], [], []), Cancellation);
         var oldRoom = (await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation)).Locations.Single(l => l.Name == "Old Room").Id;
-        var id = await SubmittedAsync(w);
-        var submitted = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(id, submitted.UpdatedAt), Cancellation);
-        var approved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        var open = await GetAsync(w, await OpenAsync(w));
 
-        var intoOldRoom = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(Draft(w) with { LocationId = oldRoom }, null), Cancellation);
+        var intoOldRoom = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w) with { LocationId = oldRoom }, null), Cancellation);
         var expectedEarly = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
-            new PurchaseOrderSaveRequest(approved with { ExpectedOn = Today.AddDays(-1) }, approved.UpdatedAt), Cancellation);
+            new PurchaseOrderSaveRequest(open with { ExpectedOn = Today.AddDays(-1) }, open.UpdatedAt), Cancellation);
 
         await intoOldRoom.Should().ThrowAsync<BusinessRuleException>().WithMessage("That location isn't in use any more. Pick another to receive into.");
         await expectedEarly.Should().ThrowAsync<BusinessRuleException>().WithMessage("The delivery can't be expected before the order.");
@@ -310,7 +323,6 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var _ = w.Manager;
         var mills = (await UseCase<ISupplierEditor>(buyer).ListAsync(Cancellation)).Single();
         await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(mills with { IsVatRegistered = true }, mills.UpdatedAt), Cancellation);
 
@@ -323,28 +335,20 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task A_declined_order_says_why_and_is_submitted_again_once_changed_and_one_nothing_came_against_is_cancelled()
+    public async Task An_order_nothing_came_against_is_cancelled_with_why_and_kept()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var manager = w.Manager;
-        var id = await SubmittedAsync(w);
-        var submitted = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        var id = await OpenAsync(w);
 
-        var noReason = () => UseCase<IPurchaseOrderEditor>(manager).DeclineAsync(new PurchaseOrderStep(id, submitted.UpdatedAt), Cancellation);
-        await noReason.Should().ThrowAsync<BusinessRuleException>().WithMessage("Type why it's declined.");
-        await UseCase<IPurchaseOrderEditor>(manager).DeclineAsync(new PurchaseOrderStep(id, submitted.UpdatedAt, "Too many"), Cancellation);
-        var declined = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(buyer).SubmitAsync(
-            new PurchaseOrderSaveRequest(declined with { Lines = [declined.Lines.Single() with { Quantity = 2m }] }, declined.UpdatedAt), Cancellation);
-        var again = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(buyer).CancelAsync(new PurchaseOrderStep(id, again.UpdatedAt, "Bought elsewhere"), Cancellation);
+        var noReason = async () => await UseCase<IPurchaseOrderEditor>(buyer).CancelAsync(new PurchaseOrderStep(id, await SavedAtAsync(buyer, id)), Cancellation);
+        await noReason.Should().ThrowAsync<BusinessRuleException>();
+        await UseCase<IPurchaseOrderEditor>(buyer).CancelAsync(new PurchaseOrderStep(id, await SavedAtAsync(buyer, id), "Bought elsewhere"), Cancellation);
 
-        (declined.Status, declined.Reason).Should().Be((PurchaseOrderStatus.Declined, "Too many"));
-        (again.Number, again.Status, again.Lines.Single().StandardQuantity).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Submitted, 50m));
-        (await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).Status.Should().Be(PurchaseOrderStatus.Cancelled);
+        var cancelled = await GetAsync(w, id);
+        (cancelled.Status, cancelled.Reason).Should().Be((PurchaseOrderStatus.Cancelled, "Bought elsewhere"));
         var deleting = async () => await UseCase<IPurchaseOrderEditor>(buyer).DeleteAsync(new PurchaseOrderStep(id, await SavedAtAsync(buyer, id)), Cancellation);
-        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 has been submitted, so it's kept*");
+        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is numbered, so it's kept*");
     }
 
     [Test]
@@ -352,7 +356,6 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var _ = w.Manager;
         var placed = await PlacedAsync(w);
         var lineId = placed.Lines.Single().Id;
         var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
@@ -405,16 +408,14 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        using var manager = w.Manager;
         using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
         var editor = UseCase<IPurchaseOrderEditor>(admin);
-        var approved = await SubmittedAsync(w);
-        await UseCase<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(approved, await SavedAtAsync(buyer, approved)), Cancellation);
+        var approved = await OpenAsync(w);
         var placed = await PlacedAsync(w);
         var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
         await stock.SaveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, placed.Lines.Single().Id, 1m), placed.UpdatedAt), Cancellation);
         var draftId = (await stock.GetAsync(placed.Id, Cancellation)).ReceiveDraft!.Id;
-        var cancelled = await SubmittedAsync(w);
+        var cancelled = await OpenAsync(w);
         await UseCase<IPurchaseOrderEditor>(buyer).CancelAsync(new PurchaseOrderStep(cancelled, await SavedAtAsync(buyer, cancelled), "Bought elsewhere"), Cancellation);
         var rejected = await PlacedAsync(w);
         var allRejected = Receipt(w, null, rejected.Lines.Single().Id, 1m) is var receipt
@@ -424,7 +425,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
         var buyers = async () => await UseCase<IPurchaseOrderEditor>(buyer).DeleteAsync(new PurchaseOrderStep(approved, await SavedAtAsync(buyer, approved)), Cancellation);
         await buyers.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("PO-2026-0001 has been submitted, so it's kept: cancel it instead. Only an administrator can delete it.");
+            .WithMessage("PO-2026-0001 is numbered, so it's kept: cancel it instead. Only an administrator can delete it.");
         var stale = async () => await editor.DeleteAsync(new PurchaseOrderStep(placed.Id, placed.UpdatedAt), Cancellation);
         await stale.Should().ThrowAsync<BusinessRuleException>("its Receive tab was saved since it was opened");
         await editor.DeleteAsync(new PurchaseOrderStep(approved, await SavedAtAsync(buyer, approved)), Cancellation);
@@ -455,35 +456,27 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         [new ReceiptLineDetail(w.Flour, w.Sack, sacks, "L1", null, Location.WarehouseId, string.Empty, null, false, null, PurchaseOrderLineId: orderLine)],
         order);
 
-    private static async Task<int> SubmittedAsync(World w, PurchaseOrderLineDetail? line = null) =>
-        await UseCase<IPurchaseOrderEditor>(w.Buyer).SubmitAsync(new PurchaseOrderSaveRequest(Draft(w, line), null), Cancellation);
+    private static async Task<int> OpenAsync(World w, PurchaseOrderLineDetail? line = null) =>
+        await UseCase<IPurchaseOrderEditor>(w.Buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w, line), null), Cancellation);
 
-    private static async Task<PurchaseOrderDetail> PlacedAsync(World w, PurchaseOrderLineDetail? line = null)
-    {
-        var id = await SubmittedAsync(w, line);
-        var submitted = await UseCase<IPurchaseOrderQueries>(w.Buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(w.Manager).ApproveAsync(new PurchaseOrderStep(id, submitted.UpdatedAt), Cancellation);
-        var approved = await UseCase<IPurchaseOrderQueries>(w.Buyer).GetAsync(id, Cancellation);
-        await UseCase<IPurchaseOrderEditor>(w.Buyer).PlaceAsync(new PurchaseOrderStep(id, approved.UpdatedAt), Cancellation);
-        return await UseCase<IPurchaseOrderQueries>(w.Buyer).GetAsync(id, Cancellation);
-    }
+    private static async Task<PurchaseOrderDetail> PlacedAsync(World w, PurchaseOrderLineDetail? line = null) => await GetAsync(w, await OpenAsync(w, line));
 
-    private static PurchaseOrderDetail Draft(World w, PurchaseOrderLineDetail? line = null) =>
-        new(0, null, PurchaseOrderStatus.Draft, Today, w.Mills, null, null, null, 0, null, null, null, null,
+    private static Task<PurchaseOrderDetail> GetAsync(World w, int id) => UseCase<IPurchaseOrderQueries>(w.Buyer).GetAsync(id, Cancellation);
+
+    private static PurchaseOrderDetail New(World w, PurchaseOrderLineDetail? line = null) =>
+        new(0, null, PurchaseOrderStatus.Placed, Today, w.Mills, null, null, null, 0, null, null,
             [line ?? new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]);
 
-    private sealed record World(ServiceProvider Buyer, ServiceProvider Manager, int Kg, int Sack, int Flour, int Mills);
+    private sealed record World(ServiceProvider Buyer, int Kg, int Sack, int Flour, int Mills);
 
     private async Task<World> WorldAsync()
     {
         var buyerUser = await SeedUserAsync("buyer", rights:
         [
             Right(AccessArea.Items, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true),
-            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true, approve: true), Right(AccessArea.Reports),
+            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.Reports),
         ]);
-        var managerUser = await SeedUserAsync("manager", rights: [Right(AccessArea.PurchaseOrders, approve: true)]);
         var buyer = UseCasesAs(buyerUser);
-        var manager = UseCasesAs(managerUser);
         await UseCase<IUnitOfMeasureEditor>(buyer).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
         var units = await UseCase<IUnitOfMeasureEditor>(buyer).GetAllAsync(Cancellation);
         var (kg, sack) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "sk").Id);
@@ -491,6 +484,6 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var flour = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
             0, "F1", "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, false, null, null, true, null, null,
             [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
-        return new World(buyer, manager, kg, sack, flour, mills);
+        return new World(buyer, kg, sack, flour, mills);
     }
 }

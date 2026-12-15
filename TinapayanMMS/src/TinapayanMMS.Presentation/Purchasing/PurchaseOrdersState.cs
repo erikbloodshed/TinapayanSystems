@@ -14,14 +14,10 @@ namespace TinapayanMMS.Presentation.Purchasing;
 
 /// <summary>
 /// The Purchase Orders view: the orders in a list by step beside a strip of tabs, each an order's form (PurchaseOrderForm),
-/// as Receiving has them; and Reorder Stock (<see cref="Reorder"/>), which makes drafts of what's due.
+/// a new one among the open ones as it's typed; and Reorder Stock (<see cref="Reorder"/>), which makes orders of what's due.
 /// </summary>
 public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IFormsListHost
 {
-    public const string DraftsFolder = "Drafts";
-    public const string ToApproveFolder = "To Approve";
-    public const string DeclinedFolder = "Declined";
-    public const string ApprovedFolder = "Approved";
     public const string OpenFolder = "Open";
     public const string CompletedFolder = "Completed";
     public const string CancelledFolder = "Cancelled";
@@ -45,9 +41,9 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         _logger = logger;
         List = new FormsList(
             this,
-            new FormTree([DraftsFolder, ToApproveFolder, DeclinedFolder, ApprovedFolder, OpenFolder, CompletedFolder, CancelledFolder], new HashSet<string> { DraftsFolder, ToApproveFolder }),
+            new FormTree([OpenFolder, CompletedFolder, CancelledFolder], new HashSet<string> { OpenFolder }),
             "New order",
-            DraftsFolder);
+            OpenFolder);
         Reorder = new ReorderState(queries, editor, this, logger);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
@@ -73,9 +69,10 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     protected override PurchaseOrderForm NewForm() => new(this, _queries, _editor, _stock, _user, _logger);
 
-    /// <summary>A step in words: "Partly received"; received in full and completed short are both "Completed".</summary>
+    /// <summary>A step in words: "Open", "Partly received"; received in full and completed short are both "Completed".</summary>
     public static string StepText(PurchaseOrderStatus status) => status switch
     {
+        PurchaseOrderStatus.Placed => "Open",
         PurchaseOrderStatus.PartlyReceived => "Partly received",
         PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => "Completed",
         _ => status.ToString(),
@@ -83,10 +80,6 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     private static string FolderOf(PurchaseOrderStatus status) => status switch
     {
-        PurchaseOrderStatus.Draft => DraftsFolder,
-        PurchaseOrderStatus.Submitted => ToApproveFolder,
-        PurchaseOrderStatus.Declined => DeclinedFolder,
-        PurchaseOrderStatus.Approved => ApprovedFolder,
         PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived => OpenFolder,
         PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => CompletedFolder,
         _ => CancelledFolder,
@@ -107,7 +100,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
             FolderOf(o.Status),
             $"{o.OrderedOn:yyyy-MM-dd}/{o.Number}/{o.Id:D9}",
             o.UpdatedAt,
-            o.Status == PurchaseOrderStatus.Draft && o.Number is null);
+            o.Number is null);
     }
 
     private async Task LoadAsync()
@@ -182,14 +175,14 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
             asker,
             asker is { EditingId: var editing, Number: { } number } && editing == id
                 ? $"Delete {number}? It goes for good, with any lines typed on its Receive tab, and its number isn't used again. This can't be undone."
-                : "Delete this draft purchase order? This can't be undone.",
+                : "Delete this purchase order? This can't be undone.",
             () => _editor.DeleteAsync(
                 asker is { EditingId: var opened } && opened == id ? asker.DeleteStep : new PurchaseOrderStep(id, SavedVersionRules.OpenedAs(Summaries.FirstOrDefault(o => o.Id == id)?.UpdatedAt)),
                 CancellationToken.None));
 
     private PurchaseOrderFormSnapshot? _copying;
 
-    /// <summary>Copy: a new draft like <paramref name="copy"/>, in the list's drafts as New does.</summary>
+    /// <summary>Copy: a new order like <paramref name="copy"/>, in the list as New does.</summary>
     internal void StartCopyOf(PurchaseOrderFormSnapshot copy)
     {
         _copying = copy;
@@ -203,7 +196,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         }
     }
 
-    /// <summary>The drafts Make Purchase Orders made, each opened in a tab of its own.</summary>
+    /// <summary>The orders Make Purchase Orders made, each opened in a tab of its own.</summary>
     internal async Task OpenMadeAsync(IReadOnlyList<int> ids)
     {
         await LoadCommand.ExecuteAsync();
@@ -236,7 +229,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
 /// <summary>
 /// Reorder Stock: the items at or below their reorder point, counting what's on order, each with a suggestion in its
-/// purchasing unit from its preferred (or last) supplier at their last price. Ticked ones become a draft purchase order per
+/// purchasing unit from its preferred (or last) supplier at their last price. Ticked ones become an open purchase order per
 /// supplier (Make Purchase Orders). TinapayanHub's Reorder Stock.
 /// </summary>
 public sealed class ReorderState : ScreenState
@@ -276,7 +269,7 @@ public sealed class ReorderState : ScreenState
             CancellationToken.None);
         await LoadCommand.ExecuteAsync();
         await _view.OpenMadeAsync(ids);
-        SuccessMessage = ids.Count == 1 ? "1 draft purchase order made." : $"{ids.Count} draft purchase orders made.";
+        SuccessMessage = ids.Count == 1 ? "1 purchase order made: goods can come against it." : $"{ids.Count} purchase orders made: goods can come against them.";
     }
 }
 

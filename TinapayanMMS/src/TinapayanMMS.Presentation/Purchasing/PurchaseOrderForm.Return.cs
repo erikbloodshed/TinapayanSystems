@@ -127,7 +127,7 @@ public sealed partial class PurchaseOrderForm
         WatchForSave(ReturnLines);
         ReturnCommand = new ScreenCommand(
             () => RunWithConfirmationAsync("Send these back to the supplier? A return (RTV) is posted for them and takes them out of stock, and never changes after.", ReturnAsync),
-            () => CanReturn && ReturnLines.Any(l => !l.IsBlank));
+            () => CanReturn && !OrderChanged && ReturnLines.Any(l => !l.IsBlank));
         RemoveReturnLineCommand = ScreenCommand.Of(() => ReturnLines.Remove(SelectedReturnLine!), () => SelectedReturnLine is not null && CanReturn);
     }
 

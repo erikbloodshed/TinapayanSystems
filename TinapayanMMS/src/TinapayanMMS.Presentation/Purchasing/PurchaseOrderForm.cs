@@ -30,8 +30,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 {
     private static readonly string[] SavedProperties =
     [
-        nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(ApprovedText), nameof(TabTitle),
-        nameof(CanEditLines), nameof(CanConfirmPrices), nameof(CanDecide), nameof(TaxRate), nameof(Totals),
+        nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(TabTitle),
+        nameof(CanEditLines), nameof(CanEditPrices), nameof(TaxRate), nameof(Totals),
         nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(ReceiveNotYetText), nameof(CanReceive), nameof(ReceiveTabText), nameof(Received), nameof(ShowsReturnTab), nameof(CanReturn),
         nameof(Returned), nameof(ReturnLotChoices),
     ];
@@ -73,15 +73,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
         InitReceive();
         InitReturn();
-        SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady && (CanEditLines || CanConfirmPrices || CanReceive || CanReturn));
-        SubmitCommand = new ScreenCommand(() => RunSafelyAsync(SubmitAsync), () => AreDetailsReady && CanEditLines);
-        ApproveCommand = new ScreenCommand(
-            () => RunWithConfirmationAsync($"Approve {Number}?", () => StepAsync(_editor.ApproveAsync, null, "approved")), () => CanDecide);
-        DeclineCommand = new ScreenCommand(
-            () => AskedAsync("Decline", "Why is it declined?", reason => StepAsync(_editor.DeclineAsync, reason, "declined")), () => CanDecide);
-        PlaceCommand = new ScreenCommand(
-            () => RunWithConfirmationAsync($"Place {Number} with {Supplier?.Name}? Goods can then come against it.", () => StepAsync(_editor.PlaceAsync, null, "placed")),
-            () => !History.IsDirty && CanEdit && Status == PurchaseOrderStatus.Approved);
+        SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady && (CanEditPrices || CanReceive || CanReturn));
         (CompleteCommand, ReopenCommand) = CompletionCommands();
         CancelOrderCommand = new ScreenCommand(
             () => AskedAsync("Cancel Order", "Why is it cancelled?", reason => StepAsync(_editor.CancelAsync, reason, "cancelled")),
@@ -98,15 +90,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     public ScreenCommand NewCommand => _view.NewCommand;
 
+    /// <summary>Save: a new order is numbered and open, goods able to come against it (docs/adr/0041).</summary>
     public ScreenCommand SaveCommand { get; }
-
-    public ScreenCommand SubmitCommand { get; }
-
-    public ScreenCommand ApproveCommand { get; }
-
-    public ScreenCommand DeclineCommand { get; }
-
-    public ScreenCommand PlaceCommand { get; }
 
     /// <summary>Complete Order: ends a placed order, asking why while some of it is still to come.</summary>
     public ScreenCommand CompleteCommand { get; }
@@ -116,7 +101,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     public ScreenCommand CancelOrderCommand { get; }
 
-    /// <summary>Copy: a new draft order with this one's supplier, place and lines, dated today.</summary>
+    /// <summary>Copy: a new order with this one's supplier, place and lines, dated today.</summary>
     public ScreenCommand CopyCommand { get; }
 
     public ScreenCommand DeleteCommand { get; }
@@ -165,7 +150,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     public bool AreDetailsReady { get => _areDetailsReady; private set => RaiseAndSetIfChanged(ref _areDetailsReady, value); }
 
-    public PurchaseOrderStatus Status => _saved?.Status ?? PurchaseOrderStatus.Draft;
+    /// <summary>Its step: a new order is open as it's saved.</summary>
+    public PurchaseOrderStatus Status => _saved?.Status ?? PurchaseOrderStatus.Placed;
 
     public string? Number => _saved?.Number;
 
@@ -176,26 +162,24 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     public string? RaisedText => _saved?.CreatedBy;
 
-    public string? ApprovedText => _saved is { ApprovedBy: { } by, ApprovedAt: { } at } ? $"{by}, {at.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture)}" : null;
-
     /// <summary>Whether the signed-in user has Purchase Orders' Edit right.</summary>
     public bool CanEdit => _user.CanEdit(AccessArea.PurchaseOrders);
 
-    /// <summary>Its lines, supplier and dates can be typed into: a draft or declined order, for someone with Edit.</summary>
-    public bool CanEditLines => CanEdit && PurchaseOrderRules.CanEditLines(Status);
+    /// <summary>
+    /// Its lines, supplier and dates can be typed into: a new order, or an open one no receipt has been posted against, for
+    /// someone with Edit.
+    /// </summary>
+    public bool CanEditLines => CanEdit && (EditingId == 0 || PurchaseOrderRules.CanEditLines(Status, Received.Count > 0));
 
-    /// <summary>Its prices, discounts, expected day, place and remarks can be typed into: an approved order not placed yet.</summary>
-    public bool CanConfirmPrices => CanEdit && PurchaseOrderRules.CanConfirmPrices(Status);
+    /// <summary>Its prices, discounts, expected day, place and remarks can be typed into: a new or open order.</summary>
+    public bool CanEditPrices => CanEdit && (EditingId == 0 || PurchaseOrderRules.CanEditPrices(Status));
 
-    /// <summary>Its header and its prices can be typed into, whatever else is locked.</summary>
-    public bool CanEditPrices => CanEditLines || CanConfirmPrices;
-
-    /// <summary>It can be cancelled: raised, nothing come against it, for someone with Edit.</summary>
+    /// <summary>It can be cancelled: open, nothing come against it, for someone with Edit.</summary>
     public bool CanCancel => CanEdit && EditingId != 0 && PurchaseOrderRules.CanCancel(Status) && Lines.All(l => l.Received == 0m);
 
-    /// <summary>The signed-in user may approve or decline it: Approve's right, a submitted order they didn't raise.</summary>
-    public bool CanDecide => AreDetailsReady && !History.IsDirty && Status == PurchaseOrderStatus.Submitted
-        && _user.CanApprove(AccessArea.PurchaseOrders) && _saved?.CreatedByUserId != _user.User?.Id;
+    // Whether the order's own part, its header and lines, differs from the one saved: a new order's always does. Receive
+    // and Return post over the order as saved, so they wait for it.
+    private bool OrderChanged => _saved is not { } saved || !(CaptureSnapshot() with { Receive = null, Return = null }).ShowsSameAs(ToSnapshot(saved));
 
     private DateOnly _orderedOn;
 
@@ -265,8 +249,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     public PurchaseOrderLineRow? SelectedLine { get => _selectedLine; set => RaiseAndSetIfChanged(ref _selectedLine, value); }
 
-    /// <summary>The VAT rate it's charged: Settings → Stock and Purchasing' while its lines can change, then the one it was submitted at.</summary>
-    public decimal TaxRate => _saved is { } saved && !PurchaseOrderRules.CanEditLines(saved.Status) ? saved.TaxRate : Choices.TaxRate;
+    /// <summary>The VAT rate it's charged: Settings → Stock and Purchasing' while its lines can change, then the one it kept.</summary>
+    public decimal TaxRate => _saved is { } saved && !PurchaseOrderRules.CanEditLines(saved.Status, Received.Count > 0) ? saved.TaxRate : Choices.TaxRate;
 
     /// <summary>Its Subtotal, Discount, VAT and Total as typed.</summary>
     public OrderTotals Totals => PurchaseOrderTotals.Of(Lines.Where(l => !l.IsBlank).Select(l => l.Priced), TaxRate);
@@ -556,7 +540,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     private PurchaseOrderSaveRequest Request() => new(
         new PurchaseOrderDetail(
-            EditingId, null, Status, _orderedOn, Supplier?.Id ?? 0, ExpectedOn, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(), null, 0, null, null, null, null,
+            EditingId, null, Status, _orderedOn, Supplier?.Id ?? 0, ExpectedOn, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(), null, 0, null, null,
             [.. Lines.Where(l => !l.IsBlank).Select(l => new PurchaseOrderLineDetail(
                 l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.UnitPrice ?? 0m,
                 Discount: l.Discount ?? 0m, IsDiscountPercent: l.IsDiscountPercent, IsTaxable: l.IsTaxable))],
@@ -570,22 +554,24 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
             return;
         }
 
-        if (CanReceive || CanReturn)
+        if (!OrderChanged)
         {
             await SaveStockAsync();
             return;
         }
 
+        // The order first; then what's typed on its tabs, over the order as it's now saved.
+        var isNew = EditingId == 0;
+        var (receive, back) = (ReceiveChanged ? CaptureReceive() : null, ReturnChanged ? CaptureReturn() : null);
         await ShowSavedAsync(await _editor.SaveAsync(Request(), CancellationToken.None));
-        SuccessMessage = Status == PurchaseOrderStatus.Submitted && Reason is { } reason
-            ? $"{Number} goes back for approval: {reason}"
-            : "The purchase order is saved.";
-    }
+        KeepTyped(receive, back);
+        if (receive is not null || back is not null)
+        {
+            await SaveStockAsync();
+            return;
+        }
 
-    private async Task SubmitAsync()
-    {
-        await ShowSavedAsync(await _editor.SubmitAsync(Request(), CancellationToken.None));
-        SuccessMessage = $"{Number} is submitted for approval.";
+        SuccessMessage = isNew ? $"{Number} is saved: goods can come against it." : $"{Number} is saved.";
     }
 
     // Complete Order and Reopen, for someone with Edit, on an order saved as it shows.
@@ -649,7 +635,6 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         TakeReceiveLoad();
         var showing = _view.Summaries.FirstOrDefault(r => r.Id == load.SelectedId);
         load.SavedSince = showing is not null && showing.Id == EditingId && FollowSavedVersion(showing.UpdatedAt);
-        RaisePropertyChanged(nameof(CanDecide));
         RaisePropertyChanged(nameof(TaxRate));
         RaiseTotalsChanged();
     }

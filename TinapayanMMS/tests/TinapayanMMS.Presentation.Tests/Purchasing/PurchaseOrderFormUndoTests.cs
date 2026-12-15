@@ -188,14 +188,6 @@ public class PurchaseOrderFormUndoTests
 
         public Task<int> SaveAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 
-        public Task<int> SubmitAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
-
-        public Task ApproveAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public Task DeclineAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public Task PlaceAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Task.CompletedTask;
-
         public Task CompleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Task.CompletedTask;

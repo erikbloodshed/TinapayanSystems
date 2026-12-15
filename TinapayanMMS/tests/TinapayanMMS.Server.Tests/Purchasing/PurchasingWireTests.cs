@@ -38,16 +38,11 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
                 },
                 draft.UpdatedAt),
             Cancellation);
-        draft = await On<IPurchaseOrderQueries>(buyer).GetAsync(saved, Cancellation);
-        var id = await On<IPurchaseOrderEditor>(buyer).SubmitAsync(new PurchaseOrderSaveRequest(draft, draft.UpdatedAt), Cancellation);
-        (await On<IApprovalQueries>(manager).GetWaitingAsync(Cancellation)).Total.Should().Be(1);
-        var submitted = await On<IPurchaseOrderQueries>(manager).GetAsync(id, Cancellation);
-        (submitted.SupplierReference, submitted.LocationId, submitted.TaxRate).Should().Be(("Q-77", (int?)Location.WarehouseId, 12m));
-        submitted.Lines.Single().Should().Match<PurchaseOrderLineDetail>(l => l.Discount == 10m && l.IsDiscountPercent && l.IsTaxable);
-        await On<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(id, submitted.UpdatedAt), Cancellation);
-        var approved = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await On<IPurchaseOrderEditor>(buyer).PlaceAsync(new PurchaseOrderStep(id, approved.UpdatedAt), Cancellation);
-        var placed = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        var id = saved;
+        var placed = await On<IPurchaseOrderQueries>(manager).GetAsync(id, Cancellation);
+        (placed.Number, placed.Status, placed.SupplierReference, placed.LocationId, placed.TaxRate)
+            .Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, "Q-77", (int?)Location.WarehouseId, 12m));
+        placed.Lines.Single().Should().Match<PurchaseOrderLineDetail>(l => l.Discount == 10m && l.IsDiscountPercent && l.IsTaxable);
         var oneSack = new ReceiptDetail(0, null, ReceiptStatus.Draft, placed.OrderedOn, mills, "DR-1", null, null, null, null,
             [new ReceiptLineDetail(flour, sack, 1m, string.Empty, null, Location.WarehouseId, string.Empty, null, false, null, PurchaseOrderLineId: placed.Lines.Single().Id)]);
         await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(id, oneSack, placed.UpdatedAt), Cancellation);
@@ -72,17 +67,10 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
 
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Should().Match<PurchaseOrderSummary>(
             o => o.Number == "PO-2026-0001" && o.Status == PurchaseOrderStatus.ClosedShort && o.Total == 5040m);
-        (await On<IApprovalQueries>(manager).GetWaitingAsync(Cancellation)).Total.Should().Be(0);
 
-        var other = await On<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(draft with { Id = 0, Number = null, Lines = [new PurchaseOrderLineDetail(0, flour, sack, 1m, 1000m)] }, null), Cancellation);
-        var otherDraft = await On<IPurchaseOrderQueries>(buyer).GetAsync(other, Cancellation);
-        var otherId = await On<IPurchaseOrderEditor>(buyer).SubmitAsync(new PurchaseOrderSaveRequest(otherDraft, otherDraft.UpdatedAt), Cancellation);
-        var otherSubmitted = await On<IPurchaseOrderQueries>(buyer).GetAsync(otherId, Cancellation);
-        await On<IPurchaseOrderEditor>(manager).DeclineAsync(new PurchaseOrderStep(otherId, otherSubmitted.UpdatedAt, "No"), Cancellation);
-        var declined = await On<IPurchaseOrderQueries>(buyer).GetAsync(otherId, Cancellation);
-        await On<IPurchaseOrderEditor>(buyer).CancelAsync(new PurchaseOrderStep(otherId, declined.UpdatedAt, "Fine"), Cancellation);
-        var third = await On<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(otherDraft with { Id = 0 }, null), Cancellation);
-        await On<IPurchaseOrderEditor>(buyer).DeleteAsync(new PurchaseOrderStep(third, (await On<IPurchaseOrderQueries>(buyer).GetAsync(third, Cancellation)).UpdatedAt), Cancellation);
+        var otherId = await On<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(draft with { Id = 0, Number = null, Lines = [new PurchaseOrderLineDetail(0, flour, sack, 1m, 1000m)] }, null), Cancellation);
+        var other = await On<IPurchaseOrderQueries>(buyer).GetAsync(otherId, Cancellation);
+        await On<IPurchaseOrderEditor>(buyer).CancelAsync(new PurchaseOrderStep(otherId, other.UpdatedAt, "Fine"), Cancellation);
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Should().HaveCount(2);
 
         // A numbered order is an administrator's to delete, and only while nothing has come against it.
@@ -91,7 +79,7 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         await On<ISignIn>(admin).SignInAsync(new SignInRequest("admin", TestPassword, "SERVER"), Cancellation);
         var cancelledAt = (await On<IPurchaseOrderQueries>(buyer).GetAsync(otherId, Cancellation)).UpdatedAt;
         var buyers = () => On<IPurchaseOrderEditor>(buyer).DeleteAsync(new PurchaseOrderStep(otherId, cancelledAt), Cancellation);
-        await buyers.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0002 has been submitted, so it's kept: cancel it instead. Only an administrator can delete it.");
+        await buyers.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0002 is numbered, so it's kept: cancel it instead. Only an administrator can delete it.");
         var closedAt = (await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).UpdatedAt;
         var received = () => On<IPurchaseOrderEditor>(admin).DeleteAsync(new PurchaseOrderStep(id, closedAt), Cancellation);
         await received.Should().ThrowAsync<BusinessRuleException>().WithMessage("RR-2026-0001 came against PO-2026-0001, so it's kept.", "completed, there's nothing more to do with it");
@@ -106,7 +94,7 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
             Right(AccessArea.Items, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true),
             Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true),
         ]);
-        await SeedUserAsync("manager", rights: [Right(AccessArea.PurchaseOrders, approve: true)]);
+        await SeedUserAsync("manager", rights: [Right(AccessArea.PurchaseOrders)]);
         var buyer = NewPc();
         await On<ISignIn>(buyer).SignInAsync(new SignInRequest("buyer", TestPassword, "OFFICE"), Cancellation);
         var manager = NewPc();

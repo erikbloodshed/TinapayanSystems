@@ -13,13 +13,13 @@
 }
 
 @code {
-    // What waits, in words: "2 purchase orders and 1 requisition wait for your approval".
+    // What waits, in words: "2 requisitions and 1 wastage report wait for your approval".
     private string Tooltip
     {
         get
         {
             var w = Approvals.Waiting;
-            var waiting = new[] { Count(w.PurchaseOrders, "purchase order"), Count(w.Requisitions, "requisition"), Count(w.Wastage, "wastage report"), Count(w.Adjustments, "adjustment") }
+            var waiting = new[] { Count(w.Requisitions, "requisition"), Count(w.Wastage, "wastage report"), Count(w.Adjustments, "adjustment") }
                 .OfType<string>().ToList();
             var listed = waiting.Count > 1 ? $"{string.Join(", ", waiting[..^1])} and {waiting[^1]}" : waiting.Single();
             return $"{listed} {(w.Total == 1 ? "waits" : "wait")} for your approval";
@@ -41,10 +41,9 @@
 
     private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
 
-    // Where the first of what waits is: purchase orders, requisitions, wastage, then adjustments.
+    // Where the first of what waits is: requisitions, wastage, then adjustments.
     private void Open() => Navigation.NavigateTo(Approvals.Waiting switch
     {
-        { PurchaseOrders: > 0 } => "purchase-orders",
         { Requisitions: > 0 } => "requisitions",
         { Wastage: > 0 } => "stock-control/wastage",
         _ => "stock-control/adjustments",

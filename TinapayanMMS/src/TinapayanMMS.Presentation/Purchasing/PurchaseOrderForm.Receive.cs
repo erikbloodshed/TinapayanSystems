@@ -66,24 +66,18 @@ public sealed partial class PurchaseOrderForm
     /// <summary>The supplier's delivery receipt or invoice number for the goods to receive.</summary>
     public string ReceiveReference { get => _receiveReference; set => RaiseAndSetIfChanged(ref _receiveReference, value ?? string.Empty); }
 
-    /// <summary>The Receive tab shows what's come and what to receive: the order is placed, or has been.</summary>
-    public bool ShowsReceiveTab => ShowsReceived && EditingId != 0;
+    /// <summary>The Receive tab shows what's come and what to receive: the order is saved, and not cancelled.</summary>
+    public bool ShowsReceiveTab => ShowsReceived && EditingId != 0 && Number is not null;
 
     /// <summary>
-    /// What the Receive and Return tabs say before the order is placed (every order shows them, as inFlow does): what has
-    /// to happen first. Null once it's placed.
+    /// What the Receive and Return tabs say when they can't show anything yet (every order shows them, as inFlow does): a
+    /// new order's wait for it to be saved; a cancelled one takes no goods. Null once it's open.
     /// </summary>
     public string? ReceiveNotYetText => ShowsReceiveTab
         ? null
-        : Status switch
-        {
-            PurchaseOrderStatus.Submitted => "Goods come in here once the order is approved and placed.",
-            PurchaseOrderStatus.Approved => "Goods come in here once the order is placed: Place it when it's sent to the supplier.",
-            PurchaseOrderStatus.Cancelled => "A cancelled order takes no goods.",
-            _ => "Goods come in here once the order is placed: submit it, have it approved, then Place it.",
-        };
+        : Status == PurchaseOrderStatus.Cancelled ? "A cancelled order takes no goods." : "Goods come in here once the order is saved.";
 
-    /// <summary>Goods can be received on it now: placed and not all come, for someone with Receiving's Edit right.</summary>
+    /// <summary>Goods can be received on it now: open, for someone with Receiving's Edit right.</summary>
     public bool CanReceive => AreDetailsReady && EditingId != 0 && PurchaseOrderRules.IsOpen(Status) && _user.CanEdit(AccessArea.Receiving);
 
     /// <summary>The order's lines a Receive line can bring in.</summary>
@@ -133,7 +127,7 @@ public sealed partial class PurchaseOrderForm
         AutoFillCommand = ScreenCommand.Of(() => AsUndoStep(AutoFill), () => CanReceive);
         ReceiveCommand = new ScreenCommand(
             () => RunWithConfirmationAsync($"{OverText()}Receive these into stock? A receiving report is posted for them, and never changes after.", ReceiveAsync),
-            () => CanReceive && ReceiveLines.Any(l => !l.IsBlank));
+            () => CanReceive && !OrderChanged && ReceiveLines.Any(l => !l.IsBlank));
         RemoveReceiveLineCommand = ScreenCommand.Of(() => ReceiveLines.Remove(SelectedReceiveLine!), () => SelectedReceiveLine is not null && CanReceive);
     }
 

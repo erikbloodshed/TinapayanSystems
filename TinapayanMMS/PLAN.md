@@ -140,8 +140,8 @@ changes.
 
 | Form | Series | Steps | Stock |
 |---|---|---|---|
-| `PurchaseOrder` | PO | Draft → Submitted → Approved or Declined (Approve, not the raiser) → Placed (a line's price after discount confirmed above the approved one goes back for approval) → Partly Received → Completed: by itself once everything has come (Received), or by Complete Order, asking why while some is still to come (stored ClosedShort); a completed order reopened (Edit) takes goods again; Cancelled before any receipt; an administrator may delete one at any step before any receipt (ADR 0027). Received into a location, with the supplier's reference; each line a discount (% or off each unit) and VAT or not, the order's rate kept from Submit (ADR 0027) | none |
-| `Receipt` | RR | Posted; made on a placed purchase order's Receive tab, the only way goods come in from a supplier (at most one draft an order, each line naming its order line, more than is still to come accepted after a warning, priced at the order line's price after discount: ADR 0027); each line a lot, expiry, place, temperature, accepted or rejected with a reason | + Receipt per accepted line |
+| `PurchaseOrder` | PO | Open (stored Placed) at its first save, numbered, its lines changing until a receipt is posted against it, then its prices and header while it's open (ADR 0041) → Partly Received → Completed: by itself once everything has come (Received), or by Complete Order, asking why while some is still to come (stored ClosedShort); a completed order reopened (Edit) takes goods again; Cancelled before any receipt; an administrator may delete one at any step before any receipt (ADR 0027). Received into a location, with the supplier's reference; each line a discount (% or off each unit) and VAT or not, the order's rate Settings' at each save until a receipt is posted, then kept (ADR 0027, 0041) | none |
+| `Receipt` | RR | Posted; made on an open purchase order's Receive tab, the only way goods come in from a supplier (at most one draft an order, each line naming its order line, more than is still to come accepted after a warning, priced at the order line's price after discount: ADR 0027); each line a lot, expiry, place, temperature, accepted or rejected with a reason | + Receipt per accepted line |
 | `SupplierReturn` | RTV | Posted, from lots received, with a reason; one made on a purchase order's Return tab (at most one draft an order) names the order and each line its receipt line, never more of it than it accepted less what went back, counted on the order line's ReturnedStandardQuantity without making it still to come (ADR 0027); the only way stock goes back to a supplier: a lot that came with no order can't | − SupplierReturn |
 | `Requisition` | MRS | Draft → Submitted → Approved (at most what was asked) or Rejected (Approve, not the requester) → Partly Released → Released, or Closed Short; Cancelled before any release. Names the department asking (ADR 0026) and an issue-from location | none |
 | `Release` | MIS | Posted against an approved requisition; who received it, by name | − Release |
@@ -200,7 +200,7 @@ scripts of only the components listed in `syncfusion.js`.
   then earliest received, then the largest quantity. What can't be covered stays open on the requisition.
 - **Reorder Stock** lists the items whose on hand, less what approved requisitions haven't taken, plus what's on order,
   is at or below the reorder point; it suggests the reorder quantity in purchasing units, rounded up, from the preferred
-  supplier or else the last, and makes one draft purchase order per supplier.
+  supplier or else the last, and makes one open purchase order per supplier.
 - **A count sheet posts the counted quantity less its snapshot**, so issuing can go on while it's counted.
 
 ## Development Environment

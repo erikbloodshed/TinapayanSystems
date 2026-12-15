@@ -9,7 +9,7 @@ The window's checks no test makes (the suite never opens the app's window), run 
 1. A scratch database, tinapayanmms_window, made afresh (never the dev database), and MMS Server started on it (the
    Debug build, as dotnet run --no-build runs it), which makes its tables as it starts.
 2. The server seeded over its API, as the app would: the first administrator, a second user, units, a location, a
-   supplier, an item, a purchase order placed and received in three lots (approved by the second user), and a wastage
+   supplier, an item, a purchase order saved and received in three lots, and a wastage
    report waiting for approval, so each record screen has something to open.
 3. The Debug app started on it, signed in as the administrator (TINAPAYANMMS_CHECK_USER), through the run-tinapayanmms
    driver, its window's web view driven without the mouse. With -Exe, that copy instead (a trial install, say), which
@@ -120,7 +120,7 @@ try {
     Invoke-Api 'users' @{
         id = 0; userName = 'keeper'; fullName = 'Kim Keeper'; isAdministrator = $false; isActive = $true; newPassword = 'check-password-2'; openedSavedAt = $null
         rights = @(@{ area = 'Items'; canView = $true; canEdit = $false; canApprove = $false }, @{ area = 'StockControl'; canView = $true; canEdit = $true; canApprove = $false },
-                   @{ area = 'PurchaseOrders'; canView = $true; canEdit = $false; canApprove = $true })
+                   @{ area = 'PurchaseOrders'; canView = $true; canEdit = $false; canApprove = $false })
     } $admin | Out-Null
     Invoke-Api 'settings/units' @{ added = @(@{ id = 0; name = 'kilogram'; abbreviation = 'kg' }, @{ id = 0; name = 'bag'; abbreviation = 'bag' }); updated = @(); deleted = @() } $admin | Out-Null
     Invoke-Api 'settings/locations' @{ added = @(@{ id = 0; name = 'Chiller'; isActive = $true; sublocations = @('C1') }); updated = @(); deleted = @() } $admin | Out-Null
@@ -130,14 +130,12 @@ try {
                   tracksExpiry = $true; shelfLifeDays = 90; isActive = $true; suppliers = @() }
         openedSavedAt = $null
     } $admin | Out-Null
-    # Goods come in only on a placed order (docs/adr/0027): raised by the administrator, approved by the keeper.
+    # Goods come in only on an order (docs/adr/0027), open as it's saved (docs/adr/0041).
     $keeper = (Invoke-Api 'accounts/sign-in' @{ userName = 'keeper'; password = 'check-password-2'; pcName = 'CHECK' }).token
-    $orderId = (Invoke-Api 'purchase-orders/submit' @{
-        order = @{ id = 0; status = 'Draft'; orderedOn = $today; supplierId = 1; createdByUserId = 0; lines = @(@{ id = 0; itemId = 1; unitId = 1; quantity = 190; unitPrice = 50 }) }
+    $orderId = (Invoke-Api 'purchase-orders' @{
+        order = @{ id = 0; status = 'Placed'; orderedOn = $today; supplierId = 1; createdByUserId = 0; lines = @(@{ id = 0; itemId = 1; unitId = 1; quantity = 190; unitPrice = 50 }) }
         openedSavedAt = $null
     } $admin).id
-    Invoke-Api 'purchase-orders/approve' @{ id = $orderId; openedSavedAt = $null } $keeper | Out-Null
-    Invoke-Api 'purchase-orders/place' @{ id = $orderId; openedSavedAt = $null } $admin | Out-Null
     $orderLine = (Get-Api "purchase-orders/$orderId" $admin).lines[0].id
     $line = { param($lot, $kilos, $days, $location, $shelf) @{ itemId = 1; unitId = 1; quantity = $kilos; lotNumber = $lot; expiryDate = (& $later $days); locationId = $location; sublocation = $shelf; isRejected = $false; purchaseOrderLineId = $orderLine } }
     Invoke-Api 'purchase-orders/receive' @{

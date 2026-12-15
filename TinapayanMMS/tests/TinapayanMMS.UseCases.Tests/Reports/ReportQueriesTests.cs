@@ -33,10 +33,8 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         using var manager = w.Manager;
 
         // Four sacks ordered, three received into Warehouse/A1 (75 kg), the rest completed short.
-        var order = await UseCase<IPurchaseOrderEditor>(keeper).SubmitAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
-            0, null, PurchaseOrderStatus.Draft, Today, w.Mills, null, null, null, 0, null, null, null, null, [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]), null), Cancellation);
-        await UseCase<IPurchaseOrderEditor>(manager).ApproveAsync(new PurchaseOrderStep(order, await SavedAtAsync(keeper, order)), Cancellation);
-        await UseCase<IPurchaseOrderEditor>(keeper).PlaceAsync(new PurchaseOrderStep(order, await SavedAtAsync(keeper, order)), Cancellation);
+        var order = await UseCase<IPurchaseOrderEditor>(keeper).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, Today, w.Mills, null, null, null, 0, null, null, [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]), null), Cancellation);
         var placed = await UseCase<IPurchaseOrderQueries>(keeper).GetAsync(order, Cancellation);
         await UseCase<IPurchaseOrderStockEditor>(keeper).ReceiveAsync(new PurchaseOrderStockRequest(order, new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
             [new ReceiptLineDetail(w.Flour, w.Sack, 3m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null, false, null, PurchaseOrderLineId: placed.Lines.Single().Id)]),

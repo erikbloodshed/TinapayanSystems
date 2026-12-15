@@ -19,8 +19,8 @@ how to do the everyday jobs. It doesn't assume any technical knowledge.
 - **Forms.** Everything that moves stock is a numbered form: a receipt (RR), a release (MIS), a return (RTS), a wastage
   report (WR), an adjustment (ADJ), a count sheet (CS), a transfer (ST). A form you've posted can't be changed; a
   mistake is put right by another form.
-- **Approvals.** A purchase order, a requisition, an adjustment and a wastage report wait for someone with the right to
-  approve them, and nobody can approve their own. When something waits for you, the title bar shows how many beside a
+- **Approvals.** A requisition, an adjustment and a wastage report wait for someone with the right to approve them (a
+  purchase order doesn't: it's open once it's saved), and nobody can approve their own. When something waits for you, the title bar shows how many beside a
   clipboard: click it to go there.
 - **Signing in.** Everyone has their own user name and password. What you can see and do depends on the rights your
   administrator gave you.
@@ -88,8 +88,8 @@ and Save deletes it.
 **Near Expiry**: a lot expiring within this many days shows in orange, and on the Expiring report (30 unless changed).
 
 **VAT**: the rate a purchase order's taxed lines are charged, on their amounts after discount (12% until it's saved).
-Prices on purchase orders are typed without it. An order keeps the rate it had when it was submitted, so changing it here
-changes only the orders still being typed. A database set up before VAT came reads 0% until the rate is saved here.
+Prices on purchase orders are typed without it. An order takes the rate each time it's saved until something is received
+on it, then keeps it, so changing it here changes only the orders nothing has come against, at their next save. A database set up before VAT came reads 0% until the rate is saved here.
 
 ### Printing
 
@@ -184,7 +184,7 @@ Everyone who can sign in. Click **New User**, or a person in the list, then fill
 - **Administrator**: every right, and Users. **Active**: untick it when someone leaves. They can't sign in any more,
   and anywhere they're signed in now ends, but what they did keeps their name.
 - **Rights**, one row per part of MMS: **View** to see it, **Edit** to change it, and **Approve** where that part has
-  something to approve (purchase orders, requisitions, and stock control's adjustments, counts and wastage). Ticking Edit
+  something to approve (requisitions, and stock control's adjustments, counts and wastage). Ticking Edit
   or Approve ticks View too.
 
 Click **Save**, at the foot of the page. Picking someone else before that asks about what you've changed. MMS always keeps at least one active administrator.
@@ -337,13 +337,13 @@ has them: change them on the item. Seeing suppliers needs the Suppliers right's 
 
 ## 6. Purchase Orders
 
-Click **Purchase Orders** on the bar down the left. The orders are listed down the left by step: **Drafts**, **To
-Approve**, **Declined**, **Approved**, **Open** (placed, and partly received: "· 40% received"), **Completed** (one
-completed short says how much came: "· 75% received"), and **Cancelled**. Click one to open it, or **+** for a new one.
+Click **Purchase Orders** on the bar down the left. The orders are listed down the left by step: **Open** (partly
+received ones say how much came: "· 40% received"), **Completed** (one completed short says how much came: "· 75%
+received"), and **Cancelled**. Click one to open it, or **+** for a new one.
 Everything bought from a supplier goes through an order: goods come in on its **Receive** tab and go back on its
 **Return** tab. What's bought without one, at the market say, needs an order made for it first. An order has three tabs
 along its foot, **Order**, **Receive** and **Return**, from the moment it's opened: Order holds its lines; Receive and
-Return say what has to happen first until the order is placed.
+Return wait for a new order to be saved. Nothing waits for an approval.
 
 - **A new order**: the day **Ordered**, the **Supplier**, the day the delivery is **Expected**, where it's received into
   (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order
@@ -359,22 +359,22 @@ Return say what has to happen first until the order is placed.
   - **Amount**: the quantity times the price, less the discount.
 
   The figures above the lines add it up: **Subtotal** (every line before discount), **Discount** (when there is one),
-  **VAT** at Settings → Stock and Purchasing' rate on the taxed lines' amounts, and **Total**. **Save** keeps it as a draft;
-  **Delete** deletes a draft never submitted (an administrator can delete more: see below). **Copy** starts a new
-  draft with the order's supplier, place and lines, dated today.
-- **Submit** asks for its approval and numbers it (PO-2026-0001). Someone with the right to approve purchase orders, other
-  than you, then **Approves** it or **Declines** it, saying why. A declined order is changed and submitted again.
-- **An approved order**: confirm its prices and discounts with the supplier, typing any that changed. A line whose price
-  after discount comes to more than the one approved sends the order back for approval; a lower one doesn't. **Place** it once it's ordered: the supplier's catalog takes its prices before discount, and
-  deliveries can be received on its Receive tab.
-- **Receive** a placed order's goods on its **Receive** tab (the tab says how much has come: Receive
+  **VAT** at Settings → Stock and Purchasing' rate on the taxed lines' amounts, and **Total**. **Save** numbers it
+  (PO-2026-0001) and it's open: goods can come against it at once, and the supplier's catalog takes its prices before
+  discount. **Copy** starts a new order with the order's supplier, place and lines, dated today.
+- **An open order** can be changed and saved again, its lines too, until something is received on it. After that its
+  lines stay as they are, but its prices and discounts (as confirmed with the supplier), the expected day, where it's
+  received into, the supplier's reference and the remarks still change. Its VAT is at Settings' rate each time it's
+  saved, until something is received; then it keeps its rate. Changed lines and lines typed on its tabs are saved
+  together by **Save**; Receive and Return wait until the order's own changes are saved.
+- **Receive** an open order's goods on its **Receive** tab (the tab says how much has come: Receive
   (40%)). It needs Receiving's Edit right.
   - **Received** lists what has come, receipt by receipt (click a number to preview its slip, to print or save as a PDF), rejected lines greyed.
   - **To Receive**: the day the goods came, the supplier's **Reference**, then a line for each lot that came. **Auto
     Fill** adds a line for each order line with what's still to come, in its unit, received into the order's place (else
     the item's), with its expiry from its shelf life; change a quantity to what actually came, type the lot, or add a
     line yourself and pick its **Order Line**. An item that came in two lots is two lines. Tick **Rejected**, with a
-    reason, for what's sent back at the door: it doesn't come into stock and stays to come on the order (an order everything was rejected on stays placed).
+    reason, for what's sent back at the door: it doesn't come into stock and stays to come on the order (an order everything was rejected on stays open).
   - **Save** keeps the lines to receive for later. **Receive** asks first, then posts them as a receiving report
     (RR-2026-0001): the accepted lines come into stock, each line priced at its order line's price after discount, and
     the order shows as partly received, or received once everything has come. The tab is then empty for the next
@@ -390,19 +390,18 @@ Return say what has to happen first until the order is placed.
   - **Save** keeps the lines with the Receive tab's. **Return** asks first, then posts them as a return to the supplier
     (RTV-2026-0001) and takes them out of stock. More than came on a receipt, less what has gone back of it, is refused.
     A return doesn't make the order still to come again: for a replacement, copy the order.
-- **An order completes** by itself once everything ordered has come. **Complete Order** completes a placed order
+- **An order completes** by itself once everything ordered has come. **Complete Order** completes an open order
   yourself: when some of it is still to come, it asks why the rest won't come. **Cancel Order** one nothing has come
   against. Either lets go of the lines waiting on its Receive tab; goods that came can still go back on its Return tab.
 - **Reopen** a completed order to receive more against it (it asks first; it needs Purchase Orders' Edit right). It's
   open again, and what's still to come counts as on order for Reorder Stock, until it completes again.
-- **An administrator can Delete any order nothing has come against**, at any step, approved, placed or cancelled
-  included, with the lines waiting on its Receive tab. Its number isn't used again. Once anything has been received on
+- **An administrator can Delete any order nothing has come against**, open or cancelled, with the lines waiting on its Receive tab. Its number isn't used again. Once anything has been received on
   it, even if all of it was rejected, it's kept: complete it or cancel it instead.
 
 **Reorder Stock** (the calculator above the list) lists the items due: what's on hand, less what approved requisitions
 haven't taken yet, plus what's on order, is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
-one it came from) at their last price. Change a quantity, untick what to leave, and click **Make Purchase Orders**: a
-draft for each supplier opens, to check and submit.
+one it came from) at their last price. Change a quantity, untick what to leave, and click **Make Purchase Orders**: an
+order for each supplier is saved, numbered and open, and opens in a tab.
 
 ## 7. Requisitions
 
@@ -487,7 +486,7 @@ Order Status, its order).
 - **Low Stock**: the items at or below their reorder point, with what's on order. Purchase Orders' **Reorder Stock** makes
   the orders.
 - **Expiring**: the lots with stock past their expiry, or within Settings → Stock and Purchasing' near-expiry days, soonest first.
-- **Purchase Order Status**: every line of every order past its draft: ordered, received, what of it went back on the
+- **Purchase Order Status**: every line of every numbered order: ordered, received, what of it went back on the
   order's Return tab, and still to come while it's on order.
 
 ## 11. Installing and updating

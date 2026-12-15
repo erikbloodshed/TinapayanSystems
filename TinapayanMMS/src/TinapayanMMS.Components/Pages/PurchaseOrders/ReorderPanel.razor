@@ -1,7 +1,7 @@
 @inherits ScreenBase<ReorderState>
 
 @* Reorder Stock: the items at or below their reorder point, counting what's on order, each with a suggestion in its
-   purchasing unit from its preferred (or last) supplier at their last price. The ticked ones become a draft purchase order
+   purchasing unit from its preferred (or last) supplier at their last price. The ticked ones become an open purchase order
    per supplier, which open in tabs. *@
 <section class="card fixed-card reorder-panel">
     <div class="button-row">
@@ -11,7 +11,8 @@
     </div>
     <p class="caption">
         An item is due when what's on hand, plus what's on order, is at or below its reorder point. Change a quantity if you
-        like, untick what to leave, then make the purchase orders: a draft for each supplier, to check and submit.
+        like, untick what to leave, then make the purchase orders: one for each supplier, numbered and open, goods able to come
+        against it at once.
     </p>
     @if (State!.Rows.Count == 0)
     {

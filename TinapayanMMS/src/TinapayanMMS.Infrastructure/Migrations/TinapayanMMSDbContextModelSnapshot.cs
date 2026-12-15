@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213125048_AddItemMeasurements";
+    public override string LastMigrationId => "20261215061500_RemovePurchaseOrderApproval";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -649,14 +649,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
-                b.Property<DateTime?>("ApprovedAt")
-                    .HasColumnType("timestamp without time zone")
-                    .HasColumnName("approved_at");
-
-                b.Property<int?>("ApprovedByUserId")
-                    .HasColumnType("integer")
-                    .HasColumnName("approved_by_user_id");
-
                 b.Property<int>("CreatedByUserId")
                     .HasColumnType("integer")
                     .HasColumnName("created_by_user_id");
@@ -719,9 +711,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_purchase_orders");
 
-                b.HasIndex("ApprovedByUserId")
-                    .HasDatabaseName("ix_purchase_orders_approved_by_user_id");
-
                 b.HasIndex("CreatedByUserId")
                     .HasDatabaseName("ix_purchase_orders_created_by_user_id");
 
@@ -752,11 +741,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("id");
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<decimal?>("ApprovedUnitPrice")
-                    .HasPrecision(18, 4)
-                    .HasColumnType("numeric(18,4)")
-                    .HasColumnName("approved_unit_price");
 
                 b.Property<decimal>("Discount")
                     .HasPrecision(18, 4)
@@ -2711,12 +2695,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.PurchaseOrder", b =>
             {
-                b.HasOne("TinapayanMMS.Domain.Entities.User", null)
-                    .WithMany()
-                    .HasForeignKey("ApprovedByUserId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_purchase_orders_users_approved_by_user_id");
-
                 b.HasOne("TinapayanMMS.Domain.Entities.User", null)
                     .WithMany()
                     .HasForeignKey("CreatedByUserId")

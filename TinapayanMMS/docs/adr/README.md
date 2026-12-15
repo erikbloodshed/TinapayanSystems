@@ -50,6 +50,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0038](0038-another-app-asks-with-a-key.md) | TinapayanBMS asks the warehouse with a key of its own | Accepted 2026-12-13 |
 | [0039](0039-tinapayanrms-reads-prices.md) | TinapayanRMS reads MMS's prices, and matches its raw materials to MMS's items itself | Accepted 2026-12-13 |
 | [0040](0040-an-items-weight-and-dimensions.md) | An item says what one of it weighs and measures | Accepted 2026-12-13 |
+| [0041](0041-no-approvals.md) | Nothing waits for an approval: a purchase order is open once it's saved | Accepted 2026-12-15 |
 
 ## Writing one
 

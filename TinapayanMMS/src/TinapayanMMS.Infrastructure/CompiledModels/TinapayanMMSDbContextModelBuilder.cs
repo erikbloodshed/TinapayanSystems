@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("941595c6-8c44-4313-9675-de22dec79b9c"), entityTypeCount: 37)
+        : base(skipDetectChanges: false, modelId: new Guid("d930dcb6-0b51-47f8-ab49-520374bda8af"), entityTypeCount: 37)
     {
     }
 
@@ -72,9 +72,8 @@ public partial class TinapayanMMSDbContextModel
         ItemEntityType.CreateForeignKey6(item, unitOfMeasure);
         ItemEntityType.CreateForeignKey7(item, unitOfMeasure);
         PurchaseOrderEntityType.CreateForeignKey1(purchaseOrder, user);
-        PurchaseOrderEntityType.CreateForeignKey2(purchaseOrder, user);
-        PurchaseOrderEntityType.CreateForeignKey3(purchaseOrder, location);
-        PurchaseOrderEntityType.CreateForeignKey4(purchaseOrder, supplier);
+        PurchaseOrderEntityType.CreateForeignKey2(purchaseOrder, location);
+        PurchaseOrderEntityType.CreateForeignKey3(purchaseOrder, supplier);
         PurchaseOrderLineEntityType.CreateForeignKey1(purchaseOrderLine, item);
         PurchaseOrderLineEntityType.CreateForeignKey2(purchaseOrderLine, purchaseOrder);
         PurchaseOrderLineEntityType.CreateForeignKey3(purchaseOrderLine, unitOfMeasure);

@@ -22,15 +22,25 @@ public enum ReceiptStatus
 }
 
 /// <summary>
-/// A purchase order's step (docs/adr/0024). <see cref="Received"/> and <see cref="ClosedShort"/> are one step to the user,
-/// Completed: everything came, or Complete Order ended it with some still to come (docs/adr/0027). Stored by name.
+/// A purchase order's step (docs/adr/0024). <see cref="Placed"/> is Open to the user: an order is, from its first save
+/// (docs/adr/0041). <see cref="Received"/> and <see cref="ClosedShort"/> are one step to the user, Completed: everything
+/// came, or Complete Order ended it with some still to come (docs/adr/0027). Stored by name.
 /// </summary>
 public enum PurchaseOrderStatus
 {
+    /// <summary>From before orders were open once saved (docs/adr/0041): read as <see cref="Placed"/>, and stored so at the next save.</summary>
     Draft,
+
+    /// <inheritdoc cref="Draft"/>
     Submitted,
+
+    /// <inheritdoc cref="Draft"/>
     Approved,
+
+    /// <inheritdoc cref="Draft"/>
     Declined,
+
+    /// <summary>Open: saved, and goods can come against it.</summary>
     Placed,
     PartlyReceived,
 

@@ -22,10 +22,10 @@ public partial class PurchaseOrderEntityType
             "TinapayanMMS.Domain.Entities.PurchaseOrder",
             typeof(PurchaseOrder),
             baseEntityType,
-            propertyCount: 15,
+            propertyCount: 13,
             navigationCount: 1,
-            foreignKeyCount: 4,
-            unnamedIndexCount: 6,
+            foreignKeyCount: 3,
+            unnamedIndexCount: 5,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -38,25 +38,6 @@ public partial class PurchaseOrderEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
-
-        var approvedAt = runtimeEntityType.AddProperty(
-            "ApprovedAt",
-            typeof(DateTime?),
-            propertyInfo: typeof(PurchaseOrder).GetProperty("ApprovedAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(PurchaseOrder).GetField("<ApprovedAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        approvedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        approvedAt.AddAnnotation("Relational:ColumnName", "approved_at");
-        approvedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
-
-        var approvedByUserId = runtimeEntityType.AddProperty(
-            "ApprovedByUserId",
-            typeof(int?),
-            propertyInfo: typeof(PurchaseOrder).GetProperty("ApprovedByUserId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(PurchaseOrder).GetField("<ApprovedByUserId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        approvedByUserId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        approvedByUserId.AddAnnotation("Relational:ColumnName", "approved_by_user_id");
 
         var createdByUserId = runtimeEntityType.AddProperty(
             "CreatedByUserId",
@@ -181,45 +162,30 @@ public partial class PurchaseOrderEntityType
         key.AddAnnotation("Relational:Name", "pk_purchase_orders");
 
         var index = runtimeEntityType.AddIndex(
-            new[] { approvedByUserId });
-        index.AddAnnotation("Relational:Name", "ix_purchase_orders_approved_by_user_id");
+            new[] { createdByUserId });
+        index.AddAnnotation("Relational:Name", "ix_purchase_orders_created_by_user_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { createdByUserId });
-        index0.AddAnnotation("Relational:Name", "ix_purchase_orders_created_by_user_id");
+            new[] { locationId });
+        index0.AddAnnotation("Relational:Name", "ix_purchase_orders_location_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { locationId });
-        index1.AddAnnotation("Relational:Name", "ix_purchase_orders_location_id");
-
-        var index2 = runtimeEntityType.AddIndex(
             new[] { number },
             unique: true);
-        index2.AddAnnotation("Relational:Name", "ix_purchase_orders_number");
+        index1.AddAnnotation("Relational:Name", "ix_purchase_orders_number");
+
+        var index2 = runtimeEntityType.AddIndex(
+            new[] { status });
+        index2.AddAnnotation("Relational:Name", "ix_purchase_orders_status");
 
         var index3 = runtimeEntityType.AddIndex(
-            new[] { status });
-        index3.AddAnnotation("Relational:Name", "ix_purchase_orders_status");
-
-        var index4 = runtimeEntityType.AddIndex(
             new[] { supplierId });
-        index4.AddAnnotation("Relational:Name", "ix_purchase_orders_supplier_id");
+        index3.AddAnnotation("Relational:Name", "ix_purchase_orders_supplier_id");
 
         return runtimeEntityType;
     }
 
     public static RuntimeForeignKey CreateForeignKey1(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ApprovedByUserId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_purchase_orders_users_approved_by_user_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("CreatedByUserId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -231,7 +197,7 @@ public partial class PurchaseOrderEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LocationId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -242,7 +208,7 @@ public partial class PurchaseOrderEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("SupplierId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

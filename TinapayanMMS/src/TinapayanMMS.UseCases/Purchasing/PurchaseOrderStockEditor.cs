@@ -165,11 +165,11 @@ internal sealed class PurchaseOrderStockEditor(
             return null;
         }
 
-        if (!PurchaseOrderRules.IsOpen(order.Status))
+        if (!PurchaseOrderRules.IsOpen(order.Status) || order.Number is null)
         {
             throw new BusinessRuleException(PurchaseOrderRules.IsCompleted(order.Status)
                 ? $"{order.Number} is completed: reopen it to receive more against it."
-                : $"{order.Number} isn't placed: nothing comes against it yet.");
+                : order.Number is null ? "Save the order first: it's numbered as it's saved." : $"{order.Number} is cancelled: nothing comes against it.");
         }
 
         var known = await ReceivingItems.OfAsync(items, receipt.Lines.Select(l => l.ItemId), cancellationToken);

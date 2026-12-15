@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Infrastructure.Services;
@@ -25,26 +26,37 @@ public sealed class FormNumberSource(IDbContextFactory<TinapayanMMSDbContext> db
     }
 }
 
-/// <summary>The purchase orders; a save keeps each line's id, which a receipt's line refers to.</summary>
+/// <summary>
+/// The purchase orders; a save keeps each line's id, which a receipt's line refers to. An order is read at the step it's
+/// at now (PurchaseOrderRules.Now): one from before orders were open once saved reads as open (docs/adr/0041).
+/// </summary>
 public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory) : IPurchaseOrderRepository
 {
+    // Open, and the steps from before that read as open.
     private static readonly PurchaseOrderStatus[] OnOrderSteps =
-        [PurchaseOrderStatus.Submitted, PurchaseOrderStatus.Approved, PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived];
-
-    private static readonly PurchaseOrderStatus[] PlacedSteps =
-        [PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived, PurchaseOrderStatus.Received, PurchaseOrderStatus.ClosedShort];
+    [
+        PurchaseOrderStatus.Draft, PurchaseOrderStatus.Submitted, PurchaseOrderStatus.Approved,
+        PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived,
+    ];
 
     public async Task<IReadOnlyList<PurchaseOrder>> ListAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.PurchaseOrders.AsNoTracking().Include(o => o.Lines).OrderByDescending(o => o.OrderedOn).ThenByDescending(o => o.Id).ToListAsync(cancellationToken);
+        var orders = await dbContext.PurchaseOrders.AsNoTracking().Include(o => o.Lines).OrderByDescending(o => o.OrderedOn).ThenByDescending(o => o.Id).ToListAsync(cancellationToken);
+        orders.ForEach(o => o.Status = PurchaseOrderRules.Now(o.Status));
+        return orders;
     }
 
     public async Task<PurchaseOrder?> FindAsync(int id, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         var order = await dbContext.PurchaseOrders.AsNoTracking().Include(o => o.Lines).SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
-        order?.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
+        if (order is not null)
+        {
+            order.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
+            order.Status = PurchaseOrderRules.Now(order.Status);
+        }
+
         return order;
     }
 
@@ -111,7 +123,7 @@ public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbCont
         return await (
                 from line in dbContext.Set<PurchaseOrderLine>()
                 join order in dbContext.PurchaseOrders on line.PurchaseOrderId equals order.Id
-                where PlacedSteps.Contains(order.Status) && line.UomFactor > 0m && line.UnitPrice > 0m
+                where order.Status != PurchaseOrderStatus.Cancelled && order.Status != PurchaseOrderStatus.Declined && line.UomFactor > 0m && line.UnitPrice > 0m
                       && (line.IsDiscountPercent ? line.Discount < 100m : line.Discount < line.UnitPrice)
                 select new { Line = line, order.OrderedOn, OrderId = order.Id })
             .GroupBy(x => x.Line.ItemId)

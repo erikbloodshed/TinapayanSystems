@@ -26,15 +26,6 @@ public sealed class PurchaseOrderEditorClient(ServerConnection server) : IPurcha
     public async Task<int> SaveAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken) =>
         (int)(await server.PostAsync("/api/v1/purchase-orders", request, PurchasingWireJson.Default.PurchaseOrderSaveRequest, PurchasingWireJson.Default.IdResult, cancellationToken)).Id;
 
-    public async Task<int> SubmitAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken) =>
-        (int)(await server.PostAsync("/api/v1/purchase-orders/submit", request, PurchasingWireJson.Default.PurchaseOrderSaveRequest, PurchasingWireJson.Default.IdResult, cancellationToken)).Id;
-
-    public Task ApproveAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Step("approve", step, cancellationToken);
-
-    public Task DeclineAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Step("decline", step, cancellationToken);
-
-    public Task PlaceAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Step("place", step, cancellationToken);
-
     public Task CompleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Step("complete", step, cancellationToken);
 
     public Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken) => Step("reopen", step, cancellationToken);

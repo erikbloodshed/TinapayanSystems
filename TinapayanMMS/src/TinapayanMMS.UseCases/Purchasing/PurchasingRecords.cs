@@ -16,7 +16,7 @@ public sealed record PurchaseOrderSummary(
 /// </summary>
 public sealed record PurchaseOrderLineDetail(
     int Id, int ItemId, int UnitId, decimal Quantity, decimal UnitPrice,
-    decimal? ApprovedUnitPrice = null, decimal UomFactor = 0m, decimal StandardQuantity = 0m, decimal ReceivedStandardQuantity = 0m,
+    decimal UomFactor = 0m, decimal StandardQuantity = 0m, decimal ReceivedStandardQuantity = 0m,
     decimal Discount = 0m, bool IsDiscountPercent = false, bool IsTaxable = false);
 
 /// <summary>
@@ -25,7 +25,7 @@ public sealed record PurchaseOrderLineDetail(
 /// </summary>
 public sealed record PurchaseOrderDetail(
     int Id, string? Number, PurchaseOrderStatus Status, DateOnly OrderedOn, int SupplierId, DateOnly? ExpectedOn, string? Remarks, string? Reason,
-    int CreatedByUserId, string? CreatedBy, string? ApprovedBy, DateTime? ApprovedAt, DateTime? UpdatedAt, IReadOnlyList<PurchaseOrderLineDetail> Lines,
+    int CreatedByUserId, string? CreatedBy, DateTime? UpdatedAt, IReadOnlyList<PurchaseOrderLineDetail> Lines,
     int? LocationId = null, string? SupplierReference = null, decimal TaxRate = 0m);
 
 /// <summary>A purchase order's Save or Submit: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
@@ -59,11 +59,11 @@ public sealed record ReorderLine(
 /// <summary>Make Purchase Orders: the lines picked, each with its supplier; one draft per supplier.</summary>
 public sealed record MakeOrdersRequest(IReadOnlyList<MakeOrderLine> Lines);
 
-/// <summary>A line Make Purchase Orders puts on its supplier's draft.</summary>
+/// <summary>A line Make Purchase Orders puts on its supplier's order.</summary>
 public sealed record MakeOrderLine(int ItemId, int SupplierId, int UnitId, decimal Quantity, decimal UnitPrice);
 
 /// <summary>What waits for the signed-in user's approval, as the title bar's badge counts it.</summary>
-public sealed record ApprovalsWaiting(int PurchaseOrders, int Requisitions = 0, int Wastage = 0, int Adjustments = 0)
+public sealed record ApprovalsWaiting(int Requisitions = 0, int Wastage = 0, int Adjustments = 0)
 {
-    public int Total => PurchaseOrders + Requisitions + Wastage + Adjustments;
+    public int Total => Requisitions + Wastage + Adjustments;
 }

@@ -89,11 +89,11 @@ public static class ReportRules
             .OrderBy(u => u.Department, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.ItemId)];
 
     /// <summary>
-    /// What's still to come of a purchase order's line: what was ordered less what's come in, while the order is on order
-    /// (submitted, approved, placed or partly received); nothing once it's completed, cancelled or declined.
+    /// What's still to come of a purchase order's line: what was ordered less what's come in, while the order is open
+    /// (<see cref="PurchaseOrderRules.IsOpen"/>, its step as it reads now); nothing once it's completed or cancelled.
     /// </summary>
     public static decimal StillToCome(PurchaseOrderStatus status, decimal ordered, decimal received) =>
-        status is PurchaseOrderStatus.Submitted or PurchaseOrderStatus.Approved or PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived
+        PurchaseOrderRules.IsOpen(PurchaseOrderRules.Now(status))
             ? Math.Max(ordered - received, 0m)
             : 0m;
 
@@ -105,9 +105,10 @@ public static class ReportRules
         _ => type.ToString(),
     };
 
-    /// <summary>A purchase order's step as Purchase Order Status says it ("Partly received").</summary>
-    public static string Words(PurchaseOrderStatus status) => status switch
+    /// <summary>A purchase order's step as Purchase Order Status says it ("Open", "Partly received"), as it reads now.</summary>
+    public static string Words(PurchaseOrderStatus status) => PurchaseOrderRules.Now(status) switch
     {
+        PurchaseOrderStatus.Placed => "Open",
         PurchaseOrderStatus.PartlyReceived => "Partly received",
         PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => "Completed",
         _ => status.ToString(),
