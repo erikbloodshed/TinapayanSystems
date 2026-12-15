@@ -339,13 +339,19 @@ Click **Purchase Orders** on the bar down the left. The orders are listed down t
 received ones say how much came: "· 40% received"), **Completed** (one completed short says how much came: "· 75%
 received"), and **Cancelled**. Click one to open it, or **+** for a new one.
 Everything bought from a supplier goes through an order: goods come in on its **Receive** tab and go back on its
-**Return** tab. What's bought without one, at the market say, needs an order made for it first. An order has three tabs
-along its foot, **Order**, **Receive** and **Return**, from the moment it's opened: Order holds its lines; Receive and
-Return wait for a new order to be saved. Nothing waits for an approval.
+**Return** tab. What's bought without one, at the market say, needs an order made for it first. Nothing waits for an
+approval.
 
-- **A new order**: the day **Ordered**, the **Supplier**, the day the delivery is **Expected**, where it's received into
+An order is laid out as inFlow's: its buttons along the top; under them its header, the supplier and where and when it's
+received on the left, and on the right its **Order #**, **Date**, **Status** and who raised it; then three tabs along its
+foot, **Order**, **Receive** and **Return**, from the moment it's opened. Order holds its lines, with the remarks and the
+totals under them; Receive and Return wait for a new order to be saved. Each tab has a light: red while there's nothing on
+it, yellow while it's under way (something received, or rows waiting), green when it's done (the Order tab once anything's
+ordered, Receive once the order's completed, Return once everything put on it has gone back).
+
+- **A new order**: the **Supplier**, the day the delivery is **Expected**, where it's received into
   (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order
-  number), then its lines, typed straight into the table:
+  number), and on the right the **Date** it's ordered, then its lines, typed straight into the table:
   - **Item**: pick it, and the line starts in its purchasing unit at the supplier's last price, or else the price it was
     last ordered at. An item can be on more than one line: a free one, or the same item at two prices.
   - **Supplier's Code** shows the supplier's own code for the item, from its catalog.
@@ -356,7 +362,7 @@ Return wait for a new order to be saved. Nothing waits for an approval.
     supplier ticks or unticks every line to match it; untick a line the supplier doesn't charge VAT on.
   - **Amount**: the quantity times the price, less the discount.
 
-  The figures above the lines add it up: **Subtotal** (every line before discount), **Discount** (when there is one),
+  The totals under the lines, beside the **Remarks**, add it up: **Subtotal** (every line before discount), **Discount** (when there is one),
   **VAT** at Settings → Stock and Purchasing' rate on the taxed lines' amounts, and **Total**. **Save** numbers it
   (PO-2026-0001) and it's open: goods can come against it at once, and the supplier's catalog takes its prices before
   discount. **Copy** starts a new order with the order's supplier, place and lines, dated today.
@@ -387,7 +393,8 @@ Return wait for a new order to be saved. Nothing waits for an approval.
     much of the order has come: Receive (40%), and under the rows, "Received 40% of the order".
   - **Receive Everything**, on the **Order** tab, is for a delivery that came just as ordered: it asks first, then brings in
     everything still to come, into the order's place, today, as one RR, and completes the order. It waits while rows are
-    typed on the Receive tab.
+    typed on the Receive tab. An item that expires but has no shelf life set has no expiry to suggest: Receive Everything
+    says so, and it's received on the Receive tab, where its lot's expiry is typed.
 - **Return** goods that came on the order on its **Return** tab, once something has come, a row at a time, as on the
   Receive tab.
   - Each row is a **Lot** (each lot the order's receipts brought in, at each place it's at, with how much can go back from
@@ -401,9 +408,9 @@ Return wait for a new order to be saved. Nothing waits for an approval.
     Received reads "3 of 4, 1 back".
 - **An order stays open until it's completed**, even once everything ordered has come (it reads **All received**), so
   more can still come on it. **Complete Order**, under the Receive tab's rows, completes it: it asks first, or, when some
-  of it is still to come, asks why the rest won't come. **Cancel Order** one nothing has come against. Either lets go of
+  of it is still to come, asks why the rest won't come. **Cancel Order**, under the Order tab's lines, one nothing has come against. Either lets go of
   the rows waiting to be received; goods that came can still go back on its Return tab.
-- **Reopen** a completed order to receive it again (it asks first, naming the RRs and RTVs it undoes; it needs both Purchase
+- **Reopen** a completed order, under the Order tab's lines, to receive it again (it asks first, naming the RRs and RTVs it undoes; it needs both Purchase
   Orders' and Receiving's Edit rights). It undoes everything that came on it: what went back to the supplier comes back into stock, then
   what came goes out of stock again, and each RR and RTV is marked voided (its slip prints VOIDED). The order is open with
   nothing received, all of it on order again for Reorder Stock. If some of what came has been used or moved since,

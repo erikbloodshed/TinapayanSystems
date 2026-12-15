@@ -287,6 +287,41 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task The_tabs_lights_go_red_yellow_green_as_the_order_goes_and_red_again_once_its_reopened() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        await view.List.NewFormCommand.ExecuteAsync();
+        (view.Form!.OrderLight, view.Form.ReceiveLight, view.Form.ReturnLight).Should().Be((TabLight.Red, TabLight.Red, TabLight.Red), "nothing's ordered yet");
+        var form = await OpenTwoLinesAsync(w);
+        (form.OrderLight, form.ReceiveLight, form.ReturnLight).Should().Be((TabLight.Green, TabLight.Red, TabLight.Red));
+
+        await form.AutoFillCommand.ExecuteAsync();
+        form.ReceiveLight.Should().Be(TabLight.Yellow, "rows wait to be received");
+        await form.ReceiveRowAsync(form.ReceiveLines[0]);
+        await form.ReturnAutoFillCommand.ExecuteAsync();
+        (form.ReceiveLight, form.ReturnLight).Should().Be((TabLight.Yellow, TabLight.Yellow));
+        form.ReturnLines.Single().Reason = "Wet sacks";
+        await form.ReturnRowAsync(form.ReturnLines.Single());
+        form.ReturnLight.Should().Be(TabLight.Green, "everything put on the Return tab went back");
+        using (form.AskReason.RegisterHandler(q => q.SetOutput("Mill closed")))
+        {
+            await form.CompleteCommand.ExecuteAsync();
+        }
+
+        form.ErrorMessage.Should().BeNull();
+        (form.Status, form.ReceiveLight).Should().Be((PurchaseOrderStatus.ClosedShort, TabLight.Green), "it's completed");
+        using (form.ConfirmDelete.RegisterHandler(q => q.SetOutput(true)))
+        {
+            await form.ReopenCommand.ExecuteAsync();
+        }
+
+        form.ErrorMessage.Should().BeNull();
+        (form.Status, form.ReceiveLight, form.ReturnLight).Should().Be((PurchaseOrderStatus.Placed, TabLight.Red, TabLight.Red), "what a reopening voided doesn't count");
+    });
+
+    [Test]
     public Task Receive_Everything_brings_in_all_still_to_come_as_one_RR_today_and_completes_the_order() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
@@ -312,6 +347,35 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         form.Received.Select(l => (l.Number, l.Quantity, l.ReceivedOn))
             .Should().Equal(("RR-2026-0001", 4m, new DateOnly(2026, 12, 9)), ("RR-2026-0001", 2m, new DateOnly(2026, 12, 9)));
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(150m);
+    });
+
+    [Test]
+    public Task Receive_Everything_sends_an_item_that_expires_with_no_shelf_life_to_the_Receive_tab_for_its_expiry() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var cream = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
+            0, "C1", "Cream", null, null, w.Sack, null, null, null, null, null, null, w.Mills, null, Location.WarehouseId, string.Empty, true, null, null, true, null, null, []),
+            null), Cancellation);
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, cream, w.Sack, 2m, 100m)]), null), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
+        string? asked = null;
+        using (form.ConfirmDelete.RegisterHandler(q =>
+        {
+            asked = q.Input;
+            q.SetOutput(true);
+        }))
+        {
+            await form.ReceiveEverythingCommand.ExecuteAsync();
+        }
+
+        form.ErrorMessage.Should().Be("Cream expires, and has no shelf life to suggest when: receive it on the Receive tab, typing its lot's expiry.");
+        (asked, form.Received.Count, form.Status).Should().Be(((string?)null, 0, PurchaseOrderStatus.Placed), "nothing was asked or posted");
     });
 
     [Test]

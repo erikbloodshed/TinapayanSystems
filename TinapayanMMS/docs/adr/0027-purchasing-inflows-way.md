@@ -224,3 +224,19 @@ Return tab working the same way, and Receive Everything on the Order tab.
   Order lets go of them) and nothing typed is unsaved.
 - The order's lines lose their Receive, Reject and Return buttons, the boxes under them and the post bars; LineGrid's
   `Detail`, `ShowsDetail` and `DetailColumns` are gone.
+
+## Amended 2026-12-15: the window laid out as inFlow's
+
+The owner, asked, chose the purchase order's window to look like inFlow's (*Purchase orders*, pages 109–124), not only
+work like it.
+- **The header** keeps its buttons on top (Print, Copy, Save, Undo, Redo, Revert, Delete) and the order's details under
+  them: the supplier, the day expected, where it's received into and the supplier's reference on the left; on the right
+  **Order #**, **Date** (the day ordered), **Status** and who raised it, in place of the coloured figure tiles. The reason
+  it was completed short or cancelled stays under them.
+- **The Order tab's foot** has its remarks and, beside them on the right, its Subtotal, Discount, VAT and Total; then its
+  buttons: Remove, Receive Everything, and Cancel Order, or Reopen once it's completed, moved there from the top as inFlow
+  has them. Complete Order is under the Receive tab's rows.
+- **Each tab has a light**, as inFlow's (`TabHeader`'s icon, `PurchaseOrderForm`'s `OrderLight`, `ReceiveLight` and
+  `ReturnLight`): the Order tab green once anything's ordered, else red; Receive green once the order's completed, yellow
+  while anything has come or rows wait, else red; Return yellow while rows wait, green once something has gone back and
+  none wait, else red. What a reopening voided doesn't count.

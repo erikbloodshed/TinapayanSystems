@@ -208,17 +208,36 @@ public sealed partial class PurchaseOrderForm
             : AllIn ? $"{number} is posted: everything on {Number} has come." : $"{number} is posted.";
     }
 
-    // Receive Everything: a row for all that's still to come of each line, dated today, posted as one RR that completes the
-    // order. The Receive tab's own rows are left alone: there are none waiting.
-    private async Task ReceiveEverythingAsync()
+    // Receive Everything asks first, once each row it would post can be: an item that expires and has no shelf life to
+    // suggest when is received on the Receive tab instead, where its lot's expiry is typed.
+    private Task ReceiveEverythingAskedAsync()
     {
-        var typed = ReturnChanged ? CaptureReturn() : null;
-        var rows = PurchaseOrderReceivingRules.ToFill(ToCome(), []).Select(fill =>
+        var rows = EverythingRows();
+        if (rows.FirstOrDefault(r => r is { Item.TracksExpiry: true, ExpiryDate: null })?.Item is { } undated)
+        {
+            (SuccessMessage, ErrorMessage) = (null, $"{undated.Name} expires, and has no shelf life to suggest when: receive it on the Receive tab, typing its lot's expiry.");
+            return Task.CompletedTask;
+        }
+
+        return RunWithConfirmationAsync(
+            $"Receive everything still to come of {Number} into stock today, as ordered, and complete it? A receiving report is posted for it, and never changes after.",
+            () => ReceiveEverythingAsync(rows));
+    }
+
+    // A row for all that's still to come of each line, dated today, as Receive Everything posts them.
+    private List<ReceiptLineRow> EverythingRows() =>
+        [.. PurchaseOrderReceivingRules.ToFill(ToCome(), []).Select(fill =>
         {
             var row = new ReceiptLineRow { ReceivedOn = _view.Today };
             FillReceiveRow(row, fill.LineId, fill.Quantity);
             return row;
-        }).ToList();
+        })];
+
+    // Receive Everything: its rows posted as one RR that completes the order. The Receive tab's own rows are left alone:
+    // there are none waiting.
+    private async Task ReceiveEverythingAsync(List<ReceiptLineRow> rows)
+    {
+        var typed = ReturnChanged ? CaptureReturn() : null;
         var number = await _stock.ReceiveAsync(new PurchaseOrderStockRequest(EditingId, ReceiptOf(rows), SavedVersionToSend, Completes: true), CancellationToken.None);
         await ShowSavedAsync(EditingId);
         KeepTyped(null, typed);
@@ -233,10 +252,7 @@ public sealed partial class PurchaseOrderForm
         AutoFillCommand = ScreenCommand.Of(() => AsUndoStep(AutoFill), () => CanReceive);
         RemoveReceiveLineCommand = ScreenCommand.Of(() => ReceiveLines.Remove(SelectedReceiveLine!), () => SelectedReceiveLine is not null && CanReceive);
         ReceiveEverythingCommand = new ScreenCommand(
-            () => RunWithConfirmationAsync(
-                $"Receive everything still to come of {Number} into stock today, as ordered, and complete it? A receiving report is posted for it, and never changes after.",
-                ReceiveEverythingAsync),
-            () => CanReceive && CanEdit && !OrderChanged && !AllIn && ReceiveLines.All(l => l.IsBlank));
+            ReceiveEverythingAskedAsync, () => CanReceive && CanEdit && !OrderChanged && !AllIn && ReceiveLines.All(l => l.IsBlank));
     }
 
     private ReceiptLineRow WatchedReceive(ReceiptLineRow row)

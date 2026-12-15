@@ -271,6 +271,95 @@
     width: 76px;
 }
 
+/* A purchase order's header, as inFlow's: its supplier, where and when it's received on the left; on the right its
+   number, date, status and who raised it, each label beside its value. */
+.order-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+}
+
+.order-header-fields {
+    flex: 1;
+    min-width: 0;
+}
+
+.order-header-fields > .header-fields:first-child {
+    margin-top: 0;
+}
+
+.order-facts {
+    flex: none;
+    display: grid;
+    grid-template-columns: auto 170px;
+    align-items: center;
+    gap: 6px 12px;
+}
+
+.order-facts .fact-value {
+    font-weight: 600;
+}
+
+/* Under an order's lines: its remarks, and its totals beside them on the right, the total in bold under a rule. */
+.order-footer {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    margin-top: 12px;
+}
+
+.order-remarks {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.order-totals {
+    flex: none;
+    display: grid;
+    grid-template-columns: auto 140px;
+    gap: 4px 16px;
+}
+
+.order-totals .total-value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.order-totals .grand {
+    font-weight: 700;
+    border-top: 1px solid var(--card-border);
+    padding-top: 4px;
+}
+
+/* A purchase order's tab's light (TabHeader's icon), as inFlow's: red while there's nothing on it, yellow while it's under
+   way, green when it's done. */
+.details-tabs .e-tab-icon.tab-light {
+    width: 10px;
+    height: 10px;
+    min-width: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+.details-tabs .e-tab-icon.tab-light::before {
+    content: none;
+}
+
+.details-tabs .e-tab-icon.light-red {
+    background: var(--color-sf-danger);
+}
+
+.details-tabs .e-tab-icon.light-yellow {
+    background: var(--color-sf-warning);
+}
+
+.details-tabs .e-tab-icon.light-green {
+    background: var(--color-sf-success);
+}
+
 /* An order's Receive and Return tabs (PurchaseOrderReceiveTab, PurchaseOrderReturnTab): wide enough for every column, the
    card scrolling sideways in a narrow window; the order line or the lot takes what the fixed columns leave. A width
    leaves out the cell's padding, 17px. */

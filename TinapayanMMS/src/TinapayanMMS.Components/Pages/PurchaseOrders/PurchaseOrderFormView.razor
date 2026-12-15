@@ -4,10 +4,12 @@
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
-@* One tab of the Purchase Orders view: the order's buttons (those its step and the user's rights allow), its figures, its
-   header, then its tabs, as inFlow's: its lines typed straight into, as TinapayanRMS's tables are; what came, received a
-   row at a time; what went back. An open order is typed into until a receipt is posted against it, then its prices and
-   discounts, expected day, place and remarks; the rest only show (docs/adr/0027, 0041). *@
+@* One tab of the Purchase Orders view, laid out as inFlow's purchase order: its buttons (those its step and the user's
+   rights allow), its header (the supplier, where it's received into and when on the left; its number, date, status and
+   who raised it on the right), then its tabs along the foot, each with its light: its lines typed straight into, as
+   TinapayanRMS's tables are, with the remarks and totals under them; what came, received a row at a time; what went back.
+   An open order is typed into until a receipt is posted against it, then its prices and discounts, expected day, place
+   and remarks; the rest only show (docs/adr/0027, 0041). *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
@@ -29,93 +31,65 @@
                 {
                     <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: an administrator deletes an order nothing has come against (asks first)." />
                 }
-                @if (State!.CanEdit && State!.Status is Domain.Enums.PurchaseOrderStatus.Received or Domain.Enums.PurchaseOrderStatus.ClosedShort)
-                {
-                    <CommandButton Command="State!.ReopenCommand" Icon="AppIcon.Restore" Label="Reopen" Tooltip="Reopen: goods can come against it again (asks first)." />
-                }
-                @if (State!.CanCancel)
-                {
-                    <CommandButton Command="State!.CancelOrderCommand" Icon="AppIcon.Delete" Label="Cancel Order" Tooltip="Cancel: nothing has come against it, and nothing will (asks why)." />
-                }
             </div>
         </div>
 
         <div class="section-divider"></div>
 
-        <div class="figure-tiles">
-            <div class="figure-tile tile-rosewater">
-                <div class="figure-label">Number</div>
-                <div class="figure-value">@(State!.Number ?? "Given on saving")</div>
-            </div>
-            <div class="figure-tile tile-yellow">
-                <div class="figure-label">Step</div>
-                <div class="figure-value">@State!.StatusText</div>
-            </div>
-            @{ var totals = State!.Totals; }
-            <div class="figure-tile tile-sky">
-                <div class="figure-label">Subtotal</div>
-                <div class="figure-value">@totals.Subtotal.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
-            </div>
-            @if (totals.Discount != 0m)
-            {
-                <div class="figure-tile tile-green">
-                    <div class="figure-label">Discount</div>
-                    <div class="figure-value">@totals.Discount.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
+        <div class="order-header">
+            <div class="order-header-fields">
+                <div class="header-fields">
+                    <label class="form-label" for="po-supplier">Supplier</label>
+                    <PickField TItem="Choice" ID="po-supplier" Items="State!.Choices.Suppliers.Where(s => s.IsActive || s == State!.Supplier)" Value="State!.Supplier"
+                               ValueChanged="v => State!.Supplier = v" TextOf="c => c.Name" Disabled="!State!.CanEditLines" CssClass="field field-wide" />
+
+                    <label class="form-label" for="po-expected">Expected</label>
+                    <DateField ID="po-expected" Value="State!.ExpectedOn" ValueChanged="d => State!.ExpectedOn = d" AllowEmpty="true"
+                               ReadOnly="@(!State!.CanEditPrices)" Tooltip="When the delivery is expected" />
                 </div>
-            }
-            <div class="figure-tile tile-flamingo">
-                <div class="figure-label">@State!.TaxText</div>
-                <div class="figure-value">@totals.Tax.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
-            </div>
-            <div class="figure-tile tile-peach">
-                <div class="figure-label">Total</div>
-                <div class="figure-value">@totals.Total.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</div>
-            </div>
-            @if (State!.RaisedText is { } raised)
-            {
-                <div class="figure-tile tile-mauve">
-                    <div class="figure-label">Raised By</div>
-                    <div class="figure-value figure-small">@raised</div>
+
+                <div class="header-fields">
+                    <label class="form-label" for="po-location">Receive Into</label>
+                    <PickField TItem="LocationDetail" ID="po-location" Items="State!.LocationChoices" Value="State!.Location" ValueChanged="v => State!.Location = v"
+                               TextOf="l => l.Name" Disabled="!State!.CanEditPrices" CssClass="field" Tooltip="Where its goods are received into: each row's place to start with" />
+
+                    <label class="form-label" for="po-reference">Supplier's Ref.</label>
+                    <TextField ID="po-reference" @bind-Value="State!.SupplierReference" ReadOnly="!State!.CanEditPrices" Tooltip="The supplier's own number for it: their quotation or order number" />
                 </div>
-            }
+            </div>
+
+            <div class="order-facts">
+                <span class="form-label">Order #</span>
+                <span class="fact-value">@(State!.Number ?? "Given on saving")</span>
+
+                <label class="form-label" for="po-date">Date</label>
+                <DateField ID="po-date" Value="State!.OrderedOnValue" ValueChanged="d => State!.OrderedOnValue = d" ReadOnly="!State!.CanEditLines" Tooltip="The day it was ordered" />
+
+                <span class="form-label">Status</span>
+                <span class="fact-value">@State!.StatusText</span>
+
+                @if (State!.RaisedText is { } raised)
+                {
+                    <span class="form-label">Raised By</span>
+                    <span class="fact-value">@raised</span>
+                }
+            </div>
         </div>
         @if (State!.Reason is { } reason)
         {
             <p class="form-reason">@reason</p>
         }
-
-        <div class="header-fields">
-            <label class="form-label" for="po-date">Ordered</label>
-            <DateField ID="po-date" Value="State!.OrderedOnValue" ValueChanged="d => State!.OrderedOnValue = d" ReadOnly="!State!.CanEditLines" />
-
-            <label class="form-label" for="po-supplier">Supplier</label>
-            <PickField TItem="Choice" ID="po-supplier" Items="State!.Choices.Suppliers.Where(s => s.IsActive || s == State!.Supplier)" Value="State!.Supplier"
-                       ValueChanged="v => State!.Supplier = v" TextOf="c => c.Name" Disabled="!State!.CanEditLines" CssClass="field field-wide" />
-
-            <label class="form-label" for="po-expected">Expected</label>
-            <DateField ID="po-expected" Value="State!.ExpectedOn" ValueChanged="d => State!.ExpectedOn = d" AllowEmpty="true"
-                       ReadOnly="@(!State!.CanEditPrices)" Tooltip="When the delivery is expected" />
-        </div>
-
-        <div class="header-fields">
-            <label class="form-label" for="po-location">Receive Into</label>
-            <PickField TItem="LocationDetail" ID="po-location" Items="State!.LocationChoices" Value="State!.Location" ValueChanged="v => State!.Location = v"
-                       TextOf="l => l.Name" Disabled="!State!.CanEditPrices" CssClass="field" Tooltip="Where its goods are received into: each line's place to start with" />
-
-            <label class="form-label" for="po-reference">Supplier's Ref.</label>
-            <TextField ID="po-reference" @bind-Value="State!.SupplierReference" ReadOnly="!State!.CanEditPrices" Tooltip="The supplier's own number for it: their quotation or order number" />
-        </div>
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
         <SfTab @bind-SelectedItem="State!.SelectedTab" HeaderPlacement="HeaderPosition.Bottom" LoadOn="ContentLoad.Init" CssClass="details-tabs">
             <TabItems>
                 <TabItem>
-                    <ChildContent><TabHeader Text="Order" /></ChildContent>
+                    <ChildContent><TabHeader Text="Order" IconCss="@LightOf(State!.OrderLight)" /></ChildContent>
                     <ContentTemplate>@OrderLines</ContentTemplate>
                 </TabItem>
                 <TabItem>
-                    <ChildContent><TabHeader Text="@State!.ReceiveTabText" /></ChildContent>
+                    <ChildContent><TabHeader Text="@State!.ReceiveTabText" IconCss="@LightOf(State!.ReceiveLight)" /></ChildContent>
                     <ContentTemplate>
                         @if (State!.ShowsReceiveTab)
                         {
@@ -128,7 +102,7 @@
                     </ContentTemplate>
                 </TabItem>
                 <TabItem>
-                    <ChildContent><TabHeader Text="Return" /></ChildContent>
+                    <ChildContent><TabHeader Text="Return" IconCss="@LightOf(State!.ReturnLight)" /></ChildContent>
                     <ContentTemplate>
                         @if (State!.ShowsReturnTab)
                         {
@@ -199,23 +173,45 @@
                         </Row>
                     </LineGrid>
                 </div>
-                @if (State!.CanEditLines || State!.CanReceive)
-                {
-                    <div class="button-row form-extra">
-                        @if (State!.CanEditLines)
-                        {
-                            <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
-                        }
-                        @if (State!.CanReceive && State!.CanEdit)
-                        {
-                            <CommandButton Command="State!.ReceiveEverythingCommand" Icon="AppIcon.Download" Label="Receive Everything"
-                                           Tooltip="Receive Everything: all that's still to come, as ordered, into the order's place, today, as one RR, and the order completed (asks first). Not while rows wait on the Receive tab." />
-                        }
+                @{ var totals = State!.Totals; }
+                <div class="order-footer">
+                    <div class="order-remarks">
+                        <label class="form-label" for="po-remarks">Remarks</label>
+                        <TextField ID="po-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="@(!State!.CanEditPrices)" />
                     </div>
-                }
-                <FormRow Label="Remarks" For="po-remarks">
-                    <TextField ID="po-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="@(!State!.CanEditPrices)" />
-                </FormRow>
+                    <div class="order-totals">
+                        <span>Subtotal</span>
+                        <span class="total-value">@totals.Subtotal.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</span>
+                        @if (totals.Discount != 0m)
+                        {
+                            <span>Discount</span>
+                            <span class="total-value">@totals.Discount.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</span>
+                        }
+                        <span>@State!.TaxText</span>
+                        <span class="total-value">@totals.Tax.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</span>
+                        <span class="grand">Total</span>
+                        <span class="total-value grand">@totals.Total.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</span>
+                    </div>
+                </div>
+                <div class="button-row form-extra">
+                    @if (State!.CanEditLines)
+                    {
+                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                    }
+                    @if (State!.CanReceive && State!.CanEdit)
+                    {
+                        <CommandButton Command="State!.ReceiveEverythingCommand" Icon="AppIcon.Download" Label="Receive Everything"
+                                       Tooltip="Receive Everything: all that's still to come, as ordered, into the order's place, today, as one RR, and the order completed (asks first). Not while rows wait on the Receive tab." />
+                    }
+                    @if (State!.CanCancel)
+                    {
+                        <CommandButton Command="State!.CancelOrderCommand" Icon="AppIcon.Delete" Label="Cancel Order" Tooltip="Cancel Order: nothing has come against it, and nothing will (asks why)." />
+                    }
+                    @if (State!.CanEdit && State!.Status is Domain.Enums.PurchaseOrderStatus.Received or Domain.Enums.PurchaseOrderStatus.ClosedShort)
+                    {
+                        <CommandButton Command="State!.ReopenCommand" Icon="AppIcon.Restore" Label="Reopen" Tooltip="Reopen: goods can come against it again, what came on it undone (asks first)." />
+                    }
+                </div>
             </div>
     };
 
@@ -232,4 +228,12 @@
 @code {
     // Print: the form's slip as it shows now (a count sheet's blind or with what the system holds).
     private void Print() => Previews.Show(FormPrints.Of(State, DateTime.Now));
+
+    // A tab's light, as its header's icon (app.css's .tab-light).
+    private static string LightOf(TabLight light) => light switch
+    {
+        TabLight.Green => "tab-light light-green",
+        TabLight.Yellow => "tab-light light-yellow",
+        _ => "tab-light light-red",
+    };
 }
