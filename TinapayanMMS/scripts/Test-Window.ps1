@@ -67,6 +67,18 @@ function Invoke-Driver([string[]]$Arguments) {
     [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $output }
 }
 
+# The fingerprint of the certificate MMS Server answers with on port 5292, as the app's FingerprintRules.Of makes it.
+function Get-ServerFingerprint {
+    $tcp = [Net.Sockets.TcpClient]::new('localhost', 5292)
+    try {
+        $tls = [Net.Security.SslStream]::new($tcp.GetStream(), $false, { $true })
+        $tls.AuthenticateAsClient('localhost')
+        $hash = [Security.Cryptography.SHA256]::HashData($tls.RemoteCertificate.GetRawCertData())
+        ($hash | ForEach-Object { $_.ToString('X2') }) -join ':'
+    }
+    finally { $tcp.Dispose() }
+}
+
 function Get-Api([string]$Path, [string]$Token) {
     Invoke-RestMethod -Method Get -Uri "$base/$Path" -SkipCertificateCheck -Headers @{ Authorization = "Bearer $Token" }
 }
@@ -147,6 +159,9 @@ try {
     else {
         $env:TINAPAYANMMS_CHECK_USER = 'checkadmin'
         $env:TINAPAYANMMS_CHECK_PASSWORD = $adminPassword
+        # The scratch server's certificate, pinned for this run only: what the app remembers trusting for localhost (an
+        # installed MMS Server's, say) is left as it is.
+        $env:Server__Fingerprint = Get-ServerFingerprint
     }
     $launch = Invoke-Driver @('launch')
     if ($launch.ExitCode -ne 0) {
@@ -195,7 +210,7 @@ finally {
         Start-Sleep -Seconds 2
         Get-Process -Name 'TinapayanMMS.Maui' -ErrorAction SilentlyContinue | Stop-Process -Force
     }
-    foreach ($name in 'TINAPAYANMMS_EXE', 'TINAPAYANMMS_CHECK_USER', 'TINAPAYANMMS_CHECK_PASSWORD') {
+    foreach ($name in 'TINAPAYANMMS_EXE', 'TINAPAYANMMS_CHECK_USER', 'TINAPAYANMMS_CHECK_PASSWORD', 'Server__Fingerprint') {
         Remove-Item "Env:\$name" -ErrorAction SilentlyContinue
     }
     if ($server) {
