@@ -220,39 +220,6 @@
     text-align: center;
 }
 
-/* A receipt's lines: wide enough for every column, the card scrolling sideways in a narrow window, as TinapayanRMS's
-   brand prices do; the item takes what the fixed columns leave. A width leaves out the cell's padding, 17px. */
-.receipt-lines .line-grid {
-    min-width: 1320px;
-}
-
-.receipt-lines .line-grid th.col-number,
-.receipt-lines .line-grid th.col-unit {
-    width: 72px;
-}
-
-.receipt-lines .line-grid th.col-lot,
-.receipt-lines .line-grid th.col-location {
-    width: 110px;
-}
-
-.receipt-lines .line-grid th.col-date {
-    width: 130px;
-}
-
-.receipt-lines .line-grid th.col-sublocation {
-    width: 80px;
-}
-
-.receipt-lines .line-grid th.col-temperature {
-    width: 48px;
-    text-align: right;
-}
-
-.receipt-lines .line-grid th.col-reason {
-    width: 140px;
-}
-
 /* A card's lines not in a tab strip shrink with the window and scroll, rather than widen the page. */
 .tabs-card > .tab-card {
     flex: 1;
@@ -287,6 +254,79 @@
 
 .order-lines .line-grid {
     min-width: 900px;
+}
+
+/* An order line's Receive, Reject and Return, in its last column. */
+.order-lines .line-grid th.col-actions {
+    width: 108px;
+}
+
+.order-lines .line-grid td.col-actions {
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* The box under an order line (PurchaseOrderLineBox): its lines to receive and send back, each a table with the order's
+   look, the widths a receipt's lines had. */
+.line-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.line-box .line-box-lines th.col-kind {
+    width: 64px;
+}
+
+.line-box .line-box-lines td.col-kind {
+    padding: 0 8px;
+    color: var(--muted-foreground);
+}
+
+.line-box tr.rejected td.col-kind {
+    color: #d20f39;
+}
+
+.line-box .line-box-lines th.col-number,
+.line-box .line-box-lines th.col-unit {
+    width: 72px;
+}
+
+.line-box .line-box-lines th.col-lot,
+.line-box .line-box-lines th.col-location {
+    width: 110px;
+}
+
+.line-box .line-box-lines th.col-date {
+    width: 130px;
+}
+
+.line-box .line-box-lines th.col-sublocation {
+    width: 80px;
+}
+
+.line-box .line-box-lines th.col-temperature {
+    width: 48px;
+    text-align: right;
+}
+
+.line-box .line-box-lines th.col-remove {
+    width: 36px;
+}
+
+.line-box .line-box-lines td.col-remove {
+    text-align: center;
+}
+
+/* Under an order's lines while some are to receive or send back: how many, the day, the supplier's paper, and Post. */
+.post-bar {
+    margin-top: 8px;
+    align-items: center;
+}
+
+.post-bar-count {
+    font-weight: 600;
+    margin-right: 8px;
 }
 
 /* A figure in a line's cell (an amount, what's come in), right as its heading is. */

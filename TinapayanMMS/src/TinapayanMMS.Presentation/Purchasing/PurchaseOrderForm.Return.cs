@@ -13,10 +13,11 @@ namespace TinapayanMMS.Presentation.Purchasing;
 public sealed record ReturnLotChoice(ReturnableLot Lot, string Text);
 
 /// <summary>
-/// A purchase order's Return tab (docs/adr/0027), once something has come against it: what went back, return by return,
-/// and the lines to send back now, each a lot one of the order's receipts brought in, from a place it's at. Save keeps them
-/// as the order's draft with the Receive tab's (IPurchaseOrderStockEditor), Return posts them as a numbered RTV. They're in
-/// the form's undo with the rest of it, and need Receiving's Edit right.
+/// Returning on a purchase order (docs/adr/0027), once something has come against it: an order line's Return puts a line
+/// to send back under it, a lot one of the order's receipts brought in for that line, at a place it's at, all of it that
+/// can go. Save keeps them as the order's draft with the lines to receive (IPurchaseOrderStockEditor), Post Return posts
+/// them as one numbered RTV. The Return tab lists what went back, return by return. They're in the form's undo with the
+/// rest of it, and need Receiving's Edit right.
 /// </summary>
 public sealed partial class PurchaseOrderForm
 {
@@ -43,16 +44,8 @@ public sealed partial class PurchaseOrderForm
 
     public ScreenCommand ReturnCommand { get; private set; } = null!;
 
-    public ScreenCommand RemoveReturnLineCommand { get; private set; } = null!;
-
-    /// <summary>The lines to send back now, typed straight into their table.</summary>
+    /// <summary>The lines to send back now, each under the order line that brought its lot in.</summary>
     public ObservableCollection<PurchaseOrderReturnRow> ReturnLines { get; } = [];
-
-    public Func<PurchaseOrderReturnRow> NewReturnLine => () => WatchedReturn(new PurchaseOrderReturnRow());
-
-    private PurchaseOrderReturnRow? _selectedReturnLine;
-
-    public PurchaseOrderReturnRow? SelectedReturnLine { get => _selectedReturnLine; set => RaiseAndSetIfChanged(ref _selectedReturnLine, value); }
 
     /// <summary>What the order's posted returns took back, oldest first.</summary>
     public IReadOnlyList<ReturnedOrderLine> Returned => _returned;
@@ -86,6 +79,54 @@ public sealed partial class PurchaseOrderForm
 
     /// <summary>The order's lots a Return line can send back, each at a place it's at.</summary>
     public IReadOnlyList<ReturnLotChoice> ReturnLotChoices => _returnLotChoices;
+
+    /// <summary>The lots an order line brought in that can go back, each at a place it's at; with none, every lot.</summary>
+    public IReadOnlyList<ReturnLotChoice> ReturnLotChoicesOf(PurchaseOrderLineRow? line) =>
+        line is null ? _returnLotChoices : [.. _returnLotChoices.Where(c => c.Lot.PurchaseOrderLineId == line.LineId)];
+
+    /// <summary>An order line's Return: something it brought in is still at a place it can go back from.</summary>
+    public bool CanReturnOn(PurchaseOrderLineRow line) => CanReturn && line.LineId != 0 && NextLotOf(line) is not null;
+
+    /// <summary>
+    /// The lines to send back under an order line, in the order they were put there; with none, those whose lot is under
+    /// no line (none picked, or one that can no longer go back), to pick again or take away.
+    /// </summary>
+    public IEnumerable<PurchaseOrderReturnRow> ReturnLinesOf(PurchaseOrderLineRow? line) =>
+        ReturnLines.Where(r => OrderLineOf(r) is { } id ? line is not null && id == line.LineId : line is null);
+
+    private int? OrderLineOf(PurchaseOrderReturnRow row) =>
+        _returnable.FirstOrDefault(l => l.ReceiptLineId == row.ReceiptLineId)?.PurchaseOrderLineId is { } id && Lines.Any(l => l.LineId == id) ? id : null;
+
+    /// <summary>
+    /// Return on an order line, as one undo step: a line to send back under it, the first of its lots with some that can still
+    /// go back from its place, less what's already under it to go, all of what's left.
+    /// </summary>
+    public void ReturnOn(PurchaseOrderLineRow line) => AsUndoStep(() =>
+    {
+        if (CanReturn && NextLotOf(line) is { } next)
+        {
+            ReturnLines.Add(WatchedReturn(new PurchaseOrderReturnRow
+            {
+                ReceiptLineId = next.Lot.ReceiptLineId, LocationId = next.Lot.LocationId, Sublocation = next.Lot.Sublocation, Quantity = next.Left,
+            }));
+        }
+    });
+
+    /// <summary>Takes a line to send back away from under its order line, as one undo step.</summary>
+    public void RemoveReturn(PurchaseOrderReturnRow row) => AsUndoStep(() => ReturnLines.Remove(row));
+
+    /// <summary>The lines to send back, as the bar under the order's lines counts them: "1 line to return".</summary>
+    public string ToReturnText => ReturnLines.Count(l => !l.IsBlank) is var n and > 0 ? $"{n} {(n == 1 ? "line" : "lines")} to return" : string.Empty;
+
+    // The first of an order line's lots, at a place, with some left to go back after what's already under it to go.
+    private (ReturnableLot Lot, decimal Left)? NextLotOf(PurchaseOrderLineRow line) =>
+        _returnable.Where(l => l.PurchaseOrderLineId == line.LineId)
+            .Select(l => (Lot: l, Left: Math.Min(l.OnHand, l.Left) - ReturnLines
+                .Where(r => r.ReceiptLineId == l.ReceiptLineId && r.LocationId == l.LocationId && r.Sublocation == l.Sublocation)
+                .Sum(r => r.Quantity ?? 0m)))
+            .Where(x => x.Left > 0m)
+            .Select(x => ((ReturnableLot, decimal)?)x)
+            .FirstOrDefault();
 
     public ReturnLotChoice? ReturnLotOf(PurchaseOrderReturnRow row) =>
         _returnLotChoices.FirstOrDefault(c => c.Lot.ReceiptLineId == row.ReceiptLineId && c.Lot.LocationId == row.LocationId && c.Lot.Sublocation == row.Sublocation);
@@ -128,7 +169,6 @@ public sealed partial class PurchaseOrderForm
         ReturnCommand = new ScreenCommand(
             () => RunWithConfirmationAsync("Send these back to the supplier? A return (RTV) is posted for them and takes them out of stock, and never changes after.", ReturnAsync),
             () => CanReturn && !OrderChanged && ReturnLines.Any(l => !l.IsBlank));
-        RemoveReturnLineCommand = ScreenCommand.Of(() => ReturnLines.Remove(SelectedReturnLine!), () => SelectedReturnLine is not null && CanReturn);
     }
 
     private PurchaseOrderReturnRow WatchedReturn(PurchaseOrderReturnRow row)
@@ -212,7 +252,6 @@ public sealed partial class PurchaseOrderForm
             }));
         }
 
-        SelectedReturnLine = null;
     }
 
     private SupplierReturnDetail ReturnPart() => new(

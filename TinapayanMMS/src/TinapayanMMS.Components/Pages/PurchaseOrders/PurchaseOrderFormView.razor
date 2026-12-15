@@ -5,7 +5,7 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Purchase Orders view: the order's buttons (those its step and the user's rights allow), its figures, its
-   header, then its lines typed straight into, as TinapayanRMS's tables are. An open order is typed into until a receipt is
+   header, then its lines typed straight into, as TinapayanRMS's tables are, each with its Receive, Reject and Return. An open order is typed into until a receipt is
    posted against it, then its prices and discounts, expected day, place and remarks; the rest only show (docs/adr/0027,
    0041). *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
@@ -150,14 +150,17 @@
 </CascadingValue>
 
 @code {
-    // The order's own lines and remarks: its Order tab.
+    // The order's own lines and remarks: its Order tab. Goods are received, turned away and sent back on the lines
+    // themselves: each line's Receive, Reject and Return put a line under it to fill in (PurchaseOrderLineBox), and the bars
+    // under the table post them all, as one RR and one RTV (docs/adr/0027).
     private RenderFragment OrderLines => __builder =>
     {
+            var acts = State!.CanReceive || State!.CanReturn;
             <div class="tab-card">
                 <h2 class="section-header">Lines</h2>
                 <div class="table-card-lines order-lines">
                     <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditLines ? State!.NewLine : null)" ReadOnly="@(!State!.CanEditPrices)"
-                              @bind-SelectedItem="State!.SelectedLine">
+                              @bind-SelectedItem="State!.SelectedLine" ShowsDetail="State!.HasStaged">
                         <Header>
                             <th>Item</th>
                             <th class="col-code" data-title="The supplier's own code for the item, from its catalog.">Supplier's Code</th>
@@ -171,6 +174,10 @@
                             @if (State!.ShowsReceived)
                             {
                                 <th class="col-number col-received" data-title="What's come in against it, in the line's unit, and what of it went back.">Received</th>
+                            }
+                            @if (acts)
+                            {
+                                <th class="col-actions"></th>
                             }
                         </Header>
                         <Row Context="row">
@@ -199,13 +206,63 @@
                             {
                                 <td class="cell-text muted col-number col-received">@State!.ReceivedTextOf(row)</td>
                             }
+                            @if (acts)
+                            {
+                                <td class="col-actions">
+                                    <ActionButton Icon="AppIcon.Download" Flat="true" Disabled="@(!State!.CanReceiveOn(row))" OnClick="() => State!.ReceiveOn(row)"
+                                                  Tooltip="Receive: a line under it to fill in with what came, still to come of it to start with. Post Receipt posts it." />
+                                    <ActionButton Icon="AppIcon.Cancel" Flat="true" Disabled="@(!State!.CanReceiveOn(row))" OnClick="() => State!.RejectOn(row)"
+                                                  Tooltip="Reject: a line under it for what came and was turned away, and why. It stays to come on the order." />
+                                    <ActionButton Icon="AppIcon.Upload" Flat="true" Disabled="@(!State!.CanReturnOn(row))" OnClick="() => State!.ReturnOn(row)"
+                                                  Tooltip="Return: a line under it to send back to the supplier, a lot it brought in. Post Return posts it." />
+                                </td>
+                            }
                         </Row>
+                        <Detail Context="row">
+                            <PurchaseOrderLineBox State="State!" Line="row" />
+                        </Detail>
                     </LineGrid>
+                    @if (State!.HasStagedOnNoLine)
+                    {
+                        <PurchaseOrderLineBox State="State!" />
+                    }
                 </div>
-                @if (State!.CanEditLines)
+                @if (State!.CanEditLines || State!.CanReceive)
                 {
                     <div class="button-row form-extra">
-                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                        @if (State!.CanEditLines)
+                        {
+                            <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                        }
+                        @if (State!.CanReceive)
+                        {
+                            <CommandButton Command="State!.AutoFillCommand" Icon="AppIcon.Download" Label="Receive All"
+                                           Tooltip="Receive All: a line under each of the order's lines still to come, all of what's left of it" />
+                        }
+                    </div>
+                }
+                @if (State!.CanReceive && State!.ToReceiveText.Length > 0)
+                {
+                    <div class="header-fields post-bar">
+                        <span class="post-bar-count">@State!.ToReceiveText</span>
+                        <label class="form-label" for="po-received-on">Received</label>
+                        <DateField ID="po-received-on" Value="State!.ReceivedOnValue" ValueChanged="d => State!.ReceivedOnValue = d" />
+                        <label class="form-label" for="po-receive-reference">Supplier's DR</label>
+                        <TextField ID="po-receive-reference" @bind-Value="State!.ReceiveReference" CssClass="field" Tooltip="The supplier's delivery receipt or invoice number" />
+                        <CommandButton Command="State!.ReceiveCommand" Icon="AppIcon.Apply" Label="Post Receipt" Primary="true"
+                                       Tooltip="Post Receipt: posts the lines to receive as one receiving report (RR) and brings the accepted ones into stock. It can't change after." />
+                    </div>
+                }
+                @if (State!.CanReturn && State!.ToReturnText.Length > 0)
+                {
+                    <div class="header-fields post-bar">
+                        <span class="post-bar-count">@State!.ToReturnText</span>
+                        <label class="form-label" for="po-returned-on">Returned</label>
+                        <DateField ID="po-returned-on" Value="State!.ReturnedOnValue" ValueChanged="d => State!.ReturnedOnValue = d" />
+                        <label class="form-label" for="po-return-reason">Why</label>
+                        <TextField ID="po-return-reason" @bind-Value="State!.ReturnReason" CssClass="field" Tooltip="Why it goes back: wet sacks, the wrong item, past its date" />
+                        <CommandButton Command="State!.ReturnCommand" Icon="AppIcon.Apply" Label="Post Return" Primary="true"
+                                       Tooltip="Post Return: posts the lines to send back as one return to the supplier (RTV) and takes them out of stock. It can't change after." />
                     </div>
                 }
                 <FormRow Label="Remarks" For="po-remarks">

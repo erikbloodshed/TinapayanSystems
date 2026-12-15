@@ -568,6 +568,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         var isNew = EditingId == 0;
         var (receive, back) = (ReceiveChanged ? CaptureReceive() : null, ReturnChanged ? CaptureReturn() : null);
         await ShowSavedAsync(await _editor.SaveAsync(Request(), CancellationToken.None));
+        receive = OnSavedLines(receive);
         KeepTyped(receive, back);
         if (receive is not null || back is not null)
         {
@@ -577,6 +578,13 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
         SuccessMessage = isNew ? $"{Number} is saved: goods can come against it." : $"{Number} is saved.";
     }
+
+    // The lines to receive still under one of the order's lines as it's now saved, of its item: a line taken away, or now of
+    // another item, lets go of what was under it, as the server's draft does. None left is none to save.
+    private PurchaseOrderReceiveSnapshot? OnSavedLines(PurchaseOrderReceiveSnapshot? typed) =>
+        typed is null || _saved is not { } saved
+            ? typed
+            : typed with { Lines = [.. typed.Lines.Where(l => saved.Lines.Any(s => s.Id == l.OrderLineId && s.ItemId == l.ItemId))] } is { Lines.Count: > 0 } kept ? kept : null;
 
     // Complete Order and Reopen, for someone with Edit, on an order saved as it shows.
     private (ScreenCommand Complete, ScreenCommand Reopen) CompletionCommands() => (

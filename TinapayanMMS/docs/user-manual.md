@@ -365,38 +365,44 @@ Return wait for a new order to be saved. Nothing waits for an approval.
   received into, the supplier's reference and the remarks still change. Its VAT is at Settings' rate each time it's
   saved, until something is received; then it keeps its rate. Changed lines and lines typed on its tabs are saved
   together by **Save**; Receive and Return wait until the order's own changes are saved.
-- **Receive** an open order's goods on its **Receive** tab (the tab says how much has come: Receive
-  (40%)). It needs Receiving's Edit right.
-  - **Received** lists what has come, receipt by receipt (click a number to preview its slip, to print or save as a PDF), rejected lines greyed.
-  - **To Receive**: the day the goods came, the supplier's **Reference**, then a line for each lot that came. **Auto
-    Fill** adds a line for each order line with what's still to come, in its unit, received into the order's place (else
-    the item's), with its expiry from its shelf life; change a quantity to what actually came, type the lot, or add a
-    line yourself and pick its **Order Line**. An item that came in two lots is two lines. Tick **Rejected**, with a
-    reason, for what's sent back at the door: it doesn't come into stock and stays to come on the order (an order everything was rejected on stays open).
-  - **Save** keeps the lines to receive for later. **Receive** asks first, then posts them as a receiving report
-    (RR-2026-0001): the accepted lines come into stock, each line priced at its order line's price after discount, and
-    the order shows as partly received, or received once everything has come. The tab is then empty for the next
-    delivery. More than is still to come can be received: Receive's question then starts by saying what's over ("More
-    than was ordered: 1 sk of Flour (line 1)"), and the order line shows it ("5 of 4").
-- **Return** goods that came on the order on its **Return** tab, next to Receive, once something has come. It needs
-  Receiving's Edit right.
-  - **Returned** lists what went back, return by return (click a number to preview its slip). The order's lines show it
-    too: Received reads "3 of 4, 1 back".
-  - **To Return**: the day it goes back and why, then a line for each lot going back. Pick the **Lot**: each of the
-    lots the order's receipts brought in, at each place it's at now, with how much of it can go back from there; it
-    starts with all of that, so change it to what goes. Returns count in the item's standard unit.
-  - **Save** keeps the lines with the Receive tab's. **Return** asks first, then posts them as a return to the supplier
-    (RTV-2026-0001) and takes them out of stock. More than came on a receipt, less what has gone back of it, is refused.
-    A return doesn't make the order still to come again: for a replacement, copy the order.
+- **Receive** an open order's goods on its own lines: each line has three buttons at its end, **Receive**, **Reject** and
+  **Return**. They need Receiving's Edit right.
+  - **Receive** opens a box under the line, filled in: what's still to come of it, in its unit, received into the order's
+    place (else the item's), with its expiry from its shelf life. Change the quantity to what actually came, type the
+    supplier's lot, change the place, or note the temperature for chilled goods. An item that came in two lots is two
+    Receives on the line: the second starts with what the first left. **Receive All**, under the lines, does it for every
+    line still to come.
+  - **Reject** puts a line under it for what's sent back at the door, with **Why rejected**: it doesn't come into stock and
+    stays to come on the order (an order everything was rejected on stays open).
+  - Each line in a box has its **✕** to take it away. **Save** keeps them all for later. One whose order line was removed,
+    or a line to return whose lot was cleared or can no longer go back, shows in a box under all the lines: pick its lot
+    again or take it away. Without Receiving's Edit right, or on a completed order, the boxes only show what's in them.
+  - While anything is to receive, a bar under the lines counts it ("3 lines to receive"), with the day the goods came and
+    the **Supplier's DR**. **Post Receipt** asks first, then posts every line in every box as one receiving report
+    (RR-2026-0001), one delivery: the accepted lines come into stock, each priced at its order line's price after
+    discount, and the order shows as partly received, or received once everything has come. More than is still to come can
+    be received: the question then starts by saying what's over ("More than was ordered: 1 sk of Flour (line 1)"), and the
+    order line shows it ("5 of 4").
+  - The **Receive** tab lists what has come, receipt by receipt (click a number to preview its slip, to print or save as a
+    PDF), rejected lines greyed; the tab says how much has come: Receive (40%).
+- **Return** goods that came on the order with a line's **Return** button, once something has come on that line. It puts
+  a line under it to send back: the first of the lots it brought in, at a place it's at, with all of it that can go back
+  from there. Pick another **Lot** (each lot, at each place, with how much can go back from there), or change the
+  quantity to what goes. Returns count in the item's standard unit.
+  - A bar under the lines counts them, with the day it goes back and **Why**. **Post Return** asks first, then posts them
+    as one return to the supplier (RTV-2026-0001) and takes them out of stock. More than came on a receipt, less what has
+    gone back of it, is refused. A return doesn't make the order still to come again: for a replacement, copy the order.
+  - The **Return** tab lists what went back, return by return (click a number to preview its slip). The order's lines
+    show it too: Received reads "3 of 4, 1 back".
 - **An order completes** by itself once everything ordered has come. **Complete Order** completes an open order
   yourself: when some of it is still to come, it asks why the rest won't come. **Cancel Order** one nothing has come
-  against. Either lets go of the lines waiting on its Receive tab; goods that came can still go back on its Return tab.
+  against. Either lets go of the lines waiting to be received; goods that came can still go back with a line's Return.
 - **Reopen** a completed order to receive it again (it asks first, naming the RRs and RTVs it undoes; it needs both Purchase
   Orders' and Receiving's Edit rights). It undoes everything that came on it: what went back to the supplier comes back into stock, then
   what came goes out of stock again, and each RR and RTV is marked voided (its slip prints VOIDED). The order is open with
   nothing received, all of it on order again for Reorder Stock. If some of what came has been used or moved since,
   Reopen is refused and says which lot.
-- **An administrator can Delete any order nothing has come against**, open or cancelled, with the lines waiting on its Receive tab. Its number isn't used again. Once anything has been received on
+- **An administrator can Delete any order nothing has come against**, open or cancelled, with the lines waiting to be received. Its number isn't used again. Once anything has been received on
   it, even if all of it was rejected, it's kept: complete it or cancel it instead.
 
 **Reorder Stock** (the calculator above the list) lists the items due: what's on hand, less what requisitions partly
@@ -484,7 +490,7 @@ Order Status, its order).
   the orders.
 - **Expiring**: the lots with stock past their expiry, or within Settings → Stock and Purchasing' near-expiry days, soonest first.
 - **Purchase Order Status**: every line of every numbered order: ordered, received, what of it went back on the
-  order's Return tab, and still to come while it's on order.
+  order's lines (Return), and still to come while it's on order.
 
 ## 11. Installing and updating
 

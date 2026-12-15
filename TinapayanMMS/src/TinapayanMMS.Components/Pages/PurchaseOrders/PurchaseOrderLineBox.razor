@@ -1,0 +1,122 @@
+@* The box under a purchase order's line (PurchaseOrderFormView, LineGrid's Detail, docs/adr/0027): what's being received
+   on it, each a lot with its place, expiry and temperature, or turned away with why; and what's going back, a lot it
+   brought in from a place it's at. Each line comes from the order line's Receive, Reject or Return, filled in, and goes
+   with its ✕. Post Receipt and Post Return, under the order's lines, post every box's at once. With no Line, it's the box
+   under the table of those on no line of the order: their line taken away, their lot no longer one that can go back. Where
+   the order takes no more, or the user can't receive, it only shows them. *@
+@{
+    var receiving = State.ReceiveLinesOf(Line).ToList();
+    var returning = State.ReturnLinesOf(Line).ToList();
+    var (lockedIn, lockedBack) = (!State.CanReceive, !State.CanReturn);
+}
+<div class="line-box">
+    @if (Line is null)
+    {
+        <p class="caption">On no line of the order: pick its lot again, or take it away.</p>
+    }
+    @if (receiving.Count > 0)
+    {
+        <table class="line-grid line-box-lines receive-box">
+            <thead>
+                <tr>
+                    <th class="col-kind"></th>
+                    <th class="col-number">Quantity</th>
+                    <th class="col-unit" data-title="One of the item's units: the order line's to start with.">Unit</th>
+                    <th class="col-number" data-title="What it comes to in the item's standard unit, as stock keeps it.">Standard</th>
+                    <th class="col-lot" data-title="The supplier's lot number. Leave it empty and receiving names the lot after the receipt and line.">Lot</th>
+                    <th class="col-date" data-title="The lot's expiry: needed for an item that expires, suggested from its shelf life.">Expiry</th>
+                    <th class="col-location">Location</th>
+                    <th class="col-sublocation">Sublocation</th>
+                    <th class="col-temperature" data-title="The temperature taken on arrival, °C, for chilled and frozen goods.">°C</th>
+                    <th class="col-reason" data-title="Why it was turned away, for the supplier: it stays to come on the order.">Why rejected</th>
+                    <th class="col-remove"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in receiving)
+                {
+                    <tr @key="row" class="@(row.IsRejected ? "rejected" : "")">
+                        <td class="cell-text col-kind">@(row.IsRejected ? "Reject" : "Receive")</td>
+                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Quantity), static (ReceiptLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" ReadOnly="lockedIn" CssClass="cell-field" /></td>
+                        <td>
+                            <PickField TItem="UnitOfMeasureDetail" Items="State.ReceiveUnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px" Disabled="lockedIn"
+                                       Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Unit), static (ReceiptLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
+                                <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
+                            </PickField>
+                        </td>
+                        <td class="cell-text muted col-number">@State.ReceiveStandardTextOf(row)</td>
+                        <td><TextField Value="@row.LotNumber" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.LotNumber), static (ReceiptLineRow r, string v) => r.LotNumber = v))" ReadOnly="@(lockedIn || row.IsRejected)" CssClass="cell-field" /></td>
+                        <td><DateField Value="row.ExpiryDate" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.ExpiryDate), static (ReceiptLineRow r, DateOnly? v) => r.ExpiryDate = v))" AllowEmpty="true"
+                                       ReadOnly="@(lockedIn || row.IsRejected || row.Item is { TracksExpiry: false })" CssClass="cell-field" /></td>
+                        <td>
+                            <PickField TItem="LocationDetail" Items="State.Choices.Locations.Where(l => l.IsActive || l == row.Location)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="@(lockedIn || row.IsRejected)"
+                                       Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Location), static (ReceiptLineRow r, LocationDetail? v) => r.Location = v))" />
+                        </td>
+                        <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Sublocation), static (ReceiptLineRow r, string v) => r.Sublocation = v))" ReadOnly="@(lockedIn || row.IsRejected)" CssClass="cell-field"
+                                       Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
+                        <td><NumberField TValue="decimal?" Value="row.Temperature" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Temperature), static (ReceiptLineRow r, decimal? v) => r.Temperature = v))" Format="0.#" ReadOnly="lockedIn" CssClass="cell-field" /></td>
+                        <td><TextField Value="@row.RejectReason" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.RejectReason), static (ReceiptLineRow r, string v) => r.RejectReason = v))" ReadOnly="@(lockedIn || !row.IsRejected)" CssClass="cell-field" /></td>
+                        <td class="col-remove">
+                            @if (!lockedIn)
+                            {
+                                <ActionButton Icon="AppIcon.Remove" Flat="true" Tooltip="Take this line away: it isn't received." OnClick="() => State.RemoveReceive(row)" />
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    @if (returning.Count > 0)
+    {
+        <table class="line-grid line-box-lines return-box">
+            <thead>
+                <tr>
+                    <th class="col-kind"></th>
+                    <th data-title="A lot the order's receipts brought in for this line, at a place it's at, with how much of it can go back from there.">Lot</th>
+                    <th class="col-number">Quantity</th>
+                    <th class="col-unit" data-title="The item's standard unit: returns count in it.">Unit</th>
+                    <th class="col-remove"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in returning)
+                {
+                    <tr @key="row">
+                        <td class="cell-text col-kind">Return</td>
+                        <td>
+                            <PickField TItem="ReturnLotChoice" Items="State.ReturnLotChoicesOf(Line)" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="520px" Disabled="lockedBack"
+                                       Value="State.ReturnLotOf(row)" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.ReceiptLineId), static (PurchaseOrderReturnRow r, ReturnLotChoice? v) => Pick(r, v)))" />
+                        </td>
+                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.Quantity), static (PurchaseOrderReturnRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" ReadOnly="lockedBack" CssClass="cell-field" /></td>
+                        <td class="cell-text muted">@State.ReturnUnitOf(row)</td>
+                        <td class="col-remove">
+                            @if (!lockedBack)
+                            {
+                                <ActionButton Icon="AppIcon.Remove" Flat="true" Tooltip="Take this line away: it doesn't go back." OnClick="() => State.RemoveReturn(row)" />
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
+    [Parameter, EditorRequired] public PurchaseOrderForm State { get; set; } = null!;
+
+    // The order line it's under; none for the box under the table, of those on no line.
+    [Parameter] public PurchaseOrderLineRow? Line { get; set; }
+
+    // The place first, so the lot picked finds its place when its pick fills in how much.
+    private static void Pick(PurchaseOrderReturnRow row, ReturnLotChoice? choice)
+    {
+        (row.LocationId, row.Sublocation) = (choice?.Lot.LocationId ?? 0, choice?.Lot.Sublocation ?? string.Empty);
+        row.ReceiptLineId = choice?.Lot.ReceiptLineId;
+    }
+}

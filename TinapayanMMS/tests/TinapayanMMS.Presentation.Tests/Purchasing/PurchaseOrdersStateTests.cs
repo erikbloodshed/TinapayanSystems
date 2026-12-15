@@ -162,6 +162,70 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task Receive_and_Reject_on_the_orders_lines_put_lines_under_them_and_Post_Receipt_makes_one_RR_of_them_all() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m), new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 2m, 1250m)]), null), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
+        var (first, second) = (form.Lines[0], form.Lines[1]);
+        form.CanReturnOn(first).Should().BeFalse("nothing has come to go back");
+
+        form.ReceiveOn(first);
+        var got = form.ReceiveLines.Single();
+        got.Should().Match<ReceiptLineRow>(l => l.Quantity == 4m && l.Unit!.Abbreviation == "sk" && l.OrderLineId == first.LineId && l.Location!.Id == Location.WarehouseId && !l.IsRejected);
+        (form.HasStaged(first), form.HasStaged(second)).Should().Be((true, false));
+        got.Quantity = 3m;
+        form.ReceiveOn(first);
+        form.ReceiveLinesOf(first).Select(l => l.Quantity).Should().Equal([3m, 1m], "a second Receive on a line takes what the first left of it");
+        form.RejectOn(second);
+        var turnedAway = form.ReceiveLinesOf(second).Single();
+        (turnedAway.Quantity, turnedAway.IsRejected).Should().Be(((decimal?)2m, true));
+        await form.UndoCommand.ExecuteAsync();
+        form.ReceiveLinesOf(second).Should().BeEmpty("Reject is a step in the form's undo");
+        await form.RedoCommand.ExecuteAsync();
+        form.ReceiveLinesOf(second).Single().RejectReason = "Wet sacks";
+        form.ToReceiveText.Should().Be("3 lines to receive");
+        form.ReceiveReference = "DR-88";
+
+        await form.ReceiveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        form.SuccessMessage.Should().Be("RR-2026-0001 is posted. The rest of PO-2026-0001 is still to come: if it won't, complete the order.");
+        form.Received.Select(l => (l.Number, l.Quantity, l.IsRejected)).Should().Equal([("RR-2026-0001", 3m, false), ("RR-2026-0001", 1m, false), ("RR-2026-0001", 2m, true)]);
+        (form.ReceiveLines.Count, form.ToReceiveText, form.ReceivedTextOf(form.Lines[0]), form.ReceivedTextOf(form.Lines[1])).Should().Be((0, "", "4 of 4", "0 of 2"));
+    });
+
+    [Test]
+    public Task A_line_to_receive_whose_order_line_is_taken_away_shows_on_no_line_to_take_away() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m), new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 2m, 1250m)]), null), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
+        form.ReceiveOn(form.Lines[1]);
+        form.HasStagedOnNoLine.Should().BeFalse();
+
+        form.SelectedLine = form.Lines[1];
+        await form.RemoveLineCommand.ExecuteAsync();
+
+        var stray = form.ReceiveLinesOf(null).Single();
+        (form.HasStagedOnNoLine, form.ToReceiveText).Should().Be((true, "1 line to receive"), "it's still to post, so it shows under the lines to take away");
+        form.RemoveReceive(stray);
+        (form.HasStagedOnNoLine, form.ToReceiveText, form.ReceiveLines.Count).Should().Be((false, "", 0));
+    });
+
+    [Test]
     public Task Reorder_stock_makes_an_open_order_that_opens_and_its_Receive_tab_brings_part_in_and_its_Return_tab_sends_some_back() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
@@ -213,14 +277,14 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await Settle.UntilAsync(form, () => form.AreDetailsReady);
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(75m);
 
-        form.CanReturn.Should().BeTrue();
-        var lot = form.ReturnLotChoices.Single();
+        var line = form.Lines.Single();
+        form.CanReturnOn(line).Should().BeTrue();
+        var lot = form.ReturnLotChoicesOf(line).Single();
         lot.Text.Should().Be("RR-2026-0001 · Flour · RR-2026-0001/1 · Warehouse (75 kg)");
-        var back = form.NewReturnLine();
-        form.ReturnLines.Add(back);
-        (back.LocationId, back.Sublocation) = (lot.Lot.LocationId, lot.Lot.Sublocation);
-        back.ReceiptLineId = lot.Lot.ReceiptLineId;
-        back.Quantity.Should().Be(75m, "a lot picked starts with all of it that can go back");
+        form.ReturnOn(line);
+        var back = form.ReturnLines.Single();
+        (back.ReceiptLineId, back.Quantity, form.HasStaged(line), form.ReturnLinesOf(line).Single()).Should().Be(
+            (lot.Lot.ReceiptLineId, (decimal?)75m, true, back), "Return starts under its line with all of the lot that can go back");
         back.Quantity = 25m;
         form.ReturnReason = "Wet sacks";
         await form.ReturnCommand.ExecuteAsync();
@@ -231,9 +295,12 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4, 1 back");
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(50m);
 
-        var halfTyped = form.NewReturnLine();
-        form.ReturnLines.Add(halfTyped);
+        form.ReturnOn(form.Lines.Single());
+        var halfTyped = form.ReturnLines.Single();
+        halfTyped.ReceiptLineId = null;
         halfTyped.Quantity = 5m;
+        (form.ReturnLinesOf(form.Lines.Single()).Any(), form.ReturnLinesOf(null).Single(), form.HasStagedOnNoLine).Should().Be(
+            (false, halfTyped, true), "with its lot cleared it's on no line, and shows under them to pick again or take away");
         await form.SaveCommand.ExecuteAsync();
         form.ErrorMessage.Should().Be("Line 1: pick the lot of PO-2026-0001 that goes back.", "Save keeps both tabs as typed");
         await form.AutoFillCommand.ExecuteAsync();

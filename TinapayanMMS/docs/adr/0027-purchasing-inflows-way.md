@@ -151,3 +151,24 @@ open with no number: its Save is ready untouched, and numbers it.
 ADR 0041: an order is numbered and open at its first save, and its lines change until a receipt is posted against it. What
 this record says of Submit, Approve, Decline, Place, the price confirmed above the one approved, and the rate kept from Submit
 no longer holds; the rest does.
+
+## Amended 2026-12-15: receiving and returning on the order's own lines
+
+The owner found the Receive tab's grid a second layout to learn: its own columns, the order line picked again on each row.
+Receiving is now on the order's lines, as inFlow's is. Each line has **Receive**, **Reject** and **Return** buttons; each
+puts a line to fill in in a box under it (LineGrid's `Detail`, a Shared control's), filled in from the order line: what's
+still to come of it less what's already under it, the order's place, the item's suggested expiry; or, for Return, the
+first of its lots that can still go back, all of it. **Receive All** puts one under every line still to come.
+
+One delivery is still one RR and one return one RTV: the boxes only collect lines, and **Post Receipt** and **Post
+Return**, in bars under the lines while anything waits, post every box's at once, with the day and the supplier's DR or
+the reason. The draft each order keeps on the server is the same one, so nothing changed under the screen. The Receive
+and Return tabs now only list what was posted, receipt by receipt and return by return, with their slips to print.
+
+A line taken off the order, or changed to another item, lets go of what was under it to receive when the order is saved,
+as the server's draft would refuse it.
+Until then, a line to receive or send back that's under no line of the order (its line taken away, its lot cleared or
+no longer one that can go back, a draft from before that named no line) shows in a box under the table, to pick again or
+take away: it still counts toward Post Receipt and Post Return, so it's never out of sight. Where the order takes no more,
+or the user hasn't Receiving's Edit right, the boxes are read-only.
+

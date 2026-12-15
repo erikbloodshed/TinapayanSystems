@@ -1,6 +1,5 @@
-@* A purchase order's Return tab (PurchaseOrderFormView, docs/adr/0027): what went back, return by return, then the goods
-   to send back now, each a lot one of the order's receipts brought in, picked at a place it's at. Save keeps them with the
-   Receive tab's, Return posts them as an RTV and takes them out of stock. *@
+@* A purchase order's Return tab (PurchaseOrderFormView, docs/adr/0027): what went back, return by return, a voided one
+   muted. An RTV's number prints its slip. Goods go back from the order's own lines (PurchaseOrderLineBox). *@
 <div class="tab-card">
     @if (State.Returned.Count > 0)
     {
@@ -33,61 +32,17 @@
         </table>
     }
 
-    @if (State.CanReturn)
+    @if (State.Returned.Count == 0)
     {
-        <h2 class="section-header">To Return</h2>
-        <div class="header-fields">
-            <label class="form-label" for="po-returned-on">Returned</label>
-            <DateField ID="po-returned-on" Value="State.ReturnedOnValue" ValueChanged="d => State.ReturnedOnValue = d" />
-
-            <label class="form-label" for="po-return-reason">Reason</label>
-            <TextField ID="po-return-reason" @bind-Value="State.ReturnReason" CssClass="field" Tooltip="Why it goes back: wet sacks, the wrong item, past its date" />
-        </div>
-        <div class="table-card-lines return-lines">
-            <LineGrid TRow="PurchaseOrderReturnRow" Items="State.ReturnLines" NewItem="State.NewReturnLine" @bind-SelectedItem="State.SelectedReturnLine">
-                <Header>
-                    <th data-title="A lot the order's receipts brought in, at a place it's at, with how much of it can go back from there.">Lot</th>
-                    <th class="col-number">Quantity</th>
-                    <th class="col-unit" data-title="The item's standard unit: returns count in it.">Unit</th>
-                </Header>
-                <Row Context="row">
-                    <td>
-                        <PickField TItem="ReturnLotChoice" Items="State.ReturnLotChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="520px"
-                                   Value="State.ReturnLotOf(row)" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.ReceiptLineId), static (PurchaseOrderReturnRow r, ReturnLotChoice? v) => Pick(r, v)))" />
-                    </td>
-                    <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.Quantity), static (PurchaseOrderReturnRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
-                    <td class="cell-text muted">@State.ReturnUnitOf(row)</td>
-                </Row>
-            </LineGrid>
-        </div>
-        <div class="button-row form-extra">
-            <CommandButton Command="State.RemoveReturnLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
-            <CommandButton Command="State.ReturnCommand" Icon="AppIcon.Apply" Label="Return" Primary="true"
-                           Tooltip="Return: posts these lines as a return to the supplier and takes them out of stock. It can't change after." />
-        </div>
-    }
-    else if (State.Returned.Count == 0)
-    {
-        <p class="caption">Nothing of it can go back until something has come against it.</p>
+        <p class="caption">Nothing has gone back: Return on an order line sends back what it brought in.</p>
     }
 </div>
 
 @code {
-    // Each row's cell handlers, made once and kept with the row (RowHandlers).
-    private RowHandlers? _cells;
-    private RowHandlers Cells => _cells ??= new(this);
-
     [Parameter, EditorRequired] public PurchaseOrderForm State { get; set; } = null!;
 
     [Inject] private PrintPreviews Previews { get; set; } = null!;
 
     // An RTV's number: its slip, to print or save as a PDF.
     private void PrintReturn(int returnId) => Previews.Show(FormPrintouts.OfReturn(State, returnId, DateTime.Now));
-
-    // The place first, so the lot picked finds its place when its pick fills in how much.
-    private static void Pick(PurchaseOrderReturnRow row, ReturnLotChoice? choice)
-    {
-        (row.LocationId, row.Sublocation) = (choice?.Lot.LocationId ?? 0, choice?.Lot.Sublocation ?? string.Empty);
-        row.ReceiptLineId = choice?.Lot.ReceiptLineId;
-    }
 }
