@@ -391,8 +391,8 @@ Return wait for a new order to be saved. Nothing waits for an approval.
 - **An order completes** by itself once everything ordered has come. **Complete Order** completes an open order
   yourself: when some of it is still to come, it asks why the rest won't come. **Cancel Order** one nothing has come
   against. Either lets go of the lines waiting on its Receive tab; goods that came can still go back on its Return tab.
-- **Reopen** a completed order to receive it again (it asks first, naming the RRs and RTVs it undoes; it needs Purchase
-  Orders' Edit right). It undoes everything that came on it: what went back to the supplier comes back into stock, then
+- **Reopen** a completed order to receive it again (it asks first, naming the RRs and RTVs it undoes; it needs both Purchase
+  Orders' and Receiving's Edit rights). It undoes everything that came on it: what went back to the supplier comes back into stock, then
   what came goes out of stock again, and each RR and RTV is marked voided (its slip prints VOIDED). The order is open with
   nothing received, all of it on order again for Reorder Stock. If some of what came has been used or moved since,
   Reopen is refused and says which lot.

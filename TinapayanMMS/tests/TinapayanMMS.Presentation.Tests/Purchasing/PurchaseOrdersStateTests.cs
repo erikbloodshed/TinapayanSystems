@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Tinapayan.Shared.Testing.Screens;
@@ -135,6 +136,32 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task An_order_saved_as_a_draft_before_is_numbered_by_Save_with_nothing_typed() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]), null), Cancellation);
+        await using (var db = CreateDbContext())
+        {
+            // As a server from before left it: a draft, waiting to be submitted, approved and placed.
+            await db.PurchaseOrders.Where(o => o.Id == id).ExecuteUpdateAsync(set => set.SetProperty(o => o.Status, PurchaseOrderStatus.Draft).SetProperty(o => o.Number, (string?)null), Cancellation);
+        }
+
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady);
+        (form.Number, form.StatusText, form.SaveCommand.CanExecute()).Should().Be(((string?)null, "Open", true), "Save numbers it, typed into or not");
+
+        await form.SaveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        (form.Number, form.ShowsReceiveTab, form.CanReceive).Should().Be(("PO-2026-0002", true, true));
+    });
+
+    [Test]
     public Task Reorder_stock_makes_an_open_order_that_opens_and_its_Receive_tab_brings_part_in_and_its_Return_tab_sends_some_back() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
@@ -239,7 +266,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         return view;
     }
 
-    private sealed record World(ServiceProvider Buyer, SignedInUser BuyerUser, int Flour);
+    private sealed record World(ServiceProvider Buyer, SignedInUser BuyerUser, int Flour, int Sack = 0, int Mills = 0);
 
     private async Task<World> WorldAsync()
     {
@@ -257,7 +284,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var flour = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
             0, "F1", "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, Location.WarehouseId, string.Empty, false, null, null, true, null, null,
             [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
-        return new World(buyer, Signed(buyerUser), flour);
+        return new World(buyer, Signed(buyerUser), flour, sack, mills);
     }
 
     private static SignedInUser Signed(User user) =>

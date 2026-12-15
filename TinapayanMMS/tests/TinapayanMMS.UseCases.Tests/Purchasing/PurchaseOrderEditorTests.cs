@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Rules;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
@@ -163,6 +164,22 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (await db.StockMovements.AsNoTracking().Where(m => m.FormNumber == "RR-2026-0001").OrderBy(m => m.Id).Select(m => new { m.Quantity, Out = m.FromLocationId != null, m.Remarks }).ToListAsync(Cancellation))
             .Should().BeEquivalentTo([new { Quantity = 75m, Out = false, Remarks = (string?)null }, new { Quantity = 75m, Out = true, Remarks = (string?)"Voided: PO-2026-0001 reopened" }],
                 o => o.WithStrictOrdering());
+    }
+
+    [Test]
+    public async Task Reopening_undoes_receipts_so_it_takes_Receivings_Edit_right_too()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await PlacedAsync(w);
+        await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, placed.Lines.Single().Id, 4m), placed.UpdatedAt), Cancellation);
+        var ordersOnly = await SeedUserAsync("orders", rights: [Right(AccessArea.PurchaseOrders, edit: true)]);
+        using var clerk = UseCasesAs(ordersOnly);
+
+        var reopen = async () => await UseCase<IPurchaseOrderEditor>(clerk).ReopenAsync(new PurchaseOrderStep(placed.Id, await SavedAtAsync(buyer, placed.Id)), Cancellation);
+
+        await reopen.Should().ThrowAsync<NoRightException>();
+        (await GetAsync(w, placed.Id)).Status.Should().Be(PurchaseOrderStatus.Received);
     }
 
     [Test]

@@ -217,6 +217,8 @@ internal sealed class PurchaseOrderEditor(
 
     public async Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
     {
+        // It undoes receipts and returns: what posting them takes, besides the order's own Edit right.
+        AccessRules.EnsureCanEdit(current.User, AccessArea.Receiving);
         Voided voided = new([], []);
         await StepAsync(step, [PurchaseOrderStatus.Received, PurchaseOrderStatus.ClosedShort], "completed", async order =>
         {

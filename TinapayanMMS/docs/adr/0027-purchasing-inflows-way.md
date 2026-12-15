@@ -142,7 +142,9 @@ RR and RTV of the order (ADR 0024, amended): what went back comes back into stoc
 is Placed again with its lines' received and returned at 0, its Receive and Return lines typed but not posted let go of.
 It's refused, changing nothing, once some of what came has been used or moved since, naming the lot. The Receive and
 Return tabs list a voided slip muted, "voided"; nothing counts it. An order with a voided RR is kept, as one with a posted
-one is: an administrator can't delete it.
+one is: an administrator can't delete it. Reopen takes Receiving's Edit right as well as Purchase Orders', since it undoes
+what posting receipts and returns takes. An order saved as a draft before orders were numbered on their first save reads as
+open with no number: its Save is ready untouched, and numbers it.
 
 ## Superseded in part 2026-12-15: no Submit, Approve or Place
 

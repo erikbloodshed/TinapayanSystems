@@ -73,7 +73,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
         InitReceive();
         InitReturn();
-        SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady && (CanEditPrices || CanReceive || CanReturn));
+        SaveCommand = new ScreenCommand(
+            () => RunSaveAsync(SaveAsync), () => (History.IsDirty || IsUnnumbered) && AreDetailsReady && (CanEditPrices || CanReceive || CanReturn));
         (CompleteCommand, ReopenCommand) = CompletionCommands();
         CancelOrderCommand = new ScreenCommand(
             () => AskedAsync("Cancel Order", "Why is it cancelled?", reason => StepAsync(_editor.CancelAsync, reason, "cancelled")),
@@ -177,9 +178,12 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     /// <summary>It can be cancelled: open, nothing come against it, for someone with Edit.</summary>
     public bool CanCancel => CanEdit && EditingId != 0 && PurchaseOrderRules.CanCancel(Status) && Lines.All(l => l.Received == 0m);
 
-    // Whether the order's own part, its header and lines, differs from the one saved: a new order's always does. Receive
-    // and Return post over the order as saved, so they wait for it.
-    private bool OrderChanged => _saved is not { } saved || !(CaptureSnapshot() with { Receive = null, Return = null }).ShowsSameAs(ToSnapshot(saved));
+    // An order saved as a draft before orders were numbered on their first save: it reads as open, with no number yet.
+    private bool IsUnnumbered => EditingId != 0 && _saved is { Number: null };
+
+    // Whether the order's own part, its header and lines, differs from the one saved: a new order's always does, and one
+    // not yet numbered, which Save numbers typed into or not. Receive and Return post over the order as saved, so they wait.
+    private bool OrderChanged => _saved is not { } saved || saved.Number is null || !(CaptureSnapshot() with { Receive = null, Return = null }).ShowsSameAs(ToSnapshot(saved));
 
     private DateOnly _orderedOn;
 
@@ -579,7 +583,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         new ScreenCommand(CompleteAsync, () => !History.IsDirty && AreDetailsReady && CanEdit && PurchaseOrderRules.IsOpen(Status)),
         new ScreenCommand(
             () => RunWithConfirmationAsync(ReopenQuestion(), () => StepAsync(_editor.ReopenAsync, null, "reopened")),
-            () => !History.IsDirty && AreDetailsReady && CanEdit && PurchaseOrderRules.IsCompleted(Status)));
+            () => !History.IsDirty && AreDetailsReady && CanEdit && _user.CanEdit(AccessArea.Receiving) && PurchaseOrderRules.IsCompleted(Status)));
 
     // Reopen's question, naming what it undoes: the receipts and returns that stand are voided, their stock taken back.
     private string ReopenQuestion()
