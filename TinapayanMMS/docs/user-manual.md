@@ -405,7 +405,8 @@ completed short says how much came: "· 75% received"), and **Cancelled**. Click
   - **Save** keeps the lines to receive for later. **Receive** asks first, then posts them as a receiving report
     (RR-2026-0001): the accepted lines come into stock, each line priced at its order line's price after discount, and
     the order shows as partly received, or received once everything has come. The tab is then empty for the next
-    delivery. More than is still to come is refused: receive what's over on Receiving, as a delivery with no order.
+    delivery. More than is still to come can be received: Receive's question then starts by saying what's over ("More
+    than was ordered: 1 sk of Flour (line 1)"), and the order line shows it ("5 of 4").
 - **Return** goods that came on the order on its **Return** tab, next to Receive, once something has come. It needs
   Receiving's Edit right.
   - **Returned** lists what went back, return by return (click a number to open the RTV). The order's lines show it

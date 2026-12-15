@@ -8,12 +8,6 @@ namespace TinapayanMMS.ApplicationCore.Tests.Rules;
 /// <summary>Receiving on a purchase order's Receive tab (docs/adr/0027): Auto Fill, what's still to come, each line's price.</summary>
 public class PurchaseOrderReceivingRulesTests
 {
-    private static readonly Dictionary<int, ReceivingItem> Items = new()
-    {
-        [1] = new ReceivingItem(1, "Flour", true, new Dictionary<int, decimal> { [1] = 1m, [2] = 25m }, "kg"),
-        [2] = new ReceivingItem(2, "Sugar", false, new Dictionary<int, decimal> { [1] = 1m }, "kg"),
-    };
-
     [Test]
     public async Task Auto_fill_brings_what_is_still_to_come_less_what_is_typed_in_each_lines_own_unit()
     {
@@ -27,15 +21,24 @@ public class PurchaseOrderReceivingRulesTests
     }
 
     [Test]
-    public async Task A_receipt_line_names_an_order_line_of_its_item_and_what_is_accepted_stays_within_what_is_to_come()
+    public async Task A_receipt_line_names_an_order_line_of_its_item_and_may_bring_more_than_is_to_come()
     {
         var order = Order();
 
         Refusal(order, Line(orderLineId: null, sacks: 1m)).Should().Be("Line 1: pick the line of PO-2026-0001 it brings in.");
         Refusal(order, Line(orderLineId: 10, sacks: 1m, item: 2)).Should().Be("Line 1: it isn't the item on that line of PO-2026-0001.");
-        Refusal(order, Line(orderLineId: 10, sacks: 2m), Line(orderLineId: 10, sacks: 1.5m)).Should().Be(
-            "Only 3 of the 4 of Flour ordered are still to come on PO-2026-0001. Receive what's over as a delivery with no order (Receiving).");
-        Refusal(order, Line(orderLineId: 10, sacks: 3m), Line(orderLineId: 10, sacks: 5m, rejected: true)).Should().BeNull("rejected goods don't come in");
+        Refusal(order, Line(orderLineId: 10, sacks: 2m), Line(orderLineId: 10, sacks: 1.5m)).Should().BeNull("more than was ordered comes, the Receive tab having warned");
+        await Task.CompletedTask;
+    }
+
+    [Test]
+    public async Task What_is_over_what_is_to_come_is_told_in_each_lines_own_unit_and_rounding_is_not_over()
+    {
+        OrderLineToCome[] lines = [new(10, 75m, 25m), new(11, 30m, 1m), new(20, 11m, 3m), new(21, 0m, 1m)];
+
+        var over = PurchaseOrderReceivingRules.Over(lines, [(10, 50m), (10, 37.5m), (11, 30m), (20, 11.0001m), (21, 2m)]);
+
+        over.Should().Equal((10, 0.5m), (21, 2m));
         await Task.CompletedTask;
     }
 
@@ -45,7 +48,7 @@ public class PurchaseOrderReceivingRulesTests
         var order = Order();
         var receipt = new Receipt { Lines = [Line(orderLineId: 10, sacks: 1m), Line(orderLineId: 10, sacks: 2m, factor: 1m)] };
 
-        PurchaseOrderReceivingRules.Check(order, receipt, Items);
+        PurchaseOrderReceivingRules.Check(order, receipt);
 
         receipt.Lines.Select(l => l.UnitPrice).Should().Equal(1125m, 45m);
         await Task.CompletedTask;
@@ -65,7 +68,7 @@ public class PurchaseOrderReceivingRulesTests
             var line = Line(orderLineId: 20, sacks: packs, factor: 3m);
             line.StandardQuantity = UnitConversionRules.ToStandard(packs, 3m);
 
-            PurchaseOrderReceivingRules.Check(order, new Receipt { Lines = [line] }, Items);
+            PurchaseOrderReceivingRules.Check(order, new Receipt { Lines = [line] });
 
             line.StandardQuantity.Should().Be(12m - received);
         }
@@ -98,7 +101,7 @@ public class PurchaseOrderReceivingRulesTests
     {
         try
         {
-            PurchaseOrderReceivingRules.Check(order, new Receipt { Lines = [.. lines] }, Items);
+            PurchaseOrderReceivingRules.Check(order, new Receipt { Lines = [.. lines] });
             return null;
         }
         catch (BusinessRuleException refused)

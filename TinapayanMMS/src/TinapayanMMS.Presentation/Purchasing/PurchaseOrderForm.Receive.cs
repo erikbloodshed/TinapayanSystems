@@ -118,7 +118,7 @@ public sealed partial class PurchaseOrderForm
         WatchForSave(ReceiveLines);
         AutoFillCommand = ScreenCommand.Of(() => AsUndoStep(AutoFill), () => CanReceive);
         ReceiveCommand = new ScreenCommand(
-            () => RunWithConfirmationAsync("Receive these into stock? A receiving report is posted for them, and never changes after.", ReceiveAsync),
+            () => RunWithConfirmationAsync($"{OverText()}Receive these into stock? A receiving report is posted for them, and never changes after.", ReceiveAsync),
             () => CanReceive && ReceiveLines.Any(l => !l.IsBlank));
         RemoveReceiveLineCommand = ScreenCommand.Of(() => ReceiveLines.Remove(SelectedReceiveLine!), () => SelectedReceiveLine is not null && CanReceive);
     }
@@ -151,6 +151,16 @@ public sealed partial class PurchaseOrderForm
     private IEnumerable<(int, decimal)> Typed(ReceiptLineRow? besides) =>
         ReceiveLines.Where(r => r != besides && r.OrderLineId is not null && !r.IsRejected && r.Quantity is not null && r.Factor is not null)
             .Select(r => (r.OrderLineId!.Value, UnitConversionRules.ToStandard(r.Quantity!.Value, r.Factor!.Value)));
+
+    // Receive's warning of what's over what was ordered: "More than was ordered: 1 sk of Flour (line 1). ".
+    private string OverText()
+    {
+        var over = PurchaseOrderReceivingRules.Over(ToCome(), Typed(null))
+            .Select(o => (Over: o, Line: Lines.FirstOrDefault(l => l.LineId == o.LineId)))
+            .Select(x => $"{x.Over.Quantity.ToString("#,0.####", CultureInfo.CurrentCulture)} {x.Line?.Unit?.Abbreviation} of {x.Line?.Item?.Name} (line {Lines.IndexOf(x.Line!) + 1})")
+            .ToList();
+        return over.Count == 0 ? string.Empty : $"More than was ordered: {string.Join(", ", over)}. ";
+    }
 
     private void AutoFill()
     {

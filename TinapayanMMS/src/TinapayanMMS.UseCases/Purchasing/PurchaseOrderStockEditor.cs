@@ -174,7 +174,7 @@ internal sealed class PurchaseOrderStockEditor(
 
         var known = await ReceivingItems.OfAsync(items, receipt.Lines.Select(l => l.ItemId), cancellationToken);
         ReceiptRules.Normalize(receipt, known);
-        PurchaseOrderReceivingRules.Check(order, receipt, known);
+        PurchaseOrderReceivingRules.Check(order, receipt);
         await receipts.SaveAsync(receipt, cancellationToken);
         return receipt;
     }

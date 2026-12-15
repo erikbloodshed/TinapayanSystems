@@ -34,6 +34,7 @@ side: stock leaves the warehouse only by releases to the departments.
   puts in what's left; **Receive** posts the draft, numbered then, and the tab starts empty again, so an order is
   received in parts as often as it's delivered. Receiving and returning need Receiving's Edit right.
 - **Nothing comes in beyond what's left on a line.** More than was ordered is a delivery with no order, on Receiving.
+  (Reversed 2026-12-15, below: it comes in on its line, after a warning.)
 - **A return doesn't reopen the order** (only Reopen does, amended below). The line counts what went back; what's still to come and the order's step stay.
 - **Receiving and Returns to Supplier keep what has no order**: a delivery with no purchase order, and a return of stock
   that came without one.
@@ -85,13 +86,24 @@ Completed step, and reopening a completed order by anyone with Purchase Orders' 
 - The steps' endpoints are `/purchase-orders/complete` and `/reopen`. `/close-short` stays, as Complete Order, for an
   app from before that's still sending it.
 
+## Amended 2026-12-15: more than was ordered comes in on its line, after a warning
+
+The owner, of inFlow receiving more than was ordered: asked, they chose to allow it after a warning, on the same order
+line, over keeping the refusal or adding an unexpected line.
+- **Receive warns, then takes it**: its question starts with what's over, each in its order line's unit ("More than was
+  ordered: 1 sk of Flour (line 1).") and, answered yes, the receipt is posted. MMS Server no longer refuses it.
+  What's within rounding of what's to come (11 pcs as 3.6667 packs of 3) is still all of it, and no warning.
+- **The extra counts on its line**: received can be above ordered ("5 of 4"), priced at the line's price after
+  discount; the order completes; how much has come stays at most 100%, and nothing is still to come or on order.
+- The approval is still of what was ordered: the warning is where the extra is seen, and the RR keeps it.
+
 ## Rejected
 
 - **Receiving on Receiving, started from the order.** Two forms for one purchase, the one the owner asked to change.
 - **A table of pending receive lines on the order.** It would repeat the receipt line's lot, expiry, place,
   temperature and rejection, and need a link to the RR that posted it.
 - **Receiving more than ordered, with a confirmation.** The approval is of what's bought; more comes on a receipt with no
-  order, where it's plain to see.
+  order, where it's plain to see. (Taken up 2026-12-15, at the owner's word: see below.)
 - **A return reopening the order.** The returned quantity would count as on order for Reorder Stock while nothing is
   coming, and a received or closed order would change step after its approval.
 - **Freight, payments and a Paid step**, as inFlow has. Paying suppliers is accounting's, and stock is counted, not

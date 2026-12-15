@@ -60,7 +60,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task Goods_received_on_the_order_come_in_parts_each_an_RR_never_more_than_is_still_to_come()
+    public async Task Goods_received_on_the_order_come_in_parts_each_an_RR()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -75,10 +75,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var saved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
         var draft = (await stock.GetAsync(placed.Id, Cancellation)).ReceiveDraft;
         var stale = () => stock.SaveAsync(new PurchaseOrderStockRequest(placed.Id, twoAndATornOne, placed.UpdatedAt), Cancellation);
-        var tooMuch = () => stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 5m), saved.UpdatedAt), Cancellation);
         await stale.Should().ThrowAsync<SavedSinceException>();
-        await tooMuch.Should().ThrowAsync<BusinessRuleException>().WithMessage(
-            "Only 4 of the 4 of Flour ordered are still to come on PO-2026-0001. Receive what's over as a delivery with no order (Receiving).");
         var first = await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, twoAndATornOne with { Lines = [twoAndATornOne.Lines[0] with { Quantity = 3m }, rejected] }, saved.UpdatedAt), Cancellation);
         var partly = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
         var second = await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 1m) with { Reference = "DR-2" }, partly.UpdatedAt), Cancellation);
@@ -93,6 +90,23 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(100m);
         var rr = await UseCase<IReceiptQueries>(buyer).GetAsync(received.Received[0].ReceiptId, Cancellation);
         (rr.PurchaseOrderNumber, rr.Lines[0].UnitPrice).Should().Be(("PO-2026-0001", (decimal?)1125m), "a sack at 1,250 less 10%");
+    }
+
+    [Test]
+    public async Task More_than_was_ordered_comes_in_on_its_line_and_completes_the_order()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var _ = w.Manager;
+        var placed = await PlacedAsync(w);
+
+        await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(
+            new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, placed.Lines.Single().Id, 5m), placed.UpdatedAt), Cancellation);
+        var order = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
+
+        (order.Status, order.Lines.Single().ReceivedStandardQuantity).Should().Be((PurchaseOrderStatus.Received, 125m), "5 sacks came of the 4 ordered");
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(125m);
+        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().ReceivedPercent.Should().Be(100m);
     }
 
     [Test]

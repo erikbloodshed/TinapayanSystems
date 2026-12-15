@@ -208,9 +208,20 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await form.SaveCommand.ExecuteAsync();
         form.ErrorMessage.Should().Be("Line 1: pick the lot of PO-2026-0001 that goes back.", "Save keeps both tabs as typed");
         await form.AutoFillCommand.ExecuteAsync();
-        await form.ReceiveCommand.ExecuteAsync();
+        form.ReceiveLines.Single().Quantity = 2m;
+        string? asked = null;
+        using (form.ConfirmDelete.RegisterHandler(q =>
+        {
+            asked = q.Input;
+            q.SetOutput(true);
+        }))
+        {
+            await form.ReceiveCommand.ExecuteAsync();
+        }
+
+        asked.Should().StartWith("More than was ordered: 1 sk of Flour (line 1). Receive these into stock?");
         form.ErrorMessage.Should().BeNull("a Return line half typed, never saved, doesn't stop Receive");
-        form.Status.Should().Be(PurchaseOrderStatus.Received);
+        (form.Status, form.ReceivedTextOf(form.Lines.Single())).Should().Be((PurchaseOrderStatus.Received, "5 of 4, 1 back"));
         (form.ReturnLines.Single().Quantity, form.HasUnsavedChanges).Should().Be(((decimal?)5m, true), "what's typed on the Return tab stays, still to save");
     });
 
