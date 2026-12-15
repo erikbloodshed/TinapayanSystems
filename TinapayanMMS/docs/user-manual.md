@@ -19,9 +19,8 @@ how to do the everyday jobs. It doesn't assume any technical knowledge.
 - **Forms.** Everything that moves stock is a numbered form: a receipt (RR), a release (MIS), a return (RTS), a wastage
   report (WR), an adjustment (ADJ), a count sheet (CS), a transfer (ST). A form you've posted can't be changed; a
   mistake is put right by another form.
-- **Approvals.** An adjustment and a wastage report wait for someone with the right to approve them (a purchase order
-  doesn't: it's open once it's saved; nor does a requisition: it's released as it's typed in), and nobody can approve their own. When something waits for you, the title bar shows how many beside a
-  clipboard: click it to go there.
+- **Nothing waits for an approval.** A purchase order is open once it's saved, a requisition is released as it's typed
+  in, and wastage, adjustments and counts are posted by whoever has the right to change Stock Control.
 - **Signing in.** Everyone has their own user name and password. What you can see and do depends on the rights your
   administrator gave you.
 - **Numbers** always use a dot for decimals and a comma for thousands, whatever Windows' region setting.
@@ -167,7 +166,8 @@ read** under **Opens**, click **Make a Key**, and copy the key into TinapayanRMS
 
 **Last Used** says when each key last asked for something. **Remove** takes a key away at once, for a PC that's lost or
 leaves the shop: make another for the PCs that stay. A requisition from TinapayanBMS shows on **Requisitions** like any
-other, raised by that user, with who asked for it in its remarks, and waits for approval.
+other, raised by that user, with who asked for it in its remarks. MMS no longer takes new ones: production's paper slip
+is typed in at the warehouse as it's released (section 7).
 
 ### Server Certificate (administrators only)
 
@@ -183,9 +183,7 @@ Everyone who can sign in. Click **New User**, or a person in the list, then fill
   theirs.
 - **Administrator**: every right, and Users. **Active**: untick it when someone leaves. They can't sign in any more,
   and anywhere they're signed in now ends, but what they did keeps their name.
-- **Rights**, one row per part of MMS: **View** to see it, **Edit** to change it, and **Approve** where that part has
-  something to approve (stock control's adjustments, counts and wastage). Ticking Edit
-  or Approve ticks View too.
+- **Rights**, one row per part of MMS: **View** to see it, and **Edit** to change it. Ticking Edit ticks View too.
 
 Click **Save**, at the foot of the page. Picking someone else before that asks about what you've changed. MMS always keeps at least one active administrator.
 
@@ -446,17 +444,17 @@ for a new one. Every change to stock here is in the item's standard unit (kg, sa
 
 - **Wastage** records stock that's spoiled, spilled or past its date. For each line, pick the item, then the lot at its
   place (each shows how much is there), type how much was wasted, and pick why: Expired, Damaged, Spoiled, Spilled,
-  Pests or Other. **Submit** numbers it (WR-2026-0001) and asks for its approval. Someone with the right to approve stock
-  control, other than you, opens it and clicks **Approve**: the wasted stock leaves at once. Or **Decline** it, saying why.
+  Pests or Other. **Save** keeps it as a draft. **Post** numbers it (WR-2026-0001) and the wasted stock leaves at once; it
+  can't change after. They're listed as **Drafts** and **Posted**.
 - **Adjustments** set a lot's quantity right. Pick the lot at its place, then type the **New Qty** or the **Difference**
   (each fills the other in). For stock found that no lot holds, or opening stock, type a **New Lot** (and its expiry, if
-  the item tracks expiry) and where it is, instead of picking a lot: a new lot only brings stock in. It's submitted
-  (ADJ-2026-0001) and approved or declined as wastage is, and posted on approving.
+  the item tracks expiry) and where it is, instead of picking a lot: a new lot only brings stock in. It's saved and
+  posted (ADJ-2026-0001) as wastage is.
 - **Count Sheets** count what's on the shelves. Add lines with **Add by Item** (every lot of an item, wherever it is) or
   **Add by Location** (every lot at a place); **Save** numbers the sheet (CS-2026-0001). **Start Count** notes how much of
   each lot the system holds at that moment (**Expected**). Type each line's **Counted** as you count; the **Difference** shows
   beside it. Releases and returns may go on while you count: only the difference from the moment the count started is
-  applied. **Complete** (with the right to approve stock control) applies each counted line's difference; a line left blank
+  applied. **Complete** applies each counted line's difference; a line left blank
   changes nothing. **Cancel Count** drops a sheet that won't be finished.
 - **Transfers** move stock from one place to another. Pick **From** and **To** above the table (and a shelf, if you like),
   then **Add by Location** to bring every lot at the From place, or add lines one at a time. Type how much of each moves.

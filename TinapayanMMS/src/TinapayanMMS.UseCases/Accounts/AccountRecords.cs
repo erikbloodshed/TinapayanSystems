@@ -3,7 +3,7 @@ using TinapayanMMS.Domain.Enums;
 namespace TinapayanMMS.UseCases.Accounts;
 
 /// <summary>A user's right in one area, as the wire carries it and the Users tab shows it.</summary>
-public sealed record AreaRight(AccessArea Area, bool CanView, bool CanEdit, bool CanApprove);
+public sealed record AreaRight(AccessArea Area, bool CanView, bool CanEdit);
 
 /// <summary>Who is signed in, and what they may do (docs/adr/0004): the app greys out by it, the server checks by it again.</summary>
 /// <param name="DefaultLocationId">Where their new forms start, ahead of the shop's default; null for the shop's.</param>

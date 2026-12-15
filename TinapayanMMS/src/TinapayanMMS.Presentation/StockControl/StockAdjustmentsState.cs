@@ -11,14 +11,13 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanMMS.Presentation.StockControl;
 
 /// <summary>
-/// The Wastage or Adjustments view: the forms of its kind in a list by step (Drafts, To Approve, Done) beside a tab for each
+/// The Wastage or Adjustments view: the forms of its kind in a list by step (Drafts, Posted) beside a tab for each
 /// one open. <see cref="WastageState"/> and <see cref="AdjustmentsState"/> are its two kinds.
 /// </summary>
 public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentForm>, IFormsListHost
 {
     public const string DraftsFolder = "Drafts";
-    public const string ToApproveFolder = "To Approve";
-    public const string DoneFolder = "Done";
+    public const string PostedFolder = "Posted";
 
     private readonly IStockAdjustmentQueries _queries;
     private readonly IStockAdjustmentEditor _editor;
@@ -39,7 +38,7 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
         _user = user;
         _clock = clock;
         _logger = logger;
-        var folders = new[] { DraftsFolder, ToApproveFolder, DoneFolder };
+        var folders = new[] { DraftsFolder, PostedFolder };
         List = new FormsList(this, new FormTree(folders, new HashSet<string>(folders)), kind == AdjustmentKind.Wastage ? "New wastage report" : "New adjustment", DraftsFolder);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
@@ -69,15 +68,10 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
         a.Id,
         a.Number ?? "Draft",
         $"{a.AdjustedOn.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)} · {a.CreatedBy}",
-        a.Status switch
-        {
-            AdjustmentStatus.Draft => DraftsFolder,
-            AdjustmentStatus.Submitted => ToApproveFolder,
-            _ => DoneFolder,
-        },
+        a.Status is AdjustmentStatus.Draft or AdjustmentStatus.Submitted ? DraftsFolder : PostedFolder,
         $"{a.AdjustedOn:yyyy-MM-dd}/{a.Number}/{a.Id:D9}",
         a.UpdatedAt,
-        a.Status == AdjustmentStatus.Draft);
+        a.Number is null);
 
     private async Task LoadAsync()
     {

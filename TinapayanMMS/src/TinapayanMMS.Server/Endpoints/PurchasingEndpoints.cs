@@ -3,7 +3,7 @@ using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Server.Endpoints;
 
-/// <summary>Purchase orders, Reorder Stock, the approvals waiting and returns to the supplier (docs/plan/server.md).</summary>
+/// <summary>Purchase orders, Reorder Stock and returns to the supplier (docs/plan/server.md).</summary>
 internal static class PurchasingEndpoints
 {
     public static IEndpointRouteBuilder MapPurchasing(this IEndpointRouteBuilder endpoints)
@@ -34,7 +34,6 @@ internal static class PurchasingEndpoints
         orders.MapPost("/return", async (PurchaseOrderStockRequest request, IPurchaseOrderStockEditor editor, CancellationToken ct) =>
             new TextResult(await editor.ReturnAsync(request, ct)));
         orders.MapPost("/make", (MakeOrdersRequest request, IPurchaseOrderEditor editor, CancellationToken ct) => editor.MakeOrdersAsync(request, ct));
-        endpoints.MapGet("/api/v1/approvals", (IApprovalQueries queries, CancellationToken ct) => queries.GetWaitingAsync(ct)).RequireAuthorization();
         return endpoints;
     }
 

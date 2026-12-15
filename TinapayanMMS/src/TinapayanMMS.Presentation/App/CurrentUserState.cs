@@ -8,7 +8,7 @@ namespace TinapayanMMS.Presentation.App;
 
 /// <summary>
 /// Who is signed in on this PC, and what they may do (docs/adr/0004): one for the process, so the page loading again keeps
-/// it. The screens grey out by it (CanView, CanEdit, CanApprove); the server checks again behind them.
+/// it. The screens grey out by it (CanView, CanEdit); the server checks again behind them.
 /// </summary>
 public sealed class CurrentUserState
 {
@@ -43,7 +43,7 @@ public sealed class CurrentUserState
                     UserName = user.UserName,
                     FullName = user.FullName,
                     IsAdministrator = user.IsAdministrator,
-                    Rights = [.. user.Rights.Select(r => new UserAccessRight { Area = r.Area, CanView = r.CanView, CanEdit = r.CanEdit, CanApprove = r.CanApprove })],
+                    Rights = [.. user.Rights.Select(r => new UserAccessRight { Area = r.Area, CanView = r.CanView, CanEdit = r.CanEdit })],
                 };
         }
 
@@ -68,7 +68,6 @@ public sealed class CurrentUserState
 
     public bool CanEdit(AccessArea area) => User is not null && AccessRules.CanEdit(Entity, area);
 
-    public bool CanApprove(AccessArea area) => User is not null && AccessRules.CanApprove(Entity, area);
 
     private User Entity
     {

@@ -10,7 +10,6 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(IReadOnlyList<StockAdjustmentSummary>))]
 [JsonSerializable(typeof(StockAdjustmentDetail))]
 [JsonSerializable(typeof(StockAdjustmentSaveRequest))]
-[JsonSerializable(typeof(StockAdjustmentStep))]
 [JsonSerializable(typeof(IReadOnlyList<CountSheetSummary>))]
 [JsonSerializable(typeof(CountSheetDetail))]
 [JsonSerializable(typeof(CountSheetSaveRequest))]

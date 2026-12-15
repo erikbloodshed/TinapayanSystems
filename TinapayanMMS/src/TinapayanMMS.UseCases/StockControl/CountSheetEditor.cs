@@ -39,7 +39,7 @@ public interface ICountSheetQueries
 
 /// <summary>
 /// A count sheet's steps, TinapayanHub's: Save (numbered CS-YYYY-#### as it's made), Start (the snapshot of what's on hand)
-/// and Cancel with Stock Control's Edit right; Complete, which posts what was counted less the snapshot, with its Approve right.
+/// Complete, which posts what was counted less the snapshot, and Cancel, all with Stock Control's Edit right (docs/adr/0041).
 /// </summary>
 public interface ICountSheetEditor
 {
@@ -135,7 +135,7 @@ internal sealed class CountSheetEditor(
     public async Task<int> CompleteAsync(CountSheetSaveRequest request, CancellationToken cancellationToken)
     {
         var user = current.User;
-        AccessRules.EnsureCanApprove(user, AccessArea.StockControl);
+        AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
         var (id, itemIds) = await unitOfWork.RunAsync(
             async () =>
             {

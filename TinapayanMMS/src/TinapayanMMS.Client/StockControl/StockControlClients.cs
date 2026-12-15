@@ -28,14 +28,8 @@ public sealed class StockAdjustmentEditorClient(ServerConnection server) : IStoc
     public async Task<int> SaveAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken) =>
         (int)(await server.PostAsync("/api/v1/stock-adjustments", request, StockControlWireJson.Default.StockAdjustmentSaveRequest, StockControlWireJson.Default.IdResult, cancellationToken)).Id;
 
-    public async Task<int> SubmitAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken) =>
-        (int)(await server.PostAsync("/api/v1/stock-adjustments/submit", request, StockControlWireJson.Default.StockAdjustmentSaveRequest, StockControlWireJson.Default.IdResult, cancellationToken)).Id;
-
-    public Task ApproveAsync(StockAdjustmentStep step, CancellationToken cancellationToken) =>
-        server.PostAsync("/api/v1/stock-adjustments/approve", step, StockControlWireJson.Default.StockAdjustmentStep, cancellationToken);
-
-    public Task DeclineAsync(StockAdjustmentStep step, CancellationToken cancellationToken) =>
-        server.PostAsync("/api/v1/stock-adjustments/decline", step, StockControlWireJson.Default.StockAdjustmentStep, cancellationToken);
+    public async Task<int> PostAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken) =>
+        (int)(await server.PostAsync("/api/v1/stock-adjustments/post", request, StockControlWireJson.Default.StockAdjustmentSaveRequest, StockControlWireJson.Default.IdResult, cancellationToken)).Id;
 
     public Task DeleteAsync(int id, CancellationToken cancellationToken) =>
         server.DeleteAsync(FormattableString.Invariant($"/api/v1/stock-adjustments/{id}"), cancellationToken);

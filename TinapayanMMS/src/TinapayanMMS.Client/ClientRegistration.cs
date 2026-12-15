@@ -70,7 +70,6 @@ public static class ClientRegistration
         services.AddSingleton<IPurchaseOrderQueries, PurchaseOrderQueriesClient>();
         services.AddSingleton<IPurchaseOrderEditor, PurchaseOrderEditorClient>();
         services.AddSingleton<IPurchaseOrderStockEditor, PurchaseOrderStockEditorClient>();
-        services.AddSingleton<IApprovalQueries, ApprovalQueriesClient>();
         services.AddSingleton<IRequisitionQueries, RequisitionQueriesClient>();
         services.AddSingleton<IRequisitionEditor, RequisitionEditorClient>();
         services.AddSingleton<IReleaseQueries, ReleaseQueriesClient>();

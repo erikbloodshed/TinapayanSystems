@@ -23,7 +23,7 @@ public partial class UserAccessRightEntityType
             "TinapayanMMS.Domain.Entities.UserAccessRight",
             typeof(UserAccessRight),
             baseEntityType,
-            propertyCount: 6,
+            propertyCount: 5,
             foreignKeyCount: 1,
             unnamedIndexCount: 1,
             keyCount: 1);
@@ -49,15 +49,6 @@ public partial class UserAccessRightEntityType
         area.SetSentinelFromProviderValue("Items");
         area.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         area.AddAnnotation("Relational:ColumnName", "area");
-
-        var canApprove = runtimeEntityType.AddProperty(
-            "CanApprove",
-            typeof(bool),
-            propertyInfo: typeof(UserAccessRight).GetProperty("CanApprove", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(UserAccessRight).GetField("<CanApprove>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-        canApprove.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        canApprove.AddAnnotation("Relational:ColumnName", "can_approve");
 
         var canEdit = runtimeEntityType.AddProperty(
             "CanEdit",

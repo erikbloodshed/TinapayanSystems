@@ -94,7 +94,7 @@ public class RequisitionFormUndoTests
     {
         var requisitions = new InMemoryRequisitions();
         var user = new CurrentUserState();
-        user.Set(new SignedInUser(1, "requester", "Requester", false, [new AreaRight(AccessArea.Requisitions, true, true, false)]));
+        user.Set(new SignedInUser(1, "requester", "Requester", false, [new AreaRight(AccessArea.Requisitions, true, true)]));
         var view = new RequisitionsState(new Requisitioning(requisitions, requisitions, requisitions), new Releasing(requisitions, requisitions, new LoggerConfiguration().CreateLogger()), user, new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
         view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
         view.List.NewInList();

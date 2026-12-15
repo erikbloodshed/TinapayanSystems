@@ -56,10 +56,3 @@ public sealed class PurchaseOrderStockEditorClient(ServerConnection server) : IP
     public async Task<string> ReturnAsync(PurchaseOrderStockRequest request, CancellationToken cancellationToken) =>
         (await server.PostAsync("/api/v1/purchase-orders/return", request, PurchasingWireJson.Default.PurchaseOrderStockRequest, PurchasingWireJson.Default.TextResult, cancellationToken)).Text;
 }
-
-/// <summary>IApprovalQueries over the wire: <c>/api/v1/approvals</c>.</summary>
-public sealed class ApprovalQueriesClient(ServerConnection server) : IApprovalQueries
-{
-    public Task<ApprovalsWaiting> GetWaitingAsync(CancellationToken cancellationToken) =>
-        server.GetAsync("/api/v1/approvals", PurchasingWireJson.Default.ApprovalsWaiting, cancellationToken);
-}

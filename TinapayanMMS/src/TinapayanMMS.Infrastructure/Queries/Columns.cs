@@ -11,7 +11,7 @@ internal static class Columns
     internal static readonly IReadOnlyDictionary<Type, string[]> ByEntity = new Dictionary<Type, string[]>
     {
         [typeof(User)] = ["id", "user_name", "full_name", "password_hash", "password_salt", "password_iterations", "password_changed_at", "is_administrator", "is_active", "updated_at", "default_location_id"],
-        [typeof(UserAccessRight)] = ["id", "user_id", "area", "can_view", "can_edit", "can_approve"],
+        [typeof(UserAccessRight)] = ["id", "user_id", "area", "can_view", "can_edit"],
         [typeof(UserSession)] = ["id", "token_hash", "user_id", "pc_name", "started_at", "last_seen_at", "ends_at", "ended_at"],
         [typeof(AppKey)] = ["id", "name", "key_hash", "opens", "user_id", "department_id", "created_at", "last_used_at"],
         [typeof(SecuritySettings)] = ["id", "session_hours", "auto_lock_minutes"],

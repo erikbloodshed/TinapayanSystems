@@ -185,8 +185,7 @@ as TinapayanRMS's are: a wide one gets a class with a minimum width and its narr
 card. A day is a `DateField` (`SfDatePicker`, one undo step a change).
 
 **The wire's JSON is source-generated contexts by area**: `WireJson` (accounts, settings, server), `StockWireJson`
-(items, stock), `PurchasingWireJson` (purchase orders, their receipts and returns, Reorder Stock, the approvals
-waiting), `RequisitionsWireJson` (requisitions, releases and returns to stores), `StockControlWireJson` (wastage,
+(items, stock), `PurchasingWireJson` (purchase orders, their receipts and returns, Reorder Stock), `RequisitionsWireJson` (requisitions, releases and returns to stores), `StockControlWireJson` (wastage,
 adjustments, count sheets and transfers), `ReportsWireJson` (the reports) and `DataWireJson` (Settings → Import and Export's CSV),
 each kept under its coupling limit;
 MMS Server chains them all. A new area's records get a context of their own, chained in `ServerHost`. A form's number
@@ -225,9 +224,6 @@ dialog, and `FormPrints` says what a form offers, for its Print button and the V
 `StockAdjustmentsState` for its `AdjustmentKind`, with the services they share in one `StockAdjustmentServices` record
 (the screen-state constructor's limit is six). `ServiceRegistrationTests` finds a record view through its base classes, so
 each such state is still registered as an `IOpenForms`.
-
-**A form that waits for approval** checks the area's Approve right and `ApprovalRules.EnsureNotRaiser` on the server, and
-adds its count to `ApprovalsWaiting`, which the title bar's badge shows (`ApprovalsState`).
 
 **A record view is registered as `IOpenForms`** beside itself, so the window's Close asks about its unsaved tabs
 (`ServiceRegistrationTests` checks every one is).

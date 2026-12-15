@@ -55,15 +55,13 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
             0, null, ReceiptStatus.Draft, Today, w.Production, null, null, null, null, [new StoresReturnLineDetail(stillOut.ReleaseLineId, 2m)]), null), Cancellation);
 
         // 1 kg wasted, a count that finds 45.5 kg of the 46, and 10 kg moved to Chiller/B2.
-        var wastage = await UseCase<IStockAdjustmentEditor>(keeper).SubmitAsync(new StockAdjustmentSaveRequest(new StockAdjustmentDetail(
+        await UseCase<IStockAdjustmentEditor>(keeper).PostAsync(new StockAdjustmentSaveRequest(new StockAdjustmentDetail(
             0, AdjustmentKind.Wastage, null, AdjustmentStatus.Draft, Today, null, null, 0, null, null, null, null,
             [new StockAdjustmentLineDetail(w.Flour, lot, "", null, Location.WarehouseId, "A1", 0m, -1m, WastageReason.Expired)]), null), Cancellation);
-        await UseCase<IStockAdjustmentEditor>(manager).ApproveAsync(
-            new StockAdjustmentStep(wastage, (await UseCase<IStockAdjustmentQueries>(keeper).GetAsync(wastage, Cancellation)).UpdatedAt), Cancellation);
         var count = new CountSheetLineDetail(w.Flour, lot, Location.WarehouseId, "A1", null, null);
         var sheet = new CountSheetDetail(0, null, CountSheetStatus.Open, Today, null, null, null, null, null, null, [count]);
         var started = await UseCase<ICountSheetEditor>(keeper).StartAsync(new CountSheetSaveRequest(sheet, null), Cancellation);
-        await UseCase<ICountSheetEditor>(manager).CompleteAsync(new CountSheetSaveRequest(
+        await UseCase<ICountSheetEditor>(keeper).CompleteAsync(new CountSheetSaveRequest(
             sheet with { Id = started, Lines = [count with { Counted = 45.5m }] }, (await UseCase<ICountSheetQueries>(keeper).GetAsync(started, Cancellation)).UpdatedAt), Cancellation);
         await UseCase<IStockTransferEditor>(keeper).PostAsync(new StockTransferSaveRequest(new StockTransferDetail(0, null, ReceiptStatus.Draft, Today, null, null, null, null,
             [new StockTransferLineDetail(w.Flour, lot, Location.WarehouseId, "A1", w.Chiller, "B2", 10m)]), null), Cancellation);
@@ -120,7 +118,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
 
     private sealed record World(ServiceProvider Keeper, ServiceProvider Manager, int Kg, int Sack, int Flour, int Mills, int Chiller, int Production);
 
-    // The keeper raises everything; the manager approves it, and has no right to the reports.
+    // The keeper does everything; the manager sees the forms, and has no right to the reports.
     private async Task<World> WorldAsync()
     {
         var keeperUser = await SeedUserAsync("keeper", rights:
@@ -130,7 +128,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
             Right(AccessArea.Returns, edit: true), Right(AccessArea.StockControl, edit: true), Right(AccessArea.Reports),
         ]);
         var managerUser = await SeedUserAsync("manager", rights:
-            [Right(AccessArea.PurchaseOrders, approve: true), Right(AccessArea.Requisitions, approve: true), Right(AccessArea.StockControl, approve: true)]);
+            [Right(AccessArea.PurchaseOrders), Right(AccessArea.Requisitions), Right(AccessArea.StockControl)]);
         var keeper = UseCasesAs(keeperUser);
         var manager = UseCasesAs(managerUser);
         await UseCase<IUnitOfMeasureEditor>(keeper).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);

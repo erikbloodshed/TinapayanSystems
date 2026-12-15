@@ -2,7 +2,7 @@
 @implements IReloadsOnChanges
 
 @* Settings → Users, an administrator's alone (docs/adr/0004): the users down the left, the one picked in a form beside
-   them, its rights an area to a row (View, Edit, and Approve where the area has an approval step). A user who has left is
+   them, its rights an area to a row (View and Edit). A user who has left is
    made inactive: their sign-ins end, and what they did keeps their name. *@
 <div class="card-wrap">
     <section class="card list-card users-list">
@@ -47,7 +47,7 @@
         {
             <table class="sheet-table rights-table">
                 <thead>
-                    <tr><th>Area</th><th>View</th><th>Edit</th><th>Approve</th></tr>
+                    <tr><th>Area</th><th>View</th><th>Edit</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var right in State!.Rights)
@@ -56,12 +56,6 @@
                             <td>@right.Name</td>
                             <td><SfCheckBox @bind-Checked="right.CanView" /></td>
                             <td><SfCheckBox @bind-Checked="right.CanEdit" /></td>
-                            <td>
-                                @if (right.HasApproval)
-                                {
-                                    <SfCheckBox @bind-Checked="right.CanApprove" />
-                                }
-                            </td>
                         </tr>
                     }
                 </tbody>

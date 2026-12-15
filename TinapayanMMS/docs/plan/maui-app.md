@@ -13,7 +13,7 @@ changes is what lies behind them: the app holds no database, and signing in is a
 ## The window
 
 - **Chromeless**, as TinapayanRMS's: the page draws the title bar (the heading on the left; on the right the Vim keys'
-  mode, the approvals waiting for the signed-in user, Find, Lock, Back, Forward, then Minimize, Maximize and Close), and
+  mode, Find, Lock, Back, Forward, then Minimize, Maximize and Close), and
   Windows takes the gaps between its buttons as the caption. Anything clickable added to the bar must be a `button`,
   `a` or `input`, or it's taken as caption.
 - **An activity bar** down the left edge, as Visual Studio Code's: Items, Suppliers, Purchase Orders,

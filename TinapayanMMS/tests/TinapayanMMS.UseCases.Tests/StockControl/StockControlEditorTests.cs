@@ -1,6 +1,8 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Rules;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
@@ -23,7 +25,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     private static readonly DateOnly Today = new(2026, 12, 9);
 
     [Test]
-    public async Task Wastage_leaves_stock_only_once_someone_else_approves_it()
+    public async Task Wastage_leaves_stock_as_it_is_posted_numbered_and_a_draft_or_someone_without_Edit_takes_nothing()
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
@@ -31,34 +33,30 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
         var editor = UseCase<IStockAdjustmentEditor>(keeper);
 
-        var noReason = () => editor.SubmitAsync(Wastage(w, lot, 1m, null), Cancellation);
-        var id = await editor.SubmitAsync(Wastage(w, lot, 1m, WastageReason.Expired), Cancellation);
-        var submitted = await UseCase<IStockAdjustmentQueries>(keeper).GetAsync(id, Cancellation);
-        var waiting = await UseCase<IApprovalQueries>(qa).GetWaitingAsync(Cancellation);
-        var ownApproval = () => UseCase<IStockAdjustmentEditor>(keeper).ApproveAsync(new StockAdjustmentStep(id, submitted.UpdatedAt), Cancellation);
-        await ownApproval.Should().ThrowAsync<BusinessRuleException>().WithMessage("You raised WR-2026-0001, so someone else approves it.");
-        var deleting = () => editor.DeleteAsync(id, Cancellation);
-        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("WR-2026-0001 was submitted, so it stays on record.");
+        var noReason = () => editor.PostAsync(Wastage(w, lot, 1m, null), Cancellation);
+        var viewOnly = () => UseCase<IStockAdjustmentEditor>(qa).PostAsync(Wastage(w, lot, 1m, WastageReason.Expired), Cancellation);
+        var draft = await editor.SaveAsync(Wastage(w, lot, 1m, WastageReason.Expired), Cancellation);
         var stockBefore = await TotalAsync(w);
-        await UseCase<IStockAdjustmentEditor>(qa).ApproveAsync(new StockAdjustmentStep(id, submitted.UpdatedAt), Cancellation);
+        var id = await editor.PostAsync(Wastage(w, lot, 1m, WastageReason.Expired) with { Adjustment = Wastage(w, lot, 1m, WastageReason.Expired).Adjustment with { Id = draft } }, Cancellation);
         var posted = await UseCase<IStockAdjustmentQueries>(keeper).GetAsync(id, Cancellation);
+        var deleting = () => editor.DeleteAsync(id, Cancellation);
 
         await noReason.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: pick why it was wasted.");
-        (submitted.Number, submitted.Status, submitted.Lines.Single().Change, submitted.Lines.Single().Before).Should().Be(("WR-2026-0001", AdjustmentStatus.Submitted, -1m, 30m));
-        (waiting.Wastage, waiting.Adjustments).Should().Be((1, 0));
-        stockBefore.Should().Be(30m);
-        (posted.Status, posted.PostedBy).Should().Be((AdjustmentStatus.Posted, "qa (test)"));
+        await viewOnly.Should().ThrowAsync<NoRightException>();
+        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("WR-2026-0001 is numbered, so it stays on record.");
+        (id, stockBefore).Should().Be((draft, 30m), "a draft takes nothing out of stock");
+        (posted.Number, posted.Status, posted.PostedBy, posted.Lines.Single().Change, posted.Lines.Single().Before).Should().Be(
+            ("WR-2026-0001", AdjustmentStatus.Posted, "keeper (test)", -1m, 30m));
         (await TotalAsync(w)).Should().Be(29m);
         (await UseCase<IStockQueries>(keeper).GetStockCardAsync(w.Flour, Cancellation))[^1].Should().Match<StockCardLine>(
             c => c.Type == StockMovementType.Wastage && c.Out == 1m && c.FormNumber == "WR-2026-0001");
     }
 
     [Test]
-    public async Task An_adjustment_takes_from_a_lot_and_opens_a_new_one_and_a_declined_one_changes_nothing()
+    public async Task An_adjustment_takes_from_a_lot_and_opens_a_new_one_and_one_submitted_before_is_posted_as_a_draft()
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        using var qa = w.Qa;
         var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
         var editor = UseCase<IStockAdjustmentEditor>(keeper);
         var lines = new[]
@@ -70,17 +68,20 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         var newLotOut = () => editor.SaveAsync(Adjustment(0, [lines[1] with { Change = -1m }]), Cancellation);
         var noExpiry = () => editor.SaveAsync(Adjustment(0, [lines[1] with { ExpiryDate = null }]), Cancellation);
         var draft = await editor.SaveAsync(Adjustment(0, lines), Cancellation);
-        var declinedId = await editor.SubmitAsync(Adjustment(0, [lines[0]]), Cancellation);
-        var toDecline = await UseCase<IStockAdjustmentQueries>(qa).GetAsync(declinedId, Cancellation);
-        await UseCase<IStockAdjustmentEditor>(qa).DeclineAsync(new StockAdjustmentStep(declinedId, toDecline.UpdatedAt, "Recount first"), Cancellation);
-        var id = await editor.SubmitAsync(Adjustment(draft, lines), Cancellation);
-        var submitted = await UseCase<IStockAdjustmentQueries>(qa).GetAsync(id, Cancellation);
-        await UseCase<IStockAdjustmentEditor>(qa).ApproveAsync(new StockAdjustmentStep(id, submitted.UpdatedAt), Cancellation);
+        await using (var db = CreateDbContext())
+        {
+            await db.StockAdjustments.Where(a => a.Id == draft)
+                .ExecuteUpdateAsync(set => set.SetProperty(a => a.Status, AdjustmentStatus.Submitted).SetProperty(a => a.Number, "ADJ-2025-0009"), Cancellation);
+        }
+
+        var before = await UseCase<IStockAdjustmentQueries>(keeper).GetAsync(draft, Cancellation);
+        var id = await editor.PostAsync(Adjustment(draft, lines) with { OpenedSavedAt = before.UpdatedAt }, Cancellation);
         var listed = await UseCase<IStockAdjustmentQueries>(keeper).ListAsync(AdjustmentKind.Adjustment, Cancellation);
 
         await newLotOut.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: a new lot only brings stock in*");
         await noExpiry.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: the item tracks expiry, so type the new lot's expiry.");
-        listed.Select(a => (a.Number, a.Status)).Should().BeEquivalentTo([("ADJ-2026-0001", AdjustmentStatus.Declined), ("ADJ-2026-0002", AdjustmentStatus.Posted)]);
+        id.Should().Be(draft);
+        listed.Select(a => (a.Number, a.Status)).Should().Equal(("ADJ-2025-0009", AdjustmentStatus.Posted));
         (await UseCase<IStockAdjustmentQueries>(keeper).ListAsync(AdjustmentKind.Wastage, Cancellation)).Should().BeEmpty();
         (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Lots.Select(l => (l.LotNumber, l.Place, l.Quantity))
             .Should().BeEquivalentTo([("L1", "Warehouse/A1", 26m), ("FOUND", "Chiller/C1", 6m)]);
@@ -91,7 +92,6 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        using var qa = w.Qa;
         var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
         var sheets = UseCase<ICountSheetEditor>(keeper);
         var line = new CountSheetLineDetail(w.Flour, lot, Location.WarehouseId, "A1", null, null);
@@ -100,16 +100,14 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         var open = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
         await sheets.StartAsync(Sheet(id, open.UpdatedAt, open.Lines), Cancellation);
         var started = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
-        var waste = await UseCase<IStockAdjustmentEditor>(keeper).SubmitAsync(Wastage(w, lot, 5m, WastageReason.Spilled), Cancellation);
-        await UseCase<IStockAdjustmentEditor>(qa).ApproveAsync(
-            new StockAdjustmentStep(waste, (await UseCase<IStockAdjustmentQueries>(qa).GetAsync(waste, Cancellation)).UpdatedAt), Cancellation);
+        await UseCase<IStockAdjustmentEditor>(keeper).PostAsync(Wastage(w, lot, 5m, WastageReason.Spilled), Cancellation);
         var counted = Sheet(id, started.UpdatedAt, [started.Lines.Single() with { Counted = 24m }]);
-        await UseCase<ICountSheetEditor>(qa).CompleteAsync(counted, Cancellation);
+        await sheets.CompleteAsync(counted, Cancellation);
         var done = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
 
         (open.Number, open.Status, open.Lines.Count).Should().Be(("CS-2026-0001", CountSheetStatus.Open, 1));
         (started.Status, started.Lines.Single().Snapshot).Should().Be((CountSheetStatus.InProgress, 30m));
-        (done.Status, done.CompletedBy, done.Lines.Single().Counted).Should().Be((CountSheetStatus.Completed, "qa (test)", 24m));
+        (done.Status, done.CompletedBy, done.Lines.Single().Counted).Should().Be((CountSheetStatus.Completed, "keeper (test)", 24m));
         (await TotalAsync(w)).Should().Be(19m, "30, less 5 wasted during the count, less the 6 the count found missing");
         (await UseCase<IStockQueries>(keeper).GetStockCardAsync(w.Flour, Cancellation))[^1].Should().Match<StockCardLine>(
             c => c.Type == StockMovementType.Count && c.Out == 6m && c.FormNumber == "CS-2026-0001");
@@ -163,15 +161,15 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
 
     private sealed record World(ServiceProvider Keeper, ServiceProvider Qa, int Kg, int Flour, int Mills, int Chiller);
 
-    // The keeper raises the forms, with Stock Control's Approve right too, which never lets them approve their own; QA decides.
+    // The keeper posts the forms with Stock Control's Edit right; QA only sees them.
     private async Task<World> WorldAsync()
     {
         var keeperUser = await SeedUserAsync("keeper", rights:
         [
             Right(AccessArea.Items, edit: true), Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Receiving, edit: true),
-            Right(AccessArea.StockControl, edit: true, approve: true),
+            Right(AccessArea.StockControl, edit: true),
         ]);
-        var qaUser = await SeedUserAsync("qa", rights: [Right(AccessArea.StockControl, approve: true)]);
+        var qaUser = await SeedUserAsync("qa", rights: [Right(AccessArea.StockControl)]);
         var keeper = UseCasesAs(keeperUser);
         await UseCase<IUnitOfMeasureEditor>(keeper).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg")], [], []), Cancellation);
         var kg = (await UseCase<IUnitOfMeasureEditor>(keeper).GetAllAsync(Cancellation)).Single().Id;

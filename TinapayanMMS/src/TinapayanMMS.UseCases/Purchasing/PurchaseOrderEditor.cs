@@ -58,12 +58,6 @@ public interface IPurchaseOrderEditor
     Task<IReadOnlyList<int>> MakeOrdersAsync(MakeOrdersRequest request, CancellationToken cancellationToken);
 }
 
-/// <summary>What waits for the signed-in user to approve.</summary>
-public interface IApprovalQueries
-{
-    Task<ApprovalsWaiting> GetWaitingAsync(CancellationToken cancellationToken);
-}
-
 /// <inheritdoc cref="IPurchaseOrderQueries"/>
 internal sealed class PurchaseOrderQueries(
     IPurchaseOrderRepository orders, IRequisitionRepository requisitions, IItemRepository items, IUnitOfMeasureRepository units, ISupplierRepository suppliers,
@@ -513,19 +507,6 @@ internal sealed class PurchaseOrderEditor(
         PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => "completed",
         _ => status.ToString().ToLowerInvariant(),
     };
-}
-
-/// <inheritdoc cref="IApprovalQueries"/>
-internal sealed class ApprovalQueries(IStockAdjustmentRepository adjustments, ICurrentUser current) : IApprovalQueries
-{
-    public async Task<ApprovalsWaiting> GetWaitingAsync(CancellationToken cancellationToken)
-    {
-        var user = current.User;
-        var waitingAdjustments = AccessRules.CanApprove(user, AccessArea.StockControl)
-            ? (await adjustments.ListAsync(cancellationToken)).Where(a => a.Status == AdjustmentStatus.Submitted && a.CreatedByUserId != user.Id).ToList()
-            : [];
-        return new(waitingAdjustments.Count(a => a.Kind == AdjustmentKind.Wastage), waitingAdjustments.Count(a => a.Kind == AdjustmentKind.Adjustment));
-    }
 }
 
 /// <summary>A purchase order to and from what crosses the wire.</summary>

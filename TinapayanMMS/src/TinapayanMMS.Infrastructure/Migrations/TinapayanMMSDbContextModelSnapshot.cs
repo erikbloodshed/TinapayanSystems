@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215064215_RequisitionsReleasedInOneGo";
+    public override string LastMigrationId => "20261215073601_RemoveApprovals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2486,10 +2486,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("area");
-
-                b.Property<bool>("CanApprove")
-                    .HasColumnType("boolean")
-                    .HasColumnName("can_approve");
 
                 b.Property<bool>("CanEdit")
                     .HasColumnType("boolean")

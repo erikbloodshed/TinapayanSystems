@@ -21,7 +21,7 @@ public class AccountWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
 
         var signedIn = await On<ISignIn>(office).CreateFirstAdministratorAsync(new FirstAdministratorRequest("ana", "Ana Cruz", TestPassword, "OFFICE"), Cancellation);
         var id = await On<IUserEditor>(office).SaveAsync(
-            new UserSaveRequest(0, "ben", "Ben Reyes", false, true, [new AreaRight(AccessArea.Requisitions, true, true, false)], TestPassword, null),
+            new UserSaveRequest(0, "ben", "Ben Reyes", false, true, [new AreaRight(AccessArea.Requisitions, true, true)], TestPassword, null),
             Cancellation);
 
         signedIn.User.IsAdministrator.Should().BeTrue();

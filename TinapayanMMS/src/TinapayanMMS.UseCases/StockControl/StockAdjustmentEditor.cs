@@ -27,9 +27,6 @@ public sealed record StockAdjustmentDetail(
 
 public sealed record StockAdjustmentSaveRequest(StockAdjustmentDetail Adjustment, DateTime? OpenedSavedAt);
 
-/// <summary>An approval or a decline (with why) of the version the form opened.</summary>
-public sealed record StockAdjustmentStep(int Id, DateTime? OpenedSavedAt, string? Reason = null);
-
 /// <summary>The wastage reports' and adjustments' reads, with Stock Control's View right.</summary>
 public interface IStockAdjustmentQueries
 {
@@ -39,22 +36,20 @@ public interface IStockAdjustmentQueries
 }
 
 /// <summary>
-/// A wastage report's or adjustment's steps: Save and Submit with Stock Control's Edit right; Approve, which posts it, and
-/// Decline with its Approve right, by someone who didn't raise it (docs/adr/0024).
+/// A wastage report's or adjustment's steps, with Stock Control's Edit right: Save keeps a draft, Post saves and posts it
+/// at once (docs/adr/0041). Nothing waits for an approval.
 /// </summary>
 public interface IStockAdjustmentEditor
 {
     Task<int> SaveAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Saves it and sends it for approval, numbered WR-YYYY-#### or ADJ-YYYY-####.</summary>
-    Task<int> SubmitAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken);
+    /// <summary>
+    /// Saves it, numbers it WR-YYYY-#### or ADJ-YYYY-####, and posts it: each line's change into or out of stock
+    /// (StockPoster). It never changes after.
+    /// </summary>
+    Task<int> PostAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Approves and posts it: each line's change into or out of stock (StockPoster); it never changes after.</summary>
-    Task ApproveAsync(StockAdjustmentStep step, CancellationToken cancellationToken);
-
-    Task DeclineAsync(StockAdjustmentStep step, CancellationToken cancellationToken);
-
-    /// <summary>Deletes a draft that was never submitted.</summary>
+    /// <summary>Deletes a draft that was never numbered.</summary>
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 }
 
@@ -97,73 +92,39 @@ internal sealed class StockAdjustmentEditor(
         return id;
     }
 
-    public async Task<int> SubmitAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken)
+    public async Task<int> PostAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken)
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
-        var id = await unitOfWork.RunAsync(
+        var (id, itemIds) = await unitOfWork.RunAsync(
             async () =>
             {
                 var found = await PrepareAsync(request, user.Id, cancellationToken);
                 found.Number ??= await numbers.TakeNumberAsync(SeriesOf(found.Kind), found.AdjustedOn.Year, cancellationToken);
-                found.Status = AdjustmentStatus.Submitted;
+                var postings = new List<StockPosting>();
+                foreach (var line in found.Lines)
+                {
+                    line.LotId ??= await stock.LotForAsync(line.ItemId, line.LotNumber, line.ExpiryDate, found.AdjustedOn, null, cancellationToken);
+                    postings.Add(StockControlRules.Posting(found, line, line.LotId.Value));
+                }
+
+                await SetBeforeAsync(found.Lines, cancellationToken);
+                found.Status = AdjustmentStatus.Posted;
+                found.PostedByUserId = user.Id;
+                found.PostedAt = clock.GetLocalNow().DateTime;
                 await adjustments.SaveAsync(found, cancellationToken);
-                return found.Id;
+                await stock.PostAsync(postings, user.Id, cancellationToken);
+                return (found.Id, found.Lines.Select(l => l.ItemId).Distinct().ToList());
             },
             cancellationToken);
         changes.Published(ChangeArea.StockControl, id);
-        return id;
-    }
-
-    public async Task ApproveAsync(StockAdjustmentStep step, CancellationToken cancellationToken)
-    {
-        var user = current.User;
-        AccessRules.EnsureCanApprove(user, AccessArea.StockControl);
-        var itemIds = await unitOfWork.RunAsync(
-            async () =>
-            {
-                var stored = await DecidingAsync(step, user.Id, cancellationToken);
-                var postings = new List<StockPosting>();
-                foreach (var line in stored.Lines)
-                {
-                    line.LotId ??= await stock.LotForAsync(line.ItemId, line.LotNumber, line.ExpiryDate, stored.AdjustedOn, null, cancellationToken);
-                    postings.Add(StockControlRules.Posting(stored, line, line.LotId.Value));
-                }
-
-                await SetBeforeAsync(stored.Lines, cancellationToken);
-                stored.Status = AdjustmentStatus.Posted;
-                stored.PostedByUserId = user.Id;
-                stored.PostedAt = clock.GetLocalNow().DateTime;
-                await adjustments.SaveAsync(stored, cancellationToken);
-                await stock.PostAsync(postings, user.Id, cancellationToken);
-                return stored.Lines.Select(l => l.ItemId).Distinct().ToList();
-            },
-            cancellationToken);
-        changes.Published(ChangeArea.StockControl, step.Id);
         changes.Published(ChangeArea.Stock, 0);
         foreach (var itemId in itemIds)
         {
             changes.Published(ChangeArea.Items, itemId);
         }
-    }
 
-    public async Task DeclineAsync(StockAdjustmentStep step, CancellationToken cancellationToken)
-    {
-        var user = current.User;
-        AccessRules.EnsureCanApprove(user, AccessArea.StockControl);
-        await unitOfWork.RunAsync(
-            async () =>
-            {
-                var stored = await DecidingAsync(step, user.Id, cancellationToken);
-                stored.Reason = TextRules.Required(step.Reason, StockAdjustment.ReasonMaxLength, "why it's declined");
-                stored.Status = AdjustmentStatus.Declined;
-                stored.PostedByUserId = user.Id;
-                stored.PostedAt = clock.GetLocalNow().DateTime;
-                await adjustments.SaveAsync(stored, cancellationToken);
-                return true;
-            },
-            cancellationToken);
-        changes.Published(ChangeArea.StockControl, step.Id);
+        return id;
     }
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
@@ -175,7 +136,7 @@ internal sealed class StockAdjustmentEditor(
                 var stored = await adjustments.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(StockAdjustmentQueries.GoneText);
                 if (stored.Status != AdjustmentStatus.Draft || stored.Number is not null)
                 {
-                    throw new BusinessRuleException($"{stored.Number} was submitted, so it stays on record.");
+                    throw new BusinessRuleException($"{stored.Number} is numbered, so it stays on record.");
                 }
 
                 await adjustments.DeleteAsync(id, cancellationToken);
@@ -188,20 +149,6 @@ internal sealed class StockAdjustmentEditor(
     internal static string SeriesOf(AdjustmentKind kind) => kind == AdjustmentKind.Wastage ? FormNumbers.Wastage : FormNumbers.Adjustments;
 
     internal static string Words(AdjustmentStatus status) => status.ToString().ToLowerInvariant();
-
-    // The stored form a decision is on: submitted, raised by someone else, and as the form opened it.
-    private async Task<StockAdjustment> DecidingAsync(StockAdjustmentStep step, int userId, CancellationToken cancellationToken)
-    {
-        var stored = await adjustments.FindAsync(step.Id, cancellationToken) ?? throw new BusinessRuleException(StockAdjustmentQueries.GoneText);
-        if (stored.Status != AdjustmentStatus.Submitted)
-        {
-            throw new BusinessRuleException($"{stored.Number ?? "That form"} is {Words(stored.Status)}, so it isn't waiting for a decision.");
-        }
-
-        ApprovalRules.EnsureNotRaiser(userId, stored.CreatedByUserId, stored.Number ?? "it");
-        SavedVersionRules.EnsureNotSavedSince(stored.Number ?? "the form", stored.UpdatedAt, step.OpenedSavedAt);
-        return stored;
-    }
 
     // What's on hand at each line's lot and place now, as its Before.
     private async Task SetBeforeAsync(IReadOnlyList<StockAdjustmentLine> lines, CancellationToken cancellationToken)
@@ -237,7 +184,8 @@ internal sealed class StockAdjustmentEditor(
         if (found.Id != 0)
         {
             var stored = await adjustments.FindAsync(found.Id, cancellationToken) ?? throw new BusinessRuleException(StockAdjustmentQueries.GoneText);
-            if (stored.Status != AdjustmentStatus.Draft || stored.Kind != found.Kind)
+            // One submitted for approval before (docs/adr/0041) is a draft like any other.
+            if (stored.Status is not (AdjustmentStatus.Draft or AdjustmentStatus.Submitted) || stored.Kind != found.Kind)
             {
                 throw new BusinessRuleException($"{stored.Number} is {Words(stored.Status)}, so it can't change.");
             }

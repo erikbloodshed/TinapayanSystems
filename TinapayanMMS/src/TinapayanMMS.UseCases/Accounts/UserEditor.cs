@@ -63,7 +63,6 @@ internal sealed class UserEditor(
                     Area = right.Area,
                     CanView = right.CanView,
                     CanEdit = right.CanEdit,
-                    CanApprove = right.CanApprove,
                 }));
                 if (request.NewPassword is { } password)
                 {
@@ -90,5 +89,5 @@ internal sealed class UserEditor(
 
     private static UserDetail Detail(User user) =>
         new(user.Id, user.UserName, user.FullName, user.IsAdministrator, user.IsActive,
-            [.. user.Rights.OrderBy(r => r.Area).Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit, r.CanApprove))], user.UpdatedAt);
+            [.. user.Rights.OrderBy(r => r.Area).Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit))], user.UpdatedAt);
 }

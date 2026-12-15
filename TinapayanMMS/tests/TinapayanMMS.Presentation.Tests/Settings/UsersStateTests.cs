@@ -41,7 +41,7 @@ public class UsersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         answer = UnsavedChangesAnswer.Save;
         await state.PickAsync(User("ben"));
         state.Picked!.UserName.Should().Be("ben");
-        User("ana").Rights.Should().ContainSingle().Which.Should().Be(new AreaRight(AccessArea.Items, true, true, false));
+        User("ana").Rights.Should().ContainSingle().Which.Should().Be(new AreaRight(AccessArea.Items, true, true));
 
         state.FullName = "Ben";
         await state.PickAsync(User("ben"));

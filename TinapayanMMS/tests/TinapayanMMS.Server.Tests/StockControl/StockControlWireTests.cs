@@ -1,4 +1,6 @@
 using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using TinapayanMMS.Client.Connection;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Server.Tests.Fixtures;
@@ -9,6 +11,7 @@ using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.StockControl;
 using TinapayanMMS.UseCases.Suppliers;
+using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Server.Tests.StockControl;
 
@@ -27,11 +30,8 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
             Right(AccessArea.Items, edit: true), Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Receiving, edit: true),
             Right(AccessArea.StockControl, edit: true),
         ]);
-        await SeedUserAsync("qa", rights: [Right(AccessArea.StockControl, approve: true)]);
         using var store = NewPc();
         await On<ISignIn>(store).SignInAsync(new SignInRequest("keeper", TestPassword, "STORE"), Cancellation);
-        using var office = NewPc();
-        await On<ISignIn>(office).SignInAsync(new SignInRequest("qa", TestPassword, "OFFICE"), Cancellation);
         await On<IUnitOfMeasureEditor>(store).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg")], [], []), Cancellation);
         var kg = (await On<IUnitOfMeasureEditor>(store).GetAllAsync(Cancellation)).Single().Id;
         await On<ILocationEditor>(store).SaveAsync(new([new LocationDetail(0, "Chiller", true, ["C1"])], [], []), Cancellation);
@@ -48,12 +48,9 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
             [new StockAdjustmentLineDetail(flour, lot, "", null, Location.WarehouseId, "A1", 0m, -2m, WastageReason.Damaged)]);
         var deleted = await On<IStockAdjustmentEditor>(store).SaveAsync(new StockAdjustmentSaveRequest(wastage, null), Cancellation);
         await On<IStockAdjustmentEditor>(store).DeleteAsync(deleted, Cancellation);
-        var wr = await On<IStockAdjustmentEditor>(store).SubmitAsync(new StockAdjustmentSaveRequest(wastage, null), Cancellation);
-        var adj = await On<IStockAdjustmentEditor>(store).SubmitAsync(new StockAdjustmentSaveRequest(wastage with { Kind = AdjustmentKind.Adjustment }, null), Cancellation);
-        var waiting = await On<IApprovalQueries>(office).GetWaitingAsync(Cancellation);
-        await On<IStockAdjustmentEditor>(office).ApproveAsync(new StockAdjustmentStep(wr, (await On<IStockAdjustmentQueries>(office).GetAsync(wr, Cancellation)).UpdatedAt), Cancellation);
-        await On<IStockAdjustmentEditor>(office).DeclineAsync(
-            new StockAdjustmentStep(adj, (await On<IStockAdjustmentQueries>(office).GetAsync(adj, Cancellation)).UpdatedAt, "Count it first"), Cancellation);
+        await On<IStockAdjustmentEditor>(store).PostAsync(new StockAdjustmentSaveRequest(wastage, null), Cancellation);
+        var oldApp = await store.GetRequiredService<ServerConnection>().PostAsync("/api/v1/stock-adjustments/submit",
+            new StockAdjustmentSaveRequest(wastage with { Kind = AdjustmentKind.Adjustment }, null), StockControlWireJson.Default.StockAdjustmentSaveRequest, StockControlWireJson.Default.IdResult, Cancellation);
 
         var line = new CountSheetLineDetail(flour, lot, Location.WarehouseId, "A1", null, null);
         var sheet = new CountSheetDetail(0, null, CountSheetStatus.Open, Today, null, null, null, null, null, null, [line]);
@@ -61,7 +58,7 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
         await On<ICountSheetEditor>(store).CancelAsync(new CountSheetStep(cancelled, (await On<ICountSheetQueries>(store).GetAsync(cancelled, Cancellation)).UpdatedAt), Cancellation);
         var cs = await On<ICountSheetEditor>(store).StartAsync(new CountSheetSaveRequest(sheet, null), Cancellation);
         var started = await On<ICountSheetQueries>(store).GetAsync(cs, Cancellation);
-        await On<ICountSheetEditor>(office).CompleteAsync(
+        await On<ICountSheetEditor>(store).CompleteAsync(
             new CountSheetSaveRequest(sheet with { Id = cs, Lines = [line with { Counted = 47m }] }, started.UpdatedAt), Cancellation);
 
         var transfer = new StockTransferDetail(0, null, ReceiptStatus.Draft, Today, null, null, null, null,
@@ -70,10 +67,10 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
         await On<IStockTransferEditor>(store).DeleteAsync(draft, Cancellation);
         var st = await On<IStockTransferEditor>(store).PostAsync(new StockTransferSaveRequest(transfer, null), Cancellation);
 
-        (waiting.Wastage, waiting.Adjustments).Should().Be((1, 1));
         (await On<IStockAdjustmentQueries>(store).ListAsync(AdjustmentKind.Wastage, Cancellation)).Single().Should().Match<StockAdjustmentSummary>(
             a => a.Number == "WR-2026-0001" && a.Status == AdjustmentStatus.Posted && a.CreatedBy == "keeper (test)");
-        (await On<IStockAdjustmentQueries>(store).GetAsync(adj, Cancellation)).Should().Match<StockAdjustmentDetail>(a => a.Status == AdjustmentStatus.Declined && a.Reason == "Count it first");
+        (await On<IStockAdjustmentQueries>(store).GetAsync((int)oldApp.Id, Cancellation)).Should().Match<StockAdjustmentDetail>(
+            a => a.Status == AdjustmentStatus.Draft && a.Number == null, "an app from before submits it, and it's saved a draft");
         (await On<ICountSheetQueries>(store).ListAsync(Cancellation)).Select(s => (s.Number, s.Status))
             .Should().BeEquivalentTo([("CS-2026-0001", CountSheetStatus.Cancelled), ("CS-2026-0002", CountSheetStatus.Completed)]);
         (started.Lines.Single().Snapshot, started.Lines.Single().LotNumber).Should().Be((48m, "L1"));

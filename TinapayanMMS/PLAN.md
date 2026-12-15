@@ -83,9 +83,9 @@ and last changed them and when.
 
 - **`User`**: user name (unique ignoring case), full name, PBKDF2-SHA256 password hash with its salt and iterations,
   administrator, active, default location. At least one active administrator always remains.
-- **`UserAccessRight`**: a user's View, Edit and Approve for an area: Items, Suppliers, PurchaseOrders, Receiving,
-  Requisitions, Releases, Returns, StockControl, Reports, Settings. Edit brings View; Approve applies to
-  StockControl alone (ADR 0041).
+- **`UserAccessRight`**: a user's View and Edit for an area: Items, Suppliers, PurchaseOrders, Receiving,
+  Requisitions, Releases, Returns, StockControl, Reports, Settings. Edit brings View. There's no Approve: nothing waits
+  for an approval (ADR 0041).
 - **`UserSession`**: a session's token (hashed), user, PC name, started, last seen, ends.
 - **`SecuritySettings`** (one row): session hours, auto-lock minutes.
 
@@ -135,7 +135,7 @@ and last changed them and when.
 
 ### Forms (ADR 0024)
 
-Numbered `XX-YYYY-####` without gaps as they're first submitted or posted; a draft takes no number; a posted form never
+Numbered `XX-YYYY-####` without gaps as they're first saved, released or posted (as the table says); a draft takes no number; a posted form never
 changes.
 
 | Form | Series | Steps | Stock |
@@ -146,9 +146,9 @@ changes.
 | `Requisition` | MRS | Draft → Released, all at once, numbered as it's released (ADR 0041). The paper slip's number, the department asking (ADR 0026) and an issue-from location. One from before reads Submitted, Approved or Rejected as a draft: Cancelled; Partly Released → Released or Closed Short | none |
 | `Release` | MIS | Posted with its requisition, every line in full; who received it, by name | − Release |
 | `StoresReturn` | RTS | Posted, back to the lot released, at most what was released to that department less earlier returns | + StoresReturn |
-| `Wastage` | WR | Draft → Submitted (numbered) → Approved, and posted at once, or Declined with a reason (StockControl Approve, not the raiser); each line a lot at its place, with its reason: Expired, Damaged, Spoiled, Spilled, Pests or Other | − Wastage on approving |
-| `StockAdjustment` | ADJ | Draft → Submitted (numbered) → Approved, and posted at once, or Declined with a reason (StockControl Approve, not the raiser); each line On Hand, New Qty and Difference, Before kept as it was on approving; a line may open a new lot (found or opening stock), bringing stock in | ± Adjustment |
-| `CountSheet` | CS | Open (numbered on its first save) → Counting (Start Count takes the snapshot) → Completed (StockControl Approve) or Cancelled; added by item or by location, a line per lot at its place; printed blind or with the system quantity | ± Count: counted less the snapshot, a line left uncounted moving nothing |
+| `Wastage` | WR | Draft → Posted (numbered as it's posted, StockControl Edit; ADR 0041). One Submitted from before is a draft, one Declined stays so; each line a lot at its place, with its reason: Expired, Damaged, Spoiled, Spilled, Pests or Other | − Wastage on posting |
+| `StockAdjustment` | ADJ | Draft → Posted, as wastage is; each line On Hand, New Qty and Difference, Before kept as it was on posting; a line may open a new lot (found or opening stock), bringing stock in | ± Adjustment |
+| `CountSheet` | CS | Open (numbered on its first save) → Counting (Start Count takes the snapshot) → Completed (StockControl Edit) or Cancelled; added by item or by location, a line per lot at its place; printed blind or with the system quantity | ± Count: counted less the snapshot, a line left uncounted moving nothing |
 | `StockTransfer` | ST | Draft → Posted (numbered); From and To places above the table seed its lines; Add by Location brings every lot at the From place | Transfer |
 
 ## Syncfusion UI Framework

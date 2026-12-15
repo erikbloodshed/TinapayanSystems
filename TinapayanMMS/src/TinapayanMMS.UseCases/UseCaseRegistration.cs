@@ -51,7 +51,6 @@ public static class UseCaseRegistration
         services.AddScoped<IPurchaseOrderQueries, PurchaseOrderQueries>();
         services.AddScoped<IPurchaseOrderEditor, PurchaseOrderEditor>();
         services.AddScoped<IPurchaseOrderStockEditor, PurchaseOrderStockEditor>();
-        services.AddScoped<IApprovalQueries, ApprovalQueries>();
         services.AddScoped<IRequisitionQueries, RequisitionQueries>();
         services.AddScoped<RequisitionEditor>();
         services.AddScoped<IRequisitionEditor>(provider => provider.GetRequiredService<RequisitionEditor>());

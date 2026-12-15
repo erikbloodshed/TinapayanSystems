@@ -7,7 +7,7 @@
 
 <PageTitle>@(State!.Form?.Number ?? "Adjustments") · TinapayanMMS</PageTitle>
 
-@* The Adjustments view (ADJ): the adjustments in a list by step (Drafts, To Approve, Done) beside a strip of tabs, one open in each. An adjustment changes stock once someone else approves it. *@
+@* The Adjustments view (ADJ): the adjustments in a list by step (Drafts, Posted) beside a strip of tabs, one open in each. An adjustment changes stock as it's posted. *@
 <div class="record-screen">
     <FormsListCard List="State!.List" Title="Adjustments" NewTooltip="New Adjustment" CanEdit="_canEdit">
         <Toolbar>

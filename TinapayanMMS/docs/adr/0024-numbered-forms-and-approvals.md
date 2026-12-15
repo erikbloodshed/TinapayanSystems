@@ -1,8 +1,8 @@
 # 0024. Numbered forms, and approval by someone other than the raiser
 
 **Status:** Accepted, 2026-12-08. Numbering as TinapayanSMS's and TinapayanBMS's (`FormSeries`); approvals as
-TinapayanBMS's procedure has them, with accounts (ADR 0004). Approvals superseded by ADR 0041, 2026-12-15: a purchase order
-is open once it's saved.
+TinapayanBMS's procedure has them, with accounts (ADR 0004). Approvals superseded by ADR 0041, 2026-12-15: nothing waits for
+an approval, and the Approve right is gone.
 
 ## Context
 

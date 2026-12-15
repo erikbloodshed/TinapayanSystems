@@ -27,7 +27,7 @@ public class UserEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     }
 
     [Test]
-    public async Task A_new_users_rights_are_kept_as_given_edit_and_approve_bringing_view()
+    public async Task A_new_users_rights_are_kept_as_given_edit_bringing_view_and_an_area_with_none_left_out()
     {
         var admin = await SeedUserAsync("admin", isAdministrator: true);
         using var services = UseCasesAs(admin);
@@ -35,15 +35,14 @@ public class UserEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
 
         var id = await editor.SaveAsync(
             new UserSaveRequest(0, "sup", "Supervisor", false, true,
-                [new AreaRight(AccessArea.StockControl, false, false, true), new AreaRight(AccessArea.Items, false, true, true), new AreaRight(AccessArea.Requisitions, false, true, true)],
+                [new AreaRight(AccessArea.StockControl, false, false), new AreaRight(AccessArea.Items, false, true), new AreaRight(AccessArea.Requisitions, true, false)],
                 TestPassword, null),
             Cancellation);
 
         var saved = (await editor.ListAsync(Cancellation)).Single(u => u.Id == id);
         saved.Rights.Should().Equal(
-            new AreaRight(AccessArea.Items, true, true, false),
-            new AreaRight(AccessArea.Requisitions, true, true, false),
-            new AreaRight(AccessArea.StockControl, true, false, true));
+            new AreaRight(AccessArea.Items, true, true),
+            new AreaRight(AccessArea.Requisitions, true, false));
     }
 
     [Test]

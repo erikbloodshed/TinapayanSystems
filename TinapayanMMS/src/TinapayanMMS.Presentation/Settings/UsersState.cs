@@ -7,15 +7,12 @@ using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Presentation.Settings;
 
-/// <summary>One area's rights on the Users tab: its boxes, View, Edit and Approve.</summary>
+/// <summary>One area's rights on the Users tab: its boxes, View and Edit.</summary>
 public sealed class AreaRightRow(AccessArea area) : ObservableState
 {
     public AccessArea Area { get; } = area;
 
     public string Name { get; } = AccessRules.NameOf(area);
-
-    /// <summary>Whether the area has an approval step: only then does its Approve box show.</summary>
-    public bool HasApproval { get; } = AccessRules.HasApproval(area);
 
     private bool _canView;
 
@@ -28,7 +25,6 @@ public sealed class AreaRightRow(AccessArea area) : ObservableState
             if (!value)
             {
                 CanEdit = false;
-                CanApprove = false;
             }
         }
     }
@@ -43,21 +39,6 @@ public sealed class AreaRightRow(AccessArea area) : ObservableState
         {
             RaiseAndSetIfChanged(ref _canEdit, value);
             if (value)
-            {
-                CanView = true;
-            }
-        }
-    }
-
-    private bool _canApprove;
-
-    public bool CanApprove
-    {
-        get => _canApprove;
-        set
-        {
-            RaiseAndSetIfChanged(ref _canApprove, value && HasApproval);
-            if (value && HasApproval)
             {
                 CanView = true;
             }
@@ -204,7 +185,6 @@ public sealed class UsersState : ScreenState, ISettingsForm
             var right = user.Rights.FirstOrDefault(r => r.Area == row.Area);
             row.CanView = right?.CanView ?? false;
             row.CanEdit = right?.CanEdit ?? false;
-            row.CanApprove = right?.CanApprove ?? false;
         }
     }
 
@@ -231,7 +211,7 @@ public sealed class UsersState : ScreenState, ISettingsForm
             : UserName.Length > 0 || FullName.Length > 0 || IsAdministrator || Rights.Any(r => r.CanView));
 
     // In the areas' order, the form's.
-    private IEnumerable<AreaRight> TickedRights => Rights.Where(r => r.CanView).OrderBy(r => r.Area).Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit, r.CanApprove));
+    private IEnumerable<AreaRight> TickedRights => Rights.Where(r => r.CanView).OrderBy(r => r.Area).Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit));
 
     // Another PC's save shows in the list at once, and in the form only while nothing is typed there: otherwise the form's
     // Save is refused by the saved-version check, and the user reopens the record to see what was saved.

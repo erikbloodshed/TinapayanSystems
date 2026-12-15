@@ -46,7 +46,7 @@ public class SignInTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
         var signedIn = await UseCase<ISignIn>(services).SignInAsync(new SignInRequest("BEN", TestPassword, "LINE-PC"), Cancellation);
 
         signedIn.User.UserName.Should().Be("ben", "a user name is found ignoring case");
-        signedIn.User.Rights.Should().Equal(new AreaRight(Domain.Enums.AccessArea.Requisitions, true, true, false));
+        signedIn.User.Rights.Should().Equal(new AreaRight(Domain.Enums.AccessArea.Requisitions, true, true));
         await using var dbContext = CreateDbContext();
         dbContext.UserSessions.Single().PcName.Should().Be("LINE-PC");
     }

@@ -71,7 +71,6 @@ public static class ServiceRegistration
         services.AddScoped<CountSheetsState>();
         services.AddScoped<StockTransfersState>();
         services.AddScoped<ReportsState>();
-        services.AddScoped<ApprovalsState>();
         services.AddScoped<BackupWatchState>();
         services.AddScoped<QuickFindState>();
 

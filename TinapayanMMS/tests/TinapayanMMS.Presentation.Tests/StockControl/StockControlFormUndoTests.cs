@@ -243,7 +243,7 @@ public class StockControlFormUndoTests
     private static CurrentUserState Keeper()
     {
         var user = new CurrentUserState();
-        user.Set(new SignedInUser(1, "keeper", "Keeper", false, [new AreaRight(AccessArea.StockControl, true, true, false)]));
+        user.Set(new SignedInUser(1, "keeper", "Keeper", false, [new AreaRight(AccessArea.StockControl, true, true)]));
         return user;
     }
 
@@ -317,11 +317,7 @@ public class StockControlFormUndoTests
 
         public Task<int> SaveAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 
-        public Task<int> SubmitAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
-
-        public Task ApproveAsync(StockAdjustmentStep step, CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public Task DeclineAsync(StockAdjustmentStep step, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<int> PostAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 
         public Task DeleteAsync(int id, CancellationToken cancellationToken) => Task.CompletedTask;
 

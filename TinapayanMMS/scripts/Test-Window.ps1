@@ -9,8 +9,8 @@ The window's checks no test makes (the suite never opens the app's window), run 
 1. A scratch database, tinapayanmms_window, made afresh (never the dev database), and MMS Server started on it (the
    Debug build, as dotnet run --no-build runs it), which makes its tables as it starts.
 2. The server seeded over its API, as the app would: the first administrator, a second user, units, a location, a
-   supplier, an item, a purchase order saved and received in three lots, and a wastage
-   report waiting for approval, so each record screen has something to open.
+   supplier, an item, a purchase order saved and received in three lots, and a draft wastage
+   report, so each record screen has something to open.
 3. The Debug app started on it, signed in as the administrator (TINAPAYANMMS_CHECK_USER), through the run-tinapayanmms
    driver, its window's web view driven without the mouse. With -Exe, that copy instead (a trial install, say), which
    starts at the sign-in panel: the smoke run is left out then.
@@ -119,8 +119,8 @@ try {
     $admin = (Invoke-Api 'accounts/sign-in' @{ userName = 'checkadmin'; password = $adminPassword; pcName = 'CHECK' }).token
     Invoke-Api 'users' @{
         id = 0; userName = 'keeper'; fullName = 'Kim Keeper'; isAdministrator = $false; isActive = $true; newPassword = 'check-password-2'; openedSavedAt = $null
-        rights = @(@{ area = 'Items'; canView = $true; canEdit = $false; canApprove = $false }, @{ area = 'StockControl'; canView = $true; canEdit = $true; canApprove = $false },
-                   @{ area = 'PurchaseOrders'; canView = $true; canEdit = $false; canApprove = $false })
+        rights = @(@{ area = 'Items'; canView = $true; canEdit = $false }, @{ area = 'StockControl'; canView = $true; canEdit = $true },
+                   @{ area = 'PurchaseOrders'; canView = $true; canEdit = $false })
     } $admin | Out-Null
     Invoke-Api 'settings/units' @{ added = @(@{ id = 0; name = 'kilogram'; abbreviation = 'kg' }, @{ id = 0; name = 'bag'; abbreviation = 'bag' }); updated = @(); deleted = @() } $admin | Out-Null
     Invoke-Api 'settings/locations' @{ added = @(@{ id = 0; name = 'Chiller'; isActive = $true; sublocations = @('C1') }); updated = @(); deleted = @() } $admin | Out-Null
@@ -143,7 +143,7 @@ try {
         receipt = @{ id = 0; status = 'Draft'; receivedOn = $today; supplierId = 1; lines = @((& $line 'LATE' 60 90 1 'A1'), (& $line 'SOON' 80 30 1 'B2'), (& $line 'COLD' 50 60 2 'C1')) }
         openedSavedAt = $null
     } $admin | Out-Null
-    Invoke-Api 'stock-adjustments/submit' @{
+    Invoke-Api 'stock-adjustments' @{
         adjustment = @{ id = 0; kind = 'Wastage'; status = 'Draft'; adjustedOn = $today; remarks = 'Torn sack'; createdByUserId = 0
                         lines = @(@{ itemId = 1; lotId = 2; lotNumber = ''; locationId = 1; sublocation = 'B2'; before = 0; change = -3; wastageReason = 'Damaged' }) }
         openedSavedAt = $null

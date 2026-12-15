@@ -15,17 +15,10 @@ internal static class StockControlEndpoints
         adjustments.MapGet("/", (AdjustmentKind kind, IStockAdjustmentQueries queries, CancellationToken ct) => queries.ListAsync(kind, ct));
         adjustments.MapGet("/{id:int}", (int id, IStockAdjustmentQueries queries, CancellationToken ct) => queries.GetAsync(id, ct));
         adjustments.MapPost("/", async (StockAdjustmentSaveRequest request, IStockAdjustmentEditor editor, CancellationToken ct) => new IdResult(await editor.SaveAsync(request, ct)));
-        adjustments.MapPost("/submit", async (StockAdjustmentSaveRequest request, IStockAdjustmentEditor editor, CancellationToken ct) => new IdResult(await editor.SubmitAsync(request, ct)));
-        adjustments.MapPost("/approve", async (StockAdjustmentStep step, IStockAdjustmentEditor editor, CancellationToken ct) =>
-        {
-            await editor.ApproveAsync(step, ct);
-            return Results.NoContent();
-        });
-        adjustments.MapPost("/decline", async (StockAdjustmentStep step, IStockAdjustmentEditor editor, CancellationToken ct) =>
-        {
-            await editor.DeclineAsync(step, ct);
-            return Results.NoContent();
-        });
+        adjustments.MapPost("/post", async (StockAdjustmentSaveRequest request, IStockAdjustmentEditor editor, CancellationToken ct) => new IdResult(await editor.PostAsync(request, ct)));
+
+        // An app from before nothing waited for an approval (docs/adr/0041) submits: its form is saved, a draft.
+        adjustments.MapPost("/submit", async (StockAdjustmentSaveRequest request, IStockAdjustmentEditor editor, CancellationToken ct) => new IdResult(await editor.SaveAsync(request, ct)));
         adjustments.MapDelete("/{id:int}", async (int id, IStockAdjustmentEditor editor, CancellationToken ct) =>
         {
             await editor.DeleteAsync(id, ct);

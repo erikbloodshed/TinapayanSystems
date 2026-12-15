@@ -77,7 +77,7 @@ public class ActivityBarTests
     {
         await using var context = AppServices.NewContext().SignedInAs(new TinapayanMMS.UseCases.Accounts.SignedInUser(
             2, "line", "Line Lead", false,
-            [new(TinapayanMMS.Domain.Enums.AccessArea.Requisitions, true, true, false), new(TinapayanMMS.Domain.Enums.AccessArea.Items, true, false, false)]));
+            [new(TinapayanMMS.Domain.Enums.AccessArea.Requisitions, true, true), new(TinapayanMMS.Domain.Enums.AccessArea.Items, true, false)]));
 
         var bar = context.Render<ActivityBar>();
 

@@ -5,8 +5,8 @@ the approval, it is not recommended here. the same should be done with the requi
 receive through a physical form and only entered to this app upon released", with inFlow's user manual as the reference. The
 owner's answers, each asked: an order open once saved; a requisition one form, released at once; TinapayanBMS's requisitions
 refused; wastage and adjustments without approval too. Supersedes ADR 0024's approvals, and ADR 0027's Submit, Approve and
-Place. Done for purchase orders, and for requisitions and TinapayanBMS's (amended below, superseding ADR 0038's filing);
-wastage, adjustments and count sheets follow, as an amendment here.
+Place. Done for purchase orders, and for requisitions, TinapayanBMS's, wastage, adjustments and count sheets (amended below,
+superseding ADR 0038's filing).
 
 ## Context
 
@@ -46,7 +46,7 @@ takes goods straight away.
   administrator deletes it.
 - Nobody checks a price before the goods come. The printed order keeps its "Approved by" signature line, for a paper
   approval where the shop wants one.
-- Purchase Orders' Approve right no longer does anything; the right itself goes when nothing uses it.
+- The Approve right goes with the last form that used it (amended below).
 
 ## Amendment, 2026-12-15: a requisition is typed in from its slip and released at once
 
@@ -71,6 +71,22 @@ asked, "One form, released at once" and, of TinapayanBMS's requisitions, "Stop t
 - **TinapayanBMS's new requisitions are refused** (`ProductionDesk.FileAsync`, 422, saying production's slip is typed in at
   the warehouse); one it filed before is still told, cancelled and sent back against, as ADR 0038 has it.
 - The folders are To Release, Released and Cancelled; the list shows the slip's number.
+
+## Amendment, 2026-12-15: wastage, adjustments and count sheets are posted by whoever may change Stock Control
+
+The owner, asked whether wastage and adjustments keep their approval: "Remove theirs too".
+
+- **Post saves a wastage report or adjustment, numbers it and posts it at once** (`IStockAdjustmentEditor.PostAsync`), with
+  Stock Control's Edit right; Save keeps a draft, unnumbered, and Delete takes one never posted. Submit, Approve and Decline
+  are gone with their endpoints and `StockAdjustmentStep`; `/stock-adjustments/submit` saves a draft for an app from
+  before. One submitted before is a draft, posted or changed as one; one declined before stays declined, listed under
+  Posted with its step, Declined, on it. The folders are Drafts and Posted.
+- **A count sheet is completed with Stock Control's Edit right.**
+- **The Approve right is gone**, with nothing left to approve: `UserAccessRight.CanApprove` (`can_approve`, by migration
+  `RemoveApprovals`), `AreaRight.CanApprove`, `AccessRules.CanApprove`/`EnsureCanApprove`/`HasApproval`, `ApprovalRules`,
+  Settings → Users' Approve column, and the title bar's count of what waits (`IApprovalQueries`, `/api/v1/approvals`,
+  `ApprovalsWaiting`, `ApprovalsState`, `ApprovalsBadge`). An Approve isn't turned into Edit: the shop's database had no
+  Approve right ticked, and no wastage, adjustment or count sheet.
 
 ## Rejected
 

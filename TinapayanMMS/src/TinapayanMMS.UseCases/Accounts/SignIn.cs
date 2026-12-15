@@ -128,6 +128,6 @@ internal sealed class SignIn(
 
     public static IReadOnlyList<AreaRight> RightsOf(User user) =>
         [.. Enum.GetValues<AccessArea>()
-            .Select(area => new AreaRight(area, AccessRules.CanView(user, area), AccessRules.CanEdit(user, area), AccessRules.CanApprove(user, area)))
+            .Select(area => new AreaRight(area, AccessRules.CanView(user, area), AccessRules.CanEdit(user, area)))
             .Where(right => right.CanView)];
 }

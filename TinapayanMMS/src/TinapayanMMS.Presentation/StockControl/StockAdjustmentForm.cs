@@ -128,8 +128,8 @@ public sealed record StockAdjustmentFormSnapshot(int EditingId, DateOnly Adjuste
 
 /// <summary>
 /// One tab of the Wastage or Adjustments view: a wastage report's or adjustment's form with its own undo, its lines typed
-/// straight into a table. Save keeps a draft; Submit numbers it (WR or ADJ) and asks for approval; someone else with Stock
-/// Control's Approve right approves it, which posts it, or declines it with why. It only shows after (docs/adr/0024).
+/// straight into a table. Save keeps a draft; Post saves it, numbers it (WR or ADJ) and posts it at once, with Stock
+/// Control's Edit right: nothing waits for an approval (docs/adr/0041). It only shows after.
 /// </summary>
 public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
@@ -165,9 +165,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         };
         LoadLatest(_picks, LoadDetailsAsync);
         SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady && IsEditable);
-        SubmitCommand = new ScreenCommand(() => RunSafelyAsync(SubmitAsync), () => AreDetailsReady && IsEditable);
-        ApproveCommand = new ScreenCommand(() => RunWithConfirmationAsync(ApproveQuestion, ApproveAsync), () => CanDecide);
-        DeclineCommand = new ScreenCommand(DeclineAsync, () => CanDecide);
+        PostCommand = new ScreenCommand(() => RunWithConfirmationAsync(PostQuestion, PostAsync), () => AreDetailsReady && IsEditable && Lines.Any(l => !l.IsBlank));
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, this), () => EditingId != 0 && Number is null && IsEditable);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
         RemoveLineCommand = ScreenCommand.Of(() => Lines.Remove(SelectedLine!), () => SelectedLine is not null && IsEditable);
@@ -179,7 +177,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     private string What => IsWastage ? "wastage report" : "adjustment";
 
-    private string ApproveQuestion => $"Approve {Number}? Its lines go into or out of stock at once, and it can't be changed after.";
+    private string PostQuestion => $"Post this {What}? Its lines go into or out of stock at once, and it can't be changed after.";
 
     public StockControlChoices Choices => _view.Choices;
 
@@ -189,11 +187,8 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     public ScreenCommand SaveCommand { get; }
 
-    public ScreenCommand SubmitCommand { get; }
-
-    public ScreenCommand ApproveCommand { get; }
-
-    public ScreenCommand DeclineCommand { get; }
+    /// <summary>Saves it, numbers it and posts it: its lines go into or out of stock at once.</summary>
+    public ScreenCommand PostCommand { get; }
 
     public ScreenCommand DeleteCommand { get; }
 
@@ -201,8 +196,6 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     public ScreenCommand RemoveLineCommand { get; }
 
-    /// <summary>Asks why it's declined; the screen answers with a prompt.</summary>
-    public Interaction<TextPromptRequest, string?> AskReason { get; } = new();
 
     public int RecordId => SelectedId ?? EditingId;
 
@@ -245,18 +238,14 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     public string StatusText => Status switch
     {
-        AdjustmentStatus.Submitted => "Waiting for approval",
+        AdjustmentStatus.Submitted => "Draft",
         _ => Status.ToString(),
     };
 
     public bool CanEdit => _user.CanEdit(AccessArea.StockControl);
 
-    /// <summary>A draft the user may change.</summary>
-    public bool IsEditable => CanEdit && Status == AdjustmentStatus.Draft;
-
-    /// <summary>A submitted one the user may decide on: with the Approve right, and not their own.</summary>
-    public bool CanDecide => AreDetailsReady && !History.IsDirty && Status == AdjustmentStatus.Submitted
-        && _user.CanApprove(AccessArea.StockControl) && _saved?.CreatedByUserId != _user.User?.Id;
+    /// <summary>A draft the user may change: one submitted for approval before (docs/adr/0041) is a draft too.</summary>
+    public bool IsEditable => CanEdit && Status is AdjustmentStatus.Draft or AdjustmentStatus.Submitted;
 
     public string? Number => _saved?.Number;
 
@@ -366,7 +355,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     private void RaiseSavedChanged()
     {
-        foreach (var name in new[] { nameof(Status), nameof(StatusText), nameof(IsEditable), nameof(CanDecide), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(DecidedText), nameof(TabTitle) })
+        foreach (var name in new[] { nameof(Status), nameof(StatusText), nameof(IsEditable), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(DecidedText), nameof(TabTitle) })
         {
             RaisePropertyChanged(name);
         }
@@ -496,30 +485,10 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         SuccessMessage = $"The draft {What} is saved.";
     }
 
-    private async Task SubmitAsync()
+    private async Task PostAsync()
     {
-        await ShowSavedAsync(await _editor.SubmitAsync(Request(), CancellationToken.None));
-        SuccessMessage = $"{Number} is submitted for approval.";
-    }
-
-    private async Task ApproveAsync()
-    {
-        await _editor.ApproveAsync(new StockAdjustmentStep(EditingId, SavedVersionToSend), CancellationToken.None);
-        await ShowSavedAsync(EditingId);
-        SuccessMessage = $"{Number} is approved and posted.";
-    }
-
-    private async Task DeclineAsync()
-    {
-        if (await AskReason.Handle(new TextPromptRequest("Decline", "Reason", string.Empty, "Why is it declined?")) is { } reason && reason.Trim().Length > 0)
-        {
-            await RunSafelyAsync(async () =>
-            {
-                await _editor.DeclineAsync(new StockAdjustmentStep(EditingId, SavedVersionToSend, reason.Trim()), CancellationToken.None);
-                await ShowSavedAsync(EditingId);
-                SuccessMessage = $"{Number} is declined.";
-            });
-        }
+        await ShowSavedAsync(await _editor.PostAsync(Request(), CancellationToken.None));
+        SuccessMessage = $"{Number} is posted: its lines are in stock as it says.";
     }
 
     private async Task ShowSavedAsync(int id)

@@ -117,8 +117,8 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     private static decimal ReceivingFactor(Item item, int unitId) =>
         unitId == item.PurchasingUnitId ? item.PurchasingFactor ?? 1m : unitId == item.IssuingUnitId ? item.IssuingFactor ?? 1m : 1m;
 
-    protected static UserAccessRight Right(AccessArea area, bool view = true, bool edit = false, bool approve = false) =>
-        new() { Area = area, CanView = view, CanEdit = edit, CanApprove = approve };
+    protected static UserAccessRight Right(AccessArea area, bool view = true, bool edit = false) =>
+        new() { Area = area, CanView = view, CanEdit = edit };
 
     /// <summary>
     /// The use cases run in process, as MMS Server runs them, as <paramref name="user"/> (none: no one is signed in), with

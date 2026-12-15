@@ -7,7 +7,7 @@
 
 <PageTitle>@(State!.Form?.Number ?? "Wastage") · TinapayanMMS</PageTitle>
 
-@* The Wastage view (WR): the wastage reports in a list by step (Drafts, To Approve, Done) beside a strip of tabs, one open in each. A report leaves stock once someone else approves it. *@
+@* The Wastage view (WR): the wastage reports in a list by step (Drafts, Posted) beside a strip of tabs, one open in each. A report leaves stock as it's posted. *@
 <div class="record-screen">
     <FormsListCard List="State!.List" Title="Wastage" NewTooltip="New Wastage Report" CanEdit="_canEdit">
         <Toolbar>

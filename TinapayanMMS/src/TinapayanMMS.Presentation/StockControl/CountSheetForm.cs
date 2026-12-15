@@ -59,8 +59,8 @@ public sealed record CountSheetFormSnapshot(int EditingId, DateOnly CountedOn, s
 
 /// <summary>
 /// One tab of the Count Sheets view, TinapayanHub's count: while it's open, lines are added by item or by location, one per
-/// lot at its place; Start takes the snapshot of what's on hand; the counts are typed while issuing goes on; Complete (Stock
-/// Control's Approve right) posts each line's count less its snapshot. Cancel any time before.
+/// lot at its place; Start takes the snapshot of what's on hand; the counts are typed while issuing goes on; Complete posts
+/// each line's count less its snapshot, with Stock Control's Edit right (docs/adr/0041). Cancel any time before.
 /// </summary>
 public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
@@ -196,7 +196,7 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
 
     public bool CanEdit => _user.CanEdit(AccessArea.StockControl);
 
-    public bool CanComplete => _user.CanApprove(AccessArea.StockControl);
+    public bool CanComplete => CanEdit;
 
     /// <summary>Open or counting, and the user may change it.</summary>
     public bool IsEditable => CanEdit && Status is CountSheetStatus.Open or CountSheetStatus.InProgress;

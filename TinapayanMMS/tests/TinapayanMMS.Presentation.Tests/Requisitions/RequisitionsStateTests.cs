@@ -193,5 +193,5 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
     }
 
     private static SignedInUser Signed(User user) =>
-        new(user.Id, user.UserName, user.FullName, user.IsAdministrator, [.. user.Rights.Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit, r.CanApprove))]);
+        new(user.Id, user.UserName, user.FullName, user.IsAdministrator, [.. user.Rights.Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit))]);
 }

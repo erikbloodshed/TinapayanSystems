@@ -1,5 +1,4 @@
 @inherits FormBase<StockAdjustmentForm>
-@inject Prompts Prompts
 @using TinapayanMMS.ApplicationCore.Interfaces
 @using TinapayanMMS.Domain.Enums
 @inject PrintPreviews Previews
@@ -9,7 +8,7 @@
 @* One tab of the Wastage or Adjustments view: the form's buttons (those its step and the user's rights allow), its
    figures, its header, then its lines typed straight into. A wastage line is a lot at its place, how much was wasted and
    why; an adjustment's line is a lot at its place, or a new lot (its number, expiry and place typed), and its new quantity
-   or the difference. Someone else with Stock Control's Approve right approves it, which posts it, or declines it. *@
+   or the difference. Post numbers it and puts it into stock at once: nothing waits for an approval (docs/adr/0041). *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
@@ -21,13 +20,8 @@
                     <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
                     <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
                     <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
-                    <CommandButton Command="State!.SubmitCommand" Icon="AppIcon.Apply" Label="Submit" Primary="true" Tooltip="Submit: saves it and asks for approval. Numbered the first time." />
-                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes a draft never submitted (asks first)." />
-                }
-                @if (State!.CanDecide)
-                {
-                    <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve" Primary="true" Tooltip="Approve: posts it, each line into or out of stock." />
-                    <CommandButton Command="State!.DeclineCommand" Icon="AppIcon.Cancel" Label="Decline" Tooltip="Decline: nothing changes in stock (asks why)." />
+                    <CommandButton Command="State!.PostCommand" Icon="AppIcon.Apply" Label="Post" Primary="true" Tooltip="Post: saves it, numbers it and puts its lines into or out of stock at once (asks first). It can't change after." />
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes a draft never posted (asks first)." />
                 }
             </div>
         </div>
@@ -37,7 +31,7 @@
         <div class="figure-tiles">
             <div class="figure-tile tile-rosewater">
                 <div class="figure-label">Number</div>
-                <div class="figure-value">@(State!.Number ?? "Given on submitting")</div>
+                <div class="figure-value">@(State!.Number ?? "Given on posting")</div>
             </div>
             <div class="figure-tile @(State!.Status == AdjustmentStatus.Posted ? "tile-teal" : "tile-yellow")">
                 <div class="figure-label">Step</div>
@@ -46,7 +40,7 @@
             @if (State!.DecidedText is { } decided)
             {
                 <div class="figure-tile tile-teal">
-                    <div class="figure-label">@(State!.Status == AdjustmentStatus.Declined ? "Declined" : "Approved")</div>
+                    <div class="figure-label">@(State!.Status == AdjustmentStatus.Declined ? "Declined" : "Posted")</div>
                     <div class="figure-value figure-small">@decided</div>
                 </div>
             }
@@ -161,12 +155,6 @@
     private string LotTitle => State!.IsWastage
         ? "One of the item's lots with stock, at its place."
         : "One of the item's lots with stock, at its place. Leave it empty for a new lot: stock found, or opening stock.";
-
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
-        AddSubscription(State!.AskReason.RegisterHandler(async question => question.SetOutput(await Prompts.AskAsync(question.Input))));
-    }
 }
 
 @code {
