@@ -41,7 +41,11 @@ public interface IPurchaseOrderEditor
     /// </summary>
     Task CompleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
 
-    /// <summary>Reopens a completed order: goods can come against it again, and what's still to come is on order again.</summary>
+    /// <summary>
+    /// Reopens a completed order, undoing what came against it (docs/adr/0024, 0027): its posted returns go back into stock
+    /// and its posted receipts' lots come out, each voided, and its lines show nothing received, all on order again. Refused,
+    /// changing nothing, when some of what came has been used or moved since.
+    /// </summary>
     Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
 
     /// <summary>Cancels an order nothing has come against.</summary>
@@ -153,7 +157,8 @@ internal sealed class PurchaseOrderQueries(
 /// <inheritdoc cref="IPurchaseOrderEditor"/>
 internal sealed class PurchaseOrderEditor(
     IUnitOfWork unitOfWork, IPurchaseOrderRepository orders, IReceiptRepository receipts, IItemRepository items, ISupplierRepository suppliers, ILocationRepository locations,
-    IStoresSettingsRepository settings, IFormNumberSource numbers, ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IPurchaseOrderEditor
+    IStoresSettingsRepository settings, IFormNumberSource numbers, ISupplierReturnRepository supplierReturns, IStockPoster stock, ICurrentUser current,
+    IChangeFeed changes, TimeProvider clock) : IPurchaseOrderEditor
 {
     public async Task<int> SaveAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken)
     {
@@ -210,13 +215,83 @@ internal sealed class PurchaseOrderEditor(
         PublishDropped(dropped);
     }
 
-    public Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
-        StepAsync(step, [PurchaseOrderStatus.Received, PurchaseOrderStatus.ClosedShort], "completed", order =>
+    public async Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
+    {
+        Voided voided = new([], []);
+        await StepAsync(step, [PurchaseOrderStatus.Received, PurchaseOrderStatus.ClosedShort], "completed", async order =>
         {
+            voided = await VoidStockAsync(order, current.User.Id, cancellationToken);
+            foreach (var line in order.Lines)
+            {
+                line.ReceivedStandardQuantity = 0m;
+                line.ReturnedStandardQuantity = 0m;
+            }
+
             order.Status = PurchaseOrderRules.ReopenedStatus(order.Lines);
             order.Reason = null;
-            return Task.CompletedTask;
         }, cancellationToken: cancellationToken);
+        PublishDropped(voided.Receipts);
+        if (voided.ItemIds.Count > 0)
+        {
+            changes.Published(ChangeArea.Stock, 0);
+            foreach (var itemId in voided.ItemIds)
+            {
+                changes.Published(ChangeArea.Items, itemId);
+            }
+        }
+    }
+
+    // What reopening an order let go of: its receipts, drafts among them, and the items whose stock moved.
+    private sealed record Voided(IReadOnlyList<int> Receipts, IReadOnlyList<int> ItemIds);
+
+    // Reopen's undoing (docs/adr/0024): each line of the order's posted returns goes back in, then each accepted line of its
+    // posted receipts comes out, so a lot that went back and came in nets out. StockPoster refuses stock below 0, so what's
+    // been used or moved since keeps it from happening. Each is voided; the lines typed on the tabs are let go of.
+    private async Task<Voided> VoidStockAsync(PurchaseOrder order, int userId, CancellationToken cancellationToken)
+    {
+        var receiptsOfOrder = await receipts.OfOrderAsync(order.Id, cancellationToken);
+        var returnsOfOrder = await supplierReturns.OfOrderAsync(order.Id, cancellationToken);
+        var postedReceipts = receiptsOfOrder.Where(r => r.Status == ReceiptStatus.Posted).ToList();
+        var postedReturns = returnsOfOrder.Where(r => r.Status == ReceiptStatus.Posted).ToList();
+        var remarks = $"Voided: {order.Number} reopened";
+        List<StockPosting> postings =
+        [
+            .. postedReturns.SelectMany(r => r.Lines.Select(l => new StockPosting(
+                StockMovementType.SupplierReturn, l.ItemId, l.LotId, l.Quantity, null, new StockPlace(l.LocationId, l.Sublocation),
+                FormNumbers.SupplierReturns, r.Id, r.Number!, Remarks: remarks))),
+            .. postedReceipts.SelectMany(r => r.Lines.Where(l => !l.IsRejected && l.LotId is not null).Select(l => new StockPosting(
+                StockMovementType.Receipt, l.ItemId, l.LotId!.Value, l.StandardQuantity, new StockPlace(l.LocationId, l.Sublocation), null,
+                FormNumbers.Receipts, r.Id, r.Number!, Remarks: remarks))),
+        ];
+        try
+        {
+            await stock.PostAsync(postings, userId, cancellationToken);
+        }
+        catch (BusinessRuleException e)
+        {
+            throw new BusinessRuleException($"{order.Number} can't be reopened: some of what came on it has been used or moved since. {e.Message}");
+        }
+
+        foreach (var receipt in postedReceipts)
+        {
+            await receipts.VoidAsync(receipt.Id, userId, cancellationToken);
+        }
+
+        foreach (var supplierReturn in postedReturns)
+        {
+            await supplierReturns.VoidAsync(supplierReturn.Id, userId, cancellationToken);
+        }
+
+        foreach (var draft in returnsOfOrder.Where(r => r.Status == ReceiptStatus.Draft))
+        {
+            await supplierReturns.DeleteAsync(draft.Id, cancellationToken);
+        }
+
+        var dropped = await DropReceiveDraftAsync(order.Id, cancellationToken);
+        return new(
+            [.. postedReceipts.Select(r => r.Id).Concat(dropped)],
+            [.. postings.Select(p => p.ItemId).Distinct()]);
+    }
 
     public async Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
     {
@@ -282,7 +357,7 @@ internal sealed class PurchaseOrderEditor(
             throw new BusinessRuleException($"{order.Number} is numbered, so it's kept: cancel it instead. Only an administrator can delete it.");
         }
 
-        if (receiptsOfOrder.Where(r => r.Status == ReceiptStatus.Posted).Select(r => r.Number).ToList() is { Count: > 0 } posted)
+        if (receiptsOfOrder.Where(r => r.Status != ReceiptStatus.Draft).Select(r => r.Number).ToList() is { Count: > 0 } posted)
         {
             // What can still be done with it instead: Cancel only while nothing was accepted, and nothing once it's closed.
             var instead = order.Status switch
@@ -386,7 +461,8 @@ internal sealed class PurchaseOrderEditor(
         SavedVersionRules.EnsureNotSavedSince(stored.Number ?? "the draft order", stored.UpdatedAt, request.OpenedSavedAt);
         await EnsureLocationAsync(typed.LocationId, stored.LocationId, cancellationToken);
         var ofOrder = await receipts.OfOrderAsync(stored.Id, cancellationToken);
-        if (PurchaseOrderRules.CanEditLines(stored.Status, ofOrder.Any(r => r.Status == ReceiptStatus.Posted)))
+        // A voided receipt still names the order's lines (docs/adr/0024): they stay as they are, as after a posted one.
+        if (PurchaseOrderRules.CanEditLines(stored.Status, ofOrder.Any(r => r.Status != ReceiptStatus.Draft)))
         {
             // A line naming one that isn't this order's is a new line.
             foreach (var line in typed.Lines.Where(l => stored.Lines.All(s => s.Id != l.Id)))

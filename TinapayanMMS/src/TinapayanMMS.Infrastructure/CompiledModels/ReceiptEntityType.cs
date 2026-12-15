@@ -22,10 +22,10 @@ public partial class ReceiptEntityType
             "TinapayanMMS.Domain.Entities.Receipt",
             typeof(Receipt),
             baseEntityType,
-            propertyCount: 12,
+            propertyCount: 14,
             navigationCount: 1,
-            foreignKeyCount: 4,
-            unnamedIndexCount: 5,
+            foreignKeyCount: 5,
+            unnamedIndexCount: 6,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -145,6 +145,25 @@ public partial class ReceiptEntityType
         updatedAt.AddAnnotation("Relational:ColumnName", "updated_at");
         updatedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
 
+        var voidedAt = runtimeEntityType.AddProperty(
+            "VoidedAt",
+            typeof(DateTime?),
+            propertyInfo: typeof(Receipt).GetProperty("VoidedAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Receipt).GetField("<VoidedAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        voidedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        voidedAt.AddAnnotation("Relational:ColumnName", "voided_at");
+        voidedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
+
+        var voidedByUserId = runtimeEntityType.AddProperty(
+            "VoidedByUserId",
+            typeof(int?),
+            propertyInfo: typeof(Receipt).GetProperty("VoidedByUserId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Receipt).GetField("<VoidedByUserId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        voidedByUserId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        voidedByUserId.AddAnnotation("Relational:ColumnName", "voided_by_user_id");
+
         var key = runtimeEntityType.AddKey(
             new[] { id });
         runtimeEntityType.SetPrimaryKey(key);
@@ -170,6 +189,10 @@ public partial class ReceiptEntityType
         var index3 = runtimeEntityType.AddIndex(
             new[] { supplierId });
         index3.AddAnnotation("Relational:Name", "ix_receipts_supplier_id");
+
+        var index4 = runtimeEntityType.AddIndex(
+            new[] { voidedByUserId });
+        index4.AddAnnotation("Relational:Name", "ix_receipts_voided_by_user_id");
 
         return runtimeEntityType;
     }
@@ -217,6 +240,17 @@ public partial class ReceiptEntityType
             required: true);
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipts_suppliers_supplier_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("VoidedByUserId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_receipts_users_voided_by_user_id");
         return runtimeForeignKey;
     }
 

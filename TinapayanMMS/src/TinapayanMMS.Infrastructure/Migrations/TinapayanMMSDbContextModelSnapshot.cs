@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215073601_RemoveApprovals";
+    public override string LastMigrationId => "20261215110936_VoidOnReopen";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -884,6 +884,14 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp without time zone")
                     .HasColumnName("updated_at");
 
+                b.Property<DateTime?>("VoidedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("voided_at");
+
+                b.Property<int?>("VoidedByUserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("voided_by_user_id");
+
                 b.HasKey("Id")
                     .HasName("pk_receipts");
 
@@ -902,6 +910,9 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("SupplierId")
                     .HasDatabaseName("ix_receipts_supplier_id");
+
+                b.HasIndex("VoidedByUserId")
+                    .HasDatabaseName("ix_receipts_voided_by_user_id");
 
                 b.ToTable("receipts", t =>
                     {
@@ -2269,6 +2280,14 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp without time zone")
                     .HasColumnName("updated_at");
 
+                b.Property<DateTime?>("VoidedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("voided_at");
+
+                b.Property<int?>("VoidedByUserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("voided_by_user_id");
+
                 b.HasKey("Id")
                     .HasName("pk_supplier_returns");
 
@@ -2287,6 +2306,9 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("SupplierId")
                     .HasDatabaseName("ix_supplier_returns_supplier_id");
+
+                b.HasIndex("VoidedByUserId")
+                    .HasDatabaseName("ix_supplier_returns_voided_by_user_id");
 
                 b.ToTable("supplier_returns", t =>
                     {
@@ -2748,6 +2770,12 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_receipts_suppliers_supplier_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("VoidedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_receipts_users_voided_by_user_id");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.ReceiptLine", b =>
@@ -3206,6 +3234,12 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_supplier_returns_suppliers_supplier_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("VoidedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_supplier_returns_users_voided_by_user_id");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.SupplierReturnLine", b =>

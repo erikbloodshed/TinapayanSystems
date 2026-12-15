@@ -89,6 +89,11 @@ public interface IReceiptRepository
 
     /// <summary>The receipts against a purchase order, its draft among them, each with its lines in order; oldest first.</summary>
     Task<IReadOnlyList<Receipt>> OfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Marks a posted receipt voided, by whom and now, its lines left as they are: reopening its order did (docs/adr/0024).
+    /// </summary>
+    Task VoidAsync(int id, int userId, CancellationToken cancellationToken);
 }
 
 /// <summary>The purchase orders, each written with its lines, which keep their ids: a receipt's lines refer to them.</summary>
@@ -139,6 +144,9 @@ public interface ISupplierReturnRepository
     Task<int> SaveAsync(SupplierReturn supplierReturn, CancellationToken cancellationToken);
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>Marks a posted return voided, by whom and now, its lines left as they are: reopening its order did.</summary>
+    Task VoidAsync(int id, int userId, CancellationToken cancellationToken);
 }
 
 /// <summary>The requisitions, each written with its lines, which keep their ids: a release's lines refer to them.</summary>

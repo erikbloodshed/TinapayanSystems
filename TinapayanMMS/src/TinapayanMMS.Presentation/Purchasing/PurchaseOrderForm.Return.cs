@@ -106,7 +106,7 @@ public sealed partial class PurchaseOrderForm
 
     // What of an order line went back, in its own unit: "1 back".
     private string BackTextOf(PurchaseOrderLineRow row, decimal factor) =>
-        _returned.Where(l => l.PurchaseOrderLineId == row.LineId).Sum(l => l.Quantity) is > 0m and var back
+        _returned.Where(l => l.PurchaseOrderLineId == row.LineId && !l.IsVoided).Sum(l => l.Quantity) is > 0m and var back
             ? $", {(back / factor).ToString("#,0.####", CultureInfo.CurrentCulture)} back"
             : string.Empty;
 

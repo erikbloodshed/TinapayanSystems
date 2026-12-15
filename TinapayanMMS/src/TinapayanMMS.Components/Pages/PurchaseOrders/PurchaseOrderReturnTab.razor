@@ -20,8 +20,8 @@
                 @foreach (var line in State.Returned)
                 {
                     var (item, quantity, place) = State.ReturnedTextOf(line);
-                    <tr @key="line.ReturnLineId">
-                        <td><a href="" @onclick="() => PrintReturn(line.ReturnId)" @onclick:preventDefault data-title="Print: previews this return's slip.">@line.Number</a></td>
+                    <tr @key="line.ReturnLineId" class="@(line.IsVoided ? "muted" : "")">
+                        <td><a href="" @onclick="() => PrintReturn(line.ReturnId)" @onclick:preventDefault data-title="Print: previews this return's slip.">@line.Number</a>@(line.IsVoided ? " · voided" : "")</td>
                         <td>@line.ReturnedOn.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
                         <td>@item</td>
                         <td class="number-column">@quantity</td>

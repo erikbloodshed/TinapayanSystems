@@ -578,8 +578,21 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     private (ScreenCommand Complete, ScreenCommand Reopen) CompletionCommands() => (
         new ScreenCommand(CompleteAsync, () => !History.IsDirty && AreDetailsReady && CanEdit && PurchaseOrderRules.IsOpen(Status)),
         new ScreenCommand(
-            () => RunWithConfirmationAsync($"Reopen {Number}? Goods can come against it again.", () => StepAsync(_editor.ReopenAsync, null, "reopened")),
+            () => RunWithConfirmationAsync(ReopenQuestion(), () => StepAsync(_editor.ReopenAsync, null, "reopened")),
             () => !History.IsDirty && AreDetailsReady && CanEdit && PurchaseOrderRules.IsCompleted(Status)));
+
+    // Reopen's question, naming what it undoes: the receipts and returns that stand are voided, their stock taken back.
+    private string ReopenQuestion()
+    {
+        var undone = Received.Where(l => !l.IsVoided).Select(l => l.Number)
+            .Concat(Returned.Where(l => !l.IsVoided).Select(l => l.Number))
+            .Distinct()
+            .ToList();
+        return undone.Count == 0
+            ? $"Reopen {Number}? Goods can come against it again."
+            : $"Reopen {Number}? {string.Join(", ", undone)} {(undone.Count == 1 ? "is" : "are")} voided: what came goes out of stock again, what went back "
+              + "comes back, and the order is open with nothing received. It's refused if some has been used since.";
+    }
 
     // Complete Order: a question when everything has come, else why the rest won't.
     private Task CompleteAsync()

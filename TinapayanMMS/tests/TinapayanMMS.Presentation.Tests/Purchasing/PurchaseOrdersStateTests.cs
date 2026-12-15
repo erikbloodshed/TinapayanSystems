@@ -29,6 +29,15 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     private static readonly ILogger Logger = new LoggerConfiguration().CreateLogger();
 
     [Test]
+    public async Task An_order_stored_at_a_step_from_before_reads_as_it_is_now()
+    {
+        // A server from before numbered and opened an order on Place: one it still sends as a draft is open, not cancelled.
+        (PurchaseOrdersState.StepText(PurchaseOrderStatus.Draft), PurchaseOrdersState.StepText(PurchaseOrderStatus.Approved), PurchaseOrdersState.StepText(PurchaseOrderStatus.Declined))
+            .Should().Be(("Open", "Open", "Cancelled"));
+        await Task.CompletedTask;
+    }
+
+    [Test]
     public Task A_new_orders_line_starts_at_the_suppliers_last_price_and_Save_numbers_it_open_to_receive() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();

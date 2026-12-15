@@ -118,6 +118,11 @@ public sealed class SupplierReturn
 
     public DateTime? PostedAt { get; set; }
 
+    /// <summary>Who voided it by reopening its purchase order, and when; none while it stands.</summary>
+    public int? VoidedByUserId { get; set; }
+
+    public DateTime? VoidedAt { get; set; }
+
     public DateTime? UpdatedAt { get; set; }
 
     public List<SupplierReturnLine> Lines { get; set; } = [];

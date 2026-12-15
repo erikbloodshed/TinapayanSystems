@@ -120,7 +120,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task An_order_completed_short_asks_why_and_reopened_is_on_order_again_then_completes_in_full_by_itself()
+    public async Task An_order_completed_short_asks_why_and_reopened_takes_back_what_came_then_completes_in_full_by_itself()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -141,20 +141,75 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         await editor.ReopenAsync(new PurchaseOrderStep(placed.Id, completed.UpdatedAt), Cancellation);
         var reopened = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
         var reopenAgain = () => editor.ReopenAsync(new PurchaseOrderStep(placed.Id, reopened.UpdatedAt), Cancellation);
-        await reopenAgain.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is partly received, not completed.");
-        await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 1m), reopened.UpdatedAt), Cancellation);
-        var full = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
+        await reopenAgain.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is *, not completed.");
 
         (completed.Status, completed.Reason).Should().Be((PurchaseOrderStatus.ClosedShort, "Mill out of stock"));
-        (reopened.Status, reopened.Reason).Should().Be((PurchaseOrderStatus.PartlyReceived, (string?)null));
-        full.Status.Should().Be(PurchaseOrderStatus.Received, "the last sack came, so it completes by itself");
+        (reopened.Status, reopened.Reason, reopened.Lines.Single().ReceivedStandardQuantity).Should().Be((PurchaseOrderStatus.Placed, (string?)null, 0m), "reopening took back what came");
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(0m);
+        (await stock.GetAsync(placed.Id, Cancellation)).Received.Single().IsVoided.Should().BeTrue();
 
-        // Reopened in full, it stays open until it's completed again, now with no reason asked.
-        await editor.ReopenAsync(new PurchaseOrderStep(placed.Id, full.UpdatedAt), Cancellation);
-        var open = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
-        await editor.CompleteAsync(new PurchaseOrderStep(placed.Id, open.UpdatedAt), Cancellation);
-        (open.Status, (await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation)).Status)
-            .Should().Be((PurchaseOrderStatus.PartlyReceived, PurchaseOrderStatus.Received));
+        // Its voided RR still names its line: the line stays as it was ordered, as after a posted one.
+        var moreOrdered = () => editor.SaveAsync(new PurchaseOrderSaveRequest(reopened with { Lines = [reopened.Lines.Single() with { Quantity = 6m }] }, null), Cancellation);
+        await moreOrdered.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have been received on PO-2026-0001, so its supplier, date and lines stay as they are*");
+
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 4m), await SavedAtAsync(buyer, placed.Id)), Cancellation);
+        var full = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
+        full.Status.Should().Be(PurchaseOrderStatus.Received, "all 4 sacks came, so it completes by itself");
+        (await stock.GetAsync(placed.Id, Cancellation)).Received.Select(l => (l.Number, l.IsVoided))
+            .Should().Equal([("RR-2026-0001", true), ("RR-2026-0002", false)]);
+        await using var db = CreateDbContext();
+        (await db.Receipts.AsNoTracking().OrderBy(r => r.Id).Select(r => r.Status).ToListAsync(Cancellation))
+            .Should().Equal([ReceiptStatus.Voided, ReceiptStatus.Posted]);
+        (await db.StockMovements.AsNoTracking().Where(m => m.FormNumber == "RR-2026-0001").OrderBy(m => m.Id).Select(m => new { m.Quantity, Out = m.FromLocationId != null, m.Remarks }).ToListAsync(Cancellation))
+            .Should().BeEquivalentTo([new { Quantity = 75m, Out = false, Remarks = (string?)null }, new { Quantity = 75m, Out = true, Remarks = (string?)"Voided: PO-2026-0001 reopened" }],
+                o => o.WithStrictOrdering());
+    }
+
+    [Test]
+    public async Task Reopening_is_refused_once_some_of_what_came_has_been_used_and_changes_nothing()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await PlacedAsync(w);
+        var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, placed.Lines.Single().Id, 3m), placed.UpdatedAt), Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(placed.Id, await SavedAtAsync(buyer, placed.Id), "Mill out of stock"), Cancellation);
+        await using (var db = CreateDbContext())
+        {
+            // 25 kg of the 75 kg lot went to production since.
+            await db.StockLevels.ExecuteUpdateAsync(set => set.SetProperty(l => l.Quantity, 50m), Cancellation);
+        }
+
+        var reopen = async () => await UseCase<IPurchaseOrderEditor>(buyer).ReopenAsync(new PurchaseOrderStep(placed.Id, await SavedAtAsync(buyer, placed.Id)), Cancellation);
+
+        await reopen.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 can't be reopened: some of what came on it has been used or moved since. Only 50 kg of Flour lot L1*");
+        var order = await GetAsync(w, placed.Id);
+        (order.Status, order.Lines.Single().ReceivedStandardQuantity).Should().Be((PurchaseOrderStatus.ClosedShort, 75m));
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(50m);
+        await using var after = CreateDbContext();
+        (await after.Receipts.AsNoTracking().SingleAsync(Cancellation)).Status.Should().Be(ReceiptStatus.Posted);
+    }
+
+    [Test]
+    public async Task Reopening_puts_back_what_went_back_before_taking_out_what_came_and_voids_both()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await PlacedAsync(w);
+        var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, placed.Lines.Single().Id, 3m), placed.UpdatedAt), Cancellation);
+        var lot = (await stock.GetAsync(placed.Id, Cancellation)).Returnable.Single();
+        await stock.ReturnAsync(new PurchaseOrderStockRequest(placed.Id, null, await SavedAtAsync(buyer, placed.Id), OnOrder(placed.Id, lot, 25m)), Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(placed.Id, await SavedAtAsync(buyer, placed.Id), "Mill out of stock"), Cancellation);
+
+        await UseCase<IPurchaseOrderEditor>(buyer).ReopenAsync(new PurchaseOrderStep(placed.Id, await SavedAtAsync(buyer, placed.Id)), Cancellation);
+
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(0m, "50 kg was left: 25 kg came back from the supplier, then all 75 kg went out");
+        var after = await stock.GetAsync(placed.Id, Cancellation);
+        (after.Received.Single().IsVoided, after.Returned.Single().IsVoided, after.Returnable.Count).Should().Be((true, true, 0));
+        var order = await GetAsync(w, placed.Id);
+        (order.Status, order.Lines.Single().ReceivedStandardQuantity).Should().Be((PurchaseOrderStatus.Placed, 0m));
+        (await UseCase<IReportQueries>(buyer).PurchaseOrderStatusAsync(Cancellation)).Single().Should().Match<OrderStatusRow>(r => r.Received == 0m && r.Returned == 0m && r.Remaining == 100m);
     }
 
     [Test]

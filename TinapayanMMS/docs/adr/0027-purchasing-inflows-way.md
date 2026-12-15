@@ -135,6 +135,15 @@ screens, over keeping them for what comes or goes back with no order.
   item is the line's exception.
 - **Prices that include VAT.** The owner's choice: prices without it, the tax added.
 
+## Amended 2026-12-15: Reopen undoes what came
+
+The owner, finding that a reopened order still showed what had been received: Reopen undoes the receipts. It voids every
+RR and RTV of the order (ADR 0024, amended): what went back comes back into stock, then what came goes out, and the order
+is Placed again with its lines' received and returned at 0, its Receive and Return lines typed but not posted let go of.
+It's refused, changing nothing, once some of what came has been used or moved since, naming the lot. The Receive and
+Return tabs list a voided slip muted, "voided"; nothing counts it. An order with a voided RR is kept, as one with a posted
+one is: an administrator can't delete it.
+
 ## Superseded in part 2026-12-15: no Submit, Approve or Place
 
 ADR 0041: an order is numbered and open at its first save, and its lines change until a receipt is posted against it. What

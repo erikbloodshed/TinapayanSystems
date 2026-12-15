@@ -26,16 +26,17 @@ internal sealed class PurchaseOrderReturns(
         var all = await returns.OfOrderAsync(orderId, cancellationToken);
         var draft = all.FirstOrDefault(r => r.Status == ReceiptStatus.Draft);
         var posted = receipts.Where(r => r.Status == ReceiptStatus.Posted).ToList();
-        var orderLineOf = posted.SelectMany(r => r.Lines).Where(l => l.PurchaseOrderLineId is not null).ToDictionary(l => l.Id, l => l.PurchaseOrderLineId!.Value);
-        var returned = all.Where(r => r.Status == ReceiptStatus.Posted).SelectMany(r => r.Lines
+        var made = receipts.Where(r => r.Status != ReceiptStatus.Draft).ToList();
+        var orderLineOf = made.SelectMany(r => r.Lines).Where(l => l.PurchaseOrderLineId is not null).ToDictionary(l => l.Id, l => l.PurchaseOrderLineId!.Value);
+        var returned = all.Where(r => r.Status != ReceiptStatus.Draft).SelectMany(r => r.Lines
                 .Where(l => l.ReceiptLineId is { } id && orderLineOf.ContainsKey(id))
                 .Select(l => new ReturnedOrderLine(
                     r.Id, l.Id, r.Number!, r.ReturnedOn, l.ReceiptLineId!.Value, orderLineOf[l.ReceiptLineId.Value], l.ItemId, string.Empty, l.LocationId,
-                    l.Sublocation, l.Quantity, r.Reason)))
+                    l.Sublocation, l.Quantity, r.Reason, r.Status == ReceiptStatus.Voided)))
             .ToList();
         var left = await LeftAsync(posted, all, cancellationToken);
         var lots = (await stock.AllLotsAsync(cancellationToken)).ToLookup(l => l.LotId);
-        var lotNumbers = posted.SelectMany(r => r.Lines).Where(l => l.LotId is not null).ToDictionary(l => l.Id, l => l.LotNumber);
+        var lotNumbers = made.SelectMany(r => r.Lines).Where(l => l.LotId is not null).ToDictionary(l => l.Id, l => l.LotNumber);
         var returnable = left.Values.SelectMany(from => lots[from.LotId].Select(at => new ReturnableLot(
                 from.ReceiptLineId, from.ReceiptNumber, from.PurchaseOrderLineId, from.ItemId, from.LotId, from.LotNumber, at.ExpiryDate, at.LocationId,
                 at.Sublocation, at.Quantity, from.Left)))

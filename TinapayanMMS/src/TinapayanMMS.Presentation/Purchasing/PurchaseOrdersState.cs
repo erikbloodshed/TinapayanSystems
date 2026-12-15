@@ -70,15 +70,16 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
     protected override PurchaseOrderForm NewForm() => new(this, _queries, _editor, _stock, _user, _logger);
 
     /// <summary>A step in words: "Open", "Partly received"; received in full and completed short are both "Completed".</summary>
-    public static string StepText(PurchaseOrderStatus status) => status switch
+    public static string StepText(PurchaseOrderStatus status) => PurchaseOrderRules.Now(status) switch
     {
         PurchaseOrderStatus.Placed => "Open",
         PurchaseOrderStatus.PartlyReceived => "Partly received",
         PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => "Completed",
-        _ => status.ToString(),
+        _ => PurchaseOrderRules.Now(status).ToString(),
     };
 
-    private static string FolderOf(PurchaseOrderStatus status) => status switch
+    // As the step reads now: one stored as a draft, submitted or approved before orders opened on their first save is open.
+    private static string FolderOf(PurchaseOrderStatus status) => PurchaseOrderRules.Now(status) switch
     {
         PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived => OpenFolder,
         PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => CompletedFolder,

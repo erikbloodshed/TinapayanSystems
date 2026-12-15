@@ -32,6 +32,17 @@ order before it's placed, a requisition before it's released, an adjustment befo
 
 - Every movement names its form, and every form who raised and who approved it.
 
+## Amended 2026-12-15: reopening a purchase order voids its RRs and RTVs
+
+The owner, asked what Reopen should do with what was already received: "Undo the receipts". A posted RR or RTV made on a
+purchase order is voided when the order is reopened (ADR 0027), and by nothing else. It isn't edited or deleted: it keeps
+its number and lines, takes the step Voided with who voided it and when, and new movements under its number, remarked
+"Voided: PO-… reopened", reverse what it moved. Its returns are put back first, then its receipts taken out, so StockPoster
+refuses the whole reopening when some of what came has been used or moved since (ADR 0022). Its slip prints VOIDED.
+A lot two receipts share (the same item, lot number and expiry: ADR 0023) is one stock, so reversing one receipt takes from
+what's left of the lot, whichever delivery it came on: the check is the lot's, not the delivery's. A voided RR still names
+its order's lines, so they stay as they are after a reopening, as after a posted one; only prices and the header change.
+
 ## Rejected
 
 - **Editing a posted form.** Its movements would no longer match it.

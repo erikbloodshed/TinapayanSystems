@@ -161,6 +161,15 @@ public sealed class ReceiptRepository(IDbContextFactory<TinapayanMMSDbContext> d
         await dbContext.Receipts.Where(r => r.Id == id && r.Status == ReceiptStatus.Draft).ExecuteDeleteAsync(cancellationToken);
     }
 
+    public async Task VoidAsync(int id, int userId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var now = dbContext.LocalNow();
+        await dbContext.Receipts.Where(r => r.Id == id && r.Status == ReceiptStatus.Posted).ExecuteUpdateAsync(
+            set => set.SetProperty(r => r.Status, ReceiptStatus.Voided).SetProperty(r => r.VoidedByUserId, userId).SetProperty(r => r.VoidedAt, now).SetProperty(r => r.UpdatedAt, now),
+            cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Receipt>> OfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

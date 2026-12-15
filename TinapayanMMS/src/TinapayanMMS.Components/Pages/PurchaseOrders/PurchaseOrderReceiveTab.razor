@@ -22,8 +22,8 @@
                     @foreach (var line in State.Received)
                     {
                         var (item, quantity, place) = State.ReceivedTextOf(line);
-                        <tr @key="line.ReceiptLineId" class="@(line.IsRejected ? "muted" : "")">
-                            <td><a href="" @onclick="() => PrintReceipt(line.ReceiptId)" @onclick:preventDefault data-title="Print: previews this receiving report's slip.">@line.Number</a></td>
+                        <tr @key="line.ReceiptLineId" class="@(line.IsRejected || line.IsVoided ? "muted" : "")">
+                            <td><a href="" @onclick="() => PrintReceipt(line.ReceiptId)" @onclick:preventDefault data-title="Print: previews this receiving report's slip.">@line.Number</a>@(line.IsVoided ? " · voided" : "")</td>
                             <td>@line.ReceivedOn.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
                             <td>@item</td>
                             <td class="number-column">@quantity</td>

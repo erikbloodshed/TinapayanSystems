@@ -62,7 +62,9 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         var completed = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await On<IPurchaseOrderEditor>(buyer).ReopenAsync(new PurchaseOrderStep(id, completed.UpdatedAt), Cancellation);
         var reopened = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        reopened.Status.Should().Be(PurchaseOrderStatus.PartlyReceived);
+        reopened.Status.Should().Be(PurchaseOrderStatus.Placed, "reopening took back what came");
+        var undone = await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation);
+        (undone.Received.All(l => l.IsVoided), undone.Returned.Single().IsVoided).Should().Be((true, true));
         await On<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, reopened.UpdatedAt, "Changed our mind"), Cancellation);
 
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Should().Match<PurchaseOrderSummary>(

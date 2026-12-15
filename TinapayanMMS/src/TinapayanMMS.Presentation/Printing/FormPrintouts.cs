@@ -54,7 +54,8 @@ public static class FormPrintouts
 
     /// <summary>
     /// The slip of a receiving report posted on <paramref name="form"/>'s Receive tab (docs/adr/0027), from its Received
-    /// table: what came, each line's lot, place and temperature, and whether it was accepted.
+    /// table: what came, each line's lot, place and temperature, and whether it was accepted; VOIDED in its title once
+    /// reopening the order took it back.
     /// </summary>
     public static Printout OfReceipt(PurchaseOrderForm form, int receiptId, DateTime printedAt)
     {
@@ -62,7 +63,7 @@ public static class FormPrintouts
         var lines = form.Received.Where(l => l.ReceiptId == receiptId).ToList();
         var first = lines.FirstOrDefault();
         return Form(
-            $"Receiving Report {first?.Number}", first?.Number ?? "", printedAt,
+            $"Receiving Report {first?.Number}{(first is { IsVoided: true } ? " (VOIDED)" : "")}", first?.Number ?? "", printedAt,
             [
                 new("Supplier", form.Supplier?.Name ?? ""), new("Received", Day(first?.ReceivedOn)), new("Purchase order", form.Number ?? ""),
                 new("Reference", first?.Reference ?? ""),
@@ -85,7 +86,7 @@ public static class FormPrintouts
         var lines = form.Returned.Where(l => l.ReturnId == returnId).ToList();
         var first = lines.FirstOrDefault();
         return Form(
-            $"Return to Supplier {first?.Number}", first?.Number ?? "", printedAt,
+            $"Return to Supplier {first?.Number}{(first is { IsVoided: true } ? " (VOIDED)" : "")}", first?.Number ?? "", printedAt,
             [
                 new("Supplier", form.Supplier?.Name ?? ""), new("Returned", Day(first?.ReturnedOn)), new("Purchase order", form.Number ?? ""),
                 new("Why", first?.Reason ?? ""),

@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("b8fa934a-46e7-4357-a79b-79fa2ed7ed0d"), entityTypeCount: 37)
+        : base(skipDetectChanges: false, modelId: new Guid("8d06b0fa-5b9f-430e-80b0-9f1028ccc57f"), entityTypeCount: 37)
     {
     }
 
@@ -81,6 +81,7 @@ public partial class TinapayanMMSDbContextModel
         ReceiptEntityType.CreateForeignKey2(receipt, user);
         ReceiptEntityType.CreateForeignKey3(receipt, purchaseOrder);
         ReceiptEntityType.CreateForeignKey4(receipt, supplier);
+        ReceiptEntityType.CreateForeignKey5(receipt, user);
         ReceiptLineEntityType.CreateForeignKey1(receiptLine, item);
         ReceiptLineEntityType.CreateForeignKey2(receiptLine, location);
         ReceiptLineEntityType.CreateForeignKey3(receiptLine, stockLot);
@@ -141,6 +142,7 @@ public partial class TinapayanMMSDbContextModel
         SupplierReturnEntityType.CreateForeignKey2(supplierReturn, user);
         SupplierReturnEntityType.CreateForeignKey3(supplierReturn, purchaseOrder);
         SupplierReturnEntityType.CreateForeignKey4(supplierReturn, supplier);
+        SupplierReturnEntityType.CreateForeignKey5(supplierReturn, user);
         SupplierReturnLineEntityType.CreateForeignKey1(supplierReturnLine, item);
         SupplierReturnLineEntityType.CreateForeignKey2(supplierReturnLine, location);
         SupplierReturnLineEntityType.CreateForeignKey3(supplierReturnLine, stockLot);

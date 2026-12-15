@@ -22,10 +22,10 @@ public partial class SupplierReturnEntityType
             "TinapayanMMS.Domain.Entities.SupplierReturn",
             typeof(SupplierReturn),
             baseEntityType,
-            propertyCount: 11,
+            propertyCount: 13,
             navigationCount: 1,
-            foreignKeyCount: 4,
-            unnamedIndexCount: 5,
+            foreignKeyCount: 5,
+            unnamedIndexCount: 6,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -135,6 +135,25 @@ public partial class SupplierReturnEntityType
         updatedAt.AddAnnotation("Relational:ColumnName", "updated_at");
         updatedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
 
+        var voidedAt = runtimeEntityType.AddProperty(
+            "VoidedAt",
+            typeof(DateTime?),
+            propertyInfo: typeof(SupplierReturn).GetProperty("VoidedAt", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SupplierReturn).GetField("<VoidedAt>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        voidedAt.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        voidedAt.AddAnnotation("Relational:ColumnName", "voided_at");
+        voidedAt.AddAnnotation("Relational:ColumnType", "timestamp without time zone");
+
+        var voidedByUserId = runtimeEntityType.AddProperty(
+            "VoidedByUserId",
+            typeof(int?),
+            propertyInfo: typeof(SupplierReturn).GetProperty("VoidedByUserId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SupplierReturn).GetField("<VoidedByUserId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        voidedByUserId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        voidedByUserId.AddAnnotation("Relational:ColumnName", "voided_by_user_id");
+
         var key = runtimeEntityType.AddKey(
             new[] { id });
         runtimeEntityType.SetPrimaryKey(key);
@@ -160,6 +179,10 @@ public partial class SupplierReturnEntityType
         var index3 = runtimeEntityType.AddIndex(
             new[] { supplierId });
         index3.AddAnnotation("Relational:Name", "ix_supplier_returns_supplier_id");
+
+        var index4 = runtimeEntityType.AddIndex(
+            new[] { voidedByUserId });
+        index4.AddAnnotation("Relational:Name", "ix_supplier_returns_voided_by_user_id");
 
         return runtimeEntityType;
     }
@@ -207,6 +230,17 @@ public partial class SupplierReturnEntityType
             required: true);
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_supplier_returns_suppliers_supplier_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("VoidedByUserId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_supplier_returns_users_voided_by_user_id");
         return runtimeForeignKey;
     }
 
