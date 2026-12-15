@@ -172,3 +172,22 @@ no longer one that can go back, a draft from before that named no line) shows in
 take away: it still counts toward Post Receipt and Post Return, so it's never out of sight. Where the order takes no more,
 or the user hasn't Receiving's Edit right, the boxes are read-only.
 
+
+## Amended 2026-12-15: an order is completed, not completed by itself; a tab's rows posted one at a time
+
+The owner pointed again at inFlow's manual (*Purchase orders*, pages 109–128): each row of its Receive tab has its own
+button that posts that row at once, and once the last row brings everything in, inFlow asks whether to complete the order.
+Asked, they chose a row's Receive posting that row alone, the question to complete, and a **Receive Everything** on the
+Order tab that brings in all that's still to come and completes the order.
+- **Only Complete Order completes an order**, or Receive Everything. One everything has come against stays open
+  (Partly Received) and reads **All received** on the order, in the list ("· 100% received") and in Purchase Order Status,
+  until it's completed; more can still come on it, after the warning. An order stored as Received stays completed. This
+  replaces "completes by itself as its last goods are received" in the amendments above.
+- **Receive and Return post the rows they name** (`PurchaseOrderStockRequest.Posting`, indexes into the tab's lines as
+  typed; all of them when there are none). The tab's whole draft is saved and checked as before. The rows not posted move
+  to a new draft, so the posted one keeps the draft's row and an order's RRs and RTVs keep the order they were posted in.
+  The rows posted are checked again on their own, so one typed in a unit that doesn't divide what's still to come brings in
+  all of it. An index that isn't a row is refused.
+- **`PurchaseOrderStockRequest.Completes`**: once Receive has posted, an order nothing of which is still to come is
+  completed in the same transaction, as Complete Order completes it, and what's left typed on the tab is let go of. It
+  takes Purchase Orders' Edit right as well as Receiving's. With something still to come the order stays open.

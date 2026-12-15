@@ -105,11 +105,14 @@ public static class ReportRules
         _ => type.ToString(),
     };
 
-    /// <summary>A purchase order's step as Purchase Order Status says it ("Open", "Partly received"), as it reads now.</summary>
-    public static string Words(PurchaseOrderStatus status) => PurchaseOrderRules.Now(status) switch
+    /// <summary>
+    /// A purchase order's step as Purchase Order Status says it ("Open", "Partly received"), as it reads now: "All received"
+    /// when <paramref name="allIn"/> says everything ordered has come and it isn't completed yet.
+    /// </summary>
+    public static string Words(PurchaseOrderStatus status, bool allIn = false) => PurchaseOrderRules.Now(status) switch
     {
         PurchaseOrderStatus.Placed => "Open",
-        PurchaseOrderStatus.PartlyReceived => "Partly received",
+        PurchaseOrderStatus.PartlyReceived => allIn ? "All received" : "Partly received",
         PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => "Completed",
         _ => status.ToString(),
     };

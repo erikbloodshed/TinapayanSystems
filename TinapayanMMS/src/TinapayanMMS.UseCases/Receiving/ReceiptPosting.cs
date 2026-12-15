@@ -8,7 +8,8 @@ namespace TinapayanMMS.UseCases.Receiving;
 /// <summary>
 /// A receipt posted (docs/adr/0024, 0027): numbered, its accepted lines brought into stock each as a lot (one with no lot
 /// number named after the receipt and line), its items' last supplier set; against an order, what came counted against
-/// the order's lines, and the order partly received or received. An order's Receive tab posts with it (docs/adr/0027).
+/// the order's lines, and the order partly received, even once all of it has come: only Complete Order completes it. An
+/// order's Receive tab posts with it (docs/adr/0027).
 /// </summary>
 internal sealed class ReceiptPosting(IReceiptRepository receipts, IPurchaseOrderRepository orders, IFormNumberSource numbers, IStockPoster stock, TimeProvider clock)
 {
@@ -46,7 +47,7 @@ internal sealed class ReceiptPosting(IReceiptRepository receipts, IPurchaseOrder
                 order.Lines.Single(l => l.Id == line.PurchaseOrderLineId).ReceivedStandardQuantity += line.StandardQuantity;
             }
 
-            order.Status = PurchaseOrderRules.StatusAfterReceiving(order.Lines);
+            order.Status = PurchaseOrderRules.OpenStatus(order.Lines);
             await orders.SaveAsync(order, cancellationToken);
         }
 

@@ -229,7 +229,7 @@ internal sealed class PurchaseOrderEditor(
                 line.ReturnedStandardQuantity = 0m;
             }
 
-            order.Status = PurchaseOrderRules.ReopenedStatus(order.Lines);
+            order.Status = PurchaseOrderRules.OpenStatus(order.Lines);
             order.Reason = null;
         }, cancellationToken: cancellationToken);
         PublishDropped(voided.Receipts);

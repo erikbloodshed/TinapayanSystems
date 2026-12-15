@@ -157,7 +157,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     public string? Number => _saved?.Number;
 
     /// <summary>The step, in words: "Partly received".</summary>
-    public string StatusText => PurchaseOrdersState.StepText(Status);
+    public string StatusText => PurchaseOrdersState.StepText(Status, AllIn);
 
     public string? Reason => _saved?.Reason;
 

@@ -163,6 +163,9 @@ public sealed partial class PurchaseOrderForm
         return row;
     }
 
+    // Whether everything ordered has come, as last saved: an open order reads All received until it's completed.
+    private bool AllIn => _saved?.Lines.All(l => PurchaseOrderRules.Remaining(l.StandardQuantity, l.ReceivedStandardQuantity) == 0m) ?? false;
+
     // What's still to come of an order line, in its own unit, less what the other lines to receive bring in of it.
     private decimal LeftOf(int lineId) => PurchaseOrderReceivingRules.ToFill(ToCome(), Typed()).FirstOrDefault(f => f.LineId == lineId).Quantity;
 
@@ -273,8 +276,8 @@ public sealed partial class PurchaseOrderForm
         var number = await _stock.ReceiveAsync(StockRequest(returning: false), CancellationToken.None);
         await ShowSavedAsync(EditingId);
         KeepTyped(null, typed);
-        SuccessMessage = Status == PurchaseOrderStatus.Received
-            ? $"{number} is posted: everything on {Number} has come."
+        SuccessMessage = AllIn
+            ? $"{number} is posted: everything on {Number} has come. Complete Order completes it."
             : $"{number} is posted. The rest of {Number} is still to come: if it won't, complete the order.";
     }
 }

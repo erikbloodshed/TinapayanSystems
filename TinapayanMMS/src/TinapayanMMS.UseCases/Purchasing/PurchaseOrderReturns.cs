@@ -108,6 +108,36 @@ internal sealed class PurchaseOrderReturns(
     }
 
     /// <summary>
+    /// Readies a draft <see cref="PrepareAsync"/> kept for a Return that posts only the lines at <paramref name="indexes"/>:
+    /// the rest move into a new draft, with its header, so an order's RTVs keep the order they were posted in. Nothing
+    /// moves when it posts them all.
+    /// </summary>
+    public async Task SplitAsync(SupplierReturn draft, IReadOnlyList<int>? indexes, CancellationToken cancellationToken)
+    {
+        var posted = PurchaseOrderRules.PostedLines(draft.Lines.Count, indexes);
+        if (posted.Count == draft.Lines.Count)
+        {
+            return;
+        }
+
+        var kept = new SupplierReturn
+        {
+            Status = ReceiptStatus.Draft, ReturnedOn = draft.ReturnedOn, SupplierId = draft.SupplierId, PurchaseOrderId = draft.PurchaseOrderId,
+            Reason = draft.Reason, CreatedByUserId = draft.CreatedByUserId, Lines = [.. draft.Lines.Where((_, i) => !posted.Contains(i))],
+        };
+        draft.Lines = [.. posted.Select(i => draft.Lines[i])];
+        foreach (var lines in new[] { draft.Lines, kept.Lines })
+        {
+            for (var i = 0; i < lines.Count; i++)
+            {
+                lines[i].SortOrder = i + 1;
+            }
+        }
+
+        await returns.SaveAsync(kept, cancellationToken);
+    }
+
+    /// <summary>
     /// Posts a draft <see cref="PrepareAsync"/> kept: numbered RTV-YYYY-####, its lots taken out of stock, and what went back
     /// counted on the order's lines (the caller saves the order). The items it took out.
     /// </summary>

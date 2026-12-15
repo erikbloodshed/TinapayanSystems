@@ -35,6 +35,8 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         // A server from before numbered and opened an order on Place: one it still sends as a draft is open, not cancelled.
         (PurchaseOrdersState.StepText(PurchaseOrderStatus.Draft), PurchaseOrdersState.StepText(PurchaseOrderStatus.Approved), PurchaseOrdersState.StepText(PurchaseOrderStatus.Declined))
             .Should().Be(("Open", "Open", "Cancelled"));
+        (PurchaseOrdersState.StepText(PurchaseOrderStatus.PartlyReceived), PurchaseOrdersState.StepText(PurchaseOrderStatus.PartlyReceived, allIn: true))
+            .Should().Be(("Partly received", "All received"));
         await Task.CompletedTask;
     }
 
@@ -317,7 +319,9 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         asked.Should().StartWith("More than was ordered: 1 sk of Flour (line 1). Receive these into stock?");
         form.ErrorMessage.Should().BeNull("a Return line half typed, never saved, doesn't stop Receive");
-        (form.Status, form.ReceivedTextOf(form.Lines.Single())).Should().Be((PurchaseOrderStatus.Received, "5 of 4, 1 back"));
+        (form.Status, form.StatusText, form.ReceivedTextOf(form.Lines.Single()))
+            .Should().Be((PurchaseOrderStatus.PartlyReceived, "All received", "5 of 4, 1 back"), "it stays open until it's completed");
+        form.SuccessMessage.Should().Be("RR-2026-0002 is posted: everything on PO-2026-0001 has come. Complete Order completes it.");
         (form.ReturnLines.Single().Quantity, form.HasUnsavedChanges).Should().Be(((decimal?)5m, true), "what's typed on the Return tab stays, still to save");
     });
 

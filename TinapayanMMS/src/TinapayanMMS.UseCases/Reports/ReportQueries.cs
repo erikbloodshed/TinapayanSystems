@@ -161,13 +161,18 @@ internal sealed class ReportQueries(
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Reports);
         var items = await ItemsByIdAsync(cancellationToken);
-        return [.. (await reads.OrderLinesAsync(cancellationToken)).Select(l =>
+        var lines = await reads.OrderLinesAsync(cancellationToken);
+        var allIn = lines.GroupBy(l => l.PurchaseOrderId)
+            .Where(o => o.All(l => PurchaseOrderRules.Remaining(l.StandardQuantity, l.ReceivedStandardQuantity) == 0m))
+            .Select(o => o.Key)
+            .ToHashSet();
+        return [.. lines.Select(l =>
         {
             var item = items[l.ItemId];
             return new OrderStatusRow(
                 l.PurchaseOrderId, l.Number, l.Supplier, l.OrderedOn, l.ExpectedOn, l.Status, item.Id, item.Code, item.Name, l.StandardQuantity,
                 l.ReceivedStandardQuantity, l.ReturnedStandardQuantity, ReportRules.StillToCome(l.Status, l.StandardQuantity, l.ReceivedStandardQuantity), item.Unit,
-                ReportRules.Words(l.Status));
+                ReportRules.Words(l.Status, allIn.Contains(l.PurchaseOrderId)));
         })];
     }
 

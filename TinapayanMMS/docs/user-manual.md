@@ -380,7 +380,7 @@ Return wait for a new order to be saved. Nothing waits for an approval.
   - While anything is to receive, a bar under the lines counts it ("3 lines to receive"), with the day the goods came and
     the **Supplier's DR**. **Post Receipt** asks first, then posts every line in every box as one receiving report
     (RR-2026-0001), one delivery: the accepted lines come into stock, each priced at its order line's price after
-    discount, and the order shows as partly received, or received once everything has come. More than is still to come can
+    discount, and the order shows as partly received, or **All received** once everything has come. More than is still to come can
     be received: the question then starts by saying what's over ("More than was ordered: 1 sk of Flour (line 1)"), and the
     order line shows it ("5 of 4").
   - The **Receive** tab lists what has come, receipt by receipt (click a number to preview its slip, to print or save as a
@@ -394,9 +394,9 @@ Return wait for a new order to be saved. Nothing waits for an approval.
     gone back of it, is refused. A return doesn't make the order still to come again: for a replacement, copy the order.
   - The **Return** tab lists what went back, return by return (click a number to preview its slip). The order's lines
     show it too: Received reads "3 of 4, 1 back".
-- **An order completes** by itself once everything ordered has come. **Complete Order** completes an open order
-  yourself: when some of it is still to come, it asks why the rest won't come. **Cancel Order** one nothing has come
-  against. Either lets go of the lines waiting to be received; goods that came can still go back with a line's Return.
+- **An order stays open until it's completed**, even once everything ordered has come (it reads **All received**), so
+  more can still come on it. **Complete Order** completes it: it asks first, or, when some of it is still to come, asks why
+  the rest won't come. **Cancel Order** one nothing has come against. Either lets go of the lines waiting to be received; goods that came can still go back with a line's Return.
 - **Reopen** a completed order to receive it again (it asks first, naming the RRs and RTVs it undoes; it needs both Purchase
   Orders' and Receiving's Edit rights). It undoes everything that came on it: what went back to the supplier comes back into stock, then
   what came goes out of stock again, and each RR and RTV is marked voided (its slip prints VOIDED). The order is open with

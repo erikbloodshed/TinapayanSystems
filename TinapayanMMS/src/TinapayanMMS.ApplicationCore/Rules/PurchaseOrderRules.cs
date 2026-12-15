@@ -52,22 +52,41 @@ public static class PurchaseOrderRules
     public static bool EndsShort(IEnumerable<PurchaseOrderLine> lines) => lines.Any(l => Remaining(l) > 0m);
 
     /// <summary>
-    /// The step a completed order is reopened to: partly received once anything has come, else placed. Even one that has
-    /// come in full stays open until it's completed again or more is received on it.
+    /// The step an open order is at once goods have come or it's reopened: partly received once anything has come, even
+    /// all of it, else placed. Only Complete Order completes it (docs/adr/0027).
     /// </summary>
-    public static PurchaseOrderStatus ReopenedStatus(IEnumerable<PurchaseOrderLine> lines) =>
+    public static PurchaseOrderStatus OpenStatus(IEnumerable<PurchaseOrderLine> lines) =>
         lines.Any(l => l.ReceivedStandardQuantity > 0m) ? PurchaseOrderStatus.PartlyReceived : PurchaseOrderStatus.Placed;
 
     /// <summary>Whether it can be cancelled: open and nothing received into it.</summary>
     public static bool CanCancel(PurchaseOrderStatus status) => status == PurchaseOrderStatus.Placed;
 
-    /// <summary>The step what has come in leaves a placed order at: received once every line has come in full.</summary>
-    public static PurchaseOrderStatus StatusAfterReceiving(IEnumerable<PurchaseOrderLine> lines)
+    /// <summary>
+    /// The lines of a Receive or Return tab's draft that its Receive or Return posts (docs/adr/0027): those at
+    /// <paramref name="posting"/>'s indexes, a row at a time, or all <paramref name="count"/> of them when it's null. In
+    /// order, each once.
+    /// </summary>
+    public static IReadOnlyList<int> PostedLines(int count, IReadOnlyList<int>? posting)
     {
-        var all = lines.ToList();
-        return all.All(l => l.ReceivedStandardQuantity >= l.StandardQuantity) ? PurchaseOrderStatus.Received
-            : all.All(l => l.ReceivedStandardQuantity == 0m) ? PurchaseOrderStatus.Placed
-            : PurchaseOrderStatus.PartlyReceived;
+        if (posting is null)
+        {
+            return [.. Enumerable.Range(0, count)];
+        }
+
+        if (posting.Count == 0)
+        {
+            throw new BusinessRuleException("Pick a line to post.");
+        }
+
+        foreach (var index in posting)
+        {
+            if (index < 0 || index >= count)
+            {
+                throw new BusinessRuleException($"The tab has no line {index + 1} to post. Open the order again.");
+            }
+        }
+
+        return [.. posting.Distinct().Order()];
     }
 
     /// <summary>

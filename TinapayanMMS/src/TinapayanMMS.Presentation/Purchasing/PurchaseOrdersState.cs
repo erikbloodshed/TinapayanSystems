@@ -69,11 +69,14 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     protected override PurchaseOrderForm NewForm() => new(this, _queries, _editor, _stock, _user, _logger);
 
-    /// <summary>A step in words: "Open", "Partly received"; received in full and completed short are both "Completed".</summary>
-    public static string StepText(PurchaseOrderStatus status) => PurchaseOrderRules.Now(status) switch
+    /// <summary>
+    /// A step in words: "Open", "Partly received", or "All received" when <paramref name="allIn"/> says everything ordered
+    /// has come and it isn't completed yet; received in full and completed short are both "Completed".
+    /// </summary>
+    public static string StepText(PurchaseOrderStatus status, bool allIn = false) => PurchaseOrderRules.Now(status) switch
     {
         PurchaseOrderStatus.Placed => "Open",
-        PurchaseOrderStatus.PartlyReceived => "Partly received",
+        PurchaseOrderStatus.PartlyReceived => allIn ? "All received" : "Partly received",
         PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => "Completed",
         _ => PurchaseOrderRules.Now(status).ToString(),
     };

@@ -87,13 +87,29 @@ public class PurchaseOrderReceivingRulesTests
     }
 
     [Test]
-    public async Task An_order_nothing_accepted_on_stays_placed()
+    public async Task An_order_nothing_accepted_on_stays_placed_and_one_everything_came_on_stays_open()
     {
         PurchaseOrderLine Ordered(decimal received) => new() { StandardQuantity = 100m, ReceivedStandardQuantity = received };
 
-        PurchaseOrderRules.StatusAfterReceiving([Ordered(0m), Ordered(0m)]).Should().Be(Domain.Enums.PurchaseOrderStatus.Placed);
-        PurchaseOrderRules.StatusAfterReceiving([Ordered(0m), Ordered(25m)]).Should().Be(Domain.Enums.PurchaseOrderStatus.PartlyReceived);
-        PurchaseOrderRules.StatusAfterReceiving([Ordered(100m), Ordered(100m)]).Should().Be(Domain.Enums.PurchaseOrderStatus.Received);
+        PurchaseOrderRules.OpenStatus([Ordered(0m), Ordered(0m)]).Should().Be(Domain.Enums.PurchaseOrderStatus.Placed);
+        PurchaseOrderRules.OpenStatus([Ordered(0m), Ordered(25m)]).Should().Be(Domain.Enums.PurchaseOrderStatus.PartlyReceived);
+        PurchaseOrderRules.OpenStatus([Ordered(100m), Ordered(100m)])
+            .Should().Be(Domain.Enums.PurchaseOrderStatus.PartlyReceived, "only Complete Order completes it");
+        await Task.CompletedTask;
+    }
+
+    [Test]
+    public async Task A_post_takes_the_lines_it_names_in_order_each_once_or_all_of_them()
+    {
+        var none = () => PurchaseOrderRules.PostedLines(3, []);
+        var past = () => PurchaseOrderRules.PostedLines(3, [1, 3]);
+        var before = () => PurchaseOrderRules.PostedLines(3, [-1]);
+
+        PurchaseOrderRules.PostedLines(3, null).Should().Equal(0, 1, 2);
+        PurchaseOrderRules.PostedLines(3, [2, 0, 2]).Should().Equal(0, 2);
+        none.Should().Throw<BusinessRuleException>().WithMessage("Pick a line to post.");
+        past.Should().Throw<BusinessRuleException>().WithMessage("The tab has no line 4 to post. Open the order again.");
+        before.Should().Throw<BusinessRuleException>().WithMessage("The tab has no line 0 to post*");
         await Task.CompletedTask;
     }
 

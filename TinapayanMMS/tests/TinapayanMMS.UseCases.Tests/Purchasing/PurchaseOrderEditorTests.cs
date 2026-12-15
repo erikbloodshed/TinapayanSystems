@@ -95,7 +95,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
         draft!.Lines.Select(l => (l.Quantity, l.IsRejected, l.UnitPrice)).Should().Equal((2m, false, 1125m), (1m, true, 1125m));
         (first, partly.Status, partly.Lines.Single().ReceivedStandardQuantity).Should().Be(("RR-2026-0001", PurchaseOrderStatus.PartlyReceived, 75m), "a torn sack stays to come");
-        (second, done.Status).Should().Be(("RR-2026-0002", PurchaseOrderStatus.Received));
+        (second, done.Status).Should().Be(("RR-2026-0002", PurchaseOrderStatus.PartlyReceived), "all of it came, but only Complete Order completes it");
         received.ReceiveDraft.Should().BeNull("each Receive leaves the tab empty");
         received.Received.Select(l => (l.Number, l.Quantity, l.IsRejected)).Should().Equal(("RR-2026-0001", 3m, false), ("RR-2026-0001", 1m, true), ("RR-2026-0002", 1m, false));
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(100m);
@@ -105,7 +105,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task More_than_was_ordered_comes_in_on_its_line_and_completes_the_order()
+    public async Task More_than_was_ordered_comes_in_on_its_line_and_the_order_stays_open_until_completed_with_no_reason()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -114,14 +114,111 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(
             new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, placed.Lines.Single().Id, 5m), placed.UpdatedAt), Cancellation);
         var order = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(placed.Id, order.UpdatedAt), Cancellation);
 
-        (order.Status, order.Lines.Single().ReceivedStandardQuantity).Should().Be((PurchaseOrderStatus.Received, 125m), "5 sacks came of the 4 ordered");
+        (order.Status, order.Lines.Single().ReceivedStandardQuantity).Should().Be((PurchaseOrderStatus.PartlyReceived, 125m), "5 sacks came of the 4 ordered");
+        (await GetAsync(w, placed.Id)).Status.Should().Be(PurchaseOrderStatus.Received, "nothing is still to come, so it needs no reason");
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(125m);
         (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().ReceivedPercent.Should().Be(100m);
     }
 
     [Test]
-    public async Task An_order_completed_short_asks_why_and_reopened_takes_back_what_came_then_completes_in_full_by_itself()
+    public async Task Receive_posts_the_rows_it_names_as_an_RR_of_their_own_and_keeps_the_rest_typed()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await PlacedAsync(w);
+        var lineId = placed.Lines.Single().Id;
+        var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
+        var sack = Receipt(w, null, lineId, 1m).Lines.Single();
+        var three = Receipt(w, null, lineId, 1m) with
+        {
+            Reference = "DR-7", Lines = [sack with { LotNumber = "A" }, sack with { LotNumber = string.Empty, Quantity = 2m }, sack with { LotNumber = "C" }],
+        };
+
+        var first = await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, three, placed.UpdatedAt, Posting: [1]), Cancellation);
+        var afterFirst = await stock.GetAsync(placed.Id, Cancellation);
+        var past = async () => await stock.ReceiveAsync(
+            new PurchaseOrderStockRequest(placed.Id, afterFirst.ReceiveDraft, await SavedAtAsync(buyer, placed.Id), Posting: [2]), Cancellation);
+        await past.Should().ThrowAsync<BusinessRuleException>().WithMessage("The tab has no line 3 to post. Open the order again.");
+        var second = await stock.ReceiveAsync(
+            new PurchaseOrderStockRequest(placed.Id, afterFirst.ReceiveDraft, await SavedAtAsync(buyer, placed.Id), Posting: [0, 1]), Cancellation);
+
+        first.Should().Be("RR-2026-0001");
+        afterFirst.ReceiveDraft!.Lines.Select(l => l.LotNumber).Should().Equal("A", "C");
+        afterFirst.Received.Single().Should().Match<ReceivedOrderLine>(
+            l => l.Number == "RR-2026-0001" && l.Quantity == 2m && l.LotNumber == "RR-2026-0001/1" && l.Reference == "DR-7", "a lot named after its own RR's only line");
+        second.Should().Be("RR-2026-0002");
+        var after = await stock.GetAsync(placed.Id, Cancellation);
+        after.ReceiveDraft.Should().BeNull("nothing is left typed");
+        after.Received.Select(l => (l.Number, l.LotNumber, l.Quantity))
+            .Should().Equal(("RR-2026-0001", "RR-2026-0001/1", 2m), ("RR-2026-0002", "A", 1m), ("RR-2026-0002", "C", 1m));
+        (await GetAsync(w, placed.Id)).Status.Should().Be(PurchaseOrderStatus.PartlyReceived, "all 4 sacks came, but only Complete Order completes it");
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(100m);
+    }
+
+    [Test]
+    public async Task Receive_with_Completes_completes_the_order_once_nothing_is_to_come_and_takes_Purchase_Orders_Edit_right()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await PlacedAsync(w);
+        var lineId = placed.Lines.Single().Id;
+        var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
+        using var receiver = UseCasesAs(await SeedUserAsync("receiver", rights: [Right(AccessArea.PurchaseOrders), Right(AccessArea.Receiving, edit: true)]));
+        var sack = Receipt(w, null, lineId, 1m).Lines.Single();
+        var threeAndATornOne = Receipt(w, null, lineId, 3m) with
+        {
+            Lines = [sack with { Quantity = 3m }, sack with { LotNumber = "L2", IsRejected = true, RejectReason = "Torn" }],
+        };
+
+        var receivers = () => UseCase<IPurchaseOrderStockEditor>(receiver).ReceiveAsync(
+            new PurchaseOrderStockRequest(placed.Id, threeAndATornOne, placed.UpdatedAt, Completes: true), Cancellation);
+        await receivers.Should().ThrowAsync<NoRightException>();
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, threeAndATornOne, placed.UpdatedAt, Completes: true), Cancellation);
+        var partly = await GetAsync(w, placed.Id);
+        var lastAndOneMore = Receipt(w, null, lineId, 1m) with { Lines = [sack with { LotNumber = "L3" }, sack with { LotNumber = "L4" }] };
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, lastAndOneMore, partly.UpdatedAt, Posting: [0], Completes: true), Cancellation);
+
+        partly.Status.Should().Be(PurchaseOrderStatus.PartlyReceived, "the torn sack is still to come");
+        var completed = await GetAsync(w, placed.Id);
+        (completed.Status, completed.Reason).Should().Be((PurchaseOrderStatus.Received, (string?)null));
+        (await stock.GetAsync(placed.Id, Cancellation)).ReceiveDraft.Should().BeNull("completing lets go of what's left typed, as Complete Order does");
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(100m);
+    }
+
+    [Test]
+    public async Task Return_posts_the_rows_it_names_as_an_RTV_of_their_own_with_its_reason_and_keeps_the_rest_typed()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await PlacedAsync(w);
+        var lineId = placed.Lines.Single().Id;
+        var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
+        var sack = Receipt(w, null, lineId, 1m).Lines.Single();
+        await stock.ReceiveAsync(
+            new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 1m) with { Lines = [sack, sack with { LotNumber = "L2" }] }, placed.UpdatedAt), Cancellation);
+        var lots = (await stock.GetAsync(placed.Id, Cancellation)).Returnable;
+        var (l1, l2) = (lots.Single(l => l.LotNumber == "L1"), lots.Single(l => l.LotNumber == "L2"));
+        var both = OnOrder(placed.Id, l1, 10m, "Wet sacks") with { Lines = [.. OnOrder(placed.Id, l1, 10m).Lines, .. OnOrder(placed.Id, l2, 5m).Lines] };
+
+        var first = await stock.ReturnAsync(
+            new PurchaseOrderStockRequest(placed.Id, null, await SavedAtAsync(buyer, placed.Id), both with { Reason = "Torn" }, Posting: [1]), Cancellation);
+        var afterFirst = await stock.GetAsync(placed.Id, Cancellation);
+        var second = await stock.ReturnAsync(
+            new PurchaseOrderStockRequest(placed.Id, null, await SavedAtAsync(buyer, placed.Id), afterFirst.ReturnDraft! with { Reason = "Wet sacks" }, Posting: [0]), Cancellation);
+
+        (first, second).Should().Be(("RTV-2026-0001", "RTV-2026-0002"));
+        afterFirst.ReturnDraft!.Lines.Single().Should().Match<SupplierReturnLineDetail>(l => l.Quantity == 10m && l.ReceiptLineId == l1.ReceiptLineId);
+        var after = await stock.GetAsync(placed.Id, Cancellation);
+        after.ReturnDraft.Should().BeNull();
+        after.Returned.Select(l => (l.Number, l.LotNumber, l.Quantity, l.Reason))
+            .Should().Equal(("RTV-2026-0001", "L2", 5m, (string?)"Torn"), ("RTV-2026-0002", "L1", 10m, (string?)"Wet sacks"));
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(35m, "50 kg came and 15 kg went back");
+    }
+
+    [Test]
+    public async Task An_order_completed_short_asks_why_and_reopened_takes_back_what_came_then_takes_it_all_and_completes_with_no_reason()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -155,7 +252,9 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
         await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 4m), await SavedAtAsync(buyer, placed.Id)), Cancellation);
         var full = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
-        full.Status.Should().Be(PurchaseOrderStatus.Received, "all 4 sacks came, so it completes by itself");
+        full.Status.Should().Be(PurchaseOrderStatus.PartlyReceived, "all 4 sacks came, but only Complete Order completes it");
+        await editor.CompleteAsync(new PurchaseOrderStep(placed.Id, full.UpdatedAt), Cancellation);
+        (await GetAsync(w, placed.Id)).Status.Should().Be(PurchaseOrderStatus.Received);
         (await stock.GetAsync(placed.Id, Cancellation)).Received.Select(l => (l.Number, l.IsVoided))
             .Should().Equal([("RR-2026-0001", true), ("RR-2026-0002", false)]);
         await using var db = CreateDbContext();
@@ -173,6 +272,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         using var buyer = w.Buyer;
         var placed = await PlacedAsync(w);
         await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, placed.Lines.Single().Id, 4m), placed.UpdatedAt), Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(placed.Id, await SavedAtAsync(buyer, placed.Id)), Cancellation);
         var ordersOnly = await SeedUserAsync("orders", rights: [Right(AccessArea.PurchaseOrders, edit: true)]);
         using var clerk = UseCasesAs(ordersOnly);
 

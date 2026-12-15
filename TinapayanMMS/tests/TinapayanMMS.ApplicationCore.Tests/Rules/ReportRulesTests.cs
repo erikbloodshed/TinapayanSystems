@@ -59,6 +59,8 @@ public class ReportRulesTests
         ReportRules.InPurchasingUnits(35.5m, null, null).Should().BeEmpty();
         ReportRules.Words(StockMovementType.StoresReturn).Should().Be("Return to stores");
         ReportRules.Words(PurchaseOrderStatus.ClosedShort).Should().Be("Completed");
+        (ReportRules.Words(PurchaseOrderStatus.PartlyReceived), ReportRules.Words(PurchaseOrderStatus.PartlyReceived, allIn: true))
+            .Should().Be(("Partly received", "All received"), "everything came, but it isn't completed yet");
         await Task.CompletedTask;
     }
 

@@ -41,6 +41,11 @@ public sealed record PurchaseOrderStock(
 /// The Receive and Return tabs' Save, Receive or Return: the order, its Receive tab's draft as typed (its date, the
 /// supplier's reference, a line for each order line coming in) and its Return tab's (the day, why, a line for each lot going
 /// back), either left as saved when none. <paramref name="OpenedSavedAt"/> is the order's, as SavedVersionRules has it:
-/// saving the tabs moves the order's saved version on.
+/// saving the tabs moves the order's saved version on. Receive or Return posts the lines of its tab's draft at
+/// <paramref name="Posting"/>'s indexes, a row at a time, and keeps the rest as the draft; all of them when it's null. With
+/// <paramref name="Completes"/>, Receive also completes the order once nothing of it is still to come, which takes the
+/// Purchase Orders right's Edit, as Complete Order does.
 /// </summary>
-public sealed record PurchaseOrderStockRequest(int OrderId, ReceiptDetail? Receipt, DateTime? OpenedSavedAt, SupplierReturnDetail? Return = null);
+public sealed record PurchaseOrderStockRequest(
+    int OrderId, ReceiptDetail? Receipt, DateTime? OpenedSavedAt, SupplierReturnDetail? Return = null, IReadOnlyList<int>? Posting = null,
+    bool Completes = false);
