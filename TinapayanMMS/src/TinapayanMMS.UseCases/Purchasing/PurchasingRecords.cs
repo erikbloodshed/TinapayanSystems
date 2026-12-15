@@ -5,28 +5,28 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.UseCases.Purchasing;
 
-/// <summary>A purchase order as the Purchase Orders screen lists it; its total with its discounts and VAT.</summary>
+/// <summary>A purchase order as the Purchase Orders screen lists it; its total with its discounts and tax.</summary>
 public sealed record PurchaseOrderSummary(
     int Id, string? Number, PurchaseOrderStatus Status, DateOnly OrderedOn, int SupplierId, string Supplier, DateOnly? ExpectedOn, decimal Total,
     int CreatedByUserId, DateTime? UpdatedAt, decimal ReceivedPercent = 0m);
 
 /// <summary>
 /// A purchase order's line: its id (0 for a new one), the item, a unit of its own, how many and at what price; its discount
-/// (a percentage, or an amount off each unit) and whether VAT is charged on it (docs/adr/0027).
+/// (a percentage, or an amount off each unit) (docs/adr/0027).
 /// </summary>
 public sealed record PurchaseOrderLineDetail(
     int Id, int ItemId, int UnitId, decimal Quantity, decimal UnitPrice,
     decimal UomFactor = 0m, decimal StandardQuantity = 0m, decimal ReceivedStandardQuantity = 0m,
-    decimal Discount = 0m, bool IsDiscountPercent = false, bool IsTaxable = false);
+    decimal Discount = 0m, bool IsDiscountPercent = false);
 
 /// <summary>
-/// A purchase order as its form edits it: where it's received into, the supplier's reference, and its VAT rate (the
-/// server's to set: Settings → Stock and Purchasing' while its lines can change).
+/// A purchase order as its form edits it: where it's received into, the supplier's reference, and its taxing scheme
+/// (docs/adr/0042), with the tax's name and rate it keeps (the server's to set: the scheme's while its lines can change).
 /// </summary>
 public sealed record PurchaseOrderDetail(
     int Id, string? Number, PurchaseOrderStatus Status, DateOnly OrderedOn, int SupplierId, DateOnly? ExpectedOn, string? Remarks, string? Reason,
     int CreatedByUserId, string? CreatedBy, DateTime? UpdatedAt, IReadOnlyList<PurchaseOrderLineDetail> Lines,
-    int? LocationId = null, string? SupplierReference = null, decimal TaxRate = 0m);
+    int? LocationId = null, string? SupplierReference = null, decimal TaxRate = 0m, int? TaxingSchemeId = null, string TaxName = "");
 
 /// <summary>A purchase order's Save or Submit: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
 public sealed record PurchaseOrderSaveRequest(PurchaseOrderDetail Order, DateTime? OpenedSavedAt);
@@ -40,13 +40,24 @@ public sealed record CatalogPrice(int SupplierId, int ItemId, decimal? LastPrice
 /// <summary>The price last ordered at for an item, from any supplier, per one standard unit, before discount.</summary>
 public sealed record LastOrderedPrice(int ItemId, decimal StandardUnitPrice);
 
+/// <summary>The taxing scheme a supplier's orders start with (docs/adr/0042).</summary>
+public sealed record SupplierTaxingScheme(int SupplierId, int TaxingSchemeId);
+
 /// <summary>
-/// What a purchase order's form picks from: the items, units, suppliers (those registered for VAT among them) and
-/// locations; the catalogs and the prices last ordered at; and Settings → Stock and Purchasing' VAT rate.
+/// What a purchase order's form picks from: the items, units, suppliers and locations; the catalogs and the prices last
+/// ordered at; and the taxing schemes, with the one each supplier's orders start with (docs/adr/0042).
 /// </summary>
 public sealed record PurchasingChoices(
     IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<Choice> Suppliers, IReadOnlyList<CatalogPrice> Prices,
-    IReadOnlyList<LocationDetail> Locations, IReadOnlyList<int> VatRegisteredSupplierIds, IReadOnlyList<LastOrderedPrice> LastPrices, decimal TaxRate);
+    IReadOnlyList<LocationDetail> Locations, IReadOnlyList<LastOrderedPrice> LastPrices, IReadOnlyList<TaxingSchemeDetail> TaxingSchemes,
+    IReadOnlyList<SupplierTaxingScheme> SupplierSchemes)
+{
+    /// <summary>The scheme <paramref name="supplierId"/>'s orders start with, while it's in use; none without one.</summary>
+    public TaxingSchemeDetail? SchemeOfSupplier(int supplierId) =>
+        SupplierSchemes.FirstOrDefault(s => s.SupplierId == supplierId) is { } theirs
+            ? TaxingSchemes.FirstOrDefault(t => t.Id == theirs.TaxingSchemeId && t.IsActive)
+            : null;
+}
 
 /// <summary>
 /// An item due for reordering (Reorder Stock): what's on hand and on order, its reorder figures, and the suggestion, in its

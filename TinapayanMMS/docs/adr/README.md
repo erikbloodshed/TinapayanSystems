@@ -36,7 +36,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0024](0024-numbered-forms-and-approvals.md) | Numbered forms, and approval by someone other than the raiser | Accepted 2026-12-08 |
 | [0025](0025-stock-is-counted-not-valued.md) | Stock is counted, not valued | Accepted 2026-12-08 |
 | [0026](0026-departments-ask-for-stock.md) | Departments ask for stock, not job orders | Accepted 2026-12-09 |
-| [0027](0027-purchasing-inflows-way.md) | Purchase orders inFlow's way: discount and VAT, receiving and returns on the order | Accepted 2026-12-10 |
+| [0027](0027-purchasing-inflows-way.md) | Purchase orders inFlow's way: discount and VAT, receiving and returns on the order | Accepted 2026-12-10; its VAT by 0042 |
 | [0028](0028-master-reset.md) | A master reset: everything back as on the day MMS was installed, but the administrator who asks | Accepted 2026-12-10 |
 | [0029](0029-a-setup-of-our-own.md) | A setup of our own: one TinapayanMMS-Setup.exe that installs what a PC lacks | Superseded by 0031 on 2026-12-10, but for the postgres password |
 | [0030](0030-mms-server-answers-on-the-shops-network.md) | MMS Server answers who's there on the shop's network | Accepted 2026-12-10 |
@@ -51,6 +51,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0039](0039-tinapayanrms-reads-prices.md) | TinapayanRMS reads MMS's prices, and matches its raw materials to MMS's items itself | Accepted 2026-12-13 |
 | [0040](0040-an-items-weight-and-dimensions.md) | An item says what one of it weighs and measures | Accepted 2026-12-13 |
 | [0041](0041-no-approvals.md) | Nothing waits for an approval: a purchase order is open once it's saved | Accepted 2026-12-15 |
+| [0042](0042-taxing-schemes.md) | Taxing schemes: the order's tax picked under its lines, as inFlow's | Accepted 2026-12-16 |
 
 ## Writing one
 

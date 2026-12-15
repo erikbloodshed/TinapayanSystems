@@ -98,8 +98,8 @@ and last changed them and when.
   units with their factors (below); reorder point and reorder quantity (standard units); preferred supplier and last
   supplier (set by receiving); default location and sublocation; tracks expiry, shelf life in days; remarks; active;
   TinapayanRMS's raw material id (unique when set, ADR 0020).
-- **`Supplier`**: name (unique), contact person, phone, email, address, TIN, terms, lead time in days, VAT-registered
-  (ADR 0027), remarks, active.
+- **`Supplier`**: name (unique), contact person, phone, email, address, TIN, terms, lead time in days, the taxing scheme
+  its orders start with (ADR 0042), remarks, active.
   **`SupplierItem`**: a supplier's catalog entry for an item, unique per pair: their item code, their own pack (a unit
   and factor, the item's purchasing unit when blank), their last price per pack, lead time.
 - **`Location`** ("Warehouse" seeded, as the default, and put back by a master reset, ADR 0028) with its address, and
@@ -109,8 +109,11 @@ and last changed them and when.
   the system's).
 - **`Department`**: name (unique ignoring case), active (ADR 0026): who asks for stock. None seeded. One a form names
   can't be deleted, only taken out of use.
+- **`TaxingScheme`**: name (unique ignoring case), the tax's name, one rate, active (ADR 0042): what a purchase order is
+  taxed at, on every line. "VAT" (12%) and "No Tax" (0%) seeded, and put back by a master reset. One a supplier or an
+  order names can't be deleted, only taken out of use.
 - **`FormSeries`**: a form's series, year and next number (ADR 0024). **`StoresSettings`**: near-expiry days (30),
-  the VAT rate (12%, ADR 0027), date style. **`PrintSettings`**.
+  date style. **`PrintSettings`**.
 
 ### Units (ADR 0021)
 

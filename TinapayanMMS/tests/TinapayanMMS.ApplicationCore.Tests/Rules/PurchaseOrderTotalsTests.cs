@@ -4,17 +4,17 @@ using TinapayanMMS.ApplicationCore.Rules;
 
 namespace TinapayanMMS.ApplicationCore.Tests.Rules;
 
-/// <summary>A purchase order's money (docs/adr/0027): each line's discount, VAT on the taxed lines, and the figures adding up.</summary>
+/// <summary>A purchase order's money (docs/adr/0027, 0042): each line's discount, the scheme's tax on every line, and the figures adding up.</summary>
 public class PurchaseOrderTotalsTests
 {
     public static IEnumerable<Func<(PricedLine Line, decimal Gross, decimal Net)>> Lines() =>
     [
-        () => (new PricedLine(4m, 1250m, 0m, false, true), 5000m, 5000m),
-        () => (new PricedLine(4m, 1250m, 10m, true, true), 5000m, 4500m),
-        () => (new PricedLine(4m, 1250m, 50m, false, true), 5000m, 4800m),
-        () => (new PricedLine(2m, 1250m, 100m, true, false), 2500m, 0m),
-        () => (new PricedLine(3m, 33.335m, 0m, false, false), 100.01m, 100.01m),
-        () => (new PricedLine(3m, 10m, 12.5m, true, false), 30m, 26.25m),
+        () => (new PricedLine(4m, 1250m, 0m, false), 5000m, 5000m),
+        () => (new PricedLine(4m, 1250m, 10m, true), 5000m, 4500m),
+        () => (new PricedLine(4m, 1250m, 50m, false), 5000m, 4800m),
+        () => (new PricedLine(2m, 1250m, 100m, true), 2500m, 0m),
+        () => (new PricedLine(3m, 33.335m, 0m, false), 100.01m, 100.01m),
+        () => (new PricedLine(3m, 10m, 12.5m, true), 30m, 26.25m),
     ];
 
     [Test]
@@ -27,31 +27,30 @@ public class PurchaseOrderTotalsTests
     }
 
     [Test]
-    public async Task VAT_is_the_rate_on_the_taxed_lines_amounts_after_discount_rounded_once()
+    public async Task The_tax_is_the_rate_on_every_lines_amount_after_discount_rounded_once()
     {
-        // Three taxed lines of 0.35 each after rounding: 1.05 at 12% is 0.126, so 0.13 rounded once; each line's VAT rounded
-        // first (0.042, so 0.04) would make 0.12.
+        // Three lines of 0.35 each after rounding: 1.05 at 12% is 0.126, so 0.13 rounded once; each line's tax rounded first
+        // (0.042, so 0.04) would make 0.12. A line given free adds nothing to it.
         var totals = PurchaseOrderTotals.Of(
             [
-                new PricedLine(1m, 0.3472m, 0m, false, true), new PricedLine(1m, 0.3472m, 0m, false, true), new PricedLine(1m, 0.3472m, 0m, false, true),
-                new PricedLine(10m, 100m, 10m, true, false),
+                new PricedLine(1m, 0.3472m, 0m, false), new PricedLine(1m, 0.3472m, 0m, false), new PricedLine(1m, 0.3472m, 0m, false),
+                new PricedLine(10m, 100m, 100m, true),
             ],
             12m);
 
         totals.Subtotal.Should().Be(1001.05m);
-        totals.Discount.Should().Be(100m);
+        totals.Discount.Should().Be(1000m);
         totals.Tax.Should().Be(0.13m);
-        totals.Total.Should().Be(901.18m);
+        totals.Total.Should().Be(1.18m);
         await Task.CompletedTask;
     }
 
     [Test]
-    public async Task An_order_with_no_rate_or_no_taxed_line_has_no_VAT()
+    public async Task An_order_at_no_rate_has_no_tax()
     {
-        PricedLine[] lines = [new(2m, 100m, 0m, false, true)];
+        PricedLine[] lines = [new(2m, 100m, 0m, false)];
 
-        PurchaseOrderTotals.Of(lines, 0m).Tax.Should().Be(0m);
-        PurchaseOrderTotals.Of([lines[0] with { IsTaxable = false }], 12m).Tax.Should().Be(0m);
+        PurchaseOrderTotals.Of(lines, 0m).Should().Be(new OrderTotals(200m, 0m, 0m, 200m));
         PurchaseOrderTotals.Of(lines, 12m).Should().Be(new OrderTotals(200m, 0m, 24m, 224m));
         await Task.CompletedTask;
     }
@@ -66,9 +65,9 @@ public class PurchaseOrderTotalsTests
     }
 
     [Test]
-    public async Task Subtotal_less_discount_plus_VAT_is_always_the_total() =>
+    public async Task Subtotal_less_discount_plus_tax_is_always_the_total() =>
         await Task.Run(() => Gen.Select(
-                Gen.Select(Gen.Int[1, 500], Gen.Int[0, 1_000_000], Gen.Int[0, 100], Gen.Bool, Gen.Bool).Array[1, 8],
+                Gen.Select(Gen.Int[1, 500], Gen.Int[0, 1_000_000], Gen.Int[0, 100], Gen.Bool).Array[1, 8],
                 Gen.Int[0, 2000])
             .Sample((lines, rateHundredths) =>
             {
@@ -76,7 +75,7 @@ public class PurchaseOrderTotalsTests
                 {
                     var price = l.Item2 / 100m;
                     var discount = l.Item4 ? l.Item3 : Math.Round(price * l.Item3 / 100m, 2, MidpointRounding.AwayFromZero);
-                    return new PricedLine(l.Item1 / 4m, price, discount, l.Item4, l.Item5);
+                    return new PricedLine(l.Item1 / 4m, price, discount, l.Item4);
                 }).ToList();
                 var totals = PurchaseOrderTotals.Of(priced, rateHundredths / 100m);
 

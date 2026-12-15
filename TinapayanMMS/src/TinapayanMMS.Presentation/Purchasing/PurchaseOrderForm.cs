@@ -23,15 +23,15 @@ namespace TinapayanMMS.Presentation.Purchasing;
 /// Approve right; an approved one's prices confirmed (one above the approved price sends it back) and it's placed; a placed
 /// one completed (asking why while some is still to come), and a completed one reopened; one nothing has come against
 /// cancelled. A reason is asked for (AskReason) where a step needs one.
-/// Each line has its discount and VAT, and the order its Subtotal, Discount, VAT and Total (docs/adr/0027); Copy starts a
-/// new order like it.
+/// Each line has its discount, and the order its taxing scheme and its Subtotal, Discount, tax and Total (docs/adr/0027,
+/// 0042); Copy starts a new order like it.
 /// </summary>
 public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     private static readonly string[] SavedProperties =
     [
         nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(TabTitle),
-        nameof(CanEditLines), nameof(CanEditPrices), nameof(TaxRate), nameof(Totals),
+        nameof(CanEditLines), nameof(CanEditPrices), nameof(TaxRate), nameof(TaxText), nameof(Totals),
         nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(ReceiveNotYetText), nameof(CanReceive), nameof(ReceiveTabText), nameof(Received), nameof(ShowsReturnTab), nameof(CanReturn),
         nameof(Returned), nameof(ReturnLotChoices),
     ];
@@ -53,7 +53,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         _editor = editor;
         _stock = stock;
         _user = user;
-        NewLine = () => Watched(new PurchaseOrderLineRow { IsTaxable = IsSupplierTaxed });
+        NewLine = () => Watched(new PurchaseOrderLineRow());
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is not (nameof(HasUnsavedChanges) or nameof(TabTitle)))
@@ -203,24 +203,18 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     private Choice? _supplier;
 
-    /// <summary>The supplier; another picked sets each line's VAT as they're registered or not.</summary>
+    /// <summary>The supplier; another picked starts the order on their taxing scheme, when they have one in use.</summary>
     public Choice? Supplier
     {
         get => _supplier;
         set
         {
-            if (RaiseAndSetIfChanged(ref _supplier, value) && !IsBusyApplying)
+            if (RaiseAndSetIfChanged(ref _supplier, value) && !IsBusyApplying && value is not null && Choices.SchemeOfSupplier(value.Id) is { } scheme)
             {
-                foreach (var row in Lines)
-                {
-                    row.IsTaxable = IsSupplierTaxed;
-                }
+                TaxingScheme = scheme;
             }
         }
     }
-
-    /// <summary>Whether the supplier picked is registered for VAT, which a new line is taxed as.</summary>
-    public bool IsSupplierTaxed => Supplier is { } s && Choices.VatRegisteredSupplierIds.Contains(s.Id);
 
     private LocationDetail? _location;
 
@@ -252,18 +246,6 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     private PurchaseOrderLineRow? _selectedLine;
 
     public PurchaseOrderLineRow? SelectedLine { get => _selectedLine; set => RaiseAndSetIfChanged(ref _selectedLine, value); }
-
-    /// <summary>The VAT rate it's charged: Settings → Stock and Purchasing' while its lines can change, then the one it kept.</summary>
-    public decimal TaxRate => _saved is { } saved && !PurchaseOrderRules.CanEditLines(saved.Status, Received.Count > 0) ? saved.TaxRate : Choices.TaxRate;
-
-    /// <summary>Its Subtotal, Discount, VAT and Total as typed.</summary>
-    public OrderTotals Totals => PurchaseOrderTotals.Of(Lines.Where(l => !l.IsBlank).Select(l => l.Priced), TaxRate);
-
-    /// <summary>The order's total as typed, with its discounts and VAT.</summary>
-    public decimal Total => Totals.Total;
-
-    /// <summary>The VAT tile's label: "VAT 12%".</summary>
-    public string TaxText => $"VAT {TaxRate.ToString("0.##", CultureInfo.CurrentCulture)}%";
 
     /// <summary>The supplier's own code for a line's item, from their catalog.</summary>
     public string SupplierCodeOf(PurchaseOrderLineRow row) =>
@@ -386,8 +368,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     private static PurchaseOrderFormSnapshot ToSnapshot(PurchaseOrderDetail d) => new(
         d.Id, d.OrderedOn, d.SupplierId, d.ExpectedOn, d.Remarks ?? string.Empty,
         [.. d.Lines.Select(l => new PurchaseOrderLineSnapshot(
-            l.Id, l.ItemId, l.UnitId, l.Quantity, l.UnitPrice, l.Discount == 0m ? null : l.Discount, l.IsDiscountPercent, l.IsTaxable))],
-        d.LocationId, d.SupplierReference ?? string.Empty);
+            l.Id, l.ItemId, l.UnitId, l.Quantity, l.UnitPrice, l.Discount == 0m ? null : l.Discount, l.IsDiscountPercent))],
+        d.LocationId, d.SupplierReference ?? string.Empty, TaxingSchemeId: d.TaxingSchemeId);
 
     private void Show(PurchaseOrderFormSnapshot s, IReadOnlyList<PurchaseOrderLineDetail> saved)
     {
@@ -395,6 +377,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         _orderedOn = s.OrderedOn;
         RaisePropertyChanged(nameof(OrderedOnValue));
         Supplier = Choices.Suppliers.FirstOrDefault(c => c.Id == s.SupplierId);
+        TaxingScheme = Choices.TaxingSchemes.FirstOrDefault(t => t.Id == s.TaxingSchemeId);
         ExpectedOn = s.ExpectedOn;
         Location = Choices.Locations.FirstOrDefault(l => l.Id == s.LocationId);
         SupplierReference = s.SupplierReference;
@@ -412,7 +395,6 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
                 UnitPrice = line.UnitPrice,
                 Discount = line.Discount,
                 IsDiscountPercent = line.IsDiscountPercent,
-                IsTaxable = line.IsTaxable,
             }));
         }
 
@@ -420,12 +402,6 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         ShowReceive(s.Receive);
         ShowReturn(s.Return);
         RaiseTotalsChanged();
-    }
-
-    private void RaiseTotalsChanged()
-    {
-        RaisePropertyChanged(nameof(Totals));
-        RaisePropertyChanged(nameof(Total));
     }
 
     private PurchaseOrderLineRow Watched(PurchaseOrderLineRow row)
@@ -511,7 +487,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     protected override PurchaseOrderFormSnapshot CaptureSnapshot() =>
         new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())], Location?.Id, SupplierReference,
-            CaptureReceive(), CaptureReturn());
+            CaptureReceive(), CaptureReturn(), TaxingScheme?.Id);
 
     protected override void RestoreSnapshot(PurchaseOrderFormSnapshot snapshot, PurchaseOrderFormSnapshot? settledThen)
     {
@@ -547,8 +523,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
             EditingId, null, Status, _orderedOn, Supplier?.Id ?? 0, ExpectedOn, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(), null, 0, null, null,
             [.. Lines.Where(l => !l.IsBlank).Select(l => new PurchaseOrderLineDetail(
                 l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.UnitPrice ?? 0m,
-                Discount: l.Discount ?? 0m, IsDiscountPercent: l.IsDiscountPercent, IsTaxable: l.IsTaxable))],
-            Location?.Id, string.IsNullOrWhiteSpace(SupplierReference) ? null : SupplierReference.Trim()),
+                Discount: l.Discount ?? 0m, IsDiscountPercent: l.IsDiscountPercent))],
+            Location?.Id, string.IsNullOrWhiteSpace(SupplierReference) ? null : SupplierReference.Trim(), TaxingSchemeId: TaxingScheme?.Id),
         SavedVersionToSend);
 
     private async Task SaveAsync()
@@ -651,6 +627,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     {
         Supplier = Supplier is { } s ? Choices.Suppliers.FirstOrDefault(x => x.Id == s.Id) : null;
         Location = Location is { } l ? Choices.Locations.FirstOrDefault(x => x.Id == l.Id) : null;
+        TaxingScheme = TaxingScheme is { } t ? Choices.TaxingSchemes.FirstOrDefault(x => x.Id == t.Id) : null;
         foreach (var row in Lines)
         {
             row.Item = row.Item is { } i ? Choices.Items.FirstOrDefault(x => x.Id == i.Id) : null;
@@ -660,8 +637,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         TakeReceiveLoad();
         var showing = _view.Summaries.FirstOrDefault(r => r.Id == load.SelectedId);
         load.SavedSince = showing is not null && showing.Id == EditingId && FollowSavedVersion(showing.UpdatedAt);
-        RaisePropertyChanged(nameof(TaxRate));
-        RaiseTotalsChanged();
+        RaiseTaxChanged();
     }
 
     internal async Task EndLoadAsync(Load load)

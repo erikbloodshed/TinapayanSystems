@@ -94,3 +94,8 @@ The owner, asked whether wastage and adjustments keep their approval: "Remove th
 - **Keeping approval for prices above the catalog's**: the owner turned approval down for purchasing as a whole.
 - **Keeping the requisition, dropping only its approval** (saved, numbered, released in part over days): the slip is already
   the request, and the warehouse enters it only when the goods go.
+
+## Amended 2026-12-16: the rate is the order's taxing scheme's
+
+ADR 0042: where this record says a save takes Settings → Stock and Purchasing' VAT rate, it takes the rate of the order's
+taxing scheme, under the same rule: while its lines can change, then kept. A line's VAT is gone with the lines' VAT column.

@@ -1,7 +1,7 @@
 using System.Net;
 using AwesomeAssertions;
+using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
-using TinapayanMMS.Infrastructure.Repositories;
 using TinapayanMMS.Server.Tests.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
@@ -105,21 +105,20 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     }
 
     [Test]
-    public async Task An_exempt_item_of_a_registered_supplier_is_told_without_VAT_as_its_last_order_had_it()
+    public async Task A_suppliers_price_is_told_with_the_rate_of_their_taxing_scheme()
     {
         var shop = await ShopAsync();
         var tray = await UnitAsync(shop, "tray", "tray");
         var farm = await SupplierAsync(shop, "Farm", vat: true);
-        var eggs = await ItemAsync(shop, "Eggs", tray, null, null, [new(farm, null, null, null, 230m, null)]);
-        (await ItemsAsync(shop)).Single().Suppliers.Single().VatRate.Should().Be(12m, "nothing says otherwise yet");
+        var stall = await SupplierAsync(shop, "Stall", vat: false);
+        await ItemAsync(shop, "Eggs", tray, null, null, [new(farm, null, null, null, 230m, null), new(stall, null, null, null, 220m, null)]);
+        (await ItemsAsync(shop)).Single().Suppliers.Select(s => (s.Supplier, s.VatRate)).Should().BeEquivalentTo([("Farm", 12m), ("Stall", 0m)]);
 
-        await new ItemRepository(CreateDbContextFactory()).SetLastPriceAsync(eggs, farm, 235m, 1m, isTaxed: false, Cancellation);
-        await SaveAgainAsync(shop, eggs, i => i with { Suppliers = [i.Suppliers[0] with { LastPrice = 240m }] });
+        var schemes = On<ITaxingSchemeEditor>(shop.Office);
+        var vat = (await schemes.GetAllAsync(Cancellation)).Single(t => t.Id == TaxingScheme.VatId);
+        await schemes.SaveAsync(new([], [vat with { Rate = 10m }], []), Cancellation);
 
-        var price = (await ItemsAsync(shop)).Single().Suppliers.Single();
-        (price.Price, price.VatRate).Should().Be((240m, 0m), "a price typed since is still of an exempt item");
-        await new ItemRepository(CreateDbContextFactory()).SetLastPriceAsync(eggs, farm, 235m, 1m, isTaxed: true, Cancellation);
-        (await ItemsAsync(shop)).Single().Suppliers.Single().VatRate.Should().Be(12m);
+        (await ItemsAsync(shop)).Single().Suppliers.Single(s => s.Supplier == "Farm").VatRate.Should().Be(10m, "the scheme's rate as it is now");
     }
 
     private sealed record Shop(Microsoft.Extensions.DependencyInjection.ServiceProvider Office, string Key);
@@ -145,7 +144,7 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     }
 
     private static Task<int> SupplierAsync(Shop shop, string name, bool vat, bool active = true) => On<ISupplierEditor>(shop.Office).SaveAsync(
-        new SupplierSaveRequest(new SupplierDetail(0, name, null, null, null, null, null, null, null, null, active, null, vat), null), Cancellation);
+        new SupplierSaveRequest(new SupplierDetail(0, name, null, null, null, null, null, null, null, null, active, null, vat ? TaxingScheme.VatId : null), null), Cancellation);
 
     private static Task<int> ItemAsync(Shop shop, string name, int unit, int? buyUnit, decimal? buyFactor, IReadOnlyList<CatalogEntry> suppliers, bool active = true) =>
         On<IItemEditor>(shop.Office).SaveAsync(new ItemSaveRequest(new(

@@ -13,10 +13,9 @@ public static class SettingsPages
     private static readonly Func<IServiceProvider, bool> Administrators = services => services.GetRequiredService<CurrentUserState>().IsAdministrator;
 
     public static SettingsPage StockAndPurchasing { get; } = new(
-        "Stock and Purchasing", SettingsGroup.Shop, typeof(Stores), "When stock counts as near its expiry, and the VAT a purchase order is charged.",
-        SettingsReach.Everyone)
+        "Stock and Purchasing", SettingsGroup.Shop, typeof(Stores), "When stock counts as near its expiry.", SettingsReach.Everyone)
     {
-        Holds = ["Near Expiry", "VAT"],
+        Holds = ["Near Expiry"],
     };
 
     public static SettingsPage Printing { get; } = new(
@@ -38,6 +37,12 @@ public static class SettingsPages
         "Locations", SettingsGroup.Lists, typeof(Locations), "The places stock is kept, with the shelves and bins in each.", SettingsReach.Everyone)
     {
         Holds = ["Sublocations", "Default location"],
+    };
+
+    public static SettingsPage TaxingSchemes { get; } = new(
+        "Taxing Schemes", SettingsGroup.Lists, typeof(TaxingSchemes), "What a purchase order is taxed at.", SettingsReach.Everyone)
+    {
+        Holds = ["VAT", "Tax Name", "Rate"],
     };
 
     public static SettingsPage UnitsOfMeasure { get; } = new(
@@ -116,7 +121,7 @@ public static class SettingsPages
     public static IReadOnlyList<SettingsPage> All { get; } =
     [
         StockAndPurchasing, Printing,
-        Categories, Departments, Locations, UnitsOfMeasure,
+        Categories, Departments, Locations, TaxingSchemes, UnitsOfMeasure,
         MyAccount, Keyboard,
         ConnectedApps, ServerCertificate,
         Users, SignIns, ImportAndExport, Backups, MasterReset, About,

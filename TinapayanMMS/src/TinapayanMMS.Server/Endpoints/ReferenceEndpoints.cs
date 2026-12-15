@@ -14,6 +14,7 @@ internal static class ReferenceEndpoints
         MapTable<ICategoryEditor, CategoryDetail>(settings, "/categories");
         MapTable<ILocationEditor, LocationDetail>(settings, "/locations");
         MapTable<IDepartmentEditor, DepartmentDetail>(settings, "/departments");
+        MapTable<ITaxingSchemeEditor, TaxingSchemeDetail>(settings, "/taxing-schemes");
         settings.MapGet("/stores", (IStoresSettingsEditor editor, CancellationToken ct) => editor.GetAsync(ct));
         settings.MapPut("/stores", async (StoresSettingsDetail detail, IStoresSettingsEditor editor, CancellationToken ct) =>
         {

@@ -12,7 +12,7 @@ namespace TinapayanMMS.UseCases.Data;
 /// rules hold: an item is found by its code, else its name, and a supplier by its name; a column the file leaves out
 /// changes nothing; a new item with no code takes its category's next.
 /// </summary>
-internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor items, ISupplierEditor suppliers)
+internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor items, ISupplierEditor suppliers, ITaxingSchemeEditor schemes)
 {
     private static readonly string[] ItemColumns =
     [
@@ -24,7 +24,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     private static readonly string[] CatalogColumns =
         ["Supplier", "Code", "Item", "Supplier's Code", "Pack Unit", "Pack Factor", "Last Price", "Lead Time Days"];
 
-    private static readonly string[] SupplierColumns = ["Name", "Contact Person", "Phone", "Email", "Address", "TIN", "Terms", "Lead Time Days", "VAT Registered", "Remarks", "Active"];
+    private static readonly string[] SupplierColumns = ["Name", "Contact Person", "Phone", "Email", "Address", "TIN", "Terms", "Lead Time Days", "Taxing Scheme", "Remarks", "Active"];
 
     public async Task<string> ExportItemsAsync(CancellationToken cancellationToken)
     {
@@ -46,15 +46,20 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
         return CsvLines.Write(rows);
     }
 
-    public async Task<string> ExportSuppliersAsync(CancellationToken cancellationToken) => CsvLines.Write(
-    [
-        SupplierColumns,
-        .. (await suppliers.ListAsync(cancellationToken)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(s => (string[])
+    public async Task<string> ExportSuppliersAsync(CancellationToken cancellationToken)
+    {
+        var schemeNames = (await schemes.GetAllAsync(cancellationToken)).ToDictionary(t => t.Id, t => t.Name);
+        return CsvLines.Write(
         [
-            s.Name, s.ContactPerson ?? string.Empty, s.Phone ?? string.Empty, s.Email ?? string.Empty, s.Address ?? string.Empty, s.Tin ?? string.Empty,
-            s.Terms ?? string.Empty, CsvLines.Number(s.LeadTimeDays), CsvLines.YesOrNo(s.IsVatRegistered), s.Remarks ?? string.Empty, CsvLines.YesOrNo(s.IsActive),
-        ]),
-    ]);
+            SupplierColumns,
+            .. (await suppliers.ListAsync(cancellationToken)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(s => (string[])
+            [
+                s.Name, s.ContactPerson ?? string.Empty, s.Phone ?? string.Empty, s.Email ?? string.Empty, s.Address ?? string.Empty, s.Tin ?? string.Empty,
+                s.Terms ?? string.Empty, CsvLines.Number(s.LeadTimeDays), s.TaxingSchemeId is { } scheme ? schemeNames.GetValueOrDefault(scheme, string.Empty) : string.Empty,
+                s.Remarks ?? string.Empty, CsvLines.YesOrNo(s.IsActive),
+            ]),
+        ]);
+    }
 
     /// <summary>Each item's suppliers, by supplier then item code: the item's Suppliers tab, a row per supplier.</summary>
     public async Task<string> ExportCatalogAsync(CancellationToken cancellationToken)
@@ -185,6 +190,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     public async Task<ImportResult> ImportSuppliersAsync(IReadOnlyList<CsvLine> lines, CancellationToken cancellationToken)
     {
         var known = (await suppliers.ListAsync(cancellationToken)).ToList();
+        var allSchemes = await schemes.GetAllAsync(cancellationToken);
         return await CsvLines.EachLineAsync(lines, async line =>
         {
             var name = line.Required("Name");
@@ -197,7 +203,12 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             line.Apply("TIN", v => supplier = supplier with { Tin = Text(v) });
             line.Apply("Terms", v => supplier = supplier with { Terms = Text(v) });
             line.Apply("Lead Time Days", v => supplier = supplier with { LeadTimeDays = CsvLine.OptionalFigure("Lead Time Days", v) is { } d ? (int)d : null });
-            line.Apply("VAT Registered", v => supplier = supplier with { IsVatRegistered = v.Length > 0 && CsvLine.YesOrNo("VAT Registered", v) });
+            line.Apply("Taxing Scheme", v => supplier = supplier with
+            {
+                TaxingSchemeId = v.Length == 0 ? null
+                    : allSchemes.FirstOrDefault(t => string.Equals(t.Name, v, StringComparison.OrdinalIgnoreCase))?.Id
+                        ?? throw new BusinessRuleException($"There's no taxing scheme {v}. Add it in Settings → Taxing Schemes first."),
+            });
             line.Apply("Remarks", v => supplier = supplier with { Remarks = Text(v) });
             line.Apply("Active", v => supplier = supplier with { IsActive = v.Length == 0 || CsvLine.YesOrNo("Active", v) });
             var id = await suppliers.SaveAsync(new SupplierSaveRequest(supplier, supplier.UpdatedAt), cancellationToken);

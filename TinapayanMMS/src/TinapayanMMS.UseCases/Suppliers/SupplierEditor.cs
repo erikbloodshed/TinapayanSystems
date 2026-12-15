@@ -9,10 +9,10 @@ using TinapayanMMS.UseCases.Changes;
 
 namespace TinapayanMMS.UseCases.Suppliers;
 
-/// <summary>A supplier as the Suppliers screen lists and edits it; registered for VAT or not (docs/adr/0027).</summary>
+/// <summary>A supplier as the Suppliers screen lists and edits it, with the taxing scheme its orders start with (docs/adr/0042).</summary>
 public sealed record SupplierDetail(
     int Id, string Name, string? ContactPerson, string? Phone, string? Email, string? Address, string? Tin, string? Terms,
-    int? LeadTimeDays, string? Remarks, bool IsActive, DateTime? UpdatedAt, bool IsVatRegistered = false);
+    int? LeadTimeDays, string? Remarks, bool IsActive, DateTime? UpdatedAt, int? TaxingSchemeId = null);
 
 /// <summary>A supplier's Save: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
 public sealed record SupplierSaveRequest(SupplierDetail Supplier, DateTime? OpenedSavedAt);
@@ -27,7 +27,8 @@ public interface ISupplierEditor
 }
 
 /// <inheritdoc cref="ISupplierEditor"/>
-internal sealed class SupplierEditor(IUnitOfWork unitOfWork, ISupplierRepository suppliers, ICurrentUser current, IChangeFeed changes) : ISupplierEditor
+internal sealed class SupplierEditor(
+    IUnitOfWork unitOfWork, ISupplierRepository suppliers, ITaxingSchemeRepository schemes, ICurrentUser current, IChangeFeed changes) : ISupplierEditor
 {
     public async Task<IReadOnlyList<SupplierDetail>> ListAsync(CancellationToken cancellationToken)
     {
@@ -51,18 +52,27 @@ internal sealed class SupplierEditor(IUnitOfWork unitOfWork, ISupplierRepository
             Terms = given.Terms,
             LeadTimeDays = given.LeadTimeDays,
             Remarks = given.Remarks,
-            IsVatRegistered = given.IsVatRegistered,
+            TaxingSchemeId = given.TaxingSchemeId,
             IsActive = given.IsActive,
         };
         SupplierRules.Normalize(supplier);
         var id = await unitOfWork.RunAsync(
             async () =>
             {
+                int? storedScheme = null;
                 if (supplier.Id != 0)
                 {
                     var stored = await suppliers.FindAsync(supplier.Id, cancellationToken)
                         ?? throw new BusinessRuleException("That supplier isn't there any more.");
                     SavedVersionRules.EnsureNotSavedSince(stored.Name, stored.UpdatedAt, request.OpenedSavedAt);
+                    storedScheme = stored.TaxingSchemeId;
+                }
+
+                // A scheme in use, or the one it already names.
+                if (supplier.TaxingSchemeId is { } scheme && scheme != storedScheme
+                    && !(await schemes.GetAllAsync(cancellationToken)).Any(t => t.Id == scheme && t.IsActive))
+                {
+                    throw new BusinessRuleException("That taxing scheme isn't in use any more. Pick another.");
                 }
 
                 if (await suppliers.FindByNameAsync(supplier.Name, cancellationToken) is { } named && named.Id != supplier.Id)
@@ -78,5 +88,5 @@ internal sealed class SupplierEditor(IUnitOfWork unitOfWork, ISupplierRepository
     }
 
     private static SupplierDetail Detail(Supplier s) =>
-        new(s.Id, s.Name, s.ContactPerson, s.Phone, s.Email, s.Address, s.Tin, s.Terms, s.LeadTimeDays, s.Remarks, s.IsActive, s.UpdatedAt, s.IsVatRegistered);
+        new(s.Id, s.Name, s.ContactPerson, s.Phone, s.Email, s.Address, s.Tin, s.Terms, s.LeadTimeDays, s.Remarks, s.IsActive, s.UpdatedAt, s.TaxingSchemeId);
 }

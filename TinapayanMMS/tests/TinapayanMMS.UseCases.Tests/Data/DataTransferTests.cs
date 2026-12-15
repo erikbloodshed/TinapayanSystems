@@ -25,7 +25,8 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         using var keeper = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Items, edit: true)]));
         await UseCase<IUnitOfMeasureEditor>(admin).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
         var transfer = UseCase<IDataTransfer>(admin);
-        await transfer.ImportAsync(new(DataKind.Suppliers, "Name,Phone,Lead Time Days\r\nMills Co,0917,3\r\n"), Cancellation);
+        var supplied = await transfer.ImportAsync(
+            new(DataKind.Suppliers, "Name,Phone,Lead Time Days,Taxing Scheme\r\nMills Co,0917,3,vat\r\nFarm,,,Sales Tax\r\n"), Cancellation);
         var imported = await transfer.ImportAsync(new(DataKind.Items,
             """
             Code,Name,Standard Unit,Purchasing Unit,Purchasing Factor,Reorder Point,Preferred Supplier,Tracks Expiry,Default Location,Default Sublocation,Net Weight,Length
@@ -47,7 +48,8 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             "Line 6: Net Weight is a number and its unit (g, kg), as in 360 g, not 360.");
         (imported.Added, imported.Updated).Should().Be((2, 0));
         items.Text.Should().StartWith("Code,Name,Description,Category,Standard Unit,").And.Contain("F1,Flour,,,kg,sk,25,,,80,,Mills Co,Warehouse,A1,Yes,,,,,,,Yes").And.Contain(",No,,0.5 kg,12 in,,,,Yes");
-        suppliers.Text.Should().Contain("Mills Co,,0917,,,,,3,No,,Yes");
+        supplied.Problems.Should().Equal("Line 3: There's no taxing scheme Sales Tax. Add it in Settings → Taxing Schemes first.");
+        suppliers.Text.Should().StartWith("Name,Contact Person,Phone,Email,Address,TIN,Terms,Lead Time Days,Taxing Scheme,").And.Contain("Mills Co,,0917,,,,,3,VAT,,Yes");
         (again.Added, again.Updated, again.Problems.Count).Should().Be((0, 2, 0));
         (await UseCase<IItemQueries>(admin).GetAsync(flour.Id, Cancellation)).Should().Match<ItemDetail>(
             i => i.Name == "Bread Flour" && i.PurchasingFactor == 25m && i.ReorderPoint == 80m && i.TracksExpiry && i.DefaultSublocation == "A1");

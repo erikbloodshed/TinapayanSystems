@@ -40,6 +40,8 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(LookupTableChanges<LocationDetail>))]
 [JsonSerializable(typeof(IReadOnlyList<DepartmentDetail>))]
 [JsonSerializable(typeof(LookupTableChanges<DepartmentDetail>))]
+[JsonSerializable(typeof(IReadOnlyList<TaxingSchemeDetail>))]
+[JsonSerializable(typeof(LookupTableChanges<TaxingSchemeDetail>))]
 [JsonSerializable(typeof(StoresSettingsDetail))]
 [JsonSerializable(typeof(PrintSettingsDetail))]
 [JsonSerializable(typeof(IReadOnlyList<SupplierDetail>))]

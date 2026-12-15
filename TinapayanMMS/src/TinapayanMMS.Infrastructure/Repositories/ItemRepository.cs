@@ -61,7 +61,7 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
             cancellationToken);
     }
 
-    public async Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, bool isTaxed, CancellationToken cancellationToken)
+    public async Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
@@ -76,7 +76,6 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         var packFactor = entry.PackFactor ?? item.PurchasingFactor ?? 1m;
         entry.LastPrice = ApplicationCore.Rules.UnitConversionRules.Rescale(unitPrice, unitFactor, packFactor);
         entry.PricedOn = DateOnly.FromDateTime(dbContext.LocalNow());
-        entry.TaxedException = isTaxed == await dbContext.Suppliers.Where(s => s.Id == supplierId).Select(s => s.IsVatRegistered).SingleAsync(cancellationToken) ? null : isTaxed;
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
@@ -114,7 +113,6 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
                 PricedOn = entry.LastPrice is null ? null
                     : before.TryGetValue(entry.SupplierId, out var was) && was.LastPrice == entry.LastPrice && was.PackFactor == entry.PackFactor ? was.PricedOn
                     : today,
-                TaxedException = before.GetValueOrDefault(entry.SupplierId)?.TaxedException,
                 LeadTimeDays = entry.LeadTimeDays,
             });
         }

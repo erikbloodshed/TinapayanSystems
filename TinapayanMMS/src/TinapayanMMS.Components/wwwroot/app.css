@@ -316,6 +316,15 @@
     gap: 4px;
 }
 
+/* The order's taxing scheme over its remarks: the picker, and the button that opens Settings → Taxing Schemes. */
+.order-scheme {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 320px;
+    margin-bottom: 8px;
+}
+
 .order-totals {
     flex: none;
     display: grid;

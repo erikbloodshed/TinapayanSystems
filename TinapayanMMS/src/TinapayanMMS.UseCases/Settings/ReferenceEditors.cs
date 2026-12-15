@@ -29,6 +29,12 @@ public interface ILocationEditor : ILookupTableEditor<LocationDetail>;
 /// </summary>
 public interface IDepartmentEditor : ILookupTableEditor<DepartmentDetail>;
 
+/// <summary>
+/// Settings → Taxing Schemes (docs/adr/0042): what a purchase order is taxed at. One nothing names is deleted; one a supplier
+/// or an order names is taken out of use instead, so its history keeps it.
+/// </summary>
+public interface ITaxingSchemeEditor : ILookupTableEditor<TaxingSchemeDetail>;
+
 /// <summary>Settings → Stock and Purchasing.</summary>
 public interface IStoresSettingsEditor
 {
@@ -206,6 +212,50 @@ internal sealed class DepartmentEditor(IUnitOfWork unitOfWork, IDepartmentReposi
     protected override Task DeleteOneAsync(int id, CancellationToken cancellationToken) => departments.DeleteAsync(id, cancellationToken);
 }
 
+/// <inheritdoc cref="ITaxingSchemeEditor"/>
+internal sealed class TaxingSchemeEditor(IUnitOfWork unitOfWork, ITaxingSchemeRepository schemes, ICurrentUser current, IChangeFeed changes)
+    : LookupTableEditor<TaxingSchemeDetail>(unitOfWork, current, changes, ChangeArea.TaxingSchemes, "taxing scheme"), ITaxingSchemeEditor
+{
+    public const string RateText = "A taxing scheme's rate is from 0 to 100%.";
+
+    /// <summary>Why a scheme a supplier or an order names can't be deleted.</summary>
+    public static string InUseText(string name) => $"{name} is named by a supplier or a purchase order, so it can't be deleted: untick Active to take it out of use.";
+
+    protected override async Task<IReadOnlyList<TaxingSchemeDetail>> ReadAllAsync(CancellationToken cancellationToken) =>
+        [.. (await schemes.GetAllAsync(cancellationToken)).Select(TaxingSchemeDetail.Of)];
+
+    protected override int IdOf(TaxingSchemeDetail item) => item.Id;
+
+    protected override string NameOf(TaxingSchemeDetail item) => item.Name;
+
+    protected override TaxingSchemeDetail Normalize(TaxingSchemeDetail item) => item with
+    {
+        Name = TextRules.Required(item.Name, TaxingScheme.NameMaxLength, "the taxing scheme's name"),
+        TaxName = TextRules.Required(item.TaxName, TaxingScheme.TaxNameMaxLength, "the tax's name"),
+        Rate = item.Rate is < 0m or > 100m
+            ? throw new BusinessRuleException(RateText)
+            : Math.Round(item.Rate, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero),
+    };
+
+    protected override async Task EnsureCanDeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        if (await schemes.IsUsedAsync(id, cancellationToken))
+        {
+            var name = (await schemes.GetAllAsync(cancellationToken)).FirstOrDefault(t => t.Id == id)?.Name ?? "The taxing scheme";
+            throw new BusinessRuleException(InUseText(name));
+        }
+    }
+
+    protected override Task AddOneAsync(TaxingSchemeDetail item, CancellationToken cancellationToken) => schemes.AddAsync(ToEntity(item), cancellationToken);
+
+    protected override Task UpdateOneAsync(TaxingSchemeDetail item, CancellationToken cancellationToken) => schemes.UpdateAsync(ToEntity(item), cancellationToken);
+
+    protected override Task DeleteOneAsync(int id, CancellationToken cancellationToken) => schemes.DeleteAsync(id, cancellationToken);
+
+    private static TaxingScheme ToEntity(TaxingSchemeDetail item) =>
+        new() { Id = item.Id, Name = item.Name, TaxName = item.TaxName, Rate = item.Rate, IsActive = item.IsActive };
+}
+
 /// <inheritdoc cref="IStoresSettingsEditor"/>
 internal sealed class StoresSettingsEditor(IStoresSettingsRepository settings, ICurrentUser current, IChangeFeed changes) : IStoresSettingsEditor
 {
@@ -215,7 +265,7 @@ internal sealed class StoresSettingsEditor(IStoresSettingsRepository settings, I
     {
         _ = current.User;
         var stored = await settings.GetAsync(cancellationToken);
-        return new(stored.NearExpiryDays, stored.TaxRate);
+        return new(stored.NearExpiryDays);
     }
 
     public async Task SaveAsync(StoresSettingsDetail detail, CancellationToken cancellationToken)
@@ -226,13 +276,7 @@ internal sealed class StoresSettingsEditor(IStoresSettingsRepository settings, I
             throw new BusinessRuleException($"Near expiry is from 0 to {MaxNearExpiryDays} days.");
         }
 
-        if (detail.TaxRate is < 0m or > 100m)
-        {
-            throw new BusinessRuleException("The VAT rate is from 0 to 100%.");
-        }
-
-        var rate = Math.Round(detail.TaxRate, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
-        await settings.SaveAsync(new StoresSettings { NearExpiryDays = detail.NearExpiryDays, TaxRate = rate }, cancellationToken);
+        await settings.SaveAsync(new StoresSettings { NearExpiryDays = detail.NearExpiryDays }, cancellationToken);
         changes.Published(ChangeArea.StoresSettings, StoresSettings.SingletonId);
     }
 }

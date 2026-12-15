@@ -112,6 +112,65 @@ public sealed class DepartmentsState(IDepartmentEditor editor, ILogger logger) :
     protected override string DeleteQuestion(IReadOnlyList<string> names) => $"Delete {Listed(names)}?";
 }
 
+public sealed class TaxingSchemeRow : LookupTableRow<TaxingSchemeDetail>
+{
+    private string _taxName = string.Empty;
+
+    /// <summary>What the tax is called on an order's totals: "VAT".</summary>
+    public string TaxName
+    {
+        get => _taxName;
+        set => RaiseAndSetIfChanged(ref _taxName, value ?? string.Empty);
+    }
+
+    private decimal? _rate;
+
+    /// <summary>The rate, a percentage; empty is refused on Save.</summary>
+    public decimal? Rate
+    {
+        get => _rate;
+        set => RaiseAndSetIfChanged(ref _rate, value);
+    }
+
+    private bool _isActive = true;
+
+    public bool IsActive
+    {
+        get => _isActive;
+        set => RaiseAndSetIfChanged(ref _isActive, value);
+    }
+
+    public override bool IsBlank => string.IsNullOrWhiteSpace(Name) && string.IsNullOrWhiteSpace(TaxName) && Rate is null;
+
+    public override TaxingSchemeDetail ToItem() => new(Id, Name.Trim(), TaxName.Trim(), Rate ?? -1m, IsActive);
+
+    protected override int IdOf(TaxingSchemeDetail item) => item.Id;
+
+    protected override void Show(TaxingSchemeDetail stored)
+    {
+        Name = stored.Name;
+        TaxName = stored.TaxName;
+        Rate = stored.Rate;
+        IsActive = stored.IsActive;
+    }
+
+    protected override bool DiffersFrom(TaxingSchemeDetail stored) =>
+        Name.Trim() != stored.Name || TaxName.Trim() != stored.TaxName || Rate != stored.Rate || IsActive != stored.IsActive;
+}
+
+/// <summary>
+/// Settings → Taxing Schemes (docs/adr/0042): what a purchase order is taxed at. A stored scheme is deleted only while no
+/// supplier or order names it (ITaxingSchemeEditor).
+/// </summary>
+public sealed class TaxingSchemesState(ITaxingSchemeEditor editor, ILogger logger) : LookupTableState<TaxingSchemeRow, TaxingSchemeDetail>(editor, logger)
+{
+    protected override string SavedText => "Taxing schemes saved.";
+
+    protected override TaxingSchemeRow CreateRow() => new();
+
+    protected override string DeleteQuestion(IReadOnlyList<string> names) => $"Delete {Listed(names)}?";
+}
+
 public sealed class LocationRow : LookupTableRow<LocationDetail>
 {
     private bool _isActive = true;

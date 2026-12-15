@@ -27,6 +27,13 @@ public interface IDepartmentRepository : IListRepository<Department>
     Task<bool> IsUsedAsync(int id, CancellationToken cancellationToken);
 }
 
+/// <summary>The taxing schemes a purchase order is taxed at (docs/adr/0042).</summary>
+public interface ITaxingSchemeRepository : IListRepository<TaxingScheme>
+{
+    /// <summary>Whether a supplier or a purchase order names the scheme.</summary>
+    Task<bool> IsUsedAsync(int id, CancellationToken cancellationToken);
+}
+
 /// <summary>The locations, each with its sublocations (written whole with it).</summary>
 public interface ILocationRepository : IListRepository<Location>
 {

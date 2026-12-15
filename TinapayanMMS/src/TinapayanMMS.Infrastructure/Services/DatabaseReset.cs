@@ -9,7 +9,8 @@ namespace TinapayanMMS.Infrastructure.Services;
 /// <summary>
 /// A master reset in the database (docs/adr/0028), in one transaction holding the writes' lock, the use case's when it
 /// runs in one (IUnitOfWork.RunAsync). The tables come from the model, so one added later
-/// is emptied with the rest; only the accounts' keep a row, the administrator's who asked. A table a kept row points at
+/// is emptied with the rest; only the accounts' keep a row, the administrator's who asked, and what a new database is seeded
+/// with comes back: the Warehouse and the VAT and No Tax schemes. A table a kept row points at
 /// (the user's default location) can't be truncated while that row stays, so it's emptied by DELETE after the rest, its
 /// link cleared first. Ids aren't restarted: a tab another PC remembers finds its record gone, never another in its place.
 /// </summary>
@@ -57,6 +58,7 @@ public sealed class DatabaseReset(IDbContextFactory<TinapayanMMSDbContext> dbCon
         await dbContext.Users.Where(u => u.Id != keptUserId).ExecuteDeleteAsync(cancellationToken);
 
         dbContext.Locations.Add(LocationConfiguration.Warehouse());
+        dbContext.TaxingSchemes.AddRange(TaxingSchemeConfiguration.Seeds());
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

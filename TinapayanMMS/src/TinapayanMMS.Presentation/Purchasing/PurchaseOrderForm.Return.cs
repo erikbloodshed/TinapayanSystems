@@ -140,7 +140,7 @@ public sealed partial class PurchaseOrderForm
 
     private string ReturnableText(ReturnableLot lot) =>
         $"{lot.ReceiptNumber} · {Choices.Items.FirstOrDefault(i => i.Id == lot.ItemId)?.Name ?? "?"} · {lot.LotNumber} · {PlaceText(lot.LocationId, lot.Sublocation)} "
-        + $"({Math.Min(lot.OnHand, lot.Left).ToString("#,0.####", CultureInfo.CurrentCulture)} {StandardUnitOf(lot.ItemId)})";
+        + $"({decimal.Min(lot.OnHand, lot.Left).ToString("#,0.####", CultureInfo.CurrentCulture)} {StandardUnitOf(lot.ItemId)})";
 
     private string StandardUnitOf(int itemId) => Choices.Items.FirstOrDefault(i => i.Id == itemId) is { } item ? UnitText(item.StandardUnitId) : string.Empty;
 
@@ -176,7 +176,7 @@ public sealed partial class PurchaseOrderForm
             var here = lot.OnHand - ReturnLines
                 .Where(r => r.ReceiptLineId == lot.ReceiptLineId && r.LocationId == lot.LocationId && r.Sublocation == lot.Sublocation)
                 .Sum(r => r.Quantity ?? 0m);
-            var take = Math.Min(here, left);
+            var take = decimal.Min(here, left);
             if (take > 0m)
             {
                 var row = NewReturnRow();
@@ -202,7 +202,7 @@ public sealed partial class PurchaseOrderForm
         if (!IsBusyApplying
             && e.PropertyName is nameof(PurchaseOrderReturnRow.ReceiptLineId) or nameof(PurchaseOrderReturnRow.LocationId) or nameof(PurchaseOrderReturnRow.Sublocation)
             && ReturnLotOf(row) is { } picked
-            && Math.Min(picked.Lot.OnHand, picked.Lot.Left) is var most
+            && decimal.Min(picked.Lot.OnHand, picked.Lot.Left) is var most
             && (row.Quantity is null || row.Quantity > most))
         {
             row.Quantity = most;

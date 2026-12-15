@@ -8,8 +8,8 @@ namespace TinapayanMMS.Presentation.Purchasing;
 
 /// <summary>
 /// A purchase order's line, typed straight into its table: the item, one of its units, how many and at what price per
-/// one, its discount (a percentage, or an amount off each unit) and whether VAT is charged on it (docs/adr/0027). Picking
-/// the item starts it in its purchasing unit at the supplier's last price, taxed as the supplier is (PurchaseOrderForm).
+/// one, and its discount (a percentage, or an amount off each unit) (docs/adr/0027); the order's taxing scheme taxes it
+/// (docs/adr/0042). Picking the item starts it in its purchasing unit at the supplier's last price (PurchaseOrderForm).
 /// </summary>
 public sealed class PurchaseOrderLineRow : ObservableRow
 {
@@ -70,20 +70,15 @@ public sealed class PurchaseOrderLineRow : ObservableRow
         }
     }
 
-    private bool _isTaxable;
-
-    /// <summary>Whether VAT is charged on it: as the supplier is registered, to start with.</summary>
-    public bool IsTaxable { get => _isTaxable; set => RaiseAndSetIfChanged(ref _isTaxable, value); }
-
     /// <summary>Its figures as the order's totals count them.</summary>
-    public PricedLine Priced => new(Quantity ?? 0m, UnitPrice ?? 0m, Discount ?? 0m, IsDiscountPercent, IsTaxable);
+    public PricedLine Priced => new(Quantity ?? 0m, UnitPrice ?? 0m, Discount ?? 0m, IsDiscountPercent);
 
     /// <summary>The line's amount: its quantity times its price less its discount, to the centavo.</summary>
     public decimal? Amount => Quantity is not null && UnitPrice is not null ? PurchaseOrderTotals.Net(Priced) : null;
 
     public bool IsBlank => Item is null && Quantity is null && UnitPrice is null && Discount is null;
 
-    public PurchaseOrderLineSnapshot ToSnapshot() => new(LineId, Item?.Id, Unit?.Id, Quantity, UnitPrice, Discount, IsDiscountPercent, IsTaxable);
+    public PurchaseOrderLineSnapshot ToSnapshot() => new(LineId, Item?.Id, Unit?.Id, Quantity, UnitPrice, Discount, IsDiscountPercent);
 
     private void SetFigure(ref decimal? field, decimal? value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
     {
@@ -96,12 +91,13 @@ public sealed class PurchaseOrderLineRow : ObservableRow
 
 /// <summary>A purchase order's line as an undo step holds it.</summary>
 public sealed record PurchaseOrderLineSnapshot(
-    int LineId, int? ItemId, int? UnitId, decimal? Quantity, decimal? UnitPrice, decimal? Discount = null, bool IsDiscountPercent = false, bool IsTaxable = false);
+    int LineId, int? ItemId, int? UnitId, decimal? Quantity, decimal? UnitPrice, decimal? Discount = null, bool IsDiscountPercent = false);
 
 /// <summary>A purchase order's form as one undo step holds it.</summary>
 public sealed record PurchaseOrderFormSnapshot(
     int EditingId, DateOnly OrderedOn, int? SupplierId, DateOnly? ExpectedOn, string Remarks, IReadOnlyList<PurchaseOrderLineSnapshot> Lines,
-    int? LocationId = null, string SupplierReference = "", PurchaseOrderReceiveSnapshot? Receive = null, PurchaseOrderReturnSnapshot? Return = null)
+    int? LocationId = null, string SupplierReference = "", PurchaseOrderReceiveSnapshot? Receive = null, PurchaseOrderReturnSnapshot? Return = null,
+    int? TaxingSchemeId = null)
     : IFormSnapshot<PurchaseOrderFormSnapshot>
 {
     private static readonly PurchaseOrderLineSnapshot[] NoLines = [];

@@ -5,14 +5,15 @@ namespace TinapayanMMS.Domain.Entities;
 /// <summary>
 /// A purchase order, PO (the Purchase Orders screen, docs/adr/0024): open from its first save, which numbers it, with no
 /// approval (docs/adr/0041); then received, in parts, and completed, by itself once everything has come or by Complete
-/// Order, and reopened if more is to come; or cancelled. Each line has its discount and says whether VAT is charged on it
-/// (docs/adr/0027).
+/// Order, and reopened if more is to come; or cancelled. Each line has its discount (docs/adr/0027); its taxing scheme taxes
+/// every line (docs/adr/0042).
 /// </summary>
 public sealed class PurchaseOrder
 {
     public const int ReasonMaxLength = 300;
     public const int RemarksMaxLength = 500;
     public const int SupplierReferenceMaxLength = 50;
+    public const int TaxNameMaxLength = TaxingScheme.TaxNameMaxLength;
 
     public int Id { get; set; }
 
@@ -34,7 +35,13 @@ public sealed class PurchaseOrder
     /// <summary>The supplier's own number for it: their quotation or order number.</summary>
     public string? SupplierReference { get; set; }
 
-    /// <summary>The VAT rate, a percentage, taken from Settings → Stock and Purchasing while its lines can change and kept from then on.</summary>
+    /// <summary>Its taxing scheme (docs/adr/0042); null only on an order from before schemes that had none.</summary>
+    public int? TaxingSchemeId { get; set; }
+
+    /// <summary>The tax's name, taken from its scheme while its lines can change and kept from then on: "VAT".</summary>
+    public string TaxName { get; set; } = string.Empty;
+
+    /// <summary>The tax rate, a percentage, taken from its scheme while its lines can change and kept from then on.</summary>
     public decimal TaxRate { get; set; }
 
     public string? Remarks { get; set; }
@@ -50,8 +57,7 @@ public sealed class PurchaseOrder
 }
 
 /// <summary>
-/// A purchase order's line: an item in one of its units, the quantity and price, its discount and whether VAT is charged
-/// on it, and what came.
+/// A purchase order's line: an item in one of its units, the quantity and price, its discount, and what came.
 /// </summary>
 public sealed class PurchaseOrderLine
 {
@@ -71,16 +77,13 @@ public sealed class PurchaseOrderLine
 
     public decimal StandardQuantity { get; set; }
 
-    /// <summary>The price of one of the line's unit, before discount and without VAT.</summary>
+    /// <summary>The price of one of the line's unit, before discount and without tax.</summary>
     public decimal UnitPrice { get; set; }
 
     /// <summary>The discount: a percentage of the price when <see cref="IsDiscountPercent"/>, else an amount off each unit.</summary>
     public decimal Discount { get; set; }
 
     public bool IsDiscountPercent { get; set; }
-
-    /// <summary>Whether VAT is charged on it: the supplier's registration to start with.</summary>
-    public bool IsTaxable { get; set; }
 
     /// <summary>What the posted receipts brought in against it, in standard units.</summary>
     public decimal ReceivedStandardQuantity { get; set; }

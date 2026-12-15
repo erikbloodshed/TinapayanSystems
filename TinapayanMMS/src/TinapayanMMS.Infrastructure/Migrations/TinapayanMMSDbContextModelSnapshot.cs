@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215141500_DayAndReasonOnAnOrdersTabRows";
+    public override string LastMigrationId => "20261215225943_TaxingSchemes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -699,10 +699,21 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("supplier_reference")
                     .UseCollation("case_insensitive");
 
+                b.Property<string>("TaxName")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("tax_name")
+                    .UseCollation("case_insensitive");
+
                 b.Property<decimal>("TaxRate")
                     .HasPrecision(18, 4)
                     .HasColumnType("numeric(18,4)")
                     .HasColumnName("tax_rate");
+
+                b.Property<int?>("TaxingSchemeId")
+                    .HasColumnType("integer")
+                    .HasColumnName("taxing_scheme_id");
 
                 b.Property<DateTime?>("UpdatedAt")
                     .HasColumnType("timestamp without time zone")
@@ -727,6 +738,9 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SupplierId")
                     .HasDatabaseName("ix_purchase_orders_supplier_id");
 
+                b.HasIndex("TaxingSchemeId")
+                    .HasDatabaseName("ix_purchase_orders_taxing_scheme_id");
+
                 b.ToTable("purchase_orders", t =>
                     {
                         t.HasCheckConstraint("CK_PurchaseOrders_TaxRate", "tax_rate BETWEEN 0 AND 100");
@@ -750,10 +764,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("IsDiscountPercent")
                     .HasColumnType("boolean")
                     .HasColumnName("is_discount_percent");
-
-                b.Property<bool>("IsTaxable")
-                    .HasColumnType("boolean")
-                    .HasColumnName("is_taxable");
 
                 b.Property<int>("ItemId")
                     .HasColumnType("integer")
@@ -2028,19 +2038,12 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("near_expiry_days");
 
-                b.Property<decimal>("TaxRate")
-                    .HasPrecision(18, 4)
-                    .HasColumnType("numeric(18,4)")
-                    .HasColumnName("tax_rate");
-
                 b.HasKey("Id")
                     .HasName("pk_stores_settings");
 
                 b.ToTable("stores_settings", t =>
                     {
                         t.HasCheckConstraint("CK_StoresSettings_NearExpiryDays", "near_expiry_days BETWEEN 0 AND 365");
-
-                        t.HasCheckConstraint("CK_StoresSettings_TaxRate", "tax_rate BETWEEN 0 AND 100");
                     });
             });
 
@@ -2105,10 +2108,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("is_active");
 
-                b.Property<bool>("IsVatRegistered")
-                    .HasColumnType("boolean")
-                    .HasColumnName("is_vat_registered");
-
                 b.Property<int?>("LeadTimeDays")
                     .HasColumnType("integer")
                     .HasColumnName("lead_time_days");
@@ -2132,6 +2131,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("remarks")
                     .UseCollation("case_insensitive");
 
+                b.Property<int?>("TaxingSchemeId")
+                    .HasColumnType("integer")
+                    .HasColumnName("taxing_scheme_id");
+
                 b.Property<string>("Terms")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)")
@@ -2154,6 +2157,9 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Name")
                     .IsUnique()
                     .HasDatabaseName("ix_suppliers_name");
+
+                b.HasIndex("TaxingSchemeId")
+                    .HasDatabaseName("ix_suppliers_taxing_scheme_id");
 
                 b.ToTable("suppliers", t =>
                     {
@@ -2205,10 +2211,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("SupplierId")
                     .HasColumnType("integer")
                     .HasColumnName("supplier_id");
-
-                b.Property<bool?>("TaxedException")
-                    .HasColumnType("boolean")
-                    .HasColumnName("taxed_exception");
 
                 b.HasKey("Id")
                     .HasName("pk_supplier_items");
@@ -2396,6 +2398,69 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("supplier_return_lines", t =>
                     {
                         t.HasCheckConstraint("CK_SupplierReturnLines_Quantity", "quantity > 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.TaxingScheme", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_active");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("name")
+                    .UseCollation("case_insensitive");
+
+                b.Property<decimal>("Rate")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("rate");
+
+                b.Property<string>("TaxName")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("tax_name")
+                    .UseCollation("case_insensitive");
+
+                b.HasKey("Id")
+                    .HasName("pk_taxing_schemes");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasDatabaseName("ix_taxing_schemes_name");
+
+                b.ToTable("taxing_schemes", t =>
+                    {
+                        t.HasCheckConstraint("CK_TaxingSchemes_Rate", "rate BETWEEN 0 AND 100");
+                    });
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        IsActive = true,
+                        Name = "VAT",
+                        Rate = 12m,
+                        TaxName = "VAT"
+                    },
+                    new
+                    {
+                        Id = 2,
+                        IsActive = true,
+                        Name = "No Tax",
+                        Rate = 0m,
+                        TaxName = "Tax"
                     });
             });
 
@@ -2731,6 +2796,12 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_purchase_orders_suppliers_supplier_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.TaxingScheme", null)
+                    .WithMany()
+                    .HasForeignKey("TaxingSchemeId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_purchase_orders_taxing_schemes_taxing_scheme_id");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.PurchaseOrderLine", b =>
@@ -3196,6 +3267,15 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_sublocations_locations_location_id");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.Supplier", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.TaxingScheme", null)
+                    .WithMany()
+                    .HasForeignKey("TaxingSchemeId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_suppliers_taxing_schemes_taxing_scheme_id");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.SupplierItem", b =>

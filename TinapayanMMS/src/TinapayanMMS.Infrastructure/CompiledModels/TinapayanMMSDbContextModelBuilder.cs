@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("a813e482-7bbf-4e75-acc8-6ee51a84a5c5"), entityTypeCount: 37)
+        : base(skipDetectChanges: false, modelId: new Guid("f24db80d-4731-4a61-9c3b-e7af543e7f8b"), entityTypeCount: 38)
     {
     }
 
@@ -51,6 +51,7 @@ public partial class TinapayanMMSDbContextModel
         var supplierItem = SupplierItemEntityType.Create(this);
         var supplierReturn = SupplierReturnEntityType.Create(this);
         var supplierReturnLine = SupplierReturnLineEntityType.Create(this);
+        var taxingScheme = TaxingSchemeEntityType.Create(this);
         var unitOfMeasure = UnitOfMeasureEntityType.Create(this);
         var user = UserEntityType.Create(this);
         var userAccessRight = UserAccessRightEntityType.Create(this);
@@ -74,6 +75,7 @@ public partial class TinapayanMMSDbContextModel
         PurchaseOrderEntityType.CreateForeignKey1(purchaseOrder, user);
         PurchaseOrderEntityType.CreateForeignKey2(purchaseOrder, location);
         PurchaseOrderEntityType.CreateForeignKey3(purchaseOrder, supplier);
+        PurchaseOrderEntityType.CreateForeignKey4(purchaseOrder, taxingScheme);
         PurchaseOrderLineEntityType.CreateForeignKey1(purchaseOrderLine, item);
         PurchaseOrderLineEntityType.CreateForeignKey2(purchaseOrderLine, purchaseOrder);
         PurchaseOrderLineEntityType.CreateForeignKey3(purchaseOrderLine, unitOfMeasure);
@@ -135,6 +137,7 @@ public partial class TinapayanMMSDbContextModel
         StoresReturnLineEntityType.CreateForeignKey4(storesReturnLine, releaseLine);
         StoresReturnLineEntityType.CreateForeignKey5(storesReturnLine, storesReturn);
         SublocationEntityType.CreateForeignKey1(sublocation, location);
+        SupplierEntityType.CreateForeignKey1(supplier, taxingScheme);
         SupplierItemEntityType.CreateForeignKey1(supplierItem, item);
         SupplierItemEntityType.CreateForeignKey2(supplierItem, unitOfMeasure);
         SupplierItemEntityType.CreateForeignKey3(supplierItem, supplier);
@@ -185,6 +188,7 @@ public partial class TinapayanMMSDbContextModel
         SupplierItemEntityType.CreateAnnotations(supplierItem);
         SupplierReturnEntityType.CreateAnnotations(supplierReturn);
         SupplierReturnLineEntityType.CreateAnnotations(supplierReturnLine);
+        TaxingSchemeEntityType.CreateAnnotations(taxingScheme);
         UnitOfMeasureEntityType.CreateAnnotations(unitOfMeasure);
         UserEntityType.CreateAnnotations(user);
         UserAccessRightEntityType.CreateAnnotations(userAccessRight);

@@ -181,7 +181,7 @@ public sealed class ReceiptLine
     public int? LotId { get; set; }
 
     /// <summary>
-    /// What one of its unit cost: its purchase order line's price after discount, without VAT (docs/adr/0027); none on a
+    /// What one of its unit cost: its purchase order line's price after discount, without tax (docs/adr/0027); none on a
     /// delivery with no order.
     /// </summary>
     public decimal? UnitPrice { get; set; }

@@ -240,3 +240,10 @@ work like it.
   `ReturnLight`): the Order tab green once anything's ordered, else red; Receive green once the order's completed, yellow
   while anything has come or rows wait, else red; Return yellow while rows wait, green once something has gone back and
   none wait, else red. What a reopening voided doesn't count.
+
+## Superseded in part 2026-12-16: taxing schemes
+
+ADR 0042: a line no longer says whether it's taxed, and the one VAT rate in Settings is gone. The order picks a taxing
+scheme under its lines, the supplier's to start with, and its rate taxes every line; a supplier names its scheme in place
+of VAT Registered. What this record says of a line's VAT, the supplier deciding it, the rate in Settings → Stores and an
+exempt item as a line's exception no longer holds; the order still keeps the rate it was saved at once goods come.

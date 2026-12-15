@@ -33,16 +33,17 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
             new PurchaseOrderSaveRequest(
                 draft with
                 {
-                    Remarks = "Rush", SupplierReference = "Q-77", LocationId = Location.WarehouseId,
-                    Lines = [draft.Lines.Single() with { Discount = 10m, IsDiscountPercent = true, IsTaxable = true }],
+                    Remarks = "Rush", SupplierReference = "Q-77", LocationId = Location.WarehouseId, TaxingSchemeId = TaxingScheme.VatId,
+                    Lines = [draft.Lines.Single() with { Discount = 10m, IsDiscountPercent = true }],
                 },
                 draft.UpdatedAt),
             Cancellation);
         var id = saved;
         var placed = await On<IPurchaseOrderQueries>(manager).GetAsync(id, Cancellation);
-        (placed.Number, placed.Status, placed.SupplierReference, placed.LocationId, placed.TaxRate)
-            .Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, "Q-77", (int?)Location.WarehouseId, 12m));
-        placed.Lines.Single().Should().Match<PurchaseOrderLineDetail>(l => l.Discount == 10m && l.IsDiscountPercent && l.IsTaxable);
+        (draft.TaxingSchemeId, draft.TaxRate).Should().Be(((int?)null, 0m), "Reorder Stock's order for a supplier with no scheme names none");
+        (placed.Number, placed.Status, placed.SupplierReference, placed.LocationId, placed.TaxName, placed.TaxRate)
+            .Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, "Q-77", (int?)Location.WarehouseId, "VAT", 12m));
+        placed.Lines.Single().Should().Match<PurchaseOrderLineDetail>(l => l.Discount == 10m && l.IsDiscountPercent);
         var oneSack = new ReceiptDetail(0, null, ReceiptStatus.Draft, placed.OrderedOn, mills, "DR-1", null, null, null, null,
             [new ReceiptLineDetail(flour, sack, 1m, string.Empty, null, Location.WarehouseId, string.Empty, null, false, null, PurchaseOrderLineId: placed.Lines.Single().Id)]);
         await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(id, oneSack, placed.UpdatedAt), Cancellation);

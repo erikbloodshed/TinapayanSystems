@@ -51,6 +51,25 @@ public sealed class DepartmentConfiguration : IEntityTypeConfiguration<Departmen
     }
 }
 
+public sealed class TaxingSchemeConfiguration : IEntityTypeConfiguration<TaxingScheme>
+{
+    /// <summary>The schemes a new database starts with, as its migration seeds them and a master reset puts them back.</summary>
+    public static TaxingScheme[] Seeds() =>
+    [
+        new() { Id = TaxingScheme.VatId, Name = "VAT", TaxName = "VAT", Rate = 12m, IsActive = true },
+        new() { Id = TaxingScheme.NoTaxId, Name = "No Tax", TaxName = "Tax", Rate = 0m, IsActive = true },
+    ];
+
+    public void Configure(EntityTypeBuilder<TaxingScheme> builder)
+    {
+        builder.Property(t => t.Name).HasMaxLength(TaxingScheme.NameMaxLength);
+        builder.HasIndex(t => t.Name).IsUnique();
+        builder.Property(t => t.TaxName).HasMaxLength(TaxingScheme.TaxNameMaxLength);
+        builder.ToTable(table => table.HasCheckConstraint("CK_TaxingSchemes_Rate", "rate BETWEEN 0 AND 100"));
+        builder.HasData(Seeds());
+    }
+}
+
 public sealed class SublocationConfiguration : IEntityTypeConfiguration<Sublocation>
 {
     public void Configure(EntityTypeBuilder<Sublocation> builder)
@@ -66,11 +85,7 @@ public sealed class StoresSettingsConfiguration : IEntityTypeConfiguration<Store
     public void Configure(EntityTypeBuilder<StoresSettings> builder)
     {
         builder.Property(s => s.Id).ValueGeneratedNever();
-        builder.ToTable(table =>
-        {
-            table.HasCheckConstraint("CK_StoresSettings_NearExpiryDays", "near_expiry_days BETWEEN 0 AND 365");
-            table.HasCheckConstraint("CK_StoresSettings_TaxRate", "tax_rate BETWEEN 0 AND 100");
-        });
+        builder.ToTable(table => table.HasCheckConstraint("CK_StoresSettings_NearExpiryDays", "near_expiry_days BETWEEN 0 AND 365"));
     }
 }
 
@@ -87,6 +102,7 @@ public sealed class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
         builder.Property(s => s.Tin).HasMaxLength(Supplier.TinMaxLength);
         builder.Property(s => s.Terms).HasMaxLength(Supplier.TermsMaxLength);
         builder.Property(s => s.Remarks).HasMaxLength(Supplier.RemarksMaxLength);
+        builder.HasOne<TaxingScheme>().WithMany().HasForeignKey(s => s.TaxingSchemeId).OnDelete(DeleteBehavior.Restrict);
         builder.ToTable(table => table.HasCheckConstraint("CK_Suppliers_LeadTimeDays", "lead_time_days IS NULL OR lead_time_days BETWEEN 0 AND 365"));
     }
 }

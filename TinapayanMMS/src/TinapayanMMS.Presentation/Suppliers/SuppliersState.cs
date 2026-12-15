@@ -1,6 +1,7 @@
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Suppliers;
 using ILogger = Serilog.ILogger;
 
@@ -15,12 +16,14 @@ public sealed class SuppliersState : ScreenState
 {
     private readonly ISupplierEditor _editor;
     private readonly IItemQueries _items;
+    private readonly ITaxingSchemeEditor _schemes;
 
-    public SuppliersState(ISupplierEditor editor, IItemQueries items, ILogger logger)
+    public SuppliersState(ISupplierEditor editor, IItemQueries items, ITaxingSchemeEditor schemes, ILogger logger)
         : base(logger)
     {
         _editor = editor;
         _items = items;
+        _schemes = schemes;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(StartNew);
         SaveCommand = new ScreenCommand(() => RunSafelyAsync(SaveAsync), () => HasEdits);
@@ -140,14 +143,26 @@ public sealed class SuppliersState : ScreenState
         set => RaiseAndSetIfChanged(ref _remarks, value ?? string.Empty);
     }
 
-    private bool _isVatRegistered;
+    private IReadOnlyList<TaxingSchemeDetail> _taxingSchemes = [];
 
-    /// <summary>Registered for VAT: their purchase order lines are taxed to start with.</summary>
-    public bool IsVatRegistered
+    /// <summary>Settings → Taxing Schemes, as the supplier's scheme picks from it.</summary>
+    public IReadOnlyList<TaxingSchemeDetail> TaxingSchemes
     {
-        get => _isVatRegistered;
-        set => RaiseAndSetIfChanged(ref _isVatRegistered, value);
+        get => _taxingSchemes;
+        private set => RaiseAndSetIfChanged(ref _taxingSchemes, value);
     }
+
+    private TaxingSchemeDetail? _taxingScheme;
+
+    /// <summary>The taxing scheme their purchase orders start with (docs/adr/0042); none leaves it to be picked on each.</summary>
+    public TaxingSchemeDetail? TaxingScheme
+    {
+        get => _taxingScheme;
+        set => RaiseAndSetIfChanged(ref _taxingScheme, value);
+    }
+
+    /// <summary>The schemes the supplier can be put on: those in use, and the one they have.</summary>
+    public IEnumerable<TaxingSchemeDetail> TaxingSchemeChoices => TaxingSchemes.Where(t => t.IsActive || t.Id == TaxingScheme?.Id);
 
     private bool _isActive = true;
 
@@ -182,7 +197,7 @@ public sealed class SuppliersState : ScreenState
         Terms = supplier.Terms ?? string.Empty;
         LeadTimeDays = supplier.LeadTimeDays;
         Remarks = supplier.Remarks ?? string.Empty;
-        IsVatRegistered = supplier.IsVatRegistered;
+        TaxingScheme = TaxingSchemes.FirstOrDefault(t => t.Id == supplier.TaxingSchemeId);
         IsActive = supplier.IsActive;
         Catalog = [];
         if (supplier.Id != 0)
@@ -201,12 +216,14 @@ public sealed class SuppliersState : ScreenState
     private SupplierDetail Typed(int id, DateTime? updatedAt) => new(
         id, Name.Trim(), Kept(ContactPerson), Kept(Phone), Kept(Email), Kept(Address), Kept(Tin), Kept(Terms),
         LeadTimeDays is { } days && days == decimal.Truncate(days) && days is >= -1 and <= 36500 ? (int)days : LeadTimeDays is null ? null : -1,
-        Kept(Remarks), IsActive, updatedAt, IsVatRegistered);
+        Kept(Remarks), IsActive, updatedAt, TaxingScheme?.Id);
 
     private static string? Kept(string typed) => string.IsNullOrWhiteSpace(typed) ? null : typed.Trim();
 
     private async Task LoadAsync()
     {
+        TaxingSchemes = await _schemes.GetAllAsync(CancellationToken.None);
+        TaxingScheme = TaxingScheme is { } scheme ? TaxingSchemes.FirstOrDefault(t => t.Id == scheme.Id) : null;
         Suppliers = await _editor.ListAsync(CancellationToken.None);
         if (Picked is { } picked && !HasEdits && Suppliers.FirstOrDefault(s => s.Id == picked.Id) is { } fresh)
         {

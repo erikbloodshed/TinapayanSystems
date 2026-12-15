@@ -39,7 +39,9 @@ public class MasterResetTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         {
             var chiller = new Location { Name = "Chiller", Address = string.Empty, IsActive = true };
             dbContext.Locations.Add(chiller);
-            dbContext.StoresSettings.Add(new StoresSettings { TaxRate = 5m, NearExpiryDays = 7 });
+            dbContext.StoresSettings.Add(new StoresSettings { NearExpiryDays = 7 });
+            dbContext.TaxingSchemes.Add(new TaxingScheme { Name = "VAT 5%", TaxName = "VAT", Rate = 5m });
+            await dbContext.TaxingSchemes.Where(t => t.Id == TaxingScheme.VatId).ExecuteUpdateAsync(s => s.SetProperty(t => t.Rate, 10m), Cancellation);
             dbContext.SecuritySettings.Add(new SecuritySettings { SessionHours = 2, AutoLockMinutes = 3 });
             await dbContext.SaveChangesAsync(Cancellation);
             await dbContext.Users.Where(u => u.Id == admin.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.DefaultLocationId, chiller.Id), Cancellation);
@@ -50,14 +52,16 @@ public class MasterResetTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         var after = await RowsAsync();
 
         before.Keys.Should().Contain(["items", "suppliers", "supplier_items", "stock_levels", "stock_lots", "stock_movements", "form_series",
-            "departments", "units_of_measure", "sublocations", "stores_settings", "security_settings", "user_sessions", "user_access_rights"],
+            "departments", "units_of_measure", "sublocations", "stores_settings", "security_settings", "user_sessions", "user_access_rights", "taxing_schemes"],
             "the test fills the tables a reset empties");
         file.Should().Be("BeforeStartOver.backup");
-        after.Should().BeEquivalentTo(new Dictionary<string, int> { ["users"] = 1, ["locations"] = 1 });
+        after.Should().BeEquivalentTo(new Dictionary<string, int> { ["users"] = 1, ["locations"] = 1, ["taxing_schemes"] = 2 });
         await using (var dbContext = CreateDbContext())
         {
             (await dbContext.Users.SingleAsync(Cancellation)).Should().BeEquivalentTo(new { admin.Id, IsAdministrator = true, DefaultLocationId = (int?)null });
             (await dbContext.Locations.SingleAsync(Cancellation)).Should().BeEquivalentTo(new { Id = Location.WarehouseId, Name = "Warehouse", IsDefault = true, IsActive = true });
+            (await dbContext.TaxingSchemes.OrderBy(t => t.Id).Select(t => new { t.Id, t.Name, t.Rate }).ToListAsync(Cancellation))
+                .Should().BeEquivalentTo([new { Id = TaxingScheme.VatId, Name = "VAT", Rate = 12m }, new { Id = TaxingScheme.NoTaxId, Name = "No Tax", Rate = 0m }], "they're put back as a new database has them");
         }
 
         services.GetRequiredService<RecordedChanges>().Published.Select(c => c.Area).Should().Contain(Enum.GetValues<ChangeArea>(), "every open screen reads again");

@@ -32,6 +32,11 @@ public sealed class LocationEditorClient(ServerConnection server)
     : LookupTableClient<LocationDetail>(server, "/api/v1/settings/locations", WireJson.Default.IReadOnlyListLocationDetail, WireJson.Default.LookupTableChangesLocationDetail),
       ILocationEditor;
 
+/// <summary>ITaxingSchemeEditor over the wire: <c>/api/v1/settings/taxing-schemes</c>.</summary>
+public sealed class TaxingSchemeEditorClient(ServerConnection server)
+    : LookupTableClient<TaxingSchemeDetail>(server, "/api/v1/settings/taxing-schemes", WireJson.Default.IReadOnlyListTaxingSchemeDetail, WireJson.Default.LookupTableChangesTaxingSchemeDetail),
+      ITaxingSchemeEditor;
+
 /// <summary>IDepartmentEditor over the wire: <c>/api/v1/settings/departments</c>.</summary>
 public sealed class DepartmentEditorClient(ServerConnection server)
     : LookupTableClient<DepartmentDetail>(server, "/api/v1/settings/departments", WireJson.Default.IReadOnlyListDepartmentDetail, WireJson.Default.LookupTableChangesDepartmentDetail),

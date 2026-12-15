@@ -24,8 +24,18 @@ internal static class LocationDetails
 /// <summary>A department as Settings lists and saves it, and a requisition picks from it (docs/adr/0026).</summary>
 public sealed record DepartmentDetail(int Id, string Name, bool IsActive);
 
+/// <summary>
+/// A taxing scheme as Settings lists and saves it, and a supplier and a purchase order pick from it (docs/adr/0042): its
+/// name, the tax's name and its rate, a percentage.
+/// </summary>
+public sealed record TaxingSchemeDetail(int Id, string Name, string TaxName, decimal Rate, bool IsActive)
+{
+    /// <summary>A stored scheme.</summary>
+    internal static TaxingSchemeDetail Of(TaxingScheme scheme) => new(scheme.Id, scheme.Name, scheme.TaxName, scheme.Rate, scheme.IsActive);
+}
+
 /// <summary>Settings → Stock and Purchasing.</summary>
-public sealed record StoresSettingsDetail(int NearExpiryDays, decimal TaxRate = StoresSettings.DefaultTaxRate);
+public sealed record StoresSettingsDetail(int NearExpiryDays);
 
 /// <summary>A table's Save: the rows added and changed, and the ids of those removed, written in one go.</summary>
 public sealed record LookupTableChanges<TItem>(IReadOnlyList<TItem> Added, IReadOnlyList<TItem> Updated, IReadOnlyList<int> Deleted)

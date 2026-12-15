@@ -7,6 +7,7 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Suppliers;
 using TinapayanMMS.UseCases.Tests.Fixtures;
 
 namespace TinapayanMMS.UseCases.Tests.Settings;
@@ -164,7 +165,7 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
     }
 
     [Test]
-    public async Task Stores_near_expiry_days_are_kept_within_a_year_and_the_VAT_rate_within_100_percent()
+    public async Task Stores_near_expiry_days_are_kept_within_a_year()
     {
         using var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Settings, edit: true)]));
         var stores = UseCase<IStoresSettingsEditor>(services);
@@ -176,12 +177,33 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
         defaults.NearExpiryDays.Should().Be(30);
         (await stores.GetAsync(Cancellation)).NearExpiryDays.Should().Be(14);
         await tooLong.Should().ThrowAsync<BusinessRuleException>().WithMessage("Near expiry is from 0 to 365 days.");
+    }
 
-        defaults.TaxRate.Should().Be(12m, "a shop that's saved nothing charges 12% VAT");
-        await stores.SaveAsync(new StoresSettingsDetail(14, 0m), Cancellation);
-        (await stores.GetAsync(Cancellation)).TaxRate.Should().Be(0m, "a rate of 0 is kept, not read as the default");
-        var tooHigh = () => stores.SaveAsync(new StoresSettingsDetail(14, 100.5m), Cancellation);
-        await tooHigh.Should().ThrowAsync<BusinessRuleException>().WithMessage("The VAT rate is from 0 to 100%.");
+    [Test]
+    public async Task A_taxing_scheme_is_named_once_its_rate_is_within_100_percent_and_one_a_supplier_names_isnt_deleted()
+    {
+        using var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true)]));
+        var schemes = UseCase<ITaxingSchemeEditor>(services);
+        var seeded = await schemes.GetAllAsync(Cancellation);
+        await schemes.SaveAsync(Changes(added: [new TaxingSchemeDetail(0, " VAT 5% ", " VAT ", 5.123456m, true)]), Cancellation);
+        var five = (await schemes.GetAllAsync(Cancellation)).Single(t => t.Name == "VAT 5%");
+        await UseCase<ISupplierEditor>(services).SaveAsync(
+            new SupplierSaveRequest(new SupplierDetail(0, "Mills Co", null, null, null, null, null, null, null, null, true, null, five.Id), null), Cancellation);
+
+        var naming = () => schemes.SaveAsync(Changes(added: [new TaxingSchemeDetail(0, "no tax", "Tax", 0m, true)]), Cancellation);
+        var tooHigh = () => schemes.SaveAsync(Changes(added: [new TaxingSchemeDetail(0, "Double", "VAT", 100.5m, true)]), Cancellation);
+        var noTaxName = () => schemes.SaveAsync(Changes(added: [new TaxingSchemeDetail(0, "Nameless", " ", 1m, true)]), Cancellation);
+        var deleting = () => schemes.SaveAsync(Changes<TaxingSchemeDetail>(deleted: [five.Id]), Cancellation);
+
+        seeded.Select(t => (t.Name, t.TaxName, t.Rate)).Should().Equal(("No Tax", "Tax", 0m), ("VAT", "VAT", 12m));
+        (five.TaxName, five.Rate).Should().Be(("VAT", 5.1235m), "trimmed, and the rate to 4 decimals");
+        await naming.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a taxing scheme named 'no tax'.*");
+        await tooHigh.Should().ThrowAsync<BusinessRuleException>().WithMessage("A taxing scheme's rate is from 0 to 100%.");
+        await noTaxName.Should().ThrowAsync<BusinessRuleException>().WithMessage("Type the tax's name.");
+        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("VAT 5% is named by a supplier or a purchase order, so it can't be deleted*");
+        await schemes.SaveAsync(Changes<TaxingSchemeDetail>(deleted: [seeded.Single(t => t.Name == "No Tax").Id]), Cancellation);
+        (await schemes.GetAllAsync(Cancellation)).Select(t => t.Name).Should().Equal("VAT", "VAT 5%");
+        services.GetRequiredService<RecordedChanges>().Published.Should().Contain((ChangeArea.TaxingSchemes, 0L));
     }
 
     private static LookupTableChanges<T> Changes<T>(IReadOnlyList<T>? added = null, IReadOnlyList<T>? updated = null, IReadOnlyList<int>? deleted = null)

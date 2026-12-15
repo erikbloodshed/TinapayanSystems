@@ -55,7 +55,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     public IReadOnlyList<PurchaseOrderSummary> Summaries { get; private set; } = [];
 
-    public PurchasingChoices Choices { get; private set; } = new([], [], [], [], [], [], [], 0m);
+    public PurchasingChoices Choices { get; private set; } = new([], [], [], [], [], [], [], []);
 
     public IReadOnlyList<FormListEntry> Entries { get; private set; } = [];
 

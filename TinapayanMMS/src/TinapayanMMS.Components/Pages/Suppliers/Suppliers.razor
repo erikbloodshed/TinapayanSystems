@@ -57,8 +57,10 @@
             <NumberField ID="supplier-lead-time" TValue="decimal?" Value="State!.LeadTimeDays" ValueChanged="v => State!.LeadTimeDays = v" Format="N0" Min="0" Max="365" Suffix="days"
                          ReadOnly="!_canEdit" Tooltip="Days from a purchase order to its delivery, as a rule: Reorder Stock counts with it" />
         </FormRow>
-        <FormRow Label="VAT">
-            <SfCheckBox @bind-Checked="State!.IsVatRegistered" Disabled="!_canEdit" Label="Registered: its order lines are taxed" />
+        <FormRow Label="Taxing Scheme" For="supplier-taxing-scheme">
+            <PickField TItem="TaxingSchemeDetail" ID="supplier-taxing-scheme" Items="State!.TaxingSchemeChoices" Value="State!.TaxingScheme" ValueChanged="v => State!.TaxingScheme = v"
+                       TextOf="t => t.Name" AllowEmpty="true" Placeholder="Picked on each order" Disabled="!_canEdit"
+                       Tooltip="What their purchase orders are taxed at to start with: VAT for a supplier registered for it (Settings → Taxing Schemes)" />
         </FormRow>
         <FormRow Label="Remarks" For="supplier-remarks">
             <TextField ID="supplier-remarks" Rows="3" Value="@State!.Remarks" ValueChanged="v => State!.Remarks = v" ReadOnly="!_canEdit" />
@@ -105,7 +107,7 @@
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
-    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Suppliers, ChangeArea.Items];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Suppliers, ChangeArea.Items, ChangeArea.TaxingSchemes];
 
     protected override void OnInitialized()
     {

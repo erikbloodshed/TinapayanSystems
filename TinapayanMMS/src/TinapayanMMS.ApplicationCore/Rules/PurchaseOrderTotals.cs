@@ -3,22 +3,22 @@ using TinapayanMMS.Domain.Entities;
 namespace TinapayanMMS.ApplicationCore.Rules;
 
 /// <summary>A purchase order line's figures, as the totals count them: typed on the form or kept on the order.</summary>
-public readonly record struct PricedLine(decimal Quantity, decimal UnitPrice, decimal Discount, bool IsDiscountPercent, bool IsTaxable)
+public readonly record struct PricedLine(decimal Quantity, decimal UnitPrice, decimal Discount, bool IsDiscountPercent)
 {
     public static PricedLine Of(PurchaseOrderLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        return new(line.Quantity, line.UnitPrice, line.Discount, line.IsDiscountPercent, line.IsTaxable);
+        return new(line.Quantity, line.UnitPrice, line.Discount, line.IsDiscountPercent);
     }
 }
 
-/// <summary>An order's figures: Subtotal less Discount, plus VAT, is the Total.</summary>
+/// <summary>An order's figures: Subtotal less Discount, plus tax, is the Total.</summary>
 public sealed record OrderTotals(decimal Subtotal, decimal Discount, decimal Tax, decimal Total);
 
 /// <summary>
-/// A purchase order's money (docs/adr/0027), TinapayanHub's OrderRules without the freight: prices are without VAT; a
-/// line's discount is a percentage of its price or an amount off each unit; VAT is the order's rate on the taxed lines'
-/// amounts after discount, rounded once. Every figure is to the centavo, half away from zero.
+/// A purchase order's money (docs/adr/0027), TinapayanHub's OrderRules without the freight: prices are without tax; a
+/// line's discount is a percentage of its price or an amount off each unit; the tax is its taxing scheme's rate on every
+/// line's amount after discount, rounded once (docs/adr/0042). Every figure is to the centavo, half away from zero.
 /// </summary>
 public static class PurchaseOrderTotals
 {
@@ -50,16 +50,14 @@ public static class PurchaseOrderTotals
     public static OrderTotals Of(IEnumerable<PricedLine> lines, decimal taxRate)
     {
         ArgumentNullException.ThrowIfNull(lines);
-        decimal subtotal = 0m, net = 0m, taxed = 0m;
+        decimal subtotal = 0m, net = 0m;
         foreach (var line in lines)
         {
-            var amount = Net(line);
             subtotal += Gross(line);
-            net += amount;
-            taxed += line.IsTaxable ? amount : 0m;
+            net += Net(line);
         }
 
-        var tax = Money(taxed * taxRate / 100m);
+        var tax = Money(net * taxRate / 100m);
         return new(subtotal, subtotal - net, tax, net + tax);
     }
 

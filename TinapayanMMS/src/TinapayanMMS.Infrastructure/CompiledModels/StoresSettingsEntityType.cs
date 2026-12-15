@@ -20,7 +20,7 @@ public partial class StoresSettingsEntityType
             "TinapayanMMS.Domain.Entities.StoresSettings",
             typeof(StoresSettings),
             baseEntityType,
-            propertyCount: 3,
+            propertyCount: 2,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -41,17 +41,6 @@ public partial class StoresSettingsEntityType
             sentinel: 0);
         nearExpiryDays.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         nearExpiryDays.AddAnnotation("Relational:ColumnName", "near_expiry_days");
-
-        var taxRate = runtimeEntityType.AddProperty(
-            "TaxRate",
-            typeof(decimal),
-            propertyInfo: typeof(StoresSettings).GetProperty("TaxRate", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StoresSettings).GetField("<TaxRate>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            precision: 18,
-            scale: 4,
-            sentinel: 0m);
-        taxRate.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        taxRate.AddAnnotation("Relational:ColumnName", "tax_rate");
 
         var key = runtimeEntityType.AddKey(
             new[] { id });

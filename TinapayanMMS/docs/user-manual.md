@@ -64,7 +64,7 @@ TinapayanRMS and TinapayanSMS:
 | Group | Pages |
 |---|---|
 | **Shop** | Stock and Purchasing, Printing |
-| **Lists** | Categories, Departments, Locations, Units of Measure |
+| **Lists** | Categories, Departments, Locations, Taxing Schemes, Units of Measure |
 | **Personal** | My Account, Keyboard |
 | **Connections** | Connected Apps*, Server Certificate* |
 | **System** | Users*, Sign-Ins*, Import and Export*, Backups*, Master Reset*, About |
@@ -85,10 +85,6 @@ and Save deletes it.
 ### Stock and Purchasing
 
 **Near Expiry**: a lot expiring within this many days shows in orange, and on the Expiring report (30 unless changed).
-
-**VAT**: the rate a purchase order's taxed lines are charged, on their amounts after discount (12% until it's saved).
-Prices on purchase orders are typed without it. An order takes the rate each time it's saved until something is received
-on it, then keeps it, so changing it here changes only the orders nothing has come against, at their next save. A database set up before VAT came reads 0% until the rate is saved here.
 
 ### Printing
 
@@ -130,6 +126,19 @@ The places stock is kept, each with its **Sublocations** (a shelf, a bin), a com
   another is the default. A location that an item, a form or stock uses can't be deleted, so its history stays whole:
   untick **Active** to take it out of use. Anyone whose own default it was starts at the shop's default again.
 
+### Taxing Schemes
+
+What a purchase order is taxed at: each scheme's **Name** (*VAT*, *No Tax*), the **Tax Name** the order's totals and its
+slip show (*VAT*), and its **Rate %**, from 0 to 100. **VAT** at 12% and **No Tax** at 0% are there to start with. A
+purchase order picks one under its lines, and its rate is charged on every line's amount after discount; a supplier can
+name the one their orders start on.
+
+- An order takes its scheme's rate each time it's saved until something is received on it, then keeps it: changing a
+  rate here changes only the orders nothing has come against, at their next save.
+- **Remove** and **Save** delete a scheme no supplier or order names. One that's named can't be deleted: untick
+  **Active** to take it out of use. A scheme out of use isn't offered on a new order or supplier; those that name it keep it.
+- The order's **✎** beside its Taxing Scheme opens this page over the order, what you've typed on it kept.
+
 ### Units of Measure
 
 The units stock is counted, bought and issued in: kg, sack, tray. Each
@@ -155,8 +164,7 @@ The keys the shop's other apps ask MMS for things with. Each opens only what it 
 
 **TinapayanRMS** reads the price list: the items, and what each supplier sells them at. To connect it, pick **The price list, to
 read** under **Opens**, click **Make a Key**, and copy the key into TinapayanRMS's Settings → TinapayanMMS on each PC that uses it.
-**It shows only once.** It's told each price with VAT when the supplier is registered for it, except an item whose last order's line had
-**VAT** unticked.
+**It shows only once.** It's told each price with the rate of the supplier's Taxing Scheme, 0% for a supplier with none.
 
 **TinapayanBMS** sees what the warehouse has, asks for production's materials, and says what never arrived. To connect it:
 1. In **Users**, add a user for it alone, such as *TinapayanBMS*: not an administrator, with the **Edit** right in
@@ -205,7 +213,8 @@ a column it leaves out changes nothing.
   default location if none is given). A new item needs
   its **Standard Unit**, and a code unless its category gives one. **Net Weight**, **Length**, **Width** and **Height** are
   written with their unit: 360 g, 50 m.
-- **Suppliers**: found by **Name**. **VAT Registered** is Yes or No.
+- **Suppliers**: found by **Name**. **Taxing Scheme** is a scheme's name, as in Settings → Taxing Schemes (add it there
+  first), or blank for none.
 - **Supplier Catalogs**: what each supplier sells, a row per supplier and item: **Supplier**, the item by **Code** or
   **Item** name, **Supplier's Code**, **Pack Unit**, **Pack Factor**, **Last Price** and **Lead Time Days**. A row adds
   the supplier to the item's Suppliers tab, or changes what's there.
@@ -325,7 +334,8 @@ Supplier** to add one, then fill in what you know:
 - **TIN**: the supplier's tax identification number, printed on purchase orders. **Terms**, as the supplier says them:
   30 days, COD.
 - **Lead Time**: how many days a delivery usually takes after the order. Reorder Stock counts with it.
-- **VAT**: tick it for a supplier registered for VAT. Their purchase order lines are taxed to start with.
+- **Taxing Scheme**: what their purchase orders are taxed at to start with, *VAT* for a supplier registered for it. Leave
+  it blank to pick one on each order.
 - **Active**: untick it for a supplier you don't buy from any more. It's never deleted, so its receipts keep its name;
   tick **Show inactive** to see it in the list again.
 
@@ -355,21 +365,22 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   - **Item**: pick it, and the line starts in its purchasing unit at the supplier's last price, or else the price it was
     last ordered at. An item can be on more than one line: a free one, or the same item at two prices.
   - **Supplier's Code** shows the supplier's own code for the item, from its catalog.
-  - **Quantity**, **Unit** and **Unit Price**, the price without VAT. Switching the unit works the price out for the new
+  - **Quantity**, **Unit** and **Unit Price**, the price without tax. Switching the unit works the price out for the new
     one (a sack at 1,250 is 50 a kilogram).
   - **Discount**: an amount off each unit, or, with **%** ticked, a percentage of the price. A line at 100% is given free.
-  - **VAT**: ticked when VAT is charged on the line, as the supplier is registered or not to start with. Picking another
-    supplier ticks or unticks every line to match it; untick a line the supplier doesn't charge VAT on.
   - **Amount**: the quantity times the price, less the discount.
 
-  The totals under the lines, beside the **Remarks**, add it up: **Subtotal** (every line before discount), **Discount** (when there is one),
-  **VAT** at Settings → Stock and Purchasing' rate on the taxed lines' amounts, and **Total**. **Save** numbers it
+  Under the lines, beside the **Remarks**, pick its **Taxing Scheme**: picking the supplier puts it on theirs, if they
+  have one. Left blank, the order is saved on the supplier's, else with no tax. **✎** beside it opens Settings → Taxing
+  Schemes, to add one or change a rate, and what you've typed on the order stays. The totals add it up: **Subtotal**
+  (every line before discount), **Discount** (when there is one), the tax at the scheme's rate on every line's amount
+  (*VAT 12%*), and **Total**. **Save** numbers it
   (PO-2026-0001) and it's open: goods can come against it at once, and the supplier's catalog takes its prices before
   discount. **Copy** starts a new order with the order's supplier, place and lines, dated today.
 - **An open order** can be changed and saved again, its lines too, until something is received on it. After that its
   lines stay as they are, but its prices and discounts (as confirmed with the supplier), the expected day, where it's
-  received into, the supplier's reference and the remarks still change. Its VAT is at Settings' rate each time it's
-  saved, until something is received; then it keeps its rate. Changed lines and lines typed on its tabs are saved
+  received into, the supplier's reference and the remarks still change. Its tax is at its scheme's rate each time it's
+  saved, until something is received; then it keeps its scheme and rate. Changed lines and lines typed on its tabs are saved
   together by **Save**; Receive and Return wait until the order's own changes are saved.
 - **Receive** an open order's goods on its **Receive** tab, a row at a time, as they come. It needs Receiving's Edit
   right.

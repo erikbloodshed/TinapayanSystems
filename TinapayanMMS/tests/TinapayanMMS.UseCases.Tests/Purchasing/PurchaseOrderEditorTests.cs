@@ -282,7 +282,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
         // Its voided RR still names its line: the line stays as it was ordered, as after a posted one.
         var moreOrdered = () => editor.SaveAsync(new PurchaseOrderSaveRequest(reopened with { Lines = [reopened.Lines.Single() with { Quantity = 6m }] }, null), Cancellation);
-        await moreOrdered.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have been received on PO-2026-0001, so its supplier, date and lines stay as they are*");
+        await moreOrdered.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have been received on PO-2026-0001, so its supplier, date, taxing scheme and lines stay as they are*");
 
         await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 4m), await SavedAtAsync(buyer, placed.Id)), Cancellation);
         var full = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
@@ -433,7 +433,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var received = await GetAsync(w, open.Id);
         var moreOrdered = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
             new PurchaseOrderSaveRequest(received with { Lines = [received.Lines.Single() with { Quantity = 9m, UnitPrice = 1300m }] }, received.UpdatedAt), Cancellation);
-        await moreOrdered.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have been received on PO-2026-0001, so its supplier, date and lines stay as they are*");
+        await moreOrdered.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have been received on PO-2026-0001, so its supplier, date, taxing scheme and lines stay as they are*");
         await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
             new PurchaseOrderSaveRequest(received with { Remarks = "Price confirmed", Lines = [received.Lines.Single() with { UnitPrice = 1300m }] }, received.UpdatedAt),
             Cancellation);
@@ -473,38 +473,64 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task An_orders_VAT_is_Settings_rate_until_goods_come_then_the_one_it_kept_and_the_catalog_keeps_the_price_before_discount()
+    public async Task An_orders_tax_is_its_schemes_until_goods_come_then_the_one_it_kept_and_the_catalog_keeps_the_price_before_discount()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        var id = await OpenAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1300m, Discount: 50m, IsTaxable: true));
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(New(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1300m, Discount: 50m)) with { TaxingSchemeId = TaxingScheme.VatId }, null),
+            Cancellation);
         var open = await GetAsync(w, id);
         await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(new PurchaseOrderStockRequest(id, Receipt(w, null, open.Lines.Single().Id, 1m), open.UpdatedAt), Cancellation);
-        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, 10m), Cancellation);
+        await RateVatAsync(buyer, 10m);
         var received = await GetAsync(w, id);
         await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(received with { Remarks = "Kept" }, received.UpdatedAt), Cancellation);
+        var onAnother = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(received with { TaxingSchemeId = TaxingScheme.NoTaxId }, received.UpdatedAt), Cancellation);
 
-        open.TaxRate.Should().Be(12m, "Settings → Stock and Purchasing reads 12% until it's saved");
+        (open.TaxingSchemeId, open.TaxName, open.TaxRate).Should().Be(((int?)TaxingScheme.VatId, "VAT", 12m), "the scheme's name and rate as it's saved");
         (await GetAsync(w, id)).TaxRate.Should().Be(12m, "received into, it keeps its rate");
         (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Total.Should().Be(5600m, "4 sacks at 1,250 after discount, and 12% VAT");
+        await onAnother.Should().ThrowAsync<BusinessRuleException>("goods have come, so its taxing scheme stays");
         var choices = await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation);
-        choices.TaxRate.Should().Be(10m);
+        choices.TaxingSchemes.Single(t => t.Id == TaxingScheme.VatId).Rate.Should().Be(10m);
         choices.Prices.Single(p => p.SupplierId == w.Mills && p.ItemId == w.Flour).LastPrice.Should().Be(1300m, "the catalog keeps the price before discount");
         choices.LastPrices.Single(p => p.ItemId == w.Flour).StandardUnitPrice.Should().Be(52m, "1,300 a sack of 25 kg");
     }
 
     [Test]
-    public async Task An_order_nothing_has_come_against_takes_todays_VAT_rate_at_its_next_save()
+    public async Task An_order_nothing_has_come_against_takes_its_schemes_rate_at_its_next_save()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        var id = await OpenAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m, IsTaxable: true));
-        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, 10m), Cancellation);
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w) with { TaxingSchemeId = TaxingScheme.VatId }, null), Cancellation);
+        await RateVatAsync(buyer, 10m);
 
         (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Total.Should().Be(5600m, "listed at the 12% it was saved at");
         var open = await GetAsync(w, id);
         await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(open, open.UpdatedAt), Cancellation);
-        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Total.Should().Be(5500m, "saved again at today's 10%");
+        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Total.Should().Be(5500m, "saved again at the scheme's 10%");
+    }
+
+    [Test]
+    public async Task An_order_with_no_scheme_picked_takes_its_suppliers_else_none_and_an_inactive_one_is_refused()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var noTax = (await UseCase<ITaxingSchemeEditor>(buyer).GetAllAsync(Cancellation)).Single(t => t.Id == TaxingScheme.NoTaxId);
+        await UseCase<ITaxingSchemeEditor>(buyer).SaveAsync(new([], [noTax with { Rate = 5m }], []), Cancellation);
+        var plain = await GetAsync(w, await OpenAsync(w));
+        var mills = (await UseCase<ISupplierEditor>(buyer).ListAsync(Cancellation)).Single();
+        await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(mills with { TaxingSchemeId = TaxingScheme.VatId }, mills.UpdatedAt), Cancellation);
+        var theirs = await GetAsync(w, await OpenAsync(w));
+        var schemes = UseCase<ITaxingSchemeEditor>(buyer);
+        await schemes.SaveAsync(new([new TaxingSchemeDetail(0, "Old VAT", "VAT", 10m, false)], [], []), Cancellation);
+        var old = (await schemes.GetAllAsync(Cancellation)).Single(t => t.Name == "Old VAT").Id;
+        var onOld = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w) with { TaxingSchemeId = old }, null), Cancellation);
+
+        (plain.TaxingSchemeId, plain.TaxName, plain.TaxRate).Should().Be(((int?)null, "", 0m), "Mills Co had no scheme then, and No Tax, whatever its rate, isn't assumed");
+        (theirs.TaxingSchemeId, theirs.TaxRate).Should().Be(((int?)TaxingScheme.VatId, 12m), "Mills Co's orders start on VAT");
+        await onOld.Should().ThrowAsync<BusinessRuleException>().WithMessage("That taxing scheme isn't in use any more. Pick another.");
     }
 
     [Test]
@@ -525,19 +551,21 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task Make_purchase_orders_taxes_a_VAT_registered_suppliers_lines()
+    public async Task Make_purchase_orders_puts_each_order_on_its_suppliers_taxing_scheme()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
         var mills = (await UseCase<ISupplierEditor>(buyer).ListAsync(Cancellation)).Single();
-        await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(mills with { IsVatRegistered = true }, mills.UpdatedAt), Cancellation);
+        await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(mills with { TaxingSchemeId = TaxingScheme.VatId }, mills.UpdatedAt), Cancellation);
 
         var id = (await UseCase<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(
             new MakeOrdersRequest([new MakeOrderLine(w.Flour, w.Mills, w.Sack, 2m, 1250m)]), Cancellation)).Single();
 
         var made = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        (made.TaxRate, made.Lines.Single().IsTaxable).Should().Be((12m, true));
-        (await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation)).VatRegisteredSupplierIds.Should().Equal(w.Mills);
+        (made.TaxingSchemeId, made.TaxName, made.TaxRate).Should().Be(((int?)TaxingScheme.VatId, "VAT", 12m));
+        var choices = await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation);
+        choices.SupplierSchemes.Should().Equal(new SupplierTaxingScheme(w.Mills, TaxingScheme.VatId));
+        choices.TaxingSchemes.Select(t => t.Name).Should().Equal("No Tax", "VAT");
     }
 
     [Test]
@@ -668,6 +696,14 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     private static async Task<PurchaseOrderDetail> PlacedAsync(World w, PurchaseOrderLineDetail? line = null) => await GetAsync(w, await OpenAsync(w, line));
 
     private static Task<PurchaseOrderDetail> GetAsync(World w, int id) => UseCase<IPurchaseOrderQueries>(w.Buyer).GetAsync(id, Cancellation);
+
+    // Settings → Taxing Schemes' VAT at another rate.
+    private static async Task RateVatAsync(ServiceProvider services, decimal rate)
+    {
+        var schemes = UseCase<ITaxingSchemeEditor>(services);
+        var vat = (await schemes.GetAllAsync(Cancellation)).Single(t => t.Id == TaxingScheme.VatId);
+        await schemes.SaveAsync(new([], [vat with { Rate = rate }], []), Cancellation);
+    }
 
     private static PurchaseOrderDetail New(World w, PurchaseOrderLineDetail? line = null) =>
         new(0, null, PurchaseOrderStatus.Placed, Today, w.Mills, null, null, null, 0, null, null,

@@ -65,7 +65,7 @@ public interface IPurchaseOrderEditor
 /// <inheritdoc cref="IPurchaseOrderQueries"/>
 internal sealed class PurchaseOrderQueries(
     IPurchaseOrderRepository orders, IRequisitionRepository requisitions, IItemRepository items, IUnitOfMeasureRepository units, ISupplierRepository suppliers,
-    ILocationRepository locations, IStoresSettingsRepository settings, IStockReads stock, IUserRepository users, ICurrentUser current) : IPurchaseOrderQueries
+    ILocationRepository locations, ITaxingSchemeRepository schemes, IStockReads stock, IUserRepository users, ICurrentUser current) : IPurchaseOrderQueries
 {
     public const string GoneText = "That purchase order isn't there any more. It may have been deleted on another PC.";
 
@@ -110,10 +110,10 @@ internal sealed class PurchaseOrderQueries(
             [.. allSuppliers.Select(s => new Choice(s.Id, s.Name, s.IsActive))],
             prices,
             [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)],
-            [.. allSuppliers.Where(s => s.IsVatRegistered).Select(s => s.Id)],
             [.. (await orders.LastOrderedLinesAsync(cancellationToken))
                 .Select(l => new LastOrderedPrice(l.ItemId, UnitConversionRules.Rescale(l.UnitPrice, l.UomFactor, 1m)))],
-            (await settings.GetAsync(cancellationToken)).TaxRate);
+            [.. (await schemes.GetAllAsync(cancellationToken)).Select(TaxingSchemeDetail.Of)],
+            [.. allSuppliers.Where(s => s.TaxingSchemeId is not null).Select(s => new SupplierTaxingScheme(s.Id, s.TaxingSchemeId!.Value))]);
     }
 
     public async Task<IReadOnlyList<ReorderLine>> ReorderAsync(CancellationToken cancellationToken)
@@ -157,7 +157,7 @@ internal sealed class PurchaseOrderQueries(
 /// <inheritdoc cref="IPurchaseOrderEditor"/>
 internal sealed class PurchaseOrderEditor(
     IUnitOfWork unitOfWork, IPurchaseOrderRepository orders, IReceiptRepository receipts, IItemRepository items, ISupplierRepository suppliers, ILocationRepository locations,
-    IStoresSettingsRepository settings, IFormNumberSource numbers, ISupplierReturnRepository supplierReturns, IStockPoster stock, ICurrentUser current,
+    ITaxingSchemeRepository schemes, IFormNumberSource numbers, ISupplierReturnRepository supplierReturns, IStockPoster stock, ICurrentUser current,
     IChangeFeed changes, TimeProvider clock) : IPurchaseOrderEditor
 {
     public async Task<int> SaveAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken)
@@ -185,14 +185,14 @@ internal sealed class PurchaseOrderEditor(
     {
         foreach (var line in repriced.Where(l => PurchaseOrderTotals.NetUnitPrice(l) > 0m).GroupBy(l => l.ItemId).Select(g => g.MaxBy(l => l.SortOrder)!))
         {
-            await items.SetLastPriceAsync(line.ItemId, supplierId, line.UnitPrice, line.UomFactor, line.IsTaxable, cancellationToken);
+            await items.SetLastPriceAsync(line.ItemId, supplierId, line.UnitPrice, line.UomFactor, cancellationToken);
         }
     }
 
-    // The lines of a save whose price is new: a new line, or another item, unit, price or VAT, or the order's supplier changed.
+    // The lines of a save whose price is new: a new line, or another item, unit or price, or the order's supplier changed.
     private static List<PurchaseOrderLine> Repriced(IReadOnlyList<PurchaseOrderLine> saved, int savedSupplierId, PurchaseOrder typed) =>
         [.. typed.Lines.Where(l => typed.SupplierId != savedSupplierId || saved.FirstOrDefault(s => s.Id == l.Id) is not { } was
-            || (was.ItemId, was.UnitId, was.UnitPrice, was.IsTaxable) != (l.ItemId, l.UnitId, l.UnitPrice, l.IsTaxable))];
+            || (was.ItemId, was.UnitId, was.UnitPrice) != (l.ItemId, l.UnitId, l.UnitPrice))];
 
     public async Task CompleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
     {
@@ -380,11 +380,11 @@ internal sealed class PurchaseOrderEditor(
         var ids = await unitOfWork.RunAsync(
             async () =>
             {
-                var rate = (await settings.GetAsync(cancellationToken)).TaxRate;
+                var all = await schemes.GetAllAsync(cancellationToken);
                 List<int> made = [];
                 foreach (var bySupplier in request.Lines.GroupBy(l => l.SupplierId))
                 {
-                    var taxed = (await suppliers.FindAsync(bySupplier.Key, cancellationToken))?.IsVatRegistered ?? false;
+                    var scheme = await SupplierSchemeAsync(bySupplier.Key, all, cancellationToken);
                     var order = new PurchaseOrder
                     {
                         Number = await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, today.Year, cancellationToken),
@@ -392,10 +392,12 @@ internal sealed class PurchaseOrderEditor(
                         OrderedOn = today,
                         SupplierId = bySupplier.Key,
                         CreatedByUserId = user.Id,
-                        TaxRate = rate,
+                        TaxingSchemeId = scheme?.Id,
+                        TaxName = scheme?.TaxName ?? string.Empty,
+                        TaxRate = scheme?.Rate ?? 0m,
                         Lines = [.. bySupplier.Select(l => new PurchaseOrderLine
                         {
-                            ItemId = l.ItemId, UnitId = l.UnitId, Quantity = l.Quantity, UnitPrice = l.UnitPrice, IsTaxable = taxed,
+                            ItemId = l.ItemId, UnitId = l.UnitId, Quantity = l.Quantity, UnitPrice = l.UnitPrice,
                         })],
                     };
                     PurchaseOrderRules.Normalize(order, await ReceivingItems.OfAsync(items, order.Lines.Select(l => l.ItemId), cancellationToken));
@@ -412,6 +414,15 @@ internal sealed class PurchaseOrderEditor(
         }
 
         return ids;
+    }
+
+    // The scheme an order for a supplier takes when none is picked (Reorder Stock's, say): theirs while it's in use, else No Tax.
+    // The scheme a supplier's orders start on, if it's in use; with none, the order names no scheme and is taxed nothing. The
+    // seeded No Tax isn't looked for: Settings can delete it, or give it a rate.
+    private async Task<TaxingScheme?> SupplierSchemeAsync(int supplierId, IReadOnlyList<TaxingScheme> all, CancellationToken cancellationToken)
+    {
+        var supplier = await suppliers.FindAsync(supplierId, cancellationToken);
+        return all.FirstOrDefault(t => t.Id == supplier?.TaxingSchemeId && t.IsActive);
     }
 
     // A step on a saved order in one of the steps it can be taken from, over the order as the form opened it.
@@ -440,18 +451,18 @@ internal sealed class PurchaseOrderEditor(
     }
 
     // The order as typed, over the one saved: a new one numbered and open; an open one nothing has been posted against takes
-    // its lines as typed, at Settings → Stock and Purchasing' VAT rate, and its Receive tab's draft lets go of lines that
-    // named one taken away or now of another item; one received into only its prices, discounts and header. The order, and the draft receipts
-    // changed.
+    // its lines as typed, at its taxing scheme's name and rate, and its Receive tab's draft lets go of lines that named one
+    // taken away or now of another item; one received into only its prices, discounts and header. The order, and the draft
+    // receipts changed.
     private async Task<Prepared> PrepareAsync(PurchaseOrderSaveRequest request, int userId, CancellationToken cancellationToken)
     {
         var typed = PurchaseOrderMapping.Entity(request.Order);
-        typed.TaxRate = (await settings.GetAsync(cancellationToken)).TaxRate;
         if (typed.Id == 0)
         {
             typed.Status = PurchaseOrderStatus.Placed;
             typed.CreatedByUserId = userId;
             await EnsureLocationAsync(typed.LocationId, null, cancellationToken);
+            await TakeSchemeAsync(typed, null, cancellationToken);
             PurchaseOrderRules.Normalize(typed, await ReceivingItems.OfAsync(items, typed.Lines.Select(l => l.ItemId), cancellationToken));
             typed.Number = await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, typed.OrderedOn.Year, cancellationToken);
             await orders.SaveAsync(typed, cancellationToken);
@@ -473,6 +484,7 @@ internal sealed class PurchaseOrderEditor(
             }
 
             (typed.Status, typed.Number, typed.CreatedByUserId, typed.Reason) = (stored.Status, stored.Number, stored.CreatedByUserId, stored.Reason);
+            await TakeSchemeAsync(typed, stored.TaxingSchemeId, cancellationToken);
             PurchaseOrderRules.Normalize(typed, await ReceivingItems.OfAsync(items, typed.Lines.Select(l => l.ItemId), cancellationToken));
             typed.Number ??= await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, typed.OrderedOn.Year, cancellationToken);
             var repriced = Repriced(stored.Lines, stored.SupplierId, typed);
@@ -495,12 +507,13 @@ internal sealed class PurchaseOrderEditor(
     // taken away or changed but for its price is refused, never let go of. Its lines whose price is new.
     private static List<PurchaseOrderLine> ConfirmPrices(PurchaseOrder stored, PurchaseOrder typed)
     {
-        if (typed.SupplierId != stored.SupplierId || typed.OrderedOn != stored.OrderedOn || typed.Lines.Count != stored.Lines.Count
+        if (typed.SupplierId != stored.SupplierId || typed.OrderedOn != stored.OrderedOn || typed.TaxingSchemeId != stored.TaxingSchemeId
+            || typed.Lines.Count != stored.Lines.Count
             || typed.Lines.Any(l => stored.Lines.FirstOrDefault(s => s.Id == l.Id) is not { } was
-                || (was.ItemId, was.UnitId, was.Quantity, was.IsTaxable) != (l.ItemId, l.UnitId, l.Quantity, l.IsTaxable)))
+                || (was.ItemId, was.UnitId, was.Quantity) != (l.ItemId, l.UnitId, l.Quantity)))
         {
             throw new BusinessRuleException(
-                $"Goods have been received on {stored.Number}, so its supplier, date and lines stay as they are: only prices, discounts and the details above them change.");
+                $"Goods have been received on {stored.Number}, so its supplier, date, taxing scheme and lines stay as they are: only prices, discounts and the details above them change.");
         }
 
         var repricedIds = Repriced(stored.Lines, stored.SupplierId, typed).Select(l => l.Id).ToHashSet();
@@ -568,6 +581,18 @@ internal sealed class PurchaseOrderEditor(
         return drafts;
     }
 
+    // An order whose lines can change takes its taxing scheme's tax name and rate: one in use, or the one it already names;
+    // with none picked, the supplier's, else none, at 0%.
+    private async Task TakeSchemeAsync(PurchaseOrder typed, int? storedSchemeId, CancellationToken cancellationToken)
+    {
+        var all = await schemes.GetAllAsync(cancellationToken);
+        var scheme = typed.TaxingSchemeId is { } id
+            ? all.FirstOrDefault(t => t.Id == id && (t.IsActive || t.Id == storedSchemeId))
+                ?? throw new BusinessRuleException("That taxing scheme isn't in use any more. Pick another.")
+            : await SupplierSchemeAsync(typed.SupplierId, all, cancellationToken);
+        (typed.TaxingSchemeId, typed.TaxName, typed.TaxRate) = (scheme?.Id, scheme?.TaxName ?? string.Empty, scheme?.Rate ?? 0m);
+    }
+
     // A location to receive into is an active one, or the one the order already names.
     private async Task EnsureLocationAsync(int? locationId, int? storedLocationId, CancellationToken cancellationToken)
     {
@@ -594,8 +619,8 @@ internal static class PurchaseOrderMapping
         o.Id, o.Number, o.Status, o.OrderedOn, o.SupplierId, o.ExpectedOn, o.Remarks, o.Reason, o.CreatedByUserId, createdBy, o.UpdatedAt,
         [.. o.Lines.Select(l => new PurchaseOrderLineDetail(
             l.Id, l.ItemId, l.UnitId, l.Quantity, l.UnitPrice, l.UomFactor, l.StandardQuantity, l.ReceivedStandardQuantity,
-            l.Discount, l.IsDiscountPercent, l.IsTaxable))],
-        o.LocationId, o.SupplierReference, o.TaxRate);
+            l.Discount, l.IsDiscountPercent))],
+        o.LocationId, o.SupplierReference, o.TaxRate, o.TaxingSchemeId, o.TaxName);
 
     public static PurchaseOrder Entity(PurchaseOrderDetail d) => new()
     {
@@ -606,10 +631,11 @@ internal static class PurchaseOrderMapping
         LocationId = d.LocationId,
         SupplierReference = d.SupplierReference,
         Remarks = d.Remarks,
+        TaxingSchemeId = d.TaxingSchemeId,
         Lines = [.. d.Lines.Select(l => new PurchaseOrderLine
         {
             Id = l.Id, ItemId = l.ItemId, UnitId = l.UnitId, Quantity = l.Quantity, UnitPrice = l.UnitPrice,
-            Discount = l.Discount, IsDiscountPercent = l.IsDiscountPercent, IsTaxable = l.IsTaxable,
+            Discount = l.Discount, IsDiscountPercent = l.IsDiscountPercent,
         })],
     };
 }

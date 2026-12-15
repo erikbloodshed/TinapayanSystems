@@ -22,7 +22,7 @@ public partial class SupplierItemEntityType
             "TinapayanMMS.Domain.Entities.SupplierItem",
             typeof(SupplierItem),
             baseEntityType,
-            propertyCount: 10,
+            propertyCount: 9,
             foreignKeyCount: 3,
             unnamedIndexCount: 3,
             keyCount: 1);
@@ -114,15 +114,6 @@ public partial class SupplierItemEntityType
             sentinel: 0);
         supplierId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         supplierId.AddAnnotation("Relational:ColumnName", "supplier_id");
-
-        var taxedException = runtimeEntityType.AddProperty(
-            "TaxedException",
-            typeof(bool?),
-            propertyInfo: typeof(SupplierItem).GetProperty("TaxedException", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(SupplierItem).GetField("<TaxedException>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        taxedException.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        taxedException.AddAnnotation("Relational:ColumnName", "taxed_exception");
 
         var key = runtimeEntityType.AddKey(
             new[] { id });

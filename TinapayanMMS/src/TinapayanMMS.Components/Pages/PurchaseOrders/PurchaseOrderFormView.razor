@@ -1,13 +1,16 @@
 @inherits FormBase<PurchaseOrderForm>
 @inject Prompts Prompts
 @inject PrintPreviews Previews
+@using TinapayanMMS.Components.Pages.Settings
+@inject SettingsSections Settings
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Purchase Orders view, laid out as inFlow's purchase order: its buttons (those its step and the user's
    rights allow), its header (the supplier, where it's received into and when on the left; its number, date, status and
    who raised it on the right), then its tabs along the foot, each with its light: its lines typed straight into, as
-   TinapayanRMS's tables are, with the remarks and totals under them; what came, received a row at a time; what went back.
+   TinapayanRMS's tables are, with the taxing scheme, remarks and totals under them; what came, received a row at a time;
+   what went back.
    An open order is typed into until a receipt is posted against it, then its prices and discounts, expected day, place
    and remarks; the rest only show (docs/adr/0027, 0041). *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
@@ -134,11 +137,10 @@
                             <th class="col-code" data-title="The supplier's own code for the item, from its catalog.">Supplier's Code</th>
                             <th class="col-number">Quantity</th>
                             <th class="col-unit" data-title="One of the item's units: its purchasing unit to start with.">Unit</th>
-                            <th class="col-number" data-title="The price of one of the line's unit, without VAT: the supplier's last to start with.">Unit Price</th>
+                            <th class="col-number" data-title="The price of one of the line's unit, without tax: the supplier's last to start with.">Unit Price</th>
                             <th class="col-number" data-title="A percentage of the price when % is ticked, else an amount off each unit.">Discount</th>
                             <th class="col-check" data-title="Ticked: the discount is a percentage of the price.">%</th>
-                            <th class="col-check" data-title="Ticked: VAT is charged on it. As the supplier is registered, to start with.">VAT</th>
-                            <th class="col-number" data-title="Its quantity times its price, less its discount; without VAT.">Amount</th>
+                            <th class="col-number" data-title="Its quantity times its price, less its discount; without tax.">Amount</th>
                             @if (State!.ShowsReceived)
                             {
                                 <th class="col-number col-received" data-title="What's come in against it, in the line's unit, and what of it went back.">Received</th>
@@ -164,7 +166,6 @@
                             <td><NumberField TValue="decimal?" Value="row.Discount" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Discount), static (PurchaseOrderLineRow r, decimal? v) => r.Discount = v))" Format="#,0.####" Min="0"
                                              ReadOnly="@(!State!.CanEditPrices)" CssClass="cell-field" /></td>
                             <td class="col-check"><SfCheckBox Checked="row.IsDiscountPercent" CheckedChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsDiscountPercent), static (PurchaseOrderLineRow r, bool v) => r.IsDiscountPercent = v))" Disabled="!State!.CanEditPrices" /></td>
-                            <td class="col-check"><SfCheckBox Checked="row.IsTaxable" CheckedChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsTaxable), static (PurchaseOrderLineRow r, bool v) => r.IsTaxable = v))" Disabled="!State!.CanEditLines" /></td>
                             <td class="cell-text col-number">@row.Amount?.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</td>
                             @if (State!.ShowsReceived)
                             {
@@ -176,6 +177,17 @@
                 @{ var totals = State!.Totals; }
                 <div class="order-footer">
                     <div class="order-remarks">
+                        <label class="form-label" for="po-taxing-scheme">Taxing Scheme</label>
+                        <div class="order-scheme">
+                            <PickField TItem="TaxingSchemeDetail" ID="po-taxing-scheme" Items="State!.TaxingSchemeChoices" Value="State!.TaxingScheme"
+                                       ValueChanged="v => State!.TaxingScheme = v" TextOf="t => t.Name" Disabled="!State!.CanEditLines" Placeholder="The supplier's, else none" CssClass="field"
+                                       Tooltip="What the order is taxed at, on every line's amount after discount: the supplier's to start with. It stays once goods have come." />
+                            @if (State!.CanEdit)
+                            {
+                                <ActionButton Icon="AppIcon.Edit" Flat="true" OnClick="() => Settings.OpenAsync(SettingsPages.TaxingSchemes)"
+                                              Tooltip="Taxing schemes: add one or change them, in Settings. The order stays as it's typed." />
+                            }
+                        </div>
                         <label class="form-label" for="po-remarks">Remarks</label>
                         <TextField ID="po-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="@(!State!.CanEditPrices)" />
                     </div>

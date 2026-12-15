@@ -22,7 +22,7 @@ public partial class PurchaseOrderLineEntityType
             "TinapayanMMS.Domain.Entities.PurchaseOrderLine",
             typeof(PurchaseOrderLine),
             baseEntityType,
-            propertyCount: 14,
+            propertyCount: 13,
             foreignKeyCount: 3,
             unnamedIndexCount: 3,
             keyCount: 1);
@@ -57,15 +57,6 @@ public partial class PurchaseOrderLineEntityType
             sentinel: false);
         isDiscountPercent.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         isDiscountPercent.AddAnnotation("Relational:ColumnName", "is_discount_percent");
-
-        var isTaxable = runtimeEntityType.AddProperty(
-            "IsTaxable",
-            typeof(bool),
-            propertyInfo: typeof(PurchaseOrderLine).GetProperty("IsTaxable", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(PurchaseOrderLine).GetField("<IsTaxable>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-        isTaxable.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        isTaxable.AddAnnotation("Relational:ColumnName", "is_taxable");
 
         var itemId = runtimeEntityType.AddProperty(
             "ItemId",

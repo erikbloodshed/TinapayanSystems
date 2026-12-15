@@ -40,8 +40,8 @@ public sealed class Supplier
 
     public string? Remarks { get; set; }
 
-    /// <summary>Registered for VAT: their purchase order lines are taxed to start with (docs/adr/0027).</summary>
-    public bool IsVatRegistered { get; set; }
+    /// <summary>The taxing scheme its purchase orders start with (docs/adr/0042); none leaves it to be picked on each.</summary>
+    public int? TaxingSchemeId { get; set; }
 
     public bool IsActive { get; set; } = true;
 

@@ -22,10 +22,10 @@ public partial class PurchaseOrderEntityType
             "TinapayanMMS.Domain.Entities.PurchaseOrder",
             typeof(PurchaseOrder),
             baseEntityType,
-            propertyCount: 13,
+            propertyCount: 15,
             navigationCount: 1,
-            foreignKeyCount: 3,
-            unnamedIndexCount: 5,
+            foreignKeyCount: 4,
+            unnamedIndexCount: 6,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -135,6 +135,15 @@ public partial class PurchaseOrderEntityType
         supplierReference.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         supplierReference.AddAnnotation("Relational:ColumnName", "supplier_reference");
 
+        var taxName = runtimeEntityType.AddProperty(
+            "TaxName",
+            typeof(string),
+            propertyInfo: typeof(PurchaseOrder).GetProperty("TaxName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PurchaseOrder).GetField("<TaxName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            maxLength: 20);
+        taxName.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        taxName.AddAnnotation("Relational:ColumnName", "tax_name");
+
         var taxRate = runtimeEntityType.AddProperty(
             "TaxRate",
             typeof(decimal),
@@ -145,6 +154,15 @@ public partial class PurchaseOrderEntityType
             sentinel: 0m);
         taxRate.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         taxRate.AddAnnotation("Relational:ColumnName", "tax_rate");
+
+        var taxingSchemeId = runtimeEntityType.AddProperty(
+            "TaxingSchemeId",
+            typeof(int?),
+            propertyInfo: typeof(PurchaseOrder).GetProperty("TaxingSchemeId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PurchaseOrder).GetField("<TaxingSchemeId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        taxingSchemeId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        taxingSchemeId.AddAnnotation("Relational:ColumnName", "taxing_scheme_id");
 
         var updatedAt = runtimeEntityType.AddProperty(
             "UpdatedAt",
@@ -182,6 +200,10 @@ public partial class PurchaseOrderEntityType
             new[] { supplierId });
         index3.AddAnnotation("Relational:Name", "ix_purchase_orders_supplier_id");
 
+        var index4 = runtimeEntityType.AddIndex(
+            new[] { taxingSchemeId });
+        index4.AddAnnotation("Relational:Name", "ix_purchase_orders_taxing_scheme_id");
+
         return runtimeEntityType;
     }
 
@@ -217,6 +239,17 @@ public partial class PurchaseOrderEntityType
             required: true);
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_purchase_orders_suppliers_supplier_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("TaxingSchemeId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_purchase_orders_taxing_schemes_taxing_scheme_id");
         return runtimeForeignKey;
     }
 

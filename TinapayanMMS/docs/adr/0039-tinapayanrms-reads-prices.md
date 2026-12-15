@@ -37,3 +37,8 @@ Family. MMS keeps each of those as an item of its own, with a catalog of supplie
 
 - **TinapayanRMS writing the match into MMS.** Two places would hold it, and one of them could be off.
 - **The price of the last delivery.** A receipt's price is for reference (ADR 0025), and a delivery with no order has none.
+
+## Amended 2026-12-16: the VAT rate is the supplier's taxing scheme's
+
+ADR 0042: `VatRate` is the rate of the taxing scheme the supplier's orders start with, 0 with none. An exempt item's
+exception, from its last order's line, is gone with the lines' VAT. The wire's shape is the same.

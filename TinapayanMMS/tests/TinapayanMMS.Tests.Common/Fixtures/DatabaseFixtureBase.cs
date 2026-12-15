@@ -95,10 +95,15 @@ public abstract class DatabaseFixtureBase : IAsyncInitializer, IAsyncDisposable
         }
     }
 
-    // The rows a migration seeds, which Respawn emptied with the rest: the Warehouse.
+    // The rows a migration seeds, which Respawn emptied with the rest: the Warehouse, and the VAT and No Tax schemes.
     private static async Task ReseedAsync(NpgsqlConnection connection)
     {
-        await using var command = new NpgsqlCommand("INSERT INTO locations (id, name, is_active, is_default) VALUES (1, 'Warehouse', true, true) ON CONFLICT (id) DO NOTHING;", connection);
+        await using var command = new NpgsqlCommand(
+            """
+            INSERT INTO locations (id, name, is_active, is_default) VALUES (1, 'Warehouse', true, true) ON CONFLICT (id) DO NOTHING;
+            INSERT INTO taxing_schemes (id, name, tax_name, rate, is_active) VALUES (1, 'VAT', 'VAT', 12, true), (2, 'No Tax', 'Tax', 0, true) ON CONFLICT (id) DO NOTHING;
+            """,
+            connection);
         await command.ExecuteNonQueryAsync();
     }
 

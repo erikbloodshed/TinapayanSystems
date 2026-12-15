@@ -34,15 +34,14 @@ public static class FormPrintouts
                 null,
                 [
                     new("Item"), new("Supplier's code"), new("Quantity", IsNumber: true), new("Unit"), new("Unit Price", IsNumber: true),
-                    new("Discount", IsNumber: true), new("VAT"), new("Amount", IsNumber: true),
+                    new("Discount", IsNumber: true), new("Amount", IsNumber: true),
                 ],
                 [.. lines.Select(l => Row(
-                    l.Item!.Name, form.SupplierCodeOf(l), Quantity(l.Quantity), l.Unit?.Abbreviation, Money(l.UnitPrice), DiscountText(l), l.IsTaxable ? "Yes" : "No",
-                    Money(l.Amount)))])
+                    l.Item!.Name, form.SupplierCodeOf(l), Quantity(l.Quantity), l.Unit?.Abbreviation, Money(l.UnitPrice), DiscountText(l), Money(l.Amount)))])
             {
-                Total = ["Total", "", "", "", "", "", "", Money(totals.Total)],
+                Total = ["Total", "", "", "", "", "", Money(totals.Total)],
                 Note = (discounted ? $"Subtotal {Money(totals.Subtotal)} · Discount {Money(totals.Discount)} · " : $"Subtotal {Money(totals.Subtotal)} · ")
-                    + $"{form.TaxText} {Money(totals.Tax)}. Prices are without VAT.",
+                    + $"{form.TaxText} {Money(totals.Tax)}. Prices are without tax.",
             },
             ["Prepared by", "Approved by"]);
     }

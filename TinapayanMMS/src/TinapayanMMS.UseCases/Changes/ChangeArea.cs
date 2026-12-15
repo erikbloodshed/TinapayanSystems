@@ -23,4 +23,5 @@ public enum ChangeArea
     Stock,
     PrintSettings,
     Departments,
+    TaxingSchemes,
 }

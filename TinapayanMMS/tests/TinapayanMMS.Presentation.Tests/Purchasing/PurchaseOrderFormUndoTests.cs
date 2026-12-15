@@ -32,7 +32,7 @@ public class PurchaseOrderFormUndoTests
         Gen.Int[0, 1].Select(s => (Step)new PickSupplier(s)),
         Gen.Select(Gen.Int[0, 3], Gen.Int[0, 3]).Select((r, d) => (Step)new TypeDiscount(r, d)),
         Gen.Int[0, 3].Select(r => (Step)new FlipPercent(r)),
-        Gen.Int[0, 3].Select(r => (Step)new FlipTaxable(r)),
+        Gen.Int[0, 2].Select(t => (Step)new PickScheme(t)),
         Gen.Int[0, 1].Select(l => (Step)new PickLocation(l)),
         Gen.Int[0, 2].Select(t => (Step)new TypeReference(t)),
         Gen.Const<Step>(new Undo()),
@@ -69,7 +69,10 @@ public class PurchaseOrderFormUndoTests
                 model.ShouldMatch(form.History, form.Snapshot(), $"after {step}");
                 var totals = form.Totals;
                 (totals.Subtotal - totals.Discount).Should().Be(form.Lines.Sum(l => l.Amount ?? 0m), "the amounts are the lines' after discount");
-                totals.Total.Should().Be(totals.Subtotal - totals.Discount + totals.Tax, "the total is the amounts with VAT");
+                totals.Total.Should().Be(totals.Subtotal - totals.Discount + totals.Tax, "the total is the amounts with tax");
+                totals.Tax.Should().Be(
+                    decimal.Round((totals.Subtotal - totals.Discount) * (form.TaxingScheme?.Rate ?? 0m) / 100m, 2, MidpointRounding.AwayFromZero),
+                    "the order's scheme taxes every line");
             }
         }, threads: 1, iter: 200);
         return Task.CompletedTask;
@@ -100,7 +103,11 @@ public class PurchaseOrderFormUndoTests
                 break;
             case PickSupplier(var s) when form.Supplier != form.Choices.Suppliers[s]:
                 form.Supplier = form.Choices.Suppliers[s];
-                form.Lines.Should().OnlyContain(l => l.IsTaxable == form.IsSupplierTaxed, "another supplier picked taxes the lines as it's registered");
+                if (form.Choices.SchemeOfSupplier(form.Supplier!.Id) is { } theirs)
+                {
+                    form.TaxingScheme.Should().Be(theirs, "another supplier picked puts the order on their taxing scheme");
+                }
+
                 break;
             case TypeDiscount(var r, var discount) when r < form.Lines.Count:
                 form.Lines[r].Discount = discount == 0 ? null : discount * 5m;
@@ -108,8 +115,8 @@ public class PurchaseOrderFormUndoTests
             case FlipPercent(var r) when r < form.Lines.Count:
                 form.Lines[r].IsDiscountPercent = !form.Lines[r].IsDiscountPercent;
                 break;
-            case FlipTaxable(var r) when r < form.Lines.Count:
-                form.Lines[r].IsTaxable = !form.Lines[r].IsTaxable;
+            case PickScheme(var t):
+                form.TaxingScheme = t < form.Choices.TaxingSchemes.Count ? form.Choices.TaxingSchemes[t] : null;
                 break;
             case PickLocation(var l):
                 form.Location = form.Choices.Locations[l];
@@ -149,7 +156,7 @@ public class PurchaseOrderFormUndoTests
 
     private sealed record FlipPercent(int Row) : Step;
 
-    private sealed record FlipTaxable(int Row) : Step;
+    private sealed record PickScheme(int Scheme) : Step;
 
     private sealed record PickLocation(int Location) : Step;
 
@@ -174,9 +181,9 @@ public class PurchaseOrderFormUndoTests
             [new Choice(1, "Mills Co", true), new Choice(2, "Sweet Co", true)],
             [new CatalogPrice(1, 1, 1250m, 25m, "MF-25")],
             [new LocationDetail(1, "Warehouse", true, ["A1"]), new LocationDetail(2, "Bakery store", true, [])],
-            [2],
             [new LastOrderedPrice(2, 68m)],
-            12m);
+            [new TaxingSchemeDetail(1, "VAT", "VAT", 12m, true), new TaxingSchemeDetail(2, "No Tax", "Tax", 0m, true)],
+            [new SupplierTaxingScheme(1, 2), new SupplierTaxingScheme(2, 1)]);
 
         public Task<IReadOnlyList<PurchaseOrderSummary>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PurchaseOrderSummary>>([]);
 

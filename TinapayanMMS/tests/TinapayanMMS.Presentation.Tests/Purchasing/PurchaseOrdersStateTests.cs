@@ -97,12 +97,12 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
-    public Task A_VAT_registered_suppliers_line_is_taxed_discounted_and_saved_and_Copy_starts_a_new_draft_like_it() => UiThread.RunAsync(async () =>
+    public Task A_supplier_on_VAT_puts_the_order_on_it_its_line_is_discounted_and_saved_and_Copy_starts_a_new_draft_like_it() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
         var mills = (await UseCase<ISupplierEditor>(buyer).ListAsync(Cancellation)).Single();
-        await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(mills with { IsVatRegistered = true }, mills.UpdatedAt), Cancellation);
+        await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(mills with { TaxingSchemeId = TaxingScheme.VatId }, mills.UpdatedAt), Cancellation);
         using var view = await ViewAsync(buyer, w.BuyerUser);
 
         await view.List.NewFormCommand.ExecuteAsync();
@@ -112,7 +112,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         line.Item = form.Choices.Items.Single();
         form.Lines.Add(line);
         form.Supplier = form.Choices.Suppliers.Single();
-        line.IsTaxable.Should().BeTrue("Mills Co is registered for VAT");
+        (form.TaxingScheme?.Name, form.TaxText).Should().Be(("VAT", "VAT 12%"), "Mills Co's orders start on VAT");
         line.Quantity = 4m;
         line.Discount = 50m;
         line.Unit = form.Choices.Units.Single(u => u.Abbreviation == "kg");
@@ -128,13 +128,17 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await form.SaveCommand.ExecuteAsync();
         form.ErrorMessage.Should().BeNull();
         var saved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(form.EditingId, Cancellation);
-        (saved.TaxRate, saved.LocationId, saved.Lines.Single().IsTaxable, saved.Lines.Single().Discount).Should().Be((12m, (int?)Location.WarehouseId, true, 10m));
+        (saved.TaxingSchemeId, saved.TaxName, saved.TaxRate, saved.LocationId, saved.Lines.Single().Discount)
+            .Should().Be(((int?)TaxingScheme.VatId, "VAT", 12m, (int?)Location.WarehouseId, 10m));
 
         await form.CopyCommand.ExecuteAsync();
         var copy = view.Form!;
         (copy.EditingId, copy.HasUnsavedChanges, copy.Supplier?.Name).Should().Be((0, true, "Mills Co"));
-        copy.Lines.Single().Should().Match<PurchaseOrderLineRow>(l => l.LineId == 0 && l.Quantity == 4m && l.Discount == 10m && l.IsDiscountPercent && l.IsTaxable);
-        copy.Total.Should().Be(5040m);
+        copy.Lines.Single().Should().Match<PurchaseOrderLineRow>(l => l.LineId == 0 && l.Quantity == 4m && l.Discount == 10m && l.IsDiscountPercent);
+        (copy.TaxingScheme?.Id, copy.Total).Should().Be(((int?)TaxingScheme.VatId, 5040m), "the copy keeps the order's taxing scheme");
+
+        copy.TaxingScheme = copy.Choices.TaxingSchemes.Single(t => t.Id == TaxingScheme.NoTaxId);
+        (copy.TaxText, copy.Total).Should().Be(("Tax 0%", 4500m), "another scheme picked taxes the lines at its rate");
     });
 
     [Test]

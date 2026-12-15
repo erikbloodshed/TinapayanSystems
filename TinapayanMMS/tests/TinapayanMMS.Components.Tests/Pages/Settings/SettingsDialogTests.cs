@@ -17,7 +17,7 @@ public class SettingsDialogTests
 
         (await ListedAsync(context)).Should().Equal(
             "Shop", "Stock and Purchasing", "Printing",
-            "Lists", "Categories", "Departments", "Locations", "Units of Measure",
+            "Lists", "Categories", "Departments", "Locations", "Taxing Schemes", "Units of Measure",
             "Personal", "My Account", "Keyboard",
             "Connections", "Connected Apps", "Server Certificate",
             "System", "Users", "Sign-Ins", "Import and Export", "Backups", "Master Reset", "About");
@@ -31,7 +31,7 @@ public class SettingsDialogTests
 
         (await ListedAsync(context)).Should().Equal(
             "Shop", "Stock and Purchasing", "Printing",
-            "Lists", "Categories", "Departments", "Locations", "Units of Measure",
+            "Lists", "Categories", "Departments", "Locations", "Taxing Schemes", "Units of Measure",
             "Personal", "My Account", "Keyboard",
             "System", "About");
     }

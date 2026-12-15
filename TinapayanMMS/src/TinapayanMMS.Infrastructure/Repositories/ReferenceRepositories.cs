@@ -80,6 +80,15 @@ public sealed class DepartmentRepository(IDbContextFactory<TinapayanMMSDbContext
     public Task<bool> IsUsedAsync(int id, CancellationToken cancellationToken) => IsReferencedAsync(id, cancellationToken);
 }
 
+/// <summary>The taxing schemes, by name (docs/adr/0042).</summary>
+public sealed class TaxingSchemeRepository(IDbContextFactory<TinapayanMMSDbContext> factory) : ListRepository<TaxingScheme>(factory), ITaxingSchemeRepository
+{
+    protected override IQueryable<TaxingScheme> Query(IQueryable<TaxingScheme> all) => all.OrderBy(t => t.Name);
+
+    /// <summary>Whether a supplier or a purchase order names the scheme.</summary>
+    public Task<bool> IsUsedAsync(int id, CancellationToken cancellationToken) => IsReferencedAsync(id, cancellationToken);
+}
+
 /// <summary>The locations with their sublocations; a location's write replaces its sublocations whole.</summary>
 public sealed class LocationRepository(IDbContextFactory<TinapayanMMSDbContext> factory) : ListRepository<Location>(factory), ILocationRepository
 {
