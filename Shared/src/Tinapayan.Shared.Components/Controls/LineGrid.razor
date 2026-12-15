@@ -54,7 +54,7 @@
             {
                 <tr @key="new DetailOf(row)" class="line-detail">
                     <td class="row-header"></td>
-                    <td colspan="999" @onkeydown:stopPropagation="true">@Detail(row)</td>
+                    <td colspan="@DetailColumns" @onkeydown:stopPropagation="true">@Detail(row)</td>
                 </tr>
             }
         }
@@ -151,6 +151,12 @@
     /// <summary>Whether a line has its box under it now.</summary>
     [Parameter] public Func<TRow, bool>? ShowsDetail { get; set; }
 
+    /// <summary>
+    /// How many cells a line's <see cref="Row"/> draws, which its box spans: no more, as the grid's fixed layout would share
+    /// the line's free width among columns that aren't there, and the line's own fields would lose it.
+    /// </summary>
+    [Parameter] public int DetailColumns { get; set; }
+
     // A line's box's key: the line's, told apart from the line's own row, so the two keep their rows as lines come and go.
     private sealed record DetailOf(TRow Row);
 
@@ -159,6 +165,11 @@
 
     protected override void OnParametersSet()
     {
+        if (Detail is not null && DetailColumns < 1)
+        {
+            throw new InvalidOperationException("A line grid with a box under its lines says how many cells a line draws (DetailColumns).");
+        }
+
         if (NewItem is null)
         {
             Unwatch();

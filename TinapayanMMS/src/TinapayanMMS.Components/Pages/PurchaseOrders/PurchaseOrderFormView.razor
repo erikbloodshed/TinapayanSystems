@@ -156,11 +156,12 @@
     private RenderFragment OrderLines => __builder =>
     {
             var acts = State!.CanReceive || State!.CanReturn;
+            // The cells a line draws (Row, below): its nine, then Received and the buttons as they show.
             <div class="tab-card">
                 <h2 class="section-header">Lines</h2>
                 <div class="table-card-lines order-lines">
                     <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditLines ? State!.NewLine : null)" ReadOnly="@(!State!.CanEditPrices)"
-                              @bind-SelectedItem="State!.SelectedLine" ShowsDetail="State!.HasStaged">
+                              @bind-SelectedItem="State!.SelectedLine" ShowsDetail="State!.HasStaged" DetailColumns="@(9 + (State!.ShowsReceived ? 1 : 0) + (acts ? 1 : 0))">
                         <Header>
                             <th>Item</th>
                             <th class="col-code" data-title="The supplier's own code for the item, from its catalog.">Supplier's Code</th>
@@ -209,12 +210,15 @@
                             @if (acts)
                             {
                                 <td class="col-actions">
-                                    <ActionButton Icon="AppIcon.Download" Flat="true" Disabled="@(!State!.CanReceiveOn(row))" OnClick="() => State!.ReceiveOn(row)"
-                                                  Tooltip="Receive: a line under it to fill in with what came, still to come of it to start with. Post Receipt posts it." />
-                                    <ActionButton Icon="AppIcon.Cancel" Flat="true" Disabled="@(!State!.CanReceiveOn(row))" OnClick="() => State!.RejectOn(row)"
-                                                  Tooltip="Reject: a line under it for what came and was turned away, and why. It stays to come on the order." />
-                                    <ActionButton Icon="AppIcon.Upload" Flat="true" Disabled="@(!State!.CanReturnOn(row))" OnClick="() => State!.ReturnOn(row)"
-                                                  Tooltip="Return: a line under it to send back to the supplier, a lot it brought in. Post Return posts it." />
+                                    @if (row.LineId != 0)
+                                    {
+                                        <ActionButton Icon="AppIcon.Download" Flat="true" Disabled="@(!State!.CanReceiveOn(row))" OnClick="() => State!.ReceiveOn(row)"
+                                                      Tooltip="Receive: a line under it to fill in with what came, still to come of it to start with. Post Receipt posts it." />
+                                        <ActionButton Icon="AppIcon.Cancel" Flat="true" Disabled="@(!State!.CanReceiveOn(row))" OnClick="() => State!.RejectOn(row)"
+                                                      Tooltip="Reject: a line under it for what came and was turned away, and why. It stays to come on the order." />
+                                        <ActionButton Icon="AppIcon.Upload" Flat="true" Disabled="@(!State!.CanReturnOn(row))" OnClick="() => State!.ReturnOn(row)"
+                                                      Tooltip="Return: a line under it to send back to the supplier, a lot it brought in. Post Return posts it." />
+                                    }
                                 </td>
                             }
                         </Row>

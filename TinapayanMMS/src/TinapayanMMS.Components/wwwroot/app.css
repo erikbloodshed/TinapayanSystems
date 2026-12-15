@@ -253,33 +253,60 @@
 }
 
 .order-lines .line-grid {
-    min-width: 900px;
+    min-width: 1040px;
 }
 
-/* An order line's Receive, Reject and Return, in its last column. */
+/* An order's lines: narrower figures than a line grid's own, so the item keeps its room beside the Received column and
+   the line's three buttons; in a narrow window the card scrolls sideways rather than squeeze it. A width leaves out the
+   cell's padding, 17px. */
+.order-lines .line-grid th.col-code,
+.order-lines .line-grid th.col-number {
+    width: 72px;
+}
+
+.order-lines .line-grid th.col-unit {
+    width: 56px;
+}
+
+.order-lines .line-grid th.col-received {
+    width: 76px;
+}
+
+/* An order line's Receive, Reject and Return, in its last column, each a small icon. */
 .order-lines .line-grid th.col-actions {
-    width: 108px;
+    width: 88px;
 }
 
 .order-lines .line-grid td.col-actions {
     text-align: center;
     white-space: nowrap;
+    padding: 0 2px;
+}
+
+.order-lines .line-grid td.col-actions .e-btn {
+    min-width: 0;
+    padding: 2px 5px;
+    margin: 0 1px;
 }
 
 /* The box under an order line (PurchaseOrderLineBox): its lines to receive and send back, each a table with the order's
-   look, the widths a receipt's lines had. */
+   look, narrow enough to fit under the order's lines: the lot takes what the fixed columns leave. */
 .line-box {
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 
+.line-box .line-box-lines th {
+    padding: 0 5px;
+}
+
 .line-box .line-box-lines th.col-kind {
-    width: 64px;
+    width: 52px;
 }
 
 .line-box .line-box-lines td.col-kind {
-    padding: 0 8px;
+    padding: 0 5px;
     color: var(--muted-foreground);
 }
 
@@ -287,35 +314,46 @@
     color: #d20f39;
 }
 
-.line-box .line-box-lines th.col-number,
-.line-box .line-box-lines th.col-unit {
-    width: 72px;
+.line-box .line-box-lines th.col-number {
+    width: 64px;
 }
 
-.line-box .line-box-lines th.col-lot,
-.line-box .line-box-lines th.col-location {
-    width: 110px;
+.line-box .line-box-lines th.col-unit {
+    width: 56px;
 }
 
 .line-box .line-box-lines th.col-date {
-    width: 130px;
+    width: 132px;
+}
+
+.line-box .line-box-lines th.col-location {
+    width: 100px;
 }
 
 .line-box .line-box-lines th.col-sublocation {
-    width: 80px;
+    width: 64px;
 }
 
 .line-box .line-box-lines th.col-temperature {
-    width: 48px;
+    width: 36px;
     text-align: right;
 }
 
+.line-box .line-box-lines th.col-reason {
+    width: 120px;
+}
+
 .line-box .line-box-lines th.col-remove {
-    width: 36px;
+    width: 28px;
 }
 
 .line-box .line-box-lines td.col-remove {
     text-align: center;
+}
+
+.line-box .line-box-lines td.col-remove .e-btn {
+    min-width: 0;
+    padding: 2px 4px;
 }
 
 /* Under an order's lines while some are to receive or send back: how many, the day, the supplier's paper, and Post. */

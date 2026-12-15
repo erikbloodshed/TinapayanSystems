@@ -120,10 +120,12 @@ public class LineGridTests
         var grid = Render(context, more => more
             .Add(g => g.Detail, line => $"<span class=\"box\">{line.Name}'s lot</span>")
             .Add(g => g.ShowsDetail, line => line.Name == "Water")
+            .Add(g => g.DetailColumns, 1)
             .Add(g => g.SelectedItemChanged, line => picked = line));
 
         grid.FindAll("tbody tr").Select(row => row.ClassList.Contains("line-detail")).Should().Equal(false, false, true, false);
         grid.Find("tr.line-detail span.box").TextContent.Should().Be("Water's lot");
+        grid.Find("tr.line-detail span.box").ParentElement!.GetAttribute("colspan").Should().Be("1", "it spans the line's own cells, no more");
         grid.FindAll("td.name").Select(cell => cell.TextContent).Should().Equal("Flour", "Water", "");
 
         var box = grid.Find("tr.line-detail");
