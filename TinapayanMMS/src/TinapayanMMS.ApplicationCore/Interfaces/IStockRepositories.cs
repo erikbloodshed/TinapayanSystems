@@ -94,6 +94,12 @@ public interface IReceiptRepository
     /// Marks a posted receipt voided, by whom and now, its lines left as they are: reopening its order did (docs/adr/0024).
     /// </summary>
     Task VoidAsync(int id, int userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Each posted line's price, of one of its unit, as its purchase order's line was repriced after it came (docs/adr/0043):
+    /// the line's other figures, and the stock it moved, left as they are; its receipt stamped as changed now.
+    /// </summary>
+    Task SetLinePricesAsync(IReadOnlyList<(int LineId, decimal UnitPrice)> prices, CancellationToken cancellationToken);
 }
 
 /// <summary>The purchase orders, each written with its lines, which keep their ids: a receipt's lines refer to them.</summary>
@@ -122,6 +128,14 @@ public interface IPurchaseOrderRepository
     /// receipts at once can't both count against what's still to come (docs/adr/0027).
     /// </summary>
     Task LockAsync(int id, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Moves what came against the order to the supplier it's now with (docs/adr/0043): its receipts and returns, drafts,
+    /// posted and voided, each stamped as changed now; each lot that only its receipts name while the lot is still
+    /// <paramref name="fromSupplierId"/>'s; and each item's last supplier, while it's still that one and the item's latest
+    /// posted receipt is the order's. The items whose last supplier moved.
+    /// </summary>
+    Task<IReadOnlyList<int>> MoveToSupplierAsync(int id, int fromSupplierId, int toSupplierId, CancellationToken cancellationToken);
 }
 
 /// <summary>The returns to suppliers.</summary>

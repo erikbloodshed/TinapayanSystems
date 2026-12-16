@@ -377,11 +377,22 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   (*VAT 12%*), and **Total**. **Save** numbers it
   (PO-2026-0001) and it's open: goods can come against it at once, and the supplier's catalog takes its prices before
   discount. **Copy** starts a new order with the order's supplier, place and lines, dated today.
-- **An open order** can be changed and saved again, its lines too, until something is received on it. After that its
-  lines stay as they are, but its prices and discounts (as confirmed with the supplier), the expected day, where it's
-  received into, the supplier's reference and the remarks still change. Its tax is at its scheme's rate each time it's
-  saved, until something is received; then it keeps its scheme and rate. Changed lines and lines typed on its tabs are saved
-  together by **Save**; Receive and Return wait until the order's own changes are saved.
+- **An order can be changed and saved again at every step but cancelled**: open, partly received or completed. Its
+  supplier, dates, taxing scheme, prices, discounts and the rest change, and its lines too: add one, change a quantity,
+  or change or **Remove** a line nothing has come against. A line goods have come against (even if they were rejected or
+  its RR voided) keeps its item and unit, can't be removed, and can't be lowered below what came. A price or discount
+  changed after goods came reprices what came on that line: each of its RR lines takes the new price after discount.
+  Another supplier takes the order's RRs, RTVs and the lots only it brought in, and its items' last supplier when this
+  order brought them in last, and leaves the order's taxing scheme as it is. Its date can't be moved after the day its
+  goods first came. Another supplier or a new price for what came changes its RRs, so it takes the Receiving Edit right
+  as well as Purchase Orders'. Correcting a completed order leaves the supplier's catalog prices to the orders since. A
+  completed order whose change leaves more to come (a line added, a
+  quantity raised) is open again, **Partly received**, to receive the rest; one completed short whose change leaves
+  nothing short reads completed. An open order is still completed only by Complete Order. Its tax is at its scheme's rate
+  each time it's saved, until something is received or it's completed; then it keeps its rate until another scheme is
+  picked. Changed lines
+  and lines typed on its tabs are saved together by **Save**; Receive and Return wait until the order's own changes are
+  saved.
 - **Receive** an open order's goods on its **Receive** tab, a row at a time, as they come. It needs Receiving's Edit
   right.
   - Each row is a lot that came: the order's line it brings in (**Item**), the **Quantity** and **Unit** (point at the
@@ -423,7 +434,7 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   more can still come on it. **Complete Order**, under the Receive tab's rows, completes it: it asks first, or, when some
   of it is still to come, asks why the rest won't come. **Cancel Order**, under the Purchase tab's lines, one nothing has come against. Either lets go of
   the rows waiting to be received; goods that came can still go back on its Return tab.
-- **Reopen** a completed order, under the Purchase tab's lines, to receive it again (it asks first, naming the RRs and RTVs it undoes; it needs both Purchase
+- **Reopen** a completed order, under the Purchase tab's lines, to undo what came on it and receive it again (it asks first, naming the RRs and RTVs it undoes; it needs both Purchase
   Orders' and Receiving's Edit rights). It undoes everything that came on it: what went back to the supplier comes back into stock, then
   what came goes out of stock again, and each RR and RTV is marked voided (its slip prints VOIDED). The order is open with
   nothing received, all of it on order again for Reorder Stock. If some of what came has been used or moved since,

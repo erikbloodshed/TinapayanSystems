@@ -61,7 +61,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         form.ErrorMessage.Should().BeNull();
         form.SuccessMessage.Should().Be("PO-2026-0001 is saved: goods can come against it.");
-        (form.Number, form.Status, form.StatusText, form.CanEditLines).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, "Open", true));
+        (form.Number, form.Status, form.StatusText, form.CanEditOrder).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, "Open", true));
         (form.ShowsReceiveTab, form.CanReceive, form.ReceiveNotYetText).Should().Be((true, true, (string?)null));
         buyerView.List.Tree.Folder(PurchaseOrdersState.OpenFolder).Children.Should().ContainSingle();
         buyerView.Form!.DeleteCommand.CanExecute().Should().BeFalse("only an administrator deletes a numbered order");
@@ -172,6 +172,8 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
+        await UseCase<ISupplierEditor>(buyer).SaveAsync(
+            new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null) { TaxingSchemeId = TaxingScheme.NoTaxId }, null), Cancellation);
         var form = await OpenTwoLinesAsync(w);
         await form.AutoFillCommand.ExecuteAsync();
         var (first, second) = (form.ReceiveLines[0], form.ReceiveLines[1]);
@@ -227,6 +229,44 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         asked.Should().Be("Everything ordered on PO-2026-0001 has come. Complete it now?");
         (form.Status, form.StatusText, form.SuccessMessage).Should().Be((PurchaseOrderStatus.Received, "Completed", "PO-2026-0001 is completed."));
         form.ErrorMessage.Should().BeNull();
+
+        // Completed, it's still edited (docs/adr/0043): a line goods came against stays, a new one can go again.
+        (form.CanEditOrder, form.Lines.All(form.HasCome)).Should().Be((true, true));
+        form.SelectedLine = form.Lines[0];
+        form.RemoveLineCommand.CanExecute().Should().BeFalse("goods came against it");
+        var added = form.NewLine();
+        form.Lines.Add(added);
+        form.SelectedLine = added;
+        (form.HasCome(added), form.RemoveLineCommand.CanExecute()).Should().Be((false, true));
+        var scheme = form.TaxingScheme?.Id;
+        form.Supplier = form.Choices.Suppliers.Single(c => c.Name == "Bakers Supply");
+        (form.TaxingScheme?.Id).Should().Be(scheme, "correcting the supplier once goods came leaves the order's tax as it is, though Bakers Supply charges none");
+    });
+
+    [Test]
+    public Task A_completed_order_shows_the_tax_it_was_saved_at_after_its_schemes_rate_changes() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]) { TaxingSchemeId = TaxingScheme.VatId }, null), Cancellation);
+        var saved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, saved.UpdatedAt, "Not needed after all"), Cancellation);
+        var schemes = UseCase<ITaxingSchemeEditor>(buyer);
+        var vat = (await schemes.GetAllAsync(Cancellation)).Single(t => t.Id == TaxingScheme.VatId);
+        await schemes.SaveAsync(new([], [vat with { Rate = 10m }], []), Cancellation);
+        await UseCase<ISupplierEditor>(buyer).SaveAsync(
+            new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null) { TaxingSchemeId = TaxingScheme.NoTaxId }, null), Cancellation);
+
+        var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Status == PurchaseOrderStatus.ClosedShort);
+
+        (form.CanEditOrder, form.TaxText).Should().Be((true, "VAT 12%"), "a completed order is settled at the rate it was saved at");
+        form.Supplier = form.Choices.Suppliers.Single(c => c.Name == "Bakers Supply");
+        (form.TaxingScheme?.Id, form.TaxText).Should().Be((TaxingScheme.VatId, "VAT 12%"), "correcting a completed order's supplier leaves its tax as it is, nothing having come");
     });
 
     [Test]

@@ -280,9 +280,9 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(0m);
         (await stock.GetAsync(placed.Id, Cancellation)).Received.Single().IsVoided.Should().BeTrue();
 
-        // Its voided RR still names its line: the line stays as it was ordered, as after a posted one.
-        var moreOrdered = () => editor.SaveAsync(new PurchaseOrderSaveRequest(reopened with { Lines = [reopened.Lines.Single() with { Quantity = 6m }] }, null), Cancellation);
-        await moreOrdered.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have been received on PO-2026-0001, so its supplier, date, taxing scheme and lines stay as they are*");
+        // Its voided RR still names its line: the line keeps its item and unit, as after a posted one.
+        var otherUnit = () => editor.SaveAsync(new PurchaseOrderSaveRequest(reopened with { Lines = [reopened.Lines.Single() with { UnitId = w.Kg, Quantity = 100m }] }, null), Cancellation);
+        await otherUnit.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: goods have come against it, so it stays Flour in its unit.");
 
         await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 4m), await SavedAtAsync(buyer, placed.Id)), Cancellation);
         var full = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
@@ -418,29 +418,37 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task An_open_orders_lines_change_until_a_receipt_is_posted_then_only_its_prices_and_header()
+    public async Task A_partly_received_orders_line_changes_but_orders_no_less_than_came_and_what_came_takes_its_new_price()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
         var open = await GetAsync(w, await OpenAsync(w));
-        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
-            new PurchaseOrderSaveRequest(open with { Lines = [open.Lines.Single() with { Quantity = 6m }] }, open.UpdatedAt), Cancellation);
-        var changed = await GetAsync(w, open.Id);
-        changed.Lines.Single().StandardQuantity.Should().Be(150m, "nothing has been received: its lines are as typed");
-
         await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(
-            new PurchaseOrderStockRequest(open.Id, Receipt(w, null, changed.Lines.Single().Id, 1m), changed.UpdatedAt), Cancellation);
+            new PurchaseOrderStockRequest(open.Id, Receipt(w, null, open.Lines.Single().Id, 1m), open.UpdatedAt), Cancellation);
         var received = await GetAsync(w, open.Id);
-        var moreOrdered = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
-            new PurchaseOrderSaveRequest(received with { Lines = [received.Lines.Single() with { Quantity = 9m, UnitPrice = 1300m }] }, received.UpdatedAt), Cancellation);
-        await moreOrdered.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have been received on PO-2026-0001, so its supplier, date, taxing scheme and lines stay as they are*");
+        var lessThanCame = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(received with { Lines = [received.Lines.Single() with { Quantity = 0.5m }] }, received.UpdatedAt), Cancellation);
+        await lessThanCame.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: 1 of Flour came, so it can't order less than that.");
+        var laterThanCame = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(received with { OrderedOn = Today.AddDays(3) }, received.UpdatedAt), Cancellation);
+        await laterThanCame.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001's goods came on Dec 9, so it can't be dated after that.");
+        DateTime? posted;
+        await using (var before = CreateDbContext())
+        {
+            posted = (await before.Receipts.AsNoTracking().SingleAsync(Cancellation)).UpdatedAt;
+        }
+
         await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
-            new PurchaseOrderSaveRequest(received with { Remarks = "Price confirmed", Lines = [received.Lines.Single() with { UnitPrice = 1300m }] }, received.UpdatedAt),
+            new PurchaseOrderSaveRequest(received with { Remarks = "Price confirmed", Lines = [received.Lines.Single() with { Quantity = 9m, UnitPrice = 1300m, Discount = 100m }] }, received.UpdatedAt),
             Cancellation);
 
         var after = await GetAsync(w, open.Id);
-        (after.Remarks, after.Lines.Single().Quantity, after.Lines.Single().UnitPrice, after.Status)
-            .Should().Be(("Price confirmed", 6m, 1300m, PurchaseOrderStatus.PartlyReceived), "a posted receipt names its line, so only the price changes");
+        (after.Remarks, after.Lines.Single().Quantity, after.Lines.Single().UnitPrice, after.Lines.Single().ReceivedStandardQuantity, after.Status)
+            .Should().Be(("Price confirmed", 9m, 1300m, 25m, PurchaseOrderStatus.PartlyReceived));
+        await using var db = CreateDbContext();
+        (await db.Set<ReceiptLine>().AsNoTracking().SingleAsync(Cancellation)).UnitPrice.Should().Be(1200m, "the sack that came is priced as the order now is, after its discount");
+        ((await db.Receipts.AsNoTracking().SingleAsync(Cancellation)).UpdatedAt > posted).Should().BeTrue("its RR is changed now");
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(25m, "the stock that came stays");
     }
 
     [Test]
@@ -676,6 +684,266 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         }
 
         admin.GetRequiredService<RecordedChanges>().Published.Should().Contain([(ChangeArea.PurchaseOrders, placed.Id), (ChangeArea.Receiving, draftId)]);
+    }
+
+    [Test]
+    public async Task A_partly_received_order_takes_new_lines_and_changes_or_loses_those_nothing_came_against_but_keeps_the_one_that_came()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await GetAsync(w, await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(
+            New(w) with { Lines = [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m), new PurchaseOrderLineDetail(0, w.Flour, w.Kg, 10m, 50m)] }, null), Cancellation));
+        await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(
+            new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, placed.Lines[0].Id, 1m), placed.UpdatedAt), Cancellation);
+        var partly = await GetAsync(w, placed.Id);
+        var editor = UseCase<IPurchaseOrderEditor>(buyer);
+
+        var cameGone = () => editor.SaveAsync(new PurchaseOrderSaveRequest(partly with { Lines = [partly.Lines[1]] }, partly.UpdatedAt), Cancellation);
+        await cameGone.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have come against Flour on PO-2026-0001, so its line stays.");
+        await editor.SaveAsync(new PurchaseOrderSaveRequest(
+            partly with { OrderedOn = Today.AddDays(-1), Lines = [partly.Lines[0] with { Quantity = 5m }, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 2m, 1250m)] },
+            partly.UpdatedAt), Cancellation);
+
+        var after = await GetAsync(w, placed.Id);
+        (after.OrderedOn, after.Status).Should().Be((Today.AddDays(-1), PurchaseOrderStatus.PartlyReceived));
+        after.Lines.Select(l => (l.Id == partly.Lines[0].Id, l.Quantity, l.UnitId, l.ReceivedStandardQuantity))
+            .Should().Equal((true, 5m, w.Sack, 25m), (false, 2m, w.Sack, 0m));
+    }
+
+    [Test]
+    public async Task A_completed_order_is_edited_without_undoing_what_came_and_is_open_again_once_more_is_to_come()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await PlacedAsync(w);
+        var editor = UseCase<IPurchaseOrderEditor>(buyer);
+        await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(
+            new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, placed.Lines.Single().Id, 4m), placed.UpdatedAt), Cancellation);
+        await editor.CompleteAsync(new PurchaseOrderStep(placed.Id, await SavedAtAsync(buyer, placed.Id)), Cancellation);
+        var completed = await GetAsync(w, placed.Id);
+
+        await editor.SaveAsync(new PurchaseOrderSaveRequest(completed with { SupplierReference = "INV-88", Lines = [completed.Lines.Single() with { UnitPrice = 1300m }] }, completed.UpdatedAt), Cancellation);
+        var repriced = await GetAsync(w, placed.Id);
+        await editor.SaveAsync(new PurchaseOrderSaveRequest(repriced with { Lines = [repriced.Lines.Single() with { Quantity = 6m }] }, repriced.UpdatedAt), Cancellation);
+        var more = await GetAsync(w, placed.Id);
+
+        (completed.Status, repriced.Status, repriced.SupplierReference, repriced.Lines.Single().UnitPrice).Should().Be(
+            (PurchaseOrderStatus.Received, PurchaseOrderStatus.Received, "INV-88", 1300m), "a price corrected leaves it completed");
+        (more.Status, more.Lines.Single().ReceivedStandardQuantity).Should().Be((PurchaseOrderStatus.PartlyReceived, 100m), "2 sacks more are to come");
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(100m);
+        await using var db = CreateDbContext();
+        (await db.Receipts.AsNoTracking().SingleAsync(Cancellation)).Status.Should().Be(ReceiptStatus.Posted, "nothing that came was undone");
+        (await db.Set<ReceiptLine>().AsNoTracking().SingleAsync(Cancellation)).UnitPrice.Should().Be(1300m);
+    }
+
+    [Test]
+    public async Task A_completed_order_more_came_on_is_corrected_leaving_the_catalog_and_the_prices_it_didnt_change()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await PlacedAsync(w);
+        var editor = UseCase<IPurchaseOrderEditor>(buyer);
+        await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(
+            new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, placed.Lines.Single().Id, 5m), placed.UpdatedAt), Cancellation);
+        await editor.CompleteAsync(new PurchaseOrderStep(placed.Id, await SavedAtAsync(buyer, placed.Id)), Cancellation);
+        await using (var db = CreateDbContext())
+        {
+            // Since the goods came: a sack of flour is 50 kg now, and the RR line was posted at an older price.
+            await db.Items.Where(i => i.Id == w.Flour).ExecuteUpdateAsync(set => set.SetProperty(i => i.PurchasingFactor, (decimal?)50m), Cancellation);
+            await db.Set<ReceiptLine>().ExecuteUpdateAsync(set => set.SetProperty(l => l.UnitPrice, (decimal?)1100m), Cancellation);
+        }
+
+        var completed = await GetAsync(w, placed.Id);
+        await editor.SaveAsync(new PurchaseOrderSaveRequest(completed with { Remarks = "Invoice checked" }, completed.UpdatedAt), Cancellation);
+        var remarked = await GetAsync(w, placed.Id);
+        (remarked.Status, remarked.Lines.Single().StandardQuantity).Should().Be((PurchaseOrderStatus.Received, 100m),
+            "5 sacks came on 4 ordered, and the sacks ordered stay 25 kg each");
+        (await ReceiptPriceAsync()).Should().Be(1100m, "the save changed no price");
+
+        await editor.SaveAsync(new PurchaseOrderSaveRequest(remarked with { Lines = [remarked.Lines.Single() with { UnitPrice = 1300m }] }, remarked.UpdatedAt), Cancellation);
+        (await ReceiptPriceAsync()).Should().Be(1300m);
+        (await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation)).Prices.Single(p => p.SupplierId == w.Mills && p.ItemId == w.Flour).LastPrice
+            .Should().Be(1250m, "a completed order corrected leaves the catalog to the orders since");
+
+        async Task<decimal?> ReceiptPriceAsync()
+        {
+            await using var db = CreateDbContext();
+            return (await db.Set<ReceiptLine>().AsNoTracking().SingleAsync(Cancellation)).UnitPrice;
+        }
+    }
+
+    [Test]
+    public async Task A_completed_short_orders_line_nothing_came_against_keeps_its_size_when_the_items_unit_changed_since()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await GetAsync(w, await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(
+            New(w) with { Lines = [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m), new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 2m, 1250m)] }, null), Cancellation));
+        await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(
+            new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, placed.Lines[0].Id, 4m), placed.UpdatedAt), Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(placed.Id, await SavedAtAsync(buyer, placed.Id), "Mill out of stock"), Cancellation);
+        await using (var db = CreateDbContext())
+        {
+            // A sack of flour is 50 kg since.
+            await db.Items.Where(i => i.Id == w.Flour).ExecuteUpdateAsync(set => set.SetProperty(i => i.PurchasingFactor, (decimal?)50m), Cancellation);
+        }
+
+        var completed = await GetAsync(w, placed.Id);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(completed with { Remarks = "Invoice checked" }, completed.UpdatedAt), Cancellation);
+
+        var after = await GetAsync(w, placed.Id);
+        (after.Status, after.Reason, after.Lines[1].StandardQuantity).Should().Be((PurchaseOrderStatus.ClosedShort, (string?)"Mill out of stock", 50m),
+            "the 2 sacks that didn't come are still 50 kg short, not 100");
+    }
+
+    [Test]
+    public async Task Another_supplier_takes_the_orders_receipts_returns_and_the_lots_only_it_brought_in()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var bakers = await UseCase<ISupplierEditor>(buyer).SaveAsync(
+            new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
+        var first = await PlacedAsync(w);
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(first.Id, Receipt(w, null, first.Lines.Single().Id, 3m), first.UpdatedAt), Cancellation);
+        var lot = (await stock.GetAsync(first.Id, Cancellation)).Returnable.Single();
+        await stock.ReturnAsync(new PurchaseOrderStockRequest(first.Id, null, await SavedAtAsync(buyer, first.Id), OnOrder(first.Id, lot, 25m)), Cancellation);
+        var received = await GetAsync(w, first.Id);
+        DateTime? receiptChanged, returnChanged;
+        await using (var db = CreateDbContext())
+        {
+            (receiptChanged, returnChanged) = ((await db.Receipts.AsNoTracking().SingleAsync(Cancellation)).UpdatedAt, (await db.SupplierReturns.AsNoTracking().SingleAsync(Cancellation)).UpdatedAt);
+            (await db.Items.AsNoTracking().SingleAsync(i => i.Id == w.Flour, Cancellation)).LastSupplierId.Should().Be(w.Mills);
+        }
+
+        var changes = buyer.GetRequiredService<RecordedChanges>();
+        var publishedBefore = changes.Published.Count;
+
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(received with { SupplierId = bakers }, received.UpdatedAt), Cancellation);
+
+        int receiptId;
+        await using (var db = CreateDbContext())
+        {
+            var (receipt, supplierReturn) = (await db.Receipts.AsNoTracking().SingleAsync(Cancellation), await db.SupplierReturns.AsNoTracking().SingleAsync(Cancellation));
+            receiptId = receipt.Id;
+            (receipt.SupplierId, supplierReturn.SupplierId).Should().Be((bakers, bakers));
+            (receipt.UpdatedAt > receiptChanged, supplierReturn.UpdatedAt > returnChanged).Should().Be((true, true), "each is changed now");
+            (await db.StockLots.AsNoTracking().SingleAsync(Cancellation)).SupplierId.Should().Be(bakers, "only the order's receipt brought lot L1 in");
+            (await db.Items.AsNoTracking().SingleAsync(i => i.Id == w.Flour, Cancellation)).LastSupplierId
+                .Should().Be(bakers, "the order's receipt is flour's latest, so Reorder Stock turns to the supplier it came from");
+        }
+
+        changes.Published.Skip(publishedBefore).Should().Contain([(ChangeArea.PurchaseOrders, first.Id), (ChangeArea.Receiving, receiptId), (ChangeArea.Stock, 0), (ChangeArea.Items, w.Flour)])
+            .And.NotContain(c => c.Area == ChangeArea.Returns, "its RTV shows on the order, never on Stores Returns");
+
+        // A second order brings in more of lot L1: moved back, the first order leaves the lot as it is.
+        var second = await PlacedAsync(w);
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(second.Id, Receipt(w, null, second.Lines.Single().Id, 1m), second.UpdatedAt), Cancellation);
+        var moved = await GetAsync(w, first.Id);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(moved with { SupplierId = w.Mills }, moved.UpdatedAt), Cancellation);
+
+        await using var check = CreateDbContext();
+        (await check.StockLots.AsNoTracking().SingleAsync(Cancellation)).SupplierId.Should().Be(bakers, "another order's receipt brought lot L1 in too");
+        (await check.Receipts.AsNoTracking().Where(r => r.PurchaseOrderId == first.Id).SingleAsync(Cancellation)).SupplierId.Should().Be(w.Mills);
+    }
+
+    [Test]
+    public async Task A_completed_order_nothing_came_against_keeps_the_tax_it_was_saved_at()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await GetAsync(w, await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(New(w) with { TaxingSchemeId = TaxingScheme.VatId }, null), Cancellation));
+        await UseCase<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(placed.Id, placed.UpdatedAt, "Not needed after all"), Cancellation);
+        await RateVatAsync(buyer, 10m);
+
+        var completed = await GetAsync(w, placed.Id);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(completed with { Remarks = "Checked" }, completed.UpdatedAt), Cancellation);
+
+        var after = await GetAsync(w, placed.Id);
+        (after.Status, after.TaxName, after.TaxRate).Should().Be((PurchaseOrderStatus.ClosedShort, "VAT", 12m), "a completed order is settled at the rate it was saved at");
+    }
+
+    [Test]
+    public async Task Another_supplier_or_price_for_what_came_takes_Receivings_Edit_right_too()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var bakers = await UseCase<ISupplierEditor>(buyer).SaveAsync(
+            new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        using var clerk = UseCasesAs(await SeedUserAsync("orders", rights: [Right(AccessArea.PurchaseOrders, edit: true)]));
+        var editor = UseCase<IPurchaseOrderEditor>(clerk);
+        var placed = await PlacedAsync(w);
+        await editor.SaveAsync(new PurchaseOrderSaveRequest(placed with { SupplierId = bakers }, placed.UpdatedAt), Cancellation);
+        var open = await GetAsync(w, placed.Id);
+        await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, open.Lines.Single().Id, 1m), open.UpdatedAt), Cancellation);
+        var partly = await GetAsync(w, placed.Id);
+
+        var otherSupplier = () => editor.SaveAsync(new PurchaseOrderSaveRequest(partly with { SupplierId = w.Mills }, partly.UpdatedAt), Cancellation);
+        var otherPrice = () => editor.SaveAsync(new PurchaseOrderSaveRequest(partly with { Lines = [partly.Lines.Single() with { UnitPrice = 1300m }] }, partly.UpdatedAt), Cancellation);
+
+        await otherSupplier.Should().ThrowAsync<NoRightException>().WithMessage(
+            "Goods have come on PO-2026-0001, so another supplier or price changes its RRs too, and you don't have the right to change Receiving. An administrator can give it in Settings → Users.");
+        await otherPrice.Should().ThrowAsync<NoRightException>();
+        await editor.SaveAsync(new PurchaseOrderSaveRequest(partly with { Remarks = "Rush the rest", Lines = [partly.Lines.Single() with { Quantity = 5m }] }, partly.UpdatedAt), Cancellation);
+        var after = await GetAsync(w, placed.Id);
+        (after.SupplierId, after.Remarks, after.Lines.Single().Quantity, after.Lines.Single().UnitPrice).Should().Be((bakers, (string?)"Rush the rest", 5m, 1250m),
+            "what leaves what came as it came takes only the order's own right");
+        await using var db = CreateDbContext();
+        var receipt = await db.Receipts.AsNoTracking().Include(r => r.Lines).SingleAsync(Cancellation);
+        (receipt.SupplierId, receipt.Lines.Single().UnitPrice).Should().Be((bakers, (decimal?)1250m), "what came stays as it came");
+    }
+
+    [Test]
+    public async Task Another_supplier_leaves_an_items_last_supplier_to_the_receipt_that_accepted_it()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var bakers = await UseCase<ISupplierEditor>(buyer).SaveAsync(
+            new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
+        var accepted = await PlacedAsync(w);
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(accepted.Id, Receipt(w, null, accepted.Lines.Single().Id, 1m), accepted.UpdatedAt), Cancellation);
+        var rejected = await PlacedAsync(w);
+        var torn = Receipt(w, null, rejected.Lines.Single().Id, 1m) is var receipt
+            ? receipt with { Lines = [receipt.Lines.Single() with { LotNumber = "L2", IsRejected = true, RejectReason = "Torn" }] }
+            : null;
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(rejected.Id, torn, rejected.UpdatedAt), Cancellation);
+        var turnedAway = await GetAsync(w, rejected.Id);
+
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(turnedAway with { SupplierId = bakers }, turnedAway.UpdatedAt), Cancellation);
+
+        (await ReceiptSupplierAsync(rejected.Id), await LastSupplierAsync()).Should().Be((bakers, (int?)w.Mills),
+            "the later receipt only turned its sack away, so it never made its supplier flour's last");
+        var cameFirst = await GetAsync(w, accepted.Id);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(cameFirst with { SupplierId = bakers }, cameFirst.UpdatedAt), Cancellation);
+        (await LastSupplierAsync()).Should().Be(bakers, "the first order's receipt is still the latest to accept flour");
+
+        async Task<int> ReceiptSupplierAsync(int orderId)
+        {
+            await using var db = CreateDbContext();
+            return (await db.Receipts.AsNoTracking().SingleAsync(r => r.PurchaseOrderId == orderId, Cancellation)).SupplierId;
+        }
+
+        async Task<int?> LastSupplierAsync()
+        {
+            await using var db = CreateDbContext();
+            return (await db.Items.AsNoTracking().SingleAsync(i => i.Id == w.Flour, Cancellation)).LastSupplierId;
+        }
+    }
+
+    [Test]
+    public async Task A_cancelled_order_doesnt_change()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await PlacedAsync(w);
+        await UseCase<IPurchaseOrderEditor>(buyer).CancelAsync(new PurchaseOrderStep(placed.Id, placed.UpdatedAt, "Not needed"), Cancellation);
+        var cancelled = await GetAsync(w, placed.Id);
+
+        var save = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(cancelled with { Remarks = "Again" }, cancelled.UpdatedAt), Cancellation);
+
+        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is cancelled, so it doesn't change.");
     }
 
     private static SupplierReturnDetail OnOrder(int orderId, ReturnableLot lot, decimal quantity, string? reason = "Wet sacks") => new(

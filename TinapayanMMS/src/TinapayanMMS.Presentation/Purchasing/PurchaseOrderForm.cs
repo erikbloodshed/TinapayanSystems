@@ -31,7 +31,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     private static readonly string[] SavedProperties =
     [
         nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(TabTitle),
-        nameof(CanEditLines), nameof(CanEditPrices), nameof(TaxRate), nameof(TaxText), nameof(Totals),
+        nameof(CanEditOrder), nameof(TaxRate), nameof(TaxText), nameof(Totals),
         nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(ReceiveNotYetText), nameof(CanReceive), nameof(Received), nameof(ShowsReturnTab), nameof(CanReturn),
         nameof(Returned), nameof(ReturnLotChoices),
     ];
@@ -74,7 +74,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         InitReceive();
         InitReturn();
         SaveCommand = new ScreenCommand(
-            () => RunSaveAsync(SaveAsync), () => (History.IsDirty || IsUnnumbered) && AreDetailsReady && (CanEditPrices || CanReceive || CanReturn));
+            () => RunSaveAsync(SaveAsync), () => (History.IsDirty || IsUnnumbered) && AreDetailsReady && (CanEditOrder || CanReceive || CanReturn));
         (CompleteCommand, ReopenCommand) = CompletionCommands();
         CancelOrderCommand = new ScreenCommand(
             () => AskedAsync("Cancel Order", "Why is it cancelled?", reason => StepAsync(_editor.CancelAsync, reason, "cancelled")),
@@ -82,7 +82,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         CopyCommand = ScreenCommand.Of(() => _view.StartCopyOf(Snapshot()), () => AreDetailsReady && EditingId != 0 && _user.CanEdit(AccessArea.PurchaseOrders));
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, this), () => EditingId != 0 && CanEdit && (Number is null || (_user.IsAdministrator && NothingHasCome)));
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
-        RemoveLineCommand = ScreenCommand.Of(() => Lines.Remove(SelectedLine!), () => SelectedLine is not null && CanEditLines);
+        RemoveLineCommand = ScreenCommand.Of(() => Lines.Remove(SelectedLine!), () => SelectedLine is { } line && CanEditOrder && !HasCome(line));
     }
 
     public PurchasingChoices Choices => _view.Choices;
@@ -167,13 +167,16 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     public bool CanEdit => _user.CanEdit(AccessArea.PurchaseOrders);
 
     /// <summary>
-    /// Its lines, supplier and dates can be typed into: a new order, or an open one no receipt has been posted against, for
-    /// someone with Edit.
+    /// It can be typed into, its lines, supplier, dates, taxing scheme, prices and the rest: a new order, or a saved one at
+    /// any step but cancelled, partly received and completed among them (docs/adr/0043), for someone with Edit.
     /// </summary>
-    public bool CanEditLines => CanEdit && (EditingId == 0 || PurchaseOrderRules.CanEditLines(Status, Received.Count > 0));
+    public bool CanEditOrder => CanEdit && (EditingId == 0 || PurchaseOrderRules.CanEdit(Status));
 
-    /// <summary>Its prices, discounts, expected day, place and remarks can be typed into: a new or open order.</summary>
-    public bool CanEditPrices => CanEdit && (EditingId == 0 || PurchaseOrderRules.CanEditPrices(Status));
+    /// <summary>
+    /// Goods have come against the line: a receipt names it, posted or voided, so it keeps its item and unit and isn't taken
+    /// away (docs/adr/0043).
+    /// </summary>
+    public bool HasCome(PurchaseOrderLineRow row) => row is { LineId: not 0 } && Received.Any(r => r.PurchaseOrderLineId == row.LineId);
 
     /// <summary>It can be cancelled: open, nothing come against it, for someone with Edit.</summary>
     public bool CanCancel => CanEdit && EditingId != 0 && PurchaseOrderRules.CanCancel(Status) && Lines.All(l => l.Received == 0m);
@@ -203,13 +206,16 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     private Choice? _supplier;
 
-    /// <summary>The supplier; another picked starts the order on their taxing scheme, when they have one in use.</summary>
+    /// <summary>
+    /// The supplier; another picked starts the order on their taxing scheme, when they have one in use, until it's settled
+    /// (goods have come, or it's completed): then correcting the supplier leaves the order's tax as it is (docs/adr/0043).
+    /// </summary>
     public Choice? Supplier
     {
         get => _supplier;
         set
         {
-            if (RaiseAndSetIfChanged(ref _supplier, value) && !IsBusyApplying && value is not null && Choices.SchemeOfSupplier(value.Id) is { } scheme)
+            if (RaiseAndSetIfChanged(ref _supplier, value) && !IsBusyApplying && !IsSettled && value is not null && Choices.SchemeOfSupplier(value.Id) is { } scheme)
             {
                 TaxingScheme = scheme;
             }
@@ -495,7 +501,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         ApplyRestore(() => Show(snapshot, _saved?.Lines ?? []));
     }
 
-    protected override bool CanRecordUndo => AreDetailsReady && !IsBusyApplying && (CanEditPrices || EditingId == 0 || CanReceive || CanReturn);
+    protected override bool CanRecordUndo => AreDetailsReady && !IsBusyApplying && (CanEditOrder || EditingId == 0 || CanReceive || CanReturn);
 
     protected override string UnsavedChangesName => _saved?.Number ?? "the new purchase order";
 

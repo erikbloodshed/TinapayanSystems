@@ -1,10 +1,11 @@
+using System.Globalization;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Rules;
 
-/// <summary>A purchase order as it's kept, and what each step allows (docs/adr/0024, docs/adr/0041).</summary>
+/// <summary>A purchase order as it's kept, and what each step allows (docs/adr/0024, docs/adr/0041, docs/adr/0043).</summary>
 public static class PurchaseOrderRules
 {
     public const decimal MaxPrice = 9_999_999_999m;
@@ -31,13 +32,83 @@ public static class PurchaseOrderRules
     };
 
     /// <summary>
-    /// Whether its lines (items, units, quantities, added or taken away) can still change: open, and no receipt posted
-    /// against it, which names its lines.
+    /// Whether it can be edited, its lines, supplier, dates, taxing scheme, prices and the rest: at every step but cancelled,
+    /// partly received and completed among them (docs/adr/0043). A line goods came against stays (<see cref="EnsureWhatCameKept"/>).
     /// </summary>
-    public static bool CanEditLines(PurchaseOrderStatus status, bool anyReceiptPosted) => status == PurchaseOrderStatus.Placed && !anyReceiptPosted;
+    public static bool CanEdit(PurchaseOrderStatus status) => Now(status) != PurchaseOrderStatus.Cancelled;
 
-    /// <summary>Whether its prices, discounts, expected day, place, reference and remarks can change: open.</summary>
-    public static bool CanEditPrices(PurchaseOrderStatus status) => IsOpen(status);
+    /// <summary>
+    /// Refuses an edit of <paramref name="stored"/> that lets go of what came (docs/adr/0043): each line a posted or voided
+    /// receipt names (<paramref name="cameLineIds"/>) is still on <paramref name="typed"/>, normalized, of its item and unit,
+    /// and isn't lowered below what came.
+    /// </summary>
+    public static void EnsureWhatCameKept(PurchaseOrder stored, PurchaseOrder typed, IReadOnlySet<int> cameLineIds, IReadOnlyDictionary<int, ReceivingItem> items)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+        ArgumentNullException.ThrowIfNull(typed);
+        ArgumentNullException.ThrowIfNull(cameLineIds);
+        ArgumentNullException.ThrowIfNull(items);
+        foreach (var was in stored.Lines.Where(l => cameLineIds.Contains(l.Id)))
+        {
+            var name = items.TryGetValue(was.ItemId, out var item) ? item.Name : "its item";
+            var at = typed.Lines.FindIndex(l => l.Id == was.Id);
+            if (at < 0)
+            {
+                throw new BusinessRuleException($"Goods have come against {name} on {stored.Number}, so its line stays.");
+            }
+
+            var line = typed.Lines[at];
+            if ((line.ItemId, line.UnitId) != (was.ItemId, was.UnitId))
+            {
+                throw new BusinessRuleException($"Line {at + 1}: goods have come against it, so it stays {name} in its unit.");
+            }
+
+            // More than was ordered may have come (Receive takes it after a warning): only a quantity lowered below what came
+            // is refused, one left as it was saved passing.
+            if (line.StandardQuantity < was.ReceivedStandardQuantity && line.StandardQuantity < was.StandardQuantity)
+            {
+                var came = Math.Round(was.ReceivedStandardQuantity / line.UomFactor, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
+                throw new BusinessRuleException(
+                    $"Line {at + 1}: {came.ToString("#,0.####", CultureInfo.CurrentCulture)} of {name} came, so it can't order less than that.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Refuses moving the order's date after the first day goods came on it (<paramref name="firstCame"/>, the earliest
+    /// posted receipt line's), which would read as ordered after its goods came (docs/adr/0043). A date left as it was saved
+    /// passes.
+    /// </summary>
+    public static void EnsureOrderedBeforeGoodsCame(PurchaseOrder stored, PurchaseOrder typed, DateOnly? firstCame)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+        ArgumentNullException.ThrowIfNull(typed);
+        if (typed.OrderedOn != stored.OrderedOn && firstCame is { } day && typed.OrderedOn > day)
+        {
+            throw new BusinessRuleException($"{stored.Number}'s goods came on {day.ToString("MMM d", CultureInfo.CurrentCulture)}, so it can't be dated after that.");
+        }
+    }
+
+    /// <summary>
+    /// The step an edit leaves it at, from <paramref name="before"/>'s lines to <paramref name="after"/>'s, which carry what
+    /// came (docs/adr/0043): an open order stays as it is, only Complete Order completing it; a completed one is open again
+    /// once some line has more to come than before, a new one among them, else completed short while some is still to come,
+    /// else completed.
+    /// </summary>
+    public static PurchaseOrderStatus AfterEdit(PurchaseOrderStatus stored, IReadOnlyList<PurchaseOrderLine> before, IReadOnlyList<PurchaseOrderLine> after)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
+        if (!IsCompleted(stored))
+        {
+            return stored;
+        }
+
+        var moreToCome = after.Any(l => Remaining(l) > (l.Id != 0 && before.FirstOrDefault(b => b.Id == l.Id) is { } was ? Remaining(was) : 0m));
+        return moreToCome ? OpenStatus(after)
+            : EndsShort(after) ? PurchaseOrderStatus.ClosedShort
+            : PurchaseOrderStatus.Received;
+    }
 
     /// <summary>Whether goods can still come against it.</summary>
     public static bool IsOpen(PurchaseOrderStatus status) => status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived;
@@ -114,8 +185,13 @@ public static class PurchaseOrderRules
     public static bool HasBeenPlaced(PurchaseOrderStatus status) =>
         status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived or PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort;
 
-    /// <summary>Trims and checks <paramref name="order"/>, its lines in order, as ReceiptRules does a receipt's.</summary>
-    public static void Normalize(PurchaseOrder order, IReadOnlyDictionary<int, ReceivingItem> items)
+    /// <summary>
+    /// Trims and checks <paramref name="order"/>, its lines in order, as ReceiptRules does a receipt's. A line in
+    /// <paramref name="kept"/> (by its id) still of the item and in the unit it was saved in keeps that unit's factor as it
+    /// was saved, whatever the item's units are now (docs/adr/0043); one given another item or unit takes the item's own.
+    /// </summary>
+    public static void Normalize(
+        PurchaseOrder order, IReadOnlyDictionary<int, ReceivingItem> items, IReadOnlyDictionary<int, (int ItemId, int UnitId, decimal Factor)>? kept = null)
     {
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(items);
@@ -142,7 +218,15 @@ public static class PurchaseOrderRules
                 throw new BusinessRuleException($"{at}: pick the item.");
             }
 
-            if (!item.FactorsByUnit.TryGetValue(line.UnitId, out var factor))
+            if (kept is not null && line.Id != 0 && kept.TryGetValue(line.Id, out var saved) && (saved.ItemId, saved.UnitId) == (line.ItemId, line.UnitId))
+            {
+                line.UomFactor = saved.Factor;
+            }
+            else if (item.FactorsByUnit.TryGetValue(line.UnitId, out var factor))
+            {
+                line.UomFactor = factor;
+            }
+            else
             {
                 throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Pick one of its own.");
             }
@@ -153,8 +237,7 @@ public static class PurchaseOrderRules
             }
 
             line.Quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
-            line.UomFactor = factor;
-            line.StandardQuantity = UnitConversionRules.ToStandard(line.Quantity, factor);
+            line.StandardQuantity = UnitConversionRules.ToStandard(line.Quantity, line.UomFactor);
             NormalizePrice(line, at);
         }
     }

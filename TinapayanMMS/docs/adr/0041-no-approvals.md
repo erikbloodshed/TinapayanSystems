@@ -99,3 +99,9 @@ The owner, asked whether wastage and adjustments keep their approval: "Remove th
 
 ADR 0042: where this record says a save takes Settings → Stock and Purchasing' VAT rate, it takes the rate of the order's
 taxing scheme, under the same rule: while its lines can change, then kept. A line's VAT is gone with the lines' VAT column.
+
+## Amended 2026-12-16: an order goods have come against is still edited
+
+ADR 0043: where this record says an order's lines, supplier and dates change until a receipt is posted, then only its
+prices and header while it's open, an order is now edited at every step but cancelled, a line goods came against keeping
+its item and unit and ordering no less than came.

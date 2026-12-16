@@ -33,7 +33,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0021](0021-units-of-measure-inflows-way.md) | Units of measure, inFlow's way | Accepted 2026-12-08 |
 | [0022](0022-stock-levels-and-movements.md) | Stock levels and movements, written only by StockPoster | Accepted 2026-12-08 |
 | [0023](0023-lots-and-expiry.md) | Lots and expiry, released earliest expiry first | Accepted 2026-12-08 |
-| [0024](0024-numbered-forms-and-approvals.md) | Numbered forms, and approval by someone other than the raiser | Accepted 2026-12-08 |
+| [0024](0024-numbered-forms-and-approvals.md) | Numbered forms, and approval by someone other than the raiser | Accepted 2026-12-08; a receipt's supplier and price by 0043 |
 | [0025](0025-stock-is-counted-not-valued.md) | Stock is counted, not valued | Accepted 2026-12-08 |
 | [0026](0026-departments-ask-for-stock.md) | Departments ask for stock, not job orders | Accepted 2026-12-09 |
 | [0027](0027-purchasing-inflows-way.md) | Purchase orders inFlow's way: discount and VAT, receiving and returns on the order | Accepted 2026-12-10; its VAT by 0042 |
@@ -50,8 +50,9 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0038](0038-another-app-asks-with-a-key.md) | TinapayanBMS asks the warehouse with a key of its own | Accepted 2026-12-13 |
 | [0039](0039-tinapayanrms-reads-prices.md) | TinapayanRMS reads MMS's prices, and matches its raw materials to MMS's items itself | Accepted 2026-12-13 |
 | [0040](0040-an-items-weight-and-dimensions.md) | An item says what one of it weighs and measures | Accepted 2026-12-13 |
-| [0041](0041-no-approvals.md) | Nothing waits for an approval: a purchase order is open once it's saved | Accepted 2026-12-15 |
+| [0041](0041-no-approvals.md) | Nothing waits for an approval: a purchase order is open once it's saved | Accepted 2026-12-15; what changes once goods come by 0043 |
 | [0042](0042-taxing-schemes.md) | Taxing schemes: the order's tax picked under its lines, as inFlow's | Accepted 2026-12-16 |
+| [0043](0043-editing-an-order-goods-came-against.md) | An order goods have come against is still edited, partly received or completed | Accepted 2026-12-16 |
 
 ## Writing one
 

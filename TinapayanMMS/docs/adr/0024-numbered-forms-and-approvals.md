@@ -47,3 +47,9 @@ its order's lines, so they stay as they are after a reopening, as after a posted
 
 - **Editing a posted form.** Its movements would no longer match it.
 - **Numbers the user types**, as TinapayanHub allows. Gaps and duplicates are the first questions an audit asks.
+
+## Amended 2026-12-16: a receipt's supplier and price follow its purchase order
+
+ADR 0043: a posted receipt or return made on a purchase order takes the order's supplier when the order's is changed, and
+a posted receipt line its order line's price after discount when that's changed. Its lines, lots, quantities and places,
+and the stock it moved, still never change.

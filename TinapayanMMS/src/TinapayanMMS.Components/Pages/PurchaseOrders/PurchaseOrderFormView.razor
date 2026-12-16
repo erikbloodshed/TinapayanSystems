@@ -22,7 +22,7 @@
                 {
                     <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy: a new order with this one's supplier, place and lines, dated today." />
                 }
-                @if (State!.CanEditPrices || State!.CanReceive)
+                @if (State!.CanEditOrder || State!.CanReceive)
                 {
                     <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="@(State!.EditingId == 0 ? "Save" : null)" Primary="@(State!.EditingId == 0)"
                                    Tooltip="@(State!.EditingId == 0 ? "Save: numbers it, and goods can come against it." : "Save: keeps it as it's typed, with the lines to receive and return.")" />
@@ -44,20 +44,20 @@
                 <div class="header-fields">
                     <label class="form-label" for="po-supplier">Supplier</label>
                     <PickField TItem="Choice" ID="po-supplier" Items="State!.Choices.Suppliers.Where(s => s.IsActive || s == State!.Supplier)" Value="State!.Supplier"
-                               ValueChanged="v => State!.Supplier = v" TextOf="c => c.Name" Disabled="!State!.CanEditLines" CssClass="field field-wide" />
+                               ValueChanged="v => State!.Supplier = v" TextOf="c => c.Name" Disabled="!State!.CanEditOrder" CssClass="field field-wide" />
 
                     <label class="form-label" for="po-expected">Expected</label>
                     <DateField ID="po-expected" Value="State!.ExpectedOn" ValueChanged="d => State!.ExpectedOn = d" AllowEmpty="true"
-                               ReadOnly="@(!State!.CanEditPrices)" Tooltip="When the delivery is expected" />
+                               ReadOnly="@(!State!.CanEditOrder)" Tooltip="When the delivery is expected" />
                 </div>
 
                 <div class="header-fields">
                     <label class="form-label" for="po-location">Receive Into</label>
                     <PickField TItem="LocationDetail" ID="po-location" Items="State!.LocationChoices" Value="State!.Location" ValueChanged="v => State!.Location = v"
-                               TextOf="l => l.Name" Disabled="!State!.CanEditPrices" CssClass="field" Tooltip="Where its goods are received into: each row's place to start with" />
+                               TextOf="l => l.Name" Disabled="!State!.CanEditOrder" CssClass="field" Tooltip="Where its goods are received into: each row's place to start with" />
 
                     <label class="form-label" for="po-reference">Supplier's Ref.</label>
-                    <TextField ID="po-reference" @bind-Value="State!.SupplierReference" ReadOnly="!State!.CanEditPrices" Tooltip="The supplier's own number for it: their quotation or order number" />
+                    <TextField ID="po-reference" @bind-Value="State!.SupplierReference" ReadOnly="!State!.CanEditOrder" Tooltip="The supplier's own number for it: their quotation or order number" />
                 </div>
             </div>
 
@@ -66,7 +66,7 @@
                 <span class="fact-value">@(State!.Number ?? "Given on saving")</span>
 
                 <label class="form-label" for="po-date">Date</label>
-                <DateField ID="po-date" Value="State!.OrderedOnValue" ValueChanged="d => State!.OrderedOnValue = d" ReadOnly="!State!.CanEditLines" Tooltip="The day it was ordered" />
+                <DateField ID="po-date" Value="State!.OrderedOnValue" ValueChanged="d => State!.OrderedOnValue = d" ReadOnly="!State!.CanEditOrder" Tooltip="The day it was ordered" />
 
                 <span class="form-label">Status</span>
                 <span class="fact-value">@State!.StatusText</span>
@@ -130,7 +130,7 @@
             <div class="tab-card">
                 <h2 class="section-header">Lines</h2>
                 <div class="table-card-lines order-lines">
-                    <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditLines ? State!.NewLine : null)" ReadOnly="@(!State!.CanEditPrices)"
+                    <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditOrder ? State!.NewLine : null)" ReadOnly="@(!State!.CanEditOrder)"
                               @bind-SelectedItem="State!.SelectedLine">
                         <Header>
                             <th>Item</th>
@@ -148,24 +148,24 @@
                         </Header>
                         <Row Context="row">
                             <td>
-                                <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px" Disabled="!State!.CanEditLines"
+                                <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px" Disabled="@(!State!.CanEditOrder || State!.HasCome(row))"
                                            Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Item), static (PurchaseOrderLineRow r, ReceivingItemChoice? v) => r.Item = v))">
                                     <ItemTemplate Context="item"><span class="pick-columns"><span>@item.Name</span><span class="muted">@item.Code</span></span></ItemTemplate>
                                 </PickField>
                             </td>
                             <td class="cell-text muted">@State!.SupplierCodeOf(row)</td>
-                            <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Quantity), static (PurchaseOrderLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" ReadOnly="!State!.CanEditLines" CssClass="cell-field" /></td>
+                            <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Quantity), static (PurchaseOrderLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" ReadOnly="!State!.CanEditOrder" CssClass="cell-field" /></td>
                             <td>
-                                <PickField TItem="UnitOfMeasureDetail" Items="State!.UnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px" Disabled="!State!.CanEditLines"
+                                <PickField TItem="UnitOfMeasureDetail" Items="State!.UnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px" Disabled="@(!State!.CanEditOrder || State!.HasCome(row))"
                                            Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Unit), static (PurchaseOrderLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
                                     <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
                                 </PickField>
                             </td>
                             <td><NumberField TValue="decimal?" Value="row.UnitPrice" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.UnitPrice), static (PurchaseOrderLineRow r, decimal? v) => r.UnitPrice = v))" Format="N2" Min="0"
-                                             ReadOnly="@(!State!.CanEditPrices)" CssClass="cell-field" /></td>
+                                             ReadOnly="@(!State!.CanEditOrder)" CssClass="cell-field" /></td>
                             <td><NumberField TValue="decimal?" Value="row.Discount" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Discount), static (PurchaseOrderLineRow r, decimal? v) => r.Discount = v))" Format="#,0.####" Min="0"
-                                             ReadOnly="@(!State!.CanEditPrices)" CssClass="cell-field" /></td>
-                            <td class="col-check"><SfCheckBox Checked="row.IsDiscountPercent" CheckedChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsDiscountPercent), static (PurchaseOrderLineRow r, bool v) => r.IsDiscountPercent = v))" Disabled="!State!.CanEditPrices" /></td>
+                                             ReadOnly="@(!State!.CanEditOrder)" CssClass="cell-field" /></td>
+                            <td class="col-check"><SfCheckBox Checked="row.IsDiscountPercent" CheckedChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsDiscountPercent), static (PurchaseOrderLineRow r, bool v) => r.IsDiscountPercent = v))" Disabled="!State!.CanEditOrder" /></td>
                             <td class="cell-text col-number">@row.Amount?.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</td>
                             @if (State!.ShowsReceived)
                             {
@@ -180,8 +180,8 @@
                         <label class="form-label" for="po-taxing-scheme">Taxing Scheme</label>
                         <div class="order-scheme">
                             <PickField TItem="TaxingSchemeDetail" ID="po-taxing-scheme" Items="State!.TaxingSchemeChoices" Value="State!.TaxingScheme"
-                                       ValueChanged="v => State!.TaxingScheme = v" TextOf="t => t.Name" Disabled="!State!.CanEditLines" Placeholder="The supplier's, else none" CssClass="field"
-                                       Tooltip="What the order is taxed at, on every line's amount after discount: the supplier's to start with. It stays once goods have come." />
+                                       ValueChanged="v => State!.TaxingScheme = v" TextOf="t => t.Name" Disabled="!State!.CanEditOrder" Placeholder="The supplier's, else none" CssClass="field"
+                                       Tooltip="What the order is taxed at, on every line's amount after discount: the supplier's to start with. Once goods have come or it's completed, it keeps the rate it was saved at until another scheme is picked." />
                             @if (State!.CanEdit)
                             {
                                 <ActionButton Icon="AppIcon.Edit" Flat="true" OnClick="() => Settings.OpenAsync(SettingsPages.TaxingSchemes)"
@@ -189,7 +189,7 @@
                             }
                         </div>
                         <label class="form-label" for="po-remarks">Remarks</label>
-                        <TextField ID="po-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="@(!State!.CanEditPrices)" />
+                        <TextField ID="po-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="@(!State!.CanEditOrder)" />
                     </div>
                     <div class="order-totals">
                         <span>Subtotal</span>
@@ -206,7 +206,7 @@
                     </div>
                 </div>
                 <div class="button-row form-extra">
-                    @if (State!.CanEditLines)
+                    @if (State!.CanEditOrder)
                     {
                         <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
                     }

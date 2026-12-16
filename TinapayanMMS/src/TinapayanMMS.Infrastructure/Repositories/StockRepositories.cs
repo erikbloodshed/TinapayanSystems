@@ -170,6 +170,25 @@ public sealed class ReceiptRepository(IDbContextFactory<TinapayanMMSDbContext> d
             cancellationToken);
     }
 
+    public async Task SetLinePricesAsync(IReadOnlyList<(int LineId, decimal UnitPrice)> prices, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
+        var posted = dbContext.Receipts.Where(r => r.Status == ReceiptStatus.Posted);
+        foreach (var (lineId, unitPrice) in prices)
+        {
+            await dbContext.Set<ReceiptLine>()
+                .Where(l => l.Id == lineId && posted.Any(r => r.Id == l.ReceiptId))
+                .ExecuteUpdateAsync(set => set.SetProperty(l => l.UnitPrice, unitPrice), cancellationToken);
+        }
+
+        int[] lineIds = [.. prices.Select(p => p.LineId)];
+        var now = dbContext.LocalNow();
+        await posted.Where(r => r.Lines.Any(l => lineIds.Contains(l.Id)))
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.UpdatedAt, now), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Receipt>> OfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
