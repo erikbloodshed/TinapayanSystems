@@ -71,7 +71,7 @@ pwsh -File scripts/Test-Setup.ps1                                               
   `tests/Directory.Build.props` (TUnit and the shared test files for every `*.Tests` project) and
   `../Directory.Packages.props` (every package's version, shared with the shop's other three apps: a `PackageReference`
   never carries one). `../scripts/Check-BeforePush.ps1` runs the affected tests of every app a change reaches, before a push.
-- **Python is `py` in Bash**: `python` resolves to the Microsoft Store's stub.
+- **Python is 3.15**: `python` and `py` both run it, in PowerShell and in Bash.
 - **Docker isn't used anywhere in this project.**
 
 ## Architecture in brief
