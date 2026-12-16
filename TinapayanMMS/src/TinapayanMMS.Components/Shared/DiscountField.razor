@@ -1,15 +1,16 @@
 @using System.Globalization
 @inject IJSRuntime JS
 
-@* A purchase order line's discount, one box, as inFlow's: the number typed, and as it's typed a list opens under the
-   cell with both readings of it, "3 %" (a percentage of the price) and "3.00" (an amount off each unit). Enter, Tab or a
-   click takes the one highlighted, which is the line's own kind to start with, so typing on never changes the kind
-   unasked; Down and Up move between them, % typed takes the percentage, Escape closes the list. The arrow (shown on the row
-   in use) opens the list on what's there. At rest the cell shows "3 %" or "3.00". The number is the NumberField's, each
-   number reaching the line as it's typed; the kind is passed on by KindChanged, in the number's undo step while the box
-   has the cursor. *@
-<span class="discount-field" @onfocusin="OnFocusIn" @onfocusout="OnFocusOut" @onkeydown="OnKeyDownAsync">
-    <NumberField TValue="decimal?" ID="@_id" Value="Value" ValueChanged="OnTypedAsync" Format="@(IsPercent ? PercentFormat : AmountFormat)" Min="0"
+@* A purchase order line's discount, one box, as inFlow's: the number typed, and with each key typed a list opens under
+   the cell with both readings of what the box holds, "3 %" (a percentage of the price) and "3.00" (an amount off each
+   unit), the line's own number typed again too, which is how its 3.00 becomes 3 %. Enter, Tab or a click takes the one
+   highlighted, which is the line's own kind to start with, so typing on never changes the kind unasked; Down and Up move
+   between them, % typed takes the percentage, Escape closes the list, as does emptying the box. The arrow (shown on the
+   row in use) opens the list on what's there. At rest the cell shows "3 %" or "3.00". The number is the NumberField's,
+   reaching the line as it's typed once it reads as itself ("2." and "2.50" only as the box is left, or by Enter); the
+   kind is passed on by KindChanged, in the number's undo step while the box has the cursor. *@
+<span class="discount-field" @onfocusin="OnFocusIn" @onfocusout="OnFocusOut" @oninput="OnTyped" @onkeydown="OnKeyDownAsync">
+    <NumberField TValue="decimal?" ID="@_id" Value="Value" ValueChanged="ValueChanged" Format="@(IsPercent ? PercentFormat : AmountFormat)" Min="0"
                  Suffix="@(IsPercent && Value is not null ? "%" : null)" ReadOnly="ReadOnly" CssClass="cell-field" Tooltip="@Tooltip" />
     @if (!ReadOnly)
     {
@@ -35,8 +36,8 @@
     private bool _open;
     private bool _highlightPercent;
 
-    // What was last typed since the box took the cursor, which the list reads: the line has it too, but only once the
-    // table is drawn again.
+    // What the box holds since it was typed into, which the list reads: the line has the number only once the table is
+    // drawn again, and not at all while the box doesn't pass it on ("2.", or the line's own number typed again).
     private bool _typedSince;
     private decimal? _typed;
 
@@ -87,15 +88,30 @@
         _open = false;
     }
 
-    private async Task OnTypedAsync(decimal? number)
+    // Each key typed: the list opens on what the box now holds, read from the box itself. NumberField passes a number on
+    // only when it changes and reads as itself, so a list opened by its ValueChanged didn't come for the line's own 3
+    // typed again (the way to make its 3.00 3 %) or for "2.", and came back after Enter picked, as the box landed a "2."
+    // it held.
+    private void OnTyped(ChangeEventArgs e)
     {
-        (_typedSince, _typed) = (true, number);
-        await ValueChanged.InvokeAsync(number);
-        if (_hasCursor)
+        (_typedSince, _typed) = (true, Parse(e.Value?.ToString()));
+        if (_typed is null)
+        {
+            // Emptied, or nothing yet that reads as a number ("."): nothing to read both ways.
+            _open = false;
+        }
+        else
         {
             Open();
         }
     }
+
+    // A number as NumberField reads one: commas left out, and none past the largest a box takes.
+    private static decimal? Parse(string? text) =>
+        decimal.TryParse(text?.Replace(",", ""), NumberStyles.Number, CultureInfo.InvariantCulture, out var number)
+        && number >= 0m && number <= NumberField<decimal?>.Largest
+            ? number
+            : null;
 
     private async Task OnKeyDownAsync(KeyboardEventArgs e)
     {

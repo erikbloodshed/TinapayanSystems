@@ -6,8 +6,8 @@ using TinapayanMMS.Components.Tests.Fixtures;
 namespace TinapayanMMS.Components.Tests.Shared;
 
 /// <summary>
-/// DiscountField, a purchase order line's discount: a number typed opens a list of both its readings, "3 %" and "3.00",
-/// and the kind changes only when one is picked, never by typing on or leaving.
+/// DiscountField, a purchase order line's discount: each key typed opens a list of both readings of what the box holds,
+/// "3 %" and "3.00", and the kind changes only when one is picked, never by typing on or leaving.
 /// </summary>
 public class DiscountFieldTests
 {
@@ -45,6 +45,70 @@ public class DiscountFieldTests
         _discount.Should().Be(3m);
         Choices(field).Should().Equal("3 %", "3.00 *");
         _kinds.Should().BeEmpty("typing picks nothing");
+    }
+
+    /// <summary>
+    /// The line's own number typed again, which the box doesn't pass on, still opens the list: it's how a line's 3.00
+    /// becomes 3 % (code review, 2026-12-17).
+    /// </summary>
+    [Test]
+    public async Task Typing_the_number_the_line_already_has_opens_the_list_so_its_kind_can_be_switched()
+    {
+        await using var context = AppServices.NewContext();
+        (_discount, _percent) = (3m, false);
+        var field = Render(context);
+
+        await TypeAsync(field, "3");
+        Choices(field).Should().Equal("3 %", "3.00 *");
+        await field.Find(".discount-field").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowDown" });
+        await field.Find(".discount-field").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+
+        _kinds.Should().Equal(true);
+    }
+
+    /// <summary>A number the box passes on only once it's left ("2.", "1.50") opens the list as it's typed, on what it makes so far.</summary>
+    [Test]
+    [Arguments("2.", "2 %", "2.00 *")]
+    [Arguments("1.50", "1.5 %", "1.50 *")]
+    public async Task A_number_still_being_typed_lists_what_it_makes_so_far(string typed, string percent, string amount)
+    {
+        await using var context = AppServices.NewContext();
+        var field = Render(context);
+
+        await TypeAsync(field, typed);
+
+        Choices(field).Should().Equal(percent, amount);
+    }
+
+    [Test]
+    public async Task Emptying_the_box_closes_the_list()
+    {
+        await using var context = AppServices.NewContext();
+        var field = Render(context);
+        await TypeAsync(field, "3");
+
+        await field.Find("input").InputAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "" });
+
+        field.FindAll(".discount-choices").Should().BeEmpty("there's no number to read both ways");
+    }
+
+    /// <summary>
+    /// Enter picks and closes the list, and the box then lands the "2." it held, by the change Enter raises: the list
+    /// stays closed, as it opens only on a key typed.
+    /// </summary>
+    [Test]
+    public async Task The_number_Enter_lands_after_picking_doesnt_open_the_list_again()
+    {
+        await using var context = AppServices.NewContext();
+        var field = Render(context);
+        await TypeAsync(field, "2.");
+
+        await field.Find(".discount-field").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
+        await field.Find("input").ChangeAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "2." });
+
+        _discount.Should().Be(2m);
+        field.FindAll(".discount-choices").Should().BeEmpty();
+        _kinds.Should().BeEmpty();
     }
 
     [Test]
