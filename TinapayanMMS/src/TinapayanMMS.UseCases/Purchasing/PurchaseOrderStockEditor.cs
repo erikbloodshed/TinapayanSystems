@@ -59,9 +59,9 @@ internal sealed class PurchaseOrderStockEditor(
         return new(
             draft is null ? null : ReceiptMapping.Detail(draft, null),
             [.. all.Where(r => r.Status != ReceiptStatus.Draft).SelectMany(r => r.Lines
-                .Where(l => l.PurchaseOrderLineId is not null)
+                .Where(l => l.PurchaseOrderLineId is not null || r.Status == ReceiptStatus.Voided)
                 .Select(l => new ReceivedOrderLine(
-                    r.Id, l.Id, r.Number!, r.ReceivedOn, l.PurchaseOrderLineId!.Value, l.ItemId, l.UnitId, l.Quantity, l.StandardQuantity,
+                    r.Id, l.Id, r.Number!, r.ReceivedOn, l.PurchaseOrderLineId ?? 0, l.ItemId, l.UnitId, l.Quantity, l.StandardQuantity,
                     l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.IsRejected, l.RejectReason, r.Reference, l.Temperature, r.Status == ReceiptStatus.Voided)))],
             returnDraft,
             returned,

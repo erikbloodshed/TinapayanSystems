@@ -464,9 +464,8 @@ internal sealed class PurchaseOrderEditor(
     }
 
     // The order as typed, over the one saved: a new one numbered and open; a saved one at any step but cancelled takes its
-    // lines, supplier, dates and taxing scheme as typed, the lines goods came against kept (docs/adr/0043), and its Receive
-    // tab's draft lets go of lines that named one taken away or now of another item; what came keeps up with it. The order,
-    // and the draft receipts changed.
+    // lines, supplier, dates and taxing scheme as typed, the lines goods came against kept (docs/adr/0043), and its receipts
+    // let go of lines taken away or now of another item; what came keeps up with it. The order, and the receipts changed.
     private async Task<Prepared> PrepareAsync(PurchaseOrderSaveRequest request, int userId, CancellationToken cancellationToken)
     {
         var typed = PurchaseOrderMapping.Entity(request.Order);
@@ -492,7 +491,8 @@ internal sealed class PurchaseOrderEditor(
 
         await EnsureLocationAsync(typed.LocationId, stored.LocationId, cancellationToken);
         var ofOrder = await receipts.OfOrderAsync(stored.Id, cancellationToken);
-        // A posted receipt names the order's lines, and a voided one still does (docs/adr/0024).
+        // What came: its posted receipts, and those Reopen voided, which still settle the order (its tax and units) and
+        // move with its supplier, but hold none of its lines (docs/adr/0043).
         var came = ofOrder.Where(r => r.Status != ReceiptStatus.Draft).ToList();
         foreach (var line in typed.Lines)
         {
@@ -530,19 +530,20 @@ internal sealed class PurchaseOrderEditor(
         typed.Number ??= await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, typed.OrderedOn.Year, cancellationToken);
         // A completed order is history: correcting it leaves the supplier's catalog to the orders since.
         List<PurchaseOrderLine> repriced = PurchaseOrderRules.IsCompleted(stored.Status) ? [] : Repriced(stored.Lines, stored.SupplierId, typed);
-        var trimmed = await TrimReceiveDraftAsync(ofOrder, typed.Lines.Where(l => l.Id != 0).ToDictionary(l => l.Id, l => l.ItemId), cancellationToken);
+        var trimmed = await LetGoOfLinesAsync(ofOrder, typed.Lines.Where(l => l.Id != 0).ToDictionary(l => l.Id, l => l.ItemId), cancellationToken);
         await orders.SaveAsync(typed, cancellationToken);
         var (keptUp, itemsMoved) = await KeepUpWhatCameAsync(stored.SupplierId, typed, ofOrder, keepUp, cancellationToken);
         return new(typed, trimmed, repriced, keptUp, itemsMoved, keepUp.MovesSupplier);
     }
 
-    // What came on the order stays as it came (docs/adr/0043): the lines goods came against, and its date no later than the
-    // first day they came. What the save changes of it, worked out before anything is written: another supplier or price for
-    // it rewrites its receipts and returns, which takes what posting them takes, Receiving's Edit right, besides the order's
-    // own, as Reopen does.
+    // What came on the order stays as it came (docs/adr/0043): the lines a posted receipt names, rejected or not (what Reopen
+    // voided counts for nothing), and its date no later than the first day goods came. What the save changes of it, worked
+    // out before anything is written: another supplier or price for it rewrites its receipts and returns, which takes what
+    // posting them takes, Receiving's Edit right, besides the order's own, as Reopen does.
     private KeepUp EnsureWhatCameKept(PurchaseOrder stored, PurchaseOrder typed, List<Receipt> came, IReadOnlyDictionary<int, ReceivingItem> lineItems)
     {
-        PurchaseOrderRules.EnsureWhatCameKept(stored, typed, came.SelectMany(r => r.Lines).Select(l => l.PurchaseOrderLineId).OfType<int>().ToHashSet(), lineItems);
+        PurchaseOrderRules.EnsureWhatCameKept(
+            stored, typed, came.Where(r => r.Status == ReceiptStatus.Posted).SelectMany(r => r.Lines).Select(l => l.PurchaseOrderLineId).OfType<int>().ToHashSet(), lineItems);
         PurchaseOrderRules.EnsureOrderedBeforeGoodsCame(
             stored, typed, came.Where(r => r.Status == ReceiptStatus.Posted).SelectMany(r => r.Lines.Select(l => (DateOnly?)(l.ReceivedOn ?? r.ReceivedOn))).Min());
         var keepUp = KeepUp.Of(stored, typed, came);
@@ -611,21 +612,25 @@ internal sealed class PurchaseOrderEditor(
         return ([.. changed], itemsMoved);
     }
 
-    // A save's order, the draft receipts it changed, its lines whose price is new, for the supplier's catalog, the receipts that
-    // kept up with it, the items whose last supplier moved with it, and whether what came moved to another supplier.
+    // A save's order, the receipts that let go of its lines, its lines whose price is new, for the supplier's catalog, the
+    // receipts that kept up with it, the items whose last supplier moved with it, and whether what came moved to another
+    // supplier.
     private sealed record Prepared(
         PurchaseOrder Order, IReadOnlyList<int> Trimmed, IReadOnlyList<PurchaseOrderLine> Repriced, IReadOnlyList<int> KeptUp, IReadOnlyList<int> ItemsMoved,
         bool MovedWhatCame);
 
-    // The Receive tab's draft lets go of the lines naming an order line taken away (each would keep it from going); a draft
-    // left with none goes. The ids of the drafts changed.
-    private async Task<IReadOnlyList<int>> TrimReceiveDraftAsync(IReadOnlyList<Receipt> ofOrder, Dictionary<int, int> keptLineItems, CancellationToken cancellationToken)
+    // The order's receipts let go of each of its lines taken away, or now of another item (each would keep it from going):
+    // its Receive tab's draft drops the lines naming one, a draft left with none going, and a receipt Reopen voided no
+    // longer names it (docs/adr/0043). A posted receipt's line stays (EnsureWhatCameKept). The ids of the receipts changed.
+    private async Task<IReadOnlyList<int>> LetGoOfLinesAsync(IReadOnlyList<Receipt> ofOrder, Dictionary<int, int> keptLineItems, CancellationToken cancellationToken)
     {
+        // A receipt line keeps the order line it names while the order keeps it, of the line's item.
+        bool Keeps(ReceiptLine l) => l.PurchaseOrderLineId is not { } id || (keptLineItems.TryGetValue(id, out var item) && item == l.ItemId);
         List<int> changed = [];
         foreach (var draft in ofOrder.Where(r => r.Status == ReceiptStatus.Draft))
         {
             // A line naming an order line taken away, or now of another item, goes.
-            var kept = draft.Lines.Where(l => l.PurchaseOrderLineId is not { } id || (keptLineItems.TryGetValue(id, out var item) && item == l.ItemId)).ToList();
+            var kept = draft.Lines.Where(Keeps).ToList();
             if (kept.Count == draft.Lines.Count)
             {
                 continue;
@@ -642,6 +647,15 @@ internal sealed class PurchaseOrderEditor(
             }
 
             changed.Add(draft.Id);
+        }
+
+        // A voided receipt's line lets go of it, keeping what came, and its lot, as voided: the order line goes, or takes
+        // another item, as it couldn't while it held it.
+        var released = ofOrder.Where(r => r.Status == ReceiptStatus.Voided).SelectMany(r => r.Lines).Where(l => !Keeps(l))
+            .Select(l => l.PurchaseOrderLineId!.Value).Distinct().ToList();
+        if (released.Count > 0)
+        {
+            changed.AddRange(await receipts.ReleaseOrderLinesAsync(released, cancellationToken));
         }
 
         return changed;

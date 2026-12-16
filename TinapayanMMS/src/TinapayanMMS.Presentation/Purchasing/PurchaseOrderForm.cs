@@ -173,10 +173,10 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     public bool CanEditOrder => CanEdit && (EditingId == 0 || PurchaseOrderRules.CanEdit(Status));
 
     /// <summary>
-    /// Goods have come against the line: a receipt names it, posted or voided, so it keeps its item and unit and isn't taken
-    /// away (docs/adr/0043).
+    /// Goods have come against the line: a posted receipt names it, rejected or not, so it keeps its item and unit and isn't
+    /// taken away (docs/adr/0043). What a Reopen voided doesn't count: a reopened order's lines change again.
     /// </summary>
-    public bool HasCome(PurchaseOrderLineRow row) => row is { LineId: not 0 } && Received.Any(r => r.PurchaseOrderLineId == row.LineId);
+    public bool HasCome(PurchaseOrderLineRow row) => row is { LineId: not 0 } && Received.Any(r => r.PurchaseOrderLineId == row.LineId && !r.IsVoided);
 
     /// <summary>It can be cancelled: open, nothing come against it, for someone with Edit.</summary>
     public bool CanCancel => CanEdit && EditingId != 0 && PurchaseOrderRules.CanCancel(Status) && Lines.All(l => l.Received == 0m);

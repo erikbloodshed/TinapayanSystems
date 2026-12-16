@@ -100,6 +100,13 @@ public interface IReceiptRepository
     /// the line's other figures, and the stock it moved, left as they are; its receipt stamped as changed now.
     /// </summary>
     Task SetLinePricesAsync(IReadOnlyList<(int LineId, decimal UnitPrice)> prices, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The lines of voided receipts naming <paramref name="orderLineIds"/> no longer name them, each receipt changed stamped as
+    /// changed now: purchase order lines taken away, or given another item, once Reopen voided what came on them
+    /// (docs/adr/0043). The lines keep their item, what came and its lot. The receipts changed.
+    /// </summary>
+    Task<IReadOnlyList<int>> ReleaseOrderLinesAsync(IReadOnlyCollection<int> orderLineIds, CancellationToken cancellationToken);
 }
 
 /// <summary>The purchase orders, each written with its lines, which keep their ids: a receipt's lines refer to them.</summary>

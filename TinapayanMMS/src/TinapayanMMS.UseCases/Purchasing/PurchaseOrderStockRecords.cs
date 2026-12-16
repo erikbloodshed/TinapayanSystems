@@ -5,7 +5,8 @@ namespace TinapayanMMS.UseCases.Purchasing;
 /// <summary>
 /// A line a posted receipt against the order brought in, as the order's Receive tab lists it: the receipt, the order's
 /// line, what came in its unit, the lot, its expiry and place, and whether it was rejected; the receipt's reference and
-/// the line's temperature, for its slip; voided when reopening the order took it back (docs/adr/0024).
+/// the line's temperature, for its slip; voided when reopening the order took it back (docs/adr/0024). A voided line
+/// whose order line was taken away or given another item since names none (0), and shows its own item (docs/adr/0043).
 /// </summary>
 public sealed record ReceivedOrderLine(
     int ReceiptId, int ReceiptLineId, string Number, DateOnly ReceivedOn, int PurchaseOrderLineId, int ItemId, int UnitId, decimal Quantity, decimal StandardQuantity,

@@ -379,8 +379,8 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   discount. **Copy** starts a new order with the order's supplier, place and lines, dated today.
 - **An order can be changed and saved again at every step but cancelled**: open, partly received or completed. Its
   supplier, dates, taxing scheme, prices, discounts and the rest change, and its lines too: add one, change a quantity,
-  or change or **Remove** a line nothing has come against. A line goods have come against (even if they were rejected or
-  its RR voided) keeps its item and unit, can't be removed, and can't be lowered below what came. A price or discount
+  or change or **Remove** a line nothing has come against. A line goods have come against (even if they were rejected)
+  keeps its item and unit, can't be removed, and can't be lowered below what came. A price or discount
   changed after goods came reprices what came on that line: each of its RR lines takes the new price after discount.
   Another supplier takes the order's RRs, RTVs and the lots only it brought in, and its items' last supplier when this
   order brought them in last, and leaves the order's taxing scheme as it is. Its date can't be moved after the day its
@@ -437,7 +437,8 @@ ordered, Receive once the order's completed, Return once everything put on it ha
 - **Reopen** a completed order, under the Purchase tab's lines, to undo what came on it and receive it again (it asks first, naming the RRs and RTVs it undoes; it needs both Purchase
   Orders' and Receiving's Edit rights). It undoes everything that came on it: what went back to the supplier comes back into stock, then
   what came goes out of stock again, and each RR and RTV is marked voided (its slip prints VOIDED). The order is open with
-  nothing received, all of it on order again for Reorder Stock. If some of what came has been used or moved since,
+  nothing received, all of it on order again for Reorder Stock, and its lines change freely again, another item or
+  **Remove** among them: the voided RRs and RTVs stay on its tabs, under the items that came. If some of what came has been used or moved since,
   Reopen is refused and says which lot.
 - **An administrator can Delete any order nothing has come against**, open or cancelled, with the lines waiting to be received. Its number isn't used again. Once anything has been received on
   it, even if all of it was rejected, it's kept: complete it or cancel it instead.

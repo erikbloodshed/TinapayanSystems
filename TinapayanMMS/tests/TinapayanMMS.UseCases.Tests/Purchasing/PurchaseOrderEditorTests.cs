@@ -280,9 +280,9 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(0m);
         (await stock.GetAsync(placed.Id, Cancellation)).Received.Single().IsVoided.Should().BeTrue();
 
-        // Its voided RR still names its line: the line keeps its item and unit, as after a posted one.
-        var otherUnit = () => editor.SaveAsync(new PurchaseOrderSaveRequest(reopened with { Lines = [reopened.Lines.Single() with { UnitId = w.Kg, Quantity = 100m }] }, null), Cancellation);
-        await otherUnit.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: goods have come against it, so it stays Flour in its unit.");
+        // What a reopening voided holds none of its lines: the line changes as on an order nothing came against.
+        await editor.SaveAsync(new PurchaseOrderSaveRequest(reopened with { Lines = [reopened.Lines.Single() with { UnitId = w.Kg, Quantity = 100m }] }, null), Cancellation);
+        (await GetAsync(w, placed.Id)).Lines.Single().Should().Match<PurchaseOrderLineDetail>(l => l.UnitId == w.Kg && l.StandardQuantity == 100m);
 
         await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, lineId, 4m), await SavedAtAsync(buyer, placed.Id)), Cancellation);
         var full = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(placed.Id, Cancellation);
@@ -361,6 +361,47 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var order = await GetAsync(w, placed.Id);
         (order.Status, order.Lines.Single().ReceivedStandardQuantity).Should().Be((PurchaseOrderStatus.Placed, 0m));
         (await UseCase<IReportQueries>(buyer).PurchaseOrderStatusAsync(Cancellation)).Single().Should().Match<OrderStatusRow>(r => r.Received == 0m && r.Returned == 0m && r.Remaining == 100m);
+    }
+
+    [Test]
+    public async Task A_reopened_orders_lines_change_item_or_go_and_its_voided_RRs_and_RTVs_keep_what_came_on_them()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var sugar = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
+            0, "S1", "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, 50m, 100m, w.Mills, null, null, string.Empty, false, null, null, true, null, null,
+            [new CatalogEntry(w.Mills, null, null, null, 2400m, null)]), null), Cancellation);
+        var editor = UseCase<IPurchaseOrderEditor>(buyer);
+        var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
+        var placed = await GetAsync(w, await editor.SaveAsync(new PurchaseOrderSaveRequest(
+            New(w) with { Lines = [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m), new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 2m, 1250m)] }, null), Cancellation));
+        var (first, second) = (placed.Lines[0].Id, placed.Lines[1].Id);
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, first, 3m), placed.UpdatedAt), Cancellation);
+        await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, Receipt(w, null, second, 2m) with { Lines = [Receipt(w, null, second, 2m).Lines.Single() with { LotNumber = "L2" }] },
+            await SavedAtAsync(buyer, placed.Id)), Cancellation);
+        var lot = (await stock.GetAsync(placed.Id, Cancellation)).Returnable.First(l => l.PurchaseOrderLineId == second);
+        await stock.ReturnAsync(new PurchaseOrderStockRequest(placed.Id, null, await SavedAtAsync(buyer, placed.Id), OnOrder(placed.Id, lot, 25m)), Cancellation);
+        await editor.CompleteAsync(new PurchaseOrderStep(placed.Id, await SavedAtAsync(buyer, placed.Id), "Mill out of stock"), Cancellation);
+        await editor.ReopenAsync(new PurchaseOrderStep(placed.Id, await SavedAtAsync(buyer, placed.Id)), Cancellation);
+        var reopened = await GetAsync(w, placed.Id);
+        var changes = buyer.GetRequiredService<RecordedChanges>();
+        var publishedBefore = changes.Published.Count;
+
+        await editor.SaveAsync(new PurchaseOrderSaveRequest(
+            reopened with { Lines = [reopened.Lines[0] with { ItemId = sugar, Quantity = 1m, UnitPrice = 2400m }] }, reopened.UpdatedAt), Cancellation);
+
+        var order = await GetAsync(w, placed.Id);
+        order.Lines.Single().Should().Match<PurchaseOrderLineDetail>(l => l.Id == first && l.ItemId == sugar && l.StandardQuantity == 50m, "a sack is sugar's 50 kg now");
+        var tabs = await stock.GetAsync(placed.Id, Cancellation);
+        tabs.Received.OrderBy(l => l.Number).Select(l => (l.Number, l.PurchaseOrderLineId, l.ItemId, l.Quantity, l.IsVoided))
+            .Should().Equal([("RR-2026-0001", 0, w.Flour, 3m, true), ("RR-2026-0002", 0, w.Flour, 2m, true)], "each voided RR keeps what came on it, naming no line now");
+        tabs.Returned.Select(l => (l.Number, l.PurchaseOrderLineId, l.IsVoided)).Should().Equal([("RTV-2026-0001", 0, true)]);
+        long[] receiptIds = [.. tabs.Received.Select(l => (long)l.ReceiptId)];
+        changes.Published.Skip(publishedBefore).Where(c => c.Area == ChangeArea.Receiving).Select(c => c.Id).Should().BeEquivalentTo(receiptIds);
+
+        var sack = Receipt(w, null, first, 1m) is var receipt ? receipt with { Lines = [receipt.Lines.Single() with { ItemId = sugar, LotNumber = "S1" }] } : null;
+        (await stock.ReceiveAsync(new PurchaseOrderStockRequest(placed.Id, sack, order.UpdatedAt), Cancellation)).Should().Be("RR-2026-0003", "the line takes sugar now");
+        (await GetAsync(w, placed.Id)).Lines.Single().ReceivedStandardQuantity.Should().Be(50m);
     }
 
     [Test]

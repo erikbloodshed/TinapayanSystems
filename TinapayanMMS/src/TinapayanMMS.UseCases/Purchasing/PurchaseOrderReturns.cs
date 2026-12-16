@@ -27,7 +27,9 @@ internal sealed class PurchaseOrderReturns(
         var draft = all.FirstOrDefault(r => r.Status == ReceiptStatus.Draft);
         var posted = receipts.Where(r => r.Status == ReceiptStatus.Posted).ToList();
         var made = receipts.Where(r => r.Status != ReceiptStatus.Draft).ToList();
-        var orderLineOf = made.SelectMany(r => r.Lines).Where(l => l.PurchaseOrderLineId is not null).ToDictionary(l => l.Id, l => l.PurchaseOrderLineId!.Value);
+        // Each receipt line's order line, as the Receive tab has it: 0 for a voided one's that let go of it (docs/adr/0043).
+        var orderLineOf = made.SelectMany(r => r.Lines.Where(l => l.PurchaseOrderLineId is not null || r.Status == ReceiptStatus.Voided))
+            .ToDictionary(l => l.Id, l => l.PurchaseOrderLineId ?? 0);
         var returned = all.Where(r => r.Status != ReceiptStatus.Draft).SelectMany(r => r.Lines
                 .Where(l => l.ReceiptLineId is { } id && orderLineOf.ContainsKey(id))
                 .Select(l => new ReturnedOrderLine(

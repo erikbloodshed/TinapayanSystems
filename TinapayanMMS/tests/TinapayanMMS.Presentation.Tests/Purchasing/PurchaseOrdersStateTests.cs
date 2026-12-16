@@ -363,6 +363,9 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         form.ErrorMessage.Should().BeNull();
         (form.Status, form.ReceiveLight, form.ReturnLight).Should().Be((PurchaseOrderStatus.Placed, TabLight.Red, TabLight.Red), "what a reopening voided doesn't count");
+        form.SelectedLine = form.Lines[0];
+        (form.Received.Count, form.Lines.Any(form.HasCome), form.RemoveLineCommand.CanExecute()).Should().Be((1, false, true),
+            "its voided RR still shows, but holds none of the lines: each changes again, and can go");
     });
 
     [Test]

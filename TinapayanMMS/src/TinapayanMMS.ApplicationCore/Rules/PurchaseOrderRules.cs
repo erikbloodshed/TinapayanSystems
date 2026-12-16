@@ -38,9 +38,9 @@ public static class PurchaseOrderRules
     public static bool CanEdit(PurchaseOrderStatus status) => Now(status) != PurchaseOrderStatus.Cancelled;
 
     /// <summary>
-    /// Refuses an edit of <paramref name="stored"/> that lets go of what came (docs/adr/0043): each line a posted or voided
-    /// receipt names (<paramref name="cameLineIds"/>) is still on <paramref name="typed"/>, normalized, of its item and unit,
-    /// and isn't lowered below what came.
+    /// Refuses an edit of <paramref name="stored"/> that lets go of what came (docs/adr/0043): each line a posted receipt
+    /// names, rejected or not (<paramref name="cameLineIds"/>), is still on <paramref name="typed"/>, normalized, of its item
+    /// and unit, and isn't lowered below what came. What Reopen voided holds no line.
     /// </summary>
     public static void EnsureWhatCameKept(PurchaseOrder stored, PurchaseOrder typed, IReadOnlySet<int> cameLineIds, IReadOnlyDictionary<int, ReceivingItem> items)
     {

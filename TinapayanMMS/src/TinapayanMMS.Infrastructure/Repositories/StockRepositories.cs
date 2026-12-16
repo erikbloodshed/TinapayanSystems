@@ -189,6 +189,22 @@ public sealed class ReceiptRepository(IDbContextFactory<TinapayanMMSDbContext> d
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<int>> ReleaseOrderLinesAsync(IReadOnlyCollection<int> orderLineIds, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
+        int[] ids = [.. orderLineIds];
+        var voided = dbContext.Receipts.Where(r => r.Status == ReceiptStatus.Voided);
+        var lines = dbContext.Set<ReceiptLine>()
+            .Where(l => l.PurchaseOrderLineId != null && ids.Contains(l.PurchaseOrderLineId.Value) && voided.Any(r => r.Id == l.ReceiptId));
+        var receiptIds = await lines.Select(l => l.ReceiptId).Distinct().ToListAsync(cancellationToken);
+        await lines.ExecuteUpdateAsync(set => set.SetProperty(l => l.PurchaseOrderLineId, (int?)null), cancellationToken);
+        var now = dbContext.LocalNow();
+        await dbContext.Receipts.Where(r => receiptIds.Contains(r.Id)).ExecuteUpdateAsync(set => set.SetProperty(r => r.UpdatedAt, now), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return receiptIds;
+    }
+
     public async Task<IReadOnlyList<Receipt>> OfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

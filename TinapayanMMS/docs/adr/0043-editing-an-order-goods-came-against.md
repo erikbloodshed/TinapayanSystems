@@ -5,8 +5,10 @@ mark as complete or partial". The owner's answers, each asked: on a partly recei
 take away or change a line nothing came against, and change its supplier, date and taxing scheme; a completed order the
 same, back to Partly received when more is to come; a price changed after goods came reprices what came; the Purchase
 Orders right's Edit, no reason asked; the supplier changed moves the receipts, lots and returns with it; an order isn't
-completed by an edit; Reopen kept. Amends ADR 0041's "its lines, supplier and dates change until a receipt is posted",
-and ADR 0024's "a posted form never changes" for a receipt's and a return's supplier and a receipt line's price.
+completed by an edit; Reopen kept. After the install, the owner: "after reopening the Purchase Order on TinapayanMMS, i
+couldn't edit the Item": what Reopen voided no longer holds a line. Amends ADR 0041's "its lines, supplier and dates change
+until a receipt is posted", and ADR 0024's "a posted form never changes" for a receipt's and a return's supplier, a
+receipt line's price, and a voided receipt line's order line.
 
 ## Context
 
@@ -21,9 +23,14 @@ completed order couldn't be corrected without undoing the stock that came, and R
 - **An order is edited at every step but Cancelled** (`PurchaseOrderRules.CanEdit`): open, partly received or completed,
   with the Purchase Orders right's Edit, no reason asked. Its lines, supplier, date, taxing scheme, prices, discounts and
   header change as on an open order.
-- **A line goods came against stays** (`PurchaseOrderRules.EnsureWhatCameKept`): a line a posted or voided receipt names
-  keeps its item and unit, isn't taken away, and isn't lowered below what came; one more came against than it ordered
-  (Receive takes it after a warning) saves as it is. A line nothing came against changes freely.
+- **A line goods came against stays** (`PurchaseOrderRules.EnsureWhatCameKept`): a line a posted receipt names, rejected
+  or not, keeps its item and unit, isn't taken away, and isn't lowered below what came; one more came against than it
+  ordered (Receive takes it after a warning) saves as it is. A line nothing came against changes freely.
+- **What Reopen voided holds no line**: a reopened order's lines change as on an order nothing came against, another item
+  and Remove among them. A voided receipt's line lets go of an order line taken away or given another item
+  (`IReceiptRepository.ReleaseOrderLinesAsync`), as its order line couldn't go while it was named; it keeps its item, what
+  came and its lot, and still shows on the Receive tab, voided, under its own item, a voided return of it on the Return
+  tab. Voided receipts still settle the order (its tax and units are kept) and move with its supplier.
 - **Its date isn't moved after the first day goods came on it** (`PurchaseOrderRules.EnsureOrderedBeforeGoodsCame`): it
   would read as ordered after its goods came. A date left as it was saved passes.
 - **A saved line keeps its unit's factor** once goods have come or the order is completed: a line still of the item and
@@ -56,7 +63,8 @@ completed order couldn't be corrected without undoing the stock that came, and R
 
 - An order is corrected in place at any step, and its receipts carry the price paid, without undoing stock.
 - A posted receipt or return is no longer fixed: its supplier and a receipt line's price follow its order. Its lines,
-  lots, quantities and places still never change.
+  lots, quantities and places still never change. A voided receipt's line may name no order line: the one it named went,
+  or took another item, after Reopen.
 - A lot another order's receipt brought in too keeps the supplier it was first received from, while this order's
   returns of it move with the order: a return goes back to the supplier its order is with. A lot shared by two suppliers'
   deliveries already names only the first.
