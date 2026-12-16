@@ -35,7 +35,7 @@ after a Before-update backup there. Those are the writes a check makes. The user
 Close any copy of the app the user has open first:
 
 ```bash
-powershell -NoProfile -Command "Get-Process TinapayanBMS* -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Path"
+pwsh -NoProfile -Command "Get-Process TinapayanBMS* -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Path"
 ```
 
 ## Build
@@ -50,18 +50,18 @@ One command per call, from the repo root:
 
 ```bash
 P=.claude/skills/run-tinapayanbms/driver.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File $P launch                       # start (unless running), move it to the secondary monitor, shot "launch"
-powershell -NoProfile -ExecutionPolicy Bypass -File $P go settings/recipe-api api   # open an address, then shot "api"
-powershell -NoProfile -ExecutionPolicy Bypass -File $P click "button[aria-label='Sync']" synced   # click what a Playwright selector finds, then shot
-powershell -NoProfile -ExecutionPolicy Bypass -File $P click "#rms-address"         # click with no shot
-powershell -NoProfile -ExecutionPolicy Bypass -File $P type "http://office-pc:5290" typed   # type into what has the cursor, then shot
-powershell -NoProfile -ExecutionPolicy Bypass -File $P press Escape                 # a key: Enter, Escape, Tab, Shift+Semicolon (:), Shift+Slash (?)
-powershell -NoProfile -ExecutionPolicy Bypass -File $P eval "document.title"        # run JavaScript in the page, print the result
-powershell -NoProfile -ExecutionPolicy Bypass -File $P shot now                     # the page
-powershell -NoProfile -ExecutionPolicy Bypass -File $P window frame                 # the whole window, title bar and frame (PrintWindow)
-powershell -NoProfile -ExecutionPolicy Bypass -File $P hit 900 20 1453 20           # Windows' hit test at window points: 2 caption, 1 client, 12 top edge
-powershell -NoProfile -ExecutionPolicy Bypass -File $P smoke                        # every screen and Settings page (--quiet: failures only)
-powershell -NoProfile -ExecutionPolicy Bypass -File $P close                        # the title bar's Close, then the view state put back
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P launch                             # start (unless running), move it to the secondary monitor, shot "launch"
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P go settings/recipe-api api         # open an address, then shot "api"
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P click "button[aria-label='Sync']" synced         # click what a Playwright selector finds, then shot
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P click "#rms-address"               # click with no shot
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P type "http://office-pc:5290" typed         # type into what has the cursor, then shot
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P press Escape                       # a key: Enter, Escape, Tab, Shift+Semicolon (:), Shift+Slash (?)
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P eval "document.title"              # run JavaScript in the page, print the result
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P shot now                           # the page
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P window frame                       # the whole window, title bar and frame (PrintWindow)
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P hit 900 20 1453 20                 # Windows' hit test at window points: 2 caption, 1 client, 12 top edge
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P smoke                              # every screen and Settings page (--quiet: failures only)
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P close                              # the title bar's Close, then the view state put back
 ```
 
 **`smoke` visits every address** and fails (exit 1) on the page's error bar, a screen's error panel, a red toast or an

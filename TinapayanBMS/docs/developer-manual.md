@@ -40,7 +40,7 @@ How the code is put together and how to work on it. The design decisions and the
 | Build | `dotnet build TinapayanBMS.slnx` |
 | Run the app | `dotnet run --project src/TinapayanBMS.Maui` |
 | All tests | `dotnet test --solution TinapayanBMS.slnx` |
-| The tests a change reaches | `powershell -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1` |
+| The tests a change reaches | `pwsh -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1` |
 | One test class | `dotnet test --project tests/TinapayanBMS.ApplicationCore.Tests --treenode-filter "/*/*/PackRulesTests/*"` |
 | Add a migration | `dotnet ef migrations add <Name>` |
 | Apply migrations | `dotnet ef database update` |

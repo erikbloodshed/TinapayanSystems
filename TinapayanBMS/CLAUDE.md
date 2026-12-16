@@ -17,11 +17,11 @@ dotnet build TinapayanBMS.slnx
 dotnet test --solution TinapayanBMS.slnx                                          # all tests
 dotnet test --project tests/TinapayanBMS.ApplicationCore.Tests --treenode-filter "/*/*/PackRulesTests/*"
 dotnet test --project tests/TinapayanBMS.Infrastructure.Tests --treenode-filter "/*/*/*/*SomeTestName*"   # /assembly/namespace/class/test
-powershell -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1               # only the test projects your changes reach, skipping those that passed on them (-Near, -List, -Class, -Since, -Rerun)
-powershell -ExecutionPolicy Bypass -File scripts/Watch-Tests.ps1 ApplicationCore -Class "*PackRulesTests"   # rerun a class on each save, by hot reload
-powershell -ExecutionPolicy Bypass -File scripts/Test-Window.ps1                    # the window's checks before a release: smoke, soak, the close question, the log (on a scratch copy)
-powershell -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1                # the setup, TinapayanBMS-Setup-<version>.exe, into artifacts/installer (docs/developer-manual.md, "Releasing")
-powershell -ExecutionPolicy Bypass -File scripts/Test-Setup.ps1                     # setup tried for real on a test copy (admin, after a build)
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1                     # only the test projects your changes reach, skipping those that passed on them (-Near, -List, -Class, -Since, -Rerun)
+pwsh -ExecutionPolicy Bypass -File scripts/Watch-Tests.ps1 ApplicationCore -Class "*PackRulesTests"         # rerun a class on each save, by hot reload
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Window.ps1                          # the window's checks before a release: smoke, soak, the close question, the log (on a scratch copy)
+pwsh -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1                      # the setup, TinapayanBMS-Setup-<version>.exe, into artifacts/installer (docs/developer-manual.md, "Releasing")
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Setup.ps1                           # setup tried for real on a test copy (admin, after a build)
 
 dotnet ef migrations add <Name>
 dotnet ef database update
