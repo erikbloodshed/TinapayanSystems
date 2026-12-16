@@ -182,34 +182,67 @@ public class LineGridTests
 
         grid.FindAll("tbody tr").Select(row => row.ClassList.Contains("add-row")).Should().Equal(false, false, true, true, true);
         grid.FindAll("tr.add-row td.row-header").Select(cell => cell.ChildElementCount > 0).Should().Equal(true, false, false);
+        grid.FindAll("tr.add-row").Select(row => row.HasAttribute("inert")).Should().Equal(false, true, true);
+        grid.FindAll("tr.next-input").Should().ContainSingle().Which.Should().BeSameAs(grid.FindAll("tr.add-row")[0]);
         _drafts.Should().HaveCount(3);
         _lines.Should().HaveCount(2, "add rows left alone are never lines");
     }
 
+    /// <summary>
+    /// Only the first add row takes typing, the ones under it drawn but closed (inert), so no row is passed by: a line typed
+    /// lower down left blank lines above it, which Save leaves out, and Save's "Line 2" was then no longer the table's
+    /// second row (code review, 2026-12-17). Typed into, the first becomes a line, and the next takes its turn.
+    /// </summary>
     [Test]
-    public async Task Typing_in_a_lower_add_row_makes_the_rows_down_to_it_lines_and_keeps_as_many_add_rows()
+    public async Task Only_the_first_add_row_takes_typing_so_no_row_is_passed_by()
     {
         await using var context = AppServices.NewContext();
         Line? picked = null;
         var grid = Render(context, parameters => parameters.Add(g => g.BlankRows, 3).Add(g => g.SelectedItemChanged, line => picked = line));
         var (first, second) = (_drafts[0], _drafts[1]);
 
-        // Typed into the second add row, as a spreadsheet's row with an empty one above it.
-        await grid.InvokeAsync(() => second.Name = "Yeast");
-
-        await grid.WaitForAssertionAsync(() => _lines.Select(line => line.Name).Should().Equal("Flour", "Water", null, "Yeast"));
-        _lines[2].Should().BeSameAs(first, "the row above keeps its place, blank");
-        _lines[3].Should().BeSameAs(second);
-        picked.Should().BeSameAs(second);
-        _drafts.Should().HaveCount(5, "two fresh drafts keep three add rows");
-        grid.FindAll("tbody tr").Select(row => row.ClassList.Contains("add-row")).Should().Equal(false, false, false, false, true, true, true);
-        grid.FindAll("td.name").Select(cell => cell.TextContent).Should().Equal("Flour", "Water", "", "Yeast", "", "", "");
-
-        // A row that's now a line is no add row: typing into it adds nothing more.
-        await grid.InvokeAsync(() => first.Name = "Salt");
+        // One under the first changed all the same (by the screen): it stays a draft, and nothing joins the lines.
+        await grid.InvokeAsync(() => second.Cost = 1m);
         grid.Render();
-        _lines.Should().HaveCount(4);
-        _drafts.Should().HaveCount(5);
+        _lines.Should().HaveCount(2);
+
+        await grid.InvokeAsync(() => first.Name = "Yeast");
+
+        await grid.WaitForAssertionAsync(() => _lines.Select(line => line.Name).Should().Equal("Flour", "Water", "Yeast"));
+        picked.Should().BeSameAs(first);
+        _drafts.Should().HaveCount(4, "a fresh draft keeps three add rows");
+        var adding = grid.FindAll("tr.add-row");
+        adding.Select(row => row.HasAttribute("inert")).Should().Equal(false, true, true);
+        adding[0].ClassList.Should().Contain("next-input", "the row under the line just added takes its turn");
+        grid.FindAll("tr.add-row td.row-header").Select(cell => cell.ChildElementCount > 0).Should().Equal(true, false, false);
+    }
+
+    /// <summary>
+    /// The add row takes typing only once the last line lets it (OpensAddRow: a purchase order's line has its item first,
+    /// as inFlow's): till then it's closed too, the line it waits on being where typing goes next.
+    /// </summary>
+    [Test]
+    public async Task The_add_row_waits_for_the_line_above_it_to_open_it()
+    {
+        await using var context = AppServices.NewContext();
+        var grid = Render(context, parameters => parameters.Add(g => g.BlankRows, 2).Add(g => g.OpensAddRow, line => line.Name is not null));
+        grid.FindAll("tr.add-row").Select(row => row.HasAttribute("inert")).Should().Equal([false, true], "the lines above have their names");
+
+        // A cost typed first, the name not yet: it's a line, and the add row under it waits for its name.
+        await grid.InvokeAsync(() => _drafts[0].Cost = 2m);
+        await grid.WaitForAssertionAsync(() => _lines.Should().HaveCount(3));
+        var waiting = _lines[2];
+
+        grid.FindAll("tr.add-row").Select(row => row.HasAttribute("inert")).Should().Equal(true, true);
+        grid.FindAll("tr.add-row td.row-header").Select(cell => cell.ChildElementCount > 0).Should().Equal([false, false], "no + while it can't be typed into");
+        grid.FindAll("tbody tr")[2].ClassList.Should().Contain("next-input", "typing goes to the line still without its name");
+
+        await grid.InvokeAsync(() => waiting.Name = "Yeast");
+        grid.Render();
+
+        grid.FindAll("tr.add-row").Select(row => row.HasAttribute("inert")).Should().Equal(false, true);
+        grid.FindAll("tr.add-row")[0].ClassList.Should().Contain("next-input");
+        grid.FindAll("tr.next-input").Should().ContainSingle();
     }
 
     [Test]
@@ -263,6 +296,7 @@ public class LineGridTests
 
         grid.FindAll("tbody tr").Should().HaveCount(2);
         grid.FindAll("tr.add-row").Should().BeEmpty();
+        grid.FindAll("tr.next-input").Should().BeEmpty("nothing is typed into it");
     }
 
     [Test]

@@ -6,9 +6,11 @@
 @* A table of lines typed straight into (Purchase Cost Setup, a BOM, a recipe's sections): every cell
    a field bound to its row, grid lines both ways, and a row header showing the line picked (the one Remove takes).
    Under the lines, the add rows (one, or BlankRows of them, as a spreadsheet's empty rows): drafts made by the screen
-   state's factory (NewItem). The moment anything is typed into one it joins the lines, with any add rows above it (left
-   blank, as a spreadsheet keeps the rows skipped: a screen's Save leaves blank lines out), and new drafts take their
-   places. A draft left untouched is never added. Where the order
+   state's factory (NewItem). Only the first takes typing, and only once the line above it lets it (OpensAddRow: a
+   purchase order's line has its item first, as inFlow's), so no row is passed by and the lines have no gaps: the rows
+   under it are drawn but closed (inert), and a click on one puts the cursor where typing goes next (app.js), in the row
+   marked next-input, as the Vim keys' o does. The moment anything is typed into the add row it joins the lines, and a
+   new draft makes the count up at the bottom. A draft left untouched is never added. Where the order
    matters, a line is dragged by its row header to its new place, as one undo step: with the pointer, by app.js's
    watchLineDrag, since the Windows web view never hands the page the browser's own drag and drop. Insert Line, or the
    Insert key while the table has the cursor, puts a blank line in above the one picked, or at the bottom with none,
@@ -31,18 +33,23 @@
         @Leading
         @* The lines and the drafts in one keyed list: when a draft joins the lines it keeps its row, and so the cursor
            stays in the cell being typed into. *@
+        @{
+            var isOpen = IsAddRowOpen;
+            var next = NextInput(isOpen);
+        }
         @foreach (var (row, draftAt) in RowsAndDrafts())
         {
             var isDraft = draftAt >= 0;
+            var isClosed = isDraft && (draftAt > 0 || !isOpen);
             var events = EventsOf(row);
-            <tr @key="row" class="@(isDraft ? "add-row" : "") @(ReferenceEquals(row, SelectedItem) ? "selected" : "")"
-                @onfocusin="events.Select" @onclick="events.Select">
+            <tr @key="row" class="@(isDraft ? "add-row" : "") @(ReferenceEquals(row, next) ? "next-input" : "") @(ReferenceEquals(row, SelectedItem) ? "selected" : "")"
+                inert="@isClosed" @onfocusin="events.Select" @onclick="events.Select">
                 <td class="row-header" data-drag="@(Reorderable && !isDraft ? "true" : null)"
-                    data-title="@(isDraft ? "Type here to add a line" : Reorderable ? "Drag to move the line" : null)">
-                    @* The first add row is marked; those under it are plain empty rows. *@
+                    data-title="@(isDraft ? (isClosed ? null : "Type here to add a line") : Reorderable ? "Drag to move the line" : null)">
+                    @* The add row is marked while it takes typing; the closed ones are plain empty rows. *@
                     @if (isDraft)
                     {
-                        if (draftAt == 0)
+                        if (!isClosed)
                         {
                             <Icon Of="AppIcon.Add" />
                         }
@@ -133,6 +140,12 @@
     /// </summary>
     [Parameter] public Func<TRow, bool>? IsBlank { get; set; }
 
+    /// <summary>
+    /// Whether the last line lets the add row under it take typing: a purchase order's once it has its item, as inFlow's,
+    /// so no line is passed by without one. None given, any line does.
+    /// </summary>
+    [Parameter] public Func<TRow, bool>? OpensAddRow { get; set; }
+
     [Parameter] public TRow? SelectedItem { get; set; }
 
     [Parameter] public EventCallback<TRow?> SelectedItemChanged { get; set; }
@@ -198,17 +211,17 @@
         }
     }
 
-    // A draft was typed into: it becomes a line, the drafts above it join the lines first, blank, so every row stays
-    // where it was, and fresh drafts take their places at the bottom.
+    // The add row was typed into: it becomes a line, and a fresh draft makes the count up at the bottom. Only the first
+    // add row takes typing, so one under it that changes (the screen's doing) stays a draft: joined, it would leave the
+    // rows above it as blank lines, which Save leaves out, and the lines' numbers would part from the table's rows.
     private void OnDraftChanged(object? sender, PropertyChangedEventArgs e) => InvokeAsync(async () =>
     {
-        var at = _drafts.FindIndex(d => ReferenceEquals(d, sender));
-        if (at < 0)
+        if (_drafts.Count == 0 || !ReferenceEquals(_drafts[0], sender))
         {
             return;
         }
 
-        var draft = _drafts[at];
+        var draft = _drafts[0];
 
         // The screen changed it, not the typing: it's still blank, so it stays a draft.
         if (IsBlank?.Invoke(draft) == true)
@@ -216,20 +229,25 @@
             return;
         }
 
-        // No longer drafts before they're added: adding one redraws the screen, and a row that was both a line and a
-        // draft would be drawn twice.
-        var joining = _drafts.GetRange(0, at + 1);
-        _drafts.RemoveRange(0, at + 1);
-        foreach (var line in joining)
-        {
-            Unwatch(line);
-            Items.Add(line);
-        }
-
+        // No longer a draft before it's added: adding it redraws the screen, and a row that was both a line and a draft
+        // would be drawn twice.
+        _drafts.RemoveAt(0);
+        Unwatch(draft);
+        Items.Add(draft);
         KeepDrafts();
         await SelectAsync(draft);
         StateHasChanged();
     });
+
+    // Whether the add row takes typing: always under no lines, else once the last line lets it (OpensAddRow).
+    private bool IsAddRowOpen => Items.Count == 0 || OpensAddRow?.Invoke(Items[^1]) != false;
+
+    // The row typing goes to next, marked next-input for a click on a closed row (app.js) and the Vim keys' o: the add
+    // row while it's open, else the line it waits on. None in a table that takes no typing.
+    private TRow? NextInput(bool isOpen) =>
+        ReadOnly || _drafts.Count == 0 ? null
+        : isOpen ? _drafts[0]
+        : Items[^1];
 
     private void Unwatch(TRow draft)
     {

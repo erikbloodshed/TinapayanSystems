@@ -5,26 +5,44 @@ namespace Tinapayan.Shared.PageScripts.Tests;
 
 /// <summary>
 /// The Vim keys in a list (vim.js): a table typed straight into (LineGrid's <c>.line-grid</c>), where j, k, h and l move
-/// between its cells, o types a new line and dd removes one; a grid of rows to pick from (PickGrid, an <c>.e-grid</c>),
+/// between its cells, passing its closed rows by, o types in the row typing goes to next and dd removes a line; a grid of
+/// rows to pick from (PickGrid, an <c>.e-grid</c>),
 /// where j and k pick the next row; and the lists of records (FolderTree's <c>.folder-tree</c>), where each key presses
 /// the arrow or the key it stands for, for the tree to answer.
 /// </summary>
 [ClassDataSource<EdgeBrowser>(Shared = SharedType.PerTestSession)]
 public sealed class VimListKeysTests(EdgeBrowser edge)
 {
+    // The add row is the one typing goes to next (next-input); the empty rows under it are closed (inert) till it's a line.
     private const string LineGrid =
         """
         <span id="vim-mode" hidden></span>
         <div class="app-page">
             <input id="before" type="text">
-            <table class="line-grid"><tbody>
+            <table class="line-grid typed-into"><tbody>
                 <tr><td><input id="r0c0" value="Flour"></td><td><input id="r0c1" value="500"></td></tr>
                 <tr><td><input id="r1c0" value="Sugar"></td><td><input id="r1c1" value="100"></td></tr>
                 <tr><td><input id="r2c0" value="Butter"></td><td><input id="r2c1" value="50"></td></tr>
-                <tr class="add-row"><td><input id="new0"></td><td><input id="new1"></td></tr>
+                <tr class="add-row next-input"><td><input id="new0"></td><td><input id="new1"></td></tr>
+                <tr class="add-row" inert><td><input id="closed0"></td><td><input id="closed1"></td></tr>
+                <tr class="add-row" inert><td><input id="last0"></td><td><input id="last1"></td></tr>
             </tbody></table>
             <button class="remove-line" id="remove">Remove</button>
             <input id="after" type="text">
+        </div>
+        """;
+
+    // A line given its quantity before its item: the add rows wait on it, closed, and typing goes to its first cell next.
+    private const string Waiting =
+        """
+        <span id="vim-mode" hidden></span>
+        <div class="app-page">
+            <table class="line-grid typed-into"><tbody>
+                <tr><td><input id="r0c0" value="Flour"></td><td><input id="r0c1" value="500"></td></tr>
+                <tr class="next-input"><td><input id="r1c0"></td><td><input id="r1c1" value="100"></td></tr>
+                <tr class="add-row" inert><td><input id="new0"></td><td><input id="new1"></td></tr>
+                <tr class="add-row" inert><td><input id="last0"></td><td><input id="last1"></td></tr>
+            </tbody></table>
         </div>
         """;
 
@@ -59,6 +77,44 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
 
         (await page.ValueOfAsync("#new0")).Should().Be("Eggs");
         (await ModeAsync(page)).Should().Be("INSERT");
+    }
+
+    /// <summary>
+    /// While a line waits for what opens the add row under it (a purchase order's, its item), o types in that line's first
+    /// cell, where a click on a closed row puts the cursor too: typing goes there next.
+    /// </summary>
+    [Test]
+    public async Task o_types_in_the_first_cell_of_the_line_the_add_rows_wait_on()
+    {
+        await using var page = await OpenAsync(Waiting);
+        await StopTypingInAsync(page, "#r0c1");
+
+        await page.Keyboard.TypeAsync("o");
+        await page.Keyboard.TypeAsync("Eggs");
+
+        (await page.ValueOfAsync("#r1c0")).Should().Be("Eggs");
+        (await ModeAsync(page)).Should().Be("INSERT");
+    }
+
+    /// <summary>
+    /// The empty rows under the add row are closed (LineGrid's, inert), and the cursor can't go into one: G goes to the
+    /// add row or the line it waits on, not the last empty row, and k from the button under the table comes back to the
+    /// add row. Sent into a closed row, the cursor stayed where it was.
+    /// </summary>
+    [Test]
+    [Arguments(false, "#r0c1", "G", "new1")]
+    [Arguments(true, "#r0c0", "G", "r1c0")]
+    [Arguments(false, "#remove", "k", "new1")]
+    public async Task The_keys_pass_the_closed_rows_by(bool waiting, string from, string keys, string landsOn)
+    {
+        await using var page = await OpenAsync(waiting ? Waiting : LineGrid);
+        await page.Page.ClickAsync(from);
+        await page.Keyboard.PressAsync("Escape");
+
+        await page.Keyboard.TypeAsync(keys);
+
+        (await page.FocusedIdAsync()).Should().Be(landsOn);
+        (await ModeAsync(page)).Should().Be("NORMAL");
     }
 
     [Test]

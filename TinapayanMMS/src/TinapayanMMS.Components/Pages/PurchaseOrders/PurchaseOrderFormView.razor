@@ -130,8 +130,10 @@
             <div class="tab-card">
                 <h2 class="section-header">Lines</h2>
                 <div class="table-card-lines order-lines">
+                    @* Ten empty rows as inFlow's, typed into from the first: the next opens once the line above it has its
+                       item, so no row is passed by and Save's "Line 2" is the table's second row. *@
                     <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditOrder ? State!.NewLine : null)" BlankRows="10" ReadOnly="@(!State!.CanEditOrder)"
-                              @bind-SelectedItem="State!.SelectedLine">
+                              OpensAddRow="@(static (PurchaseOrderLineRow line) => line.Item is not null)" @bind-SelectedItem="State!.SelectedLine">
                         <Header>
                             <th>Item</th>
                             <th class="col-code" data-title="The supplier's own code for the item, from its catalog.">Supplier's Code</th>

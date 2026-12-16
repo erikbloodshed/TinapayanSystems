@@ -362,9 +362,11 @@ ordered, Receive once the order's completed, Return once everything put on it ha
 - **A new order**: the **Supplier**, the day the delivery is **Expected**, where it's received into
   (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order
   number), and on the right the **Date** it's ordered, then its lines, typed straight into the table. Ten empty rows
-  wait under the lines, as in a spreadsheet: type into any of them, and ten are still there under it. A row skipped stays
-  empty, and Save leaves empty rows out. As in a spreadsheet, a row's list arrows show only on the row the pointer is
-  over or you're typing in.
+  wait under the lines, filled one after another as in inFlow: the row marked **+** takes the next line, and the row
+  under it opens once that line has its **Item**, so no row is passed by. Clicking a row further down puts the cursor
+  where the next line goes: in the marked row, or in the Item of a line still without one. However many lines you type,
+  ten empty rows are still there under them, and Save leaves them out. As in a spreadsheet, a row's list arrows show
+  only on the row the pointer is over or you're typing in.
   - **Item**: pick it, and the line starts in its purchasing unit at the supplier's last price, or else the price it was
     last ordered at. An item can be on more than one line: a free one, or the same item at two prices.
   - **Supplier's Code** shows the supplier's own code for the item, from its catalog.

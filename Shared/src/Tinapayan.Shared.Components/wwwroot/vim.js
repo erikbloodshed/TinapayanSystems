@@ -72,8 +72,10 @@ window.tinapayanVim = (() => {
         return dialogs.length ? dialogs[dialogs.length - 1] : document.body;
     }
 
+    // Past the keys' reach: the error bar, the keys' own labels, and what's inert (LineGrid's closed rows), which takes no
+    // cursor and no click: stepped onto, the cursor stayed where it was.
     function isOutOfReach(element) {
-        return element.closest("#blazor-error-ui, .vim-layer") !== null;
+        return element.closest("#blazor-error-ui, .vim-layer, [inert]") !== null;
     }
 
     // An open list: Syncfusion's, or one a component draws itself under its box and marks open-list. While one is up, Esc
@@ -231,8 +233,10 @@ window.tinapayanVim = (() => {
             !element.disabled && element.type !== "hidden" && isVisible(element));
     }
 
+    // The rows the cursor can be in: a closed row (LineGrid's add rows under the first, inert) takes none, so j, k and G
+    // pass it by.
     function lineRows(grid) {
-        return [...grid.tBodies[0].rows].filter(row => !row.classList.contains("empty-row") && cellControls(row).length > 0);
+        return [...grid.tBodies[0].rows].filter(row => !row.inert && !row.classList.contains("empty-row") && cellControls(row).length > 0);
     }
 
     // The control in `row` under the column the cursor is in, or the nearest it has.
@@ -272,7 +276,8 @@ window.tinapayanVim = (() => {
                 }
                 return;
             case "Open": {
-                const adding = grid.querySelector("tbody tr.add-row");
+                // The row typing goes to next (next-input): the add row, or while it waits, the line it waits on.
+                const adding = grid.querySelector("tbody tr.next-input");
                 const first = adding && cellControls(adding).find(isEditable);
                 if (first) {
                     startTyping(first, "over");

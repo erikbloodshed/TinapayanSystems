@@ -100,6 +100,24 @@ document.addEventListener("drop", e => {
     }
 }, true);
 
+// A click on a closed row of a table typed into (LineGrid's add rows under the first, and the first while it waits on the
+// line above: inert, so the click lands on the table, not the row): the cursor goes to the first field of the row typing
+// goes to next, marked next-input, as no row can be passed by (inFlow's way). Left to itself the click did nothing.
+document.addEventListener("mousedown", e => {
+    const grid = e.button === 0 && e.target instanceof Element ? e.target.closest(".line-grid.typed-into") : null;
+    const onClosedRow = grid !== null && [...(grid.tBodies[0]?.rows ?? [])].some(row => {
+        const box = row.getBoundingClientRect();
+        return row.inert && e.clientY >= box.top && e.clientY < box.bottom && e.clientX >= box.left && e.clientX < box.right;
+    });
+    const next = onClosedRow ? grid.tBodies[0].querySelector(":scope > tr.next-input") : null;
+    const field = next ? [...next.querySelectorAll("td input, td textarea, td select")]
+        .find(f => !f.disabled && !f.readOnly && f.type !== "hidden" && f.getClientRects().length > 0) : null;
+    if (field) {
+        e.preventDefault();
+        field.focus();
+    }
+}, true);
+
 // A MenuButton's list (Shared/MenuButton.razor), its own buttons in Syncfusion's dropdown: Syncfusion moves through only
 // the items it draws itself, and closes the list on Tab, so a list opened by Enter had no way to its buttons. Down, Up,
 // Home and End move the cursor among them, from the list or from its button as Enter leaves it (the button names its open
