@@ -160,6 +160,59 @@ public class LineGridTests
     }
 
     [Test]
+    public async Task A_table_with_blank_rows_has_that_many_add_rows_the_first_marked()
+    {
+        await using var context = AppServices.NewContext();
+
+        var grid = Render(context, parameters => parameters.Add(g => g.BlankRows, 3));
+
+        grid.FindAll("tbody tr").Select(row => row.ClassList.Contains("add-row")).Should().Equal(false, false, true, true, true);
+        grid.FindAll("tr.add-row td.row-header").Select(cell => cell.ChildElementCount > 0).Should().Equal(true, false, false);
+        _drafts.Should().HaveCount(3);
+        _lines.Should().HaveCount(2, "add rows left alone are never lines");
+    }
+
+    [Test]
+    public async Task Typing_in_a_lower_add_row_makes_the_rows_down_to_it_lines_and_keeps_as_many_add_rows()
+    {
+        await using var context = AppServices.NewContext();
+        Line? picked = null;
+        var grid = Render(context, parameters => parameters.Add(g => g.BlankRows, 3).Add(g => g.SelectedItemChanged, line => picked = line));
+        var (first, second) = (_drafts[0], _drafts[1]);
+
+        // Typed into the second add row, as a spreadsheet's row with an empty one above it.
+        await grid.InvokeAsync(() => second.Name = "Yeast");
+
+        await grid.WaitForAssertionAsync(() => _lines.Select(line => line.Name).Should().Equal("Flour", "Water", null, "Yeast"));
+        _lines[2].Should().BeSameAs(first, "the row above keeps its place, blank");
+        _lines[3].Should().BeSameAs(second);
+        picked.Should().BeSameAs(second);
+        _drafts.Should().HaveCount(5, "two fresh drafts keep three add rows");
+        grid.FindAll("tbody tr").Select(row => row.ClassList.Contains("add-row")).Should().Equal(false, false, false, false, true, true, true);
+        grid.FindAll("td.name").Select(cell => cell.TextContent).Should().Equal("Flour", "Water", "", "Yeast", "", "", "");
+
+        // A row that's now a line is no add row: typing into it adds nothing more.
+        await grid.InvokeAsync(() => first.Name = "Salt");
+        grid.Render();
+        _lines.Should().HaveCount(4);
+        _drafts.Should().HaveCount(5);
+    }
+
+    [Test]
+    public async Task Fewer_blank_rows_let_go_of_the_drafts_beyond_them()
+    {
+        await using var context = AppServices.NewContext();
+        var grid = Render(context, parameters => parameters.Add(g => g.BlankRows, 3));
+        var dropped = _drafts[2];
+
+        grid.Render(parameters => parameters.Add(g => g.BlankRows, 1));
+        await grid.InvokeAsync(() => dropped.Name = "Yeast");
+
+        grid.FindAll("tr.add-row").Should().ContainSingle();
+        _lines.Should().HaveCount(2, "a draft let go is no longer watched");
+    }
+
+    [Test]
     public async Task An_add_row_left_alone_is_never_a_line()
     {
         await using var context = AppServices.NewContext();

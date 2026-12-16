@@ -1197,6 +1197,8 @@ Each event in the web view goes to the components and comes back as a redraw (th
 
 A `LineGrid`'s add row is a draft made by the screen state's factory (`NewBrandPriceRow`, `NewBomLine`, and so on). The moment one of its properties changes, it joins the lines and a new draft takes its place. A draft nobody types into is never a line.
 
+`BlankRows` keeps more than one add row under the lines, as a spreadsheet's empty rows (MMS's purchase order keeps ten). Typing into one makes it a line, and the add rows above it join the lines first, blank, so no row moves and the cursor stays put; fresh drafts make the count up again at the bottom. Only the first is marked with **+**. A screen that uses it leaves blank lines out wherever it reads its lines: its Save, its totals, its undo snapshot.
+
 Where the screen itself changes the draft, pass `IsBlank`. A composite's Products table prices its add row when a product's costs arrive, and without `IsBlank` that put a blank line after every pick.
 
 ### Vim keys

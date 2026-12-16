@@ -130,7 +130,7 @@
             <div class="tab-card">
                 <h2 class="section-header">Lines</h2>
                 <div class="table-card-lines order-lines">
-                    <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditOrder ? State!.NewLine : null)" ReadOnly="@(!State!.CanEditOrder)"
+                    <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditOrder ? State!.NewLine : null)" BlankRows="10" ReadOnly="@(!State!.CanEditOrder)"
                               @bind-SelectedItem="State!.SelectedLine">
                         <Header>
                             <th>Item</th>

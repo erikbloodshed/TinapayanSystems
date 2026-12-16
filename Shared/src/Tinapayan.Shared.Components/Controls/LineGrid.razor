@@ -5,8 +5,10 @@
 
 @* A table of lines typed straight into (Purchase Cost Setup, a BOM, a recipe's sections): every cell
    a field bound to its row, grid lines both ways, and a row header showing the line picked (the one Remove takes).
-   Under the lines, the add row: a draft made by the screen state's factory (NewItem), which joins the lines the moment
-   anything is typed into it, and a new draft takes its place. A draft left untouched is never added. Where the order
+   Under the lines, the add rows (one, or BlankRows of them, as a spreadsheet's empty rows): drafts made by the screen
+   state's factory (NewItem). The moment anything is typed into one it joins the lines, with any add rows above it (left
+   blank, as a spreadsheet keeps the rows skipped: a screen's Save leaves blank lines out), and new drafts take their
+   places. A draft left untouched is never added. Where the order
    matters, a line is dragged by its row header to its new place, as one undo step: with the pointer, by app.js's
    watchLineDrag, since the Windows web view never hands the page the browser's own drag and drop. Insert Line, or the
    Insert key while the table has the cursor, puts a blank line in above the one picked, or at the bottom with none,
@@ -14,7 +16,7 @@
    in the lines' columns (an order's posted receipts above the lines still to receive). Clicking one picks no line, and
    Insert Line doesn't count it. *@
 <table @ref="_table" id="@_id" class="line-grid @(InsertKey ? "inserts-lines" : "")" @onkeydown="OnKeyDownAsync">
-    @if (Items.Count == 0 && (_draft is null || ReadOnly) && EmptyText is not null)
+    @if (Items.Count == 0 && (_drafts.Count == 0 || ReadOnly) && EmptyText is not null)
     {
         <caption class="empty-row">@EmptyText</caption>
     }
@@ -26,19 +28,23 @@
     </thead>
     <tbody>
         @Leading
-        @* The lines and the draft in one keyed list: when the draft joins the lines it keeps its row, and so the cursor
+        @* The lines and the drafts in one keyed list: when a draft joins the lines it keeps its row, and so the cursor
            stays in the cell being typed into. *@
-        @foreach (var row in RowsAndDraft())
+        @foreach (var (row, draftAt) in RowsAndDrafts())
         {
-            var isDraft = ReferenceEquals(row, _draft);
+            var isDraft = draftAt >= 0;
             var events = EventsOf(row);
             <tr @key="row" class="@(isDraft ? "add-row" : "") @(ReferenceEquals(row, SelectedItem) ? "selected" : "")"
                 @onfocusin="events.Select" @onclick="events.Select">
                 <td class="row-header" data-drag="@(Reorderable && !isDraft ? "true" : null)"
                     data-title="@(isDraft ? "Type here to add a line" : Reorderable ? "Drag to move the line" : null)">
+                    @* The first add row is marked; those under it are plain empty rows. *@
                     @if (isDraft)
                     {
-                        <Icon Of="AppIcon.Add" />
+                        if (draftAt == 0)
+                        {
+                            <Icon Of="AppIcon.Add" />
+                        }
                     }
                     else if (ReferenceEquals(row, SelectedItem))
                     {
@@ -58,7 +64,9 @@
 @code {
     private readonly string _id = "line-grid-" + Guid.NewGuid().ToString("N")[..8];
     private ElementReference _table;
-    private TRow? _draft;
+
+    /// <summary>The add rows' drafts, top to bottom: none for a table without add rows.</summary>
+    private readonly List<TRow> _drafts = [];
     private Drops? _drops;
     private DotNetObjectReference<Drops>? _dropsReference;
 
@@ -90,13 +98,13 @@
 
     private void ForgetGoneRows()
     {
-        if (_rowEvents.Count <= Items.Count + 1)
+        if (_rowEvents.Count <= Items.Count + _drafts.Count)
         {
             return;
         }
 
         HashSet<object> drawn = new(ReferenceEqualityComparer.Instance);
-        foreach (var row in RowsAndDraft())
+        foreach (var (row, _) in RowsAndDrafts())
         {
             drawn.Add(row);
         }
@@ -109,8 +117,14 @@
 
     [Parameter, EditorRequired] public ObservableCollection<TRow> Items { get; set; } = null!;
 
-    /// <summary>The screen state's factory for the add row's draft (NewBrandPriceRow, NewUnitRow, NewBomLine); none for no add row.</summary>
+    /// <summary>The screen state's factory for the add rows' drafts (NewBrandPriceRow, NewUnitRow, NewBomLine); none for no add row.</summary>
     [Parameter] public Func<TRow>? NewItem { get; set; }
+
+    /// <summary>
+    /// How many add rows wait under the lines, as a spreadsheet's empty rows (a purchase order's ten): one to start with,
+    /// and never fewer.
+    /// </summary>
+    [Parameter] public int BlankRows { get; set; } = 1;
 
     /// <summary>
     /// Whether a row has nothing typed in it yet, where the screen itself changes the draft (a composite's Products table
@@ -153,74 +167,108 @@
     {
         if (NewItem is null)
         {
-            Unwatch();
-            _draft = null;
+            UnwatchAll();
+            _drafts.Clear();
         }
-        else if (_draft is null)
+        else
         {
-            NewDraft();
+            KeepDrafts();
         }
     }
 
-    private void NewDraft()
+    // As many drafts as there are add rows: new ones made at the bottom, any beyond them let go from the bottom.
+    private void KeepDrafts()
     {
-        Unwatch();
-        _draft = NewItem?.Invoke();
-        if (_draft is INotifyPropertyChanged changing)
+        var count = Math.Max(1, BlankRows);
+        while (_drafts.Count > count)
         {
-            changing.PropertyChanged += OnDraftChanged;
+            Unwatch(_drafts[^1]);
+            _drafts.RemoveAt(_drafts.Count - 1);
+        }
+
+        while (_drafts.Count < count && NewItem?.Invoke() is { } draft)
+        {
+            if (draft is INotifyPropertyChanged changing)
+            {
+                changing.PropertyChanged += OnDraftChanged;
+            }
+
+            _drafts.Add(draft);
         }
     }
 
-    // The draft was typed into: it becomes a line, and a fresh draft takes its place.
+    // A draft was typed into: it becomes a line, the drafts above it join the lines first, blank, so every row stays
+    // where it was, and fresh drafts take their places at the bottom.
     private void OnDraftChanged(object? sender, PropertyChangedEventArgs e) => InvokeAsync(async () =>
     {
-        if (_draft is not { } draft || !ReferenceEquals(sender, draft))
+        var at = _drafts.FindIndex(d => ReferenceEquals(d, sender));
+        if (at < 0)
         {
             return;
         }
 
-        // The screen changed it, not the typing: it's still blank, so it stays the draft.
+        var draft = _drafts[at];
+
+        // The screen changed it, not the typing: it's still blank, so it stays a draft.
         if (IsBlank?.Invoke(draft) == true)
         {
             return;
         }
 
-        // No longer the draft before it's added: adding it redraws the screen, and a row that was both a
-        // line and the draft would be drawn twice.
-        Unwatch();
-        _draft = default;
-        Items.Add(draft);
-        NewDraft();
+        // No longer drafts before they're added: adding one redraws the screen, and a row that was both a line and a
+        // draft would be drawn twice.
+        var joining = _drafts.GetRange(0, at + 1);
+        _drafts.RemoveRange(0, at + 1);
+        foreach (var line in joining)
+        {
+            Unwatch(line);
+            Items.Add(line);
+        }
+
+        KeepDrafts();
         await SelectAsync(draft);
         StateHasChanged();
     });
 
-    private void Unwatch()
+    private void Unwatch(TRow draft)
     {
-        if (_draft is INotifyPropertyChanged changing)
+        if (draft is INotifyPropertyChanged changing)
         {
             changing.PropertyChanged -= OnDraftChanged;
         }
     }
 
-    private IEnumerable<TRow> RowsAndDraft()
+    private void UnwatchAll()
     {
-        foreach (var item in Items)
+        foreach (var draft in _drafts)
         {
-            yield return item;
-        }
-
-        if (_draft is not null && !ReadOnly)
-        {
-            yield return _draft;
+            Unwatch(draft);
         }
     }
 
-    // The draft isn't a line yet, so it's never the line picked: Remove takes lines only.
+    private bool IsDraft(TRow row) => _drafts.Exists(d => ReferenceEquals(d, row));
+
+    // Each row drawn, with its place among the add rows: -1 for a line.
+    private IEnumerable<(TRow Row, int DraftAt)> RowsAndDrafts()
+    {
+        foreach (var item in Items)
+        {
+            yield return (item, -1);
+        }
+
+        if (!ReadOnly)
+        {
+            for (var at = 0; at < _drafts.Count; at++)
+            {
+                yield return (_drafts[at], at);
+            }
+        }
+    }
+
+    // A draft isn't a line yet, so it's never the line picked: Remove takes lines only.
     private async Task SelectAsync(TRow row)
     {
-        if (!ReferenceEquals(row, _draft) && !ReferenceEquals(row, SelectedItem))
+        if (!IsDraft(row) && !ReferenceEquals(row, SelectedItem))
         {
             await SelectedItemChanged.InvokeAsync(row);
         }
@@ -254,7 +302,7 @@
     }
 
     /// <summary>
-    /// Puts a blank line in above the one picked, or at the bottom when none is (or the add row is), picks it and gives its
+    /// Puts a blank line in above the one picked, or at the bottom when none is (or an add row is), picks it and gives its
     /// first cell the cursor. A table with no add row, or read-only, takes none. A line left blank does no harm: Save leaves
     /// it out.
     /// </summary>
@@ -310,7 +358,7 @@
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
-        Unwatch();
+        UnwatchAll();
         _rowEvents.Clear();
         await _dragWatch.StopAsync();
         _drops?.LetGo();
