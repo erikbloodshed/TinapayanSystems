@@ -193,25 +193,25 @@ The backups look for `pg_dump` and `pg_restore` in `C:\Program Files\PostgreSQL\
 |---|---|
 | Build | `dotnet build TinapayanRMS.slnx` |
 | Run | `dotnet run --project src/TinapayanRMS.Maui` |
-| Run it and drive it from a script (see [Checking a screen in the app's window](#checking-a-screen-in-the-apps-window)) | `powershell -ExecutionPolicy Bypass -File .claude/skills/run-tinapayanrms/driver.ps1 launch` |
+| Run it and drive it from a script (see [Checking a screen in the app's window](#checking-a-screen-in-the-apps-window)) | `pwsh -ExecutionPolicy Bypass -File .claude/skills/run-tinapayanrms/driver.ps1 launch` |
 | All tests | `dotnet test --solution TinapayanRMS.slnx` |
 | One test project | `dotnet test --project tests/TinapayanRMS.ApplicationCore.Tests` |
 | One test class | `dotnet test --project tests/TinapayanRMS.ApplicationCore.Tests --treenode-filter "/*/*/UnitConversionRulesTests/*"` |
 | One test | `dotnet test --project tests/TinapayanRMS.Presentation.Tests --treenode-filter "/*/*/*/Declining_the_question_saves_nothing"` |
-| Only the test projects your changes reach (see [Running fewer tests while developing](#running-fewer-tests-while-developing)) | `powershell -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1` |
+| Only the test projects your changes reach (see [Running fewer tests while developing](#running-fewer-tests-while-developing)) | `pwsh -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1` |
 | The check before a push: the build with warnings as errors, the migration check, the whole suite (see [When a change is done](#when-a-change-is-done)) | `dotnet build TinapayanRMS.slnx -warnaserror`, then `dotnet ef migrations has-pending-model-changes` and `dotnet test --solution TinapayanRMS.slnx` |
-| One class again each time you save, by hot reload | `powershell -ExecutionPolicy Bypass -File scripts/Watch-Tests.ps1 Presentation -Class "*ProductsStateRefreshTests"` |
+| One class again each time you save, by hot reload | `pwsh -ExecutionPolicy Bypass -File scripts/Watch-Tests.ps1 Presentation -Class "*ProductsStateRefreshTests"` |
 | Coverage (a Cobertura report in `TestResults/`) | `dotnet test --solution TinapayanRMS.slnx --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml` |
 | Time the benchmarks' scenarios once, warm (see [Benchmarks and performance budgets](#benchmarks-and-performance-budgets)); `--scenario "Screens.*"` for some | `dotnet run -c Release --project tests/TinapayanRMS.Benchmarks -- --quick` |
-| Compare how fast a refactor left the app: a base commit against the working tree, the start included (`-Window` for the window's own start) | `powershell -ExecutionPolicy Bypass -File scripts/Compare-Benchmarks.ps1 -Base main` |
-| Check the window before an install, on a scratch copy of the shop's data: the smoke run, the soak run, the close question and the log (see [Checking a screen in the app's window](#checking-a-screen-in-the-apps-window)); `-Rounds 0` leaves the soak out, `-Exe` checks a trial install | `powershell -ExecutionPolicy Bypass -File scripts/Test-Window.ps1` |
+| Compare how fast a refactor left the app: a base commit against the working tree, the start included (`-Window` for the window's own start) | `pwsh -ExecutionPolicy Bypass -File scripts/Compare-Benchmarks.ps1 -Base main` |
+| Check the window before an install, on a scratch copy of the shop's data: the smoke run, the soak run, the close question and the log (see [Checking a screen in the app's window](#checking-a-screen-in-the-apps-window)); `-Rounds 0` leaves the soak out, `-Exe` checks a trial install | `pwsh -ExecutionPolicy Bypass -File scripts/Test-Window.ps1` |
 | Approve new budgets, after a change meant to move one | `$env:TINAPAYANRMS_APPROVE_BUDGETS = '1'; dotnet test --project tests/TinapayanRMS.Benchmarks.Tests; Remove-Item Env:TINAPAYANRMS_APPROVE_BUDGETS` |
 | Add a migration | `dotnet ef migrations add <Name>` |
 | Check the model matches the migrations | `dotnet ef migrations has-pending-model-changes` |
 | Apply migrations | `dotnet ef database update` |
 | Regenerate the compiled model, after any model change | `dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanRMS.Infrastructure.CompiledModels` |
 | Query the database | `& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -U tinapayanrms -d "dbname=tinapayanrms options=-csearch_path=rms" -c "SELECT name, cost_per_base_unit FROM raw_materials"` |
-| Run the MCP server by hand, as an AI assistant does from `.mcp.json` (see [Checking costs from an AI assistant](#checking-costs-from-an-ai-assistant)) | `powershell -ExecutionPolicy Bypass -File scripts/Start-McpServer.ps1` |
+| Run the MCP server by hand, as an AI assistant does from `.mcp.json` (see [Checking costs from an AI assistant](#checking-costs-from-an-ai-assistant)) | `pwsh -ExecutionPolicy Bypass -File scripts/Start-McpServer.ps1` |
 | Run the Recipe API (see [The Recipe API](#the-recipe-api)), then try it | `dotnet run --project src/TinapayanRMS.RecipeApi`, then `curl http://localhost:5290/api/v1/mixes` |
 | Install the app with the Recipe API's service, on the PC that holds the database, asking nothing (once; later setups keep it): setup sets the Recipe API up itself | `artifacts\installer\TinapayanRMS-Setup-<version>.exe --yes --recipe-api` |
 | Give the Recipe API's reader role a new password by hand, then give the service the new one (an administrator PowerShell, as the user whose `pgpass.conf` gets it) | `powershell -ExecutionPolicy Bypass -File scripts/New-DatabaseReader.ps1`, then `scripts/Setup-RecipeApi.ps1` |
@@ -220,9 +220,9 @@ The backups look for `pg_dump` and `pg_restore` in `C:\Program Files\PostgreSQL\
 | Remove the installed app | `powershell -ExecutionPolicy Bypass -File scripts/Uninstall-TinapayanRMS.ps1` |
 | Set PostgreSQL up on a new PC: the app's role, this Windows user's `pgpass.conf`, and with `-Backup` the shop's data from a backup | `powershell -ExecutionPolicy Bypass -File scripts/Setup-Database.ps1 -Backup <file>` |
 | Go back from a bad update: the newest Before update backup restored, the updated database kept aside, and with `-Setup` (an administrator PowerShell) the older setup installed (`-Msi` for a version from before setup) | `powershell -ExecutionPolicy Bypass -File scripts/Undo-Update.ps1 -Setup <older setup>` |
-| Build the setup, a per-machine install for every Windows user of a PC, into `artifacts\installer\` (`-Offline`: the prerequisites inside) | `powershell -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1` |
-| Try the setup for real on a test copy beside the shop's install (an administrator PowerShell, after a build) | `powershell -ExecutionPolicy Bypass -File scripts/Test-Setup.ps1` |
-| Rewrite `../Shared/installer/prerequisites.json`, every app's setup's, with .NET 11's latest runtimes and a PostgreSQL 19 build, to review and commit | `powershell -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1 -UpdatePrerequisites [-PostgresVersion 19.x-y]` |
+| Build the setup, a per-machine install for every Windows user of a PC, into `artifacts\installer\` (`-Offline`: the prerequisites inside) | `pwsh -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1` |
+| Try the setup for real on a test copy beside the shop's install (an administrator PowerShell, after a build) | `pwsh -ExecutionPolicy Bypass -File scripts/Test-Setup.ps1` |
+| Rewrite `../Shared/installer/prerequisites.json`, every app's setup's, with .NET 11's latest runtimes and a PostgreSQL 19 build, to review and commit | `pwsh -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1 -UpdatePrerequisites [-PostgresVersion 19.x-y]` |
 
 The tests run on Microsoft.Testing.Platform, which `../global.json` turns on (`test.runner`). VSTest-style flags such as `--filter` and `--collect` don't work: use TUnit's `--treenode-filter` and `--coverage` instead. The filter is a path, `/assembly/namespace/class/test`, where `*` matches any characters within a part and `(A)|(B)` either name: `/*/*/*Products*/*` is every test of every class with Products in its name. A test project is a platform executable of its own (TUnit.Engine makes it one), so one run directly (`dotnet run`, or its `.exe`) takes the same options.
 

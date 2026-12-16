@@ -22,7 +22,7 @@ build; without it the window shows Syncfusion's licence notice), Node.js, and Po
 Close any copy of the app the user has open first: the window opens where the mouse is, and one copy runs per folder.
 
 ```bash
-powershell -NoProfile -Command "Get-Process TinapayanRMS* -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Path"
+pwsh -NoProfile -Command "Get-Process TinapayanRMS* -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Path"
 ```
 
 A `TinapayanRMS.Maui` from `..\TinapayanRMS_Web` is another repo's app: leave it alone, but it can't share port 9222.
@@ -39,18 +39,18 @@ One command per call, from the repo root:
 
 ```bash
 P=.claude/skills/run-tinapayanrms/driver.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File $P launch                       # start (unless running), wait for the first screen, shot "launch"
-powershell -NoProfile -ExecutionPolicy Bypass -File $P go products/13 product       # open an address, then shot "product"
-powershell -NoProfile -ExecutionPolicy Bypass -File $P click "text=Costing" costing # click what a Playwright selector finds, then shot
-powershell -NoProfile -ExecutionPolicy Bypass -File $P click "#rm-name"             # click with no shot
-powershell -NoProfile -ExecutionPolicy Bypass -File $P type "Ube" typed             # type into what has the cursor, then shot
-powershell -NoProfile -ExecutionPolicy Bypass -File $P press Escape                 # a key: Enter, Escape, Tab, Control+k
-powershell -NoProfile -ExecutionPolicy Bypass -File $P eval "document.title"        # run JavaScript in the page, print the result
-powershell -NoProfile -ExecutionPolicy Bypass -File $P shot now                     # the page
-powershell -NoProfile -ExecutionPolicy Bypass -File $P window frame                 # the whole window, title bar and frame (PrintWindow)
-powershell -NoProfile -ExecutionPolicy Bypass -File $P hit 800 16 20 16             # Windows' hit test at window points: 2 caption, 1 client, 12 top edge
-powershell -NoProfile -ExecutionPolicy Bypass -File $P smoke                        # every screen and Settings' tabs, then a record of each record screen (--quiet: failures only)
-powershell -NoProfile -ExecutionPolicy Bypass -File $P close                        # the title bar's Close; says so if the window stays
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P launch                             # start (unless running), wait for the first screen, shot "launch"
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P go products/13 product             # open an address, then shot "product"
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P click "text=Costing" costing       # click what a Playwright selector finds, then shot
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P click "#rm-name"                   # click with no shot
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P type "Ube" typed                   # type into what has the cursor, then shot
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P press Escape                       # a key: Enter, Escape, Tab, Control+k
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P eval "document.title"              # run JavaScript in the page, print the result
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P shot now                           # the page
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P window frame                       # the whole window, title bar and frame (PrintWindow)
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P hit 800 16 20 16                   # Windows' hit test at window points: 2 caption, 1 client, 12 top edge
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P smoke                              # every screen and Settings' tabs, then a record of each record screen (--quiet: failures only)
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P close                              # the title bar's Close; says so if the window stays
 ```
 
 **The check before an install is `scripts/Test-Window.ps1`**, which needs no copy of the app open: on a scratch copy of the

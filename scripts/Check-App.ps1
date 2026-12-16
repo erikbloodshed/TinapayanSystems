@@ -23,7 +23,7 @@
     Where to write the build's binary log. None by default.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/Check-App.ps1 TinapayanBMS -Part Tests
+    pwsh -ExecutionPolicy Bypass -File scripts/Check-App.ps1 TinapayanBMS -Part Tests
 #>
 [CmdletBinding()]
 param(

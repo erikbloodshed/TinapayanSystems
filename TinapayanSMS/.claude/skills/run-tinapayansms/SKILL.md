@@ -30,7 +30,7 @@ Keyboard can be tried; `restore` puts it back for a window closed some other way
 Close any copy of the app the user has open first:
 
 ```bash
-powershell -NoProfile -Command "Get-Process TinapayanSMS* -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Path"
+pwsh -NoProfile -Command "Get-Process TinapayanSMS* -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Path"
 ```
 
 ## Build
@@ -45,17 +45,17 @@ One command per call, from the repo root:
 
 ```bash
 P=.claude/skills/run-tinapayansms/driver.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File $P launch                       # start (unless running), move it to the secondary monitor, shot "launch"
-powershell -NoProfile -ExecutionPolicy Bypass -File $P go sales-orders orders       # open an address, then shot "orders"
-powershell -NoProfile -ExecutionPolicy Bypass -File $P click "#tree-record-1" picked   # click what a Playwright selector finds, then shot
-powershell -NoProfile -ExecutionPolicy Bypass -File $P click "#product-name"        # click with no shot
-powershell -NoProfile -ExecutionPolicy Bypass -File $P type "Pandesal" typed        # type into what has the cursor, then shot
-powershell -NoProfile -ExecutionPolicy Bypass -File $P press Escape                 # a key: Enter, Escape, Tab, Shift+Semicolon (:), Shift+Slash (?)
-powershell -NoProfile -ExecutionPolicy Bypass -File $P eval "document.title"        # run JavaScript in the page, print the result
-powershell -NoProfile -ExecutionPolicy Bypass -File $P shot now                     # the page
-powershell -NoProfile -ExecutionPolicy Bypass -File $P window frame                 # the whole window, title bar and frame (PrintWindow)
-powershell -NoProfile -ExecutionPolicy Bypass -File $P smoke                        # every screen and Settings' tabs (--quiet: failures only)
-powershell -NoProfile -ExecutionPolicy Bypass -File $P close                        # the title bar's Close, then the view state put back
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P launch                             # start (unless running), move it to the secondary monitor, shot "launch"
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P go sales-orders orders             # open an address, then shot "orders"
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P click "#tree-record-1" picked         # click what a Playwright selector finds, then shot
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P click "#product-name"              # click with no shot
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P type "Pandesal" typed              # type into what has the cursor, then shot
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P press Escape                       # a key: Enter, Escape, Tab, Shift+Semicolon (:), Shift+Slash (?)
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P eval "document.title"              # run JavaScript in the page, print the result
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P shot now                           # the page
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P window frame                       # the whole window, title bar and frame (PrintWindow)
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P smoke                              # every screen and Settings' tabs (--quiet: failures only)
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P close                              # the title bar's Close, then the view state put back
 ```
 
 **`smoke` visits every screen, then opens Settings and shows each of its tabs,** and fails (exit 1) on the page's error bar, a screen's error panel, a red toast or an

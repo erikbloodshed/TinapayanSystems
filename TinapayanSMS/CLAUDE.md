@@ -16,10 +16,10 @@ dotnet test --solution TinapayanSMS.slnx                                        
 dotnet test --project tests/TinapayanSMS.ApplicationCore.Tests --treenode-filter "/*/*/SalesOrderRulesTests/*"
 dotnet test --project tests/TinapayanSMS.Infrastructure.Tests --treenode-filter "/*/*/*/*SomeTestName*"   # /assembly/namespace/class/test
 dotnet run --project src/TinapayanSMS.SalesOrderApi                              # the Sales Order API, http://localhost:5291/api/v1/status
-powershell -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1               # only the test projects your changes reach
-powershell -ExecutionPolicy Bypass -File scripts/Test-Window.ps1                    # the window's checks before a release, on a scratch copy
-powershell -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1                # the setup, TinapayanSMS-Setup-<version>.exe, into artifacts/installer
-powershell -ExecutionPolicy Bypass -File scripts/Test-Setup.ps1                     # setup tried for real on a test copy (admin, after a build)
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1                     # only the test projects your changes reach
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Window.ps1                          # the window's checks before a release, on a scratch copy
+pwsh -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1                      # the setup, TinapayanSMS-Setup-<version>.exe, into artifacts/installer
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Setup.ps1                           # setup tried for real on a test copy (admin, after a build)
 
 dotnet ef migrations add <Name>
 dotnet ef database update

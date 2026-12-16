@@ -74,13 +74,13 @@
     any benchmark database a killed run left, then stops.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/Compare-Benchmarks.ps1
+    pwsh -ExecutionPolicy Bypass -File scripts/Compare-Benchmarks.ps1
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/Compare-Benchmarks.ps1 -Base HEAD -Filter 'Screens.*' -Only Benchmarks
+    pwsh -ExecutionPolicy Bypass -File scripts/Compare-Benchmarks.ps1 -Base HEAD -Filter 'Screens.*' -Only Benchmarks
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/Compare-Benchmarks.ps1 -Base main -Window
+    pwsh -ExecutionPolicy Bypass -File scripts/Compare-Benchmarks.ps1 -Base main -Window
 #>
 [CmdletBinding()]
 param(

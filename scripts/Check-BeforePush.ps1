@@ -30,10 +30,10 @@
     Say which apps would be checked and why, and check nothing.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/Check-BeforePush.ps1
+    pwsh -ExecutionPolicy Bypass -File scripts/Check-BeforePush.ps1
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/Check-BeforePush.ps1 -Full
+    pwsh -ExecutionPolicy Bypass -File scripts/Check-BeforePush.ps1 -Full
 #>
 [CmdletBinding()]
 param(

@@ -17,7 +17,7 @@
     Every app, whatever changed.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/Get-ReachedApps.ps1 -Since HEAD~3
+    pwsh -ExecutionPolicy Bypass -File scripts/Get-ReachedApps.ps1 -Since HEAD~3
 #>
 [CmdletBinding()]
 param(

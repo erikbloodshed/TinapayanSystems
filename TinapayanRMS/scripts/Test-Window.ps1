@@ -47,13 +47,13 @@ Uses the builds already there (the Debug app's and the benchmarks').
 Keeps the soak run's heap dumps, which are deleted after counting unless something grew.
 
 .EXAMPLE
-powershell -ExecutionPolicy Bypass -File scripts/Test-Window.ps1
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Window.ps1
 
 .EXAMPLE
-powershell -ExecutionPolicy Bypass -File scripts/Test-Window.ps1 -Rounds 0
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Window.ps1 -Rounds 0
 
 .EXAMPLE
-powershell -ExecutionPolicy Bypass -File scripts/Test-Window.ps1 -Exe "$env:TEMP\trial\TinapayanRMS.Maui.exe"
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Window.ps1 -Exe "$env:TEMP\trial\TinapayanRMS.Maui.exe"
 #>
 param(
     [int]$Rounds = 4,

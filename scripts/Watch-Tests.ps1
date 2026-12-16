@@ -36,7 +36,7 @@
     into one --treenode-filter.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/Watch-Tests.ps1 TinapayanRMS Presentation -Class "*ProductsStateRefreshTests"
+    pwsh -ExecutionPolicy Bypass -File scripts/Watch-Tests.ps1 TinapayanRMS Presentation -Class "*ProductsStateRefreshTests"
 #>
 [CmdletBinding()]
 param(

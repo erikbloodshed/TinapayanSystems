@@ -16,7 +16,7 @@
     For a PC with no internet, build each app's own with -Offline: this one's apps fetch what the PC lacks.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/Build-AllSetup.ps1
+    pwsh -ExecutionPolicy Bypass -File scripts/Build-AllSetup.ps1
 #>
 [CmdletBinding()]
 param()

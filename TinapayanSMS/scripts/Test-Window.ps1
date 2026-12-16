@@ -54,13 +54,13 @@ share. Defaults to tinapayansms, the one a copy built from source uses.
 Keeps the soak run's heap dumps, which are deleted after counting unless something grew.
 
 .EXAMPLE
-powershell -ExecutionPolicy Bypass -File scripts/Test-Window.ps1
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Window.ps1
 
 .EXAMPLE
-powershell -ExecutionPolicy Bypass -File scripts/Test-Window.ps1 -Rounds 0
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Window.ps1 -Rounds 0
 
 .EXAMPLE
-powershell -ExecutionPolicy Bypass -File scripts/Test-Window.ps1 -Exe "$env:TEMP\trial\TinapayanSMS.Maui.exe"
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Window.ps1 -Exe "$env:TEMP\trial\TinapayanSMS.Maui.exe"
 #>
 param(
     [int]$Rounds = 4,

@@ -15,23 +15,23 @@ dotnet build TinapayanRMS.slnx
 dotnet test --solution TinapayanRMS.slnx                                          # all tests
 dotnet test --project tests/TinapayanRMS.ApplicationCore.Tests --treenode-filter "/*/*/UnitConversionRulesTests/*"   # /assembly/namespace/class/test
 dotnet test --project tests/TinapayanRMS.Presentation.Tests --treenode-filter "/*/*/*/*SomeTestName*"
-powershell -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1               # only the test projects your changes reach, skipping those that passed on them (-Near: classes named after the files; -List, -Class, -Since, -Rerun)
-powershell -ExecutionPolicy Bypass -File scripts/Watch-Tests.ps1 Presentation -Class "*X*"   # rerun a class on each save, by hot reload
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1                     # only the test projects your changes reach, skipping those that passed on them (-Near: classes named after the files; -List, -Class, -Since, -Rerun)
+pwsh -ExecutionPolicy Bypass -File scripts/Watch-Tests.ps1 Presentation -Class "*X*"         # rerun a class on each save, by hot reload
 dotnet run --project src/TinapayanRMS.Maui                                        # the app's window
 dotnet run --project src/TinapayanRMS.RecipeApi                                   # the Recipe API, http://localhost:5290/api/v1
 powershell -ExecutionPolicy Bypass -File scripts/Install-TinapayanRMS.ps1         # install or update the app for this Windows user
 powershell -ExecutionPolicy Bypass -File scripts/Setup-Database.ps1 -Backup <file>    # a new PC: the app's role, this user's pgpass.conf, the data from a backup
 powershell -ExecutionPolicy Bypass -File scripts/Undo-Update.ps1 -Setup <older setup> # back from a bad update: Before update restored, updated data kept aside (admin for -Setup)
-powershell -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1                  # the setup, TinapayanRMS-Setup-<version>.exe, into artifacts\installer (-Offline: prerequisites inside)
-powershell -ExecutionPolicy Bypass -File scripts/Test-Setup.ps1                       # setup tried for real on a test copy beside the shop's install (admin, after a build)
+pwsh -ExecutionPolicy Bypass -File scripts/Build-Installer.ps1                        # the setup, TinapayanRMS-Setup-<version>.exe, into artifacts\installer (-Offline: prerequisites inside)
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Setup.ps1                             # setup tried for real on a test copy beside the shop's install (admin, after a build)
 
 dotnet ef migrations add <Name>                                                   # from any folder: .config/dotnet-ef.json names Infrastructure
 dotnet ef database update
 dotnet ef migrations has-pending-model-changes
 dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanRMS.Infrastructure.CompiledModels
 dotnet run -c Release --project tests/TinapayanRMS.Benchmarks -- --quick                 # time the benchmarks' scenarios once (--scenario "Screens.*")
-powershell -ExecutionPolicy Bypass -File scripts/Compare-Benchmarks.ps1 -Base main      # how fast a refactor left it: base vs working tree, the start included (-Window: the window's own start)
-powershell -ExecutionPolicy Bypass -File scripts/Test-Window.ps1                        # the window's check before an install, on a scratch copy of the data: smoke, soak (heap), close question, log (-Rounds 0: no soak; -Exe: a trial install)
+pwsh -ExecutionPolicy Bypass -File scripts/Compare-Benchmarks.ps1 -Base main            # how fast a refactor left it: base vs working tree, the start included (-Window: the window's own start)
+pwsh -ExecutionPolicy Bypass -File scripts/Test-Window.ps1                              # the window's check before an install, on a scratch copy of the data: smoke, soak (heap), close question, log (-Rounds 0: no soak; -Exe: a trial install)
 ```
 
 - **While developing, run what a change reaches:** `scripts/Test-Changed.ps1` picks the test projects from the project references (a change to the screens runs `Components.Tests` and `Benchmarks.Tests`; one to the page scripts, the shared `PageScripts.Tests`). The full suite still decides when work is done: GitHub runs it after each push (the repository's ADRs 0009 and 0010). Neither script runs while that project's tests already are, as both would reset its test databases: stop any `Watch-Tests.ps1` first.

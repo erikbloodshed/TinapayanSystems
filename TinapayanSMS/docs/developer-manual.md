@@ -39,7 +39,7 @@ How the code is put together and how to work on it. The design decisions and the
 | Run the app | `dotnet run --project src/TinapayanSMS.Maui` |
 | Run the Sales Order API | `dotnet run --project src/TinapayanSMS.SalesOrderApi`, then `curl http://localhost:5291/api/v1/status` |
 | All tests | `dotnet test --solution TinapayanSMS.slnx` |
-| The tests a change reaches | `powershell -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1` |
+| The tests a change reaches | `pwsh -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1` |
 | One test class | `dotnet test --project tests/TinapayanSMS.ApplicationCore.Tests --treenode-filter "/*/*/SalesOrderRulesTests/*"` |
 | Add a migration | `dotnet ef migrations add <Name>` (from `src/TinapayanSMS.Infrastructure`, or with `--project`) |
 | Apply migrations | `dotnet ef database update` |

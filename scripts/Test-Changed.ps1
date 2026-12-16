@@ -51,10 +51,10 @@
     Say what would run and why, and run nothing.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1 TinapayanRMS -List
+    pwsh -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1 TinapayanRMS -List
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1 TinapayanRMS -Near
+    pwsh -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1 TinapayanRMS -Near
 #>
 [CmdletBinding()]
 param(

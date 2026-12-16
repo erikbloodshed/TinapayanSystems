@@ -23,16 +23,16 @@ Close any copy of the app the user has open first.
 ```bash
 dotnet build src/TinapayanMMS.Maui
 P=.claude/skills/run-tinapayanmms/driver.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File $P launch                # start, wait for the first screen, shot "launch"
-powershell -NoProfile -ExecutionPolicy Bypass -File $P go items/13 item      # open an address, then shot "item"
-powershell -NoProfile -ExecutionPolicy Bypass -File $P click "text=Items"    # click what a Playwright selector finds
-powershell -NoProfile -ExecutionPolicy Bypass -File $P type "Flour" typed    # type into what has the cursor, then shot
-powershell -NoProfile -ExecutionPolicy Bypass -File $P press Escape          # a key
-powershell -NoProfile -ExecutionPolicy Bypass -File $P eval "document.title" # run JavaScript in the page
-powershell -NoProfile -ExecutionPolicy Bypass -File $P window frame          # the whole window, title bar and frame
-powershell -NoProfile -ExecutionPolicy Bypass -File $P smoke                 # every screen and Settings' tabs (--quiet: failures only)
-powershell -NoProfile -ExecutionPolicy Bypass -File $P file "C:\...\out.csv" ".data-table tr:nth-child(1) button:has-text('Export')"   # a Save or Open dialog, answered
-powershell -NoProfile -ExecutionPolicy Bypass -File $P close                 # the title bar's Close
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P launch                      # start, wait for the first screen, shot "launch"
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P go items/13 item            # open an address, then shot "item"
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P click "text=Items"          # click what a Playwright selector finds
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P type "Flour" typed          # type into what has the cursor, then shot
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P press Escape                # a key
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P eval "document.title"       # run JavaScript in the page
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P window frame                # the whole window, title bar and frame
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P smoke                       # every screen and Settings' tabs (--quiet: failures only)
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P file "C:\...\out.csv" ".data-table tr:nth-child(1) button:has-text('Export')"         # a Save or Open dialog, answered
+pwsh -NoProfile -ExecutionPolicy Bypass -File $P close                       # the title bar's Close
 ```
 
 Addresses: `items`, `suppliers`, `purchase-orders`, `requisitions`, `returns`, `stock-control`, `reports`

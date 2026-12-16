@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "tinapayanrms": {
-      "command": "powershell",
+      "command": "pwsh",
       "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "scripts/Start-McpServer.ps1"]
     },
     "syncfusion-blazor": {
