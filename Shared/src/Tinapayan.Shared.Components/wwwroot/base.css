@@ -420,23 +420,33 @@ html, body {
     text-align: center;
 }
 
-/* The tick's frame and its empty label have margins that make it taller than a line: in a cell, it's kept to the row's
-   height. */
-.line-grid td.cell-tick {
+/* A tick's frame and its empty label have margins that make it taller than a line (32px, where a row is 24): in any
+   table's cell, it's kept to the row's height. */
+.line-grid td:has(.e-checkbox-wrapper) {
     line-height: 0;
 }
 
-.line-grid td.cell-tick .e-checkbox-wrapper,
-.line-grid td.cell-tick .e-checkbox-wrapper label {
+.line-grid td .e-checkbox-wrapper,
+.line-grid td .e-checkbox-wrapper label {
+    height: auto;
     vertical-align: middle;
 }
 
-.line-grid td.cell-tick .e-checkbox-wrapper .e-frame {
+.line-grid td .e-checkbox-wrapper .e-frame {
     margin: 0;
 }
 
-.line-grid td.cell-tick .e-checkbox-wrapper .e-label {
+.line-grid td .e-checkbox-wrapper .e-label {
     display: none;
+}
+
+/* As a spreadsheet's cells: a picker's arrow (and a box's calendar and clear buttons) and an unticked tick show only on
+   the row under the pointer or with the cursor. A tick that's ticked always shows: it says something. They're hidden,
+   not taken out, so a cell's text doesn't move as the pointer crosses it. */
+.line-grid tbody tr:not(:hover):not(:focus-within) .e-input-group-icon,
+.line-grid tbody tr:not(:hover):not(:focus-within) .e-clear-icon,
+.line-grid tbody tr:not(:hover):not(:focus-within) .e-checkbox-wrapper .e-frame:not(.e-check):not(.e-stop) {
+    visibility: hidden;
 }
 
 .form-row {

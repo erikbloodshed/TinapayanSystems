@@ -220,7 +220,7 @@ The list shows the orders in a folder for each day they were taken, newest first
 ### Discounts and taxes
 
 - **Discount %** on a line takes that off the line's price. **Order Discount %** takes that off every line, after the line's own: 10% then 5% is 14.5% in all.
-- **Senior Citizen or PWD**: tick **SC/PWD** on each line that's for their own use. The order needs the **Card**, the **Name** on it and its **ID Number** (they come from the customer when the customer has one). Those lines are VAT-exempt, then the SC/PWD discount (20%) is taken off the price without VAT. Such a line takes no other discount: the law gives the higher of the two, not both, and the order warns if one has.
+- **Senior Citizen or PWD**: tick **SC/PWD** on each line that's for their own use (an empty box shows on the line the pointer is over or you're typing in, as a line's list arrows do; a ticked one always shows). The order needs the **Card**, the **Name** on it and its **ID Number** (they come from the customer when the customer has one). Those lines are VAT-exempt, then the SC/PWD discount (20%) is taken off the price without VAT. Such a line takes no other discount: the law gives the higher of the two, not both, and the order warns if one has.
 - **VAT Rate %** and **Withholding Tax %** come from Settings and the customer, and can be changed on the order: for a customer who deducts withholding on this order only, say.
 
 ### The totals

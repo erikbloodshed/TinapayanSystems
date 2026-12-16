@@ -363,7 +363,8 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order
   number), and on the right the **Date** it's ordered, then its lines, typed straight into the table. Ten empty rows
   wait under the lines, as in a spreadsheet: type into any of them, and ten are still there under it. A row skipped stays
-  empty, and Save leaves empty rows out.
+  empty, and Save leaves empty rows out. As in a spreadsheet, a row's list arrows and its empty **%** box show only on the
+  row the pointer is over or you're typing in; a ticked **%** always shows.
   - **Item**: pick it, and the line starts in its purchasing unit at the supplier's last price, or else the price it was
     last ordered at. An item can be on more than one line: a free one, or the same item at two prices.
   - **Supplier's Code** shows the supplier's own code for the item, from its catalog.
