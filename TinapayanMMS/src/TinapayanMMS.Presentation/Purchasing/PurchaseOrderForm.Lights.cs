@@ -16,7 +16,7 @@ public enum TabLight
 /// <summary>The lights on the order's tabs (docs/adr/0027): how far each has got, at a glance.</summary>
 public sealed partial class PurchaseOrderForm
 {
-    /// <summary>The Order tab's: green once anything's ordered, else red.</summary>
+    /// <summary>The Purchase tab's: green once anything's ordered, else red.</summary>
     public TabLight OrderLight => Lines.Any(l => !l.IsBlank) ? TabLight.Green : TabLight.Red;
 
     /// <summary>

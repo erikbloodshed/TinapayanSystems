@@ -247,3 +247,13 @@ ADR 0042: a line no longer says whether it's taxed, and the one VAT rate in Sett
 scheme under its lines, the supplier's to start with, and its rate taxes every line; a supplier names its scheme in place
 of VAT Registered. What this record says of a line's VAT, the supplier deciding it, the rate in Settings → Stores and an
 exempt item as a line's exception no longer holds; the order still keeps the rate it was saved at once goods come.
+
+## Amended 2026-12-16: the Purchase tab, and Receive without its percentage
+
+The owner: the tabs at the foot of a purchase order are "Purchase (order shall be renamed to this), Receive (remove the
+percentage), Return". The Order tab is now **Purchase**; the Receive tab's caption is only **Receive**, how much of the
+order has come staying under its rows ("Received 40% of the order").
+
+inFlow's order has a fourth tab, Unstock, where what the Return tab only records takes the goods out of stock. Asked,
+the owner chose to leave it out: "it is redundant because there is a return tab already". A row's Return still posts
+its RTV and takes the goods out of stock at once.

@@ -88,11 +88,11 @@
         <SfTab @bind-SelectedItem="State!.SelectedTab" HeaderPlacement="HeaderPosition.Bottom" LoadOn="ContentLoad.Init" CssClass="details-tabs">
             <TabItems>
                 <TabItem>
-                    <ChildContent><TabHeader Text="Order" IconCss="@LightOf(State!.OrderLight)" /></ChildContent>
+                    <ChildContent><TabHeader Text="Purchase" IconCss="@LightOf(State!.OrderLight)" /></ChildContent>
                     <ContentTemplate>@OrderLines</ContentTemplate>
                 </TabItem>
                 <TabItem>
-                    <ChildContent><TabHeader Text="@State!.ReceiveTabText" IconCss="@LightOf(State!.ReceiveLight)" /></ChildContent>
+                    <ChildContent><TabHeader Text="Receive" IconCss="@LightOf(State!.ReceiveLight)" /></ChildContent>
                     <ContentTemplate>
                         @if (State!.ShowsReceiveTab)
                         {
@@ -123,7 +123,7 @@
 </CascadingValue>
 
 @code {
-    // The order's own lines and remarks: its Order tab. Goods are received on the Receive tab, a row at a time; Receive
+    // The order's own lines and remarks: its Purchase tab. Goods are received on the Receive tab, a row at a time; Receive
     // Everything brings in all that's still to come at once (docs/adr/0027).
     private RenderFragment OrderLines => __builder =>
     {

@@ -56,7 +56,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         (line.Unit?.Abbreviation, line.UnitPrice).Should().Be(("sk", (decimal?)1250m));
         line.Quantity = 4m;
         form.Total.Should().Be(5000m);
-        (form.ShowsReceiveTab, form.ReceiveTabText, form.ReceiveNotYetText).Should().Be((false, "Receive", "Goods come in here once the order is saved."));
+        (form.ShowsReceiveTab, form.ReceiveNotYetText).Should().Be((false, "Goods come in here once the order is saved."));
         await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
@@ -420,7 +420,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         var form = view.Form;
         await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Status == PurchaseOrderStatus.Placed);
-        (form.ShowsReceiveTab, form.CanReceive, form.ReceiveTabText, form.ReceiveNotYetText).Should().Be((true, true, "Receive (0%)", (string?)null));
+        (form.ShowsReceiveTab, form.CanReceive, form.ReceiveNotYetText, form.ReceivedOfOrderText).Should().Be((true, true, (string?)null, "Received 0% of the order"));
         await form.AutoFillCommand.ExecuteAsync();
         form.ReceiveLines.Single().Should().Match<ReceiptLineRow>(l =>
             l.Quantity == 4m && l.Unit!.Abbreviation == "sk" && l.OrderLineId == form.Lines.Single().LineId && l.Location!.Id == Location.WarehouseId);
@@ -435,7 +435,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         form.ErrorMessage.Should().BeNull();
         form.SuccessMessage.Should().Be("RR-2026-0001 is posted.");
-        (form.Status, form.ReceiveTabText, form.ReceiveLines.Count, form.Received.Single().Quantity).Should().Be((PurchaseOrderStatus.PartlyReceived, "Receive (75%)", 0, 3m));
+        (form.Status, form.ReceivedOfOrderText, form.ReceiveLines.Count, form.Received.Single().Quantity).Should().Be((PurchaseOrderStatus.PartlyReceived, "Received 75% of the order", 0, 3m));
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4");
         var adminUser = await SeedUserAsync("admin", isAdministrator: true);
         using (var admin = UseCasesAs(adminUser))

@@ -91,7 +91,7 @@ public static class PurchaseOrderRules
 
     /// <summary>
     /// How much of an order has come, as a whole percent of what was ordered across its lines (standard units), each line
-    /// counted up to what it ordered: "40" of "Receive (40%)".
+    /// counted up to what it ordered: "40" of "Received 40% of the order", under the Receive tab's rows.
     /// </summary>
     public static decimal ReceivedPercent(IEnumerable<(decimal Ordered, decimal Received)> lines)
     {

@@ -23,7 +23,7 @@ public sealed record ReceivedRowText(string OrderLine, string Quantity, string U
 /// today, to start with). A row's Receive posts that row alone, at once, as a numbered RR (IPurchaseOrderStockEditor), and
 /// it moves up among the rows received, with its check mark; its Reject asks why and posts it turned away. Once the last of
 /// the order has come, Receive asks to complete it. Auto Fill adds a row for each order line with some still to come, and
-/// the Order tab's Receive Everything brings it all in at once. Save keeps the rows waiting as the order's draft. They're
+/// the Purchase tab's Receive Everything brings it all in at once. Save keeps the rows waiting as the order's draft. They're
 /// in the form's undo with the rest of it, and need Receiving's Edit right.
 /// </summary>
 public sealed partial class PurchaseOrderForm
@@ -38,7 +38,7 @@ public sealed partial class PurchaseOrderForm
     public ScreenCommand RemoveReceiveLineCommand { get; private set; } = null!;
 
     /// <summary>
-    /// The Order tab's Receive Everything: all that's still to come, as ordered, into the order's place, today, as one RR,
+    /// The Purchase tab's Receive Everything: all that's still to come, as ordered, into the order's place, today, as one RR,
     /// and the order completed. Not while rows wait on the Receive tab.
     /// </summary>
     public ScreenCommand ReceiveEverythingCommand { get; private set; } = null!;
@@ -92,12 +92,6 @@ public sealed partial class PurchaseOrderForm
         [.. Lines.Where(l => l.LineId != 0 && l.Item is not null).Select((l, i) => new OrderLineChoice(l.LineId, $"{i + 1} · {l.Item!.Name}"))];
 
     public OrderLineChoice? OrderLineOf(ReceiptLineRow row) => OrderLineChoices.FirstOrDefault(c => c.LineId == row.OrderLineId);
-
-    /// <summary>The tab's caption: how much of the order has come, "Receive (40%)".</summary>
-    public string ReceiveTabText =>
-        _saved is { Lines.Count: > 0 } saved
-            ? $"Receive ({ReceivedPercent(saved).ToString(CultureInfo.CurrentCulture)}%)"
-            : "Receive";
 
     /// <summary>How much of the order has come, under the Receive tab's rows: "Received 77% of the order".</summary>
     public string ReceivedOfOrderText => _saved is { Lines.Count: > 0 } saved ? $"Received {ReceivedPercent(saved).ToString(CultureInfo.CurrentCulture)}% of the order" : string.Empty;

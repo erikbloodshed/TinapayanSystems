@@ -354,9 +354,9 @@ approval.
 
 An order is laid out as inFlow's: its buttons along the top; under them its header, the supplier and where and when it's
 received on the left, and on the right its **Order #**, **Date**, **Status** and who raised it; then three tabs along its
-foot, **Order**, **Receive** and **Return**, from the moment it's opened. Order holds its lines, with the remarks and the
+foot, **Purchase**, **Receive** and **Return**, from the moment it's opened. Purchase holds its lines, with the remarks and the
 totals under them; Receive and Return wait for a new order to be saved. Each tab has a light: red while there's nothing on
-it, yellow while it's under way (something received, or rows waiting), green when it's done (the Order tab once anything's
+it, yellow while it's under way (something received, or rows waiting), green when it's done (the Purchase tab once anything's
 ordered, Receive once the order's completed, Return once everything put on it has gone back).
 
 - **A new order**: the **Supplier**, the day the delivery is **Expected**, where it's received into
@@ -403,8 +403,8 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     right edge.
   - The **Supplier's DR** under the rows, their delivery receipt or invoice number, goes on each RR posted from then on.
     **Save** keeps the rows waiting for later, each on its own day; **Remove** takes the row picked away. The tab says how
-    much of the order has come: Receive (40%), and under the rows, "Received 40% of the order".
-  - **Receive Everything**, on the **Order** tab, is for a delivery that came just as ordered: it asks first, then brings in
+    much of the order has come under the rows: "Received 40% of the order".
+  - **Receive Everything**, on the **Purchase** tab, is for a delivery that came just as ordered: it asks first, then brings in
     everything still to come, into the order's place, today, as one RR, and completes the order. It waits while rows are
     typed on the Receive tab. An item that expires but has no shelf life set has no expiry to suggest: Receive Everything
     says so, and it's received on the Receive tab, where its lot's expiry is typed.
@@ -421,9 +421,9 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     Received reads "3 of 4, 1 back".
 - **An order stays open until it's completed**, even once everything ordered has come (it reads **All received**), so
   more can still come on it. **Complete Order**, under the Receive tab's rows, completes it: it asks first, or, when some
-  of it is still to come, asks why the rest won't come. **Cancel Order**, under the Order tab's lines, one nothing has come against. Either lets go of
+  of it is still to come, asks why the rest won't come. **Cancel Order**, under the Purchase tab's lines, one nothing has come against. Either lets go of
   the rows waiting to be received; goods that came can still go back on its Return tab.
-- **Reopen** a completed order, under the Order tab's lines, to receive it again (it asks first, naming the RRs and RTVs it undoes; it needs both Purchase
+- **Reopen** a completed order, under the Purchase tab's lines, to receive it again (it asks first, naming the RRs and RTVs it undoes; it needs both Purchase
   Orders' and Receiving's Edit rights). It undoes everything that came on it: what went back to the supplier comes back into stock, then
   what came goes out of stock again, and each RR and RTV is marked voided (its slip prints VOIDED). The order is open with
   nothing received, all of it on order again for Reorder Stock. If some of what came has been used or moved since,
