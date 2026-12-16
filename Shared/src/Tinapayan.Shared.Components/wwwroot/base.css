@@ -440,12 +440,13 @@ html, body {
     display: none;
 }
 
-/* As a spreadsheet's cells: a picker's arrow (and a box's calendar and clear buttons) and an unticked tick show only on
-   the row under the pointer or with the cursor. A tick that's ticked always shows: it says something. They're hidden,
-   not taken out, so a cell's text doesn't move as the pointer crosses it. */
-.line-grid tbody tr:not(:hover):not(:focus-within) .e-input-group-icon,
-.line-grid tbody tr:not(:hover):not(:focus-within) .e-clear-icon,
-.line-grid tbody tr:not(:hover):not(:focus-within) .e-checkbox-wrapper .e-frame:not(.e-check):not(.e-stop) {
+/* As a spreadsheet's cells, in a table typed straight into (LineGrid's, marked typed-into): a picker's arrow (and a
+   box's calendar and clear buttons) and an unticked tick show only on the row under the pointer or with the cursor. A
+   tick that's ticked always shows: it says something. They're hidden, not taken out, so a cell's text doesn't move as
+   the pointer crosses it. A table with only the lines' look shows them all: a list to tick is read by its ticks. */
+.line-grid.typed-into tbody tr:not(:hover):not(:focus-within) .e-input-group-icon,
+.line-grid.typed-into tbody tr:not(:hover):not(:focus-within) .e-clear-icon,
+.line-grid.typed-into tbody tr:not(:hover):not(:focus-within) .e-checkbox-wrapper .e-frame:not(.e-check):not(.e-stop) {
     visibility: hidden;
 }
 

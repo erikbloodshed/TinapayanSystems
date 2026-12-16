@@ -130,6 +130,20 @@ public class LineGridTests
         picked.Should().BeNull();
     }
 
+    /// <summary>
+    /// The table is marked typed-into, which base.css hides a row's arrows and empty ticks by, off the row in use: a table
+    /// with only the lines' look (RMS's Prices from MMS, a list to tick) isn't, and shows its ticks (code review, 2026-12-17).
+    /// </summary>
+    [Test]
+    public async Task Its_table_is_marked_typed_into_for_the_controls_shown_on_the_row_in_use()
+    {
+        await using var context = AppServices.NewContext();
+
+        var grid = Render(context);
+
+        grid.Find("table").ClassList.Should().Contain(["line-grid", "typed-into"]);
+    }
+
     [Test]
     public async Task The_lines_are_followed_by_an_add_row()
     {
