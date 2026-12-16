@@ -76,8 +76,11 @@ window.tinapayanVim = (() => {
         return element.closest("#blazor-error-ui, .vim-layer") !== null;
     }
 
+    // An open list: Syncfusion's, or one a component draws itself under its box and marks open-list. While one is up, Esc
+    // goes to it to close it, and Ctrl+J and Ctrl+K move through it. Unmarked, a component's own list stayed open on Esc,
+    // which only stopped the typing.
     function popupIsOpen() {
-        return document.querySelector(".e-popup.e-popup-open .e-list-item, .e-popup.e-popup-open .e-nodata") !== null;
+        return document.querySelector(".e-popup.e-popup-open .e-list-item, .e-popup.e-popup-open .e-nodata, .open-list") !== null;
     }
 
     // ---- The mode. ----

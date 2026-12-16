@@ -196,6 +196,40 @@ public sealed class VimKeysTests(EdgeBrowser edge)
     }
 
     /// <summary>
+    /// A list a component draws itself under its box, marked open-list, is an open list as a Syncfusion one is: Ctrl+J moves
+    /// down it, and Esc while typing goes to it to close it, landing nothing. Unmarked, it stayed open, the Esc only stopping
+    /// the typing (code review, 2026-12-17).
+    /// </summary>
+    [Test]
+    public async Task A_components_own_open_list_hears_Ctrl_J_and_the_first_Esc_while_typing()
+    {
+        await using var page = await ScriptPage.OpenAsync(edge,
+            """
+            <span id="vim-mode" hidden></span>
+            <span id="cell"><input id="discount" type="text" value="3"><span class="open-list">3 %</span></span>
+            """);
+        await page.EnableVimKeysAsync();
+        await page.EvaluateAsync(
+            """
+            () => {
+                window.heard = [];
+                window.changes = 0;
+                const cell = document.getElementById("cell");
+                cell.addEventListener("keydown", event => { if (event.key !== "Control") window.heard.push(event.key); });
+                cell.addEventListener("change", () => window.changes++);
+            }
+            """);
+        await page.Page.ClickAsync("#discount");
+
+        await page.Keyboard.PressAsync("Control+j");
+        await page.Keyboard.PressAsync("Escape");
+
+        (await page.EvaluateAsync<string[]>("window.heard")).Should().Equal("ArrowDown", "Escape");
+        (await page.EvaluateAsync<int>("window.changes")).Should().Be(0, "the Esc was the list's, so what's typed isn't landed by it");
+        (await ModeAsync(page)).Should().Be("NORMAL");
+    }
+
+    /// <summary>
     /// A list's name box (TreeNameBox) takes the cursor typing: the first Esc stops the typing, and only the second reaches
     /// the box, which gives the new row up (by design, 2026-11-14; Find is the one dialog that closes on the first).
     /// </summary>

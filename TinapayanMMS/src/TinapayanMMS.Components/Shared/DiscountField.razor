@@ -18,7 +18,8 @@
     }
     @if (_open)
     {
-        <span class="discount-choices" role="listbox">
+        @* open-list: the Vim keys give it Esc, Ctrl+J and Ctrl+K, as they do a Syncfusion list. *@
+        <span class="discount-choices open-list" role="listbox">
             <span role="option" class="discount-choice @(_highlightPercent ? "highlighted" : null)" aria-selected="@_highlightPercent"
                   @onmousedown="PickPercentAsync" @onmousedown:preventDefault="true">@ChoiceText(percent: true)</span>
             <span role="option" class="discount-choice @(_highlightPercent ? null : "highlighted")" aria-selected="@(!_highlightPercent)"

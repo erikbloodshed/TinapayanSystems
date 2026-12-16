@@ -45,6 +45,7 @@ public class DiscountFieldTests
         _discount.Should().Be(3m);
         Choices(field).Should().Equal("3 %", "3.00 *");
         _kinds.Should().BeEmpty("typing picks nothing");
+        field.Find(".discount-choices").ClassList.Should().Contain("open-list", "it's how the Vim keys know to give it Esc (vim.js)");
     }
 
     /// <summary>
