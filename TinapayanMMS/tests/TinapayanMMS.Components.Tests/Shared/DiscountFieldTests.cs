@@ -186,6 +186,38 @@ public class DiscountFieldTests
         none.FindAll(".field-suffix").Should().BeEmpty("no discount shows nothing");
     }
 
+    /// <summary>
+    /// An amount shows the decimals it has, up to the four an order keeps, as the printed order does: rounded to two,
+    /// the cell and its list said 0.13 where the line's amount went by 0.125 (code review, 2026-12-17).
+    /// </summary>
+    [Test]
+    public async Task An_amount_shows_the_decimals_it_has_up_to_four_as_the_printout_does()
+    {
+        await using var context = AppServices.NewContext();
+        var eighth = Render(context, 0.125m);
+        var third = Render(context, 3.3333m);
+        var typed = Render(context);
+
+        await TypeAsync(typed, "0.125");
+
+        eighth.Find("input").GetAttribute("value").Should().Be("0.125");
+        third.Find("input").GetAttribute("value").Should().Be("3.3333");
+        Choices(typed).Should().Equal("0.125 %", "0.125 *");
+    }
+
+    /// <summary>On a line of 3.3333 %, the list offers the amount with all four decimals, the figure it would become, not 3.33.</summary>
+    [Test]
+    public async Task The_list_on_a_percentage_offers_the_amount_with_all_its_decimals()
+    {
+        await using var context = AppServices.NewContext();
+        var field = Render(context, 3.3333m, percent: true);
+        await field.Find("input").TriggerEventAsync("onfocusin", new FocusEventArgs());
+
+        await field.Find(".discount-arrow").TriggerEventAsync("onmousedown", new MouseEventArgs());
+
+        Choices(field).Should().Equal("3.3333 % *", "3.3333");
+    }
+
     [Test]
     public async Task A_read_only_line_has_no_arrow_and_no_list()
     {

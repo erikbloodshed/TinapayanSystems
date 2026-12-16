@@ -30,7 +30,11 @@
 
 @code {
     private const string PercentFormat = "#,0.####";
-    private const string AmountFormat = "N2";
+
+    // An amount shows two decimals at least ("3.00", as inFlow's), and up to the four an order keeps (PurchaseOrderRules
+    // rounds to UnitConversionRules.Decimals), as the printed order does. At two alone 0.125 showed as 0.13, while the
+    // line's amount and the printout went by 0.125.
+    private const string AmountFormat = "#,0.00##";
 
     private readonly string _id = "discount-" + Guid.NewGuid().ToString("N")[..8];
     private bool _hasCursor;
