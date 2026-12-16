@@ -11,16 +11,17 @@ namespace TinapayanMMS.Components.Tests.Shared;
 /// </summary>
 public class DiscountFieldTests
 {
+    // What the line is told: the last number the field passed on, and each kind picked.
     private decimal? _discount;
-    private bool _percent;
     private readonly List<bool> _kinds = [];
 
-    private IRenderedComponent<DiscountField> Render(BunitContext context, bool readOnly = false) =>
+    /// <summary>The field on a line whose discount is <paramref name="discount"/>, a percentage when <paramref name="percent"/>.</summary>
+    private IRenderedComponent<DiscountField> Render(BunitContext context, decimal? discount = null, bool percent = false, bool readOnly = false) =>
         context.Render<DiscountField>(parameters => parameters
-            .Add(f => f.Value, _discount)
+            .Add(f => f.Value, discount)
             .Add(f => f.ValueChanged, (decimal? v) => _discount = v)
-            .Add(f => f.IsPercent, _percent)
-            .Add(f => f.KindChanged, (bool percent) => { _kinds.Add(percent); _percent = percent; })
+            .Add(f => f.IsPercent, percent)
+            .Add(f => f.KindChanged, (bool picked) => _kinds.Add(picked))
             .Add(f => f.ReadOnly, readOnly));
 
     private static async Task TypeAsync(IRenderedComponent<DiscountField> field, string text)
@@ -56,8 +57,7 @@ public class DiscountFieldTests
     public async Task Typing_the_number_the_line_already_has_opens_the_list_so_its_kind_can_be_switched()
     {
         await using var context = AppServices.NewContext();
-        (_discount, _percent) = (3m, false);
-        var field = Render(context);
+        var field = Render(context, 3m);
 
         await TypeAsync(field, "3");
         Choices(field).Should().Equal("3 %", "3.00 *");
@@ -175,17 +175,14 @@ public class DiscountFieldTests
     public async Task At_rest_a_percentage_shows_its_sign_and_an_amount_its_two_decimals()
     {
         await using var context = AppServices.NewContext();
-        (_discount, _percent) = (3m, true);
-        var percent = Render(context);
-        (_discount, _percent) = (3m, false);
-        var amount = Render(context);
-        (_discount, _percent) = (null, true);
-        var none = Render(context);
+        var asPercent = Render(context, 3m, percent: true);
+        var asAmount = Render(context, 3m);
+        var none = Render(context, null, percent: true);
 
-        percent.Find("input").GetAttribute("value").Should().Be("3");
-        percent.Find(".field-suffix").TextContent.Should().Be("%");
-        amount.Find("input").GetAttribute("value").Should().Be("3.00");
-        amount.FindAll(".field-suffix").Should().BeEmpty();
+        asPercent.Find("input").GetAttribute("value").Should().Be("3");
+        asPercent.Find(".field-suffix").TextContent.Should().Be("%");
+        asAmount.Find("input").GetAttribute("value").Should().Be("3.00");
+        asAmount.FindAll(".field-suffix").Should().BeEmpty();
         none.FindAll(".field-suffix").Should().BeEmpty("no discount shows nothing");
     }
 
@@ -193,8 +190,7 @@ public class DiscountFieldTests
     public async Task A_read_only_line_has_no_arrow_and_no_list()
     {
         await using var context = AppServices.NewContext();
-        _discount = 3m;
-        var field = Render(context, readOnly: true);
+        var field = Render(context, 3m, readOnly: true);
 
         await field.Find(".discount-field").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowDown", AltKey = true });
 
