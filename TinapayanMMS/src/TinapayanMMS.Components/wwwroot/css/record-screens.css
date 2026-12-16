@@ -35,6 +35,77 @@
     width: 84px;
 }
 
+/* A line's discount (Shared/DiscountField): the number, "%" after it for a percentage, a narrow arrow, and under the cell
+   the list of both readings of what's typed ("3 %" and "3.00"). */
+.order-lines .line-grid th.col-discount {
+    width: 96px;
+}
+
+.discount-field {
+    position: relative;
+    display: flex;
+}
+
+/* The box gives up the arrow's room: a field is otherwise its cell's whole width, and pushed the arrow out of the cell. */
+.discount-field > .number-field {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+}
+
+.line-grid .discount-field .number-field input {
+    padding-right: 2px;
+}
+
+.discount-field .field-suffix {
+    padding: 0 2px 0 3px;
+}
+
+.line-grid .discount-field .discount-arrow {
+    flex: 0 0 16px;
+    min-width: 16px;
+    width: 16px;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--muted-foreground);
+    font-size: 11px;
+}
+
+.discount-choices {
+    position: absolute;
+    top: 100%;
+    right: -1px;
+    z-index: 5;
+    min-width: calc(100% + 2px);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--card-border);
+    background: var(--list-background);
+    box-shadow: 0 4px 12px rgba(76, 79, 105, 0.18);
+}
+
+.discount-choice {
+    height: var(--control-height);
+    line-height: var(--control-height);
+    padding: 0 18px 0 8px;
+    text-align: right;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.discount-choice:hover {
+    background: var(--accent-soft);
+}
+
+.discount-choice.highlighted {
+    background: var(--color-sf-primary);
+    color: #fff;
+}
+
 /* What came of a line and what went back ("3 of 4, 1 back"): it wraps rather than squeeze the item. */
 .order-lines .line-grid th.col-received {
     width: 84px;

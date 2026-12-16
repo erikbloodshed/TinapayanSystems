@@ -1,0 +1,166 @@
+@using System.Globalization
+@inject IJSRuntime JS
+
+@* A purchase order line's discount, one box, as inFlow's: the number typed, and as it's typed a list opens under the
+   cell with both readings of it, "3 %" (a percentage of the price) and "3.00" (an amount off each unit). Enter, Tab or a
+   click takes the one highlighted, which is the line's own kind to start with, so typing on never changes the kind
+   unasked; Down and Up move between them, % typed takes the percentage, Escape closes the list. The arrow (shown on the row
+   in use) opens the list on what's there. At rest the cell shows "3 %" or "3.00". The number is the NumberField's, each
+   number reaching the line as it's typed; the kind is passed on by KindChanged, in the number's undo step while the box
+   has the cursor. *@
+<span class="discount-field" @onfocusin="OnFocusIn" @onfocusout="OnFocusOut" @onkeydown="OnKeyDownAsync">
+    <NumberField TValue="decimal?" ID="@_id" Value="Value" ValueChanged="OnTypedAsync" Format="@(IsPercent ? PercentFormat : AmountFormat)" Min="0"
+                 Suffix="@(IsPercent && Value is not null ? "%" : null)" ReadOnly="ReadOnly" CssClass="cell-field" Tooltip="@Tooltip" />
+    @if (!ReadOnly)
+    {
+        <span class="e-input-group-icon discount-arrow" @onmousedown="OnArrowAsync" @onmousedown:preventDefault="true"><Icon Of="AppIcon.Expanded" /></span>
+    }
+    @if (_open)
+    {
+        <span class="discount-choices" role="listbox">
+            <span role="option" class="discount-choice @(_highlightPercent ? "highlighted" : null)" aria-selected="@_highlightPercent"
+                  @onmousedown="PickPercentAsync" @onmousedown:preventDefault="true">@ChoiceText(percent: true)</span>
+            <span role="option" class="discount-choice @(_highlightPercent ? null : "highlighted")" aria-selected="@(!_highlightPercent)"
+                  @onmousedown="PickAmountAsync" @onmousedown:preventDefault="true">@ChoiceText(percent: false)</span>
+        </span>
+    }
+</span>
+
+@code {
+    private const string PercentFormat = "#,0.####";
+    private const string AmountFormat = "N2";
+
+    private readonly string _id = "discount-" + Guid.NewGuid().ToString("N")[..8];
+    private bool _hasCursor;
+    private bool _open;
+    private bool _highlightPercent;
+
+    // What was last typed since the box took the cursor, which the list reads: the line has it too, but only once the
+    // table is drawn again.
+    private bool _typedSince;
+    private decimal? _typed;
+
+    /// <summary>The discount: a percentage of the price when <see cref="IsPercent"/>, else an amount off each unit.</summary>
+    [Parameter] public decimal? Value { get; set; }
+
+    [Parameter] public EventCallback<decimal?> ValueChanged { get; set; }
+
+    [Parameter] public bool IsPercent { get; set; }
+
+    [Parameter] public EventCallback<bool> KindChanged { get; set; }
+
+    [Parameter] public bool ReadOnly { get; set; }
+
+    [Parameter] public string? Tooltip { get; set; }
+
+    private string ChoiceText(bool percent)
+    {
+        var number = (_typedSince ? _typed : Value) ?? 0m;
+        return percent
+            ? $"{number.ToString(PercentFormat, CultureInfo.CurrentCulture)} %"
+            : number.ToString(AmountFormat, CultureInfo.CurrentCulture);
+    }
+
+    private void Open()
+    {
+        if (!_open && !ReadOnly)
+        {
+            _open = true;
+            _highlightPercent = IsPercent;
+        }
+    }
+
+    private void OnFocusIn()
+    {
+        if (!_hasCursor)
+        {
+            _hasCursor = true;
+            _typedSince = false;
+        }
+    }
+
+    // Left: the list closes, and nothing is picked that Enter, Tab or a click didn't pick.
+    private void OnFocusOut()
+    {
+        _hasCursor = false;
+        _typedSince = false;
+        _open = false;
+    }
+
+    private async Task OnTypedAsync(decimal? number)
+    {
+        (_typedSince, _typed) = (true, number);
+        await ValueChanged.InvokeAsync(number);
+        if (_hasCursor)
+        {
+            Open();
+        }
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
+    {
+        if (ReadOnly || e.CtrlKey || e.MetaKey)
+        {
+            return;
+        }
+
+        if (e.Key == "%")
+        {
+            await PickAsync(percent: true);
+            return;
+        }
+
+        if (!_open)
+        {
+            if (e.Key == "ArrowDown" && e.AltKey)
+            {
+                Open();
+            }
+
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case "ArrowDown" or "ArrowUp":
+                _highlightPercent = !_highlightPercent;
+                break;
+            case "Enter" or "Tab":
+                await PickAsync(_highlightPercent);
+                break;
+            case "Escape":
+                _open = false;
+                break;
+        }
+    }
+
+    // The arrow: the list opens on what's there, the box taking the cursor first; pressed again, it closes.
+    private async Task OnArrowAsync()
+    {
+        if (_open)
+        {
+            _open = false;
+            return;
+        }
+
+        if (!_hasCursor)
+        {
+            await JS.InvokeVoidAsync("tinapayan.focus", _id);
+        }
+
+        Open();
+    }
+
+    private Task PickPercentAsync() => PickAsync(percent: true);
+
+    private Task PickAmountAsync() => PickAsync(percent: false);
+
+    private async Task PickAsync(bool percent)
+    {
+        _open = false;
+        if (percent != IsPercent)
+        {
+            await KindChanged.InvokeAsync(percent);
+        }
+    }
+}

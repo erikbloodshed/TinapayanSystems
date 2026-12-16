@@ -216,10 +216,6 @@
     width: 136px;
 }
 
-.line-grid td.col-check {
-    text-align: center;
-}
-
 /* A card's lines not in a tab strip shrink with the window and scroll, rather than widen the page. */
 .tabs-card > .tab-card {
     flex: 1;

@@ -138,8 +138,7 @@
                             <th class="col-number">Quantity</th>
                             <th class="col-unit" data-title="One of the item's units: its purchasing unit to start with.">Unit</th>
                             <th class="col-number" data-title="The price of one of the line's unit, without tax: the supplier's last to start with.">Unit Price</th>
-                            <th class="col-number" data-title="A percentage of the price when % is ticked, else an amount off each unit.">Discount</th>
-                            <th class="col-check" data-title="Ticked: the discount is a percentage of the price.">%</th>
+                            <th class="col-number col-discount" data-title="As it's typed, pick 3 % (a percentage of the price) or 3.00 (an amount off each unit) from the list under it.">Discount</th>
                             <th class="col-number" data-title="Its quantity times its price, less its discount; without tax.">Amount</th>
                             @if (State!.ShowsReceived)
                             {
@@ -163,9 +162,9 @@
                             </td>
                             <td><NumberField TValue="decimal?" Value="row.UnitPrice" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.UnitPrice), static (PurchaseOrderLineRow r, decimal? v) => r.UnitPrice = v))" Format="N2" Min="0"
                                              ReadOnly="@(!State!.CanEditOrder)" CssClass="cell-field" /></td>
-                            <td><NumberField TValue="decimal?" Value="row.Discount" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Discount), static (PurchaseOrderLineRow r, decimal? v) => r.Discount = v))" Format="#,0.####" Min="0"
-                                             ReadOnly="@(!State!.CanEditOrder)" CssClass="cell-field" /></td>
-                            <td class="col-check"><SfCheckBox Checked="row.IsDiscountPercent" CheckedChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsDiscountPercent), static (PurchaseOrderLineRow r, bool v) => r.IsDiscountPercent = v))" Disabled="!State!.CanEditOrder" /></td>
+                            <td><DiscountField Value="row.Discount" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Discount), static (PurchaseOrderLineRow r, decimal? v) => r.Discount = v))"
+                                               IsPercent="row.IsDiscountPercent" KindChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsDiscountPercent), static (PurchaseOrderLineRow r, bool v) => r.IsDiscountPercent = v))"
+                                               ReadOnly="@(!State!.CanEditOrder)" /></td>
                             <td class="cell-text col-number">@row.Amount?.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</td>
                             @if (State!.ShowsReceived)
                             {

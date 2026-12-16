@@ -363,14 +363,18 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order
   number), and on the right the **Date** it's ordered, then its lines, typed straight into the table. Ten empty rows
   wait under the lines, as in a spreadsheet: type into any of them, and ten are still there under it. A row skipped stays
-  empty, and Save leaves empty rows out. As in a spreadsheet, a row's list arrows and its empty **%** box show only on the
-  row the pointer is over or you're typing in; a ticked **%** always shows.
+  empty, and Save leaves empty rows out. As in a spreadsheet, a row's list arrows show only on the row the pointer is
+  over or you're typing in.
   - **Item**: pick it, and the line starts in its purchasing unit at the supplier's last price, or else the price it was
     last ordered at. An item can be on more than one line: a free one, or the same item at two prices.
   - **Supplier's Code** shows the supplier's own code for the item, from its catalog.
   - **Quantity**, **Unit** and **Unit Price**, the price without tax. Switching the unit works the price out for the new
     one (a sack at 1,250 is 50 a kilogram).
-  - **Discount**: an amount off each unit, or, with **%** ticked, a percentage of the price. A line at 100% is given free.
+  - **Discount**: type the number, and a list under the cell offers it both ways: **3 %**, a percentage of the price,
+    or **3.00**, an amount off each unit. Click one, or move to it with **Down** and **Up** and press **Enter** or
+    **Tab**; typing **%** after the number makes it a percentage, and **Escape** closes the list. The line keeps its
+    kind until you pick the other (an amount, to start with). The cell's arrow opens the list again. A line at 100% is
+    given free.
   - **Amount**: the quantity times the price, less the discount.
 
   Under the lines, beside the **Remarks**, pick its **Taxing Scheme**: picking the supplier puts it on theirs, if they
