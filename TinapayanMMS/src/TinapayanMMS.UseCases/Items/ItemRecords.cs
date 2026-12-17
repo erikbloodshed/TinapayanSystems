@@ -28,7 +28,17 @@ public sealed record ItemDetail(
     int? RmsMaterialId, DateTime? UpdatedAt, IReadOnlyList<CatalogEntry> Suppliers, ItemMeasurements? Measurements = null);
 
 /// <summary>An item's Save: a new one has Id 0, and an empty code takes its category's next; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
-public sealed record ItemSaveRequest(ItemDetail Item, DateTime? OpenedSavedAt);
+/// <param name="StandardUnitConversion">
+/// The change of the item's standard unit, as the form asked it (docs/adr/0044): its records are converted by it. Null
+/// for none: a saved item with records then keeps its standard unit.
+/// </param>
+public sealed record ItemSaveRequest(ItemDetail Item, DateTime? OpenedSavedAt, UnitConversionAnswer? StandardUnitConversion = null);
+
+/// <summary>
+/// How many of an item's new standard unit one of <paramref name="FromUnitId"/> is: refused unless that's still the
+/// unit it's kept in, so an answer to another PC's figures never converts them again.
+/// </summary>
+public sealed record UnitConversionAnswer(int FromUnitId, decimal PerOld);
 
 /// <summary>One of what an item's form picks from.</summary>
 public sealed record Choice(int Id, string Name, bool IsActive);

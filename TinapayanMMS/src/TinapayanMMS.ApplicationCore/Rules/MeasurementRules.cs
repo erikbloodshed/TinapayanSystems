@@ -46,7 +46,44 @@ public static class MeasurementRules
     }
 
     /// <summary>Whether a unit is a weight itself, so an item kept in it needs no net weight: a kilogram is a kilogram.</summary>
-    public static bool IsWeight(string unit) => unit.Trim().ToUpperInvariant() is "G" or "GRAM" or "KG" or "KILO" or "KILOGRAM";
+    public static bool IsWeight(string unit) => WeightUnitOf(unit) is not null;
+
+    /// <summary>The weight a unit is, when it's one: g for gram, kg for kilo; null for any other.</summary>
+    public static WeightUnit? WeightUnitOf(string unit) => unit.Trim().ToUpperInvariant() switch
+    {
+        "G" or "GRAM" => WeightUnit.Gram,
+        "KG" or "KILO" or "KILOGRAM" => WeightUnit.Kilogram,
+        _ => null,
+    };
+
+    /// <summary>
+    /// The net weight of one of an item's new standard unit, one of its old being <paramref name="perOld"/> of the new
+    /// (docs/adr/0044): one of the old's weight divided, in its own weight unit while that keeps it exact, else in the
+    /// other, else to 4 decimals in grams (kg past what's kept); null for none known, or none left once rounded.
+    /// </summary>
+    public static (decimal Value, WeightUnit Unit)? NetWeightAfter((decimal Value, WeightUnit Unit)? oneOld, decimal perOld)
+    {
+        if (oneOld is not { } old || perOld <= 0m)
+        {
+            return null;
+        }
+
+        var value = old.Value / perOld;
+        var grams = old.Unit == WeightUnit.Kilogram ? value * 1000m : value;
+        (decimal Value, WeightUnit Unit) other = old.Unit == WeightUnit.Kilogram ? (grams, WeightUnit.Gram) : (grams / 1000m, WeightUnit.Kilogram);
+        foreach (var candidate in new[] { (value, old.Unit), other })
+        {
+            if (candidate.Item1 is > 0m and <= Max && decimal.Round(candidate.Item1, 4, MidpointRounding.AwayFromZero) == candidate.Item1)
+            {
+                return (candidate.Item1, candidate.Item2);
+            }
+        }
+
+        (decimal Value, WeightUnit Unit) rounded = grams <= Max
+            ? (Math.Round(grams, 4, MidpointRounding.AwayFromZero), WeightUnit.Gram)
+            : (Math.Round(grams / 1000m, 4, MidpointRounding.AwayFromZero), WeightUnit.Kilogram);
+        return rounded.Value is > 0m and <= Max ? rounded : null;
+    }
 
     /// <summary>A measurement as a file has it: "360 g"; empty for none.</summary>
     public static string Write(decimal? value, string unit) => value is { } v ? string.Create(CultureInfo.InvariantCulture, $"{v:0.####} {unit}") : string.Empty;

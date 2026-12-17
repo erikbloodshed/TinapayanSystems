@@ -61,6 +61,22 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
             cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ItemUnitChange>> UnitChangesAfterAsync(int itemId, DateTime after, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await dbContext.ItemUnitChanges.AsNoTracking().Where(c => c.ItemId == itemId && c.ChangedAt > after)
+            .OrderBy(c => c.ChangedAt).ThenBy(c => c.Id).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlySet<(int ItemId, int UnitId)>> FormerStandardUnitsAsync(IEnumerable<int> itemIds, CancellationToken cancellationToken)
+    {
+        var ids = itemIds.Distinct().ToList();
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var former = await dbContext.ItemUnitChanges.AsNoTracking().Where(c => ids.Contains(c.ItemId))
+            .Select(c => new { c.ItemId, c.FromUnitId }).ToListAsync(cancellationToken);
+        return former.Select(c => (c.ItemId, c.FromUnitId)).ToHashSet();
+    }
+
     public async Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

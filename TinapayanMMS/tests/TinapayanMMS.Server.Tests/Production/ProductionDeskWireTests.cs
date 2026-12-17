@@ -195,6 +195,59 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
     }
 
     [Test]
+    public async Task What_s_missing_is_refused_once_the_item_is_kept_in_a_unit_told_otherwise_and_taken_in_one_told_alike()
+    {
+        var shop = await ShopAsync();
+        using var bms = NewCaller(shop.Key);
+        await On<IUnitOfMeasureEditor>(shop.Office).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "hectogram", "hg")], [], []), Cancellation);
+        var units = (await On<IUnitOfMeasureEditor>(shop.Office).GetAllAsync(Cancellation)).ToDictionary(u => u.Abbreviation, u => u.Id);
+        var id = Guid.NewGuid();
+        await ReleaseAsync(shop, await FiledBeforeAsync(shop, id, 8000m, RequisitionStatus.Submitted));
+        var released = await GetAsync(bms, $"requisitions/{id}", ProductionWireJson.Default.ProductionRequisition);
+        var back = new ProductionReturn(id, Today, "Ben Reyes", [new ProductionReturnLine(released.Released[1].ReleaseLineId, 150m)]);
+
+        await ChangeUnitAsync(shop, units["hg"], 0.01m);
+        var refused = await PutAsync(bms, $"returns/{Guid.NewGuid()}", back, ProductionWireJson.Default.ProductionReturn);
+        await ChangeUnitAsync(shop, units["kg"], 0.1m);
+        var taken = await PutAsync(bms, $"returns/{Guid.NewGuid()}", back, ProductionWireJson.Default.ProductionReturn);
+
+        refused.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "counted in g, it would be taken as 150 hg");
+        (await refused.Content.ReadFromJsonAsync(WireJson.Default.ApiError, Cancellation))!.Error.Should().StartWith("Bread Flour's standard unit changed in MMS after MIS-2026-0001");
+        taken.StatusCode.Should().Be(HttpStatusCode.NoContent, "kept in kg, as it was in g, it's told in g");
+        var draft = (await On<IStoresReturnQueries>(shop.Office).ListAsync(Cancellation)).Single();
+        (await On<IStoresReturnQueries>(shop.Office).GetAsync(draft.Id, Cancellation)).Lines.Single().Quantity.Should().Be(0.15m);
+        (await StockAsync(bms, Today)).Single().InStock.Should().Be(17000m, "told in g still, through both changes");
+    }
+
+    [Test]
+    public async Task What_s_missing_is_refused_once_the_item_is_back_in_its_unit_at_another_scale()
+    {
+        var shop = await ShopAsync();
+        using var bms = NewCaller(shop.Key);
+        await On<IUnitOfMeasureEditor>(shop.Office).SaveAsync(new([new UnitOfMeasureDetail(0, "box", "bx")], [], []), Cancellation);
+        var units = (await On<IUnitOfMeasureEditor>(shop.Office).GetAllAsync(Cancellation)).ToDictionary(u => u.Abbreviation, u => u.Id);
+        var id = Guid.NewGuid();
+        await ReleaseAsync(shop, await FiledBeforeAsync(shop, id, 8000m, RequisitionStatus.Submitted));
+        var released = await GetAsync(bms, $"requisitions/{id}", ProductionWireJson.Default.ProductionRequisition);
+        var back = new ProductionReturn(id, Today, "Ben Reyes", [new ProductionReturnLine(released.Released[1].ReleaseLineId, 150m)]);
+
+        await ChangeUnitAsync(shop, units["bx"], 0.1m);
+        await ChangeUnitAsync(shop, units["g"], 12m);
+        var refused = await PutAsync(bms, $"returns/{Guid.NewGuid()}", back, ProductionWireJson.Default.ProductionReturn);
+
+        refused.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "in g again, but its records are 1.2 times what production was told");
+        (await refused.Content.ReadFromJsonAsync(WireJson.Default.ApiError, Cancellation))!.Error.Should().StartWith("Bread Flour's standard unit changed in MMS after MIS-2026-0001");
+    }
+
+    // The item's standard unit changed on the Items screen, its records converted: how many of the new one of its own is.
+    private static async Task ChangeUnitAsync(Shop shop, int unit, decimal perOld)
+    {
+        var flour = await On<IItemQueries>(shop.Office).GetAsync(shop.Flour, Cancellation);
+        await On<IItemEditor>(shop.Office).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = unit }, flour.UpdatedAt, new UnitConversionAnswer(flour.StandardUnitId, perOld)), Cancellation);
+    }
+
+    [Test]
     public async Task A_requisition_rejected_before_is_told_as_a_draft_waiting_to_be_released()
     {
         var shop = await ShopAsync();

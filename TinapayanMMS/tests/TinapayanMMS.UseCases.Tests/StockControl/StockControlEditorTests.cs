@@ -143,6 +143,27 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     }
 
     [Test]
+    public async Task A_count_sent_before_the_sheet_is_started_is_not_kept()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
+        var sheets = UseCase<ICountSheetEditor>(keeper);
+        var counted = new CountSheetLineDetail(w.Flour, lot, Location.WarehouseId, "A1", null, 12m);
+
+        var id = await sheets.SaveAsync(Sheet(0, null, [counted]), Cancellation);
+        var open = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
+        await sheets.SaveAsync(Sheet(id, open.UpdatedAt, [counted]), Cancellation);
+        var resaved = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
+        await sheets.StartAsync(Sheet(id, resaved.UpdatedAt, [counted]), Cancellation);
+        var started = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
+
+        (open.Lines.Single().Counted, resaved.Lines.Single().Counted).Should().Be(((decimal?)null, (decimal?)null), "a sheet not started has nothing to count against");
+        (started.Lines.Single().Snapshot, started.Lines.Single().Counted).Should().Be(((decimal?)30m, (decimal?)null),
+            "a count typed before the start could be in a standard unit its item has changed from since (docs/adr/0044)");
+    }
+
+    [Test]
     public async Task A_transfer_moves_a_lot_to_another_place_and_never_more_than_is_there()
     {
         var w = await WorldAsync();

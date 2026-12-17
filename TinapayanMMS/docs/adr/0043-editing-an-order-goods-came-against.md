@@ -76,3 +76,9 @@ completed order couldn't be corrected without undoing the stock that came, and R
 - **Asking why, or an administrator only**: the owner chose the Edit right, as for an open order. Receiving's is asked
   only of the part that changes receipts, as Reopen asks it.
 - **The supplier kept once goods came**: the owner chose to correct a wrong supplier, receipts and lots with it.
+
+## Amended 2026-12-17: a line in an item's old standard unit keeps its factor on an open order too
+
+ADR 0044: once an item's standard unit has changed, a line in its old one, a unit the item no longer has, keeps the factor
+it was converted to on an open order nothing has come against, as a settled order's line does, rather than being refused
+at the order's next save. The order went to the supplier in that unit, at a price per it.

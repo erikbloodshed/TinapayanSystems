@@ -1,0 +1,113 @@
+@using TinapayanMMS.ApplicationCore.Rules
+@inject IJSRuntime JS
+
+@* The question a change of a saved item's standard unit asks (ItemForm.PickStandardUnitAsync, docs/adr/0044):
+   how many of the new unit one of the saved one is, with each of the item's figures as it is and as it would be, worked out
+   as it's typed (what one of the new weighs too, and that its dimensions are cleared), and the first that wouldn't
+   convert exactly said, keeping OK from answering. OK answers with the figure
+   (none typed, or 0, keeps it from answering too); Cancel, Esc or the close button
+   with nothing, which leaves the unit as it was. Outside the form's undo: what's typed here is no step of its own. *@
+<CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+    <SfDialog Visible="_question is not null" IsModal="true" Width="480px" ShowCloseIcon="true" CloseOnEscape="true">
+        <DialogEvents OnClose="() => Answer(null)" Opened="OnOpened" />
+        <DialogTemplates>
+            <Header>Change Standard Unit</Header>
+            <Content>
+                @if (_question is { } question)
+                {
+                    <p class="prompt-message">
+                        @question.ItemName's stock, forms and figures are kept in @question.From.Name. Say what one @question.From.Name is in
+                        @question.To.Name, and every one of them is converted.
+                    </p>
+                    <FormRow Label="@($"One {question.From.Abbreviation} is")" For="conversion-factor">
+                        <NumberField ID="conversion-factor" TValue="decimal?" @bind-Value="_perOld" Format="#,0.######" Min="0.000001m" Max="1000000m"
+                                     Suffix="@question.To.Abbreviation" CssClass="field-narrow" />
+                    </FormRow>
+                    @if (question.Rows.Count > 0 || ShowsWeight(question))
+                    {
+                        <table class="conversion-preview">
+                            <tbody>
+                                @foreach (var row in question.Rows)
+                                {
+                                    <tr class="@(_perOld is > 0m && !row.Fits(_perOld.Value) ? "is-inexact" : null)">
+                                        <th scope="row">@row.Label</th>
+                                        <td class="col-number">@InUnit(row, row.Before, question.From)</td>
+                                        <td>→</td>
+                                        <td class="col-number">@(_perOld is > 0m ? InUnit(row, row.After(_perOld.Value), question.To) : "—")</td>
+                                    </tr>
+                                }
+
+                                @if (ShowsWeight(question))
+                                {
+                                    <tr>
+                                        <th scope="row">Net weight</th>
+                                        <td class="col-number">@(question.FromIsWeight ? "kept by weight" : Weighs(question.NetWeight, question.From))</td>
+                                        <td>→</td>
+                                        <td class="col-number">@(question.ToIsWeight ? "kept by weight" : _perOld is > 0m ? Weighs(question.NetWeightAfter(_perOld.Value), question.To) : "—")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+
+                    @if (question.ClearsDimensions)
+                    {
+                        <p class="conversion-note">Its length, width and height are of one @question.From.Name: they're cleared, to be measured again for one @question.To.Name.</p>
+                    }
+
+                    @if (Problem is { } problem)
+                    {
+                        <p class="conversion-problem" role="alert">@problem</p>
+                    }
+                }
+            </Content>
+        </DialogTemplates>
+        <DialogButtons>
+            <DialogButton Content="OK" IsPrimary="true" Disabled="_perOld is not > 0m || Problem is not null" OnClick="() => Answer(_perOld)" />
+            <DialogButton Content="Cancel" OnClick="() => Answer(null)" />
+        </DialogButtons>
+    </SfDialog>
+</CascadingValue>
+
+@code {
+    private StandardUnitQuestion? _question;
+    private decimal? _perOld;
+    private TaskCompletionSource<decimal?>? _pending;
+
+    /// <summary>Asks <paramref name="question"/>; the figure typed, or null for Cancel. Asking again while it's open cancels the first.</summary>
+    public Task<decimal?> AskAsync(StandardUnitQuestion question)
+    {
+        _pending?.TrySetResult(null);
+        _pending = new TaskCompletionSource<decimal?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        (_question, _perOld) = (question, question.Suggested);
+        StateHasChanged();
+        return _pending.Task;
+    }
+
+    private void Answer(decimal? perOld)
+    {
+        if (_question is null)
+        {
+            return;
+        }
+
+        var pending = _pending;
+        (_pending, _question) = (null, null);
+        pending?.TrySetResult(perOld is > 0m ? perOld : null);
+    }
+
+    private async Task OnOpened() => await JS.InvokeVoidAsync("tinapayan.focus", "conversion-factor");
+
+    private string? Problem => _question is { } question && _perOld is > 0m ? question.ProblemWith(_perOld.Value) : null;
+
+    // Net weight is shown unless there's none known, or both units are weights.
+    private static bool ShowsWeight(StandardUnitQuestion question) => question.NetWeight is not null && !(question.FromIsWeight && question.ToIsWeight);
+
+    // What one of a unit weighs: "25 kg a sk"; a dash for none.
+    private static string Weighs((decimal Value, WeightUnit Unit)? weight, UnitOfMeasureDetail unit) =>
+        weight is { } w ? $"{ConversionPreview.Shown(w.Value)} {MeasurementRules.TextOf(w.Unit)} a {unit.Abbreviation}" : "—";
+
+    // A figure with its unit: "25,000 g", or a price "0.05 per g".
+    private static string InUnit(ConversionPreview row, decimal value, UnitOfMeasureDetail unit) =>
+        row.Kind == ConvertedKind.Price ? $"{ConversionPreview.Shown(value)} per {unit.Abbreviation}" : $"{ConversionPreview.Shown(value)} {unit.Abbreviation}";
+}

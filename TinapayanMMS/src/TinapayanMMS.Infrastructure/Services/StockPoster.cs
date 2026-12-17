@@ -98,6 +98,18 @@ public sealed class StockPoster(IDbContextFactory<TinapayanMMSDbContext> dbConte
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task RescaleAsync(int itemId, decimal perOld, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlAsync($"SELECT id FROM items WHERE id = {itemId} FOR UPDATE", cancellationToken);
+        await dbContext.StockLevels.Where(l => l.ItemId == itemId)
+            .ExecuteUpdateAsync(set => set.SetProperty(l => l.Quantity, l => l.Quantity * perOld), cancellationToken);
+        await dbContext.StockMovements.Where(m => m.ItemId == itemId)
+            .ExecuteUpdateAsync(set => set.SetProperty(m => m.Quantity, m => m.Quantity * perOld), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     // The level of the posting's lot at the place, read once per posting and kept for the next that touches it; a new one at 0.
     private static async Task<StockLevel> LevelAsync(
         TinapayanMMSDbContext dbContext, Dictionary<(int, int, int, string), StockLevel> levels, StockPosting posting, StockPlace place, CancellationToken cancellationToken)

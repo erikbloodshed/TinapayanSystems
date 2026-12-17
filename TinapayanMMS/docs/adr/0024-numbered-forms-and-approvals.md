@@ -53,3 +53,9 @@ its order's lines, so they stay as they are after a reopening, as after a posted
 ADR 0043: a posted receipt or return made on a purchase order takes the order's supplier when the order's is changed, and
 a posted receipt line its order line's price after discount when that's changed. Its lines, lots, quantities and places,
 and the stock it moved, still never change.
+
+## Amended 2026-12-17: a change of standard unit re-expresses a posted form's figures
+
+ADR 0044: as an item's standard unit changes, a posted form's figures kept in it (a line's factor and standard quantity,
+an adjustment's change, a count) are multiplied into the new unit, and the form marked saved. What it says moved doesn't
+change, and a line keeps the unit and quantity typed.

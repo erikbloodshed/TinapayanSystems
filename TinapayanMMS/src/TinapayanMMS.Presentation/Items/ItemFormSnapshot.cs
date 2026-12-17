@@ -10,11 +10,13 @@ public sealed record CatalogRowSnapshot(int? SupplierId, string SupplierCode, in
 /// An item's form as one undo step holds it (ItemForm): which item it is, and every field and Suppliers row as typed, the
 /// picks by id. Two are the same when every field is and the rows are, in order.
 /// </summary>
+/// <param name="StandardUnitConversion">How many of the standard unit picked one of the saved one is, as asked (ItemForm.PickStandardUnitAsync); null for none.</param>
 public sealed record ItemFormSnapshot(
     int EditingId, string Code, string Name, string Description, int? CategoryId,
     int? StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, int? PreferredSupplierId, int? DefaultLocationId, string DefaultSublocation,
-    bool TracksExpiry, decimal? ShelfLifeDays, string Remarks, bool IsActive, ItemMeasurements Measurements, IReadOnlyList<CatalogRowSnapshot> Suppliers)
+    bool TracksExpiry, decimal? ShelfLifeDays, string Remarks, bool IsActive, ItemMeasurements Measurements, IReadOnlyList<CatalogRowSnapshot> Suppliers,
+    decimal? StandardUnitConversion = null)
     : IFormSnapshot<ItemFormSnapshot>
 {
     // The fields compared with the rows set aside (one list for both, which a record compares by reference), then the rows.

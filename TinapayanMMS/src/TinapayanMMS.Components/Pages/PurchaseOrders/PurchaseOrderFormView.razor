@@ -162,7 +162,7 @@
                                     <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
                                 </PickField>
                             </td>
-                            <td><NumberField TValue="decimal?" Value="row.UnitPrice" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.UnitPrice), static (PurchaseOrderLineRow r, decimal? v) => r.UnitPrice = v))" Format="N2" Min="0"
+                            <td><NumberField TValue="decimal?" Value="row.UnitPrice" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.UnitPrice), static (PurchaseOrderLineRow r, decimal? v) => r.UnitPrice = v))" Format="#,0.00##" Min="0"
                                              ReadOnly="@(!State!.CanEditOrder)" CssClass="cell-field" /></td>
                             <td><DiscountField Value="row.Discount" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Discount), static (PurchaseOrderLineRow r, decimal? v) => r.Discount = v))"
                                                IsPercent="row.IsDiscountPercent" KindChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsDiscountPercent), static (PurchaseOrderLineRow r, bool v) => r.IsDiscountPercent = v))"

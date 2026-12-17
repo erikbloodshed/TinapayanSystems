@@ -15,6 +15,7 @@ using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
+using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.Suppliers;
@@ -537,6 +538,86 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
             .Should().Be((PurchaseOrderStatus.PartlyReceived, "All received", "5 of 4, 1 back"), "it stays open until it's completed");
         form.SuccessMessage.Should().Be("RR-2026-0002 is posted: everything on PO-2026-0001 has come.", "No to completing it leaves it open");
         (form.ReturnLines.Single().Quantity, form.HasUnsavedChanges).Should().Be(((decimal?)5m, true), "what's typed on the Return tab stays, still to save");
+    });
+
+    [Test]
+    public Task A_line_in_a_standard_unit_changed_since_still_says_what_came_in_its_own_unit() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var kg = (await UseCase<IUnitOfMeasureEditor>(buyer).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "kg").Id;
+        await UseCase<IUnitOfMeasureEditor>(buyer).SaveAsync(new([new UnitOfMeasureDetail(0, "gram", "g")], [], []), Cancellation);
+        var gram = (await UseCase<IUnitOfMeasureEditor>(buyer).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "g").Id;
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(buyer), new ReceiptDetail(0, null, ReceiptStatus.Draft, new DateOnly(2026, 12, 9), w.Mills,
+            null, null, null, null, null, [new ReceiptLineDetail(w.Flour, kg, 12.5m, "L1", null, Location.WarehouseId, string.Empty, null, false, null)]));
+        var flour = await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(buyer).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = gram, PurchasingFactor = 25_000m, ReorderPoint = 50_000m, ReorderQuantity = 100_000m }, flour.UpdatedAt, new UnitConversionAnswer(kg, 1000m)),
+            Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+
+        view.OpenRecord((await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Lines.Count > 0);
+
+        form.ReceivedTextOf(form.Lines.Single()).Should().Be("12.5 of 12.5", "a kilogram is none of the item's units now, but the line was saved at 1,000 g");
+    });
+
+    [Test]
+    public Task An_open_order_s_line_in_the_old_standard_unit_keeps_it_and_Auto_Fill_receives_it_in_the_new() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var kg = (await UseCase<IUnitOfMeasureEditor>(buyer).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "kg").Id;
+        await UseCase<IUnitOfMeasureEditor>(buyer).SaveAsync(new([new UnitOfMeasureDetail(0, "gram", "g")], [], []), Cancellation);
+        var gram = (await UseCase<IUnitOfMeasureEditor>(buyer).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "g").Id;
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null, [new PurchaseOrderLineDetail(0, w.Flour, kg, 12.5m, 52m)]), null), Cancellation);
+        var flour = await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(buyer).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = gram, PurchasingFactor = 25_000m, ReorderPoint = 50_000m, ReorderQuantity = 100_000m }, flour.UpdatedAt, new UnitConversionAnswer(kg, 1000m)),
+            Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
+
+        await form.AutoFillCommand.ExecuteAsync();
+
+        var line = form.Lines.Single();
+        (line.Unit!.Abbreviation, line.Quantity, line.UnitPrice).Should().Be(("kg", (decimal?)12.5m, (decimal?)52m), "the order went to the supplier as it is");
+        form.UnitsFor(line).Select(u => u.Abbreviation).Should().Contain("kg", "its own unit, kept, though Flour no longer has it");
+        form.ReceiveLines.Single().Should().Match<ReceiptLineRow>(r => r.Unit!.Abbreviation == "g" && r.Quantity == 12_500m, "what comes is counted in the standard unit");
+        line.Unit = form.UnitsFor(line).Single(u => u.Abbreviation == "g");
+        line.UnitPrice.Should().Be(0.052m, "its price per kg, per g");
+    });
+
+    [Test]
+    public Task Auto_Fill_receives_what_s_left_of_a_line_in_the_old_standard_unit_as_it_s_kept_not_rounded_in_the_old() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var kg = (await UseCase<IUnitOfMeasureEditor>(buyer).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "kg").Id;
+        await UseCase<IUnitOfMeasureEditor>(buyer).SaveAsync(new([new UnitOfMeasureDetail(0, "gram", "g")], [], []), Cancellation);
+        var gram = (await UseCase<IUnitOfMeasureEditor>(buyer).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "g").Id;
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null, [new PurchaseOrderLineDetail(0, w.Flour, kg, 1m, 52m)]), null), Cancellation);
+        var flour = await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(buyer).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = gram, PurchasingFactor = 25_000m, ReorderPoint = 50_000m, ReorderQuantity = 100_000m }, flour.UpdatedAt, new UnitConversionAnswer(kg, 1000m)),
+            Cancellation);
+        var order = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        await UseCase<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(new PurchaseOrderStockRequest(id, new ReceiptDetail(0, null, ReceiptStatus.Draft, new DateOnly(2026, 12, 9), w.Mills,
+            null, null, null, null, null, [new ReceiptLineDetail(w.Flour, gram, 666.75m, "L1", null, Location.WarehouseId, string.Empty, null, false, null, PurchaseOrderLineId: order.Lines.Single().Id)], id),
+            order.UpdatedAt), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
+
+        await form.AutoFillCommand.ExecuteAsync();
+
+        form.ReceiveLines.Single().Should().Match<ReceiptLineRow>(r => r.Unit!.Abbreviation == "g" && r.Quantity == 333.25m, "not 0.3333 kg, 333.3 g, more than is left");
     });
 
     // An open order of 4 and 2 sacks of flour, its form opened and ready to receive; the view stays open with it.

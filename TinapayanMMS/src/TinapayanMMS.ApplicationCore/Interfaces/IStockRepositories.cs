@@ -1,3 +1,4 @@
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 
@@ -24,6 +25,29 @@ public interface IStockPoster
     Task<int> LotForAsync(int itemId, string lotNumber, DateOnly? expiry, DateOnly receivedOn, int? supplierId, CancellationToken cancellationToken);
 
     Task PostAsync(IReadOnlyList<StockPosting> postings, int userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The item's levels and movements multiplied by <paramref name="perOld"/>, as its standard unit changes (docs/adr/0044),
+    /// its row locked first. What's multiplied is checked first (IStandardUnitConversion), so it stays exact.
+    /// </summary>
+    Task RescaleAsync(int itemId, decimal perOld, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// An item's records as its standard unit changes (docs/adr/0044): every quantity kept in standard units, and
+/// every line's factor, multiplied by how many of the new unit one of the old is, in the saving use case's transaction.
+/// </summary>
+public interface IStandardUnitConversion
+{
+    /// <summary>Whether anything holds a figure in the item's standard unit: a movement or a line of any form.</summary>
+    Task<bool> HasRecordsAsync(int itemId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Locks the item's row, refuses the change when one of its figures (its stock's too) wouldn't convert exactly, naming
+    /// it (UnitConversionRules.EnsureConverts), then multiplies its forms' lines and marks each form holding one saved now,
+    /// so a copy open elsewhere is refused at Save. Its stock is StockPoster's to multiply.
+    /// </summary>
+    Task ConvertAsync(StandardUnitChange change, CancellationToken cancellationToken);
 }
 
 /// <summary>A numbered form's numbers (docs/adr/0024): the next of a series in a year, taken under the series' row lock.</summary>
@@ -57,9 +81,6 @@ public interface IStockReads
 
     /// <summary>Every item's stock on hand, in standard units.</summary>
     Task<IReadOnlyDictionary<int, decimal>> OnHandAsync(CancellationToken cancellationToken);
-
-    /// <summary>Whether anything has ever moved the item: its standard unit then stays as it is (docs/adr/0021).</summary>
-    Task<bool> HasMovementsAsync(int itemId, CancellationToken cancellationToken);
 
     /// <summary>Whether any stock is at the location: it then stays in use (docs/adr/0022).</summary>
     Task<bool> HoldsStockAsync(int locationId, CancellationToken cancellationToken);

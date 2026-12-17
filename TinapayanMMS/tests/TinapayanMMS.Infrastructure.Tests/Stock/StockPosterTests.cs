@@ -89,6 +89,35 @@ public class StockPosterTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         dated.Should().NotBe(first);
     }
 
+    [Test]
+    public async Task A_rescale_multiplies_only_that_items_levels_and_movements()
+    {
+        var (user, flour, lot) = await SeedAsync();
+        int sugar, sugarLot;
+        await using (var dbContext = CreateDbContext())
+        {
+            var item = new Item { Code = "S1", Name = "Sugar", StandardUnitId = await dbContext.UnitsOfMeasure.Select(u => u.Id).SingleAsync(Cancellation) };
+            dbContext.Items.Add(item);
+            await dbContext.SaveChangesAsync(Cancellation);
+            var itsLot = new StockLot { ItemId = item.Id, LotNumber = "S", ReceivedOn = new DateOnly(2026, 12, 9) };
+            dbContext.StockLots.Add(itsLot);
+            await dbContext.SaveChangesAsync(Cancellation);
+            (sugar, sugarLot) = (item.Id, itsLot.Id);
+        }
+
+        var poster = new StockPoster(CreateDbContextFactory());
+        await poster.PostAsync([In(flour, lot, 12.5m), In(sugar, sugarLot, 3m)], user.Id, Cancellation);
+        await poster.PostAsync([new StockPosting(StockMovementType.Release, flour, lot, 2.5m, A1, null, "MIS", 1, "MIS-2026-0001")], user.Id, Cancellation);
+
+        await poster.RescaleAsync(flour, 1000m, Cancellation);
+
+        await using var db = CreateDbContext();
+        (await db.StockLevels.Where(l => l.ItemId == flour).Select(l => l.Quantity).SingleAsync(Cancellation)).Should().Be(10_000m);
+        (await db.StockMovements.Where(m => m.ItemId == flour).OrderBy(m => m.Id).Select(m => m.Quantity).ToListAsync(Cancellation)).Should().Equal(12_500m, 2_500m);
+        (await db.StockLevels.Where(l => l.ItemId == sugar).Select(l => l.Quantity).SingleAsync(Cancellation)).Should().Be(3m, "another item's stock stays as it was");
+        (await db.StockMovements.Where(m => m.ItemId == sugar).Select(m => m.Quantity).SingleAsync(Cancellation)).Should().Be(3m);
+    }
+
     private static StockPosting In(int item, int lot, decimal quantity) =>
         new(StockMovementType.Receipt, item, lot, quantity, null, A1, FormNumbers.Receipts, 1, "RR-2026-0001");
 

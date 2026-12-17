@@ -15,7 +15,7 @@ namespace TinapayanMMS.UseCases.Returns;
 public sealed record StoresReturnSummary(int Id, string? Number, ReceiptStatus Status, DateOnly ReturnedOn, int DepartmentId, string Department, DateTime? UpdatedAt);
 
 /// <summary>A return's line: how much of a release's line comes back, in standard units, to the lot and place it left.</summary>
-public sealed record StoresReturnLineDetail(int ReleaseLineId, decimal Quantity);
+public sealed record StoresReturnLineDetail(int ReleaseLineId, decimal Quantity, int? TypedInUnitId = null);
 
 /// <summary>A return to stores as its form edits it.</summary>
 public sealed record StoresReturnDetail(
@@ -228,12 +228,18 @@ internal sealed class StoresReturnEditor(
     {
         var lines = new List<StoresReturnLine>();
         var returnable = (await StoresReturnQueries.ReturnableAsync(returns, releases, locations, departments, lots, cancellationToken)).ToDictionary(l => l.ReleaseLineId);
-        var names = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id, i => i.Name);
+        var known = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id);
+        var names = known.ToDictionary(i => i.Key, i => i.Value.Name);
         foreach (var (line, i) in d.Lines.Select((l, i) => (l, i + 1)))
         {
             if (!returnable.TryGetValue(line.ReleaseLineId, out var released))
             {
                 throw new BusinessRuleException($"Line {i}: pick what comes back, from one of the department's releases.");
+            }
+
+            if (known.TryGetValue(released.ItemId, out var item))
+            {
+                UnitConversionRules.EnsureTypedIn(i, item, line.TypedInUnitId);
             }
 
             if (released.DepartmentId != departmentId)

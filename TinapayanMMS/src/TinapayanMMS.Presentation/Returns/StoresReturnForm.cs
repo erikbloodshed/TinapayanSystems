@@ -18,18 +18,50 @@ public sealed class StoresReturnLineRow : ObservableRow
     private ReturnableLine? _released;
 
     /// <summary>The release line it comes back from: its item, lot and place.</summary>
-    public ReturnableLine? Released { get => _released; set => RaiseAndSetIfChanged(ref _released, value); }
+    public ReturnableLine? Released
+    {
+        get => _released;
+        set
+        {
+            var was = _released?.ReleaseLineId;
+            if (RaiseAndSetIfChanged(ref _released, value) && was != value?.ReleaseLineId)
+            {
+                TypedInUnitId = UnitOfItem();
+            }
+        }
+    }
 
     private decimal? _quantity;
 
-    public decimal? Quantity { get => _quantity; set => RaiseAndSetIfChanged(ref _quantity, value); }
+    public decimal? Quantity
+    {
+        get => _quantity;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _quantity, value))
+            {
+                TypedInUnitId = UnitOfItem();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Its item's standard unit as its quantity was typed (docs/adr/0044): the item read again in another, the save refuses
+    /// the line until it's typed again.
+    /// </summary>
+    public int? TypedInUnitId { get; set; }
+
+    /// <summary>An item's standard unit as the form's choices have it, given as the form watches the row.</summary>
+    internal Func<int, int?>? StandardUnitOf { get; set; }
+
+    private int? UnitOfItem() => Released is { } released ? StandardUnitOf?.Invoke(released.ItemId) : null;
 
     public bool IsBlank => Released is null && Quantity is null;
 
-    public StoresReturnLineSnapshot ToSnapshot() => new(Released?.ReleaseLineId, Quantity);
+    public StoresReturnLineSnapshot ToSnapshot() => new(Released?.ReleaseLineId, Quantity, TypedInUnitId);
 }
 
-public sealed record StoresReturnLineSnapshot(int? ReleaseLineId, decimal? Quantity);
+public sealed record StoresReturnLineSnapshot(int? ReleaseLineId, decimal? Quantity, int? TypedInUnitId = null);
 
 public sealed record StoresReturnFormSnapshot(int EditingId, DateOnly ReturnedOn, int? DepartmentId, string Remarks, IReadOnlyList<StoresReturnLineSnapshot> Lines)
     : IFormSnapshot<StoresReturnFormSnapshot>
@@ -255,7 +287,7 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
             SavedVersion = detail.UpdatedAt;
             Show(new StoresReturnFormSnapshot(
                 detail.Id, detail.ReturnedOn, detail.DepartmentId, detail.Remarks ?? string.Empty,
-                [.. detail.Lines.Select(l => new StoresReturnLineSnapshot(l.ReleaseLineId, l.Quantity))]));
+                [.. detail.Lines.Select(l => new StoresReturnLineSnapshot(l.ReleaseLineId, l.Quantity, StandardUnitOf(ItemOfRelease(l.ReleaseLineId))))]));
         });
         AreDetailsReady = true;
         History.Clear();
@@ -308,6 +340,7 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
             {
                 Released = Choices.Lines.FirstOrDefault(l => l.ReleaseLineId == line.ReleaseLineId),
                 Quantity = line.Quantity,
+                TypedInUnitId = line.TypedInUnitId,
             }));
         }
 
@@ -316,9 +349,14 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
 
     private StoresReturnLineRow Watched(StoresReturnLineRow row)
     {
+        row.StandardUnitOf = id => StandardUnitOf(id);
         row.PropertyChanged += (_, _) => History.RefreshDirty();
         return row;
     }
+
+    private int? StandardUnitOf(int? itemId) => Choices.Items.FirstOrDefault(i => i.Id == itemId)?.StandardUnitId;
+
+    private int? ItemOfRelease(int releaseLineId) => Choices.Lines.FirstOrDefault(l => l.ReleaseLineId == releaseLineId)?.ItemId;
 
     public StoresReturnFormSnapshot Snapshot() => CaptureSnapshot();
 
@@ -356,7 +394,7 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
     private StoresReturnSaveRequest Request() => new(
         new StoresReturnDetail(
             EditingId, null, ReceiptStatus.Draft, _returnedOn, Department?.Id ?? 0, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(), null, null, null,
-            [.. Lines.Where(l => !l.IsBlank).Select(l => new StoresReturnLineDetail(l.Released?.ReleaseLineId ?? 0, l.Quantity ?? 0m))]),
+            [.. Lines.Where(l => !l.IsBlank).Select(l => new StoresReturnLineDetail(l.Released?.ReleaseLineId ?? 0, l.Quantity ?? 0m, l.TypedInUnitId))]),
         SavedVersionToSend);
 
     private async Task SaveAsync()

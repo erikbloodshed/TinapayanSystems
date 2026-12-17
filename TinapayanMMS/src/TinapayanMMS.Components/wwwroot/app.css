@@ -160,6 +160,39 @@
     text-align: right;
 }
 
+/* A change of standard unit's question: each of the item's figures as it is, and as it would be. */
+.conversion-preview {
+    width: 100%;
+    margin-top: 12px;
+    border-collapse: collapse;
+}
+
+.conversion-preview th,
+.conversion-preview td {
+    padding: 3px 6px;
+    border-top: 1px solid var(--card-border);
+    font-weight: normal;
+    text-align: left;
+}
+
+.conversion-preview .col-number {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.conversion-preview tr.is-inexact {
+    color: var(--danger-foreground, #d20f39);
+}
+
+.conversion-note {
+    margin: 12px 0 0;
+}
+
+.conversion-problem {
+    margin: 12px 0 0;
+    color: var(--danger-foreground, #d20f39);
+}
+
 /* The Items view's form: its Details tab in two columns, and an item's code beside its name in the list. */
 .detail-columns {
     display: grid;

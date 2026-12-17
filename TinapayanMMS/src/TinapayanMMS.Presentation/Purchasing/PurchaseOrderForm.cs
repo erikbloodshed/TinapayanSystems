@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Globalization;
 using System.Reactive.Subjects;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
@@ -259,22 +258,10 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
             ? Choices.Prices.FirstOrDefault(p => p.SupplierId == supplier.Id && p.ItemId == item.Id)?.SupplierCode ?? string.Empty
             : string.Empty;
 
-    public IReadOnlyList<UnitOfMeasureDetail> UnitsFor(PurchaseOrderLineRow row) => row.Item is not { } item
-        ? []
-        : [.. new int?[] { item.PurchasingUnitId, item.StandardUnitId, item.IssuingUnitId }.OfType<int>().Distinct()
-            .Select(id => Choices.Units.FirstOrDefault(u => u.Id == id)).OfType<UnitOfMeasureDetail>()];
-
     public IEnumerable<ReceivingItemChoice> ItemsFor(PurchaseOrderLineRow row) => Choices.Items.Where(i => i.IsActive || i.Id == row.Item?.Id);
 
     /// <summary>Goods can have come against it: placed, or since.</summary>
     public bool ShowsReceived => PurchaseOrderRules.HasBeenPlaced(Status);
-
-    /// <summary>What's come in against a line, in its own unit: "3 of 4".</summary>
-    public string ReceivedTextOf(PurchaseOrderLineRow row) =>
-        ShowsReceived
-        && row is { Item: { } item, Unit: { } unit } && ReceiptLineRow.FactorOf(item, unit.Id) is > 0m and var factor
-            ? $"{(row.Received / factor).ToString("#,0.####", CultureInfo.CurrentCulture)} of {row.Quantity?.ToString("#,0.####", CultureInfo.CurrentCulture)}{BackTextOf(row, factor)}"
-            : string.Empty;
 
     public void Pick(PurchaseOrderSummary order)
     {
@@ -454,8 +441,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     private void Rescale(PurchaseOrderLineRow row, ReceivingItemChoice item, UnitOfMeasureDetail unit)
     {
-        var from = row.UnitBefore is { } before ? ReceiptLineRow.FactorOf(item, before.Id) : null;
-        var to = ReceiptLineRow.FactorOf(item, unit.Id);
+        var from = row.UnitBefore is { } before ? ReceiptLineRow.FactorOf(item, before.Id) ?? SavedFactorOf(row, item, before.Id) : null;
+        var to = ReceiptLineRow.FactorOf(item, unit.Id) ?? SavedFactorOf(row, item, unit.Id);
         if (CatalogPriceFor(item, unit) is { } catalog)
         {
             row.UnitPrice = catalog;

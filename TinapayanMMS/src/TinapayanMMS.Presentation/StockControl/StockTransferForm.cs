@@ -24,12 +24,24 @@ public sealed class StockTransferLineRow : ObservableRow
         get => _item;
         set
         {
+            var was = _item?.Id;
             if (RaiseAndSetIfChanged(ref _item, value) && Lot is { } lot && lot.ItemId != value?.Id)
             {
                 Lot = null;
             }
+
+            if (was != value?.Id)
+            {
+                TypedInUnitId = value?.StandardUnitId;
+            }
         }
     }
+
+    /// <summary>
+    /// Its item's standard unit as its quantity was typed (docs/adr/0044): the item read again in another, the save refuses
+    /// the line until it's typed again.
+    /// </summary>
+    public int? TypedInUnitId { get; set; }
 
     private LotAtPlace? _lot;
 
@@ -37,7 +49,17 @@ public sealed class StockTransferLineRow : ObservableRow
 
     private decimal? _quantity;
 
-    public decimal? Quantity { get => _quantity; set => RaiseAndSetIfChanged(ref _quantity, value); }
+    public decimal? Quantity
+    {
+        get => _quantity;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _quantity, value))
+            {
+                TypedInUnitId = Item?.StandardUnitId;
+            }
+        }
+    }
 
     private LocationDetail? _to;
 
@@ -50,11 +72,13 @@ public sealed class StockTransferLineRow : ObservableRow
     /// <summary>Blank while nothing of its own is typed: where it goes comes from the form's To, for every new line.</summary>
     public bool IsBlank => Item is null && Lot is null && Quantity is null;
 
-    public StockTransferLineSnapshot ToSnapshot() => new(Item?.Id, Lot?.LotId, Lot?.LotNumber, Lot?.ExpiryDate, Lot?.LocationId, Lot?.Sublocation, To?.Id, ToSublocation, Quantity);
+    public StockTransferLineSnapshot ToSnapshot() =>
+        new(Item?.Id, Lot?.LotId, Lot?.LotNumber, Lot?.ExpiryDate, Lot?.LocationId, Lot?.Sublocation, To?.Id, ToSublocation, Quantity, TypedInUnitId);
 }
 
 public sealed record StockTransferLineSnapshot(
-    int? ItemId, int? LotId, string? LotNumber, DateOnly? ExpiryDate, int? LocationId, string? Sublocation, int? ToLocationId, string ToSublocation, decimal? Quantity);
+    int? ItemId, int? LotId, string? LotNumber, DateOnly? ExpiryDate, int? LocationId, string? Sublocation, int? ToLocationId, string ToSublocation, decimal? Quantity,
+    int? TypedInUnitId = null);
 
 public sealed record StockTransferFormSnapshot(int EditingId, DateOnly TransferredOn, string Remarks, IReadOnlyList<StockTransferLineSnapshot> Lines)
     : IFormSnapshot<StockTransferFormSnapshot>
@@ -302,7 +326,8 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
             Show(new StockTransferFormSnapshot(
                 detail.Id, detail.TransferredOn, detail.Remarks ?? string.Empty,
                 [.. detail.Lines.Select(l => new StockTransferLineSnapshot(
-                    l.ItemId, l.LotId, l.LotNumber, l.ExpiryDate, l.FromLocationId, l.FromSublocation, l.ToLocationId, l.ToSublocation, l.Quantity))]));
+                    l.ItemId, l.LotId, l.LotNumber, l.ExpiryDate, l.FromLocationId, l.FromSublocation, l.ToLocationId, l.ToSublocation, l.Quantity,
+                    Choices.Items.FirstOrDefault(i => i.Id == l.ItemId)?.StandardUnitId))]));
         });
         AreDetailsReady = true;
         History.Clear();
@@ -357,6 +382,7 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
                 To = Choices.Locations.FirstOrDefault(l => l.Id == line.ToLocationId),
                 ToSublocation = line.ToSublocation,
                 Quantity = line.Quantity,
+                TypedInUnitId = line.TypedInUnitId,
             }));
         }
 
@@ -414,7 +440,8 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
         new StockTransferDetail(
             EditingId, null, ReceiptStatus.Draft, _transferredOn, Remarks.Trim(), null, null, null,
             [.. Lines.Where(l => !l.IsBlank).Select(l => new StockTransferLineDetail(
-                l.Item?.Id ?? 0, l.Lot?.LotId ?? 0, l.Lot?.LocationId ?? 0, l.Lot?.Sublocation ?? string.Empty, l.To?.Id ?? 0, l.ToSublocation.Trim(), l.Quantity ?? 0m))]),
+                l.Item?.Id ?? 0, l.Lot?.LotId ?? 0, l.Lot?.LocationId ?? 0, l.Lot?.Sublocation ?? string.Empty, l.To?.Id ?? 0, l.ToSublocation.Trim(), l.Quantity ?? 0m,
+                TypedInUnitId: l.TypedInUnitId))]),
         SavedVersionToSend);
 
     private async Task SaveAsync()

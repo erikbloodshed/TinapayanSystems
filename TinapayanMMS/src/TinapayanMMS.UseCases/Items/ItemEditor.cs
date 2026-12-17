@@ -86,12 +86,18 @@ internal sealed class ItemQueries(
 
 /// <inheritdoc cref="IItemEditor"/>
 internal sealed class ItemEditor(
-    IUnitOfWork unitOfWork, IItemRepository items, ICategoryRepository categories, IStockReads stock, ICurrentUser current, IChangeFeed changes) : IItemEditor
+    IUnitOfWork unitOfWork, IItemRepository items, ICategoryRepository categories, IUnitOfMeasureRepository units, IStandardUnitConversion conversion,
+    IStockPoster stock, ICurrentUser current, IChangeFeed changes) : IItemEditor
 {
+    // What a change of standard unit rewrites besides the item (docs/adr/0044): the screens showing them read them again.
+    private static readonly ChangeArea[] ConvertedAreas =
+        [ChangeArea.Stock, ChangeArea.PurchaseOrders, ChangeArea.Receiving, ChangeArea.Requisitions, ChangeArea.Releases, ChangeArea.Returns, ChangeArea.StockControl];
+
     public async Task<int> SaveAsync(ItemSaveRequest request, CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanEdit(current.User, AccessArea.Items);
         var item = ItemMapping.Entity(request.Item);
+        var converted = false;
         var id = await unitOfWork.RunAsync(
             async () =>
             {
@@ -100,9 +106,9 @@ internal sealed class ItemEditor(
                     var stored = await items.FindAsync(item.Id, cancellationToken) ?? throw new BusinessRuleException(ItemQueries.GoneText);
                     SavedVersionRules.EnsureNotSavedSince(stored.Name, stored.UpdatedAt, request.OpenedSavedAt);
 
-                    if (item.StandardUnitId != stored.StandardUnitId && await stock.HasMovementsAsync(item.Id, cancellationToken))
+                    if (item.StandardUnitId != stored.StandardUnitId)
                     {
-                        throw new BusinessRuleException(StandardUnitFixedText(stored.Name));
+                        converted = await ChangeStandardUnitAsync(stored, item.StandardUnitId, request.StandardUnitConversion, cancellationToken);
                     }
 
                     // Set by the app itself, never by the form.
@@ -123,11 +129,49 @@ internal sealed class ItemEditor(
             },
             cancellationToken);
         changes.Published(ChangeArea.Items, id);
+        if (converted)
+        {
+            foreach (var area in ConvertedAreas)
+            {
+                changes.Published(area, 0);
+            }
+        }
+
         return id;
     }
 
+    /// <summary>A conversion answered for a standard unit the item's no longer kept in: another PC changed it first.</summary>
+    public static string ConvertedSinceText(string name) =>
+        $"{name}'s standard unit was changed on another PC while yours was being picked. Open it again without saving, and pick the unit again.";
+
     public static string StandardUnitFixedText(string name) =>
-        $"{name} has stock moved in its standard unit, so the unit stays: rename the unit in Settings → Units of Measure instead.";
+        $"{name} has stock or forms in its standard unit, so it changes only on the Items screen, which asks how many of the new unit one of the old is.";
+
+    // A saved item's standard unit changed: its records converted by how many of the new unit one of the old is, or, with
+    // no conversion, refused while it has any. Whether its records were converted.
+    private async Task<bool> ChangeStandardUnitAsync(Item stored, int newUnitId, UnitConversionAnswer? answer, CancellationToken cancellationToken)
+    {
+        if (answer is null)
+        {
+            return await conversion.HasRecordsAsync(stored.Id, cancellationToken)
+                ? throw new BusinessRuleException(StandardUnitFixedText(stored.Name))
+                : false;
+        }
+
+        if (answer.FromUnitId != stored.StandardUnitId)
+        {
+            throw new BusinessRuleException(ConvertedSinceText(stored.Name));
+        }
+
+        var all = await units.GetAllAsync(cancellationToken);
+        var from = all.FirstOrDefault(u => u.Id == stored.StandardUnitId)?.Abbreviation ?? string.Empty;
+        var to = all.FirstOrDefault(u => u.Id == newUnitId)?.Abbreviation ?? throw new BusinessRuleException("That unit isn't there any more.");
+        var change = new StandardUnitChange(
+            stored.Id, stored.Name, stored.StandardUnitId, from, newUnitId, to, UnitConversionRules.StoredConversion(answer.PerOld, from, to), current.User.Id);
+        await conversion.ConvertAsync(change, cancellationToken);
+        await stock.RescaleAsync(stored.Id, change.PerOld, cancellationToken);
+        return true;
+    }
 
     public async Task RenameAsync(ItemRename rename, CancellationToken cancellationToken)
     {

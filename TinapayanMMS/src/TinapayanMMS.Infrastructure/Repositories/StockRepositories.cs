@@ -91,12 +91,6 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
             }))];
     }
 
-    public async Task<bool> HasMovementsAsync(int itemId, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.StockMovements.AnyAsync(m => m.ItemId == itemId, cancellationToken);
-    }
-
     public async Task<bool> HoldsStockAsync(int locationId, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

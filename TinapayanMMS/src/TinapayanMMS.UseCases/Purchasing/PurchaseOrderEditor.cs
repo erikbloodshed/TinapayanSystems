@@ -463,6 +463,27 @@ internal sealed class PurchaseOrderEditor(
         changes.Published(ChangeArea.PurchaseOrders, step.Id);
     }
 
+    // The saved lines that keep the factor they were saved at, by id: every one of a settled order; of an open one, a line
+    // in a unit its item no longer has that it was kept in before its standard unit changed (docs/adr/0044).
+    private async Task<Dictionary<int, (int ItemId, int UnitId, decimal Factor)>> KeptFactorsAsync(
+        PurchaseOrder stored, bool settled, IReadOnlyDictionary<int, ReceivingItem> lineItems, CancellationToken cancellationToken)
+    {
+        var saved = stored.Lines.ToDictionary(l => l.Id, l => (l.ItemId, l.UnitId, Factor: l.UomFactor));
+        if (settled)
+        {
+            return saved;
+        }
+
+        var dropped = saved.Where(l => lineItems.TryGetValue(l.Value.ItemId, out var item) && !item.FactorsByUnit.ContainsKey(l.Value.UnitId)).ToList();
+        if (dropped.Count == 0)
+        {
+            return [];
+        }
+
+        var former = await items.FormerStandardUnitsAsync(dropped.Select(l => l.Value.ItemId), cancellationToken);
+        return dropped.Where(l => former.Contains((l.Value.ItemId, l.Value.UnitId))).ToDictionary(l => l.Key, l => l.Value);
+    }
+
     // The order as typed, over the one saved: a new one numbered and open; a saved one at any step but cancelled takes its
     // lines, supplier, dates and taxing scheme as typed, the lines goods came against kept (docs/adr/0043), and its receipts
     // let go of lines taken away or now of another item; what came keeps up with it. The order, and the receipts changed.
@@ -511,7 +532,9 @@ internal sealed class PurchaseOrderEditor(
         // Once goods have come, or once it's completed, the order is settled as it was saved: it keeps the tax it was saved
         // at until another scheme is picked, and each saved line still in its unit the factor it was saved at, whatever the
         // item's units are now, so a correction doesn't move what's ordered, or still to come, under it. An open order
-        // nothing has come against takes its scheme's rate and the item's units as they are, as it always has.
+        // nothing has come against takes its scheme's rate and the item's units as they are, as it always has, but a line in
+        // its item's old standard unit (docs/adr/0044), which keeps the factor it was converted to; a line in any other unit
+        // its item no longer has is refused, as ever.
         var settled = came.Count > 0 || stored.Status != PurchaseOrderStatus.Placed;
         if (!settled || typed.TaxingSchemeId != stored.TaxingSchemeId)
         {
@@ -523,7 +546,7 @@ internal sealed class PurchaseOrderEditor(
         }
 
         var lineItems = await ReceivingItems.OfAsync(items, typed.Lines.Concat(stored.Lines).Select(l => l.ItemId), cancellationToken);
-        PurchaseOrderRules.Normalize(typed, lineItems, settled ? stored.Lines.ToDictionary(l => l.Id, l => (l.ItemId, l.UnitId, l.UomFactor)) : null);
+        PurchaseOrderRules.Normalize(typed, lineItems, await KeptFactorsAsync(stored, settled, lineItems, cancellationToken));
         var keepUp = EnsureWhatCameKept(stored, typed, came, lineItems);
         typed.Status = PurchaseOrderRules.AfterEdit(stored.Status, stored.Lines, typed.Lines);
         typed.Reason = typed.Status == PurchaseOrderStatus.ClosedShort ? stored.Reason : null;

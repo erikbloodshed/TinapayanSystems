@@ -107,6 +107,22 @@ internal sealed class ProductionDesk(
         return await GetAsync(sourceId, cancellationToken);
     }
 
+    // Production counts a release in the unit it was told it in: refused when the item's standard unit has changed since
+    // (docs/adr/0044) unless it's told in the same unit at the same scale now, every change since taken together: kg to g,
+    // both told in g, at 1000 g a kg, is; pc to box and back at 12 a box, its records 1.2 times what they were, isn't.
+    private async Task EnsureToldAlikeSinceAsync(Item item, Release release, ProductionUnits unitsOf, CancellationToken cancellationToken)
+    {
+        if (await items.UnitChangesAfterAsync(item.Id, release.PostedAt, cancellationToken) is [var first, ..] changes
+            && (!string.Equals(unitsOf.ToldIn(first.FromUnitId), unitsOf.ToldIn(item), StringComparison.Ordinal)
+                || changes.Aggregate(1m, (scale, change) => scale * change.PerOld) * unitsOf.ToldPerStandard(item.StandardUnitId)
+                    != unitsOf.ToldPerStandard(first.FromUnitId)))
+        {
+            throw new BusinessRuleException(
+                $"{item.Name}'s standard unit changed in MMS after {release.Number} was released, so what's missing of it may be counted in "
+                + $"{unitsOf.ToldIn(first.FromUnitId)}, not {unitsOf.ToldIn(item)}. The warehouse types its return to stores in MMS.");
+        }
+    }
+
     public async Task ReturnAsync(Guid sourceId, ProductionReturn missing, CancellationToken cancellationToken)
     {
         if (await returns.HasSourceAsync(sourceId, cancellationToken))
@@ -115,7 +131,8 @@ internal sealed class ProductionDesk(
         }
 
         var requisition = await FindAsync(missing.RequisitionSourceId, cancellationToken);
-        var released = (await releases.OfRequisitionAsync(requisition.Id, cancellationToken)).SelectMany(r => r.Lines).ToDictionary(l => l.Id, l => l.ItemId);
+        var released = (await releases.OfRequisitionAsync(requisition.Id, cancellationToken))
+            .SelectMany(r => r.Lines.Select(l => (Line: l, Release: r))).ToDictionary(x => x.Line.Id);
         if (missing.Lines.Any(l => !released.ContainsKey(l.ReleaseLineId)))
         {
             throw new BusinessRuleException($"What's missing has to be of {requisition.Number}'s own releases.");
@@ -123,7 +140,13 @@ internal sealed class ProductionDesk(
 
         var byId = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id);
         var unitsOf = await UnitsAsync(cancellationToken);
-        var lines = missing.Lines.Select(l => new StoresReturnLineDetail(l.ReleaseLineId, unitsOf.Count(byId[released[l.ReleaseLineId]], l.Quantity))).Where(l => l.Quantity > 0m).ToList();
+        foreach (var (line, release) in missing.Lines.Select(l => released[l.ReleaseLineId]).DistinctBy(x => (x.Line.ItemId, x.Release.Id)))
+        {
+            await EnsureToldAlikeSinceAsync(byId[line.ItemId], release, unitsOf, cancellationToken);
+        }
+
+        var lines = missing.Lines.Select(l => new StoresReturnLineDetail(l.ReleaseLineId, unitsOf.Count(byId[released[l.ReleaseLineId].Line.ItemId], l.Quantity)))
+            .Where(l => l.Quantity > 0m).ToList();
         if (lines.Count == 0)
         {
             return;

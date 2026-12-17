@@ -97,7 +97,8 @@ and last changed them and when.
 - **`Item`**: code and name (each unique), description, category; the standard unit, and the purchasing and issuing
   units with their factors (below); reorder point and reorder quantity (standard units); preferred supplier and last
   supplier (set by receiving); default location and sublocation; tracks expiry, shelf life in days; remarks; active;
-  TinapayanRMS's raw material id (unique when set, ADR 0020).
+  TinapayanRMS's raw material id (unique when set, ADR 0020). **`ItemUnitChange`**: each change of its standard unit with
+  the conversion asked, who made it and when (ADR 0044).
 - **`Supplier`**: name (unique), contact person, phone, email, address, TIN, terms, lead time in days, the taxing scheme
   its orders start with (ADR 0042), remarks, active.
   **`SupplierItem`**: a supplier's catalog entry for an item, unique per pair: their item code, their own pack (a unit
@@ -117,7 +118,10 @@ and last changed them and when.
 
 ### Units (ADR 0021)
 
-- Every item has a **standard unit**, which stock is kept in; renamed, never changed, once the item has a movement.
+- Every item has a **standard unit**, which stock is kept in. Once the item has stock or is on a form it changes only with
+  a conversion, how many of the new unit one of the old is, which every figure kept in it is multiplied by, and only when
+  every one comes out exact (ADR 0044). Its net weight is worked out for one of the new unit, its dimensions cleared. A
+  draft's line in the old unit takes the new one; an order's keeps it at the factor it was converted to; a stock form being typed in standard units as it's made is refused until typed again.
 - A **purchasing unit** and an **issuing unit**, each optional with its factor (how many standard units one is:
   1 sack = 25 kg). Blank is the standard unit, factor 1.
 - A form's line starts in its kind's unit (purchasing for purchase orders and receipts, or the supplier's pack;

@@ -2,6 +2,7 @@ using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Accounts;
@@ -15,7 +16,7 @@ public sealed record StockTransferSummary(int Id, string? Number, ReceiptStatus 
 /// <summary>A transfer's line: how much of a lot, in standard units, from its place to another; the lot's number and expiry are the server's, to show.</summary>
 public sealed record StockTransferLineDetail(
     int ItemId, int LotId, int FromLocationId, string FromSublocation, int ToLocationId, string ToSublocation, decimal Quantity, string LotNumber = "",
-    DateOnly? ExpiryDate = null);
+    DateOnly? ExpiryDate = null, int? TypedInUnitId = null);
 
 /// <summary>A stock transfer as its form edits it; a draft has no number.</summary>
 public sealed record StockTransferDetail(
@@ -70,8 +71,8 @@ internal sealed class StockTransferQueries(IStockTransferRepository transfers, I
 
 /// <inheritdoc cref="IStockTransferEditor"/>
 internal sealed class StockTransferEditor(
-    IUnitOfWork unitOfWork, IStockTransferRepository transfers, ILocationRepository locations, IFormNumberSource numbers, IStockPoster stock, ICurrentUser current,
-    IChangeFeed changes, TimeProvider clock) : IStockTransferEditor
+    IUnitOfWork unitOfWork, IStockTransferRepository transfers, ILocationRepository locations, IItemRepository items, IFormNumberSource numbers, IStockPoster stock,
+    ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IStockTransferEditor
 {
     public const string PostedText = "A posted transfer never changes. Move it back with another transfer.";
 
@@ -150,6 +151,7 @@ internal sealed class StockTransferEditor(
             throw new BusinessRuleException("A transfer needs a line: the lot that moves.");
         }
 
+        await TypedIn.EnsureAsync(items, d.Lines.Select((l, i) => (i + 1, l.ItemId, l.TypedInUnitId)), cancellationToken);
         var active = (await locations.GetAllAsync(cancellationToken)).Where(l => l.IsActive).Select(l => l.Id).ToHashSet();
         foreach (var line in found.Lines)
         {

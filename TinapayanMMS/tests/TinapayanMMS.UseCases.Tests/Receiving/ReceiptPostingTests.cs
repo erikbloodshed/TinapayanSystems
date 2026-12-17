@@ -79,7 +79,7 @@ public class ReceiptPostingTests(DatabaseFixture fixture) : PersistenceTestBase(
     }
 
     [Test]
-    public async Task The_stock_card_runs_a_balance_and_the_standard_unit_stays_once_stock_moved()
+    public async Task The_stock_card_runs_a_balance_and_the_standard_unit_stays_without_a_conversion_once_stock_moved()
     {
         var (services, w) = await WorldAsync();
         using var _ = services;
@@ -90,7 +90,7 @@ public class ReceiptPostingTests(DatabaseFixture fixture) : PersistenceTestBase(
         var changing = () => UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(sugar with { StandardUnitId = w.Sack }, sugar.UpdatedAt), Cancellation);
 
         card.Select(l => (l.In, l.Balance, l.FormNumber)).Should().Equal((10m, 10m, "RR-2026-0001"), (4m, 14m, "RR-2026-0001"));
-        await changing.Should().ThrowAsync<BusinessRuleException>().WithMessage("Sugar has stock moved in its standard unit*");
+        await changing.Should().ThrowAsync<BusinessRuleException>().WithMessage("Sugar has stock or forms in its standard unit*");
     }
 
     [Test]

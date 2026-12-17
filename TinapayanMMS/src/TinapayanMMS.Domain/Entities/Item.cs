@@ -110,3 +110,25 @@ public sealed class SupplierItem
 
     public int? LeadTimeDays { get; set; }
 }
+
+/// <summary>
+/// A change of an item's standard unit, its records converted with it (docs/adr/0044): who made it and when, so what was
+/// told in the old unit before it, TinapayanBMS's count of a release, is known as such.
+/// </summary>
+public sealed class ItemUnitChange
+{
+    public int Id { get; set; }
+
+    public int ItemId { get; set; }
+
+    public int FromUnitId { get; set; }
+
+    public int ToUnitId { get; set; }
+
+    /// <summary>How many of the new unit one of the old is.</summary>
+    public decimal PerOld { get; set; }
+
+    public DateTime ChangedAt { get; set; }
+
+    public int ChangedByUserId { get; set; }
+}

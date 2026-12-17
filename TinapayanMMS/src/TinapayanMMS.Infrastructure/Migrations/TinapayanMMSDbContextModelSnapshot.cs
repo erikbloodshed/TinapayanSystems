@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215225943_TaxingSchemes";
+    public override string LastMigrationId => "20261217064440_ItemUnitChanges";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -508,6 +508,61 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_item_categories_name");
 
                 b.ToTable("item_categories");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.ItemUnitChange", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("ChangedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("changed_at");
+
+                b.Property<int>("ChangedByUserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("changed_by_user_id");
+
+                b.Property<int>("FromUnitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("from_unit_id");
+
+                b.Property<int>("ItemId")
+                    .HasColumnType("integer")
+                    .HasColumnName("item_id");
+
+                b.Property<decimal>("PerOld")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("per_old");
+
+                b.Property<int>("ToUnitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("to_unit_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_item_unit_changes");
+
+                b.HasIndex("ChangedByUserId")
+                    .HasDatabaseName("ix_item_unit_changes_changed_by_user_id");
+
+                b.HasIndex("FromUnitId")
+                    .HasDatabaseName("ix_item_unit_changes_from_unit_id");
+
+                b.HasIndex("ToUnitId")
+                    .HasDatabaseName("ix_item_unit_changes_to_unit_id");
+
+                b.HasIndex("ItemId", "ChangedAt")
+                    .HasDatabaseName("ix_item_unit_changes_item_id_changed_at");
+
+                b.ToTable("item_unit_changes", t =>
+                    {
+                        t.HasCheckConstraint("CK_ItemUnitChanges_PerOld", "per_old > 0");
+                    });
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.Location", b =>
@@ -2773,6 +2828,37 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_items_units_of_measure_standard_unit_id");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.ItemUnitChange", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("ChangedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_item_unit_changes_users_changed_by_user_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.UnitOfMeasure", null)
+                    .WithMany()
+                    .HasForeignKey("FromUnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_item_unit_changes_units_of_measure_from_unit_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
+                    .WithMany()
+                    .HasForeignKey("ItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_item_unit_changes_items_item_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.UnitOfMeasure", null)
+                    .WithMany()
+                    .HasForeignKey("ToUnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_item_unit_changes_units_of_measure_to_unit_id");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.PurchaseOrder", b =>

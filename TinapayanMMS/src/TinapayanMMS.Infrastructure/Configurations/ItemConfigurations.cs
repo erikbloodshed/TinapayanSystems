@@ -65,3 +65,17 @@ public sealed class SupplierItemConfiguration : IEntityTypeConfiguration<Supplie
         builder.HasOne<UnitOfMeasure>().WithMany().HasForeignKey(s => s.PackUnitId).OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public sealed class ItemUnitChangeConfiguration : IEntityTypeConfiguration<ItemUnitChange>
+{
+    public void Configure(EntityTypeBuilder<ItemUnitChange> builder)
+    {
+        builder.ToTable("item_unit_changes", table => table.HasCheckConstraint("CK_ItemUnitChanges_PerOld", "per_old > 0"));
+        builder.Property(c => c.PerOld).HasPrecision(18, ItemConfiguration.FactorScale);
+        builder.HasIndex(c => new { c.ItemId, c.ChangedAt });
+        builder.HasOne<Item>().WithMany().HasForeignKey(c => c.ItemId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<UnitOfMeasure>().WithMany().HasForeignKey(c => c.FromUnitId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UnitOfMeasure>().WithMany().HasForeignKey(c => c.ToUnitId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(c => c.ChangedByUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

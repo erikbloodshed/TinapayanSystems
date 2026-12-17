@@ -78,8 +78,12 @@
     </section>
 </CascadingValue>
 
+<StandardUnitConversionDialog @ref="_conversion" />
+
 @code {
     [Parameter] public bool CanEdit { get; set; }
+
+    private StandardUnitConversionDialog? _conversion;
 
     protected override void OnInitialized()
     {
@@ -88,5 +92,9 @@
         // A name typed into the Category picker that isn't a category yet: asks whether to add it, starting with the name.
         AddSubscription(State!.PromptForNewCategory.RegisterHandler(async interaction =>
             interaction.SetOutput(await Prompts.AskAsync(new TextPromptRequest("New Category", "Name", interaction.Input, $"“{interaction.Input}” isn't a category yet. Add it?")))));
+
+        // A saved item's standard unit picked anew: asks how many of it one of the saved unit is.
+        AddSubscription(State!.AskStandardUnitConversion.RegisterHandler(async interaction =>
+            interaction.SetOutput(_conversion is { } dialog ? await dialog.AskAsync(interaction.Input) : null)));
     }
 }

@@ -34,3 +34,12 @@ setup has a weight, a length, a width and a height.
 - **One unit for all of them**, or each turned into grams and millimetres as it's saved. A roll would read 50,000 mm, and an inch box
   254.
 - **The units from Settings → Units of Measure.** They're the shop's own list, which needn't have an inch.
+
+## Amended 2026-12-17: a change of standard unit works out the net weight
+
+ADR 0044: a saved item's standard unit changed with its conversion takes a net weight for one of the new unit, one of the
+old's divided by how many of the new one of the old is (`MeasurementRules.NetWeightAfter`): a 25 kg sack for an item kept
+in kg, a case of 20 for a tin of 370 g. It stays in the weight unit it's in while that keeps it exact, else in the other,
+else to 4 decimals in grams. A new unit that's a weight itself needs none. Its length, width and height are of one of the
+old, so they're still cleared, as the question says; the saved unit picked again has its own measurements back. It's the
+only figure MMS works out from them.

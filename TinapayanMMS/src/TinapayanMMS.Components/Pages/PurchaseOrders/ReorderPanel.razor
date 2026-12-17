@@ -43,7 +43,7 @@
                         </td>
                         <td>@row.Line.Unit</td>
                         <td>@(row.Line.Supplier ?? "No supplier")</td>
-                        <td class="col-number">@row.Line.UnitPrice?.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</td>
+                        <td class="col-number">@row.Line.UnitPrice?.ToString("#,0.00##", System.Globalization.CultureInfo.CurrentCulture)</td>
                     </tr>
                 }
             </tbody>

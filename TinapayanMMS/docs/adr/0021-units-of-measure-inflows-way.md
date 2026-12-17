@@ -2,7 +2,7 @@
 
 **Status:** Accepted, 2026-12-08, the owner: "implement multi-UoM (see TinapayanHub or check Inflow Inventory on web for
 this feature)". The model is inFlow's (its manual, pages 49–52) as TinapayanHub built it, with the rules TinapayanHub
-left out.
+left out. Its standard unit fixed once stock moved superseded by ADR 0044, 2026-12-17: it changes with a conversion.
 
 ## Context
 

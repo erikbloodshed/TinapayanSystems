@@ -1,0 +1,259 @@
+using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Core.Rules;
+using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Tests.Common.Fixtures;
+using TinapayanMMS.UseCases.Changes;
+using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Purchasing;
+using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Requisitions;
+using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Stock;
+using TinapayanMMS.UseCases.StockControl;
+using TinapayanMMS.UseCases.Suppliers;
+using TinapayanMMS.UseCases.Tests.Fixtures;
+
+namespace TinapayanMMS.UseCases.Tests.Items;
+
+/// <summary>An item's standard unit changed with a conversion: its stock, its stock card and its forms' lines with it (docs/adr/0044).</summary>
+[NotInParallel(DatabaseCollection.Name)]
+[ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
+public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
+{
+    private static readonly DateOnly Today = new(2026, 12, 9);
+
+    [Test]
+    public async Task Kilograms_become_grams_everywhere_each_posted_line_keeps_what_was_typed_and_a_draft_s_takes_grams()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), Receipt(w, (w.Sack, 2m), (w.Kg, 12.5m)));
+        await DraftRequisitionAsync(w, 30m);
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+
+        await UseCase<IItemEditor>(keeper).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = w.Gram, PurchasingFactor = 25_000m, ReorderPoint = 20_000m }, flour.UpdatedAt, new UnitConversionAnswer(w.Kg, 1000m)), Cancellation);
+
+        var saved = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+        (saved.StandardUnitId, saved.PurchasingFactor, saved.ReorderPoint).Should().Be((w.Gram, (decimal?)25_000m, (decimal?)20_000m));
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(62_500m);
+        (await UseCase<IStockQueries>(keeper).GetStockCardAsync(w.Flour, Cancellation)).Select(l => (l.In, l.Balance))
+            .Should().Equal((50_000m, 50_000m), (12_500m, 62_500m));
+
+        await using var db = CreateDbContext();
+        (await db.Set<ReceiptLine>().AsNoTracking().OrderBy(l => l.SortOrder).Select(l => new { l.UnitId, l.Quantity, l.UomFactor, l.StandardQuantity }).ToListAsync(Cancellation))
+            .Should().Equal(new { UnitId = w.Sack, Quantity = 2m, UomFactor = 25_000m, StandardQuantity = 50_000m }, new { UnitId = w.Kg, Quantity = 12.5m, UomFactor = 1000m, StandardQuantity = 12_500m });
+        (await db.Set<PurchaseOrderLine>().AsNoTracking().OrderBy(l => l.SortOrder).Select(l => l.ReceivedStandardQuantity).ToListAsync(Cancellation))
+            .Should().Equal(50_000m, 12_500m);
+        (await db.Set<RequisitionLine>().AsNoTracking().Select(l => new { l.UnitId, l.Quantity, l.UomFactor, l.StandardQuantity }).SingleAsync(Cancellation))
+            .Should().Be(new { UnitId = w.Gram, Quantity = 30_000m, UomFactor = 1m, StandardQuantity = 30_000m }, "a draft takes the item's units as they are, and kg is none of them now");
+        (await db.ItemUnitChanges.AsNoTracking().SingleAsync(Cancellation)).Should().Match<ItemUnitChange>(c =>
+            c.ItemId == w.Flour && c.FromUnitId == w.Kg && c.ToUnitId == w.Gram && c.PerOld == 1000m);
+        var levels = await db.StockLevels.AsNoTracking().SumAsync(l => l.Quantity, Cancellation);
+        var logged = await db.StockMovements.AsNoTracking().SumAsync(m => m.Quantity, Cancellation);
+        levels.Should().Be(logged, "every level and movement was multiplied alike");
+        keeper.GetRequiredService<RecordedChanges>().Published.Should().Contain([(ChangeArea.Items, (long)w.Flour), (ChangeArea.Stock, 0L), (ChangeArea.Requisitions, 0L)]);
+    }
+
+    [Test]
+    public async Task An_answer_for_a_unit_it_s_no_longer_kept_in_is_refused()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), Receipt(w, (w.Kg, 12.5m)));
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+
+        var converting = () => UseCase<IItemEditor>(keeper).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = w.Tonne, PurchasingFactor = 0.025m }, flour.UpdatedAt, new UnitConversionAnswer(w.Gram, 0.000001m)), Cancellation);
+
+        await converting.Should().ThrowAsync<BusinessRuleException>().WithMessage("Flour's standard unit was changed on another PC*");
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(12.5m);
+    }
+
+    [Test]
+    public async Task An_order_s_line_in_the_old_unit_keeps_it_at_the_factor_it_was_converted_to()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var orders = UseCase<IPurchaseOrderEditor>(keeper);
+        var id = await orders.SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, Today, w.Mills, null, null, null, 0, null, null, [new PurchaseOrderLineDetail(0, w.Flour, w.Kg, 12.5m, 52.75m)]), null), Cancellation);
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(keeper).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = w.Gram, PurchasingFactor = 25_000m }, flour.UpdatedAt, new UnitConversionAnswer(w.Kg, 1000m)), Cancellation);
+        var order = await UseCase<IPurchaseOrderQueries>(keeper).GetAsync(id, Cancellation);
+
+        await orders.SaveAsync(new PurchaseOrderSaveRequest(order with { Lines = [order.Lines.Single() with { Quantity = 13m }] }, order.UpdatedAt), Cancellation);
+
+        (await UseCase<IPurchaseOrderQueries>(keeper).GetAsync(id, Cancellation)).Lines.Single().Should().Match<PurchaseOrderLineDetail>(l =>
+            l.UnitId == w.Kg && l.Quantity == 13m && l.UnitPrice == 52.75m && l.UomFactor == 1000m && l.StandardQuantity == 13_000m);
+    }
+
+    [Test]
+    public async Task An_open_order_s_line_in_a_unit_its_item_dropped_otherwise_is_refused_as_ever()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var orders = UseCase<IPurchaseOrderEditor>(keeper);
+        var id = await orders.SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, Today, w.Mills, null, null, null, 0, null, null, [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 2m, 1300m)]), null), Cancellation);
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(flour with { PurchasingUnitId = null, PurchasingFactor = null }, flour.UpdatedAt), Cancellation);
+        var order = await UseCase<IPurchaseOrderQueries>(keeper).GetAsync(id, Cancellation);
+
+        var saving = () => orders.SaveAsync(new PurchaseOrderSaveRequest(order with { Lines = [order.Lines.Single() with { Quantity = 3m }] }, order.UpdatedAt), Cancellation);
+
+        await saving.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour isn't counted in that unit*", "sk was never its standard unit");
+    }
+
+    [Test]
+    public async Task A_supplier_s_pack_and_price_converted_keep_the_day_they_were_priced_on()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var bakers = await UseCase<ISupplierEditor>(keeper).SaveAsync(
+            new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        var sugarId = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(Item("S1", "Sugar", w.Kg) with
+        {
+            Suppliers = [new CatalogEntry(w.Mills, null, null, null, 52.75m, null), new CatalogEntry(bakers, null, w.Sack, 25m, 1300m, null)],
+        }, null), Cancellation);
+        var pricedOn = new DateOnly(2026, 6, 1);
+        await using (var db = CreateDbContext())
+        {
+            await db.Set<SupplierItem>().ExecuteUpdateAsync(set => set.SetProperty(s => s.PricedOn, pricedOn), Cancellation);
+        }
+
+        var sugar = await UseCase<IItemQueries>(keeper).GetAsync(sugarId, Cancellation);
+        await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(sugar with
+        {
+            StandardUnitId = w.Gram,
+            Suppliers = [new CatalogEntry(w.Mills, null, null, null, 0.0528m, null), new CatalogEntry(bakers, null, w.Sack, 25_000m, 1300m, null)],
+        }, sugar.UpdatedAt, new UnitConversionAnswer(w.Kg, 1000m)), Cancellation);
+
+        await using var read = CreateDbContext();
+        (await read.Set<SupplierItem>().AsNoTracking().OrderBy(s => s.SupplierId).Select(s => new { s.PackFactor, s.LastPrice, s.PricedOn }).ToListAsync(Cancellation))
+            .Should().Equal(new { PackFactor = (decimal?)null, LastPrice = (decimal?)0.0528m, PricedOn = (DateOnly?)pricedOn }, new { PackFactor = (decimal?)25_000m, LastPrice = (decimal?)1300m, PricedOn = (DateOnly?)pricedOn });
+    }
+
+    [Test]
+    public async Task A_wastage_report_typed_in_the_old_unit_is_refused_and_typed_again_it_posts()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), Receipt(w, (w.Kg, 12.5m)));
+        int lot;
+        await using (var db = CreateDbContext())
+        {
+            lot = await db.StockLots.AsNoTracking().Select(l => l.Id).SingleAsync(Cancellation);
+        }
+
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(keeper).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = w.Gram, PurchasingFactor = 25_000m }, flour.UpdatedAt, new UnitConversionAnswer(w.Kg, 1000m)), Cancellation);
+        StockAdjustmentSaveRequest Wasted(decimal quantity, int typedIn) => new(new StockAdjustmentDetail(
+            0, AdjustmentKind.Wastage, null, AdjustmentStatus.Draft, Today, null, null, 0, null, null, null, null,
+            [new StockAdjustmentLineDetail(w.Flour, lot, string.Empty, null, Location.WarehouseId, string.Empty, 0m, -quantity, WastageReason.Spoiled, typedIn)]), null);
+
+        var typedInKilograms = () => UseCase<IStockAdjustmentEditor>(keeper).PostAsync(Wasted(5m, w.Kg), Cancellation);
+
+        await typedInKilograms.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour's standard unit was changed while this was typed*");
+        await UseCase<IStockAdjustmentEditor>(keeper).PostAsync(Wasted(5_000m, w.Gram), Cancellation);
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(7_500m);
+    }
+
+    [Test]
+    public async Task A_form_open_before_the_change_is_refused_at_save()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var id = await DraftRequisitionAsync(w, 30m);
+        var open = await UseCase<IRequisitionQueries>(keeper).GetAsync(id, Cancellation);
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(flour with { StandardUnitId = w.Gram, PurchasingFactor = 25_000m }, flour.UpdatedAt, new UnitConversionAnswer(w.Kg, 1000m)), Cancellation);
+
+        var saving = () => UseCase<IRequisitionEditor>(keeper).SaveAsync(new RequisitionSaveRequest(open with { Remarks = "Rush" }, open.UpdatedAt), Cancellation);
+
+        await saving.Should().ThrowAsync<BusinessRuleException>().WithMessage("*open * again without saving to see what was saved*");
+    }
+
+    [Test]
+    public async Task A_figure_finer_than_four_decimals_refuses_the_change_and_nothing_is_written()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), Receipt(w, (w.Kg, 12.55m)));
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+
+        var converting = () => UseCase<IItemEditor>(keeper).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = w.Tonne, PurchasingFactor = 0.025m }, flour.UpdatedAt, new UnitConversionAnswer(w.Kg, 0.001m)), Cancellation);
+
+        await converting.Should().ThrowAsync<BusinessRuleException>().WithMessage("Flour has 12.55 kg on hand, which would be 0.01255 t: more than 4 decimals*");
+        (await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation)).StandardUnitId.Should().Be(w.Kg);
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(12.55m);
+    }
+
+    [Test]
+    public async Task A_conversion_out_of_range_is_refused()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+
+        var converting = () => UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(flour with { StandardUnitId = w.Gram }, flour.UpdatedAt, new UnitConversionAnswer(w.Kg, 0.0000001m)), Cancellation);
+
+        await converting.Should().ThrowAsync<BusinessRuleException>().WithMessage("How many g one kg is must be above 0*");
+    }
+
+    [Test]
+    public async Task Without_a_conversion_only_an_item_with_no_records_changes_its_unit()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var editor = UseCase<IItemEditor>(keeper);
+        var bare = await editor.SaveAsync(new ItemSaveRequest(Item("S1", "Sugar", w.Kg), null), Cancellation);
+        var sugar = await UseCase<IItemQueries>(keeper).GetAsync(bare, Cancellation);
+        await DraftRequisitionAsync(w, 1m);
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+
+        await editor.SaveAsync(new ItemSaveRequest(sugar with { StandardUnitId = w.Gram }, sugar.UpdatedAt), Cancellation);
+        var changing = () => editor.SaveAsync(new ItemSaveRequest(flour with { StandardUnitId = w.Gram }, flour.UpdatedAt), Cancellation);
+
+        (await UseCase<IItemQueries>(keeper).GetAsync(bare, Cancellation)).StandardUnitId.Should().Be(w.Gram);
+        await changing.Should().ThrowAsync<BusinessRuleException>().WithMessage("Flour has stock or forms in its standard unit*");
+    }
+
+    private sealed record World(ServiceProvider Keeper, int Kg, int Gram, int Tonne, int Sack, int Flour, int Mills, int Production);
+
+    private static ReceiptDetail Receipt(World w, params (int Unit, decimal Quantity)[] lines) =>
+        new(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
+            [.. lines.Select(l => new ReceiptLineDetail(w.Flour, l.Unit, l.Quantity, "L1", null, Location.WarehouseId, string.Empty, null, false, null))]);
+
+    private static Task<int> DraftRequisitionAsync(World w, decimal kilos) =>
+        UseCase<IRequisitionEditor>(w.Keeper).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
+            0, null, RequisitionStatus.Draft, Today, Today.AddDays(1), w.Production, Location.WarehouseId, null, null, 0, null, null,
+            [new RequisitionLineDetail(0, w.Flour, w.Kg, kilos)]), null), Cancellation);
+
+    private async Task<World> WorldAsync()
+    {
+        var keeper = UseCasesAs(await SeedUserAsync("keeper", rights:
+        [
+            Right(AccessArea.Items, edit: true), Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Receiving, edit: true),
+            Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.Requisitions, edit: true), Right(AccessArea.StockControl, edit: true),
+        ]));
+        await UseCase<IUnitOfMeasureEditor>(keeper).SaveAsync(
+            new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "gram", "g"), new UnitOfMeasureDetail(0, "tonne", "t"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []),
+            Cancellation);
+        var units = (await UseCase<IUnitOfMeasureEditor>(keeper).GetAllAsync(Cancellation)).ToDictionary(u => u.Abbreviation, u => u.Id);
+        var mills = await UseCase<ISupplierEditor>(keeper).SaveAsync(
+            new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        var flour = await UseCase<IItemEditor>(keeper).SaveAsync(
+            new ItemSaveRequest(Item("F1", "Flour", units["kg"]) with { PurchasingUnitId = units["sk"], PurchasingFactor = 25m, ReorderPoint = 20m }, null), Cancellation);
+        return new World(keeper, units["kg"], units["g"], units["t"], units["sk"], flour, mills, await SeedDepartmentAsync("Production"));
+    }
+
+    private static ItemDetail Item(string code, string name, int unit) =>
+        new(0, code, name, null, null, unit, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []);
+}

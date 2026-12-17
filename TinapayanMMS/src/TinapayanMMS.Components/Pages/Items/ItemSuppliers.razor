@@ -26,7 +26,7 @@
                     </PickField>
                 </td>
                 <td><NumberField TValue="decimal?" Value="row.PackFactor" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.PackFactor), static (CatalogRow r, decimal? v) => r.PackFactor = v))" Format="#,0.######" Min="0" ReadOnly="row.PackUnit is null" CssClass="cell-field" /></td>
-                <td><NumberField TValue="decimal?" Value="row.LastPrice" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.LastPrice), static (CatalogRow r, decimal? v) => r.LastPrice = v))" Format="N2" Min="0" CssClass="cell-field" /></td>
+                <td><NumberField TValue="decimal?" Value="row.LastPrice" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.LastPrice), static (CatalogRow r, decimal? v) => r.LastPrice = v))" Format="#,0.00##" Min="0" CssClass="cell-field" /></td>
                 <td><NumberField TValue="decimal?" Value="row.LeadTimeDays" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.LeadTimeDays), static (CatalogRow r, decimal? v) => r.LeadTimeDays = v))" Format="N0" Min="0" Max="365" Suffix="days" CssClass="cell-field" /></td>
             </Row>
         </LineGrid>

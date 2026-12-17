@@ -294,6 +294,21 @@ Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert**
   - **Units.** The **Standard Unit** is what its stock is counted in (kg). A **Purchasing Unit** (sack) and an **Issuing
     Unit** (tray) are optional; beside each, type how many standard units one is: 25 for a 25 kg sack. The Bought In
     figure says it back: sack (= 25 kg).
+  - **Changing the Standard Unit** of a saved item asks how many of the new unit one of the old is: changing kg to g, type
+    1000. The question shows what the item's figures become as you type (on hand 62.5 kg → 62,500 g, a sack 25 kg → 25,000
+    g, the reorder point), and if the new unit is already one of the item's units it starts with the answer they give (0.04
+    for a 25 kg sack). **OK** converts the form's factors, reorder figures, packs, a supplier's last price per kg and the
+    net weight at once (the question shows them, and says the length, width and height are cleared), as one step Undo
+    takes back; a converted price keeps the day it was priced on; **Cancel** leaves the unit as it was. Picking the saved unit again puts the figures
+    back without asking. If one of the item's figures would need more decimals in the new unit (a reorder point of 12.3456
+    kg is 0.493824 sacks), the question says which in red and OK waits: pick a unit it converts to exactly. **Save** then
+    converts everything kept in the item's standard unit: its stock, its Stock Card, and every form's lines, each posted
+    line still showing the unit and quantity typed (1 sack stays 1 sack, now 25,000 g). A draft's line in the old unit
+    takes the new one (30 kg becomes 30,000 g); an order's keeps it, as the supplier has it, and what comes against it is
+    received in the new unit. A form someone has open with the item on it is refused at its next Save, so it's opened
+    again with the new figures; a new transfer, wastage report, adjustment or return to stores typed as the change was
+    made says which line to type again. If one of the stock's or forms' quantities would need more than 4 decimals in the
+    new unit (12.55 g is 0.01255 kg), Save says which and changes nothing.
   - **Reordering.** At or below the **Reorder Point** the item is due for reordering, and the **Reorder Quantity** is how
     much to order, both in the standard unit. **Preferred Supplier** is who to order from; the Last Supplier figure shows
     who it last came from.
@@ -304,7 +319,9 @@ Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert**
     worked out from them.
     - **Net Weight** is what's inside, without the tin or the wrapper, in g or kg. TinapayanRMS costs an ingredient by it, so a tin
       with its weight here is matched there without being asked how much one is. An item kept in kg or g needs none.
-    - Picking another **Standard Unit** clears them, as a case doesn't weigh what a tin does.
+    - Picking another **Standard Unit** for a saved item works the **Net Weight** out for one of it from its conversion (a
+      case of 20 tins of 370 g weighs 7,400 g; a sack of a kg item, 25 kg) and clears the length, width and height, as a
+      case isn't the size of a tin. Picking the saved unit again puts its own back. On a new item it clears them all.
     - **Length** does the same for tape and ribbon kept by the roll. **Width** and **Height** are for your own reference.
     - **Packaging counted by the piece needs none of them.** Make **piece** its standard unit, and the case, the ream or the tube its
       purchasing unit: 1 case = 600 pc.
@@ -317,8 +334,9 @@ Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert**
   isn't the purchasing unit (and how many standard units one is), the last price and the lead time. **Remove Supplier**
   takes the picked row out.
 
-A unit, category, supplier or location an item uses can't be deleted. Once stock of an item has moved, its standard unit
-stays as it is (rename the unit in Settings instead), and a location holding stock stays in use. If someone else saved the item while you had
+A unit, category, supplier or location an item uses can't be deleted, and a location holding stock stays in use. An item's
+standard unit changes only on the Items screen once it has stock or is on a form, as that's where its conversion is asked:
+a file of items can't change it then. If someone else saved the item while you had
 changes in it, **Save** says so: close its tab without saving and open it again to see what they saved.
 
 **One item for each brand.** Flour from two mills is two items, *All Purpose Flour, Swan* and *All Purpose Flour, Family*, each with
@@ -371,7 +389,8 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     last ordered at. An item can be on more than one line: a free one, or the same item at two prices.
   - **Supplier's Code** shows the supplier's own code for the item, from its catalog.
   - **Quantity**, **Unit** and **Unit Price**, the price without tax. Switching the unit works the price out for the new
-    one (a sack at 1,250 is 50 a kilogram).
+    one (a sack at 1,250 is 50 a kilogram). A price shows the decimals it has, up to four (0.0528 a gram), as the
+    printed order does.
   - **Discount**: type the number, and a list under the cell offers it both ways: **3 %**, a percentage of the price,
     or **3.00**, an amount off each unit. Click one, or move to it with **Down** and **Up** and press **Enter** or
     **Tab**; typing **%** after the number makes it a percentage, and **Escape** closes the list. The line keeps its

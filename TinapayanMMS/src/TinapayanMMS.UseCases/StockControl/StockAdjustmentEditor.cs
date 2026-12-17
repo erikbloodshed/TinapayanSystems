@@ -2,6 +2,7 @@ using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Accounts;
@@ -18,7 +19,8 @@ public sealed record StockAdjustmentSummary(
 /// hand there (the server's), and the change in standard units: below 0 for wastage, with its reason.
 /// </summary>
 public sealed record StockAdjustmentLineDetail(
-    int ItemId, int? LotId, string LotNumber, DateOnly? ExpiryDate, int LocationId, string Sublocation, decimal Before, decimal Change, WastageReason? WastageReason);
+    int ItemId, int? LotId, string LotNumber, DateOnly? ExpiryDate, int LocationId, string Sublocation, decimal Before, decimal Change, WastageReason? WastageReason,
+    int? TypedInUnitId = null);
 
 /// <summary>A wastage report or adjustment as its form edits it.</summary>
 public sealed record StockAdjustmentDetail(
@@ -181,6 +183,7 @@ internal sealed class StockAdjustmentEditor(
             })],
         };
         await LinesAsync(found, cancellationToken);
+        await TypedIn.EnsureAsync(items, d.Lines.Select((l, i) => (i + 1, l.ItemId, l.TypedInUnitId)), cancellationToken);
         if (found.Id != 0)
         {
             // Locked first: of two Posts of one draft, the second waits, then finds it posted (saved since) and is refused.

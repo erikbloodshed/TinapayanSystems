@@ -18,7 +18,7 @@ namespace TinapayanMMS.Presentation.Items;
 /// while nothing is typed, and otherwise Save is refused over it (docs/adr/0012). TinapayanRMS's RawMaterialForm, without
 /// the costing.
 /// </summary>
-public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
+public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     private readonly ItemsState _view;
     private readonly IItemQueries _queries;
@@ -497,6 +497,7 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
         Measurements = s.Measurements;
         Remarks = s.Remarks;
         IsActive = s.IsActive;
+        StandardUnitConversion = s.StandardUnitConversion;
         Suppliers.Clear();
         foreach (var row in s.Suppliers)
         {
@@ -528,7 +529,8 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
     protected override ItemFormSnapshot CaptureSnapshot() => new(
         EditingId, Code, Name, Description, Category?.Id, StandardUnit?.Id, PurchasingUnit?.Id, PurchasingFactor, IssuingUnit?.Id, IssuingFactor,
         ReorderPoint, ReorderQuantity, PreferredSupplier?.Id, DefaultLocation?.Id, DefaultSublocation, TracksExpiry, ShelfLifeDays, Remarks, IsActive, Measurements,
-        [.. Suppliers.Where(r => !r.IsBlank).Select(r => new CatalogRowSnapshot(r.Supplier?.Id, r.SupplierCode, r.PackUnit?.Id, r.PackFactor, r.LastPrice, r.LeadTimeDays))]);
+        [.. Suppliers.Where(r => !r.IsBlank).Select(r => new CatalogRowSnapshot(r.Supplier?.Id, r.SupplierCode, r.PackUnit?.Id, r.PackFactor, r.LastPrice, r.LeadTimeDays))],
+        StandardUnitConversion);
 
     protected override void RestoreSnapshot(ItemFormSnapshot snapshot, ItemFormSnapshot? settledThen)
     {
@@ -578,7 +580,7 @@ public sealed class ItemForm : RecordScreenState<ItemFormSnapshot>, ITabForm, IR
             return;
         }
 
-        var id = await _editor.SaveAsync(new ItemSaveRequest(ToDetail(), SavedVersionToSend), CancellationToken.None);
+        var id = await _editor.SaveAsync(new ItemSaveRequest(ToDetail(), SavedVersionToSend, ConversionToSend), CancellationToken.None);
         await LoadCommand.ExecuteAsync();
         var detail = await _queries.GetAsync(id, CancellationToken.None);
         SelectedItem = _view.Items.FirstOrDefault(i => i.Id == id);

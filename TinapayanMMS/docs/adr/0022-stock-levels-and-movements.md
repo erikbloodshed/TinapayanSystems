@@ -42,3 +42,9 @@ level per product and place beside an append-only log, both written by one class
   what's really on the shelf is corrected by a count (ADR 0024).
 - **One lock for all stock**, as TinapayanBMS's advisory lock is. Two releases of different items would wait for each
   other.
+
+## Amended 2026-12-17: a change of standard unit rescales an item's levels and movements
+
+ADR 0044: as an item's standard unit changes, `StockPoster.RescaleAsync` multiplies its levels and its movements by how
+many of the new unit one of the old is, every figure checked first to convert exactly, so the levels still add up to the
+movements. It's the only change to a movement, and it changes its figure, never what moved.

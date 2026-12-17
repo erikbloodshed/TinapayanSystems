@@ -311,18 +311,27 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
 
     public RequisitionLineRow? SelectedLine { get => _selectedLine; set => RaiseAndSetIfChanged(ref _selectedLine, value); }
 
+    /// <summary>The units a line picks from: its item's, and the one it was saved in, which its item may no longer have (docs/adr/0044).</summary>
     public IReadOnlyList<UnitOfMeasureDetail> UnitsFor(RequisitionLineRow row) => row.Item is not { } item
         ? []
-        : [.. new int?[] { item.IssuingUnitId, item.StandardUnitId, item.PurchasingUnitId }.OfType<int>().Distinct()
+        : [.. new int?[] { item.IssuingUnitId, item.StandardUnitId, item.PurchasingUnitId, SavedLineOf(row, item)?.UnitId }.OfType<int>().Distinct()
             .Select(id => Choices.Units.FirstOrDefault(u => u.Id == id)).OfType<UnitOfMeasureDetail>()];
 
     public IEnumerable<ReceivingItemChoice> ItemsFor(RequisitionLineRow row) => Choices.Items.Where(i => i.IsActive || i.Id == row.Item?.Id);
 
-    /// <summary>What's been released against a line, in its own unit.</summary>
+    /// <summary>
+    /// What's been released against a line, in its own unit: a saved line still of its item and unit in the factor it was
+    /// saved at, which its item may no longer have, its standard unit changed since (docs/adr/0044).
+    /// </summary>
     public string ReleasedTextOf(RequisitionLineRow row) =>
-        ShowsReleased && row is { Item: { } item, Unit: { } unit } && ReceiptLineRow.FactorOf(item, unit.Id) is > 0m and var factor
+        ShowsReleased && row is { Item: { } item, Unit: { } unit }
+        && ((SavedLineOf(row, item) is { } saved && saved.UnitId == unit.Id ? saved.UomFactor : (decimal?)null) ?? ReceiptLineRow.FactorOf(item, unit.Id)) is > 0m and var factor
             ? (row.Released / factor).ToString("#,0.####", CultureInfo.CurrentCulture)
             : string.Empty;
+
+    // The line as saved, while the row is still of its item.
+    private RequisitionLineDetail? SavedLineOf(RequisitionLineRow row, ReceivingItemChoice item) =>
+        row.LineId == 0 ? null : _saved?.Lines.FirstOrDefault(l => l.Id == row.LineId && l.ItemId == item.Id);
 
     public void Pick(RequisitionSummary requisition)
     {

@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("f24db80d-4731-4a61-9c3b-e7af543e7f8b"), entityTypeCount: 38)
+        : base(skipDetectChanges: false, modelId: new Guid("f029cd8e-2faf-4fe4-89b1-a4ef2f57fb53"), entityTypeCount: 39)
     {
     }
 
@@ -25,6 +25,7 @@ public partial class TinapayanMMSDbContextModel
         var formSeries = FormSeriesEntityType.Create(this);
         var item = ItemEntityType.Create(this);
         var itemCategory = ItemCategoryEntityType.Create(this);
+        var itemUnitChange = ItemUnitChangeEntityType.Create(this);
         var location = LocationEntityType.Create(this);
         var printSettings = PrintSettingsEntityType.Create(this);
         var purchaseOrder = PurchaseOrderEntityType.Create(this);
@@ -72,6 +73,10 @@ public partial class TinapayanMMSDbContextModel
         ItemEntityType.CreateForeignKey5(item, supplier);
         ItemEntityType.CreateForeignKey6(item, unitOfMeasure);
         ItemEntityType.CreateForeignKey7(item, unitOfMeasure);
+        ItemUnitChangeEntityType.CreateForeignKey1(itemUnitChange, user);
+        ItemUnitChangeEntityType.CreateForeignKey2(itemUnitChange, unitOfMeasure);
+        ItemUnitChangeEntityType.CreateForeignKey3(itemUnitChange, item);
+        ItemUnitChangeEntityType.CreateForeignKey4(itemUnitChange, unitOfMeasure);
         PurchaseOrderEntityType.CreateForeignKey1(purchaseOrder, user);
         PurchaseOrderEntityType.CreateForeignKey2(purchaseOrder, location);
         PurchaseOrderEntityType.CreateForeignKey3(purchaseOrder, supplier);
@@ -162,6 +167,7 @@ public partial class TinapayanMMSDbContextModel
         FormSeriesEntityType.CreateAnnotations(formSeries);
         ItemEntityType.CreateAnnotations(item);
         ItemCategoryEntityType.CreateAnnotations(itemCategory);
+        ItemUnitChangeEntityType.CreateAnnotations(itemUnitChange);
         LocationEntityType.CreateAnnotations(location);
         PrintSettingsEntityType.CreateAnnotations(printSettings);
         PurchaseOrderEntityType.CreateAnnotations(purchaseOrder);

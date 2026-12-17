@@ -42,6 +42,7 @@ public static class DatabaseHost
         services.AddSingleton<IItemRepository, ItemRepository>();
         services.AddSingleton<IDatabaseReset, DatabaseReset>();
         services.AddSingleton<IStockPoster, StockPoster>();
+        services.AddSingleton<IStandardUnitConversion, StandardUnitConversion>();
         services.AddSingleton<IStockReads, StockReads>();
         services.AddSingleton<IReportReads, ReportReads>();
         services.AddSingleton<IFindReads, FindReads>();

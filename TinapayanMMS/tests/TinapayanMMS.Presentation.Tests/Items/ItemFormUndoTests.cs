@@ -16,7 +16,8 @@ namespace TinapayanMMS.Presentation.Tests.Items;
 
 /// <summary>
 /// An item's form and its undo history, by CsCheck's random sequences with no database: each step only what the form lets
-/// the user do (a field typed, a unit picked, a supplier's row added or taken out, Undo, Redo), kept beside a model of what
+/// the user do (a field typed, a unit picked, its conversion answered or cancelled, a supplier's row added or taken out, Undo,
+/// Redo), kept beside a model of what
 /// the history should hold (UndoModel).
 /// </summary>
 public class ItemFormUndoTests
@@ -29,6 +30,7 @@ public class ItemFormUndoTests
         Gen.Int[0, 1].Select(n => (Step)new PickLengthUnit(n)),
         Gen.Int[0, 2].Select(n => (Step)new PickPurchasingUnit(n)),
         Gen.Int[0, 2].Select(n => (Step)new PickStandardUnit(n)),
+        Gen.Select(Gen.Int[0, 2], Gen.Int[0, 2]).Select((u, a) => (Step)new ConvertStandardUnit(u, a)),
         Gen.Select(Gen.Int[0, 1], Gen.Int[0, 3]).Select((s, p) => (Step)new AddSupplier(s, p)),
         Gen.Int[0, 2].Select(n => (Step)new RemoveSupplier(n)),
         Gen.Const<Step>(new Undo()),
@@ -94,6 +96,13 @@ public class ItemFormUndoTests
                 form.StandardUnit = form.Choices.Units[n];
                 (form.StandardUnit == before || form.Measurements == ItemMeasurements.None).Should().BeTrue("another unit measures otherwise");
                 break;
+            case ConvertStandardUnit(var n, var a):
+                using (form.AskStandardUnitConversion.RegisterHandler(q => q.SetOutput(Answers[a])))
+                {
+                    form.PickStandardUnitAsync(form.Choices.Units[n]).IsCompleted.Should().BeTrue("the question is answered at once");
+                }
+
+                break;
             case AddSupplier(var s, var p):
                 var row = form.NewSupplierRow();
                 (row.Supplier, row.LastPrice) = (form.Choices.Suppliers[s], p == 0 ? null : p * 100m);
@@ -106,6 +115,9 @@ public class ItemFormUndoTests
     }
 
     private static readonly string[] Names = ["Flour", "Bread Flour", "flour", "Cake Flour"];
+
+    // Cancel, a kilogram in grams, and a kilogram in sacks of 25.
+    private static readonly decimal?[] Answers = [null, 1000m, 0.04m];
 
     private static void AsStep(ItemForm form, Action change)
     {
@@ -139,6 +151,8 @@ public class ItemFormUndoTests
     private sealed record ToggleExpiry : Step;
 
     private sealed record PickStandardUnit(int Unit) : Step;
+
+    private sealed record ConvertStandardUnit(int Unit, int Answer) : Step;
 
     private sealed record PickPurchasingUnit(int Unit) : Step;
 

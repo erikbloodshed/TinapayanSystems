@@ -32,6 +32,12 @@ public interface IItemRepository
     /// </summary>
     Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, CancellationToken cancellationToken);
 
+    /// <summary>The changes of the item's standard unit made after <paramref name="after"/>, the first first.</summary>
+    Task<IReadOnlyList<ItemUnitChange>> UnitChangesAfterAsync(int itemId, DateTime after, CancellationToken cancellationToken);
+
+    /// <summary>Each unit one of the items was kept in before its standard unit changed (docs/adr/0044), with the item.</summary>
+    Task<IReadOnlySet<(int ItemId, int UnitId)>> FormerStandardUnitsAsync(IEnumerable<int> itemIds, CancellationToken cancellationToken);
+
     /// <summary>Adds the item, or writes over the saved one with its id, its catalog whole, a price changed there dated today; its id.</summary>
     Task<int> SaveAsync(Item item, CancellationToken cancellationToken);
 }

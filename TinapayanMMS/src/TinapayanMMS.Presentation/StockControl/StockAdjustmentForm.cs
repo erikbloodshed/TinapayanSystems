@@ -27,12 +27,24 @@ public sealed class StockAdjustmentLineRow : ObservableRow
         get => _item;
         set
         {
+            var was = _item?.Id;
             if (RaiseAndSetIfChanged(ref _item, value) && Lot is { } lot && lot.ItemId != value?.Id)
             {
                 Lot = null;
             }
+
+            if (was != value?.Id)
+            {
+                TypedInUnitId = value?.StandardUnitId;
+            }
         }
     }
+
+    /// <summary>
+    /// Its item's standard unit as its change was typed (docs/adr/0044): the item read again in another, the save refuses
+    /// the line until it's typed again.
+    /// </summary>
+    public int? TypedInUnitId { get; set; }
 
     private LotAtPlace? _lot;
 
@@ -84,6 +96,7 @@ public sealed class StockAdjustmentLineRow : ObservableRow
         {
             if (RaiseAndSetIfChanged(ref _change, value))
             {
+                TypedInUnitId = Item?.StandardUnitId;
                 RaisePropertyChanged(nameof(After));
                 RaisePropertyChanged(nameof(Wasted));
             }
@@ -111,11 +124,13 @@ public sealed class StockAdjustmentLineRow : ObservableRow
     public bool IsBlank => Item is null && Lot is null && Change is null && LotNumber.Length == 0;
 
     public StockAdjustmentLineSnapshot ToSnapshot() => new(
-        Item?.Id, Lot?.LotId, Lot?.LotNumber ?? LotNumber, Lot is null ? Expiry : Lot.ExpiryDate, Lot?.LocationId ?? Location?.Id, Lot?.Sublocation ?? Sublocation, Change, Reason);
+        Item?.Id, Lot?.LotId, Lot?.LotNumber ?? LotNumber, Lot is null ? Expiry : Lot.ExpiryDate, Lot?.LocationId ?? Location?.Id, Lot?.Sublocation ?? Sublocation, Change, Reason,
+        TypedInUnitId);
 }
 
 public sealed record StockAdjustmentLineSnapshot(
-    int? ItemId, int? LotId, string LotNumber, DateOnly? ExpiryDate, int? LocationId, string Sublocation, decimal? Change, WastageReason? Reason);
+    int? ItemId, int? LotId, string LotNumber, DateOnly? ExpiryDate, int? LocationId, string Sublocation, decimal? Change, WastageReason? Reason,
+    int? TypedInUnitId = null);
 
 public sealed record StockAdjustmentFormSnapshot(int EditingId, DateOnly AdjustedOn, string Remarks, IReadOnlyList<StockAdjustmentLineSnapshot> Lines)
     : IFormSnapshot<StockAdjustmentFormSnapshot>
@@ -345,7 +360,8 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
             Show(new StockAdjustmentFormSnapshot(
                 detail.Id, detail.AdjustedOn, detail.Remarks ?? string.Empty,
                 [.. detail.Lines.Select(l => new StockAdjustmentLineSnapshot(
-                    l.ItemId, l.LotId, l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.Change, l.WastageReason))]));
+                    l.ItemId, l.LotId, l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.Change, l.WastageReason,
+                    Choices.Items.FirstOrDefault(i => i.Id == l.ItemId)?.StandardUnitId))]));
         });
         AreDetailsReady = true;
         History.Clear();
@@ -416,6 +432,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         }
 
         row.Change = line.Change;
+        row.TypedInUnitId = line.TypedInUnitId;
         return row;
     }
 
@@ -471,7 +488,8 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         new StockAdjustmentDetail(
             EditingId, Kind, null, AdjustmentStatus.Draft, _adjustedOn, Remarks.Trim(), null, 0, null, null, null, null,
             [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot()).Select(l => new StockAdjustmentLineDetail(
-                l.ItemId ?? 0, l.LotId, l.LotNumber.Trim(), l.ExpiryDate, l.LocationId ?? 0, l.Sublocation.Trim(), 0m, l.Change ?? 0m, IsWastage ? l.Reason : null))]),
+                l.ItemId ?? 0, l.LotId, l.LotNumber.Trim(), l.ExpiryDate, l.LocationId ?? 0, l.Sublocation.Trim(), 0m, l.Change ?? 0m, IsWastage ? l.Reason : null,
+                l.TypedInUnitId))]),
         SavedVersionToSend);
 
     private async Task SaveAsync()

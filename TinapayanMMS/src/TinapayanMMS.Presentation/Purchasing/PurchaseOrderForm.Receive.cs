@@ -277,6 +277,11 @@ public sealed partial class PurchaseOrderForm
     private decimal LeftOf(int lineId, ReceiptLineRow? besides) =>
         PurchaseOrderReceivingRules.ToFill(ToCome(), TypedOf(ReceiveLines.Where(r => r != besides))).FirstOrDefault(f => f.LineId == lineId).Quantity;
 
+    // What's still to come of an order line, in standard units, less what the other rows bring in of it.
+    private decimal StandardLeftOf(int lineId, ReceiptLineRow besides) =>
+        ToCome().FirstOrDefault(l => l.LineId == lineId).Remaining
+        - TypedOf(ReceiveLines.Where(r => r != besides)).Where(t => t.Item1 == lineId).Sum(t => t.Item2);
+
     private IEnumerable<OrderLineToCome> ToCome() =>
         (_saved?.Lines ?? []).Select(l => new OrderLineToCome(l.Id, PurchaseOrderRules.Remaining(l.StandardQuantity, l.ReceivedStandardQuantity), l.UomFactor));
 
@@ -316,8 +321,19 @@ public sealed partial class PurchaseOrderForm
         {
             row.OrderLineId = lineId;
             row.Item = item;
-            row.Unit = line.Unit;
-            row.Quantity = quantity > 0m ? quantity : null;
+            if (line.Unit is { } unit && ReceiptLineRow.FactorOf(item, unit.Id) is null && SavedFactorOf(line, item, unit.Id) is not null)
+            {
+                // A unit its item no longer has (docs/adr/0044): what comes is counted in the standard unit, what's left of
+                // it as it's kept, not rounded in the order's unit and multiplied back (0.3333 kg isn't 333.25 g).
+                row.Unit = Choices.Units.FirstOrDefault(u => u.Id == item.StandardUnitId);
+                row.Quantity = quantity > 0m && StandardLeftOf(lineId, row) is > 0m and var left ? left : null;
+            }
+            else
+            {
+                row.Unit = line.Unit;
+                row.Quantity = quantity > 0m ? quantity : null;
+            }
+
             row.Location = Location
                 ?? (item.DefaultLocationId is { } home ? Choices.Locations.FirstOrDefault(l => l.Id == home) : null)
                 ?? _user.StartingLocation(Choices.Locations);

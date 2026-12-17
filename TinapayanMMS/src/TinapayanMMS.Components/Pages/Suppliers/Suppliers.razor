@@ -91,7 +91,7 @@
                             <td><a href="items/@line.ItemId">@line.ItemCode</a></td>
                             <td>@line.ItemName</td>
                             <td>@line.SupplierCode</td>
-                            <td class="number-column">@line.LastPrice?.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</td>
+                            <td class="number-column">@line.LastPrice?.ToString("#,0.00##", System.Globalization.CultureInfo.CurrentCulture)</td>
                         </tr>
                     }
                 </tbody>

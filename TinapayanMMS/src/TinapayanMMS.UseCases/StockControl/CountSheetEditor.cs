@@ -206,7 +206,7 @@ internal sealed class CountSheetEditor(
                 Number = await numbers.TakeNumberAsync(FormNumbers.CountSheets, d.CountedOn.Year, cancellationToken),
                 Status = CountSheetStatus.Open,
                 CreatedByUserId = userId,
-                Lines = lines,
+                Lines = Uncounted(lines),
             };
         }
         else
@@ -220,7 +220,7 @@ internal sealed class CountSheetEditor(
             SavedVersionRules.EnsureNotSavedSince(sheet.Number, sheet.UpdatedAt, request.OpenedSavedAt);
             if (sheet.Status == CountSheetStatus.Open)
             {
-                sheet.Lines = lines;
+                sheet.Lines = Uncounted(lines);
             }
             else
             {
@@ -235,6 +235,18 @@ internal sealed class CountSheetEditor(
         sheet.Remarks = TextRules.Optional(d.Remarks, CountSheet.RemarksMaxLength, "the remarks");
         await sheets.SaveAsync(sheet, cancellationToken);
         return sheet;
+    }
+
+    // A sheet not started yet keeps no count: there's no snapshot to count against, and a count typed before the start
+    // could be in a standard unit its item has changed from since (docs/adr/0044); the window types none until then.
+    private static List<CountSheetLine> Uncounted(List<CountSheetLine> lines)
+    {
+        foreach (var line in lines)
+        {
+            line.Counted = null;
+        }
+
+        return lines;
     }
 
     private static List<CountSheetLine> Lines(IReadOnlyList<CountSheetLineDetail> sent)
