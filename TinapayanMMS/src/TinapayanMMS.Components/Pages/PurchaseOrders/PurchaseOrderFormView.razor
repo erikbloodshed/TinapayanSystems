@@ -131,9 +131,10 @@
                 <h2 class="section-header">Lines</h2>
                 <div class="table-card-lines order-lines">
                     @* Ten empty rows as inFlow's, typed into from the first: the next opens once the line above it has its
-                       item, so no row is passed by and Save's "Line 2" is the table's second row. *@
+                       item, so no row is passed by and Save's "Line 2" is the table's second row. A line is dragged by its
+                       row header to another place, as TinapayanRMS's recipe lines are, and saved in that order. *@
                     <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditOrder ? State!.NewLine : null)" BlankRows="10" ReadOnly="@(!State!.CanEditOrder)"
-                              OpensAddRow="@(static (PurchaseOrderLineRow line) => line.Item is not null)" @bind-SelectedItem="State!.SelectedLine">
+                              Reorderable="State!.CanEditOrder" OpensAddRow="@(static (PurchaseOrderLineRow line) => line.Item is not null)" @bind-SelectedItem="State!.SelectedLine">
                         <Header>
                             <th>Item</th>
                             <th class="col-code" data-title="The supplier's own code for the item, from its catalog.">Supplier's Code</th>
@@ -175,6 +176,17 @@
                         </Row>
                     </LineGrid>
                 </div>
+                @if (State!.CanEditOrder)
+                {
+                    @* Under the lines, as TinapayanRMS's recipe tables have it: the Vim keys' Delete clicks it too. *@
+                    <div class="lines-footer">
+                        <p class="caption">Drag a line by its row header to move it.</p>
+                        <div class="button-row">
+                            <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line"
+                                           Tooltip="Remove Line: takes the line picked off the order. Not one goods have come against." />
+                        </div>
+                    </div>
+                }
                 @{ var totals = State!.Totals; }
                 <div class="order-footer">
                     <div class="order-remarks">
@@ -207,10 +219,6 @@
                     </div>
                 </div>
                 <div class="button-row form-extra">
-                    @if (State!.CanEditOrder)
-                    {
-                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
-                    }
                     @if (State!.CanReceive && State!.CanEdit)
                     {
                         <CommandButton Command="State!.ReceiveEverythingCommand" Icon="AppIcon.Download" Label="Receive Everything"

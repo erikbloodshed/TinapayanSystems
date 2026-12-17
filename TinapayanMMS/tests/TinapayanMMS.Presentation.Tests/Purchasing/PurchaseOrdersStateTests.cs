@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
+using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Testing.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
@@ -443,6 +444,28 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         form.ErrorMessage.Should().BeNull();
         form.ReceiveLines.Select(l => l.OrderLineId).Should().Equal(form.Lines.Single().LineId);
         form.CanPostReceive(form.ReceiveLines.Single()).Should().BeTrue();
+    });
+
+    [Test]
+    public Task A_line_dragged_to_another_place_is_one_undo_step_and_saved_in_its_new_place() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var form = await OpenTwoLinesAsync(w);
+
+        // As the table's drag moves it (LineGrid.MoveLine): one step in the form's undo history.
+        ((IUndoRecorder)form).AsUndoStep(() => form.Lines.Move(1, 0));
+        form.Lines.Select(l => l.Quantity).Should().Equal(2m, 4m);
+        form.HasUnsavedChanges.Should().BeTrue();
+        await form.UndoCommand.ExecuteAsync();
+        form.Lines.Select(l => l.Quantity).Should().Equal(4m, 2m);
+        form.HasUnsavedChanges.Should().BeFalse();
+        await form.RedoCommand.ExecuteAsync();
+
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        var saved = await UseCase<IPurchaseOrderQueries>(w.Buyer).GetAsync(form.EditingId, Cancellation);
+        saved.Lines.Select(l => l.Quantity).Should().Equal(2m, 4m);
     });
 
     [Test]
