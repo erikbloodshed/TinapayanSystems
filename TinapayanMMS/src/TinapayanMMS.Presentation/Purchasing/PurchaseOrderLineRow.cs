@@ -106,6 +106,35 @@ public sealed record PurchaseOrderFormSnapshot(
         this with { Lines = NoLines, Receive = null, Return = null } == other with { Lines = NoLines, Receive = null, Return = null } && Lines.SequenceEqual(other.Lines)
         && (Receive is null ? other.Receive is null : other.Receive is not null && Receive.ShowsSameAs(other.Receive))
         && (Return is null ? other.Return is null : other.Return is not null && Return.ShowsSameAs(other.Return));
+
+    /// <summary>
+    /// As <see cref="ShowsSameAs"/>, but for the blank rows at the bottom of each table (Insert Line with no row picked, a
+    /// row typed and emptied again), which Save leaves out: they're an undo step, but no change to save, and no reason to
+    /// hold back a Receive or a Return.
+    /// </summary>
+    public bool SavesSameAs(PurchaseOrderFormSnapshot other) =>
+        this with { Lines = NoLines, Receive = null, Return = null } == other with { Lines = NoLines, Receive = null, Return = null }
+        && SavedRows.Same(Lines, other.Lines, static l => l is { ItemId: null, Quantity: null, UnitPrice: null, Discount: null })
+        && (Receive is null ? other.Receive is null : other.Receive is not null && Receive.SavesSameAs(other.Receive))
+        && (Return is null ? other.Return is null : other.Return is not null && Return.SavesSameAs(other.Return));
+}
+
+/// <summary>A table's rows as Save takes them: all but the blank ones at the bottom, which it leaves out.</summary>
+internal static class SavedRows
+{
+    public static bool Same<T>(IReadOnlyList<T> rows, IReadOnlyList<T> others, Func<T, bool> isBlank) =>
+        rows.Take(Kept(rows, isBlank)).SequenceEqual(others.Take(Kept(others, isBlank)));
+
+    private static int Kept<T>(IReadOnlyList<T> rows, Func<T, bool> isBlank)
+    {
+        var end = rows.Count;
+        while (end > 0 && isBlank(rows[end - 1]))
+        {
+            end--;
+        }
+
+        return end;
+    }
 }
 
 /// <summary>
@@ -115,6 +144,9 @@ public sealed record PurchaseOrderFormSnapshot(
 public sealed record PurchaseOrderReturnSnapshot(IReadOnlyList<PurchaseOrderReturnLineSnapshot> Lines)
 {
     public bool ShowsSameAs(PurchaseOrderReturnSnapshot other) => Lines.SequenceEqual(other.Lines);
+
+    /// <summary>As <see cref="ShowsSameAs"/>, but for the blank rows at the bottom, which Save leaves out.</summary>
+    public bool SavesSameAs(PurchaseOrderReturnSnapshot other) => SavedRows.Same(Lines, other.Lines, static l => l is { ReceiptLineId: null, Quantity: null });
 }
 
 /// <summary>
@@ -172,4 +204,9 @@ public sealed record PurchaseOrderReceiveSnapshot(string Reference, IReadOnlyLis
 
     public bool ShowsSameAs(PurchaseOrderReceiveSnapshot other) =>
         this with { Lines = NoLines } == other with { Lines = NoLines } && Lines.SequenceEqual(other.Lines);
+
+    /// <summary>As <see cref="ShowsSameAs"/>, but for the blank rows at the bottom, which Save leaves out.</summary>
+    public bool SavesSameAs(PurchaseOrderReceiveSnapshot other) =>
+        this with { Lines = NoLines } == other with { Lines = NoLines }
+        && SavedRows.Same(Lines, other.Lines, static l => l is { ItemId: null, Quantity: null, LotNumber.Length: 0, ExpiryDate: null });
 }

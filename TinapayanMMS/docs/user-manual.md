@@ -373,7 +373,9 @@ approval.
 An order is laid out as inFlow's: its buttons along the top; under them its header, the supplier and where and when it's
 received on the left, and on the right its **Order #**, **Date**, **Status** and who raised it; then three tabs along its
 foot, **Purchase**, **Receive** and **Return**, from the moment it's opened. Purchase holds its lines, with the remarks and the
-totals under them; Receive and Return wait for a new order to be saved. Each tab has a light: red while there's nothing on
+totals under them. Receive and Return show their tables from the start, laid out as Purchase's, with ten empty rows
+under the rows typed: while nothing can be typed in them (a new order's, until it's saved; Return's, until something
+has come; a cancelled order's) the empty rows are greyed, and a line under the table says why. Each tab has a light: red while there's nothing on
 it, yellow while it's under way (something received, or rows waiting), green when it's done (the Purchase tab once anything's
 ordered, Receive once the order's completed, Return once everything put on it has gone back).
 
@@ -428,6 +430,11 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   saved.
 - **Receive** an open order's goods on its **Receive** tab, a row at a time, as they come. It needs Receiving's Edit
   right.
+  - The rows are typed as the Purchase tab's lines: ten empty rows wait under them, the next opening once the row above
+    names its order line; **Insert Line** (or **Insert**) puts a blank row in above the row picked, **Remove Line**
+    takes the row picked away, both right under the table, and a row is dragged by its row header to another place.
+    Undo takes each back. A row inserted and left blank between two others isn't passed by: Save asks for its item
+    (*Line 2: pick the item.*); one left blank at the bottom is left out.
   - Each row is a lot that came: the order's line it brings in (**Item**), the **Quantity** and **Unit** (point at the
     quantity to see it in the item's standard unit), the supplier's **Lot**, its **Expiry**, the **Location** and
     **Sublocation** it's put away in, the temperature (**°C**) for chilled goods, and the day it was **Received**.
@@ -446,14 +453,15 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     open). In a window too narrow for every column, the rows scroll sideways while each row's Receive and ✕ stay at its
     right edge.
   - The **Supplier's DR** under the rows, their delivery receipt or invoice number, goes on each RR posted from then on.
-    **Save** keeps the rows waiting for later, each on its own day; **Remove** takes the row picked away. The tab says how
+    **Save** keeps the rows waiting for later, each on its own day, in their order. The tab says how
     much of the order has come under the rows: "Received 40% of the order".
   - **Receive Everything**, on the **Purchase** tab, is for a delivery that came just as ordered: it asks first, then brings in
     everything still to come, into the order's place, today, as one RR, and completes the order. It waits while rows are
     typed on the Receive tab. An item that expires but has no shelf life set has no expiry to suggest: Receive Everything
     says so, and it's received on the Receive tab, where its lot's expiry is typed.
 - **Return** goods that came on the order on its **Return** tab, once something has come, a row at a time, as on the
-  Receive tab.
+  Receive tab, its rows typed in the same way: ten empty rows filled in order (the next opening once the row above has
+  its **Lot**), **Insert Line**, **Remove Line** and dragging a row by its row header.
   - Each row is a **Lot** (each lot the order's receipts brought in, at each place it's at, with how much can go back from
     there), the **Quantity**, in the item's standard unit, the day it's **Returned** and **Why**. **Auto Fill** adds a row
     for each lot with all of it that can go back. A new row starts with the day and reason of the row above it, or today.

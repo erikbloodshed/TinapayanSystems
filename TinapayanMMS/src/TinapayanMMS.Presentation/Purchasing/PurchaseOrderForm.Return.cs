@@ -53,8 +53,11 @@ public sealed partial class PurchaseOrderForm
     /// <summary>The rows waiting to go back, each a lot one of the order's receipts brought in.</summary>
     public ObservableCollection<PurchaseOrderReturnRow> ReturnLines { get; } = [];
 
-    /// <summary>The Return tab's add row: a row on the day and for the reason of the one above it, or today.</summary>
-    public Func<PurchaseOrderReturnRow> NewReturnLine => () => WatchedReturn(NewReturnRow());
+    /// <summary>
+    /// The Return tab's add rows and Insert Line's: empty, as the table's ten empty rows are drawn, each taking the day and the
+    /// reason of the row above it, or today, as it's first typed into (StartReturnRow), as the Receive tab's do.
+    /// </summary>
+    public Func<PurchaseOrderReturnRow> NewReturnLine => () => WatchedReturn(new PurchaseOrderReturnRow(), started: false);
 
     private PurchaseOrderReturnRow? _selectedReturnLine;
 
@@ -189,10 +192,35 @@ public sealed partial class PurchaseOrderForm
         }
     }
 
-    private PurchaseOrderReturnRow WatchedReturn(PurchaseOrderReturnRow row)
+    private PurchaseOrderReturnRow WatchedReturn(PurchaseOrderReturnRow row, bool started = true)
     {
-        row.PropertyChanged += (_, e) => OnReturnLineChanged(row, e);
+        row.PropertyChanged += (_, e) =>
+        {
+            if (!started && !IsBusyApplying)
+            {
+                started = true;
+                StartReturnRow(row, e.PropertyName);
+            }
+
+            OnReturnLineChanged(row, e);
+        };
         return row;
+    }
+
+    // A row first typed into takes the day and the reason of the row above it (or today, and none), but for what was typed.
+    private void StartReturnRow(PurchaseOrderReturnRow row, string? typed)
+    {
+        var at = ReturnLines.IndexOf(row);
+        var above = (at < 0 ? ReturnLines : ReturnLines.Take(at)).LastOrDefault(l => l != row && !l.IsBlank);
+        if (typed != nameof(PurchaseOrderReturnRow.ReturnedOn) && row.ReturnedOn is null)
+        {
+            row.ReturnedOn = above?.ReturnedOn ?? _view.Today;
+        }
+
+        if (typed != nameof(PurchaseOrderReturnRow.Reason) && row.Reason.Length == 0 && above is not null)
+        {
+            row.Reason = above.Reason;
+        }
     }
 
     // A lot picked, or another place of it, with no amount typed or more than can go back from there, starts with all
@@ -212,7 +240,7 @@ public sealed partial class PurchaseOrderForm
     }
 
     private PurchaseOrderReturnSnapshot? CaptureReturn() =>
-        ShowsReturnTab ? new([.. ReturnLines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]) : null;
+        ShowsReturnTab ? new([.. ReturnLines.Select(l => l.ToSnapshot())]) : null;
 
     // The draft as saved, each line on its own day and for its own reason, or its return's when it was saved before rows had
     // their own.
@@ -255,9 +283,9 @@ public sealed partial class PurchaseOrderForm
     }
 
     // Whether a tab's lines have been typed on since they were last read or saved.
-    private bool ReceiveChanged => _saved is { } saved && ReceiveSnapshotOf(saved, _savedStock) is { } was && CaptureReceive() is { } now && !now.ShowsSameAs(was);
+    private bool ReceiveChanged => _saved is { } saved && ReceiveSnapshotOf(saved, _savedStock) is { } was && CaptureReceive() is { } now && !now.SavesSameAs(was);
 
-    private bool ReturnChanged => ReturnSnapshotOf(_savedStock) is { } was && CaptureReturn() is { } now && !now.ShowsSameAs(was);
+    private bool ReturnChanged => ReturnSnapshotOf(_savedStock) is { } was && CaptureReturn() is { } now && !now.SavesSameAs(was);
 
     private void ShowReturn(PurchaseOrderReturnSnapshot? s)
     {
@@ -274,7 +302,7 @@ public sealed partial class PurchaseOrderForm
         SelectedReturnLine = null;
     }
 
-    private SupplierReturnDetail ReturnPart() => ReturnOf(ReturnLines.Where(l => !l.IsBlank));
+    private SupplierReturnDetail ReturnPart() => ReturnOf(ToSave(ReturnLines, static l => l.IsBlank));
 
     // Rows as a return draft, dated today with no reason of its own: each row goes back on its own day for its own reason, so
     // one with none is asked why rather than given another row's.

@@ -17,7 +17,9 @@
    and its first cell takes the cursor. Rows the screen draws above the lines (Leading) aren't lines: what's already done,
    in the lines' columns (an order's posted receipts above the lines still to receive). Clicking one picks no line, and
    Insert Line doesn't count it. The table is marked typed-into: as a spreadsheet's, its rows show a picker's arrow and
-   an empty tick only on the row in use (base.css), where a table with only the lines' look (a list to tick) shows them all. *@
+   an empty tick only on the row in use (base.css), where a table with only the lines' look (a list to tick) shows them all.
+   A table that takes no typing (ReadOnly) has no add rows, unless it keeps them (ClosedRows): then they're all drawn
+   closed, so a tab that can't be typed into yet keeps the look of the one beside it that can. *@
 <table @ref="_table" id="@_id" class="line-grid typed-into @(InsertKey ? "inserts-lines" : "")" @onkeydown="OnKeyDownAsync">
     @if (Items.Count == 0 && (_drafts.Count == 0 || ReadOnly) && EmptyText is not null)
     {
@@ -40,7 +42,7 @@
         @foreach (var (row, draftAt) in RowsAndDrafts())
         {
             var isDraft = draftAt >= 0;
-            var isClosed = isDraft && (draftAt > 0 || !isOpen);
+            var isClosed = isDraft && (ReadOnly || draftAt > 0 || !isOpen);
             var events = EventsOf(row);
             <tr @key="row" class="@(isDraft ? "add-row" : "") @(ReferenceEquals(row, next) ? "next-input" : "") @(ReferenceEquals(row, SelectedItem) ? "selected" : "")"
                 inert="@isClosed" @onfocusin="events.Select" @onclick="events.Select">
@@ -158,6 +160,12 @@
 
     [Parameter] public bool ReadOnly { get; set; }
 
+    /// <summary>
+    /// Whether the add rows are still drawn while the table takes no typing (ReadOnly), every one closed: a purchase
+    /// order's Receive and Return tabs before anything can come or go back. It needs NewItem, whose drafts fill them.
+    /// </summary>
+    [Parameter] public bool ClosedRows { get; set; }
+
     /// <summary>What the table says while it has no lines and takes none typed.</summary>
     [Parameter] public string? EmptyText { get; set; }
 
@@ -223,8 +231,9 @@
 
         var draft = _drafts[0];
 
-        // The screen changed it, not the typing: it's still blank, so it stays a draft.
-        if (IsBlank?.Invoke(draft) == true)
+        // The screen changed it, not the typing: it's still blank, so it stays a draft. A table that takes no typing,
+        // its add rows closed (ClosedRows), adds none.
+        if (ReadOnly || IsBlank?.Invoke(draft) == true)
         {
             return;
         }
@@ -275,7 +284,7 @@
             yield return (item, -1);
         }
 
-        if (!ReadOnly)
+        if (!ReadOnly || ClosedRows)
         {
             for (var at = 0; at < _drafts.Count; at++)
             {

@@ -46,8 +46,12 @@ public sealed partial class PurchaseOrderForm
     /// <summary>The rows waiting to be received, each naming the order line it brings in.</summary>
     public ObservableCollection<ReceiptLineRow> ReceiveLines { get; } = [];
 
-    /// <summary>The Receive tab's add row: a row dated as the one above it, or today.</summary>
-    public Func<ReceiptLineRow> NewReceiveLine => () => WatchedReceive(new ReceiptLineRow { ReceivedOn = LastReceivedOn() });
+    /// <summary>
+    /// The Receive tab's add rows and Insert Line's: empty, as the table's ten empty rows are drawn, each taking the day of the
+    /// row above it, or today, as it's first typed into (StartReceiveRow). Made with the day, the ten made at once would all
+    /// have today's, though the row above them was typed another.
+    /// </summary>
+    public Func<ReceiptLineRow> NewReceiveLine => () => WatchedReceive(new ReceiptLineRow(), started: false);
 
     private ReceiptLineRow? _selectedReceiveLine;
 
@@ -89,7 +93,8 @@ public sealed partial class PurchaseOrderForm
 
     /// <summary>The order's lines a row can bring in: "1 · Bread Flour".</summary>
     public IReadOnlyList<OrderLineChoice> OrderLineChoices =>
-        [.. Lines.Where(l => l.LineId != 0 && l.Item is not null).Select((l, i) => new OrderLineChoice(l.LineId, $"{i + 1} · {l.Item!.Name}"))];
+        [.. Lines.Select((l, i) => (Line: l, At: i + 1)).Where(l => l.Line.LineId != 0 && l.Line.Item is not null)
+            .Select(l => new OrderLineChoice(l.Line.LineId, $"{l.At} · {l.Line.Item!.Name}"))];
 
     public OrderLineChoice? OrderLineOf(ReceiptLineRow row) => OrderLineChoices.FirstOrDefault(c => c.LineId == row.OrderLineId);
 
@@ -249,10 +254,30 @@ public sealed partial class PurchaseOrderForm
             ReceiveEverythingAskedAsync, () => CanReceive && CanEdit && !OrderChanged && !AllIn && ReceiveLines.All(l => l.IsBlank));
     }
 
-    private ReceiptLineRow WatchedReceive(ReceiptLineRow row)
+    private ReceiptLineRow WatchedReceive(ReceiptLineRow row, bool started = true)
     {
-        row.PropertyChanged += (_, e) => OnReceiveLineChanged(row, e);
+        row.PropertyChanged += (_, e) =>
+        {
+            if (!started && !IsBusyApplying)
+            {
+                started = true;
+                StartReceiveRow(row, e.PropertyName);
+            }
+
+            OnReceiveLineChanged(row, e);
+        };
         return row;
+    }
+
+    // A row first typed into takes the day of the row above it, or today, unless its day is what was typed.
+    private void StartReceiveRow(ReceiptLineRow row, string? typed)
+    {
+        if (typed != nameof(ReceiptLineRow.ReceivedOn) && row.ReceivedOn is null)
+        {
+            var at = ReceiveLines.IndexOf(row);
+            row.ReceivedOn = (at < 0 ? ReceiveLines : ReceiveLines.Take(at)).LastOrDefault(l => l != row && !l.IsBlank && l.ReceivedOn is not null)?.ReceivedOn
+                ?? _view.Today;
+        }
     }
 
     // An order line picked starts the row with its item and unit, what's still to come of it, where it's put away and its
@@ -347,7 +372,7 @@ public sealed partial class PurchaseOrderForm
     }
 
     private PurchaseOrderReceiveSnapshot? CaptureReceive() =>
-        ShowsReceiveTab ? new(ReceiveReference, [.. ReceiveLines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]) : null;
+        ShowsReceiveTab ? new(ReceiveReference, [.. ReceiveLines.Select(l => l.ToSnapshot())]) : null;
 
     // The draft as saved, each line on its own day, or its receipt's when it was saved before rows had their own.
     private static PurchaseOrderReceiveSnapshot? ReceiveSnapshotOf(PurchaseOrderDetail detail, PurchaseOrderStock? stock) =>
@@ -394,7 +419,7 @@ public sealed partial class PurchaseOrderForm
         }
     }
 
-    private ReceiptDetail ReceiptPart() => ReceiptOf(ReceiveLines.Where(l => !l.IsBlank));
+    private ReceiptDetail ReceiptPart() => ReceiptOf(ToSave(ReceiveLines, static l => l.IsBlank));
 
     // Rows as a receipt draft, dated today: only a row with no day of its own takes it.
     private ReceiptDetail ReceiptOf(IEnumerable<ReceiptLineRow> rows) => new(

@@ -93,29 +93,11 @@
                 </TabItem>
                 <TabItem>
                     <ChildContent><TabHeader Text="Receive" IconCss="@LightOf(State!.ReceiveLight)" /></ChildContent>
-                    <ContentTemplate>
-                        @if (State!.ShowsReceiveTab)
-                        {
-                            <PurchaseOrderReceiveTab State="State!" />
-                        }
-                        else
-                        {
-                            <div class="tab-card"><p class="caption">@State!.ReceiveNotYetText</p></div>
-                        }
-                    </ContentTemplate>
+                    <ContentTemplate><PurchaseOrderReceiveTab State="State!" /></ContentTemplate>
                 </TabItem>
                 <TabItem>
                     <ChildContent><TabHeader Text="Return" IconCss="@LightOf(State!.ReturnLight)" /></ChildContent>
-                    <ContentTemplate>
-                        @if (State!.ShowsReturnTab)
-                        {
-                            <PurchaseOrderReturnTab State="State!" />
-                        }
-                        else
-                        {
-                            <div class="tab-card"><p class="caption">Goods that came on the order go back here, once something has come.</p></div>
-                        }
-                    </ContentTemplate>
+                    <ContentTemplate><PurchaseOrderReturnTab State="State!" /></ContentTemplate>
                 </TabItem>
             </TabItems>
         </SfTab>

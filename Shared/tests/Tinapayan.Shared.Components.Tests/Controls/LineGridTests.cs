@@ -372,6 +372,27 @@ public class LineGridTests
         _lines.Select(line => line.Name).Should().Equal("Flour", "Water");
     }
 
+    /// <summary>
+    /// A read-only table that keeps its add rows (ClosedRows: a purchase order's Receive and Return tabs before anything
+    /// can come or go back) draws them all closed, with nothing marked to type into, and a draft the screen changes stays one.
+    /// </summary>
+    [Test]
+    public async Task A_read_only_table_that_keeps_its_add_rows_draws_them_all_closed()
+    {
+        await using var context = AppServices.NewContext();
+
+        var grid = Render(context, parameters => parameters.Add(g => g.ReadOnly, true).Add(g => g.ClosedRows, true).Add(g => g.BlankRows, 3));
+
+        grid.FindAll("tr.add-row").Select(row => row.HasAttribute("inert")).Should().Equal(true, true, true);
+        grid.FindAll("tr.add-row td.row-header").Select(cell => cell.ChildElementCount > 0).Should().Equal([false, false, false], "no + where nothing is typed");
+        grid.FindAll("tr.next-input").Should().BeEmpty();
+
+        await grid.InvokeAsync(() => _drafts[0].Name = "Yeast");
+        grid.Render();
+        _lines.Should().HaveCount(2, "a table that takes no typing adds no line");
+        grid.FindAll("tr.add-row").Should().HaveCount(3);
+    }
+
     [Test]
     public async Task An_empty_read_only_table_is_blank()
     {

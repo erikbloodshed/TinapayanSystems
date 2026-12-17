@@ -185,7 +185,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     // Whether the order's own part, its header and lines, differs from the one saved: a new order's always does, and one
     // not yet numbered, which Save numbers typed into or not. Receive and Return post over the order as saved, so they wait.
-    private bool OrderChanged => _saved is not { } saved || saved.Number is null || !(CaptureSnapshot() with { Receive = null, Return = null }).ShowsSameAs(ToSnapshot(saved));
+    private bool OrderChanged => _saved is not { } saved || saved.Number is null || !(CaptureSnapshot() with { Receive = null, Return = null }).SavesSameAs(ToSnapshot(saved));
 
     private DateOnly _orderedOn;
 
@@ -512,28 +512,25 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     }
 
     /// <summary>
-    /// The lines as Save takes them: all but the blank ones at the bottom (Insert Line with no line picked, left as it is).
-    /// One left blank between lines stays, so Save refuses it as "Line 2: pick the item." for the table's second row,
-    /// rather than leave it out and number the lines under it one short.
+    /// A table's rows as Save takes them (the order's lines, the Receive and Return tabs' rows): all but the blank ones at
+    /// the bottom (Insert Line with no line picked, left as it is). One left blank between rows stays, so Save refuses it as
+    /// "Line 2: pick the item." for the table's second row, rather than leave it out and number the rows under it one short.
     /// </summary>
-    private IEnumerable<PurchaseOrderLineRow> LinesToSave
+    private static IEnumerable<T> ToSave<T>(ObservableCollection<T> rows, Func<T, bool> isBlank)
     {
-        get
+        var end = rows.Count;
+        while (end > 0 && isBlank(rows[end - 1]))
         {
-            var end = Lines.Count;
-            while (end > 0 && Lines[end - 1].IsBlank)
-            {
-                end--;
-            }
-
-            return Lines.Take(end);
+            end--;
         }
+
+        return rows.Take(end);
     }
 
     private PurchaseOrderSaveRequest Request() => new(
         new PurchaseOrderDetail(
             EditingId, null, Status, _orderedOn, Supplier?.Id ?? 0, ExpectedOn, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(), null, 0, null, null,
-            [.. LinesToSave.Select(l => new PurchaseOrderLineDetail(
+            [.. ToSave(Lines, static l => l.IsBlank).Select(l => new PurchaseOrderLineDetail(
                 l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.UnitPrice ?? 0m,
                 Discount: l.Discount ?? 0m, IsDiscountPercent: l.IsDiscountPercent))],
             Location?.Id, string.IsNullOrWhiteSpace(SupplierReference) ? null : SupplierReference.Trim(), TaxingSchemeId: TaxingScheme?.Id),

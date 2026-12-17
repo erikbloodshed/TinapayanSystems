@@ -181,10 +181,14 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var (first, second) = (form.ReceiveLines[0], form.ReceiveLines[1]);
         (first.Quantity, first.OrderLineId, first.ReceivedOn, second.Quantity).Should().Be(
             ((decimal?)4m, (int?)form.Lines[0].LineId, (DateOnly?)new DateOnly(2026, 12, 9), (decimal?)2m), "Auto Fill dates each row today");
+        // An empty row is drawn before the rows above it are typed (the table's ten are made at once), and dated as it's typed into.
+        var drawnBefore = form.NewReceiveLine();
         first.Quantity = 3m;
         first.ReceivedOn = new DateOnly(2026, 12, 8);
         second.ReceivedOn = new DateOnly(2026, 12, 7);
-        form.NewReceiveLine().ReceivedOn.Should().Be(new DateOnly(2026, 12, 7), "a new row starts on the day of the row above");
+        drawnBefore.ReceivedOn.Should().BeNull("an empty row shows no day");
+        drawnBefore.Quantity = 1m;
+        drawnBefore.ReceivedOn.Should().Be(new DateOnly(2026, 12, 7), "a new row starts on the day of the row above, as it is when it's typed into");
         form.ReceiveReference = "DR-88";
 
         await form.ReceiveRowAsync(first);
@@ -498,6 +502,35 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task A_row_inserted_blank_between_two_on_the_Receive_tab_is_refused_by_its_place_and_blank_rows_at_the_bottom_are_no_change() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var form = await OpenTwoLinesAsync(w);
+        var recorder = (IUndoRecorder)form;
+        await form.AutoFillCommand.ExecuteAsync();
+        form.ReceiveLines.Should().HaveCount(2);
+
+        // As the tab's Insert Line puts it in: above the row picked, one undo step.
+        recorder.AsUndoStep(() => form.ReceiveLines.Insert(1, form.NewReceiveLine()));
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().Be("Line 2: pick the item.", "the blank row is the table's second, not left out");
+        await form.UndoCommand.ExecuteAsync();
+        form.ReceiveLines.Should().HaveCount(2);
+
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+
+        // Insert Line with no row picked, on the Receive tab and on the Purchase tab, left as it is: Save would leave both out.
+        recorder.AsUndoStep(() => form.ReceiveLines.Add(form.NewReceiveLine()));
+        recorder.AsUndoStep(() => form.Lines.Add(form.NewLine()));
+        (form.HasUnsavedChanges, form.CanPostReceive(form.ReceiveLines[0])).Should().Be((false, true), "blank rows at the bottom are no change to save, and hold back no Receive");
+        await form.UndoCommand.ExecuteAsync();
+        await form.UndoCommand.ExecuteAsync();
+        (form.ReceiveLines.Count, form.Lines.Count).Should().Be((2, 2), "Undo takes them back all the same");
+    });
+
+    [Test]
     public Task Reorder_stock_makes_an_open_order_that_opens_and_its_Receive_tab_brings_part_in_and_its_Return_tab_sends_some_back() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
@@ -556,8 +589,11 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         back.Quantity = 25m;
         await form.ReturnRowAsync(back);
         form.ErrorMessage.Should().Be("Type why it goes back.", "an RTV says why");
+        var drawnBefore = form.NewReturnLine();
         back.Reason = "Wet sacks";
-        (form.NewReturnLine().Reason, form.NewReturnLine().ReturnedOn).Should().Be(("Wet sacks", (DateOnly?)new DateOnly(2026, 12, 9)), "a new row starts as the row above");
+        (drawnBefore.Reason, drawnBefore.ReturnedOn).Should().Be((string.Empty, (DateOnly?)null), "an empty row shows no day or reason");
+        drawnBefore.Quantity = 1m;
+        (drawnBefore.Reason, drawnBefore.ReturnedOn).Should().Be(("Wet sacks", (DateOnly?)new DateOnly(2026, 12, 9)), "a new row starts as the row above is when it's typed into");
         await form.ReturnRowAsync(back);
 
         form.ErrorMessage.Should().BeNull();
