@@ -293,7 +293,7 @@ Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert**
 - **Details**:
   - **Units.** The **Standard Unit** is what its stock is counted in (kg). A **Purchasing Unit** (sack) and an **Issuing
     Unit** (tray) are optional; beside each, type how many standard units one is: 25 for a 25 kg sack. The Bought In
-    figure says it back: sack (= 25 kg).
+    figure says it back: sack (= 25 kg). Each unit's list shows a unit's name and its abbreviation in two columns.
   - **Changing the Standard Unit** of a saved item asks how many of the new unit one of the old is: changing kg to g, type
     1000. The question shows what the item's figures become as you type (on hand 62.5 kg → 62,500 g, a sack 25 kg → 25,000
     g, the reorder point), and if the new unit is already one of the item's units it starts with the answer they give (0.04
