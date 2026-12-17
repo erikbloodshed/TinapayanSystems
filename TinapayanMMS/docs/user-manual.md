@@ -384,9 +384,12 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   under it opens once that line has its **Item**, so no row is passed by. Clicking a row further down puts the cursor
   where the next line goes: in the marked row, or in the Item of a line still without one. However many lines you type,
   ten empty rows are still there under them, and Save leaves them out. As in a spreadsheet, a row's list arrows show
-  only on the row the pointer is over or you're typing in. Drag a line by its row header (the grip at its left) to
-  another place, and it's saved in that order; **Remove Line**, right under the table, takes the line picked off the
-  order. Undo takes either back.
+  only on the row the pointer is over or you're typing in. Under the table, **Insert Line** (or the **Insert** key)
+  puts a blank line in above the line picked, or at the bottom with none picked, ready to type its item; **Remove
+  Line** takes the line picked off the order. Drag a line by its row header (the grip at its left) to another place,
+  and it's saved in that order. Undo takes each back. A line inserted and left blank between two others isn't passed
+  by: Save asks for its item (*Line 2: pick the item.*), so fill it in or remove it; one left blank at the bottom is
+  left out.
   - **Item**: pick it, and the line starts in its purchasing unit at the supplier's last price, or else the price it was
     last ordered at. An item can be on more than one line: a free one, or the same item at two prices.
   - **Supplier's Code** shows the supplier's own code for the item, from its catalog.

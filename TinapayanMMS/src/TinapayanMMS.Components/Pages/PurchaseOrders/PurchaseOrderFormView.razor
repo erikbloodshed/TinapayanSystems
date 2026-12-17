@@ -132,9 +132,10 @@
                 <div class="table-card-lines order-lines">
                     @* Ten empty rows as inFlow's, typed into from the first: the next opens once the line above it has its
                        item, so no row is passed by and Save's "Line 2" is the table's second row. A line is dragged by its
-                       row header to another place, as TinapayanRMS's recipe lines are, and saved in that order. *@
-                    <LineGrid TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditOrder ? State!.NewLine : null)" BlankRows="10" ReadOnly="@(!State!.CanEditOrder)"
-                              Reorderable="State!.CanEditOrder" OpensAddRow="@(static (PurchaseOrderLineRow line) => line.Item is not null)" @bind-SelectedItem="State!.SelectedLine">
+                       row header to another place, as TinapayanRMS's recipe lines are, and saved in that order; Insert Line,
+                       or the Insert key, puts a blank one in above the line picked. *@
+                    <LineGrid @ref="_lines" TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditOrder ? State!.NewLine : null)" BlankRows="10" ReadOnly="@(!State!.CanEditOrder)"
+                              Reorderable="State!.CanEditOrder" InsertKey="State!.CanEditOrder" OpensAddRow="@(static (PurchaseOrderLineRow line) => line.Item is not null)" @bind-SelectedItem="State!.SelectedLine">
                         <Header>
                             <th>Item</th>
                             <th class="col-code" data-title="The supplier's own code for the item, from its catalog.">Supplier's Code</th>
@@ -182,6 +183,8 @@
                     <div class="lines-footer">
                         <p class="caption">Drag a line by its row header to move it.</p>
                         <div class="button-row">
+                            <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync"
+                                          Tooltip="Insert Line: a blank line above the one picked, or at the bottom. Insert." />
                             <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line"
                                            Tooltip="Remove Line: takes the line picked off the order. Not one goods have come against." />
                         </div>
@@ -238,6 +241,11 @@
 
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);
+
+    private LineGrid<PurchaseOrderLineRow>? _lines;
+
+    // Insert Line: a blank line above the one picked, or at the bottom, its Item taking the cursor; one undo step.
+    private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;
 
     protected override void OnInitialized()
     {

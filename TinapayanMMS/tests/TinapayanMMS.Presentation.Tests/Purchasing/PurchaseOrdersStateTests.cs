@@ -469,6 +469,35 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task A_line_inserted_between_two_is_saved_there_and_one_left_blank_is_refused_by_its_place_in_the_table() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var form = await OpenTwoLinesAsync(w);
+        var recorder = (IUndoRecorder)form;
+
+        // As the table's Insert Line puts it in (LineGrid.InsertLineAsync): above the line picked, one undo step.
+        recorder.AsUndoStep(() => form.Lines.Insert(1, form.NewLine()));
+        form.HasUnsavedChanges.Should().BeTrue();
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().Be("Line 2: pick the item.", "the blank line is the table's second row, not left out with the line under it numbered 2");
+        await form.UndoCommand.ExecuteAsync();
+        (form.Lines.Count, form.HasUnsavedChanges).Should().Be((2, false));
+
+        // One typed into between the two, and one left blank at the bottom, which Save leaves out.
+        var between = form.NewLine();
+        recorder.AsUndoStep(() => form.Lines.Insert(1, between));
+        between.Item = form.Choices.Items.Single();
+        between.Quantity = 3m;
+        recorder.AsUndoStep(() => form.Lines.Add(form.NewLine()));
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        var saved = await UseCase<IPurchaseOrderQueries>(w.Buyer).GetAsync(form.EditingId, Cancellation);
+        saved.Lines.Select(l => l.Quantity).Should().Equal(4m, 3m, 2m);
+        (form.Lines.Count, form.HasUnsavedChanges).Should().Be((3, false));
+    });
+
+    [Test]
     public Task Reorder_stock_makes_an_open_order_that_opens_and_its_Receive_tab_brings_part_in_and_its_Return_tab_sends_some_back() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();

@@ -479,7 +479,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     public PurchaseOrderFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override PurchaseOrderFormSnapshot CaptureSnapshot() =>
-        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())], Location?.Id, SupplierReference,
+        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Select(l => l.ToSnapshot())], Location?.Id, SupplierReference,
             CaptureReceive(), CaptureReturn(), TaxingScheme?.Id);
 
     protected override void RestoreSnapshot(PurchaseOrderFormSnapshot snapshot, PurchaseOrderFormSnapshot? settledThen)
@@ -511,10 +511,29 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         }
     }
 
+    /// <summary>
+    /// The lines as Save takes them: all but the blank ones at the bottom (Insert Line with no line picked, left as it is).
+    /// One left blank between lines stays, so Save refuses it as "Line 2: pick the item." for the table's second row,
+    /// rather than leave it out and number the lines under it one short.
+    /// </summary>
+    private IEnumerable<PurchaseOrderLineRow> LinesToSave
+    {
+        get
+        {
+            var end = Lines.Count;
+            while (end > 0 && Lines[end - 1].IsBlank)
+            {
+                end--;
+            }
+
+            return Lines.Take(end);
+        }
+    }
+
     private PurchaseOrderSaveRequest Request() => new(
         new PurchaseOrderDetail(
             EditingId, null, Status, _orderedOn, Supplier?.Id ?? 0, ExpectedOn, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(), null, 0, null, null,
-            [.. Lines.Where(l => !l.IsBlank).Select(l => new PurchaseOrderLineDetail(
+            [.. LinesToSave.Select(l => new PurchaseOrderLineDetail(
                 l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.UnitPrice ?? 0m,
                 Discount: l.Discount ?? 0m, IsDiscountPercent: l.IsDiscountPercent))],
             Location?.Id, string.IsNullOrWhiteSpace(SupplierReference) ? null : SupplierReference.Trim(), TaxingSchemeId: TaxingScheme?.Id),
