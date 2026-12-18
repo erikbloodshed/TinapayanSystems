@@ -20,22 +20,20 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     {
         using var pc = await SignedInPcAsync("keeper", isAdministrator: false);
         await On<IUnitOfMeasureEditor>(pc).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
-        await On<ICategoryEditor>(pc).SaveAsync(new([new CategoryDetail(0, "Flour", "FLR-##")], [], []), Cancellation);
+        await On<ICategoryEditor>(pc).SaveAsync(new([new CategoryDetail(0, "Flour")], [], []), Cancellation);
         var mills = await On<ISupplierEditor>(pc).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var choices = await On<IItemQueries>(pc).GetChoicesAsync(Cancellation);
         var (kg, sack, category) = (choices.Units.Single(u => u.Abbreviation == "kg").Id, choices.Units.Single(u => u.Abbreviation == "sk").Id, choices.Categories.Single().Id);
 
-        (await On<IItemQueries>(pc).NextCodeAsync(category, Cancellation)).Text.Should().Be("FLR-01");
-        var item = new ItemDetail(0, "", "Flour", "Bread flour", category, kg, sack, 25m, null, null, 80m, 100m, mills, null, choices.Locations.Single().Id, "A1", true, 180, null, true, null, null,
+        var item = new ItemDetail(0, "Flour", "Bread flour", category, kg, sack, 25m, null, null, 80m, 100m, mills, null, choices.Locations.Single().Id, "A1", true, 180, null, true, null, null,
             [new CatalogEntry(mills, "MC-1", null, null, 1250.5m, 2)],
             new ItemMeasurements { NetWeight = 1m, NetWeightUnit = WeightUnit.Kilogram, Length = 50m, LengthUnit = LengthUnit.Meter, Width = 12m, WidthUnit = LengthUnit.Millimeter, Height = 3.5m, HeightUnit = LengthUnit.Inch });
         var id = await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(item, null), Cancellation);
 
         var saved = await On<IItemQueries>(pc).GetAsync(id, Cancellation);
-        saved.Should().BeEquivalentTo(item with { Id = id, Code = "FLR-01" }, o => o.Excluding(i => i.UpdatedAt));
+        saved.Should().BeEquivalentTo(item with { Id = id }, o => o.Excluding(i => i.UpdatedAt));
         await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(saved with { Measurements = null }, saved.UpdatedAt), Cancellation);
         (await On<IItemQueries>(pc).GetAsync(id, Cancellation)).Measurements.Should().Be(item.Measurements, "a window from before they were kept says nothing of them");
-        (await On<IItemQueries>(pc).ListAsync(Cancellation)).Single().Code.Should().Be("FLR-01");
         (await On<IItemQueries>(pc).GetCatalogAsync(mills, Cancellation)).Single().LastPrice.Should().Be(1250.5m);
 
         await On<IItemEditor>(pc).RenameAsync(new ItemRename(id, "Bread Flour", []), Cancellation);

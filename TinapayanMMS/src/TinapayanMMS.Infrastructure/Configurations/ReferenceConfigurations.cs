@@ -22,7 +22,6 @@ public sealed class ItemCategoryConfiguration : IEntityTypeConfiguration<ItemCat
     {
         builder.Property(c => c.Name).HasMaxLength(ItemCategory.NameMaxLength);
         builder.HasIndex(c => c.Name).IsUnique();
-        builder.Property(c => c.CodeFormat).HasMaxLength(ItemCategory.CodeFormatMaxLength);
     }
 }
 

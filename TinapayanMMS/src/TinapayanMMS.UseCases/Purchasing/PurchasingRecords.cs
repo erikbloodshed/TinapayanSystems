@@ -77,7 +77,7 @@ public sealed record PurchasingChoices(
 /// purchasing unit, from its preferred supplier (or its last) at their last price.
 /// </summary>
 public sealed record ReorderLine(
-    int ItemId, string Code, string Name, decimal OnHand, decimal OnOrder, decimal ReorderPoint, string StandardUnit,
+    int ItemId, string Name, decimal OnHand, decimal OnOrder, decimal ReorderPoint, string StandardUnit,
     int UnitId, string Unit, decimal UnitFactor, decimal Suggested, int? SupplierId, string? Supplier, decimal? UnitPrice);
 
 /// <summary>Make Purchase Orders: the lines picked, each with its supplier; one draft per supplier.</summary>

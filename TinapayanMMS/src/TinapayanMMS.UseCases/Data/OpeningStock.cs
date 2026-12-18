@@ -19,7 +19,7 @@ internal sealed class OpeningStock(
 {
     public const string Remarks = "Opening stock, imported";
 
-    private static readonly string[] Columns = ["Code", "Item", "Lot", "Expiry", "Location", "Sublocation", "Quantity", "Unit"];
+    private static readonly string[] Columns = ["Item", "Lot", "Expiry", "Location", "Sublocation", "Quantity", "Unit"];
 
     public async Task<string> ExportAsync(CancellationToken cancellationToken)
     {
@@ -30,7 +30,7 @@ internal sealed class OpeningStock(
             Columns,
             .. (await reads.AllLotsAsync(cancellationToken)).Select(l => (string[])
             [
-                byId[l.ItemId].Code, byId[l.ItemId].Name, l.LotNumber, CsvLines.Day(l.ExpiryDate), l.Location, l.Sublocation, CsvLines.Number(l.Quantity),
+                byId[l.ItemId].Name, l.LotNumber, CsvLines.Day(l.ExpiryDate), l.Location, l.Sublocation, CsvLines.Number(l.Quantity),
                 unitNames.GetValueOrDefault(byId[l.ItemId].StandardUnitId, string.Empty),
             ]),
         ]);
@@ -92,16 +92,14 @@ internal sealed class OpeningStock(
         return adjustment.Number;
     }
 
-    // A line as an adjustment's line: the item by its code, else its name; the lot ("OPENING" when none is named); the
-    // place; and the quantity in the unit named (the item's standard unit when none is), in standard units.
+    // A line as an adjustment's line: the item by its name; the lot ("OPENING" when none is named); the place; and the
+    // quantity in the unit named (the item's standard unit when none is), in standard units.
     private static StockAdjustmentLine Read(
         CsvLine line, IReadOnlyList<Item> known, IReadOnlyList<UnitOfMeasure> unitList, IReadOnlyList<Location> places, int sortOrder)
     {
-        var code = line.Value("Code") ?? string.Empty;
-        var name = line.Value("Item") ?? string.Empty;
-        var item = known.FirstOrDefault(i => code.Length > 0 && string.Equals(i.Code, code, StringComparison.OrdinalIgnoreCase))
-            ?? known.FirstOrDefault(i => name.Length > 0 && string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))
-            ?? throw new BusinessRuleException(code.Length + name.Length == 0 ? "Name the item, by its Code or its Item name." : $"There's no item {(code.Length > 0 ? code : name)}.");
+        var name = line.Required("Item");
+        var item = known.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))
+            ?? throw new BusinessRuleException($"There's no item {name}.");
         var lot = line.Value("Lot") is { Length: > 0 } typed ? typed : "OPENING";
         var expiry = CsvLine.OptionalDay("Expiry", line.Value("Expiry") ?? string.Empty);
         if (item.TracksExpiry && expiry is null)

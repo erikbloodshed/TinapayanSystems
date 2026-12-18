@@ -6,7 +6,7 @@ namespace TinapayanMMS.UseCases.Receiving;
 
 /// <summary>An item as a purchase order's line picks it: its units with their factors, whether it expires, where it goes.</summary>
 public sealed record ReceivingItemChoice(
-    int Id, string Code, string Name, bool IsActive, bool TracksExpiry, int? ShelfLifeDays, int? DefaultLocationId, string DefaultSublocation,
+    int Id, string Name, bool IsActive, bool TracksExpiry, int? ShelfLifeDays, int? DefaultLocationId, string DefaultSublocation,
     int StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor);
 
 /// <summary>What a form's lines need of their items (PurchaseOrderRules, PurchaseOrderReceivingRules): their names, expiry, and units' factors.</summary>

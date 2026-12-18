@@ -12,7 +12,7 @@ public sealed record CatalogRowSnapshot(int? SupplierId, string SupplierCode, in
 /// </summary>
 /// <param name="StandardUnitConversion">How many of the standard unit picked one of the saved one is, as asked (ItemForm.PickStandardUnitAsync); null for none.</param>
 public sealed record ItemFormSnapshot(
-    int EditingId, string Code, string Name, string Description, int? CategoryId,
+    int EditingId, string Name, string Description, int? CategoryId,
     int? StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, int? PreferredSupplierId, int? DefaultLocationId, string DefaultSublocation,
     bool TracksExpiry, decimal? ShelfLifeDays, string Remarks, bool IsActive, ItemMeasurements Measurements, IReadOnlyList<CatalogRowSnapshot> Suppliers,

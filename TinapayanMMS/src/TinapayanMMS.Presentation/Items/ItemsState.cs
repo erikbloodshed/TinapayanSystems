@@ -142,7 +142,7 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
     /// </summary>
     internal async Task<Choice?> AddCategoryAsync(string name)
     {
-        await _categoryEditor.SaveAsync(new([new CategoryDetail(0, name, null)], [], []), CancellationToken.None);
+        await _categoryEditor.SaveAsync(new([new CategoryDetail(0, name)], [], []), CancellationToken.None);
         await LoadCommand.ExecuteAsync();
         return Categories.FirstOrDefault(c => string.Equals(c.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
     }

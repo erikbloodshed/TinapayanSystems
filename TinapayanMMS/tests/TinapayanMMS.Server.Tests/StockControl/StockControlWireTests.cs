@@ -36,7 +36,7 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
         await On<ILocationEditor>(store).SaveAsync(new([new LocationDetail(0, "Chiller", true, ["C1"])], [], []), Cancellation);
         var mills = await On<ISupplierEditor>(store).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await On<IItemEditor>(store).SaveAsync(new ItemSaveRequest(new(
-            0, "F1", "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
+            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
         await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(store), mills, Today, Came(flour, kg, 50m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null));
         var choices = await On<IStockControlQueries>(store).GetChoicesAsync(Cancellation);
         var lot = choices.Lots.Single().LotId;

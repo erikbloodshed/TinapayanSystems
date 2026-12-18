@@ -138,7 +138,7 @@ public sealed class ItemsList : RecordList, IListTreeScreen
     {
         var text = SearchText.Trim();
         var found = _host.Items
-            .Where(i => text.Length == 0 || i.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase) || i.Code.Contains(text, StringComparison.CurrentCultureIgnoreCase));
+            .Where(i => text.Length == 0 || i.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase));
         VisibleItems = [.. InOrder(found)];
         ListSelection.Quietly(() => Table.Refresh(VisibleItems));
         RaisePropertyChanged(nameof(Table));
@@ -304,7 +304,7 @@ public sealed class ItemsList : RecordList, IListTreeScreen
         SearchText = string.Empty;
         _host.StartNew(categoryId);
         const string title = "New item";
-        var row = Table.BeginNewItem(new ItemSummary(0, string.Empty, title, _host.EditingCategoryId, CategoryNameOf(_host.EditingCategoryId), string.Empty, 0m, true, null, null));
+        var row = Table.BeginNewItem(new ItemSummary(0, title, _host.EditingCategoryId, CategoryNameOf(_host.EditingCategoryId), string.Empty, 0m, true, null, null));
         ListNaming.Start(row, title);
     }
 

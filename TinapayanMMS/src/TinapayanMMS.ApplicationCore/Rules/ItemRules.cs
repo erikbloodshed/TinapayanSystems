@@ -13,7 +13,6 @@ public static class ItemRules
     public static void Normalize(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        item.Code = TextRules.Required(item.Code, Item.CodeMaxLength, "the item's code");
         item.Name = TextRules.Required(item.Name, Item.NameMaxLength, "the item's name");
         item.Description = TextRules.Optional(item.Description, Item.DescriptionMaxLength, "the description");
         item.Remarks = TextRules.Optional(item.Remarks, Item.RemarksMaxLength, "the remarks");

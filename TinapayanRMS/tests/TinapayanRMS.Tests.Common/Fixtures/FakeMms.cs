@@ -50,6 +50,6 @@ public sealed class FakeMms : IMmsPriceSource
     public void Sells(int id, string name, decimal? price, string unit = "kg", string pack = "bag", decimal packFactor = 25m, MmsMeasure? weighs = null, MmsMeasure? measures = null)
     {
         Items.RemoveAll(i => i.Id == id);
-        Items.Add(new(id, $"C{id}", name, null, unit, [new(Mill, "Mill", null, pack, packFactor, price, 12m, new DateOnly(2026, 12, 12))], weighs, measures));
+        Items.Add(new(id, name, null, unit, [new(Mill, "Mill", null, pack, packFactor, price, 12m, new DateOnly(2026, 12, 12))], weighs, measures));
     }
 }

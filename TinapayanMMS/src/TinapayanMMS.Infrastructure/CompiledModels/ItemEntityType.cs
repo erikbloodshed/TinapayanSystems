@@ -22,11 +22,11 @@ public partial class ItemEntityType
             "TinapayanMMS.Domain.Entities.Item",
             typeof(Item),
             baseEntityType,
-            propertyCount: 22,
+            propertyCount: 21,
             complexPropertyCount: 1,
             navigationCount: 1,
             foreignKeyCount: 7,
-            unnamedIndexCount: 10,
+            unnamedIndexCount: 9,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -48,15 +48,6 @@ public partial class ItemEntityType
             nullable: true);
         categoryId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         categoryId.AddAnnotation("Relational:ColumnName", "category_id");
-
-        var code = runtimeEntityType.AddProperty(
-            "Code",
-            typeof(string),
-            propertyInfo: typeof(Item).GetProperty("Code", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Item).GetField("<Code>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            maxLength: 30);
-        code.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        code.AddAnnotation("Relational:ColumnName", "code");
 
         var defaultLocationId = runtimeEntityType.AddProperty(
             "DefaultLocationId",
@@ -251,43 +242,38 @@ public partial class ItemEntityType
         index.AddAnnotation("Relational:Name", "ix_items_category_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { code },
-            unique: true);
-        index0.AddAnnotation("Relational:Name", "ix_items_code");
+            new[] { defaultLocationId });
+        index0.AddAnnotation("Relational:Name", "ix_items_default_location_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { defaultLocationId });
-        index1.AddAnnotation("Relational:Name", "ix_items_default_location_id");
+            new[] { issuingUnitId });
+        index1.AddAnnotation("Relational:Name", "ix_items_issuing_unit_id");
 
         var index2 = runtimeEntityType.AddIndex(
-            new[] { issuingUnitId });
-        index2.AddAnnotation("Relational:Name", "ix_items_issuing_unit_id");
+            new[] { lastSupplierId });
+        index2.AddAnnotation("Relational:Name", "ix_items_last_supplier_id");
 
         var index3 = runtimeEntityType.AddIndex(
-            new[] { lastSupplierId });
-        index3.AddAnnotation("Relational:Name", "ix_items_last_supplier_id");
-
-        var index4 = runtimeEntityType.AddIndex(
             new[] { name },
             unique: true);
-        index4.AddAnnotation("Relational:Name", "ix_items_name");
+        index3.AddAnnotation("Relational:Name", "ix_items_name");
+
+        var index4 = runtimeEntityType.AddIndex(
+            new[] { preferredSupplierId });
+        index4.AddAnnotation("Relational:Name", "ix_items_preferred_supplier_id");
 
         var index5 = runtimeEntityType.AddIndex(
-            new[] { preferredSupplierId });
-        index5.AddAnnotation("Relational:Name", "ix_items_preferred_supplier_id");
+            new[] { purchasingUnitId });
+        index5.AddAnnotation("Relational:Name", "ix_items_purchasing_unit_id");
 
         var index6 = runtimeEntityType.AddIndex(
-            new[] { purchasingUnitId });
-        index6.AddAnnotation("Relational:Name", "ix_items_purchasing_unit_id");
-
-        var index7 = runtimeEntityType.AddIndex(
             new[] { rmsMaterialId },
             unique: true);
-        index7.AddAnnotation("Relational:Name", "ix_items_rms_material_id");
+        index6.AddAnnotation("Relational:Name", "ix_items_rms_material_id");
 
-        var index8 = runtimeEntityType.AddIndex(
+        var index7 = runtimeEntityType.AddIndex(
             new[] { standardUnitId });
-        index8.AddAnnotation("Relational:Name", "ix_items_standard_unit_id");
+        index7.AddAnnotation("Relational:Name", "ix_items_standard_unit_id");
 
         return runtimeEntityType;
     }

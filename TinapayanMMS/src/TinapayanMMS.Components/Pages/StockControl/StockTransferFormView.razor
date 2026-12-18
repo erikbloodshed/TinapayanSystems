@@ -89,7 +89,6 @@
                         <td>
                             <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px"
                                        Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.Item), static (StockTransferLineRow r, ReceivingItemChoice? v) => r.Item = v))">
-                                <ItemTemplate Context="item"><span class="pick-columns"><span>@item.Name</span><span class="muted">@item.Code</span></span></ItemTemplate>
                             </PickField>
                         </td>
                         <td>

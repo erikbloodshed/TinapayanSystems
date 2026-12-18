@@ -647,7 +647,7 @@ Every Save that changes a purchased material's cost adds an entry to its **Price
 
 <a id="prices-from-tinapayanmms"></a>**Prices from TinapayanMMS.** One raw material is often several items there: *All Purpose Flour* may be General Milling, Swan and Family. Each row here can be matched to the item it is, once this PC is connected ([Settings → TinapayanMMS](#tinapayanmms)).
 
-- **Match a row you have:** click its **MMS** cell (*Match…*, or empty while the row has nothing typed in it), find the item by part of its name, code or supplier, click it, and press **Match**.
+- **Match a row you have:** click its **MMS** cell (*Match…*, or empty while the row has nothing typed in it), find the item by part of its name or supplier, click it, and press **Match**.
 - **Add a row from an item:** press **Add from MMS**, pick the item and press **Add**. The item's name as the brand, the pack and the price are filled in. If its pack isn't one of your units of measure, it's priced by the kilogram, or the base unit.
 - **One … is**: how much of the material one of TinapayanMMS's units is. It's filled in when the two convert (a kilogram is 1,000 g). For a tin, a tray or a roll, it's the item's **Net Weight** or **Length** in TinapayanMMS when someone typed it there. When nobody did, type it here: *one tray is 1,500 g*. Packaging counted by the piece in both is never asked about. If your row's own tin holds another amount, it says so: a match leaves the Contents alone, so correct them first if they're out of date.
 - **Price from MMS:** ticked, the row takes its price now, and is offered each new one. Untick it to keep typing the price yourself.

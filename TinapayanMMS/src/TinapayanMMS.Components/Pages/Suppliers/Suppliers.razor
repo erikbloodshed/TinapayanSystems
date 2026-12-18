@@ -82,14 +82,13 @@
             <p class="caption">The items this supplier sells, as each item's Suppliers table lists them. Change them on the item.</p>
             <table class="sheet-table">
                 <thead>
-                    <tr><th>Code</th><th>Item</th><th>Their Code</th><th class="number-column">Last Price</th></tr>
+                    <tr><th>Item</th><th>Their Code</th><th class="number-column">Last Price</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var line in State.Catalog)
                     {
                         <tr @key="line.ItemId">
-                            <td><a href="items/@line.ItemId">@line.ItemCode</a></td>
-                            <td>@line.ItemName</td>
+                            <td><a href="items/@line.ItemId">@line.ItemName</a></td>
                             <td>@line.SupplierCode</td>
                             <td class="number-column">@line.LastPrice?.ToString("#,0.00##", System.Globalization.CultureInfo.CurrentCulture)</td>
                         </tr>

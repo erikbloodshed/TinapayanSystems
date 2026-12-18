@@ -112,7 +112,7 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         var (kg, sack) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "sk").Id);
         var mills = await On<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await On<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "F1", "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, false, null, null, true, null, null,
+            0, "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, false, null, null, true, null, null,
             [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
         return (buyer, manager, flour, sack, mills);
     }

@@ -35,7 +35,6 @@
                                             OnActionComplete="e => SaveAsync(_stockOnHand, StockOnHandKey, e.RequestType)" />
                                 <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
                                 <GridColumns>
-                                    <GridColumn Field="@nameof(StockOnHandRow.Code)" HeaderText="Code" Width="100" />
                                     <GridColumn Field="@nameof(StockOnHandRow.Item)" HeaderText="Item" Width="240" />
                                     <GridColumn Field="@nameof(StockOnHandRow.Category)" HeaderText="Category" Width="140" />
                                     <GridColumn Field="@nameof(StockOnHandRow.LotNumber)" HeaderText="Lot" Width="120" />
@@ -59,7 +58,7 @@
                             <span class="report-field report-item">
                                 <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
                                     <PickField TItem="ReportItemChoice" ID="report-card-item" Items="State!.Items" Value="CardItem" ValueChanged="v => State!.CardItemId = v?.Id"
-                                               TextOf="i => i.Name + ' ' + i.Code" Placeholder="Pick an item" AllowEmpty="true" />
+                                               TextOf="i => i.Name" Placeholder="Pick an item" AllowEmpty="true" />
                                 </CascadingValue>
                             </span>
                             <label class="report-field">From <DateField ID="report-card-from" Value="State!.CardFrom" ValueChanged="d => State!.CardFrom = d ?? State!.CardFrom" /></label>
@@ -110,7 +109,6 @@
                                 <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
                                 <GridColumns>
                                     <GridColumn Field="@nameof(ConsumptionRow.Department)" HeaderText="Department" Width="140" />
-                                    <GridColumn Field="@nameof(ConsumptionRow.Code)" HeaderText="Code" Width="100" />
                                     <GridColumn Field="@nameof(ConsumptionRow.Item)" HeaderText="Item" Width="240" />
                                     <GridColumn Field="@nameof(ConsumptionRow.Released)" HeaderText="Released" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
                                     <GridColumn Field="@nameof(ConsumptionRow.Returned)" HeaderText="Returned" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
@@ -139,7 +137,6 @@
                                             OnActionComplete="e => SaveAsync(_lowStock, LowStockKey, e.RequestType)" />
                                 <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
                                 <GridColumns>
-                                    <GridColumn Field="@nameof(LowStockRow.Code)" HeaderText="Code" Width="100" />
                                     <GridColumn Field="@nameof(LowStockRow.Item)" HeaderText="Item" Width="240" />
                                     <GridColumn Field="@nameof(LowStockRow.Category)" HeaderText="Category" Width="140" />
                                     <GridColumn Field="@nameof(LowStockRow.OnHand)" HeaderText="On Hand" Format="#,0.####" TextAlign="TextAlign.Right" Width="100" AllowFiltering="false" />
@@ -171,7 +168,6 @@
                                             OnActionComplete="e => SaveAsync(_expiring, ExpiringKey, e.RequestType)" />
                                 <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
                                 <GridColumns>
-                                    <GridColumn Field="@nameof(ExpiringRow.Code)" HeaderText="Code" Width="100" />
                                     <GridColumn Field="@nameof(ExpiringRow.Item)" HeaderText="Item" Width="240" />
                                     <GridColumn Field="@nameof(ExpiringRow.LotNumber)" HeaderText="Lot" Width="120" />
                                     <GridColumn Field="@nameof(ExpiringRow.ExpiryDate)" HeaderText="Expiry" Type="ColumnType.DateOnly" Format="@DateField.Format" Width="120" AllowFiltering="false" />
@@ -208,7 +204,6 @@
                                     <GridColumn Field="@nameof(OrderStatusRow.OrderedOn)" HeaderText="Ordered" Type="ColumnType.DateOnly" Format="@DateField.Format" Width="120" AllowFiltering="false" />
                                     <GridColumn Field="@nameof(OrderStatusRow.ExpectedOn)" HeaderText="Expected" Type="ColumnType.DateOnly" Format="@DateField.Format" Width="120" AllowFiltering="false" />
                                     <GridColumn Field="@nameof(OrderStatusRow.Step)" HeaderText="Step" Width="130" />
-                                    <GridColumn Field="@nameof(OrderStatusRow.Code)" HeaderText="Code" Width="100" />
                                     <GridColumn Field="@nameof(OrderStatusRow.Item)" HeaderText="Item" Width="220" />
                                     <GridColumn Field="@nameof(OrderStatusRow.Ordered)" HeaderText="Ordered" Format="#,0.####" TextAlign="TextAlign.Right" Width="100" AllowFiltering="false" />
                                     <GridColumn Field="@nameof(OrderStatusRow.Received)" HeaderText="Received" Format="#,0.####" TextAlign="TextAlign.Right" Width="100" AllowFiltering="false" />
@@ -226,12 +221,15 @@
 </section>
 
 @code {
-    private const string StockOnHandKey = "Reports.StockOnHand";
+    // What each table's kept layout is filed under. A table whose columns change takes a new key: a layout kept against
+    // the old columns would bring a column that's gone back, empty, or be thrown away as it's read. ".2": the Code
+    // column went with the item code (docs/adr/0046).
+    private const string StockOnHandKey = "Reports.StockOnHand.2";
     private const string StockCardKey = "Reports.StockCard";
-    private const string ConsumptionKey = "Reports.Consumption";
-    private const string LowStockKey = "Reports.LowStock";
-    private const string ExpiringKey = "Reports.Expiring";
-    private const string OrderStatusKey = "Reports.OrderStatus";
+    private const string ConsumptionKey = "Reports.Consumption.2";
+    private const string LowStockKey = "Reports.LowStock.2";
+    private const string ExpiringKey = "Reports.Expiring.2";
+    private const string OrderStatusKey = "Reports.OrderStatus.2";
 
     private SfGrid<StockOnHandRow>? _stockOnHand;
     private SfGrid<StockCardRow>? _stockCard;
@@ -266,7 +264,7 @@
         IReadOnlyList<string> lines = title switch
         {
             ReportsState.StockOnHandTitle => [$"As of the end of {day(State!.AsOf)}"],
-            ReportsState.StockCardTitle => [$"{CardItem?.Name} {CardItem?.Code}, {day(State!.CardFrom)} to {day(State!.CardTo)}", State!.CardSummary],
+            ReportsState.StockCardTitle => [$"{CardItem?.Name}, {day(State!.CardFrom)} to {day(State!.CardTo)}", State!.CardSummary],
             ReportsState.ConsumptionTitle => [$"{day(State!.ConsumptionFrom)} to {day(State!.ConsumptionTo)}"],
             _ => [],
         };

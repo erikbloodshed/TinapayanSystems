@@ -7,11 +7,11 @@ using TinapayanMMS.UseCases.Accounts;
 namespace TinapayanMMS.UseCases.Reports;
 
 /// <summary>An item to pick for the Stock Card.</summary>
-public sealed record ReportItemChoice(int Id, string Code, string Name, string Unit, bool IsActive);
+public sealed record ReportItemChoice(int Id, string Name, string Unit, bool IsActive);
 
 /// <summary>A lot at a place on a day, in the item's standard unit, and in its purchasing unit when it has one ("4 sack").</summary>
 public sealed record StockOnHandRow(
-    int ItemId, string Code, string Item, string Category, string LotNumber, DateOnly? ExpiryDate, string Place, decimal Quantity, string Unit,
+    int ItemId, string Item, string Category, string LotNumber, DateOnly? ExpiryDate, string Place, decimal Quantity, string Unit,
     string InPurchasingUnits);
 
 /// <summary>A movement on the Stock Card, with the balance after it.</summary>
@@ -23,16 +23,16 @@ public sealed record StockCardRow(
 public sealed record StockCardReport(decimal Opening, IReadOnlyList<StockCardRow> Lines, decimal Closing, string Unit);
 
 /// <summary>What a department took of an item between two days.</summary>
-public sealed record ConsumptionRow(string Department, int ItemId, string Code, string Item, decimal Released, decimal Returned, decimal Consumed, string Unit);
+public sealed record ConsumptionRow(string Department, int ItemId, string Item, decimal Released, decimal Returned, decimal Consumed, string Unit);
 
 /// <summary>An item at or below its reorder point, with what's on order for it.</summary>
 public sealed record LowStockRow(
-    int ItemId, string Code, string Item, string Category, decimal OnHand, decimal OnOrder, decimal ReorderPoint, decimal? ReorderQuantity, string Unit,
+    int ItemId, string Item, string Category, decimal OnHand, decimal OnOrder, decimal ReorderPoint, decimal? ReorderQuantity, string Unit,
     string Supplier);
 
 /// <summary>A lot past its expiry, or within the near-expiry days, at a place.</summary>
 public sealed record ExpiringRow(
-    int ItemId, string Code, string Item, string LotNumber, DateOnly ExpiryDate, int DaysLeft, string Place, decimal Quantity, string Unit, ExpiryState State)
+    int ItemId, string Item, string LotNumber, DateOnly ExpiryDate, int DaysLeft, string Place, decimal Quantity, string Unit, ExpiryState State)
 {
     /// <summary>"Expired", or "Near expiry".</summary>
     public string StateText => State == ExpiryState.Expired ? "Expired" : "Near expiry";
@@ -43,7 +43,7 @@ public sealed record ExpiringRow(
 /// come, in the standard unit.
 /// </summary>
 public sealed record OrderStatusRow(
-    int PurchaseOrderId, string Number, string Supplier, DateOnly OrderedOn, DateOnly? ExpectedOn, PurchaseOrderStatus Status, int ItemId, string Code,
+    int PurchaseOrderId, string Number, string Supplier, DateOnly OrderedOn, DateOnly? ExpectedOn, PurchaseOrderStatus Status, int ItemId,
     string Item, decimal Ordered, decimal Received, decimal Returned, decimal Remaining, string Unit, string Step);
 
 /// <summary>The Reports screen's tables, each worked out from the movement log (ReportRules), with Reports' View right.</summary>
@@ -74,7 +74,7 @@ internal sealed class ReportQueries(
     public async Task<IReadOnlyList<ReportItemChoice>> ItemsAsync(CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Reports);
-        return [.. (await reads.ItemsAsync(cancellationToken)).Select(i => new ReportItemChoice(i.Id, i.Code, i.Name, i.Unit, i.IsActive))];
+        return [.. (await reads.ItemsAsync(cancellationToken)).Select(i => new ReportItemChoice(i.Id, i.Name, i.Unit, i.IsActive))];
     }
 
     public async Task<IReadOnlyList<StockOnHandRow>> StockOnHandAsync(DateOnly asOf, CancellationToken cancellationToken)
@@ -86,9 +86,9 @@ internal sealed class ReportQueries(
         {
             var item = items[b.ItemId];
             return new StockOnHandRow(
-                item.Id, item.Code, item.Name, item.Category, b.LotNumber, b.ExpiryDate, b.Place, b.Quantity, item.Unit,
+                item.Id, item.Name, item.Category, b.LotNumber, b.ExpiryDate, b.Place, b.Quantity, item.Unit,
                 ReportRules.InPurchasingUnits(b.Quantity, item.PurchasingUnit, item.PurchasingFactor));
-        }).OrderBy(r => r.Code, StringComparer.OrdinalIgnoreCase)];
+        }).OrderBy(r => r.Item, StringComparer.OrdinalIgnoreCase)];
     }
 
     public async Task<StockCardReport> StockCardAsync(int itemId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
@@ -119,7 +119,7 @@ internal sealed class ReportQueries(
         return [.. ReportRules.Consumption(movements).Select(u =>
         {
             var item = items[u.ItemId];
-            return new ConsumptionRow(u.Department, item.Id, item.Code, item.Name, u.Released, u.Returned, u.Consumed, item.Unit);
+            return new ConsumptionRow(u.Department, item.Id, item.Name, u.Released, u.Returned, u.Consumed, item.Unit);
         })];
     }
 
@@ -132,7 +132,7 @@ internal sealed class ReportQueries(
         return [.. (await reads.ItemsAsync(cancellationToken))
             .Where(i => i.IsActive && ReportRules.IsLow(onHand.GetValueOrDefault(i.Id), i.ReorderPoint))
             .Select(i => new LowStockRow(
-                i.Id, i.Code, i.Name, i.Category, onHand.GetValueOrDefault(i.Id), onOrder.GetValueOrDefault(i.Id), i.ReorderPoint!.Value, i.ReorderQuantity, i.Unit,
+                i.Id, i.Name, i.Category, onHand.GetValueOrDefault(i.Id), onOrder.GetValueOrDefault(i.Id), i.ReorderPoint!.Value, i.ReorderQuantity, i.Unit,
                 i.Supplier))];
     }
 
@@ -152,7 +152,7 @@ internal sealed class ReportQueries(
                 var item = items[x.Balance.ItemId];
                 var expiry = x.Balance.ExpiryDate!.Value;
                 return new ExpiringRow(
-                    item.Id, item.Code, item.Name, x.Balance.LotNumber, expiry, expiry.DayNumber - today.DayNumber, x.Balance.Place, x.Balance.Quantity, item.Unit,
+                    item.Id, item.Name, x.Balance.LotNumber, expiry, expiry.DayNumber - today.DayNumber, x.Balance.Place, x.Balance.Quantity, item.Unit,
                     x.State);
             })];
     }
@@ -170,7 +170,7 @@ internal sealed class ReportQueries(
         {
             var item = items[l.ItemId];
             return new OrderStatusRow(
-                l.PurchaseOrderId, l.Number, l.Supplier, l.OrderedOn, l.ExpectedOn, l.Status, item.Id, item.Code, item.Name, l.StandardQuantity,
+                l.PurchaseOrderId, l.Number, l.Supplier, l.OrderedOn, l.ExpectedOn, l.Status, item.Id, item.Name, l.StandardQuantity,
                 l.ReceivedStandardQuantity, l.ReturnedStandardQuantity, ReportRules.StillToCome(l.Status, l.StandardQuantity, l.ReceivedStandardQuantity), item.Unit,
                 ReportRules.Words(l.Status, allIn.Contains(l.PurchaseOrderId)));
         })];

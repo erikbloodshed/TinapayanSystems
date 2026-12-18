@@ -29,7 +29,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0017](0017-ci-on-github-changes-straight-to-main.md) | CI on GitHub, changes straight to main | Accepted 2026-12-08; superseded where it makes GitHub's workflow the check by 0032 |
 | [0018](0018-coderabbit-reviews-pull-requests-on-demand.md) | CodeRabbit reviews pull requests opened on demand | Accepted 2026-12-08 |
 | [0019](0019-mms-runs-the-warehouse-and-purchasing.md) | MMS runs the warehouse and its purchasing; TinapayanBMS keeps planning and pre-weigh | Accepted 2026-12-08 |
-| [0020](0020-items-of-our-own-linked-to-rms.md) | Items of MMS's own, linked to TinapayanRMS's raw materials | Accepted 2026-12-08; its link and import replaced by 0039 |
+| [0020](0020-items-of-our-own-linked-to-rms.md) | Items of MMS's own, linked to TinapayanRMS's raw materials | Accepted 2026-12-08; its link and import replaced by 0039, its item code by 0046 |
 | [0021](0021-units-of-measure-inflows-way.md) | Units of measure, inFlow's way | Accepted 2026-12-08; its fixed standard unit by 0044 |
 | [0022](0022-stock-levels-and-movements.md) | Stock levels and movements, written only by StockPoster | Accepted 2026-12-08, amended 2026-12-17 |
 | [0023](0023-lots-and-expiry.md) | Lots and expiry, released earliest expiry first | Accepted 2026-12-08 |
@@ -55,6 +55,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0043](0043-editing-an-order-goods-came-against.md) | An order goods have come against is still edited, partly received or completed | Accepted 2026-12-16; an open order's line in an old standard unit by 0044 |
 | [0044](0044-a-standard-unit-changes-with-a-conversion.md) | An item's standard unit changes with a conversion | Accepted 2026-12-17 |
 | [0045](0045-receiving-on-the-order-with-no-number.md) | Receiving and returns are lines on the purchase order, settled by Save, with no number of their own | Accepted 2026-12-18 |
+| [0046](0046-items-are-named-not-coded.md) | An item is named, not coded | Accepted 2026-12-19 |
 
 ## Writing one
 

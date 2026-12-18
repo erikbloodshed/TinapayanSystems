@@ -80,7 +80,7 @@ internal sealed class CategoryEditor(IUnitOfWork unitOfWork, ICategoryRepository
     : LookupTableEditor<CategoryDetail>(unitOfWork, current, changes, ChangeArea.Categories, "category"), ICategoryEditor
 {
     protected override async Task<IReadOnlyList<CategoryDetail>> ReadAllAsync(CancellationToken cancellationToken) =>
-        [.. (await categories.GetAllAsync(cancellationToken)).Select(c => new CategoryDetail(c.Id, c.Name, c.CodeFormat))];
+        [.. (await categories.GetAllAsync(cancellationToken)).Select(c => new CategoryDetail(c.Id, c.Name))];
 
     protected override int IdOf(CategoryDetail item) => item.Id;
 
@@ -89,14 +89,13 @@ internal sealed class CategoryEditor(IUnitOfWork unitOfWork, ICategoryRepository
     protected override CategoryDetail Normalize(CategoryDetail item) => item with
     {
         Name = TextRules.Required(item.Name, ItemCategory.NameMaxLength, "the category's name"),
-        CodeFormat = CategoryRules.StoredFormat(item.CodeFormat),
     };
 
     protected override Task AddOneAsync(CategoryDetail item, CancellationToken cancellationToken) =>
-        categories.AddAsync(new ItemCategory { Name = item.Name, CodeFormat = item.CodeFormat }, cancellationToken);
+        categories.AddAsync(new ItemCategory { Name = item.Name }, cancellationToken);
 
     protected override Task UpdateOneAsync(CategoryDetail item, CancellationToken cancellationToken) =>
-        categories.UpdateAsync(new ItemCategory { Id = item.Id, Name = item.Name, CodeFormat = item.CodeFormat }, cancellationToken);
+        categories.UpdateAsync(new ItemCategory { Id = item.Id, Name = item.Name }, cancellationToken);
 
     protected override Task DeleteOneAsync(int id, CancellationToken cancellationToken) => categories.DeleteAsync(id, cancellationToken);
 }

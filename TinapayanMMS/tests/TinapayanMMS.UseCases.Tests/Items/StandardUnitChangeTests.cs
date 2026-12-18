@@ -115,7 +115,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         using var keeper = w.Keeper;
         var bakers = await UseCase<ISupplierEditor>(keeper).SaveAsync(
             new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
-        var sugarId = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(Item("S1", "Sugar", w.Kg) with
+        var sugarId = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(Item("Sugar", w.Kg) with
         {
             Suppliers = [new CatalogEntry(w.Mills, null, null, null, 52.75m, null), new CatalogEntry(bakers, null, w.Sack, 25m, 1300m, null)],
         }, null), Cancellation);
@@ -212,7 +212,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         var w = await WorldAsync();
         using var keeper = w.Keeper;
         var editor = UseCase<IItemEditor>(keeper);
-        var bare = await editor.SaveAsync(new ItemSaveRequest(Item("S1", "Sugar", w.Kg), null), Cancellation);
+        var bare = await editor.SaveAsync(new ItemSaveRequest(Item("Sugar", w.Kg), null), Cancellation);
         var sugar = await UseCase<IItemQueries>(keeper).GetAsync(bare, Cancellation);
         await DraftRequisitionAsync(w, 1m);
         var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
@@ -288,10 +288,10 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         var mills = await UseCase<ISupplierEditor>(keeper).SaveAsync(
             new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(
-            new ItemSaveRequest(Item("F1", "Flour", units["kg"]) with { PurchasingUnitId = units["sk"], PurchasingFactor = 25m, ReorderPoint = 20m }, null), Cancellation);
+            new ItemSaveRequest(Item("Flour", units["kg"]) with { PurchasingUnitId = units["sk"], PurchasingFactor = 25m, ReorderPoint = 20m }, null), Cancellation);
         return new World(keeper, units["kg"], units["g"], units["t"], units["sk"], flour, mills, await SeedDepartmentAsync("Production"));
     }
 
-    private static ItemDetail Item(string code, string name, int unit) =>
-        new(0, code, name, null, null, unit, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []);
+    private static ItemDetail Item(string name, int unit) =>
+        new(0, name, null, null, unit, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []);
 }

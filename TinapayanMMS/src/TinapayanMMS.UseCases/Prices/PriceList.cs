@@ -14,7 +14,7 @@ public sealed record PriceListStatus(string Name, string Version);
 /// <param name="NetWeight">What one of its standard unit weighs, without what it comes in (docs/adr/0040); null when it wasn't typed.</param>
 /// <param name="Length">How long one is; null when it wasn't typed.</param>
 public sealed record PricedItem(
-    int Id, string Code, string Name, string? Category, string Unit, IReadOnlyList<SupplierPrice> Suppliers, PricedMeasure? NetWeight, PricedMeasure? Length);
+    int Id, string Name, string? Category, string Unit, IReadOnlyList<SupplierPrice> Suppliers, PricedMeasure? NetWeight, PricedMeasure? Length);
 
 /// <summary>A measurement, as it was typed: 360 and "g", 50 and "m".</summary>
 public sealed record PricedMeasure(decimal Value, string Unit);
@@ -54,7 +54,7 @@ internal sealed class PriceList(
         return
         [
             .. (await items.ListWithCatalogsAsync(cancellationToken)).Where(i => i.IsActive).Select(i => new PricedItem(
-                i.Id, i.Code, i.Name, i.CategoryId is { } category ? categoryOf.GetValueOrDefault(category) : null, unitOf[i.StandardUnitId],
+                i.Id, i.Name, i.CategoryId is { } category ? categoryOf.GetValueOrDefault(category) : null, unitOf[i.StandardUnitId],
                 [.. i.Suppliers.Where(s => supplierOf.ContainsKey(s.SupplierId)).Select(s => PriceOf(i, s, supplierOf[s.SupplierId], unitOf, rateOf))],
                 MeasureOf(i.Measurements.NetWeight, MeasurementRules.TextOf(i.Measurements.NetWeightUnit)),
                 MeasureOf(i.Measurements.Length, MeasurementRules.TextOf(i.Measurements.LengthUnit)))),

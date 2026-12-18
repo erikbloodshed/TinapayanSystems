@@ -20,7 +20,7 @@ public partial class ItemCategoryEntityType
             "TinapayanMMS.Domain.Entities.ItemCategory",
             typeof(ItemCategory),
             baseEntityType,
-            propertyCount: 3,
+            propertyCount: 2,
             unnamedIndexCount: 1,
             keyCount: 1);
 
@@ -34,16 +34,6 @@ public partial class ItemCategoryEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
-
-        var codeFormat = runtimeEntityType.AddProperty(
-            "CodeFormat",
-            typeof(string),
-            propertyInfo: typeof(ItemCategory).GetProperty("CodeFormat", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(ItemCategory).GetField("<CodeFormat>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            maxLength: 20);
-        codeFormat.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        codeFormat.AddAnnotation("Relational:ColumnName", "code_format");
 
         var name = runtimeEntityType.AddProperty(
             "Name",

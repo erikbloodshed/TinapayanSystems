@@ -92,9 +92,8 @@ and last changed them and when.
 ### Reference data
 
 - **`UnitOfMeasure`**: name and abbreviation, each unique ignoring case.
-- **`ItemCategory`**: name, and an optional code format (`FLR-####`: a run of `#` where the number goes) a new item
-  takes its next code from.
-- **`Item`**: code and name (each unique), description, category; the standard unit, and the purchasing and issuing
+- **`ItemCategory`**: name, unique ignoring case.
+- **`Item`**: name (unique), description, category (ADR 0046: an item is named, not coded); the standard unit, and the purchasing and issuing
   units with their factors (below); reorder point and reorder quantity (standard units); preferred supplier and last
   supplier (set by receiving); default location and sublocation; tracks expiry, shelf life in days; remarks; active;
   TinapayanRMS's raw material id (unique when set, ADR 0020). **`ItemUnitChange`**: each change of its standard unit with

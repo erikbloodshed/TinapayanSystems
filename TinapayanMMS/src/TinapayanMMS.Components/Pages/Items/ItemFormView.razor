@@ -42,10 +42,6 @@
             <label class="form-label" for="item-name">Name</label>
             <TextField ID="item-name" @bind-Value="State!.Name" ReadOnly="!CanEdit" CssClass="field-roomy" />
 
-            <label class="form-label" for="item-code">Code</label>
-            <TextField ID="item-code" @bind-Value="State!.Code" ReadOnly="!CanEdit" CssClass="field-narrow"
-                       Placeholder="@(State!.NextCode.Length > 0 ? State.NextCode : null)" Tooltip="Leave it empty for the category's next code" />
-
             <label class="form-label" for="item-category">Category</label>
             <PickField TItem="Choice" ID="item-category" Items="State!.Choices.Categories" Value="State!.Category" ValueChanged="State!.CategoryPicker.Pick"
                        TextOf="c => c.Name" AllowEmpty="true" Disabled="!CanEdit" CssClass="field"

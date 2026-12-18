@@ -139,15 +139,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
 
     private ItemDetail? _saved;
 
-    private string _code = string.Empty;
-
-    public string Code { get => _code; set => RaiseAndSetIfChanged(ref _code, value ?? string.Empty); }
-
-    private string _nextCode = string.Empty;
-
-    /// <summary>The code a new item takes from its category when Code is left empty.</summary>
-    public string NextCode { get => _nextCode; private set => RaiseAndSetIfChanged(ref _nextCode, value); }
-
     private string _name = string.Empty;
 
     public string Name
@@ -168,17 +159,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
 
     private Choice? _category;
 
-    public Choice? Category
-    {
-        get => _category;
-        set
-        {
-            if (RaiseAndSetIfChanged(ref _category, value) && EditingId == 0 && !IsBusyApplying)
-            {
-                _ = RunSafelyAsync(ShowNextCodeAsync);
-            }
-        }
-    }
+    public Choice? Category { get => _category; set => RaiseAndSetIfChanged(ref _category, value); }
 
     /// <summary>The Category picker: a name typed that isn't a category yet is offered as a new one.</summary>
     public CategoryPicker<Choice> CategoryPicker { get; }
@@ -327,7 +308,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
             EditingId = detail.Id;
             SavedVersion = detail.UpdatedAt;
             Show(ToSnapshot(detail));
-            NextCode = string.Empty;
         });
         AreDetailsReady = true;
         History.Clear();
@@ -344,15 +324,14 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         ClearForm(categoryId);
     }
 
-    /// <summary>Copy: a new item like <paramref name="item"/>, named "… Copy", with no code: it's for saving, so it's unsaved.</summary>
+    /// <summary>Copy: a new item like <paramref name="item"/>, named "… Copy": it's for saving, so it's unsaved.</summary>
     internal void StartCopyOf(ItemSummary item)
     {
         StartNew(item.CategoryId);
         _ = RunSafelyAsync(async () =>
         {
             var detail = await _queries.GetAsync(item.Id, CancellationToken.None);
-            Show(ToSnapshot(detail) with { EditingId = 0, Code = string.Empty, Name = CopyNameFor(detail.Name) });
-            await ShowNextCodeAsync();
+            Show(ToSnapshot(detail) with { EditingId = 0, Name = CopyNameFor(detail.Name) });
         });
     }
 
@@ -383,7 +362,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
             SavedVersion = null;
             SelectedItem = null;
             Show(new ItemFormSnapshot(
-                0, string.Empty, string.Empty, string.Empty, categoryId, null, null, null, null, null, null, null, null, null, string.Empty, false, null,
+                0, string.Empty, string.Empty, categoryId, null, null, null, null, null, null, null, null, null, string.Empty, false, null,
                 string.Empty, true, ItemMeasurements.None, []));
         });
         AreDetailsReady = true;
@@ -391,14 +370,10 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         RaisePropertyChanged(nameof(LastSupplier));
         RaisePropertyChanged(nameof(LastSavedText));
         (ItemStock, StockCard) = (new ItemStock([], 0m), []);
-        _ = RunSafelyAsync(ShowNextCodeAsync);
     }
 
-    private async Task ShowNextCodeAsync() =>
-        NextCode = EditingId == 0 && Category is { } category ? (await _queries.NextCodeAsync(category.Id, CancellationToken.None)).Text : string.Empty;
-
     private static ItemFormSnapshot ToSnapshot(ItemDetail d) => new(
-        d.Id, d.Code, d.Name, d.Description ?? string.Empty, d.CategoryId, d.StandardUnitId, d.PurchasingUnitId, d.PurchasingFactor, d.IssuingUnitId, d.IssuingFactor,
+        d.Id, d.Name, d.Description ?? string.Empty, d.CategoryId, d.StandardUnitId, d.PurchasingUnitId, d.PurchasingFactor, d.IssuingUnitId, d.IssuingFactor,
         d.ReorderPoint, d.ReorderQuantity, d.PreferredSupplierId, d.DefaultLocationId, d.DefaultSublocation, d.TracksExpiry, d.ShelfLifeDays, d.Remarks ?? string.Empty,
         d.IsActive, d.Measurements ?? ItemMeasurements.None, [.. d.Suppliers.Select(s => new CatalogRowSnapshot(s.SupplierId, s.SupplierCode ?? string.Empty, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))]);
 
@@ -406,7 +381,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     private void Show(ItemFormSnapshot s)
     {
         EditingId = s.EditingId;
-        Code = s.Code;
         Name = s.Name;
         Description = s.Description;
         _category = Choices.Categories.FirstOrDefault(c => c.Id == s.CategoryId);
@@ -456,7 +430,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     public ItemFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override ItemFormSnapshot CaptureSnapshot() => new(
-        EditingId, Code, Name, Description, Category?.Id, StandardUnit?.Id, PurchasingUnit?.Id, PurchasingFactor, IssuingUnit?.Id, IssuingFactor,
+        EditingId, Name, Description, Category?.Id, StandardUnit?.Id, PurchasingUnit?.Id, PurchasingFactor, IssuingUnit?.Id, IssuingFactor,
         ReorderPoint, ReorderQuantity, PreferredSupplier?.Id, DefaultLocation?.Id, DefaultSublocation, TracksExpiry, ShelfLifeDays, Remarks, IsActive, Measurements,
         [.. Suppliers.Where(r => !r.IsBlank).Select(r => new CatalogRowSnapshot(r.Supplier?.Id, r.SupplierCode, r.PackUnit?.Id, r.PackFactor, r.LastPrice, r.LeadTimeDays))],
         StandardUnitConversion);
@@ -493,7 +467,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     {
         var s = CaptureSnapshot();
         return new(
-            s.EditingId, s.Code.Trim(), s.Name.Trim(), Kept(s.Description), s.CategoryId, s.StandardUnitId ?? 0,
+            s.EditingId, s.Name.Trim(), Kept(s.Description), s.CategoryId, s.StandardUnitId ?? 0,
             s.PurchasingUnitId, s.PurchasingUnitId is null ? null : s.PurchasingFactor, s.IssuingUnitId, s.IssuingUnitId is null ? null : s.IssuingFactor,
             s.ReorderPoint, s.ReorderQuantity, s.PreferredSupplierId, _saved?.LastSupplierId, s.DefaultLocationId, s.DefaultLocationId is null ? string.Empty : s.DefaultSublocation.Trim(),
             s.TracksExpiry, s.ShelfLifeDays is { } days ? CatalogRow.Whole(days) : null, Kept(s.Remarks), s.IsActive, _saved?.RmsMaterialId, _saved?.UpdatedAt,

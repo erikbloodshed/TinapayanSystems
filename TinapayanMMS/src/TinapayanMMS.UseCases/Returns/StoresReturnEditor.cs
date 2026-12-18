@@ -89,7 +89,7 @@ internal sealed class StoresReturnQueries(
         AccessRules.EnsureCanView(current.User, AccessArea.Returns);
         return new(
             [.. (await items.ListAsync(cancellationToken)).Select(i => new ReceivingItemChoice(
-                i.Id, i.Code, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
+                i.Id, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
                 i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor))],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
             await ReturnableAsync(returns, releases, locations, departments, stock, cancellationToken));

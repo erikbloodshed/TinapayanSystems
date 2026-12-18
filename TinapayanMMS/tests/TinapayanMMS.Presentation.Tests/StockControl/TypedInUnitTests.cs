@@ -15,7 +15,7 @@ public class TypedInUnitTests
     private const int Kilogram = 1;
     private const int Gram = 2;
 
-    private static readonly ReceivingItemChoice InKilograms = new(7, "F1", "Flour", true, false, null, null, string.Empty, Kilogram, null, null, null, null);
+    private static readonly ReceivingItemChoice InKilograms = new(7, "Flour", true, false, null, null, string.Empty, Kilogram, null, null, null, null);
     private static readonly ReceivingItemChoice InGrams = InKilograms with { StandardUnitId = Gram };
 
     [Test]

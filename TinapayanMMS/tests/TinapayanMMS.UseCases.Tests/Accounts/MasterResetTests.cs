@@ -30,9 +30,9 @@ public class MasterResetTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         await UseCase<IUnitOfMeasureEditor>(services).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
         var transfer = UseCase<IDataTransfer>(services);
         await transfer.ImportAsync(new(DataKind.Suppliers, "Name\r\nMills Co\r\n"), Cancellation);
-        await transfer.ImportAsync(new(DataKind.Items, "Code,Name,Standard Unit,Purchasing Unit,Purchasing Factor,Tracks Expiry\r\nF1,Flour,kg,sk,25,Yes\r\n"), Cancellation);
-        await transfer.ImportAsync(new(DataKind.Catalog, "Supplier,Code,Supplier's Code,Pack Unit,Pack Factor,Last Price\r\nMills Co,F1,MF-25,sk,25,1250\r\n"), Cancellation);
-        (await transfer.ImportAsync(new(DataKind.Stock, "Code,Lot,Expiry,Location,Sublocation,Quantity,Unit\r\nF1,L1,2027-03-01,Warehouse,A1,3,sk\r\n"), Cancellation))
+        await transfer.ImportAsync(new(DataKind.Items, "Name,Standard Unit,Purchasing Unit,Purchasing Factor,Tracks Expiry\r\nFlour,kg,sk,25,Yes\r\n"), Cancellation);
+        await transfer.ImportAsync(new(DataKind.Catalog, "Supplier,Item,Supplier's Code,Pack Unit,Pack Factor,Last Price\r\nMills Co,Flour,MF-25,sk,25,1250\r\n"), Cancellation);
+        (await transfer.ImportAsync(new(DataKind.Stock, "Item,Lot,Expiry,Location,Sublocation,Quantity,Unit\r\nFlour,L1,2027-03-01,Warehouse,A1,3,sk\r\n"), Cancellation))
             .Problems.Should().BeEmpty();
         await UseCase<ISignIn>(anyone).SignInAsync(new SignInRequest("ben", TestPassword, "LINE-PC"), Cancellation);
         await using (var dbContext = CreateDbContext())
@@ -69,8 +69,8 @@ public class MasterResetTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         var ben = () => UseCase<ISignIn>(anyone).SignInAsync(new SignInRequest("ben", TestPassword, "PC"), Cancellation);
         await ben.Should().ThrowAsync<BusinessRuleException>("every other user is gone");
         await UseCase<IUnitOfMeasureEditor>(services).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
-        await transfer.ImportAsync(new(DataKind.Items, "Code,Name,Standard Unit\r\nF1,Flour,kg\r\n"), Cancellation);
-        (await transfer.ImportAsync(new(DataKind.Stock, "Code,Lot,Location,Quantity,Unit\r\nF1,L1,Warehouse,3,kg\r\n"), Cancellation)).FormNumber
+        await transfer.ImportAsync(new(DataKind.Items, "Name,Standard Unit\r\nFlour,kg\r\n"), Cancellation);
+        (await transfer.ImportAsync(new(DataKind.Stock, "Item,Lot,Location,Quantity,Unit\r\nFlour,L1,Warehouse,3,kg\r\n"), Cancellation)).FormNumber
             .Should().EndWith("-0001", "form numbers start again");
     }
 

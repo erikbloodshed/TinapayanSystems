@@ -13,7 +13,7 @@ public sealed record MmsStatus(string Name, string Version)
 /// <param name="NetWeight">What one of its standard unit weighs, without what it comes in: a tin's 360 g. Null when nobody typed it there.</param>
 /// <param name="Length">How long one is: a roll's 50 m. Null when nobody typed it there.</param>
 public sealed record MmsItem(
-    int Id, string Code, string Name, string? Category, string Unit, IReadOnlyList<MmsSupplierPrice> Suppliers, MmsMeasure? NetWeight = null, MmsMeasure? Length = null);
+    int Id, string Name, string? Category, string Unit, IReadOnlyList<MmsSupplierPrice> Suppliers, MmsMeasure? NetWeight = null, MmsMeasure? Length = null);
 
 /// <summary>A measurement as it was typed: 360 and "g", 50 and "m".</summary>
 public sealed record MmsMeasure(decimal Value, string Unit);

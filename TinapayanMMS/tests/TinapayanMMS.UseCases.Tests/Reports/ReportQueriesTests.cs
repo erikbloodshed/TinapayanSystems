@@ -86,7 +86,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
             (StockMovementType.Count, 45.5m), (StockMovementType.Transfer, 45.5m));
         consumed.Single().Should().Match<ConsumptionRow>(c => c.Department == "Production" && c.Released == 30m && c.Returned == 2m && c.Consumed == 28m);
         lowWhileOnOrder.Single().Should().Match<LowStockRow>(r => r.OnHand == 75m && r.OnOrder == 25m && r.ReorderPoint == 80m && r.Supplier == "Mills Co");
-        low.Single().Should().Match<LowStockRow>(r => r.Code == "F1" && r.OnHand == 45.5m && r.OnOrder == 0m, "45.5 kg is at or below the 80 kg reorder point");
+        low.Single().Should().Match<LowStockRow>(r => r.Item == "Flour" && r.OnHand == 45.5m && r.OnOrder == 0m, "45.5 kg is at or below the 80 kg reorder point");
         orders.Single().Should().Match<OrderStatusRow>(
             o => o.Number == $"PO-{Today.Year}-0001" && o.Status == PurchaseOrderStatus.ClosedShort && o.Ordered == 100m && o.Received == 75m && o.Remaining == 0m);
         (await reports.ExpiringAsync(Cancellation)).Should().BeEmpty("L1 keeps until March");
@@ -135,7 +135,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var chiller = (await UseCase<ILocationEditor>(keeper).GetAllAsync(Cancellation)).Single(l => l.Name == "Chiller").Id;
         var mills = await UseCase<ISupplierEditor>(keeper).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
-            0, "F1", "Flour", null, null, kg, sack, 25m, null, null, 80m, 100m, mills, null, Location.WarehouseId, "A1", true, null, null, true, null, null,
+            0, "Flour", null, null, kg, sack, 25m, null, null, 80m, 100m, mills, null, Location.WarehouseId, "A1", true, null, null, true, null, null,
             [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
         return new World(keeper, manager, kg, sack, flour, mills, chiller, await SeedDepartmentAsync("Production"));
     }

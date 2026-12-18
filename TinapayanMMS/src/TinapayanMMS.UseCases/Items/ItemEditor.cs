@@ -7,7 +7,6 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Settings;
-using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.UseCases.Items;
 
@@ -19,9 +18,6 @@ public interface IItemQueries
     Task<ItemDetail> GetAsync(int id, CancellationToken cancellationToken);
 
     Task<ItemChoices> GetChoicesAsync(CancellationToken cancellationToken);
-
-    /// <summary>The code a new item in the category would take; empty when the category has no code format.</summary>
-    Task<TextResult> NextCodeAsync(int categoryId, CancellationToken cancellationToken);
 
     /// <summary>What a supplier sells, with Suppliers' View right.</summary>
     Task<IReadOnlyList<SupplierCatalogLine>> GetCatalogAsync(int supplierId, CancellationToken cancellationToken);
@@ -57,7 +53,6 @@ internal sealed class ItemQueries(
         [
             .. (await items.ListAsync(cancellationToken)).Select(i => new ItemSummary(
                 i.Id,
-                i.Code,
                 i.Name,
                 i.CategoryId,
                 i.CategoryId is { } category && categoryNames.TryGetValue(category, out var named) ? named : null,
@@ -86,23 +81,16 @@ internal sealed class ItemQueries(
             [.. (await suppliers.ListAsync(cancellationToken)).Select(s => new Choice(s.Id, s.Name, s.IsActive))]);
     }
 
-    public async Task<TextResult> NextCodeAsync(int categoryId, CancellationToken cancellationToken)
-    {
-        AccessRules.EnsureCanView(current.User, AccessArea.Items);
-        var format = (await categories.GetAllAsync(cancellationToken)).FirstOrDefault(c => c.Id == categoryId)?.CodeFormat;
-        return new(CategoryRules.NextCode(format, await items.CodesInAsync(categoryId, cancellationToken)) ?? string.Empty);
-    }
-
     public async Task<IReadOnlyList<SupplierCatalogLine>> GetCatalogAsync(int supplierId, CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Suppliers);
-        return [.. (await items.CatalogOfAsync(supplierId, cancellationToken)).Select(row => new SupplierCatalogLine(row.Item.Id, row.Item.Code, row.Item.Name, row.Entry.SupplierCode, row.Entry.LastPrice))];
+        return [.. (await items.CatalogOfAsync(supplierId, cancellationToken)).Select(row => new SupplierCatalogLine(row.Item.Id, row.Item.Name, row.Entry.SupplierCode, row.Entry.LastPrice))];
     }
 }
 
 /// <inheritdoc cref="IItemEditor"/>
 internal sealed class ItemEditor(
-    IUnitOfWork unitOfWork, IItemRepository items, ICategoryRepository categories, IUnitOfMeasureRepository units, IStandardUnitConversion conversion,
+    IUnitOfWork unitOfWork, IItemRepository items, IUnitOfMeasureRepository units, IStandardUnitConversion conversion,
     IStockPoster stock, ICurrentUser current, IChangeFeed changes) : IItemEditor
 {
     // What a change of standard unit rewrites besides the item (docs/adr/0044): the screens showing them read them again.
@@ -131,12 +119,6 @@ internal sealed class ItemEditor(
                     item.LastSupplierId = stored.LastSupplierId;
                     item.RmsMaterialId = stored.RmsMaterialId;
                     item.Measurements = request.Item.Measurements ?? stored.Measurements;
-                }
-
-                if (string.IsNullOrWhiteSpace(item.Code) && item.CategoryId is { } categoryId)
-                {
-                    var format = (await categories.GetAllAsync(cancellationToken)).FirstOrDefault(c => c.Id == categoryId)?.CodeFormat;
-                    item.Code = CategoryRules.NextCode(format, await items.CodesInAsync(categoryId, cancellationToken)) ?? string.Empty;
                 }
 
                 ItemRules.Normalize(item);
@@ -244,7 +226,7 @@ internal sealed class ItemEditor(
 internal static class ItemMapping
 {
     public static ItemDetail Detail(Item i) => new(
-        i.Id, i.Code, i.Name, i.Description, i.CategoryId, i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor,
+        i.Id, i.Name, i.Description, i.CategoryId, i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor,
         i.ReorderPoint, i.ReorderQuantity, i.PreferredSupplierId, i.LastSupplierId, i.DefaultLocationId, i.DefaultSublocation, i.TracksExpiry,
         i.ShelfLifeDays, i.Remarks, i.IsActive, i.RmsMaterialId, i.UpdatedAt,
         [.. i.Suppliers.Select(s => new CatalogEntry(s.SupplierId, s.SupplierCode, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))], i.Measurements);
@@ -252,7 +234,6 @@ internal static class ItemMapping
     public static Item Entity(ItemDetail d) => new()
     {
         Id = d.Id,
-        Code = d.Code,
         Name = d.Name,
         Description = d.Description,
         CategoryId = d.CategoryId,
@@ -282,14 +263,12 @@ internal static class ItemMapping
         })],
     };
 
-    /// <summary>Refuses an item whose code or name another has, ignoring case.</summary>
+    /// <summary>Refuses an item whose name another has, ignoring case.</summary>
     public static async Task EnsureApartAsync(IItemRepository items, Item item, CancellationToken cancellationToken)
     {
-        if (await items.FindClashAsync(item.Id, item.Code, item.Name, cancellationToken) is { } clash)
+        if (await items.FindClashAsync(item.Id, item.Name, cancellationToken) is { } clash)
         {
-            throw new BusinessRuleException(string.Equals(clash.Code, item.Code, StringComparison.OrdinalIgnoreCase)
-                ? $"{clash.Name} already has the code {clash.Code}. Each item needs a code of its own."
-                : $"There's already an item named {clash.Name}. Each item needs a name of its own.");
+            throw new BusinessRuleException($"There's already an item named {clash.Name}. Each item needs a name of its own.");
         }
     }
 }

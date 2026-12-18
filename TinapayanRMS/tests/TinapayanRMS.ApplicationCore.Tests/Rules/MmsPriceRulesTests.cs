@@ -86,5 +86,5 @@ public class MmsPriceRulesTests
         MmsPriceRules.Rebased(roll with { Unit = "m", UnitSize = 1000m }, millimeter, RawMaterialType.Packaging, inch).Should().Be(39.3701m);
     }
 
-    private static MmsItem One(string unit, MmsMeasure? weight = null, MmsMeasure? length = null) => new(1, "C1", "It", null, unit, [], weight, length);
+    private static MmsItem One(string unit, MmsMeasure? weight = null, MmsMeasure? length = null) => new(1, "It", null, unit, [], weight, length);
 }

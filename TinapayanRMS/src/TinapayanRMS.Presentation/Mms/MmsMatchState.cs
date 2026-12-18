@@ -82,7 +82,7 @@ public sealed class MmsMatchState : ScreenState
         get
         {
             var words = Search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            return [.. _all.Where(c => words.All(w => $"{c.Item.Code} {c.Item.Name} {c.Supplier.Supplier}".Contains(w, StringComparison.CurrentCultureIgnoreCase)))];
+            return [.. _all.Where(c => words.All(w => $"{c.Item.Name} {c.Supplier.Supplier}".Contains(w, StringComparison.CurrentCultureIgnoreCase)))];
         }
     }
 

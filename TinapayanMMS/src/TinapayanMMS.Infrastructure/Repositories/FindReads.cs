@@ -4,7 +4,7 @@ using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.Infrastructure.Repositories;
 
-/// <summary>Find's records: items by name (their code beside them), suppliers by name, forms by number (their supplier or department beside them).</summary>
+/// <summary>Find's records: items and suppliers by name, forms by number (their supplier or department beside them).</summary>
 public sealed class FindReads(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory) : IFindReads
 {
     public async Task<IReadOnlyList<FindableRow>> ReadAsync(CancellationToken cancellationToken)
@@ -13,8 +13,8 @@ public sealed class FindReads(IDbContextFactory<TinapayanMMSDbContext> dbContext
         var suppliers = await db.Suppliers.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
         var departments = await db.Departments.AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.Name, cancellationToken);
         List<FindableRow> rows = [];
-        rows.AddRange((await db.Items.AsNoTracking().Select(i => new { i.Id, i.Name, i.Code }).ToListAsync(cancellationToken))
-            .Select(i => new FindableRow(FindKind.Item, i.Id, i.Name, i.Code)));
+        rows.AddRange(await db.Items.AsNoTracking()
+            .Select(i => new FindableRow(FindKind.Item, i.Id, i.Name, null)).ToListAsync(cancellationToken));
         rows.AddRange(suppliers.Select(s => new FindableRow(FindKind.Supplier, s.Key, s.Value, null)));
         rows.AddRange((await db.PurchaseOrders.AsNoTracking().Where(o => o.Number != null).Select(o => new { o.Id, o.Number, o.SupplierId }).ToListAsync(cancellationToken))
             .Select(o => new FindableRow(FindKind.PurchaseOrder, o.Id, o.Number!, suppliers.GetValueOrDefault(o.SupplierId))));

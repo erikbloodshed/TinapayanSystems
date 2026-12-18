@@ -109,7 +109,7 @@ public class RequisitionEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         var mills = await UseCase<UseCases.Suppliers.ISupplierEditor>(requester).SaveAsync(
             new UseCases.Suppliers.SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(requester).SaveAsync(new ItemSaveRequest(new(
-            0, "F1", "Flour", null, null, kg, null, null, null, null, 80m, 100m, mills, null, null, string.Empty, false, null, null, true, null, null, []), null), Cancellation);
+            0, "Flour", null, null, kg, null, null, null, null, 80m, 100m, mills, null, null, string.Empty, false, null, null, true, null, null, []), null), Cancellation);
         return new World(requester, kg, flour, mills, await SeedDepartmentAsync("Production"));
     }
 }

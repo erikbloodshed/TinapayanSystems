@@ -11,8 +11,6 @@ public sealed class ItemConfiguration : IEntityTypeConfiguration<Item>
 
     public void Configure(EntityTypeBuilder<Item> builder)
     {
-        builder.Property(i => i.Code).HasMaxLength(Item.CodeMaxLength);
-        builder.HasIndex(i => i.Code).IsUnique();
         builder.Property(i => i.Name).HasMaxLength(Item.NameMaxLength);
         builder.HasIndex(i => i.Name).IsUnique();
         builder.Property(i => i.Description).HasMaxLength(Item.DescriptionMaxLength);

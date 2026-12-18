@@ -9,20 +9,19 @@ namespace TinapayanMMS.UseCases.Data;
 
 /// <summary>
 /// Items and suppliers as CSV, out and in. An import goes through the Items and Suppliers screens' own saves, so their
-/// rules hold: an item is found by its code, else its name, and a supplier by its name; a column the file leaves out
-/// changes nothing; a new item with no code takes its category's next.
+/// rules hold: an item is found by its name, and a supplier by its name; a column the file leaves out changes nothing.
 /// </summary>
 internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor items, ISupplierEditor suppliers, ITaxingSchemeEditor schemes)
 {
     private static readonly string[] ItemColumns =
     [
-        "Code", "Name", "Description", "Category", "Standard Unit", "Purchasing Unit", "Purchasing Factor", "Issuing Unit", "Issuing Factor",
+        "Name", "Description", "Category", "Standard Unit", "Purchasing Unit", "Purchasing Factor", "Issuing Unit", "Issuing Factor",
         "Reorder Point", "Reorder Quantity", "Preferred Supplier", "Default Location", "Default Sublocation", "Tracks Expiry", "Shelf Life Days",
         "Net Weight", "Length", "Width", "Height", "Remarks", "Active",
     ];
 
     private static readonly string[] CatalogColumns =
-        ["Supplier", "Code", "Item", "Supplier's Code", "Pack Unit", "Pack Factor", "Last Price", "Lead Time Days"];
+        ["Supplier", "Item", "Supplier's Code", "Pack Unit", "Pack Factor", "Last Price", "Lead Time Days"];
 
     private static readonly string[] SupplierColumns = ["Name", "Contact Person", "Phone", "Email", "Address", "TIN", "Terms", "Lead Time Days", "Taxing Scheme", "Remarks", "Active"];
 
@@ -30,12 +29,12 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     {
         var choices = await itemQueries.GetChoicesAsync(cancellationToken);
         List<string[]> rows = [ItemColumns];
-        foreach (var summary in (await itemQueries.ListAsync(cancellationToken)).OrderBy(i => i.Code, StringComparer.OrdinalIgnoreCase))
+        foreach (var summary in (await itemQueries.ListAsync(cancellationToken)).OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase))
         {
             var i = await itemQueries.GetAsync(summary.Id, cancellationToken);
             rows.Add(
             [
-                i.Code, i.Name, i.Description ?? string.Empty, NameOf(choices.Categories, i.CategoryId), UnitOf(choices.Units, i.StandardUnitId),
+                i.Name, i.Description ?? string.Empty, NameOf(choices.Categories, i.CategoryId), UnitOf(choices.Units, i.StandardUnitId),
                 UnitOf(choices.Units, i.PurchasingUnitId), CsvLines.Number(i.PurchasingFactor), UnitOf(choices.Units, i.IssuingUnitId), CsvLines.Number(i.IssuingFactor),
                 CsvLines.Number(i.ReorderPoint), CsvLines.Number(i.ReorderQuantity), NameOf(choices.Suppliers, i.PreferredSupplierId),
                 choices.Locations.FirstOrDefault(l => l.Id == i.DefaultLocationId)?.Name ?? string.Empty, i.DefaultSublocation, CsvLines.YesOrNo(i.TracksExpiry),
@@ -61,7 +60,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
         ]);
     }
 
-    /// <summary>Each item's suppliers, by supplier then item code: the item's Suppliers tab, a row per supplier.</summary>
+    /// <summary>Each item's suppliers, by supplier then item name: the item's Suppliers tab, a row per supplier.</summary>
     public async Task<string> ExportCatalogAsync(CancellationToken cancellationToken)
     {
         var choices = await itemQueries.GetChoicesAsync(cancellationToken);
@@ -71,7 +70,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             var item = await itemQueries.GetAsync(summary.Id, cancellationToken);
             rows.AddRange(item.Suppliers.Select(e => (NameOf(choices.Suppliers, e.SupplierId), (string[])
             [
-                NameOf(choices.Suppliers, e.SupplierId), item.Code, item.Name, e.SupplierCode ?? string.Empty, UnitOf(choices.Units, e.PackUnitId),
+                NameOf(choices.Suppliers, e.SupplierId), item.Name, e.SupplierCode ?? string.Empty, UnitOf(choices.Units, e.PackUnitId),
                 CsvLines.Number(e.PackFactor), CsvLines.Number(e.LastPrice), CsvLines.Number(e.LeadTimeDays),
             ])));
         }
@@ -84,8 +83,8 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     }
 
     /// <summary>
-    /// A row per supplier and item, the item found by its Code, else its name (Item), the supplier by its name: the entry
-    /// is added to the item's suppliers, or changes the one there; a column the file leaves out changes nothing.
+    /// A row per supplier and item, the item found by its name (Item), the supplier by its name: the entry is added to
+    /// the item's suppliers, or changes the one there; a column the file leaves out changes nothing.
     /// </summary>
     public async Task<ImportResult> ImportCatalogAsync(IReadOnlyList<CsvLine> lines, CancellationToken cancellationToken)
     {
@@ -94,11 +93,9 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
         return await CsvLines.EachLineAsync(lines, async line =>
         {
             var supplierId = IdOf(choices.Suppliers, line.Required("Supplier"), "supplier");
-            var code = line.Value("Code") ?? string.Empty;
-            var name = line.Value("Item") ?? string.Empty;
-            var found = known.FirstOrDefault(i => code.Length > 0 && string.Equals(i.Code, code, StringComparison.OrdinalIgnoreCase))
-                ?? known.FirstOrDefault(i => name.Length > 0 && string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))
-                ?? throw new BusinessRuleException(code.Length + name.Length == 0 ? "Name the item, by its Code or its Item name." : $"There's no item {(code.Length > 0 ? code : name)}.");
+            var name = line.Required("Item");
+            var found = known.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))
+                ?? throw new BusinessRuleException($"There's no item {name}.");
             var item = await itemQueries.GetAsync(found.Id, cancellationToken);
             var was = item.Suppliers.FirstOrDefault(e => e.SupplierId == supplierId);
             var entry = was ?? new CatalogEntry(supplierId, null, null, null, null, null);
@@ -116,21 +113,18 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     public async Task<ImportResult> ImportItemsAsync(IReadOnlyList<CsvLine> lines, CancellationToken cancellationToken)
     {
         var choices = await itemQueries.GetChoicesAsync(cancellationToken);
-        // Only to find the item a line names, by its code or its name: the list's own figures (its stock, its category's
-        // name) are no part of an import.
-        var known = (await itemQueries.ListAsync(cancellationToken)).Select(i => new KnownItem(i.Id, i.Code, i.Name)).ToList();
+        // Only to find the item a line names, by its name: the list's own figures (its stock, its category's name) are
+        // no part of an import.
+        var known = (await itemQueries.ListAsync(cancellationToken)).Select(i => new KnownItem(i.Id, i.Name)).ToList();
         return await CsvLines.EachLineAsync(lines, async line =>
         {
-            var code = line.Value("Code") ?? string.Empty;
             var name = line.Required("Name");
-            var found = known.FirstOrDefault(i => code.Length > 0 && string.Equals(i.Code, code, StringComparison.OrdinalIgnoreCase))
-                ?? known.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase));
+            var found = known.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase));
             var item = found is null
-                ? new ItemDetail(0, code, name, null, null, 0, null, null, null, null, null, null, null, null, choices.Locations.FirstOrDefault(l => l.IsDefault)?.Id, string.Empty, false, null, null, true, null, null, [])
+                ? new ItemDetail(0, name, null, null, 0, null, null, null, null, null, null, null, null, choices.Locations.FirstOrDefault(l => l.IsDefault)?.Id, string.Empty, false, null, null, true, null, null, [])
                 : await itemQueries.GetAsync(found.Id, cancellationToken);
             var unitBefore = item.StandardUnitId;
             item = item with { Name = name };
-            line.Apply("Code", v => item = item with { Code = v.Length == 0 ? item.Code : v });
             line.Apply("Description", v => item = item with { Description = Text(v) });
             line.Apply("Category", v => item = item with { CategoryId = v.Length == 0 ? null : IdOf(choices.Categories, v, "category") });
             line.Apply("Standard Unit", v => item = item with { StandardUnitId = UnitIdOf(choices.Units, v) ?? 0 });
@@ -184,7 +178,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             var id = await items.SaveAsync(new ItemSaveRequest(item, item.UpdatedAt), cancellationToken);
             known.RemoveAll(i => i.Id == id);
             var saved = await itemQueries.GetAsync(id, cancellationToken);
-            known.Add(new KnownItem(id, saved.Code, saved.Name));
+            known.Add(new KnownItem(id, saved.Name));
             return found is null;
         });
     }
@@ -242,7 +236,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
         : units.FirstOrDefault(u => string.Equals(u.Abbreviation, text, StringComparison.OrdinalIgnoreCase) || string.Equals(u.Name, text, StringComparison.OrdinalIgnoreCase))?.Id
             ?? throw new BusinessRuleException($"There's no unit {text}. Add it in Settings → Units of Measure first.");
 
-    /// <summary>An item an import's line names, found by its code or its name.</summary>
-    private sealed record KnownItem(int Id, string Code, string Name);
+    /// <summary>An item an import's line names, found by its name.</summary>
+    private sealed record KnownItem(int Id, string Name);
 
 }

@@ -16,9 +16,6 @@ public sealed class ItemQueriesClient(ServerConnection server) : IItemQueries
     public Task<ItemChoices> GetChoicesAsync(CancellationToken cancellationToken) =>
         server.GetAsync("/api/v1/items/choices", StockWireJson.Default.ItemChoices, cancellationToken);
 
-    public Task<TextResult> NextCodeAsync(int categoryId, CancellationToken cancellationToken) =>
-        server.GetAsync(FormattableString.Invariant($"/api/v1/items/next-code/{categoryId}"), StockWireJson.Default.TextResult, cancellationToken);
-
     public Task<IReadOnlyList<SupplierCatalogLine>> GetCatalogAsync(int supplierId, CancellationToken cancellationToken) =>
         server.GetAsync(FormattableString.Invariant($"/api/v1/suppliers/{supplierId}/catalog"), StockWireJson.Default.IReadOnlyListSupplierCatalogLine, cancellationToken);
 }

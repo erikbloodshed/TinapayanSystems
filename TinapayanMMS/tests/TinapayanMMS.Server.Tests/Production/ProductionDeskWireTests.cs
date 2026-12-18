@@ -279,7 +279,7 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         var production = (await On<IDepartmentEditor>(office).GetAllAsync(Cancellation)).Single().Id;
         var mill = await On<ISupplierEditor>(office).SaveAsync(new SupplierSaveRequest(new SupplierDetail(0, "Mill", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await On<IItemEditor>(office).SaveAsync(new ItemSaveRequest(new(
-            0, "F1", "Bread Flour", null, null, gram, null, null, null, null, null, null, null, null, null, string.Empty, true, null, null, true, null, null, []), null), Cancellation);
+            0, "Bread Flour", null, null, gram, null, null, null, null, null, null, null, null, null, string.Empty, true, null, null, true, null, null, []), null), Cancellation);
         await LinkToRmsAsync(flour);
         await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(office), mill, Today, Came(flour, gram, 5000m, "SOON", Today.AddDays(30), Location.WarehouseId, string.Empty, null),
                 Came(flour, gram, 20000m, "LATE", Today.AddDays(90), Location.WarehouseId, string.Empty, null));

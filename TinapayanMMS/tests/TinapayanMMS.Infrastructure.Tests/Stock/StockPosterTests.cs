@@ -96,7 +96,7 @@ public class StockPosterTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         int sugar, sugarLot;
         await using (var dbContext = CreateDbContext())
         {
-            var item = new Item { Code = "S1", Name = "Sugar", StandardUnitId = await dbContext.UnitsOfMeasure.Select(u => u.Id).SingleAsync(Cancellation) };
+            var item = new Item { Name = "Sugar", StandardUnitId = await dbContext.UnitsOfMeasure.Select(u => u.Id).SingleAsync(Cancellation) };
             dbContext.Items.Add(item);
             await dbContext.SaveChangesAsync(Cancellation);
             var itsLot = new StockLot { ItemId = item.Id, LotNumber = "S", ReceivedOn = new DateOnly(2026, 12, 9) };
@@ -134,7 +134,7 @@ public class StockPosterTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         var kg = new UnitOfMeasure { Name = "kilogram", Abbreviation = "kg" };
         dbContext.UnitsOfMeasure.Add(kg);
         await dbContext.SaveChangesAsync(Cancellation);
-        var flour = new Item { Code = "F1", Name = "Flour", StandardUnitId = kg.Id };
+        var flour = new Item { Name = "Flour", StandardUnitId = kg.Id };
         dbContext.Items.Add(flour);
         await dbContext.SaveChangesAsync(Cancellation);
         var lot = new StockLot { ItemId = flour.Id, LotNumber = "L1", ReceivedOn = new DateOnly(2026, 12, 9) };

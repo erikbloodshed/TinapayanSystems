@@ -27,18 +27,12 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         return item;
     }
 
-    public async Task<Item?> FindClashAsync(int id, string code, string name, CancellationToken cancellationToken)
+    public async Task<Item?> FindClashAsync(int id, string name, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        // The columns' collation ignores case, so = matches "FLOUR" to "Flour".
-        return await dbContext.Items.AsNoTracking().FirstOrDefaultAsync(i => i.Id != id && (i.Code == code || i.Name == name), cancellationToken);
-    }
-
-    public async Task<IReadOnlyList<string>> CodesInAsync(int categoryId, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.Items.Where(i => i.CategoryId == categoryId).Select(i => i.Code).ToListAsync(cancellationToken);
+        // The column's collation ignores case, so = matches "FLOUR" to "Flour".
+        return await dbContext.Items.AsNoTracking().FirstOrDefaultAsync(i => i.Id != id && i.Name == name, cancellationToken);
     }
 
     public async Task<IReadOnlyList<(SupplierItem Entry, Item Item)>> CatalogOfAsync(int supplierId, CancellationToken cancellationToken)

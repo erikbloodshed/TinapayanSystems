@@ -97,7 +97,7 @@ internal sealed class PurchaseOrderQueries(
         var prices = await CatalogPricesAsync(allSuppliers.Select(s => s.Id), cancellationToken);
         return new(
             [.. all.Select(i => new ReceivingItemChoice(
-                i.Id, i.Code, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
+                i.Id, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
                 i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor))],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
             [.. allSuppliers.Select(s => new Choice(s.Id, s.Name, s.IsActive))],
@@ -153,7 +153,7 @@ internal sealed class PurchaseOrderQueries(
             }
 
             due.Add(new ReorderLine(
-                item.Id, item.Code, item.Name, have, coming, item.ReorderPoint!.Value, unitNames.GetValueOrDefault(item.StandardUnitId, string.Empty),
+                item.Id, item.Name, have, coming, item.ReorderPoint!.Value, unitNames.GetValueOrDefault(item.StandardUnitId, string.Empty),
                 unitId, unitNames.GetValueOrDefault(unitId, string.Empty), factor,
                 ReorderRules.Suggest(have, promised, coming, item.ReorderPoint.Value, item.ReorderQuantity, factor),
                 supplierId, supplierId is { } named ? supplierNames[named] : null, price));

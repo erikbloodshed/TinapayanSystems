@@ -14,11 +14,8 @@ public interface IItemRepository
     /// <summary>The item with its catalog.</summary>
     Task<Item?> FindAsync(int id, CancellationToken cancellationToken);
 
-    /// <summary>Another item with the code or the name, ignoring case; null with none.</summary>
-    Task<Item?> FindClashAsync(int id, string code, string name, CancellationToken cancellationToken);
-
-    /// <summary>The codes of the items in a category, for its next code.</summary>
-    Task<IReadOnlyList<string>> CodesInAsync(int categoryId, CancellationToken cancellationToken);
+    /// <summary>Another item with the name, ignoring case; null with none.</summary>
+    Task<Item?> FindClashAsync(int id, string name, CancellationToken cancellationToken);
 
     /// <summary>The catalog entries of a supplier, with their items.</summary>
     Task<IReadOnlyList<(SupplierItem Entry, Item Item)>> CatalogOfAsync(int supplierId, CancellationToken cancellationToken);

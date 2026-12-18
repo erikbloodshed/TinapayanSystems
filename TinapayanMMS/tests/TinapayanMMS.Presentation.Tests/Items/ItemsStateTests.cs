@@ -20,10 +20,10 @@ namespace TinapayanMMS.Presentation.Tests.Items;
 public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     [Test]
-    public Task A_new_item_is_named_in_the_list_and_saved_with_its_categorys_code() => UiThread.RunAsync(async () =>
+    public Task A_new_item_is_named_in_the_list_and_saved_in_its_category() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
-        var sugar = await SaveAsync(services, "Sugar", "S1");
+        var sugar = await SaveAsync(services, "Sugar");
         using var view = await LoadedAsync(services);
         var flour = view.Categories.Single(c => c.Name == "Flour");
         await view.List.MoveItemsCommand.ExecuteAsync([new ItemMove(sugar, flour.Id)]);
@@ -33,7 +33,6 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         await view.List.CommitTreeNameAsync("Bread Flour");
         var form = view.Form!;
         await form.WhenIdleAsync();
-        form.NextCode.Should().Be("FLR-0001");
         form.StandardUnit = Unit(view, "kg");
         (form.PurchasingUnit, form.PurchasingFactor) = (Unit(view, "sk"), 25m);
         form.PurchasingText.Should().Be("sk (= 25 kg)");
@@ -41,7 +40,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
-        (form.SelectedItem!.Code, form.HasUnsavedChanges, form.TabTitle).Should().Be(("FLR-0001", false, "Bread Flour"));
+        (form.SelectedItem!.Name, form.HasUnsavedChanges, form.TabTitle).Should().Be(("Bread Flour", false, "Bread Flour"));
         view.List.Table.PendingItem.Should().BeNull("the saved item has a row of its own");
         view.List.Table.Rows.Select(r => (r.Item.Name, r.Item.CategoryName)).Should().Equal(("Bread Flour", "Flour"), ("Sugar", "Flour"));
     });
@@ -85,7 +84,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     public Task An_item_picked_opens_in_the_preview_tab_and_one_with_changes_keeps_its_own() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
-        var (sugar, salt) = (await SaveAsync(services, "Sugar", "S1"), await SaveAsync(services, "Salt", "S2"));
+        var (sugar, salt) = (await SaveAsync(services, "Sugar"), await SaveAsync(services, "Salt"));
         using var view = await LoadedAsync(services);
 
         await OpenAsync(view, sugar);
@@ -102,7 +101,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     public Task Picking_a_row_in_the_table_opens_its_item_without_touching_the_selection_mid_change() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
-        var (sugar, salt) = (await SaveAsync(services, "Sugar", "S1"), await SaveAsync(services, "Salt", "S2"));
+        var (sugar, salt) = (await SaveAsync(services, "Sugar"), await SaveAsync(services, "Salt"));
         using var view = await LoadedAsync(services);
 
         // The table listens to the rows picked too: with two listeners, the collection refuses a change made while it changes.
@@ -123,7 +122,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     public Task An_undo_takes_a_field_back_and_a_redo_puts_it_again() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
-        var sugar = await SaveAsync(services, "Sugar", "S1");
+        var sugar = await SaveAsync(services, "Sugar");
         using var view = await LoadedAsync(services);
         await OpenAsync(view, sugar);
         var form = view.Form!;
@@ -142,7 +141,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     public Task Move_To_in_a_rows_menu_files_the_item_at_once_and_undo_takes_it_back() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
-        var sugar = await SaveAsync(services, "Sugar", "S1");
+        var sugar = await SaveAsync(services, "Sugar");
         using var view = await LoadedAsync(services);
         await OpenAsync(view, sugar);
         view.Form!.Remarks = "Typed";
@@ -167,8 +166,8 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     public Task A_columns_header_puts_the_table_in_its_order_and_turns_it_about() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
-        var sugar = await SaveAsync(services, "Sugar", "S1");
-        await SaveAsync(services, "Salt", "S2");
+        var sugar = await SaveAsync(services, "Sugar");
+        await SaveAsync(services, "Salt");
         var flour = (await UseCase<ICategoryEditor>(services).GetAllAsync(Cancellation)).Single(c => c.Name == "Flour");
         using var view = await LoadedAsync(services);
         await view.List.MoveItemsCommand.ExecuteAsync([new ItemMove(sugar, flour.Id)]);
@@ -197,7 +196,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     public Task Another_pcs_save_shows_in_a_form_with_nothing_typed_and_a_typed_one_keeps_its_text() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
-        var (sugar, salt) = (await SaveAsync(services, "Sugar", "S1"), await SaveAsync(services, "Salt", "S2"));
+        var (sugar, salt) = (await SaveAsync(services, "Sugar"), await SaveAsync(services, "Salt"));
         using var view = await LoadedAsync(services);
         await OpenAsync(view, sugar);
         view.Form!.Remarks = "Keep dry";
@@ -221,7 +220,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     public Task Renaming_an_item_in_the_list_saves_it_and_the_form_takes_the_name() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
-        var sugar = await SaveAsync(services, "Sugar", "S1");
+        var sugar = await SaveAsync(services, "Sugar");
         using var view = await LoadedAsync(services);
         await OpenAsync(view, sugar);
 
@@ -236,11 +235,11 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     public Task A_search_leaves_only_the_rows_it_matches() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
-        await SaveAsync(services, "Sugar", "S1");
-        await SaveAsync(services, "Salt", "S2");
+        await SaveAsync(services, "Sugar");
+        await SaveAsync(services, "Salt");
         using var view = await LoadedAsync(services);
 
-        view.List.SearchText = "s2";
+        view.List.SearchText = "sal";
 
         view.List.Table.Rows.Select(r => r.Item.Name).Should().Equal("Salt");
     });
@@ -277,16 +276,16 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     {
         var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Items, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true)]));
         await UseCase<IUnitOfMeasureEditor>(services).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
-        await UseCase<ICategoryEditor>(services).SaveAsync(new([new CategoryDetail(0, "Flour", "FLR-####")], [], []), Cancellation);
+        await UseCase<ICategoryEditor>(services).SaveAsync(new([new CategoryDetail(0, "Flour")], [], []), Cancellation);
         await UseCase<ISupplierEditor>(services).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         return services;
     }
 
-    private static async Task<int> SaveAsync(ServiceProvider services, string name, string code)
+    private static async Task<int> SaveAsync(ServiceProvider services, string name)
     {
         var kg = (await UseCase<IUnitOfMeasureEditor>(services).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "kg").Id;
         return await UseCase<IItemEditor>(services).SaveAsync(
-            new ItemSaveRequest(new(0, code, name, null, null, kg, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []), null),
+            new ItemSaveRequest(new(0, name, null, null, kg, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []), null),
             Cancellation);
     }
 }

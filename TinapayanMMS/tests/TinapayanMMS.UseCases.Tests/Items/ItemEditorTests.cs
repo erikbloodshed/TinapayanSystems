@@ -18,7 +18,7 @@ namespace TinapayanMMS.UseCases.Tests.Items;
 public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     [Test]
-    public async Task A_new_item_with_no_code_takes_its_categorys_next_and_keeps_its_catalog()
+    public async Task A_new_item_keeps_its_category_and_its_catalog()
     {
         using var services = await KeeperAsync();
         var (kg, sack, flourCategory, mills) = await SeedReferenceAsync(services);
@@ -28,25 +28,22 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
             Cancellation);
 
         var saved = await UseCase<IItemQueries>(services).GetAsync(id, Cancellation);
-        (saved.Code, saved.PurchasingFactor).Should().Be(("FLR-0001", (decimal?)25m));
+        (saved.CategoryId, saved.PurchasingFactor).Should().Be(((int?)flourCategory, (decimal?)25m));
         saved.Suppliers.Should().Equal(new CatalogEntry(mills, "MC-1", null, null, 1250m, 2));
-        (await UseCase<IItemQueries>(services).NextCodeAsync(flourCategory, Cancellation)).Text.Should().Be("FLR-0002");
         (await UseCase<IItemQueries>(services).GetCatalogAsync(mills, Cancellation)).Single().ItemName.Should().Be("Flour");
         services.GetRequiredService<RecordedChanges>().Published[^1].Should().Be((ChangeArea.Items, (long)id));
     }
 
     [Test]
-    public async Task Two_items_cant_share_a_code_or_a_name_whatever_their_capitals()
+    public async Task Two_items_cant_share_a_name_whatever_their_capitals()
     {
         using var services = await KeeperAsync();
         var (kg, _, _, _) = await SeedReferenceAsync(services);
         var editor = UseCase<IItemEditor>(services);
-        await editor.SaveAsync(new ItemSaveRequest(New("Flour", kg) with { Code = "F1" }, null), Cancellation);
+        await editor.SaveAsync(new ItemSaveRequest(New("Flour", kg), null), Cancellation);
 
-        var sameCode = () => editor.SaveAsync(new ItemSaveRequest(New("Sugar", kg) with { Code = "f1" }, null), Cancellation);
-        var sameName = () => editor.SaveAsync(new ItemSaveRequest(New("FLOUR", kg) with { Code = "F2" }, null), Cancellation);
+        var sameName = () => editor.SaveAsync(new ItemSaveRequest(New("FLOUR", kg), null), Cancellation);
 
-        await sameCode.Should().ThrowAsync<BusinessRuleException>().WithMessage("Flour already has the code F1.*");
         await sameName.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already an item named Flour.*");
     }
 
@@ -55,7 +52,7 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     {
         using var services = await KeeperAsync();
         var (kg, _, _, _) = await SeedReferenceAsync(services);
-        await UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(New("Flour", kg) with { Code = "F1" }, null), Cancellation);
+        await UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(New("Flour", kg), null), Cancellation);
 
         var deleting = () => UseCase<IUnitOfMeasureEditor>(services).SaveAsync(new([], [], [kg]), Cancellation);
 
@@ -68,7 +65,7 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         using var services = await KeeperAsync();
         var (kg, _, _, _) = await SeedReferenceAsync(services);
         var editor = UseCase<IItemEditor>(services);
-        var id = await editor.SaveAsync(new ItemSaveRequest(New("Flour", kg) with { Code = "F1", RmsMaterialId = 7 }, null), Cancellation);
+        var id = await editor.SaveAsync(new ItemSaveRequest(New("Flour", kg) with { RmsMaterialId = 7 }, null), Cancellation);
         var opened = await UseCase<IItemQueries>(services).GetAsync(id, Cancellation);
         await editor.SaveAsync(new ItemSaveRequest(opened with { Description = "Bread flour" }, opened.UpdatedAt), Cancellation);
 
@@ -84,7 +81,7 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         using var services = await KeeperAsync();
         var (kg, _, flourCategory, _) = await SeedReferenceAsync(services);
         var editor = UseCase<IItemEditor>(services);
-        var id = await editor.SaveAsync(new ItemSaveRequest(New("Flour", kg) with { Code = "F1" }, null), Cancellation);
+        var id = await editor.SaveAsync(new ItemSaveRequest(New("Flour", kg), null), Cancellation);
         var opened = (await UseCase<IItemQueries>(services).ListAsync(Cancellation)).Single();
 
         await editor.RenameAsync(new ItemRename(id, " Bread Flour ", [new ApplicationCore.Rules.SavedVersionCheck(id, opened.UpdatedAt!.Value)]), Cancellation);
@@ -117,7 +114,7 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     private static async Task<(int Kg, int Sack, int FlourCategory, int Mills)> SeedReferenceAsync(ServiceProvider services)
     {
         await UseCase<IUnitOfMeasureEditor>(services).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
-        await UseCase<ICategoryEditor>(services).SaveAsync(new([new CategoryDetail(0, "Flour", "FLR-####")], [], []), Cancellation);
+        await UseCase<ICategoryEditor>(services).SaveAsync(new([new CategoryDetail(0, "Flour")], [], []), Cancellation);
         var mills = await UseCase<ISupplierEditor>(services).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var units = await UseCase<IUnitOfMeasureEditor>(services).GetAllAsync(Cancellation);
         var category = (await UseCase<ICategoryEditor>(services).GetAllAsync(Cancellation)).Single();
@@ -125,5 +122,5 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     }
 
     private static ItemDetail New(string name, int standardUnitId) => new(
-        0, string.Empty, name, null, null, standardUnitId, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []);
+        0, name, null, null, standardUnitId, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []);
 }

@@ -13,7 +13,7 @@
     <DialogTemplates>
         <Header>@(Match.IsAdding ? "Add from MMS" : "Match with MMS")</Header>
         <Content>
-            <TextField ID="mms-search" Value="@Match.Search" ValueChanged="t => Match.Search = t" Placeholder="Part of an item's code or name, or its supplier's" CssClass="find-query" />
+            <TextField ID="mms-search" Value="@Match.Search" ValueChanged="t => Match.Search = t" Placeholder="Part of an item's name, or its supplier's" CssClass="find-query" />
             <div class="find-results">
                 <table class="line-grid">
                     <thead><tr><th>Item</th><th>Supplier</th><th>Pack</th><th class="col-number">Price with VAT</th></tr></thead>
@@ -21,7 +21,7 @@
                         @foreach (var choice in Match.Choices)
                         {
                             <tr @key="choice" class="@(ReferenceEquals(choice, Match.Picked) ? "selected" : "")" @onclick="() => Match.Picked = choice">
-                                <td class="cell-text">@choice.Item.Name <span class="muted">@choice.Item.Code</span></td>
+                                <td class="cell-text">@choice.Item.Name</td>
                                 <td class="cell-text">@choice.Supplier.Supplier</td>
                                 <td class="cell-text">@choice.PackText</td>
                                 <td class="cell-number">@choice.PriceText</td>

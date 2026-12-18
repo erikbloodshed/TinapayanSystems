@@ -40,31 +40,18 @@ public sealed class UnitsOfMeasureState(IUnitOfMeasureEditor editor, ILogger log
 
 public sealed class CategoryRow : LookupTableRow<CategoryDetail>
 {
-    private string _codeFormat = string.Empty;
+    public override bool IsBlank => string.IsNullOrWhiteSpace(Name);
 
-    /// <summary>A run of # where the number goes, such as FLR-####; empty for codes typed by hand.</summary>
-    public string CodeFormat
-    {
-        get => _codeFormat;
-        set => RaiseAndSetIfChanged(ref _codeFormat, value ?? string.Empty);
-    }
-
-    public override bool IsBlank => string.IsNullOrWhiteSpace(Name) && string.IsNullOrWhiteSpace(CodeFormat);
-
-    public override CategoryDetail ToItem() => new(Id, Name.Trim(), string.IsNullOrWhiteSpace(CodeFormat) ? null : CodeFormat.Trim());
+    public override CategoryDetail ToItem() => new(Id, Name.Trim());
 
     protected override int IdOf(CategoryDetail item) => item.Id;
 
-    protected override void Show(CategoryDetail stored)
-    {
-        Name = stored.Name;
-        CodeFormat = stored.CodeFormat ?? string.Empty;
-    }
+    protected override void Show(CategoryDetail stored) => Name = stored.Name;
 
-    protected override bool DiffersFrom(CategoryDetail stored) => Name.Trim() != stored.Name || CodeFormat.Trim() != (stored.CodeFormat ?? string.Empty);
+    protected override bool DiffersFrom(CategoryDetail stored) => Name.Trim() != stored.Name;
 }
 
-/// <summary>Settings → Categories, each with its code format.</summary>
+/// <summary>Settings → Categories.</summary>
 public sealed class CategoriesState(ICategoryEditor editor, ILogger logger) : LookupTableState<CategoryRow, CategoryDetail>(editor, logger)
 {
     protected override string SavedText => "Categories saved.";

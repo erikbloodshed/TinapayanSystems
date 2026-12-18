@@ -32,7 +32,7 @@ public sealed class MmsPriceClientTests : IDisposable
     public async Task The_items_are_asked_for_with_the_key_and_come_with_their_suppliers_prices()
     {
         var items = await Client(HttpStatusCode.OK, """
-            [{"id":5,"code":"F-1","name":"Flour, Swan","category":"Flour","unit":"kg",
+            [{"id":5,"name":"Flour, Swan","category":"Flour","unit":"kg",
               "suppliers":[{"supplierId":7,"supplier":"Mill","supplierCode":null,"pack":"bag","packFactor":25.0,"price":1180.0,"vatRate":12.0,"pricedOn":"2026-12-12"}],
               "netWeight":{"value":360.0000,"unit":"g"},"length":null}]
             """).GetItemsAsync(Cancellation);

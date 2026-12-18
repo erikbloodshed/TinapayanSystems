@@ -126,7 +126,7 @@ try {
     Invoke-Api 'settings/locations' @{ added = @(@{ id = 0; name = 'Chiller'; isActive = $true; sublocations = @('C1') }); updated = @(); deleted = @() } $admin | Out-Null
     Invoke-Api 'suppliers' @{ supplier = @{ id = 0; name = 'Mills Co'; isActive = $true }; openedSavedAt = $null } $admin | Out-Null
     Invoke-Api 'items' @{
-        item = @{ id = 0; code = 'F1'; name = 'Bread Flour'; standardUnitId = 1; issuingUnitId = 2; issuingFactor = 25; defaultLocationId = 1; defaultSublocation = 'A1'
+        item = @{ id = 0; name = 'Bread Flour'; standardUnitId = 1; issuingUnitId = 2; issuingFactor = 25; defaultLocationId = 1; defaultSublocation = 'A1'
                   tracksExpiry = $true; shelfLifeDays = 90; isActive = $true; suppliers = @() }
         openedSavedAt = $null
     } $admin | Out-Null

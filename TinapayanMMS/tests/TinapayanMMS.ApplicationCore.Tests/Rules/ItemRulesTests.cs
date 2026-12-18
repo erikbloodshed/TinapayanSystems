@@ -91,5 +91,5 @@ public class ItemRulesTests
         UnitConversionRules.Describe("kg", 1m, "kg").Should().Be("kg");
     }
 
-    private static Item Flour() => new() { Code = " FLR-0001 ", Name = " Flour ", StandardUnitId = 1 };
+    private static Item Flour() => new() { Name = " Flour ", StandardUnitId = 1 };
 }

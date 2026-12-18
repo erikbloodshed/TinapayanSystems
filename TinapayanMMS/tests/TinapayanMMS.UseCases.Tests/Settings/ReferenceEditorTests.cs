@@ -62,16 +62,16 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
     }
 
     [Test]
-    public async Task A_categorys_code_format_is_checked_and_kept_trimmed()
+    public async Task A_categorys_name_is_checked_and_kept_trimmed()
     {
         using var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Settings, edit: true)]));
         var categories = UseCase<ICategoryEditor>(services);
 
-        var bad = () => categories.SaveAsync(Changes(added: [new CategoryDetail(0, "Flour", "FLR")]), Cancellation);
-        await bad.Should().ThrowAsync<BusinessRuleException>().WithMessage("A code format has one run of #*");
-        await categories.SaveAsync(Changes(added: [new CategoryDetail(0, " Flour ", " FLR-#### "), new CategoryDetail(0, "Dairy", " ")]), Cancellation);
+        var bad = () => categories.SaveAsync(Changes(added: [new CategoryDetail(0, "   ")]), Cancellation);
+        await bad.Should().ThrowAsync<BusinessRuleException>().WithMessage("Type the category's name.");
+        await categories.SaveAsync(Changes(added: [new CategoryDetail(0, " Flour "), new CategoryDetail(0, "Dairy")]), Cancellation);
 
-        (await categories.GetAllAsync(Cancellation)).Select(c => (c.Name, c.CodeFormat)).Should().Equal(("Dairy", null), ("Flour", "FLR-####"));
+        (await categories.GetAllAsync(Cancellation)).Select(c => c.Name).Should().Equal("Dairy", "Flour");
     }
 
     [Test]
@@ -128,7 +128,7 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
             var kg = new UnitOfMeasure { Name = "kilogram", Abbreviation = "kg" };
             dbContext.UnitsOfMeasure.Add(kg);
             await dbContext.SaveChangesAsync(Cancellation);
-            dbContext.Items.Add(new Item { Code = "B1", Name = "Butter", StandardUnitId = kg.Id, DefaultLocationId = chiller });
+            dbContext.Items.Add(new Item { Name = "Butter", StandardUnitId = kg.Id, DefaultLocationId = chiller });
             await dbContext.SaveChangesAsync(Cancellation);
         }
 

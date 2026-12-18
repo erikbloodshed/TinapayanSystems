@@ -6,7 +6,7 @@ how to do the everyday jobs. It doesn't assume any technical knowledge.
 
 ## 1. Key ideas
 
-- **Items** are the materials the warehouse keeps: flour, sugar, butter, eggs, packaging. Each has a code and a name.
+- **Items** are the materials the warehouse keeps: flour, sugar, butter, eggs, packaging. Each has a name of its own.
 - **Units.** Every item is counted in one unit, its **standard unit** (for flour, kg). It may also be bought in a
   **purchasing unit** (a sack, which is 25 kg) and issued in an **issuing unit**. You can type a quantity in any of an
   item's units; the app turns it into the standard unit for you, and keeps what you typed.
@@ -115,9 +115,8 @@ right to edit Settings.
 
 ### Categories
 
-The categories items are filed in. A **Code Format** gives a new item in the category its code: with `FLR-####`, the
-first is FLR-0001, then FLR-0002. The run of `#` is where the number goes, and as many `#` as there are digits. Leave it
-empty to type each item's code yourself. A category an item is filed in can't be deleted.
+The categories items are filed in: Flour, Dairy, Packaging. They're what the Items screen's Category column and the
+reports file an item under. A category an item is filed in can't be deleted.
 
 ### Departments
 
@@ -224,18 +223,18 @@ Items, suppliers, their catalogs and stock as CSV files, which Excel opens and s
 **Import** it again, or import a list of your own. A file's columns are read by the names in its first row, in any order:
 a column it leaves out changes nothing.
 
-- **Items**: found by **Code**, else by **Name**; a new one is added. Units are named by their abbreviation or name (add
-  them in Units of Measure first), and the category, preferred supplier and default location by name (the shop's
-  default location if none is given). A new item needs
-  its **Standard Unit**, and a code unless its category gives one. **Net Weight**, **Length**, **Width** and **Height** are
-  written with their unit: 360 g, 50 m.
+- **Items**: found by **Name**; a new one is added. Units are named by their abbreviation or name (add them in Units of
+  Measure first), and the category, preferred supplier and default location by name (the shop's default location if none
+  is given). A new item needs its **Standard Unit**. **Net Weight**, **Length**, **Width** and **Height** are written with
+  their unit: 360 g, 50 m. An item is renamed on the Items screen, not by an import: a file naming an item the shop
+  hasn't got adds it.
 - **Suppliers**: found by **Name**. **Taxing Scheme** is a scheme's name, as in Settings → Taxing Schemes (add it there
   first), or blank for none.
-- **Supplier Catalogs**: what each supplier sells, a row per supplier and item: **Supplier**, the item by **Code** or
-  **Item** name, **Supplier's Code**, **Pack Unit**, **Pack Factor**, **Last Price** and **Lead Time Days**. A row adds
-  the supplier to the item's Suppliers tab, or changes what's there.
+- **Supplier Catalogs**: what each supplier sells, a row per supplier and item: **Supplier**, the **Item** by name,
+  **Supplier's Code** (the supplier's own code for it), **Pack Unit**, **Pack Factor**, **Last Price** and **Lead Time
+  Days**. A row adds the supplier to the item's Suppliers tab, or changes what's there.
 - **Stock**: Export saves what's on hand by lot and place. Import brings in **opening stock**: a line for each lot at
-  its place (**Code** or **Item**, **Lot**, **Expiry**, **Location**, **Sublocation**, **Quantity**, and the **Unit** if it
+  its place (**Item** by name, **Lot**, **Expiry**, **Location**, **Sublocation**, **Quantity**, and the **Unit** if it
   isn't the item's standard one). It's posted as one adjustment (ADJ-2026-0001), and only once every line reads right.
 
 An import says what it added and changed, and lists each line it refused, with why. The rest of an Items, Suppliers or
@@ -286,8 +285,8 @@ message when you ask for help: there's no password or key in it.
 ## 4. Items
 
 Click **Items** on the bar down the left. The items are listed down the left as a table, a row each, in three columns:
-the item's name with its code, the **Category** it's filed in (a dash for none), and the **Stock** it has on hand in its
-standard unit. Type part of a code or a name into the search box to narrow the list.
+the item's **Name**, the **Category** it's filed in (a dash for none), and the **Stock** it has on hand in its standard
+unit. Type part of a name into the search box to narrow the list.
 
 - **The order.** Click a column's header to put the table in its order, and click it again to turn it about (the arrow
   says which way). It opens in order of name, and keeps whichever order you left it in.
@@ -302,10 +301,10 @@ standard unit. Type part of a code or a name into the search box to narrow the l
   like it, with "Copy" after its name). A move or a rename is saved at once; the bar under the list says what moved, with
   **Undo** to take it back. Categories themselves are added, renamed and deleted in **Settings → Categories**.
 
-An item's tab has its **Name**, **Code** and **Category** at the top, under its figures, and two tabs along the bottom.
-Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to how it was last saved).
+An item's tab has its **Name** and **Category** at the top, under its figures, and two tabs along the bottom. Above the
+figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to how it was last saved).
 
-- **Code**: leave it empty, and the item takes its category's next code (shown greyed in the box).
+- **Name**: an item's own, and no two items share one, whatever their capitals.
 - **Category**: pick one, or type a name that isn't one yet and leave the box: you're asked whether to add it (with the
   right to change Settings), and the item is filed in it. Cancel puts back the category it had.
 - **Details**:

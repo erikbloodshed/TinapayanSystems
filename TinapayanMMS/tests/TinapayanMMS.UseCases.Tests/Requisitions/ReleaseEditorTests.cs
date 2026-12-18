@@ -144,7 +144,7 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
         await UseCase<IUnitOfMeasureEditor>(keeper).SaveAsync(new([new UnitOfMeasureDetail(0, "pack", "pk")], [], []), Cancellation);
         var pack = (await UseCase<IUnitOfMeasureEditor>(keeper).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "pk").Id;
         var eggs = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
-            0, "E1", "Eggs", null, null, w.Kg, null, null, pack, 3m, null, null, null, null, Location.WarehouseId, "A1", false, null, null, true, null, null, []), null), Cancellation);
+            0, "Eggs", null, null, w.Kg, null, null, pack, 3m, null, null, null, null, Location.WarehouseId, "A1", false, null, null, true, null, null, []), null), Cancellation);
         await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Came(eggs, w.Kg, 11m, "E-1", null, Location.WarehouseId, "A1", null));
         var id = await UseCase<IRequisitionEditor>(keeper).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
             0, null, RequisitionStatus.Draft, Today, Today.AddDays(1), w.Production, Location.WarehouseId, null, null, 0, null, null,
@@ -193,7 +193,7 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var mills = await UseCase<ISupplierEditor>(keeper).SaveAsync(
             new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
-            0, "F1", "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
+            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
         return new World(keeper, keeperUser, kg, flour, mills, chiller, await SeedDepartmentAsync("Production"), await SeedDepartmentAsync("Kitchen"));
     }
 }

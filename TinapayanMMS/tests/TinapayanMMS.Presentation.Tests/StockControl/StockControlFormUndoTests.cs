@@ -297,8 +297,8 @@ public class StockControlFormUndoTests
 
         public static readonly StockControlChoices Choices = new(
             [
-                new ReceivingItemChoice(1, "F1", "Flour", true, true, 90, 1, "A1", 1, null, null, null, null),
-                new ReceivingItemChoice(2, "S1", "Sugar", true, false, null, null, string.Empty, 1, null, null, null, null),
+                new ReceivingItemChoice(1, "Flour", true, true, 90, 1, "A1", 1, null, null, null, null),
+                new ReceivingItemChoice(2, "Sugar", true, false, null, null, string.Empty, 1, null, null, null, null),
             ],
             [new UnitOfMeasureDetail(1, "kilogram", "kg")],
             [new LocationDetail(1, "Warehouse", true, ["A1", "B2"]), new LocationDetail(2, "Chiller", true, ["C1"])],

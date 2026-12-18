@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218054932_ReceivingOnTheOrder";
+    public override string LastMigrationId => "20261218160811_RemoveItemCode";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -292,13 +292,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("category_id");
 
-                b.Property<string>("Code")
-                    .IsRequired()
-                    .HasMaxLength(30)
-                    .HasColumnType("character varying(30)")
-                    .HasColumnName("code")
-                    .UseCollation("case_insensitive");
-
                 b.Property<int?>("DefaultLocationId")
                     .HasColumnType("integer")
                     .HasColumnName("default_location_id");
@@ -436,10 +429,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CategoryId")
                     .HasDatabaseName("ix_items_category_id");
 
-                b.HasIndex("Code")
-                    .IsUnique()
-                    .HasDatabaseName("ix_items_code");
-
                 b.HasIndex("DefaultLocationId")
                     .HasDatabaseName("ix_items_default_location_id");
 
@@ -486,12 +475,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("id");
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<string>("CodeFormat")
-                    .HasMaxLength(20)
-                    .HasColumnType("character varying(20)")
-                    .HasColumnName("code_format")
-                    .UseCollation("case_insensitive");
 
                 b.Property<string>("Name")
                     .IsRequired()

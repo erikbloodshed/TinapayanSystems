@@ -130,7 +130,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var w = await WorldAsync();
         using var buyer = w.Buyer;
         var sugar = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "S1", "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, 50m, 100m, w.Mills, null, null, string.Empty, false, null, null, true, null, null,
+            0, "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, 50m, 100m, w.Mills, null, null, string.Empty, false, null, null, true, null, null,
             [new CatalogEntry(w.Mills, null, null, null, 2400m, null)]), null), Cancellation);
         var editor = UseCase<IPurchaseOrderEditor>(buyer);
         var placed = await GetAsync(w, await editor.SaveAsync(new PurchaseOrderSaveRequest(
@@ -194,7 +194,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (await LastPriceAsync()).Should().Be(1300m, "saving the older order's remarks leaves the newer order's price");
 
         var sugar = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "S1", "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, null, null, w.Mills, null, null, string.Empty, false, null, null, true, null, null, []), null), Cancellation);
+            0, "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, null, null, w.Mills, null, null, string.Empty, false, null, null, true, null, null, []), null), Cancellation);
         var remarked = await GetAsync(w, older.Id);
         var toSugar = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
             new PurchaseOrderSaveRequest(remarked with { Lines = [remarked.Lines.Single() with { ItemId = sugar, UnitPrice = 2000m }] }, remarked.UpdatedAt), Cancellation);
@@ -649,7 +649,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var (kg, sack) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "sk").Id);
         var mills = await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "F1", "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, false, null, null, true, null, null,
+            0, "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, false, null, null, true, null, null,
             [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
         return new World(buyer, kg, sack, flour, mills);
     }

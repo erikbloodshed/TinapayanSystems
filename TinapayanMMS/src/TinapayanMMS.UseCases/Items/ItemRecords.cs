@@ -4,15 +4,14 @@ using TinapayanMMS.UseCases.Settings;
 namespace TinapayanMMS.UseCases.Items;
 
 /// <summary>
-/// An item as the Items screen's table lists it: its name and code, the category it's filed in, what it has in stock in
-/// its standard unit, and when it was last saved (SavedVersionRules).
+/// An item as the Items screen's table lists it: its name, the category it's filed in, what it has in stock in its
+/// standard unit, and when it was last saved (SavedVersionRules).
 /// </summary>
 /// <param name="CategoryName">The category's name; null for an item filed in none.</param>
 /// <param name="UnitAbbreviation">The standard unit's abbreviation ("kg"), which the stock is counted in.</param>
 /// <param name="OnHand">Its stock now, in standard units, every lot and place together.</param>
 public sealed record ItemSummary(
     int Id,
-    string Code,
     string Name,
     int? CategoryId,
     string? CategoryName,
@@ -37,13 +36,13 @@ public sealed record CatalogEntry(int SupplierId, string? SupplierCode, int? Pac
 /// <summary>An item as the Items screen edits it (docs/adr/0021): its units, reorder figures, default place and catalog.</summary>
 /// <param name="Measurements">Its weight and dimensions; null from a window from before they were kept, which leaves them as they are.</param>
 public sealed record ItemDetail(
-    int Id, string Code, string Name, string? Description, int? CategoryId,
+    int Id, string Name, string? Description, int? CategoryId,
     int StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, int? PreferredSupplierId, int? LastSupplierId,
     int? DefaultLocationId, string DefaultSublocation, bool TracksExpiry, int? ShelfLifeDays, string? Remarks, bool IsActive,
     int? RmsMaterialId, DateTime? UpdatedAt, IReadOnlyList<CatalogEntry> Suppliers, ItemMeasurements? Measurements = null);
 
-/// <summary>An item's Save: a new one has Id 0, and an empty code takes its category's next; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
+/// <summary>An item's Save: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
 /// <param name="StandardUnitConversion">
 /// The change of the item's standard unit, as the form asked it (docs/adr/0044): its records are converted by it. Null
 /// for none: a saved item with records then keeps its standard unit.
@@ -63,4 +62,4 @@ public sealed record Choice(int Id, string Name, bool IsActive);
 public sealed record ItemChoices(IReadOnlyList<Choice> Categories, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<LocationDetail> Locations, IReadOnlyList<Choice> Suppliers);
 
 /// <summary>An item a supplier sells, as the Suppliers screen's catalog shows it.</summary>
-public sealed record SupplierCatalogLine(int ItemId, string ItemCode, string ItemName, string? SupplierCode, decimal? LastPrice);
+public sealed record SupplierCatalogLine(int ItemId, string ItemName, string? SupplierCode, decimal? LastPrice);

@@ -32,7 +32,7 @@
                 {
                     <tr @key="row.Line.ItemId">
                         <td><SfCheckBox @bind-Checked="row.IsPicked" Disabled="@(!CanEdit || row.Line.SupplierId is null)" /></td>
-                        <td>@row.Line.Name <span class="muted">@row.Line.Code</span></td>
+                        <td>@row.Line.Name</td>
                         <td class="col-number">@Quantity(row.Line.OnHand) @row.Line.StandardUnit</td>
                         <td class="col-number">@Quantity(row.Line.OnOrder) @row.Line.StandardUnit</td>
                         <td class="col-number">@Quantity(row.Line.ReorderPoint) @row.Line.StandardUnit</td>

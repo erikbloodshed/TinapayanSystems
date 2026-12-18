@@ -2,6 +2,7 @@
 
 **Status:** Accepted, 2026-12-08, the owner's answer: "Own items, linked to RMS". The link and the import were replaced on
 2026-12-13 by ADR 0039: TinapayanRMS matches its raw materials to these items, any number to one. The items stay MMS's own.
+The item code and the category's code format were dropped on 2026-12-19 by ADR 0046: an item is named, not coded.
 
 ## Context
 

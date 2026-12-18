@@ -7,15 +7,11 @@ namespace TinapayanMMS.Domain.Entities;
 /// </summary>
 public sealed class Item
 {
-    public const int CodeMaxLength = 30;
     public const int NameMaxLength = 100;
     public const int DescriptionMaxLength = 300;
     public const int RemarksMaxLength = 500;
 
     public int Id { get; set; }
-
-    /// <summary>Unique ignoring case; given by its category's code format when it has one.</summary>
-    public string Code { get; set; } = string.Empty;
 
     /// <summary>Unique ignoring case.</summary>
     public string Name { get; set; } = string.Empty;

@@ -43,18 +43,18 @@ public class LookupTableStateTests(DatabaseFixture fixture) : PersistenceTestBas
     {
         using var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Settings, edit: true)]));
         var editor = UseCase<ICategoryEditor>(services);
-        await editor.SaveAsync(new([new CategoryDetail(0, "Dairy", null), new CategoryDetail(0, "Flour", null)], [], []), Cancellation);
+        await editor.SaveAsync(new([new CategoryDetail(0, "Dairy"), new CategoryDetail(0, "Flour")], [], []), Cancellation);
         var state = new CategoriesState(editor, Logger);
         await state.LoadCommand.ExecuteAsync();
-        state.Rows.Single(r => r.Name == "Flour").CodeFormat = "FLR-####";
+        state.Rows.Single(r => r.Name == "Flour").Name = "Bread Flour";
 
         var stored = await editor.GetAllAsync(Cancellation);
         await editor.SaveAsync(
-            new([new CategoryDetail(0, "Sugar", null)], [stored.Single(c => c.Name == "Dairy") with { CodeFormat = "DRY-###" }, stored.Single(c => c.Name == "Flour") with { CodeFormat = "F-##" }], []),
+            new([new CategoryDetail(0, "Sugar")], [stored.Single(c => c.Name == "Dairy") with { Name = "Dairy Goods" }, stored.Single(c => c.Name == "Flour") with { Name = "Plain Flour" }], []),
             Cancellation);
         await state.LoadCommand.ExecuteAsync();
 
-        state.Rows.Select(r => (r.Name, r.CodeFormat)).Should().BeEquivalentTo([("Dairy", "DRY-###"), ("Flour", "FLR-####"), ("Sugar", "")]);
+        state.Rows.Select(r => r.Name).Should().BeEquivalentTo(["Dairy Goods", "Bread Flour", "Sugar"]);
     });
 
     [Test]
@@ -87,13 +87,16 @@ public class LookupTableStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var state = new CategoriesState(UseCase<ICategoryEditor>(services), Logger);
         await state.LoadCommand.ExecuteAsync();
         var row = state.NewRow();
-        (row.Name, row.CodeFormat) = ("Flour", "FLR");
+        row.Name = "Flour";
         state.Rows.Add(row);
+        var same = state.NewRow();
+        same.Name = "flour";
+        state.Rows.Add(same);
 
         await state.SaveCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().StartWith("A code format has one run of #");
-        state.Rows.Single().CodeFormat.Should().Be("FLR");
+        state.ErrorMessage.Should().StartWith("There's already a category named 'flour'");
+        state.Rows.Select(r => r.Name).Should().Equal("Flour", "flour");
     });
 
     private static readonly ILogger Logger = new LoggerConfiguration().CreateLogger();

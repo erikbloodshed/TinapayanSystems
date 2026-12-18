@@ -180,7 +180,7 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         var production = (await UseCase<IDepartmentEditor>(keeper).GetAllAsync(Cancellation)).Single(d => d.Name == "Production").Id;
         var (kg, bag) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "bag").Id);
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
-            0, "F1", "Flour", null, null, kg, null, null, bag, 25m, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
+            0, "Flour", null, null, kg, null, null, bag, 25m, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
         var mills = await UseCase<ISupplierEditor>(keeper).SaveAsync(
             new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), mills, new DateOnly(2026, 12, 9), Came(flour, kg, 60m, "LATE", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null),

@@ -13,9 +13,9 @@ public sealed class ReportReads(IDbContextFactory<TinapayanMMSDbContext> dbConte
         var units = await dbContext.UnitsOfMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Abbreviation, cancellationToken);
         var categories = await dbContext.ItemCategories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
         var suppliers = await dbContext.Suppliers.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
-        var items = await dbContext.Items.AsNoTracking().OrderBy(i => i.Code).ToListAsync(cancellationToken);
+        var items = await dbContext.Items.AsNoTracking().OrderBy(i => i.Name).ToListAsync(cancellationToken);
         return [.. items.Select(i => new ReportItem(
-            i.Id, i.Code, i.Name, i.CategoryId is { } c ? categories.GetValueOrDefault(c, string.Empty) : string.Empty,
+            i.Id, i.Name, i.CategoryId is { } c ? categories.GetValueOrDefault(c, string.Empty) : string.Empty,
             units.GetValueOrDefault(i.StandardUnitId, string.Empty),
             i.PurchasingUnitId is { } p ? units.GetValueOrDefault(p) : null, i.PurchasingFactor, i.ReorderPoint, i.ReorderQuantity,
             (i.PreferredSupplierId ?? i.LastSupplierId) is { } s ? suppliers.GetValueOrDefault(s, string.Empty) : string.Empty,

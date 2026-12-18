@@ -26,9 +26,9 @@ public class ReportsWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         await On<IUnitOfMeasureEditor>(office).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg")], [], []), Cancellation);
         var today = DateOnly.FromDateTime(DateTime.Now);
         var data = On<IDataTransfer>(office);
-        await data.ImportAsync(new(DataKind.Items, "Code,Name,Standard Unit,Reorder Point,Tracks Expiry\r\nF1,\"Flour, bread\",kg,80,Yes\r\n"), Cancellation);
+        await data.ImportAsync(new(DataKind.Items, "Name,Standard Unit,Reorder Point,Tracks Expiry\r\n\"Flour, bread\",kg,80,Yes\r\n"), Cancellation);
         var expiry = today.AddDays(5).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        var opening = await data.ImportAsync(new(DataKind.Stock, $"Code,Lot,Expiry,Location,Sublocation,Quantity\r\nF1,L1,{expiry},Warehouse,A1,40\r\n"), Cancellation);
+        var opening = await data.ImportAsync(new(DataKind.Stock, $"Item,Lot,Expiry,Location,Sublocation,Quantity\r\n\"Flour, bread\",L1,{expiry},Warehouse,A1,40\r\n"), Cancellation);
         var reports = On<IReportQueries>(store);
         var item = (await reports.ItemsAsync(Cancellation)).Single();
 
@@ -46,7 +46,7 @@ public class ReportsWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         expiring.Single().Should().Match<ExpiringRow>(e => e.DaysLeft == 5 && e.StateText == "Near expiry");
         (await reports.ConsumptionAsync(today, today, Cancellation)).Should().BeEmpty();
         (await reports.PurchaseOrderStatusAsync(Cancellation)).Should().BeEmpty();
-        exported.Text.Should().Contain("F1,\"Flour, bread\",");
+        exported.Text.Should().Contain("\"Flour, bread\",");
         await clerkExport.Should().ThrowAsync<NoRightException>();
     }
 }

@@ -26,10 +26,7 @@ public static class SettingsPages
     };
 
     public static SettingsPage Categories { get; } = new(
-        "Categories", SettingsGroup.Lists, typeof(Categories), "What items are filed under, and the codes new ones get.", SettingsReach.Everyone)
-    {
-        Holds = ["Code Format"],
-    };
+        "Categories", SettingsGroup.Lists, typeof(Categories), "What items are filed under.", SettingsReach.Everyone);
 
     public static SettingsPage Departments { get; } = new(
         "Departments", SettingsGroup.Lists, typeof(Departments), "Who asks the warehouse for stock.", SettingsReach.Everyone);

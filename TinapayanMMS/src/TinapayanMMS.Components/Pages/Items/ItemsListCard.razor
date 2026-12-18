@@ -1,7 +1,7 @@
 @inherits ListCardBase
 
-@* The Items list: a search box; New Item; then the items as a table, a row each with its name and code, the category it's
-   filed in and what it has in stock in its standard unit (inFlow's way, in place of the folders this list had until
+@* The Items list: a search box; New Item; then the items as a table, a row each with its name, the category it's filed
+   in and what it has in stock in its standard unit (inFlow's way, in place of the folders this list had until
    2026-12-18: categories are Settings → Categories'). A column's header puts the table in its order, and turns it about
    when it's in it already; the order is remembered between visits. A right-click opens the row's menu (Move to, Rename,
    Copy, New Item), or the list's; a name is typed in place, as in a file explorer (TreeNameEdit). The rows are drawn by
@@ -12,7 +12,7 @@
         <h2 class="section-header">Items</h2>
         @* Not one of the form's boxes: it keeps the cursor, and what's typed, when another record takes the form. *@
         <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-            <TextField @bind-Value="List.SearchText" Placeholder="Search by code or name" CssClass="list-search" />
+            <TextField @bind-Value="List.SearchText" Placeholder="Search by name" CssClass="list-search" />
         </CascadingValue>
     </div>
 
@@ -43,7 +43,7 @@
                 Shortcut="g => CanEdit ? List.TreeShortcut(g) : null"
                 DoubleClick="List.KeepOpen">
         <RowTemplate Context="row">
-            <span class="col-item">@RowContent(row, List, CodeOf(row))</span>
+            <span class="col-item">@RowContent(row, List, InactiveMark(row))</span>
             <span class="col-category">@(row.IsNew ? null : row.Item.CategoryName ?? "—")</span>
             <span class="col-stock">@StockOf(row)</span>
         </RowTemplate>
@@ -63,10 +63,10 @@
 
     private static string KeyOf(ItemRow row) => "item-" + row.Item.Id;
 
-    // An item's code after its name, greyed.
-    private static RenderFragment? CodeOf(ItemRow row) => row.IsNew
+    // "· inactive" after the name of an item that's been made inactive, greyed; nothing after an active one's.
+    private static RenderFragment? InactiveMark(ItemRow row) => row.IsNew || row.Item.IsActive
         ? null
-        : @<span class="tree-code">@row.Item.Code@(row.Item.IsActive ? null : " · inactive")</span>;
+        : @<span class="tree-code">· inactive</span>;
 
     // What the item has in stock, in its standard unit; nothing for the row of an item not saved yet.
     private static string StockOf(ItemRow row) => row.IsNew ? string.Empty : $"{row.Item.OnHand:#,0.####} {row.Item.UnitAbbreviation}".TrimEnd();

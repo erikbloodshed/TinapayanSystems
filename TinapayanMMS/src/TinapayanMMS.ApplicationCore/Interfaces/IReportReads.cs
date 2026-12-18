@@ -4,7 +4,7 @@ namespace TinapayanMMS.ApplicationCore.Interfaces;
 
 /// <summary>An item as the reports name it: its category, its standard unit, and what it's reordered by.</summary>
 public sealed record ReportItem(
-    int Id, string Code, string Name, string Category, string Unit, string? PurchasingUnit, decimal? PurchasingFactor,
+    int Id, string Name, string Category, string Unit, string? PurchasingUnit, decimal? PurchasingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, string Supplier, bool IsActive);
 
 /// <summary>
@@ -23,7 +23,7 @@ public sealed record ReportOrderLine(
 /// <summary>What the reports read: every figure in them is worked out from these (ReportRules).</summary>
 public interface IReportReads
 {
-    /// <summary>Every item, by code.</summary>
+    /// <summary>Every item, by name.</summary>
     Task<IReadOnlyList<ReportItem>> ItemsAsync(CancellationToken cancellationToken);
 
     /// <summary>The movements before <paramref name="before"/>, of one item or every one, oldest first.</summary>
