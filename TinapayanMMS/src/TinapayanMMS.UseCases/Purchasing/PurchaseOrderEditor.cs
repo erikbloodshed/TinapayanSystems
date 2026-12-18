@@ -37,15 +37,14 @@ public interface IPurchaseOrderEditor
     Task<int> SaveAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Complete Order: ends a placed order, with why when some of it is still to come (completed short), and lets go of the
-    /// lines typed on its Receive tab. One that has come in full completes by itself as it's received.
+    /// Complete Order: ends a placed order, with why when some of it is still to come (completed short). One that has come
+    /// in full is completed by Receive Everything as it comes.
     /// </summary>
     Task CompleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Reopens a completed order, undoing what came against it (docs/adr/0024, 0027): its posted returns go back into stock
-    /// and its posted receipts' lots come out, each voided, and its lines show nothing received, all on order again. Refused,
-    /// changing nothing, when some of what came has been used or moved since.
+    /// Reopens a completed order so more can come against it (docs/adr/0045): what came stays received and in stock, and the
+    /// rest is on order again. Undoing a delivery is taking its lines off the Receive tab and saving.
     /// </summary>
     Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
 
@@ -54,7 +53,7 @@ public interface IPurchaseOrderEditor
 
     /// <summary>
     /// Deletes a draft from before orders were numbered on their first save, or, an administrator's alone, an order at any
-    /// step that no receipt has been posted against, with the lines typed on its Receive tab. Its number isn't used again.
+    /// step that nothing has come against. Its number isn't used again.
     /// Refused when it's been saved since <see cref="PurchaseOrderStep.OpenedSavedAt"/>.
     /// </summary>
     Task DeleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
@@ -166,9 +165,9 @@ internal sealed class PurchaseOrderQueries(
 
 /// <inheritdoc cref="IPurchaseOrderEditor"/>
 internal sealed class PurchaseOrderEditor(
-    IUnitOfWork unitOfWork, IPurchaseOrderRepository orders, IReceiptRepository receipts, IItemRepository items, ISupplierRepository suppliers, ILocationRepository locations,
-    ITaxingSchemeRepository schemes, IFormNumberSource numbers, ISupplierReturnRepository supplierReturns, IStockPoster stock, ICurrentUser current,
-    IChangeFeed changes, TimeProvider clock) : IPurchaseOrderEditor
+    IUnitOfWork unitOfWork, IPurchaseOrderRepository orders, IPurchaseOrderStockRepository stockLines, IItemRepository items, ISupplierRepository suppliers,
+    ILocationRepository locations, ITaxingSchemeRepository schemes, IFormNumberSource numbers, ICurrentUser current, IChangeFeed changes,
+    TimeProvider clock) : IPurchaseOrderEditor
 {
     public async Task<int> SaveAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken)
     {
@@ -183,11 +182,8 @@ internal sealed class PurchaseOrderEditor(
                 return prepared.Order.Id;
             },
             cancellationToken);
-        // The order's tabs show its returns to the supplier; its receipts that kept up with it are Receiving's, as the drafts
-        // let go of are.
         changes.Published(ChangeArea.PurchaseOrders, id);
-        PublishDropped([.. prepared!.Trimmed.Union(prepared.KeptUp)]);
-        if (prepared.MovedWhatCame)
+        if (prepared!.MovedWhatCame)
         {
             // A lot's supplier shows on the stock screens.
             changes.Published(ChangeArea.Stock, 0);
@@ -216,10 +212,8 @@ internal sealed class PurchaseOrderEditor(
         [.. typed.Lines.Where(l => typed.SupplierId != savedSupplierId || saved.FirstOrDefault(s => s.Id == l.Id) is not { } was
             || (was.ItemId, was.UnitId, was.UnitPrice) != (l.ItemId, l.UnitId, l.UnitPrice))];
 
-    public async Task CompleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
-    {
-        IReadOnlyList<int> dropped = [];
-        await StepAsync(step, [PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived], "placed", async order =>
+    public async Task CompleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
+        await StepAsync(step, [PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived], "placed", order =>
         {
             if (PurchaseOrderRules.EndsShort(order.Lines))
             {
@@ -228,103 +222,27 @@ internal sealed class PurchaseOrderEditor(
             }
             else
             {
-                order.Reason = null;
-                order.Status = PurchaseOrderStatus.Received;
+                (order.Reason, order.Status) = (null, PurchaseOrderStatus.Received);
             }
 
-            dropped = await DropReceiveDraftAsync(order.Id, cancellationToken);
+            return Task.CompletedTask;
         }, cancellationToken: cancellationToken);
-        PublishDropped(dropped);
-    }
 
-    public async Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
-    {
-        // It undoes receipts and returns: what posting them takes, besides the order's own Edit right.
-        AccessRules.EnsureCanEdit(current.User, AccessArea.Receiving);
-        Voided voided = new([], []);
-        await StepAsync(step, [PurchaseOrderStatus.Received, PurchaseOrderStatus.ClosedShort], "completed", async order =>
+    public async Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
+        await StepAsync(step, [PurchaseOrderStatus.Received, PurchaseOrderStatus.ClosedShort], "completed", order =>
         {
-            voided = await VoidStockAsync(order, current.User.Id, cancellationToken);
-            foreach (var line in order.Lines)
-            {
-                line.ReceivedStandardQuantity = 0m;
-                line.ReturnedStandardQuantity = 0m;
-            }
-
+            // What came stays received and in stock (docs/adr/0045): only the rest is on order again.
             order.Status = PurchaseOrderRules.OpenStatus(order.Lines);
             order.Reason = null;
+            return Task.CompletedTask;
         }, cancellationToken: cancellationToken);
-        PublishDropped(voided.Receipts);
-        if (voided.ItemIds.Count > 0)
-        {
-            changes.Published(ChangeArea.Stock, 0);
-            foreach (var itemId in voided.ItemIds)
-            {
-                changes.Published(ChangeArea.Items, itemId);
-            }
-        }
-    }
 
-    // What reopening an order let go of: its receipts, drafts among them, and the items whose stock moved.
-    private sealed record Voided(IReadOnlyList<int> Receipts, IReadOnlyList<int> ItemIds);
-
-    // Reopen's undoing (docs/adr/0024): each line of the order's posted returns goes back in, then each accepted line of its
-    // posted receipts comes out, so a lot that went back and came in nets out. StockPoster refuses stock below 0, so what's
-    // been used or moved since keeps it from happening. Each is voided; the lines typed on the tabs are let go of.
-    private async Task<Voided> VoidStockAsync(PurchaseOrder order, int userId, CancellationToken cancellationToken)
-    {
-        var receiptsOfOrder = await receipts.OfOrderAsync(order.Id, cancellationToken);
-        var returnsOfOrder = await supplierReturns.OfOrderAsync(order.Id, cancellationToken);
-        var postedReceipts = receiptsOfOrder.Where(r => r.Status == ReceiptStatus.Posted).ToList();
-        var postedReturns = returnsOfOrder.Where(r => r.Status == ReceiptStatus.Posted).ToList();
-        var remarks = $"Voided: {order.Number} reopened";
-        List<StockPosting> postings =
-        [
-            .. postedReturns.SelectMany(r => r.Lines.Select(l => new StockPosting(
-                StockMovementType.SupplierReturn, l.ItemId, l.LotId, l.Quantity, null, new StockPlace(l.LocationId, l.Sublocation),
-                FormNumbers.SupplierReturns, r.Id, r.Number!, Remarks: remarks))),
-            .. postedReceipts.SelectMany(r => r.Lines.Where(l => !l.IsRejected && l.LotId is not null).Select(l => new StockPosting(
-                StockMovementType.Receipt, l.ItemId, l.LotId!.Value, l.StandardQuantity, new StockPlace(l.LocationId, l.Sublocation), null,
-                FormNumbers.Receipts, r.Id, r.Number!, Remarks: remarks))),
-        ];
-        try
-        {
-            await stock.PostAsync(postings, userId, cancellationToken);
-        }
-        catch (BusinessRuleException e)
-        {
-            throw new BusinessRuleException($"{order.Number} can't be reopened: some of what came on it has been used or moved since. {e.Message}");
-        }
-
-        foreach (var receipt in postedReceipts)
-        {
-            await receipts.VoidAsync(receipt.Id, userId, cancellationToken);
-        }
-
-        foreach (var supplierReturn in postedReturns)
-        {
-            await supplierReturns.VoidAsync(supplierReturn.Id, userId, cancellationToken);
-        }
-
-        foreach (var draft in returnsOfOrder.Where(r => r.Status == ReceiptStatus.Draft))
-        {
-            await supplierReturns.DeleteAsync(draft.Id, cancellationToken);
-        }
-
-        var dropped = await DropReceiveDraftAsync(order.Id, cancellationToken);
-        return new(
-            [.. postedReceipts.Select(r => r.Id).Concat(dropped)],
-            [.. postings.Select(p => p.ItemId).Distinct()]);
-    }
-
-    public async Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
-    {
-        IReadOnlyList<int> dropped = [];
+    public async Task CancelAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
         await StepAsync(
             step,
             [.. Enum.GetValues<PurchaseOrderStatus>().Where(PurchaseOrderRules.CanCancel)],
             "open with nothing come against it",
-            async order =>
+            order =>
             {
                 if (order.Lines.Any(l => l.ReceivedStandardQuantity > 0m))
                 {
@@ -333,64 +251,47 @@ internal sealed class PurchaseOrderEditor(
 
                 order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why it's cancelled");
                 order.Status = PurchaseOrderStatus.Cancelled;
-                dropped = await DropReceiveDraftAsync(order.Id, cancellationToken);
+                return Task.CompletedTask;
             },
             cancellationToken: cancellationToken);
-        PublishDropped(dropped);
-    }
-
-    // The draft receipts an order's step let go of, told to every PC.
-    private void PublishDropped(IReadOnlyList<int> receiptIds)
-    {
-        foreach (var receiptId in receiptIds)
-        {
-            changes.Published(ChangeArea.Receiving, receiptId);
-        }
-    }
 
     public async Task DeleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken)
     {
         var id = step.Id;
         AccessRules.EnsureCanEdit(current.User, AccessArea.PurchaseOrders);
-        var drafts = await unitOfWork.RunAsync(
+        await unitOfWork.RunAsync(
             async () =>
             {
-                // Locked first, as receiving on it is: a Receive posting on another PC ends before this looks, or finds it gone.
+                // Locked first, as receiving on it is: a save on another PC ends before this looks, or finds it gone.
                 await orders.LockAsync(id, cancellationToken);
                 var stored = await orders.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(PurchaseOrderQueries.GoneText);
                 SavedVersionRules.EnsureNotSavedSince(stored.Number ?? "the draft order", stored.UpdatedAt, step.OpenedSavedAt);
-                EnsureCanDelete(stored, await receipts.OfOrderAsync(id, cancellationToken));
-
-                // The Receive tab's draft points at the order's lines: it goes first. A return needs something received,
-                // so an order that can go has no return draft.
-                var dropped = await DropReceiveDraftAsync(id, cancellationToken);
+                EnsureCanDelete(stored, await stockLines.ReceivedOfOrderAsync(id, cancellationToken));
                 await orders.DeleteAsync(id, cancellationToken);
-                return dropped;
+                return true;
             },
             cancellationToken);
         changes.Published(ChangeArea.PurchaseOrders, id);
-        PublishDropped(drafts);
     }
 
-    // A numbered order goes only at an administrator's hand; and any only while no receipt has been posted against it: a
-    // posted form never changes (docs/adr/0024), and the order it names stays with it (docs/adr/0027).
-    private void EnsureCanDelete(PurchaseOrder order, IReadOnlyList<Receipt> receiptsOfOrder)
+    // A numbered order goes only at an administrator's hand; and any only while nothing has come in on it: what came stays
+    // with the order it came on (docs/adr/0045).
+    private void EnsureCanDelete(PurchaseOrder order, IReadOnlyList<ReceivedLine> received)
     {
         if (order.Number is not null && !current.User.IsAdministrator)
         {
             throw new BusinessRuleException($"{order.Number} is numbered, so it's kept: cancel it instead. Only an administrator can delete it.");
         }
 
-        if (receiptsOfOrder.Where(r => r.Status != ReceiptStatus.Draft).Select(r => r.Number).ToList() is { Count: > 0 } posted)
+        if (received.Count > 0)
         {
-            // What can still be done with it instead: Cancel only while nothing was accepted, and nothing once it's closed.
+            // What can still be done with it instead: Cancel only while nothing came, and nothing once it's completed.
             var instead = order.Status switch
             {
-                PurchaseOrderStatus.Placed when order.Lines.All(l => l.ReceivedStandardQuantity == 0m) => ": complete it or cancel it instead",
                 PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived => ": complete it instead",
                 _ => string.Empty,
             };
-            throw new BusinessRuleException($"{string.Join(" and ", posted)} came against {order.Number ?? "the order"}, so it's kept{instead}.");
+            throw new BusinessRuleException($"Goods have come in on {order.Number ?? "the order"}, so it's kept{instead}.");
         }
     }
 
@@ -508,7 +409,7 @@ internal sealed class PurchaseOrderEditor(
             PurchaseOrderRules.Normalize(typed, await ReceivingItems.OfAsync(items, typed.Lines.Select(l => l.ItemId), cancellationToken));
             typed.Number = await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, typed.OrderedOn.Year, cancellationToken);
             await orders.SaveAsync(typed, cancellationToken);
-            return new(typed, [], typed.Lines, [], [], false);
+            return new(typed, typed.Lines, [], false);
         }
 
         await orders.LockAsync(typed.Id, cancellationToken);
@@ -520,10 +421,8 @@ internal sealed class PurchaseOrderEditor(
         }
 
         await EnsureLocationAsync(typed.LocationId, stored.LocationId, cancellationToken);
-        var ofOrder = await receipts.OfOrderAsync(stored.Id, cancellationToken);
-        // What came: its posted receipts, and those Reopen voided, which still settle the order (its tax and units) and
-        // move with its supplier, but hold none of its lines (docs/adr/0043).
-        var came = ofOrder.Where(r => r.Status != ReceiptStatus.Draft).ToList();
+        // What came in on it (docs/adr/0045), which settles the order: its tax, its units and its lines' prices.
+        var came = await stockLines.ReceivedOfOrderAsync(stored.Id, cancellationToken);
         foreach (var line in typed.Lines)
         {
             // A line naming one that isn't this order's is a new line; one that is keeps what came against it.
@@ -562,57 +461,50 @@ internal sealed class PurchaseOrderEditor(
         typed.Number ??= await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, typed.OrderedOn.Year, cancellationToken);
         // A completed order is history: correcting it leaves the supplier's catalog to the orders since.
         List<PurchaseOrderLine> repriced = PurchaseOrderRules.IsCompleted(stored.Status) ? [] : Repriced(stored.Lines, stored.SupplierId, typed);
-        var trimmed = await LetGoOfLinesAsync(ofOrder, typed.Lines.Where(l => l.Id != 0).ToDictionary(l => l.Id, l => l.ItemId), cancellationToken);
         await orders.SaveAsync(typed, cancellationToken);
-        var (keptUp, itemsMoved) = await KeepUpWhatCameAsync(stored.SupplierId, typed, ofOrder, keepUp, cancellationToken);
-        return new(typed, trimmed, repriced, keptUp, itemsMoved, keepUp.MovesSupplier);
+        var itemsMoved = await KeepUpWhatCameAsync(stored.SupplierId, typed, keepUp, cancellationToken);
+        return new(typed, repriced, itemsMoved, keepUp.MovesSupplier);
     }
 
-    // What came on the order stays as it came (docs/adr/0043): the lines a posted receipt names, rejected or not (what Reopen
-    // voided counts for nothing), and its date no later than the first day goods came. What the save changes of it, worked
-    // out before anything is written: another supplier or price for it rewrites its receipts and returns, which takes what
-    // posting them takes, Receiving's Edit right, besides the order's own, as Reopen does.
-    private KeepUp EnsureWhatCameKept(PurchaseOrder stored, PurchaseOrder typed, List<Receipt> came, IReadOnlyDictionary<int, ReceivingItem> lineItems)
+    // What came on the order stays as it came (docs/adr/0043): the order lines its received lines name, and its date no
+    // later than the first day goods came. What the save changes of it, worked out before anything is written: another
+    // supplier or price for it rewrites those lines, which takes Receiving's Edit right besides the order's own.
+    private KeepUp EnsureWhatCameKept(PurchaseOrder stored, PurchaseOrder typed, IReadOnlyList<ReceivedLine> came, IReadOnlyDictionary<int, ReceivingItem> lineItems)
     {
-        PurchaseOrderRules.EnsureWhatCameKept(
-            stored, typed, came.Where(r => r.Status == ReceiptStatus.Posted).SelectMany(r => r.Lines).Select(l => l.PurchaseOrderLineId).OfType<int>().ToHashSet(), lineItems);
-        PurchaseOrderRules.EnsureOrderedBeforeGoodsCame(
-            stored, typed, came.Where(r => r.Status == ReceiptStatus.Posted).SelectMany(r => r.Lines.Select(l => (DateOnly?)(l.ReceivedOn ?? r.ReceivedOn))).Min());
+        PurchaseOrderRules.EnsureWhatCameKept(stored, typed, came.Select(l => l.PurchaseOrderLineId).ToHashSet(), lineItems);
+        PurchaseOrderRules.EnsureOrderedBeforeGoodsCame(stored, typed, came.Count == 0 ? null : came.Min(l => l.ReceivedOn));
         var keepUp = KeepUp.Of(stored, typed, came);
         if (keepUp.ChangesWhatCame && !AccessRules.CanEdit(current.User, AccessArea.Receiving))
         {
             throw new NoRightException(
-                $"Goods have come on {stored.Number}, so another supplier or price changes its RRs too, and you don't have the right to change Receiving. An administrator can give it in Settings → Users.");
+                $"Goods have come in on {stored.Number}, so another supplier or price changes what came too, and you don't have the right to change "
+                + "Receiving. An administrator can give it in Settings → Users.");
         }
 
         return keepUp;
     }
 
-    // What a save changes of what came on the order (docs/adr/0043): another supplier for its posted or voided receipts, their
-    // returns and lots; and the price of each posted receipt line whose order line's price or discount the save changed, at its
-    // order line's price after discount, in its own unit. A receipt line of a line whose price stayed keeps the price it came
-    // at.
-    private sealed record KeepUp(bool MovesSupplier, IReadOnlyList<(int ReceiptId, int LineId, decimal UnitPrice)> Prices)
+    // What a save changes of what came on the order (docs/adr/0043): another supplier for its lots and its items' last
+    // supplier; and the price of each received line whose order line's price or discount the save changed, at its order
+    // line's price after discount, in its own unit. A line of an order line whose price stayed keeps the price it came at.
+    private sealed record KeepUp(bool MovesSupplier, IReadOnlyList<(int LineId, decimal UnitPrice)> Prices)
     {
         public bool ChangesWhatCame => MovesSupplier || Prices.Count > 0;
 
-        public static KeepUp Of(PurchaseOrder stored, PurchaseOrder typed, List<Receipt> came)
+        public static KeepUp Of(PurchaseOrder stored, PurchaseOrder typed, IReadOnlyList<ReceivedLine> came)
         {
             var repricedIds = typed.Lines
                 .Where(l => stored.Lines.FirstOrDefault(s => s.Id == l.Id) is { } was
                     && (was.UnitPrice, was.Discount, was.IsDiscountPercent) != (l.UnitPrice, l.Discount, l.IsDiscountPercent))
                 .Select(l => l.Id)
                 .ToHashSet();
-            List<(int ReceiptId, int LineId, decimal UnitPrice)> prices = [];
-            foreach (var receipt in came.Where(r => r.Status == ReceiptStatus.Posted))
+            List<(int LineId, decimal UnitPrice)> prices = [];
+            foreach (var line in came.Where(l => repricedIds.Contains(l.PurchaseOrderLineId)))
             {
-                foreach (var line in receipt.Lines)
+                if (PurchaseOrderReceivingRules.UnitPriceOf(typed.Lines.First(o => o.Id == line.PurchaseOrderLineId), line.UomFactor) is var price
+                    && price != line.UnitPrice)
                 {
-                    if (line.PurchaseOrderLineId is { } lineId && repricedIds.Contains(lineId)
-                        && PurchaseOrderReceivingRules.UnitPriceOf(typed.Lines.First(o => o.Id == lineId), line.UomFactor) is var price && price != line.UnitPrice)
-                    {
-                        prices.Add((receipt.Id, line.Id, price));
-                    }
+                    prices.Add((line.Id, price));
                 }
             }
 
@@ -620,91 +512,28 @@ internal sealed class PurchaseOrderEditor(
         }
     }
 
-    // What came keeps up with its order (docs/adr/0043), as <paramref name="keepUp"/> worked it out: another supplier takes its
-    // receipts and returns, drafts among them, the lots only it brought in and its items' last supplier; each posted receipt
-    // line repriced takes its new price. The receipts changed, and the items whose last supplier moved.
-    private async Task<(IReadOnlyList<int> Receipts, IReadOnlyList<int> ItemsMoved)> KeepUpWhatCameAsync(
-        int storedSupplierId, PurchaseOrder saved, IReadOnlyList<Receipt> ofOrder, KeepUp keepUp, CancellationToken cancellationToken)
+    // What came keeps up with its order (docs/adr/0043), as <paramref name="keepUp"/> worked it out: another supplier takes
+    // the lots only this order brought in and its items' last supplier; each received line repriced takes its new price. The
+    // items whose last supplier moved.
+    private async Task<IReadOnlyList<int>> KeepUpWhatCameAsync(int storedSupplierId, PurchaseOrder saved, KeepUp keepUp, CancellationToken cancellationToken)
     {
-        HashSet<int> changed = [];
         IReadOnlyList<int> itemsMoved = [];
-        // A return is only of what a receipt brought: an order with none has none to move.
-        if (saved.SupplierId != storedSupplierId && ofOrder.Count > 0)
+        if (keepUp.MovesSupplier)
         {
-            changed.UnionWith(ofOrder.Select(r => r.Id));
             itemsMoved = await orders.MoveToSupplierAsync(saved.Id, storedSupplierId, saved.SupplierId, cancellationToken);
         }
 
         if (keepUp.Prices.Count > 0)
         {
-            await receipts.SetLinePricesAsync([.. keepUp.Prices.Select(p => (p.LineId, p.UnitPrice))], cancellationToken);
-            changed.UnionWith(keepUp.Prices.Select(p => p.ReceiptId));
+            await stockLines.SetLinePricesAsync(keepUp.Prices, cancellationToken);
         }
 
-        return ([.. changed], itemsMoved);
+        return itemsMoved;
     }
 
-    // A save's order, the receipts that let go of its lines, its lines whose price is new, for the supplier's catalog, the
-    // receipts that kept up with it, the items whose last supplier moved with it, and whether what came moved to another
-    // supplier.
-    private sealed record Prepared(
-        PurchaseOrder Order, IReadOnlyList<int> Trimmed, IReadOnlyList<PurchaseOrderLine> Repriced, IReadOnlyList<int> KeptUp, IReadOnlyList<int> ItemsMoved,
-        bool MovedWhatCame);
-
-    // The order's receipts let go of each of its lines taken away, or now of another item (each would keep it from going):
-    // its Receive tab's draft drops the lines naming one, a draft left with none going, and a receipt Reopen voided no
-    // longer names it (docs/adr/0043). A posted receipt's line stays (EnsureWhatCameKept). The ids of the receipts changed.
-    private async Task<IReadOnlyList<int>> LetGoOfLinesAsync(IReadOnlyList<Receipt> ofOrder, Dictionary<int, int> keptLineItems, CancellationToken cancellationToken)
-    {
-        // A receipt line keeps the order line it names while the order keeps it, of the line's item.
-        bool Keeps(ReceiptLine l) => l.PurchaseOrderLineId is not { } id || (keptLineItems.TryGetValue(id, out var item) && item == l.ItemId);
-        List<int> changed = [];
-        foreach (var draft in ofOrder.Where(r => r.Status == ReceiptStatus.Draft))
-        {
-            // A line naming an order line taken away, or now of another item, goes.
-            var kept = draft.Lines.Where(Keeps).ToList();
-            if (kept.Count == draft.Lines.Count)
-            {
-                continue;
-            }
-
-            if (kept.Count == 0)
-            {
-                await receipts.DeleteAsync(draft.Id, cancellationToken);
-            }
-            else
-            {
-                draft.Lines = kept;
-                await receipts.SaveAsync(draft, cancellationToken);
-            }
-
-            changed.Add(draft.Id);
-        }
-
-        // A voided receipt's line lets go of it, keeping what came, and its lot, as voided: the order line goes, or takes
-        // another item, as it couldn't while it held it.
-        var released = ofOrder.Where(r => r.Status == ReceiptStatus.Voided).SelectMany(r => r.Lines).Where(l => !Keeps(l))
-            .Select(l => l.PurchaseOrderLineId!.Value).Distinct().ToList();
-        if (released.Count > 0)
-        {
-            changed.AddRange(await receipts.ReleaseOrderLinesAsync(released, cancellationToken));
-        }
-
-        return changed;
-    }
-
-    // An order that won't take goods any more lets go of its Receive tab's draft.
-    // The ids of the order's draft receipts, each deleted.
-    private async Task<IReadOnlyList<int>> DropReceiveDraftAsync(int orderId, CancellationToken cancellationToken)
-    {
-        var drafts = (await receipts.OfOrderAsync(orderId, cancellationToken)).Where(r => r.Status == ReceiptStatus.Draft).Select(r => r.Id).ToList();
-        foreach (var draft in drafts)
-        {
-            await receipts.DeleteAsync(draft, cancellationToken);
-        }
-
-        return drafts;
-    }
+    // A save's order, its lines whose price is new, for the supplier's catalog, the items whose last supplier moved with it,
+    // and whether what came moved to another supplier.
+    private sealed record Prepared(PurchaseOrder Order, IReadOnlyList<PurchaseOrderLine> Repriced, IReadOnlyList<int> ItemsMoved, bool MovedWhatCame);
 
     // An order whose lines can change takes its taxing scheme's tax name and rate: one in use, or the one it already names;
     // with none picked, the supplier's, else none, at 0%.

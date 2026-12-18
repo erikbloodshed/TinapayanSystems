@@ -18,12 +18,6 @@ public sealed class FindReads(IDbContextFactory<TinapayanMMSDbContext> dbContext
         rows.AddRange(suppliers.Select(s => new FindableRow(FindKind.Supplier, s.Key, s.Value, null)));
         rows.AddRange((await db.PurchaseOrders.AsNoTracking().Where(o => o.Number != null).Select(o => new { o.Id, o.Number, o.SupplierId }).ToListAsync(cancellationToken))
             .Select(o => new FindableRow(FindKind.PurchaseOrder, o.Id, o.Number!, suppliers.GetValueOrDefault(o.SupplierId))));
-        rows.AddRange((await db.Receipts.AsNoTracking().Where(r => r.Number != null && r.PurchaseOrderId != null)
-                .Select(r => new { OrderId = r.PurchaseOrderId!.Value, r.Number, r.SupplierId }).ToListAsync(cancellationToken))
-            .Select(r => new FindableRow(FindKind.Receipt, r.OrderId, r.Number!, suppliers.GetValueOrDefault(r.SupplierId))));
-        rows.AddRange((await db.SupplierReturns.AsNoTracking().Where(r => r.Number != null && r.PurchaseOrderId != null)
-                .Select(r => new { OrderId = r.PurchaseOrderId!.Value, r.Number, r.SupplierId }).ToListAsync(cancellationToken))
-            .Select(r => new FindableRow(FindKind.SupplierReturn, r.OrderId, r.Number!, suppliers.GetValueOrDefault(r.SupplierId))));
         rows.AddRange((await db.Requisitions.AsNoTracking().Where(r => r.Number != null).Select(r => new { r.Id, r.Number, r.DepartmentId }).ToListAsync(cancellationToken))
             .Select(r => new FindableRow(FindKind.Requisition, r.Id, r.Number!, departments.GetValueOrDefault(r.DepartmentId))));
         rows.AddRange((await db.Releases.AsNoTracking().Select(r => new { r.RequisitionId, r.Number, r.DepartmentId }).ToListAsync(cancellationToken))

@@ -12,8 +12,8 @@ public sealed record StockLotLine(int LotId, string LotNumber, DateOnly? ExpiryD
 public sealed record ItemStock(IReadOnlyList<StockLotLine> Lots, decimal Total);
 
 /// <summary>
-/// A line of an item's stock card: a movement, what came in or went out, and the balance after it; the purchase order an
-/// RR or RTV was made on.
+/// A line of an item's stock card: a movement, what came in or went out, and the balance after it; the purchase order it
+/// came in on or went back to its supplier on.
 /// </summary>
 public sealed record StockCardLine(
     long Id, DateTime OccurredAt, StockMovementType Type, string FormType, int FormId, string FormNumber, string LotNumber,

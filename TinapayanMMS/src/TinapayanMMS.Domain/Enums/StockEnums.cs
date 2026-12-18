@@ -15,8 +15,8 @@ public enum StockMovementType
 }
 
 /// <summary>
-/// A receipt's step (docs/adr/0024): a draft can change and takes no number; a posted one never changes. An RR or RTV made on
-/// a purchase order is voided when the order is reopened: new movements reverse its stock, and it stays on record.
+/// A form's step (docs/adr/0024): a draft can change and takes no number; a posted one never changes. Voided is a step only
+/// forms from before carry: goods from a supplier are rows on their purchase order now, settled by Save (docs/adr/0045).
 /// </summary>
 public enum ReceiptStatus
 {

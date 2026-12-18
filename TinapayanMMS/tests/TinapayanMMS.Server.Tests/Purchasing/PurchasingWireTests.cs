@@ -7,7 +7,6 @@ using TinapayanMMS.Server.Tests.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Suppliers;
 
@@ -44,31 +43,27 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         (placed.Number, placed.Status, placed.SupplierReference, placed.LocationId, placed.TaxName, placed.TaxRate)
             .Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, "Q-77", (int?)Location.WarehouseId, "VAT", 12m));
         placed.Lines.Single().Should().Match<PurchaseOrderLineDetail>(l => l.Discount == 10m && l.IsDiscountPercent);
-        var oneSack = new ReceiptDetail(0, null, ReceiptStatus.Draft, placed.OrderedOn, mills, "DR-1", null, null, null, null,
-            [new ReceiptLineDetail(flour, sack, 1m, string.Empty, null, Location.WarehouseId, string.Empty, null, false, null, PurchaseOrderLineId: placed.Lines.Single().Id)]);
-        await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(id, oneSack, placed.UpdatedAt), Cancellation);
-        var draftSaved = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        (await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation)).ReceiveDraft!.Lines.Single().UnitPrice.Should().Be(1125m);
-        var twoRows = oneSack with { Lines = [oneSack.Lines.Single() with { LotNumber = "L2" }, .. oneSack.Lines] };
-        var number = await On<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(new PurchaseOrderStockRequest(id, twoRows, draftSaved.UpdatedAt, Posting: [1]), Cancellation);
-        number.Should().Be("RR-2026-0001");
-        var afterRow = await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation);
-        afterRow.Received.Single().Should().Match<ReceivedOrderLine>(l => l.Number == "RR-2026-0001" && l.Quantity == 1m && l.LotNumber == "RR-2026-0001/1");
-        afterRow.ReceiveDraft!.Lines.Single().LotNumber.Should().Be("L2", "the row not posted stays typed");
-        var lot = (await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation)).Returnable.Single();
-        var back = new SupplierReturnDetail(0, null, ReceiptStatus.Draft, placed.OrderedOn, mills, "Wet", null, null, null,
-            [new SupplierReturnLineDetail(lot.ItemId, lot.LotId, lot.LocationId, lot.Sublocation, 10m, lot.ReceiptLineId)], id);
+        var oneSack = Came(flour, sack, 1m, reference: "DR-1") with { PurchaseOrderLineId = placed.Lines.Single().Id, ReceivedOn = placed.OrderedOn };
+        await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(id, [oneSack], placed.UpdatedAt), Cancellation);
+        var came = await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation);
+        came.Received.Single().Should().Match<ReceivedLineDetail>(
+            l => l.UnitPrice == 1125m && l.LotNumber == "PO-2026-0001/1" && l.Reference == "DR-1", "a sack at 1,250 less 10%, its lot named after the order");
+        var afterFirst = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(
+            id, [.. came.Received, oneSack with { LotNumber = "L2" }], afterFirst.UpdatedAt), Cancellation);
+        var both = await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation);
+        both.Received.Select(l => l.LotNumber).Should().Equal("PO-2026-0001/1", "L2");
+        var lot = both.Returnable.First(l => l.LotNumber == "L2");
         var afterReceipt = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        (await On<IPurchaseOrderStockEditor>(buyer).ReturnAsync(new PurchaseOrderStockRequest(id, null, afterReceipt.UpdatedAt, back), Cancellation)).Should().Be("RTV-2026-0001");
+        await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(
+            id, null, afterReceipt.UpdatedAt, [new ReturnedLineDetail(0, lot.ReceivedLineId, lot.LocationId, lot.Sublocation, 10m, placed.OrderedOn, "Wet")]), Cancellation);
         (await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation)).Returned.Single().Quantity.Should().Be(10m);
         placed = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await On<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, placed.UpdatedAt, "Changed our mind"), Cancellation);
         var completed = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await On<IPurchaseOrderEditor>(buyer).ReopenAsync(new PurchaseOrderStep(id, completed.UpdatedAt), Cancellation);
         var reopened = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        reopened.Status.Should().Be(PurchaseOrderStatus.Placed, "reopening took back what came");
-        var undone = await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation);
-        (undone.Received.All(l => l.IsVoided), undone.Returned.Single().IsVoided).Should().Be((true, true));
+        reopened.Status.Should().Be(PurchaseOrderStatus.PartlyReceived, "reopening leaves what came (docs/adr/0045)");
         await On<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, reopened.UpdatedAt, "Changed our mind"), Cancellation);
 
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Should().Match<PurchaseOrderSummary>(
@@ -88,16 +83,15 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         await buyers.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0002 is numbered, so it's kept: cancel it instead. Only an administrator can delete it.");
         var closedAt = (await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).UpdatedAt;
         var received = () => On<IPurchaseOrderEditor>(admin).DeleteAsync(new PurchaseOrderStep(id, closedAt), Cancellation);
-        await received.Should().ThrowAsync<BusinessRuleException>().WithMessage("RR-2026-0001 came against PO-2026-0001, so it's kept.", "completed, there's nothing more to do with it");
+        await received.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have come in on PO-2026-0001, so it's kept.", "completed, there's nothing more to do with it");
         await On<IPurchaseOrderEditor>(admin).DeleteAsync(new PurchaseOrderStep(otherId, cancelledAt), Cancellation);
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Select(o => o.Number).Should().Equal("PO-2026-0001");
 
-        // Receive Everything: the rows posted and the order completed in one round trip.
+        // Receive Everything: the rows saved into stock and the order completed in one round trip.
         var thirdId = await On<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(draft with { Id = 0, Number = null, Lines = [new PurchaseOrderLineDetail(0, flour, sack, 1m, 1000m)] }, null), Cancellation);
         var third = await On<IPurchaseOrderQueries>(buyer).GetAsync(thirdId, Cancellation);
-        var everything = oneSack with { Lines = [oneSack.Lines.Single() with { PurchaseOrderLineId = third.Lines.Single().Id }] };
-        (await On<IPurchaseOrderStockEditor>(buyer).ReceiveAsync(new PurchaseOrderStockRequest(thirdId, everything, third.UpdatedAt, Completes: true), Cancellation))
-            .Should().Be("RR-2026-0002");
+        var everything = oneSack with { PurchaseOrderLineId = third.Lines.Single().Id };
+        await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(thirdId, [everything], third.UpdatedAt, Completes: true), Cancellation);
         (await On<IPurchaseOrderQueries>(buyer).GetAsync(thirdId, Cancellation)).Status.Should().Be(PurchaseOrderStatus.Received);
     }
 

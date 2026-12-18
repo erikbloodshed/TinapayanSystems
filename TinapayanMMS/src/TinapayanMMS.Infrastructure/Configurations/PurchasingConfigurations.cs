@@ -43,34 +43,39 @@ public sealed class PurchaseOrderLineConfiguration : IEntityTypeConfiguration<Pu
     }
 }
 
-public sealed class SupplierReturnConfiguration : IEntityTypeConfiguration<SupplierReturn>
+public sealed class ReceivedLineConfiguration : IEntityTypeConfiguration<ReceivedLine>
 {
-    public void Configure(EntityTypeBuilder<SupplierReturn> builder)
+    public void Configure(EntityTypeBuilder<ReceivedLine> builder)
     {
-        builder.Property(r => r.Number).HasMaxLength(StockMovement.FormNumberMaxLength);
-        builder.HasIndex(r => r.Number).IsUnique();
-        builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
-        builder.Property(r => r.Reason).HasMaxLength(SupplierReturn.ReasonMaxLength);
-        builder.HasOne<Supplier>().WithMany().HasForeignKey(r => r.SupplierId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<PurchaseOrder>().WithMany().HasForeignKey(r => r.PurchaseOrderId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<User>().WithMany().HasForeignKey(r => r.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<User>().WithMany().HasForeignKey(r => r.PostedByUserId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<User>().WithMany().HasForeignKey(r => r.VoidedByUserId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.SupplierReturnId).OnDelete(DeleteBehavior.Cascade);
-        builder.ToTable(table => table.HasCheckConstraint("CK_SupplierReturns_Number", "(status = 'Draft') = (number IS NULL)"));
+        builder.Property(l => l.UomFactor).HasPrecision(18, ItemConfiguration.FactorScale);
+        builder.Property(l => l.LotNumber).HasMaxLength(StockLot.LotNumberMaxLength);
+        builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
+        builder.Property(l => l.Temperature).HasPrecision(5, 1);
+        builder.Property(l => l.Reference).HasMaxLength(ReceivedLine.ReferenceMaxLength);
+        builder.HasIndex(l => l.PurchaseOrderId);
+        builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<UnitOfMeasure>().WithMany().HasForeignKey(l => l.UnitId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<PurchaseOrder>().WithMany().HasForeignKey(l => l.PurchaseOrderId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<PurchaseOrderLine>().WithMany().HasForeignKey(l => l.PurchaseOrderLineId).OnDelete(DeleteBehavior.Restrict);
+        builder.ToTable("received_lines", table => table.HasCheckConstraint(
+            "CK_ReceivedLines_Quantity", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0"));
     }
 }
 
-public sealed class SupplierReturnLineConfiguration : IEntityTypeConfiguration<SupplierReturnLine>
+public sealed class ReturnedLineConfiguration : IEntityTypeConfiguration<ReturnedLine>
 {
-    public void Configure(EntityTypeBuilder<SupplierReturnLine> builder)
+    public void Configure(EntityTypeBuilder<ReturnedLine> builder)
     {
         builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
-        builder.Property(l => l.Reason).HasMaxLength(SupplierReturn.ReasonMaxLength);
+        builder.Property(l => l.Reason).HasMaxLength(ReturnedLine.ReasonMaxLength);
+        builder.HasIndex(l => l.PurchaseOrderId);
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<ReceiptLine>().WithMany().HasForeignKey(l => l.ReceiptLineId).OnDelete(DeleteBehavior.Restrict);
-        builder.ToTable("supplier_return_lines", table => table.HasCheckConstraint("CK_SupplierReturnLines_Quantity", "quantity > 0"));
+        builder.HasOne<PurchaseOrder>().WithMany().HasForeignKey(l => l.PurchaseOrderId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<ReceivedLine>().WithMany().HasForeignKey(l => l.ReceivedLineId).OnDelete(DeleteBehavior.Restrict);
+        builder.ToTable("returned_lines", table => table.HasCheckConstraint("CK_ReturnedLines_Quantity", "quantity > 0"));
     }
 }

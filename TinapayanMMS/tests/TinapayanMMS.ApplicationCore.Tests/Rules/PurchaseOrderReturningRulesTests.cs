@@ -6,7 +6,7 @@ using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Tests.Rules;
 
-/// <summary>Returning on a purchase order's Return tab (docs/adr/0027): what can go back, and from where.</summary>
+/// <summary>What goes back on a purchase order's Return tab (docs/adr/0045): what can go back, and from where.</summary>
 public class PurchaseOrderReturningRulesTests
 {
     private static readonly Dictionary<int, ReceivingItem> Items = new()
@@ -14,10 +14,10 @@ public class PurchaseOrderReturningRulesTests
         [1] = new ReceivingItem(1, "Flour", true, new Dictionary<int, decimal> { [1] = 1m, [2] = 25m }, "kg"),
     };
 
-    // RR-2026-0001's line 30 brought in 75 kg of lot L1 (id 7) on order line 10; 25 kg of it has gone back.
-    private static readonly Dictionary<int, ReturnableReceiptLine> Returnable = new()
+    // The Receive tab's line 2 (id 30) brought in 75 kg of lot L1 (id 7) on order line 10; 25 kg of it has gone back.
+    private static readonly Dictionary<int, ReturnableLine> Returnable = new()
     {
-        [30] = new ReturnableReceiptLine(30, "RR-2026-0001", 10, 1, 7, "L1", PurchaseOrderReturningRules.Left(75m, 25m)),
+        [30] = new ReturnableLine(30, 2, 10, 1, 7, "L1", PurchaseOrderReturningRules.Left(75m, 25m)),
     };
 
     [Test]
@@ -29,26 +29,35 @@ public class PurchaseOrderReturningRulesTests
     }
 
     [Test]
-    public async Task A_return_line_takes_its_item_and_lot_from_its_receipt_line_and_never_more_than_is_left_of_it()
+    public async Task A_returned_line_takes_its_item_and_lot_from_its_received_line_and_never_more_than_is_left_of_it()
     {
-        var back = new SupplierReturn { Lines = [Line(30, 20.00004m), Line(30, 30m)] };
+        ReturnedLine[] back = [Line(30, 20.00004m), Line(30, 30m)];
 
-        PurchaseOrderReturningRules.Check(Order(), back, Returnable, Items);
+        PurchaseOrderReturningRules.Normalize(back, Returnable, Items);
 
-        back.Lines.Select(l => (l.SortOrder, l.ItemId, l.LotId, l.Quantity)).Should().Equal((1, 1, 7, 20m), (2, 1, 7, 30m));
-        Refusal(Line(null, 1m)).Should().Be("Line 1: pick the lot of PO-2026-0001 that goes back.");
-        Refusal(Line(31, 1m)).Should().Be("Line 1: pick the lot of PO-2026-0001 that goes back.");
+        back.Select(l => (l.SortOrder, l.ItemId, l.LotId, l.Quantity)).Should().Equal((1, 1, 7, 20m), (2, 1, 7, 30m));
+        Refusal(Line(0, 1m)).Should().Be("Line 1: pick the lot that goes back.");
+        Refusal(Line(31, 1m)).Should().Be("Line 1: pick the lot that goes back.");
         Refusal(Line(30, 1m, location: 0)).Should().Be("Line 1: pick the place it goes back from.");
         Refusal(Line(30, 0m)).Should().Be("Line 1: type how much goes back, above 0.");
-        Refusal(Line(30, 30m), Line(30, 20.0001m)).Should().Be("Only 50 kg of Flour lot L1 came on RR-2026-0001 and hasn't gone back.");
+        Refusal(Line(30, 30m), Line(30, 20.0001m)).Should().Be("Only 50 kg of Flour lot L1 came in on line 2: no more than that goes back.");
         await Task.CompletedTask;
     }
 
-    private static string? Refusal(params SupplierReturnLine[] lines)
+    [Test]
+    public async Task What_is_left_of_a_received_line_is_never_below_nothing()
+    {
+        PurchaseOrderReturningRules.Left(75m, 25m).Should().Be(50m);
+        PurchaseOrderReturningRules.Left(75m, 75m).Should().Be(0m);
+        PurchaseOrderReturningRules.Left(75m, 100m).Should().Be(0m);
+        await Task.CompletedTask;
+    }
+
+    private static string? Refusal(params ReturnedLine[] lines)
     {
         try
         {
-            PurchaseOrderReturningRules.Check(Order(), new SupplierReturn { Lines = [.. lines] }, Returnable, Items);
+            PurchaseOrderReturningRules.Normalize(lines, Returnable, Items);
             return null;
         }
         catch (BusinessRuleException refused)
@@ -57,8 +66,6 @@ public class PurchaseOrderReturningRulesTests
         }
     }
 
-    private static PurchaseOrder Order() => new() { Number = "PO-2026-0001", Status = PurchaseOrderStatus.PartlyReceived };
-
-    private static SupplierReturnLine Line(int? receiptLineId, decimal quantity, int location = 1) =>
-        new() { ReceiptLineId = receiptLineId, LocationId = location, Quantity = quantity };
+    private static ReturnedLine Line(int receivedLineId, decimal quantity, int location = 1) =>
+        new() { ReceivedLineId = receivedLineId, LocationId = location, Quantity = quantity };
 }

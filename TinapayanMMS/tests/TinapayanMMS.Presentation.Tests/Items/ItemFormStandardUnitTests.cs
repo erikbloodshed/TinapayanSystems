@@ -10,7 +10,6 @@ using TinapayanMMS.Presentation.Tests.Fixtures;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.Suppliers;
@@ -27,8 +26,7 @@ public class ItemFormStandardUnitTests(DatabaseFixture fixture) : PersistenceTes
     {
         var (services, flour) = await WorldAsync();
         using var _ = services;
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(services), new ReceiptDetail(0, null, ReceiptStatus.Draft, new DateOnly(2026, 12, 9), await MillsAsync(services),
-            null, null, null, null, null, [new ReceiptLineDetail(flour, await UnitAsync(services, "sk"), 2m, "L1", null, Location.WarehouseId, string.Empty, null, false, null)]));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(services), await MillsAsync(services), new DateOnly(2026, 12, 9), Came(flour, await UnitAsync(services, "sk"), 2m, "L1", null, Location.WarehouseId, string.Empty, null));
         using var view = await OpenedAsync(services, flour);
         var form = view.Form!;
         var asked = new List<StandardUnitQuestion>();

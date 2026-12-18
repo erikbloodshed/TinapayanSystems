@@ -7,7 +7,6 @@ using TinapayanMMS.Server.Tests.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.StockControl;
 using TinapayanMMS.UseCases.Suppliers;
@@ -38,8 +37,7 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
         var mills = await On<ISupplierEditor>(store).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await On<IItemEditor>(store).SaveAsync(new ItemSaveRequest(new(
             0, "F1", "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
-        await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(store), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, mills, null, null, null, null, null,
-            [new ReceiptLineDetail(flour, kg, 50m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null, false, null)]));
+        await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(store), mills, Today, Came(flour, kg, 50m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null));
         var choices = await On<IStockControlQueries>(store).GetChoicesAsync(Cancellation);
         var lot = choices.Lots.Single().LotId;
         var chiller = choices.Locations.Single(l => l.Name == "Chiller").Id;

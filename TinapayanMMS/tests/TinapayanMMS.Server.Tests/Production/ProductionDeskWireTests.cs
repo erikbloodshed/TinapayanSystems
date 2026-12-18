@@ -9,7 +9,6 @@ using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Production;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Returns;
 using TinapayanMMS.UseCases.Settings;
@@ -282,11 +281,8 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         var flour = await On<IItemEditor>(office).SaveAsync(new ItemSaveRequest(new(
             0, "F1", "Bread Flour", null, null, gram, null, null, null, null, null, null, null, null, null, string.Empty, true, null, null, true, null, null, []), null), Cancellation);
         await LinkToRmsAsync(flour);
-        await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(office), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, mill, null, null, null, null, null,
-            [
-                new ReceiptLineDetail(flour, gram, 5000m, "SOON", Today.AddDays(30), Location.WarehouseId, string.Empty, null, false, null),
-                new ReceiptLineDetail(flour, gram, 20000m, "LATE", Today.AddDays(90), Location.WarehouseId, string.Empty, null, false, null),
-            ]));
+        await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(office), mill, Today, Came(flour, gram, 5000m, "SOON", Today.AddDays(30), Location.WarehouseId, string.Empty, null),
+                Came(flour, gram, 20000m, "LATE", Today.AddDays(90), Location.WarehouseId, string.Empty, null));
         var key = await On<IAppKeys>(office).CreateAsync(new AppKeyRequest("TinapayanBMS", own.Id, production), Cancellation);
         return new(office, warehouse, signedIn.Token, key, own.Id, production, flour, gram);
     }

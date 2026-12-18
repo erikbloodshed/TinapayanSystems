@@ -16,9 +16,10 @@ how to do the everyday jobs. It doesn't assume any technical knowledge.
   requisition names the department asking, and the releases and returns keep it.
 - **Lots.** Every delivery's material is kept as a lot, with its expiry date. Materials are released earliest expiry
   first, and nothing past its date is ever released.
-- **Forms.** Everything that moves stock is a numbered form: a receipt (RR), a release (MIS), a return (RTS), a wastage
+- **Forms.** Everything that moves stock is a numbered form: a release (MIS), a return (RTS), a wastage
   report (WR), an adjustment (ADJ), a count sheet (CS), a transfer (ST). A form you've posted can't be changed; a
-  mistake is put right by another form.
+  mistake is put right by another form. Goods from a supplier are the exception: they come in and go back on the
+  purchase order itself, under its own number, and its tabs are corrected by saving them again.
 - **Nothing waits for an approval.** A purchase order is open once it's saved, a requisition is released as it's typed
   in, and wastage, adjustments and counts are posted by whoever has the right to change Stock Control.
 - **Signing in.** Everyone has their own user name and password. What you can see and do depends on the rights your
@@ -49,7 +50,7 @@ it, so everyone sees the same stock.
   says so, and you open it again to see what was saved.
 - **What you see depends on your rights.** A screen you have no right to see isn't on the bar down the left.
 - **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's or supplier's name, or of a
-  form's number (RR-2026, MRS-0012), and press **Enter** to open the best match on its own screen. Up and Down pick
+  form's number (PO-2026, MRS-0012), and press **Enter** to open the best match on its own screen. Up and Down pick
   another. A release (MIS) opens with its requisition.
 - **Print**: every form has a printer button beside its Save. It shows the form's slip as it is on the screen now, with
   lines to sign at the foot; a form not yet numbered is marked as a draft. A count sheet prints **blind, for counting**
@@ -90,15 +91,16 @@ and Save deletes it.
 use and the tab leaves it out, for the rows waiting and the rows received alike; each lot then takes what it would start
 with, even where something was typed in that column before it was turned off:
 
-- **Lot** off: each lot is named after its receiving report and line, as when the Lot is left empty.
+- **Lot** off: each lot is named after the order and its row (PO-2026-0001/2), as when the Lot is left empty. A row
+  already in stock keeps the lot it came in under.
 - **Expiry** off: an item that expires takes the expiry its shelf life suggests from the day it came (change the day, and
-  the expiry follows). One that expires and has no shelf life set can't be received or saved on the tab: Receive and Save
-  say so, and the tab's other rows are received without it. Give the item a shelf life on Items, or turn Expiry back on.
+  the expiry follows). One that expires and has no shelf life set can't be saved on the tab: Save says so, and keeps the
+  rows as typed. Give the item a shelf life on Items, or turn Expiry back on.
 - **Sublocation** off: a lot put away at its item's own location goes to the item's sublocation there; anywhere else, to
   none.
 - **Temperature** off: no temperature is taken on arrival.
 
-A purchase order already open shows the change at once. The receiving report's slip is printed as before.
+A purchase order already open shows the change at once. The delivery's slip is printed as before.
 
 ### Printing
 
@@ -133,7 +135,7 @@ Each needs a name of its own. A requisition names the department asking, and its
 The places stock is kept, each with its **Sublocations** (a shelf, a bin), a comma between each: `A1, A2, B1`, and its
 **Address** if it's away from the shop. Sublocations are suggestions: one typed on a form that isn't listed is added.
 
-- **Default**: the shop's default location, where new requisitions and receipt lines start for anyone who hasn't picked
+- **Default**: the shop's default location, where new requisitions and receiving rows start for anyone who hasn't picked
   their own in My Account, and where imported items are put away. The **Warehouse** is the default to start with. Tick
   **Default** on another location to make it the default instead: only one location is, and it must be active.
 - **Remove** and **Save** delete a location nothing uses yet, with its sublocations. The default can be deleted only once
@@ -163,7 +165,7 @@ item uses it.
 
 Who you're signed in as.
 
-- **Default Location**: where your new requisitions and receipt lines start, if not the shop's default (say you work
+- **Default Location**: where your new requisitions and receiving rows start, if not the shop's default (say you work
   from the Chiller). It's saved as you pick it. Leave it empty for the shop's default.
 - To change your password, type your **Current Password**, then the **New Password** twice, and
 click **Change Password**.
@@ -326,8 +328,8 @@ Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert**
   - **Reordering.** At or below the **Reorder Point** the item is due for reordering, and the **Reorder Quantity** is how
     much to order, both in the standard unit. **Preferred Supplier** is who to order from; the Last Supplier figure shows
     who it last came from.
-  - **Storage.** The **Default Location** and its sublocation (a shelf, a bin) are where a receipt puts it away. Tick **Its
-    lots have an expiry date** for an item that expires, and give its **Shelf Life** in days: a receipt suggests the expiry
+  - **Storage.** The **Default Location** and its sublocation (a shelf, a bin) are where a delivery puts it away. Tick **Its
+    lots have an expiry date** for an item that expires, and give its **Shelf Life** in days: a delivery suggests the expiry
     from it.
   - **Measurements** are of **one standard unit**: one tin, one tray, one roll. All are optional, and nothing in TinapayanMMS is
     worked out from them.
@@ -368,7 +370,7 @@ Supplier** to add one, then fill in what you know:
 - **Lead Time**: how many days a delivery usually takes after the order. Reorder Stock counts with it.
 - **Taxing Scheme**: what their purchase orders are taxed at to start with, *VAT* for a supplier registered for it. Leave
   it blank to pick one on each order.
-- **Active**: untick it for a supplier you don't buy from any more. It's never deleted, so its receipts keep its name;
+- **Active**: untick it for a supplier you don't buy from any more. It's never deleted, so its orders keep its name;
   tick **Show inactive** to see it in the list again.
 
 Click **Save**. If someone else saved the same supplier while you were typing, Save says so: click the supplier again
@@ -428,76 +430,74 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   discount. **Copy** starts a new order with the order's supplier, place and lines, dated today.
 - **An order can be changed and saved again at every step but cancelled**: open, partly received or completed. Its
   supplier, dates, taxing scheme, prices, discounts and the rest change, and its lines too: add one, change a quantity,
-  or change or **Remove** a line nothing has come against. A line goods have come against (even if they were rejected)
+  or change or **Remove** a line nothing has come against. A line goods have come in on
   keeps its item and unit, can't be removed, and can't be lowered below what came. A price or discount
-  changed after goods came reprices what came on that line: each of its RR lines takes the new price after discount.
-  Another supplier takes the order's RRs, RTVs and the lots only it brought in, and its items' last supplier when this
+  changed after goods came reprices what came on that line, at the new price after discount.
+  Another supplier takes the lots only this order brought in, and its items' last supplier when this
   order brought them in last, and leaves the order's taxing scheme as it is. Its date can't be moved after the day its
-  goods first came. Another supplier or a new price for what came changes its RRs, so it takes the Receiving Edit right
-  as well as Purchase Orders'. Correcting a completed order leaves the supplier's catalog prices to the orders since. A
+  goods first came. Another supplier or a new price for what came changes what came in, so it takes the Receiving Edit
+  right as well as Purchase Orders'. Correcting a completed order leaves the supplier's catalog prices to the orders since. A
   completed order whose change leaves more to come (a line added, a
   quantity raised) is open again, **Partly received**, to receive the rest; one completed short whose change leaves
   nothing short reads completed. An open order is still completed only by Complete Order. Its tax is at its scheme's rate
   each time it's saved, until something is received or it's completed; then it keeps its rate until another scheme is
   picked. Changed lines
-  and lines typed on its tabs are saved together by **Save**; Receive and Return wait until the order's own changes are
-  saved.
-- **Receive** an open order's goods on its **Receive** tab, a row at a time, as they come. It needs Receiving's Edit
-  right.
+  and the rows typed on its tabs are saved together by **Save**, the order's own changes first.
+- **Receive** an open order's goods on its **Receive** tab. There's no receiving report of its own: what came in is
+  rows on the order, under the order's number, and **Save** settles them into stock. It needs Receiving's Edit right.
   - The rows are typed as the Purchase tab's lines: ten empty rows wait under them, the next opening once the row above
     names its order line; **Insert Line** (or **Insert**) puts a blank row in above the row picked, **Remove Line**
     takes the row picked away, both right under the table, and a row is dragged by its row header to another place.
-    Undo takes each back. A row inserted and left blank between two others isn't passed by: Save asks for its item
-    (*Line 2: pick the item.*); one left blank at the bottom is left out.
+    Undo takes each back. A row inserted and left blank between two others isn't passed by: Save asks for its order line
+    (*Line 2: pick the line of PO-2026-0001 it brings in.*); one left blank at the bottom is left out.
   - Each row is a lot that came: the order's line it brings in (**Item**), the **Quantity** and **Unit** (point at the
     quantity to see it in the item's standard unit), the supplier's **Lot**, its **Expiry**, the **Location** and
-    **Sublocation** it's put away in, the temperature (**°C**) for chilled goods, and the day it was **Received**.
+    **Sublocation** it's put away in, the temperature (**°C**) for chilled goods, the day it was **Received** and the
+    **Supplier's DR**, their delivery receipt or invoice number.
     Settings → Stock and Purchasing can leave out the Lot, Expiry, Sublocation and °C columns.
     **Auto Fill** adds a row for each of the order's lines with some still to come, all of what's left of it, into the
-    order's place (else the item's), with the expiry from the item's shelf life. A new row starts on the day of the row
-    above it, or today; picking a row's order line fills in the rest.
-  - **Receive**, at the row's end, posts that row alone, at once, as a receiving report (RR-2026-0001) dated the day it
-    was received: it comes into stock, priced at its order line's price after discount, and moves up among the rows
-    received with a ✓ and its RR (click the number to preview its slip, to print or save as a PDF). The rows received are
-    listed by the day each came. More than is still to come can be received: Receive then asks first, saying what's over
-    ("More than was ordered: 1 sk of Flour (line 1)"), and the order line shows it ("5 of 4"). When a row brings in the
-    last of the order and no other row waits, Receive asks whether to complete it. A row only half typed doesn't stop
-    another's Receive: it stays where it is, to finish or remove; its own Receive waits until it's typed in full.
-  - **Reject**, the **✕** beside the row's Receive, asks why the row was turned away at the door, then posts it, rejected,
-    with a red ✕: it doesn't come into stock and stays to come on the order (an order everything was rejected on stays
-    open). In a window too narrow for every column, the rows scroll sideways while each row's Receive and ✕ stay at its
-    right edge.
-  - The **Supplier's DR** under the rows, their delivery receipt or invoice number, goes on each RR posted from then on.
-    **Save** keeps the rows waiting for later, each on its own day, in their order. The tab says how
-    much of the order has come under the rows: "Received 40% of the order".
-  - **Receive Everything**, on the **Purchase** tab, is for a delivery that came just as ordered: it asks first, then brings in
-    everything still to come, into the order's place, today, as one RR, and completes the order. It waits while rows are
-    typed on the Receive tab. An item that expires but has no shelf life set has no expiry to suggest: Receive Everything
-    says so, and it's received on the Receive tab, where its lot's expiry is typed.
-- **Return** goods that came on the order on its **Return** tab, once something has come, a row at a time, as on the
-  Receive tab, its rows typed in the same way: ten empty rows filled in order (the next opening once the row above has
-  its **Lot**), **Insert Line**, **Remove Line** and dragging a row by its row header.
-  - Each row is a **Lot** (each lot the order's receipts brought in, at each place it's at, with how much can go back from
+    order's place (else the item's), with the expiry from the item's shelf life. A new row starts on the day and DR of
+    the row above it, or today; picking a row's order line fills in the rest.
+  - **Save** puts what the rows say into stock, each lot priced at its order line's price after discount, each on its own
+    day: a row added brings its goods in, a row raised or lowered posts the difference, and **a row taken off takes its
+    goods back out**. What's already in stock is never rewritten: each correction is its own movement on the stock card.
+    More than is still to come can come in: Save asks first, saying what's over ("More than was ordered: 1 sk of Flour
+    (line 1)"), and the order line shows it ("5 of 4"). A row typed in half holds back the whole save, saying which row
+    and what it needs; nothing of it goes in until it's finished or removed. The tab says how much of the order has come
+    under the rows: "Received 40% of the order", and prints a slip for each day goods came on, headed with the order's
+    number and the day's DR (click the day to preview its slip, to print or save as a PDF). Only what's saved is printed:
+    while a row waits to be saved the tab offers no day, since its goods aren't in stock yet.
+  - **A row whose goods have gone back** can't be taken off on its own: take its row off the Return tab in the same save.
+    Stock that has been released, used or moved on can't be taken back either: Save says which lot is short.
+  - **Receive Everything**, on the **Purchase** tab, is for a delivery that came just as ordered: it asks first, then
+    fills in everything still to come, into the order's place, today, saves it into stock and completes the order. An
+    item that expires but has no shelf life set has no expiry to suggest: Receive Everything says so, and it's received
+    on the Receive tab, where its lot's expiry is typed.
+- **Return** goods that came on the order on its **Return** tab, once something has come, its rows typed as the Receive
+  tab's: ten empty rows filled in order (the next opening once the row above has its **Lot**), **Insert Line**,
+  **Remove Line** and dragging a row by its row header.
+  - Each row is a **Lot** (each lot that came in on the order, at each place it's at, with how much can go back from
     there), the **Quantity**, in the item's standard unit, the day it's **Returned** and **Why**. **Auto Fill** adds a row
     for each lot with all of it that can go back. A new row starts with the day and reason of the row above it, or today.
-  - **Return**, at the row's end, posts that row alone, at once, as a return to the supplier (RTV-2026-0001) and takes it
-    out of stock: it moves up among the rows returned with a ✓ and its RTV (click the number to preview its slip). More
-    than came on a receipt, less what has gone back of it, is refused, and so is a row that doesn't say why (each row goes
-    back for its own reason). A return
+  - **Save** takes what the rows say out of stock, back to the supplier, and settles a row changed or taken off the same
+    way the Receive tab's rows are settled: a row raised sends more back, a row taken off brings its goods back into
+    stock. More than came in on the row it goes back from is refused, saying how much came. A return
     doesn't make the order still to come again: for a replacement, copy the order. The order's lines show it too:
-    Received reads "3 of 4, 1 back".
+    Received reads "3 of 4, 1 back". The tab prints a slip for each day goods went back on, as the Receive tab does.
+    Goods can still go back once the order is completed: only goods coming *in* wait for a reopening.
+- **Both tabs and the order's own lines are saved together by Save**, the order's changes first, then what went back,
+  then what came in.
 - **An order stays open until it's completed**, even once everything ordered has come (it reads **All received**), so
   more can still come on it. **Complete Order**, under the Receive tab's rows, completes it: it asks first, or, when some
   of it is still to come, asks why the rest won't come. **Cancel Order**, under the Purchase tab's lines, one nothing has come against. Either lets go of
-  the rows waiting to be received; goods that came can still go back on its Return tab.
-- **Reopen** a completed order, under the Purchase tab's lines, to undo what came on it and receive it again (it asks first, naming the RRs and RTVs it undoes; it needs both Purchase
-  Orders' and Receiving's Edit rights). It undoes everything that came on it: what went back to the supplier comes back into stock, then
-  what came goes out of stock again, and each RR and RTV is marked voided (its slip prints VOIDED). The order is open with
-  nothing received, all of it on order again for Reorder Stock, and its lines change freely again, another item or
-  **Remove** among them: the voided RRs and RTVs stay on its tabs, under the items that came. If some of what came has been used or moved since,
-  Reopen is refused and says which lot.
-- **An administrator can Delete any order nothing has come against**, open or cancelled, with the lines waiting to be received. Its number isn't used again. Once anything has been received on
-  it, even if all of it was rejected, it's kept: complete it or cancel it instead.
+  the rows typed and not yet saved; goods that came can still go back on its Return tab.
+- **Reopen** a completed order, under the Purchase tab's lines, so goods can come against it again (it asks first, saying
+  what stays). What came in stays received and in stock, and what went back stays gone: only the rest of the order is on
+  order again, for Reorder Stock. The order reads **Partly received**, or open where nothing came, and its lines change
+  again, those nothing came against **Remove**d among them. To take a delivery back out, take its row off the Receive
+  tab and save.
+- **An administrator can Delete any order nothing has come in on**, open or cancelled, with the rows typed on its tabs.
+  Its number isn't used again. Once anything has come in on it, it's kept: complete it or cancel it instead.
 
 **Reorder Stock** (the calculator above the list) lists the items due: what's on hand, less what requisitions partly
 released before haven't taken yet, plus what's on order, is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last

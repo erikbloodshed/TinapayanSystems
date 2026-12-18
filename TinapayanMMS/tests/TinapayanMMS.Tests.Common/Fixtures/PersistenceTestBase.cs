@@ -14,7 +14,6 @@ using TinapayanMMS.UseCases;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 
 namespace TinapayanMMS.Tests.Common.Fixtures;
 
@@ -73,26 +72,28 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     }
 
     /// <summary>
-    /// Brings <paramref name="receipt"/>'s lines into stock as goods come in, on a purchase order's Receive tab (docs/adr/0027):
-    /// an order placed with its supplier for them, a line a receipt line, is put straight into the database (its approval
-    /// isn't what's tested), and <paramref name="receiving"/> receives on it. The RR's number.
+    /// Brings <paramref name="lines"/> into stock as goods come in on a purchase order's Receive tab (docs/adr/0045): an
+    /// order placed with <paramref name="supplierId"/> for them, a line a line, is put straight into the database (what the
+    /// Purchase tab does isn't what's tested), and <paramref name="receiving"/> saves them on it, which settles the stock.
+    /// The order's number, which carries every movement.
     /// </summary>
-    protected async Task<string> ReceiveOnAnOrderAsync(IPurchaseOrderStockEditor receiving, ReceiptDetail receipt)
+    protected async Task<string> ReceiveOnAnOrderAsync(
+        IPurchaseOrderStockEditor receiving, int supplierId, DateOnly receivedOn, params ReceivedLineDetail[] lines)
     {
         ArgumentNullException.ThrowIfNull(receiving);
-        ArgumentNullException.ThrowIfNull(receipt);
+        ArgumentNullException.ThrowIfNull(lines);
         var order = new PurchaseOrder
         {
             Number = $"PO-TEST-{Guid.NewGuid():N}"[..20],
             Status = PurchaseOrderStatus.Placed,
-            OrderedOn = receipt.ReceivedOn,
-            SupplierId = receipt.SupplierId,
+            OrderedOn = receivedOn,
+            SupplierId = supplierId,
         };
         await using (var dbContext = CreateDbContext())
         {
             order.CreatedByUserId = await dbContext.Users.Select(u => u.Id).FirstAsync(Cancellation);
             var items = await dbContext.Items.ToDictionaryAsync(i => i.Id, Cancellation);
-            order.Lines = [.. receipt.Lines.Select((l, i) =>
+            order.Lines = [.. lines.Select((l, i) =>
             {
                 var factor = ReceivingFactor(items[l.ItemId], l.UnitId);
                 return new PurchaseOrderLine
@@ -105,13 +106,16 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
             await dbContext.SaveChangesAsync(Cancellation);
         }
 
-        var onOrder = receipt with
-        {
-            PurchaseOrderId = order.Id,
-            Lines = [.. receipt.Lines.Select((l, i) => l with { PurchaseOrderLineId = order.Lines[i].Id })],
-        };
-        return await receiving.ReceiveAsync(new PurchaseOrderStockRequest(order.Id, onOrder, order.UpdatedAt), Cancellation);
+        var onOrder = lines.Select((l, i) => l with { PurchaseOrderLineId = order.Lines[i].Id, ReceivedOn = receivedOn }).ToList();
+        await receiving.SaveAsync(new PurchaseOrderStockRequest(order.Id, onOrder, order.UpdatedAt), Cancellation);
+        return order.Number;
     }
+
+    /// <summary>A line of what came in, as the Receive tab sends it: its order line and day are filled in as it's saved.</summary>
+    protected static ReceivedLineDetail Came(
+        int itemId, int unitId, decimal quantity, string lot = "", DateOnly? expiry = null, int locationId = Location.WarehouseId,
+        string sublocation = "", decimal? temperature = null, string? reference = null) =>
+        new(0, 0, itemId, unitId, quantity, lot, expiry, locationId, sublocation, temperature, default, reference);
 
     // How many standard units one of the item's unit is: its purchasing or issuing unit's factor, else 1.
     private static decimal ReceivingFactor(Item item, int unitId) =>

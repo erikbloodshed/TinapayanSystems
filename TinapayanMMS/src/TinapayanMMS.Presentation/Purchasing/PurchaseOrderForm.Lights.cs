@@ -19,21 +19,12 @@ public sealed partial class PurchaseOrderForm
     /// <summary>The Purchase tab's: green once anything's ordered, else red.</summary>
     public TabLight OrderLight => Lines.Any(l => !l.IsBlank) ? TabLight.Green : TabLight.Red;
 
-    /// <summary>
-    /// The Receive tab's: green once the order's completed, yellow while anything has come or rows wait, else red. What a
-    /// reopening voided doesn't count.
-    /// </summary>
+    /// <summary>The Receive tab's: green once the order's completed, yellow while anything has come in on it, else red.</summary>
     public TabLight ReceiveLight =>
         PurchaseOrderRules.IsCompleted(Status) ? TabLight.Green
-        : _received.Any(l => !l.IsVoided) || ReceiveLines.Any(l => !l.IsBlank) ? TabLight.Yellow
+        : ReceiveLines.Any(l => !l.IsBlank) ? TabLight.Yellow
         : TabLight.Red;
 
-    /// <summary>
-    /// The Return tab's: yellow while rows wait to go back, green once something has gone back and none wait, else red.
-    /// What a reopening voided doesn't count.
-    /// </summary>
-    public TabLight ReturnLight =>
-        ReturnLines.Any(l => !l.IsBlank) ? TabLight.Yellow
-        : _returned.Any(l => !l.IsVoided) ? TabLight.Green
-        : TabLight.Red;
+    /// <summary>The Return tab's: green once something has gone back, else red.</summary>
+    public TabLight ReturnLight => ReturnLines.Any(l => !l.IsBlank) ? TabLight.Green : TabLight.Red;
 }

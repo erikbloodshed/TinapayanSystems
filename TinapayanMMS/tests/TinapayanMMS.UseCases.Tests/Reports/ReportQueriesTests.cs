@@ -7,7 +7,6 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Reports;
 using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Returns;
@@ -36,8 +35,9 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var order = await UseCase<IPurchaseOrderEditor>(keeper).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
             0, null, PurchaseOrderStatus.Placed, Today, w.Mills, null, null, null, 0, null, null, [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]), null), Cancellation);
         var placed = await UseCase<IPurchaseOrderQueries>(keeper).GetAsync(order, Cancellation);
-        await UseCase<IPurchaseOrderStockEditor>(keeper).ReceiveAsync(new PurchaseOrderStockRequest(order, new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
-            [new ReceiptLineDetail(w.Flour, w.Sack, 3m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null, false, null, PurchaseOrderLineId: placed.Lines.Single().Id)]),
+        await UseCase<IPurchaseOrderStockEditor>(keeper).SaveAsync(new PurchaseOrderStockRequest(
+            order,
+            [Came(w.Flour, w.Sack, 3m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1") with { PurchaseOrderLineId = placed.Lines.Single().Id, ReceivedOn = Today }],
             placed.UpdatedAt), Cancellation);
         var lowWhileOnOrder = await UseCase<IReportQueries>(keeper).LowStockAsync(Cancellation);
         await UseCase<IPurchaseOrderEditor>(keeper).CompleteAsync(new PurchaseOrderStep(order, await SavedAtAsync(keeper, order), "Out at the mill"), Cancellation);
@@ -100,12 +100,9 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var w = await WorldAsync();
         using var keeper = w.Keeper;
         using var manager = w.Manager;
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
-            [
-                new ReceiptLineDetail(w.Flour, w.Kg, 5m, "LATE", Today.AddDays(200), Location.WarehouseId, "A1", null, false, null),
-                new ReceiptLineDetail(w.Flour, w.Kg, 6m, "SOON", Today.AddDays(3), Location.WarehouseId, "A1", null, false, null),
-                new ReceiptLineDetail(w.Flour, w.Kg, 7m, "GONE", Today.AddDays(-2), w.Chiller, "B2", null, false, null),
-            ], null));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Came(w.Flour, w.Kg, 5m, "LATE", Today.AddDays(200), Location.WarehouseId, "A1", null),
+                Came(w.Flour, w.Kg, 6m, "SOON", Today.AddDays(3), Location.WarehouseId, "A1", null),
+                Came(w.Flour, w.Kg, 7m, "GONE", Today.AddDays(-2), w.Chiller, "B2", null));
 
         var expiring = await UseCase<IReportQueries>(keeper).ExpiringAsync(Cancellation);
 

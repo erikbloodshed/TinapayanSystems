@@ -406,7 +406,7 @@
 }
 
 .return-lines .line-grid {
-    min-width: 900px;
+    min-width: 780px;
 }
 
 .receipt-lines .line-grid th.col-number,
@@ -445,72 +445,12 @@
     width: 220px;
 }
 
-/* A row's own buttons at its end, Receive and Reject or Return; on a row received or returned, its form's number. */
-.receipt-lines .line-grid th.col-post {
+/* The supplier's delivery receipt the row came on, at the Receive tab's end. */
+.receipt-lines .line-grid th.col-reference {
     width: 130px;
 }
 
-.return-lines .line-grid th.col-post {
-    width: 100px;
-}
-
-/* The Receive tab's rows are wider than a laptop's window: as the card scrolls sideways, each row's Receive and Reject
-   stay at its right edge, over what scrolls under them. */
-.receipt-lines .line-grid th.col-post,
-.receipt-lines .line-grid td.col-post {
-    position: sticky;
-    right: 0;
-    z-index: 1;
-    box-shadow: inset 1px 0 0 var(--card-border);
-}
-
-.receipt-lines .line-grid td.col-post {
-    background: var(--list-background);
-}
-
-.receipt-lines .line-grid tr.selected > td.col-post {
-    background: var(--accent-soft);
-}
-
-.line-grid td.col-post {
-    white-space: nowrap;
-    padding: 0 4px;
-}
-
-.line-grid td.col-post .e-btn {
-    padding: 2px 8px;
-    margin-right: 4px;
-}
-
-/* A row received or returned (LineGrid's Leading): one line of text, as tall as a row being typed, cut short with its
-   whole in its tooltip; its check mark in the row header, green, or red when it was turned away; one voided struck
-   through. */
-.receipt-lines .line-grid tr.line-fixed > td,
-.return-lines .line-grid tr.line-fixed > td {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.line-grid tr.line-fixed > td.row-header {
-    text-align: center;
-    color: var(--color-sf-success);
-}
-
-.line-grid tr.line-fixed.rejected > td.row-header {
-    color: var(--color-sf-danger);
-}
-
-.line-grid tr.line-fixed.rejected > td:not(.row-header),
-.line-grid tr.line-fixed.voided > td:not(.row-header) {
-    color: var(--muted-foreground);
-}
-
-.line-grid tr.line-fixed.voided > td:not(.row-header, .col-post) {
-    text-decoration: line-through;
-}
-
-/* Under a tab's rows: how much of the order has come, its supplier's paper, and the tab's buttons. */
+/* Under a tab's rows: how much of the order has come, the slips to print, and the tab's buttons. */
 .tab-footer {
     margin-top: 8px;
     align-items: center;
@@ -519,6 +459,12 @@
 .tab-footer-figure {
     font-weight: 600;
     margin-right: 8px;
+}
+
+/* The days a tab prints a slip for, each a link (PurchaseOrderReceiveTab). */
+.tab-footer-figure a {
+    margin-left: 8px;
+    font-weight: 400;
 }
 
 /* A figure in a line's cell (an amount, what's come in), right as its heading is. */

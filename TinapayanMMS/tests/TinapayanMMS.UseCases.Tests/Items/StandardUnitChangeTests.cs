@@ -8,7 +8,6 @@ using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
@@ -30,7 +29,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), Receipt(w, (w.Sack, 2m), (w.Kg, 12.5m)));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Receipt(w, (w.Sack, 2m), (w.Kg, 12.5m)));
         await DraftRequisitionAsync(w, 30m);
         var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
 
@@ -44,7 +43,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
             .Should().Equal((50_000m, 50_000m), (12_500m, 62_500m));
 
         await using var db = CreateDbContext();
-        (await db.Set<ReceiptLine>().AsNoTracking().OrderBy(l => l.SortOrder).Select(l => new { l.UnitId, l.Quantity, l.UomFactor, l.StandardQuantity }).ToListAsync(Cancellation))
+        (await db.ReceivedLines.AsNoTracking().OrderBy(l => l.SortOrder).Select(l => new { l.UnitId, l.Quantity, l.UomFactor, l.StandardQuantity }).ToListAsync(Cancellation))
             .Should().Equal(new { UnitId = w.Sack, Quantity = 2m, UomFactor = 25_000m, StandardQuantity = 50_000m }, new { UnitId = w.Kg, Quantity = 12.5m, UomFactor = 1000m, StandardQuantity = 12_500m });
         (await db.Set<PurchaseOrderLine>().AsNoTracking().OrderBy(l => l.SortOrder).Select(l => l.ReceivedStandardQuantity).ToListAsync(Cancellation))
             .Should().Equal(50_000m, 12_500m);
@@ -63,7 +62,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), Receipt(w, (w.Kg, 12.5m)));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Receipt(w, (w.Kg, 12.5m)));
         var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
 
         var converting = () => UseCase<IItemEditor>(keeper).SaveAsync(
@@ -143,7 +142,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), Receipt(w, (w.Kg, 12.5m)));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Receipt(w, (w.Kg, 12.5m)));
         int lot;
         await using (var db = CreateDbContext())
         {
@@ -184,7 +183,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), Receipt(w, (w.Kg, 12.55m)));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Receipt(w, (w.Kg, 12.55m)));
         var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
 
         var converting = () => UseCase<IItemEditor>(keeper).SaveAsync(
@@ -227,9 +226,48 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
 
     private sealed record World(ServiceProvider Keeper, int Kg, int Gram, int Tonne, int Sack, int Flour, int Mills, int Production);
 
-    private static ReceiptDetail Receipt(World w, params (int Unit, decimal Quantity)[] lines) =>
-        new(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
-            [.. lines.Select(l => new ReceiptLineDetail(w.Flour, l.Unit, l.Quantity, "L1", null, Location.WarehouseId, string.Empty, null, false, null))]);
+    private static ReceivedLineDetail[] Receipt(World w, params (int Unit, decimal Quantity)[] lines) =>
+        [.. lines.Select(l => Came(w.Flour, l.Unit, l.Quantity, "L1"))];
+
+    [Test]
+    public async Task A_received_row_in_a_standard_unit_changed_since_is_saved_and_counted_in_the_unit_it_came_in()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var stock = UseCase<IPurchaseOrderStockEditor>(keeper);
+        await ReceiveOnAnOrderAsync(stock, w.Mills, Today, Receipt(w, (w.Kg, 12.5m)));
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(keeper).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = w.Gram, PurchasingFactor = 25_000m, ReorderPoint = 20_000m }, flour.UpdatedAt, new UnitConversionAnswer(w.Kg, 1000m)),
+            Cancellation);
+        var orderId = await OrderIdAsync();
+        var came = await stock.GetAsync(orderId, Cancellation);
+        came.Received.Single().Should().Match<ReceivedLineDetail>(l => l.UnitId == w.Kg && l.Quantity == 12.5m && l.UomFactor == 1000m,
+            "the row keeps the unit it came in, at the factor it was converted to (docs/adr/0044)");
+
+        // Kilograms are none of flour's units now, and the row is saved and raised in them all the same.
+        await stock.SaveAsync(new PurchaseOrderStockRequest(orderId, came.Received, await OrderSavedAtAsync(orderId)), Cancellation);
+        await stock.SaveAsync(new PurchaseOrderStockRequest(
+            orderId, [came.Received.Single() with { Quantity = 20m }], await OrderSavedAtAsync(orderId)), Cancellation);
+
+        (await stock.GetAsync(orderId, Cancellation)).Received.Single().Should().Match<ReceivedLineDetail>(
+            l => l.UnitId == w.Kg && l.Quantity == 20m && l.StandardQuantity == 20_000m);
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(20_000m);
+        (await UseCase<IStockQueries>(keeper).GetStockCardAsync(w.Flour, Cancellation)).Select(l => (l.In, l.Balance))
+            .Should().Equal([(12_500m, 12_500m), (7_500m, 20_000m)], "the save that raised it posted the difference alone");
+    }
+
+    private async Task<int> OrderIdAsync()
+    {
+        await using var db = CreateDbContext();
+        return await db.PurchaseOrders.AsNoTracking().Select(o => o.Id).SingleAsync(Cancellation);
+    }
+
+    private async Task<DateTime?> OrderSavedAtAsync(int orderId)
+    {
+        await using var db = CreateDbContext();
+        return (await db.PurchaseOrders.AsNoTracking().SingleAsync(o => o.Id == orderId, Cancellation)).UpdatedAt;
+    }
 
     private static Task<int> DraftRequisitionAsync(World w, decimal kilos) =>
         UseCase<IRequisitionEditor>(w.Keeper).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(

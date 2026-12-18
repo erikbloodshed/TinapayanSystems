@@ -5,7 +5,7 @@ namespace TinapayanMMS.Presentation.Printing;
 /// shows them. It prints on A4 with the shop's name at the top, its pages worked out as it's drawn (app.js), a table that
 /// goes on carrying its headings to the next page.
 /// </summary>
-/// <param name="Title">What it is: "Receiving Report RR-2026-0001", "Stock on Hand".</param>
+/// <param name="Title">What it is: "Received on PO-2026-0001", "Stock on Hand".</param>
 /// <param name="Lines">Lines under the title: what it shows, how many rows.</param>
 /// <param name="Fields">The form's particulars, two to a row: its supplier, its days, who raised it.</param>
 /// <param name="Tables">The tables, one under another.</param>

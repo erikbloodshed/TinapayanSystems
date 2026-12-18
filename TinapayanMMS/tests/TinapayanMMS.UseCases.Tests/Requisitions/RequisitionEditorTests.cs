@@ -7,7 +7,6 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Tests.Fixtures;
@@ -52,8 +51,7 @@ public class RequisitionEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         var w = await WorldAsync();
         using var requester = w.Requester;
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(requester), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
-            [new ReceiptLineDetail(w.Flour, w.Kg, 100m, "L1", null, Location.WarehouseId, string.Empty, null, false, null)]));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(requester), w.Mills, Today, Came(w.Flour, w.Kg, 100m, "L1", null, Location.WarehouseId, string.Empty, null));
         var id = await UseCase<IRequisitionEditor>(requester).SaveAsync(new RequisitionSaveRequest(Draft(w, 30m), null), Cancellation);
         (await UseCase<IPurchaseOrderQueries>(requester).ReorderAsync(Cancellation)).Should().BeEmpty("a draft holds nothing back: 100 kg is above the 80 kg reorder point");
 

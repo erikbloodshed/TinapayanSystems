@@ -2,7 +2,10 @@
 
 **Status:** Accepted, 2026-12-08. Numbering as TinapayanSMS's and TinapayanBMS's (`FormSeries`); approvals as
 TinapayanBMS's procedure has them, with accounts (ADR 0004). Approvals superseded by ADR 0041, 2026-12-15: nothing waits for
-an approval, and the Approve right is gone.
+an approval, and the Approve right is gone. Superseded for a purchase order's receiving and returns by ADR 0045,
+2026-12-18: they are lines on the order, settled by Save, with no number of their own, so the RR and RTV series, "a
+posted form never changes" for them, and the 2026-12-15 amendment below are gone. What this record says still holds for
+every other form.
 
 ## Context
 

@@ -9,7 +9,7 @@ The window's checks no test makes (the suite never opens the app's window), run 
 1. A scratch database, tinapayanmms_window, made afresh (never the dev database), and MMS Server started on it (the
    Debug build, as dotnet run --no-build runs it), which makes its tables as it starts.
 2. The server seeded over its API, as the app would: the first administrator, a second user, units, a location, a
-   supplier, an item, a purchase order saved and received in three lots, and a draft wastage
+   supplier, an item, a purchase order saved with three lots come in on it (docs/adr/0045), and a draft wastage
    report, so each record screen has something to open.
 3. The Debug app started on it, signed in as the administrator (TINAPAYANMMS_CHECK_USER), through the run-tinapayanmms
    driver, its window's web view driven without the mouse. With -Exe, that copy instead (a trial install, say), which
@@ -137,11 +137,12 @@ try {
         openedSavedAt = $null
     } $admin).id
     $orderLine = (Get-Api "purchase-orders/$orderId" $admin).lines[0].id
-    $line = { param($lot, $kilos, $days, $location, $shelf) @{ itemId = 1; unitId = 1; quantity = $kilos; lotNumber = $lot; expiryDate = (& $later $days); locationId = $location; sublocation = $shelf; isRejected = $false; purchaseOrderLineId = $orderLine } }
-    Invoke-Api 'purchase-orders/receive' @{
+    $line = { param($lot, $kilos, $days, $location, $shelf) @{ id = 0; purchaseOrderLineId = $orderLine; itemId = 1; unitId = 1; quantity = $kilos; lotNumber = $lot
+                                                                expiryDate = (& $later $days); locationId = $location; sublocation = $shelf; receivedOn = $today; reference = 'DR-1' } }
+    Invoke-Api 'purchase-orders/stock' @{
         orderId = $orderId
-        receipt = @{ id = 0; status = 'Draft'; receivedOn = $today; supplierId = 1; lines = @((& $line 'LATE' 60 90 1 'A1'), (& $line 'SOON' 80 30 1 'B2'), (& $line 'COLD' 50 60 2 'C1')) }
-        openedSavedAt = $null
+        received = @((& $line 'LATE' 60 90 1 'A1'), (& $line 'SOON' 80 30 1 'B2'), (& $line 'COLD' 50 60 2 'C1'))
+        openedSavedAt = (Get-Api "purchase-orders/$orderId" $admin).updatedAt
     } $admin | Out-Null
     Invoke-Api 'stock-adjustments' @{
         adjustment = @{ id = 0; kind = 'Wastage'; status = 'Draft'; adjustedOn = $today; remarks = 'Torn sack'; createdByUserId = 0

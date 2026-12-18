@@ -8,6 +8,6 @@ public sealed record StandardUnitChange(int ItemId, string ItemName, int FromUni
 
 /// <summary>
 /// One of an item's figures a change of standard unit multiplies: a quantity in standard units, or a unit's factor (how many
-/// standard units one is), and where it's kept, as a refusal says it: "on RR-2026-0012", "on hand".
+/// standard units one is), and where it's kept, as a refusal says it: "on PO-2026-0012", "on hand".
 /// </summary>
 public sealed record ConvertedFigure(decimal Value, bool IsFactor, string Where);

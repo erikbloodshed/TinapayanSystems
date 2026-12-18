@@ -24,8 +24,8 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         return await dbContext.StockMovements.AnyAsync(m => m.ItemId == itemId, cancellationToken)
             || await dbContext.Set<PurchaseOrderLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
-            || await dbContext.Set<ReceiptLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
-            || await dbContext.Set<SupplierReturnLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
+            || await dbContext.ReceivedLines.AnyAsync(l => l.ItemId == itemId, cancellationToken)
+            || await dbContext.ReturnedLines.AnyAsync(l => l.ItemId == itemId, cancellationToken)
             || await dbContext.Set<RequisitionLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
             || await dbContext.Set<ReleaseLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
             || await dbContext.Set<StoresReturnLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
@@ -64,12 +64,6 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
     // The drafts' lines in the old standard unit, converted above, in the new: what's typed is then what's counted.
     private static async Task TakeNewUnitOnDraftsAsync(TinapayanMMSDbContext dbContext, StandardUnitChange change, CancellationToken cancellationToken)
     {
-        await dbContext.Set<ReceiptLine>()
-            .Where(l => l.ItemId == change.ItemId && l.UnitId == change.FromUnitId
-                && dbContext.Receipts.Any(r => r.Id == l.ReceiptId && r.Status == ReceiptStatus.Draft))
-            .ExecuteUpdateAsync(
-                set => set.SetProperty(l => l.UnitId, change.ToUnitId).SetProperty(l => l.Quantity, l => l.StandardQuantity).SetProperty(l => l.UomFactor, 1m),
-                cancellationToken);
         await dbContext.Set<RequisitionLine>()
             .Where(l => l.ItemId == change.ItemId && l.UnitId == change.FromUnitId
                 && dbContext.Requisitions.Any(r => r.Id == l.RequisitionId && r.Status == RequisitionStatus.Draft))
@@ -113,17 +107,17 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
                 join o in dbContext.PurchaseOrders on l.PurchaseOrderId equals o.Id
                 select new { l.UomFactor, l.StandardQuantity, l.ReceivedStandardQuantity, l.ReturnedStandardQuantity, o.Number })
             .ToListAsync(cancellationToken);
-        var receiptLines = await (
-                from l in dbContext.Set<ReceiptLine>().AsNoTracking()
+        var receivedLines = await (
+                from l in dbContext.ReceivedLines.AsNoTracking()
                 where l.ItemId == itemId
-                join r in dbContext.Receipts on l.ReceiptId equals r.Id
-                select new { l.UomFactor, l.StandardQuantity, r.Number })
+                join o in dbContext.PurchaseOrders on l.PurchaseOrderId equals o.Id
+                select new { l.UomFactor, l.StandardQuantity, o.Number })
             .ToListAsync(cancellationToken);
-        var returnLines = await (
-                from l in dbContext.Set<SupplierReturnLine>().AsNoTracking()
+        var returnedLines = await (
+                from l in dbContext.ReturnedLines.AsNoTracking()
                 where l.ItemId == itemId
-                join r in dbContext.SupplierReturns on l.SupplierReturnId equals r.Id
-                select new { l.Quantity, r.Number })
+                join o in dbContext.PurchaseOrders on l.PurchaseOrderId equals o.Id
+                select new { l.Quantity, o.Number })
             .ToListAsync(cancellationToken);
         return
         [
@@ -132,8 +126,11 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
                 Factor(l.UomFactor, On(l.Number, "purchase order")), Quantity(l.StandardQuantity, On(l.Number, "purchase order")),
                 Quantity(l.ReceivedStandardQuantity, On(l.Number, "purchase order")), Quantity(l.ReturnedStandardQuantity, On(l.Number, "purchase order")),
             }),
-            .. receiptLines.SelectMany(l => new[] { Factor(l.UomFactor, On(l.Number, "receiving report")), Quantity(l.StandardQuantity, On(l.Number, "receiving report")) }),
-            .. returnLines.Select(l => Quantity(l.Quantity, On(l.Number, "return to the supplier"))),
+            .. receivedLines.SelectMany(l => new[]
+            {
+                Factor(l.UomFactor, On(l.Number, "what came in")), Quantity(l.StandardQuantity, On(l.Number, "what came in")),
+            }),
+            .. returnedLines.Select(l => Quantity(l.Quantity, On(l.Number, "what went back"))),
         ];
     }
 
@@ -209,17 +206,13 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
                 .SetProperty(l => l.ReturnedStandardQuantity, l => l.ReturnedStandardQuantity * perOld),
             cancellationToken);
 
-        await dbContext.Receipts.Where(r => dbContext.Set<ReceiptLine>().Any(l => l.ReceiptId == r.Id && l.ItemId == itemId))
-            .ExecuteUpdateAsync(set => set.SetProperty(r => r.UpdatedAt, now), cancellationToken);
-        await dbContext.Set<ReceiptLine>().Where(l => l.ItemId == itemId).ExecuteUpdateAsync(
+        // The orders holding them are stamped as changed by their own lines above: a received line's order has one of the item.
+        await dbContext.ReceivedLines.Where(l => l.ItemId == itemId).ExecuteUpdateAsync(
             set => set
                 .SetProperty(l => l.UomFactor, l => l.UomFactor * perOld)
                 .SetProperty(l => l.StandardQuantity, l => l.StandardQuantity * perOld),
             cancellationToken);
-
-        await dbContext.SupplierReturns.Where(r => dbContext.Set<SupplierReturnLine>().Any(l => l.SupplierReturnId == r.Id && l.ItemId == itemId))
-            .ExecuteUpdateAsync(set => set.SetProperty(r => r.UpdatedAt, now), cancellationToken);
-        await dbContext.Set<SupplierReturnLine>().Where(l => l.ItemId == itemId)
+        await dbContext.ReturnedLines.Where(l => l.ItemId == itemId)
             .ExecuteUpdateAsync(set => set.SetProperty(l => l.Quantity, l => l.Quantity * perOld), cancellationToken);
     }
 

@@ -119,7 +119,7 @@ public class StockPosterTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     }
 
     private static StockPosting In(int item, int lot, decimal quantity) =>
-        new(StockMovementType.Receipt, item, lot, quantity, null, A1, FormNumbers.Receipts, 1, "RR-2026-0001");
+        new(StockMovementType.Receipt, item, lot, quantity, null, A1, FormNumbers.PurchaseOrders, 1, "PO-2026-0001");
 
     private async Task<List<decimal>> LevelsAsync()
     {

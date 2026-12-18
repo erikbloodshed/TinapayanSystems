@@ -1,14 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using TinapayanMMS.UseCases.Items;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Stock;
 
 namespace TinapayanMMS.UseCases.Wire;
 
 /// <summary>
-/// The records of the stock's use cases (items, receiving, the forms after them) as they cross the wire, as WireJson has the
-/// rest: kept apart from it, so neither context is coupled to every record of the app. MMS Server reads with both.
+/// The records of the stock's use cases (items, the stock itself, the forms after them) as they cross the wire, as WireJson
+/// has the rest: kept apart from it, so neither context is coupled to every record of the app. MMS Server reads with both.
 /// </summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(IReadOnlyList<ItemSummary>))]
@@ -18,7 +17,6 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(ItemMoves))]
 [JsonSerializable(typeof(ItemChoices))]
 [JsonSerializable(typeof(IReadOnlyList<SupplierCatalogLine>))]
-[JsonSerializable(typeof(ReceiptDetail))]
 [JsonSerializable(typeof(ItemStock))]
 [JsonSerializable(typeof(IReadOnlyList<StockCardLine>))]
 [JsonSerializable(typeof(IdResult))]

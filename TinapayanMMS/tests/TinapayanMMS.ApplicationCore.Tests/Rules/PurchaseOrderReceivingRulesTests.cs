@@ -5,7 +5,10 @@ using TinapayanMMS.Domain.Entities;
 
 namespace TinapayanMMS.ApplicationCore.Tests.Rules;
 
-/// <summary>Receiving on a purchase order's Receive tab (docs/adr/0027): Auto Fill, what's still to come, each line's price.</summary>
+/// <summary>
+/// What came in on a purchase order's Receive tab (docs/adr/0045): Auto Fill, what's still to come, each line's price,
+/// and what a line needs before Save settles it with stock.
+/// </summary>
 public class PurchaseOrderReceivingRulesTests
 {
     [Test]
@@ -21,13 +24,27 @@ public class PurchaseOrderReceivingRulesTests
     }
 
     [Test]
-    public async Task A_receipt_line_names_an_order_line_of_its_item_and_may_bring_more_than_is_to_come()
+    public async Task A_received_line_names_an_order_line_of_its_item_and_may_bring_more_than_is_to_come()
     {
         var order = Order();
 
         Refusal(order, Line(orderLineId: null, sacks: 1m)).Should().Be("Line 1: pick the line of PO-2026-0001 it brings in.");
         Refusal(order, Line(orderLineId: 10, sacks: 1m, item: 2)).Should().Be("Line 1: it isn't the item on that line of PO-2026-0001.");
         Refusal(order, Line(orderLineId: 10, sacks: 2m), Line(orderLineId: 10, sacks: 1.5m)).Should().BeNull("more than was ordered comes, the Receive tab having warned");
+        await Task.CompletedTask;
+    }
+
+    [Test]
+    public async Task A_received_line_needs_how_much_came_a_place_an_expiry_where_it_expires_and_a_temperature_in_range()
+    {
+        var order = Order();
+
+        Refusal(order, Line(orderLineId: 10, sacks: 0m)).Should().Be("Line 1: type how much of Bread Flour came, above 0.");
+        Refusal(order, Nowhere()).Should().Be("Line 1: pick where Bread Flour is put away.");
+        Refusal(order, Line(orderLineId: 10, sacks: 1m, unit: 9)).Should().Be("Line 1: Bread Flour isn't counted in that unit. Pick one of its own.");
+        Refusal(order, Chilled(temperature: -80m)).Should().Be("Line 1: a temperature is from -60 to 100 °C.");
+        Refusal(order, Line(orderLineId: 10, sacks: 1m), items: Expiring())
+            .Should().Be("Line 1: Bread Flour expires. Type its lot's expiry date.");
         await Task.CompletedTask;
     }
 
@@ -43,14 +60,15 @@ public class PurchaseOrderReceivingRulesTests
     }
 
     [Test]
-    public async Task A_receipt_line_keeps_its_order_lines_price_after_discount_in_its_own_unit()
+    public async Task A_received_line_keeps_its_order_lines_price_after_discount_in_its_own_unit_and_takes_its_place()
     {
         var order = Order();
-        var receipt = new Receipt { Lines = [Line(orderLineId: 10, sacks: 1m), Line(orderLineId: 10, sacks: 2m, factor: 1m)] };
+        ReceivedLine[] lines = [Line(orderLineId: 10, sacks: 1m), Line(orderLineId: 10, sacks: 2m, unit: 1)];
 
-        PurchaseOrderReceivingRules.Check(order, receipt);
+        PurchaseOrderReceivingRules.Normalize(order, lines, Items());
 
-        receipt.Lines.Select(l => l.UnitPrice).Should().Equal(1125m, 45m);
+        lines.Select(l => l.UnitPrice).Should().Equal(1125m, 45m);
+        lines.Select(l => l.SortOrder).Should().Equal(1, 2);
         await Task.CompletedTask;
     }
 
@@ -59,20 +77,26 @@ public class PurchaseOrderReceivingRulesTests
     {
         foreach (var (received, packs) in new[] { (1m, 3.6667m), (2m, 3.3333m) })
         {
-            // 4 packs of 3 ordered, 1 or 2 come: 11 or 10 to come, Auto Fill's 3.6667 or 3.3333 packs.
+            // 4 packs of 3 ordered, 1 or 2 come already: 11 or 10 to come, Auto Fill's 3.6667 or 3.3333 packs.
             var order = new PurchaseOrder
             {
                 Number = "PO-2026-0002",
-                Lines = [new PurchaseOrderLine { Id = 20, ItemId = 1, UnitId = 3, UomFactor = 3m, Quantity = 4m, StandardQuantity = 12m, ReceivedStandardQuantity = received }],
+                Lines = [new PurchaseOrderLine { Id = 20, ItemId = 1, UnitId = 3, UomFactor = 3m, Quantity = 4m, StandardQuantity = 12m - received }],
             };
-            var line = Line(orderLineId: 20, sacks: packs, factor: 3m);
-            line.StandardQuantity = UnitConversionRules.ToStandard(packs, 3m);
+            var line = Line(orderLineId: 20, sacks: packs, unit: 3);
 
-            PurchaseOrderReceivingRules.Check(order, new Receipt { Lines = [line] });
+            PurchaseOrderReceivingRules.Normalize(order, [line], Items());
 
             line.StandardQuantity.Should().Be(12m - received);
         }
 
+        await Task.CompletedTask;
+    }
+
+    [Test]
+    public async Task A_lot_with_no_number_of_the_suppliers_is_named_after_the_order_and_its_row()
+    {
+        PurchaseOrderReceivingRules.LotNumberFor("PO-2026-0001", 2).Should().Be("PO-2026-0001/2");
         await Task.CompletedTask;
     }
 
@@ -87,7 +111,7 @@ public class PurchaseOrderReceivingRulesTests
     }
 
     [Test]
-    public async Task An_order_nothing_accepted_on_stays_placed_and_one_everything_came_on_stays_open()
+    public async Task An_order_nothing_came_in_on_stays_placed_and_one_everything_came_on_stays_open()
     {
         PurchaseOrderLine Ordered(decimal received) => new() { StandardQuantity = 100m, ReceivedStandardQuantity = received };
 
@@ -98,26 +122,16 @@ public class PurchaseOrderReceivingRulesTests
         await Task.CompletedTask;
     }
 
-    [Test]
-    public async Task A_post_takes_the_lines_it_names_in_order_each_once_or_all_of_them()
-    {
-        var none = () => PurchaseOrderRules.PostedLines(3, []);
-        var past = () => PurchaseOrderRules.PostedLines(3, [1, 3]);
-        var before = () => PurchaseOrderRules.PostedLines(3, [-1]);
+    private static string? Refusal(PurchaseOrder order, ReceivedLine line, IReadOnlyDictionary<int, ReceivingItem>? items = null) =>
+        Refusal(order, items ?? Items(), line);
 
-        PurchaseOrderRules.PostedLines(3, null).Should().Equal(0, 1, 2);
-        PurchaseOrderRules.PostedLines(3, [2, 0, 2]).Should().Equal(0, 2);
-        none.Should().Throw<BusinessRuleException>().WithMessage("Pick a line to post.");
-        past.Should().Throw<BusinessRuleException>().WithMessage("The tab has no line 4 to post. Open the order again.");
-        before.Should().Throw<BusinessRuleException>().WithMessage("The tab has no line 0 to post*");
-        await Task.CompletedTask;
-    }
+    private static string? Refusal(PurchaseOrder order, params ReceivedLine[] lines) => Refusal(order, Items(), lines);
 
-    private static string? Refusal(PurchaseOrder order, params ReceiptLine[] lines)
+    private static string? Refusal(PurchaseOrder order, IReadOnlyDictionary<int, ReceivingItem> items, params ReceivedLine[] lines)
     {
         try
         {
-            PurchaseOrderReceivingRules.Check(order, new Receipt { Lines = [.. lines] });
+            PurchaseOrderReceivingRules.Normalize(order, lines, items);
             return null;
         }
         catch (BusinessRuleException refused)
@@ -126,7 +140,7 @@ public class PurchaseOrderReceivingRulesTests
         }
     }
 
-    // 4 sacks of flour at 1,250 less 10%, one come already.
+    // 4 sacks of flour at 1,250 less 10%, one come already: 75 kg still to come.
     private static PurchaseOrder Order() => new()
     {
         Number = "PO-2026-0001",
@@ -140,13 +154,28 @@ public class PurchaseOrderReceivingRulesTests
         ],
     };
 
-    private static ReceiptLine Line(int? orderLineId, decimal sacks, int item = 1, bool rejected = false, decimal factor = 25m) => new()
+    // Flour in kilos (1), sacks of 25 (2) and packs of 3 (3).
+    private static Dictionary<int, ReceivingItem> Items() =>
+        new() { [1] = new(1, "Bread Flour", TracksExpiry: false, new Dictionary<int, decimal> { [1] = 1m, [2] = 25m, [3] = 3m }, "kg") };
+
+    private static Dictionary<int, ReceivingItem> Expiring() =>
+        new() { [1] = Items()[1] with { TracksExpiry = true } };
+
+    private static ReceivedLine Line(int? orderLineId, decimal sacks, int item = 1, int unit = 2) => new()
     {
-        PurchaseOrderLineId = orderLineId,
+        PurchaseOrderLineId = orderLineId ?? 0,
         ItemId = item,
-        UomFactor = factor,
+        UnitId = unit,
         Quantity = sacks,
-        StandardQuantity = sacks * factor,
-        IsRejected = rejected,
+        LocationId = 1,
     };
+
+    private static ReceivedLine Nowhere() => new() { PurchaseOrderLineId = 10, ItemId = 1, UnitId = 2, Quantity = 1m };
+
+    private static ReceivedLine Chilled(decimal temperature)
+    {
+        var line = Line(orderLineId: 10, sacks: 1m);
+        line.Temperature = temperature;
+        return line;
+    }
 }

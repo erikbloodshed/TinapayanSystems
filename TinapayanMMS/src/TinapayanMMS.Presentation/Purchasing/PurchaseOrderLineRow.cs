@@ -1,6 +1,5 @@
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
-using TinapayanMMS.Presentation.Receiving;
 using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
 
@@ -138,33 +137,38 @@ internal static class SavedRows
 }
 
 /// <summary>
-/// An order's Return tab as an undo step holds it (docs/adr/0027): the rows going back, each on its own day and for its own
-/// reason; none until something has come against the order.
+/// An order's Return tab as an undo step holds it (docs/adr/0045): the rows that went back, each on its own day and for its
+/// own reason; none until something has come against the order.
 /// </summary>
 public sealed record PurchaseOrderReturnSnapshot(IReadOnlyList<PurchaseOrderReturnLineSnapshot> Lines)
 {
     public bool ShowsSameAs(PurchaseOrderReturnSnapshot other) => Lines.SequenceEqual(other.Lines);
 
     /// <summary>As <see cref="ShowsSameAs"/>, but for the blank rows at the bottom, which Save leaves out.</summary>
-    public bool SavesSameAs(PurchaseOrderReturnSnapshot other) => SavedRows.Same(Lines, other.Lines, static l => l is { ReceiptLineId: null, Quantity: null });
+    public bool SavesSameAs(PurchaseOrderReturnSnapshot other) => SavedRows.Same(Lines, other.Lines, static l => l is { ReceivedLineId: null, Quantity: null });
 }
 
 /// <summary>
-/// A row going back as an undo step holds it: the receipt line whose goods go, the place they go from, how much, the day
-/// and why.
+/// A row that went back as an undo step holds it: the line as last saved (0 for one typed since), the received line whose
+/// goods go, the place they go from, how much, the day and why.
 /// </summary>
 public sealed record PurchaseOrderReturnLineSnapshot(
-    int? ReceiptLineId, int LocationId, string Sublocation, decimal? Quantity, DateOnly? ReturnedOn = null, string Reason = "");
+    int Id, int? ReceivedLineId, int LocationId, string Sublocation, decimal? Quantity, DateOnly? ReturnedOn = null, string Reason = "");
 
 /// <summary>
-/// A line of an order's Return tab, typed straight into its table: the receipt line whose lot goes back, at a place it's at,
-/// how much, in the item's standard unit, the day it goes back and why.
+/// A line of an order's Return tab (docs/adr/0045), typed straight into its table: the received line whose lot goes back, at
+/// a place it's at, how much, in the item's standard unit, the day it goes back and why. <see cref="Id"/> is the line as
+/// last saved, 0 for one typed since.
 /// </summary>
 public sealed class PurchaseOrderReturnRow : ObservableRow
 {
-    private int? _receiptLineId;
+    /// <summary>The line as last saved; 0 for a row typed since.</summary>
+    public int Id { get; init; }
 
-    public int? ReceiptLineId { get => _receiptLineId; set => RaiseAndSetIfChanged(ref _receiptLineId, value); }
+    private int? _receivedLineId;
+
+    /// <summary>The received line whose goods go back.</summary>
+    public int? ReceivedLineId { get => _receivedLineId; set => RaiseAndSetIfChanged(ref _receivedLineId, value); }
 
     private int _locationId;
 
@@ -180,33 +184,36 @@ public sealed class PurchaseOrderReturnRow : ObservableRow
 
     private DateOnly? _returnedOn;
 
-    /// <summary>The day it goes back: its RTV's date when it's returned.</summary>
+    /// <summary>The day it goes back.</summary>
     public DateOnly? ReturnedOn { get => _returnedOn; set => RaiseAndSetIfChanged(ref _returnedOn, value); }
 
     private string _reason = string.Empty;
 
-    /// <summary>Why it goes back, for the supplier: its RTV's reason, needed to return it.</summary>
+    /// <summary>Why it goes back, for the supplier.</summary>
     public string Reason { get => _reason; set => RaiseAndSetIfChanged(ref _reason, value ?? string.Empty); }
 
     /// <summary>Nothing picked or typed: a row left so is no line. Its day and reason alone, which it starts with, aren't typing.</summary>
-    public bool IsBlank => ReceiptLineId is null && Quantity is null;
+    public bool IsBlank => ReceivedLineId is null && Quantity is null;
 
-    public PurchaseOrderReturnLineSnapshot ToSnapshot() => new(ReceiptLineId, LocationId, Sublocation, Quantity, ReturnedOn, Reason);
+    public PurchaseOrderReturnLineSnapshot ToSnapshot() => new(Id, ReceivedLineId, LocationId, Sublocation, Quantity, ReturnedOn, Reason);
 }
 
 /// <summary>
-/// An order's Receive tab as an undo step holds it (docs/adr/0027): the supplier's reference, and the rows to receive, each
-/// naming its order line and the day it came; none while the order isn't placed.
+/// An order's Receive tab as an undo step holds it (docs/adr/0045): the rows of what came, each naming its order line, the
+/// day it came and the supplier's DR; none while the order isn't placed.
 /// </summary>
-public sealed record PurchaseOrderReceiveSnapshot(string Reference, IReadOnlyList<ReceiptLineSnapshot> Lines)
+public sealed record PurchaseOrderReceiveSnapshot(IReadOnlyList<ReceivedLineSnapshot> Lines)
 {
-    private static readonly ReceiptLineSnapshot[] NoLines = [];
-
-    public bool ShowsSameAs(PurchaseOrderReceiveSnapshot other) =>
-        this with { Lines = NoLines } == other with { Lines = NoLines } && Lines.SequenceEqual(other.Lines);
+    public bool ShowsSameAs(PurchaseOrderReceiveSnapshot other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return Lines.SequenceEqual(other.Lines);
+    }
 
     /// <summary>As <see cref="ShowsSameAs"/>, but for the blank rows at the bottom, which Save leaves out.</summary>
-    public bool SavesSameAs(PurchaseOrderReceiveSnapshot other) =>
-        this with { Lines = NoLines } == other with { Lines = NoLines }
-        && SavedRows.Same(Lines, other.Lines, static l => l is { ItemId: null, Quantity: null, LotNumber.Length: 0, ExpiryDate: null });
+    public bool SavesSameAs(PurchaseOrderReceiveSnapshot other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return SavedRows.Same(Lines, other.Lines, static l => l is { ItemId: null, Quantity: null, LotNumber.Length: 0, ExpiryDate: null });
+    }
 }

@@ -133,7 +133,7 @@
         Navigation.NavigateTo(result.Address);
     }
 
-    // A row's id, by its place in the list: an order, its RRs and its RTVs share one address (docs/adr/0027).
+    // A row's id, by its place in the list: an order and what came in on it share one address (docs/adr/0027, 0045).
     private static string RowId(int row) => $"find-row-{row}";
 
     // Find's changes come in a row (a load sets its results, their note and the pick): drawn once for them all.

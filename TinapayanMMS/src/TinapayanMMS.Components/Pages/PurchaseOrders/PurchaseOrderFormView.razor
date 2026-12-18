@@ -207,7 +207,7 @@
                     @if (State!.CanReceive && State!.CanEdit)
                     {
                         <CommandButton Command="State!.ReceiveEverythingCommand" Icon="AppIcon.Download" Label="Receive Everything"
-                                       Tooltip="Receive Everything: all that's still to come, as ordered, into the order's place, today, as one RR, and the order completed (asks first). Not while rows wait on the Receive tab." />
+                                       Tooltip="Receive Everything: all that's still to come, as ordered, into the order's place, today, saved into stock and the order completed (asks first)." />
                     }
                     @if (State!.CanCancel)
                     {

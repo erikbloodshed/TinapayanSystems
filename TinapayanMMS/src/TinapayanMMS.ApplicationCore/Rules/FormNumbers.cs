@@ -2,12 +2,13 @@ using System.Globalization;
 
 namespace TinapayanMMS.ApplicationCore.Rules;
 
-/// <summary>A numbered form's number (docs/adr/0024): its series, its year and its place in the year, RR-2026-0001.</summary>
+/// <summary>
+/// A numbered form's number (docs/adr/0024): its series, its year and its place in the year, PO-2026-0001. An order's
+/// receiving and returns have none of their own: they are lines on it (docs/adr/0045).
+/// </summary>
 public static class FormNumbers
 {
     public const string PurchaseOrders = "PO";
-    public const string Receipts = "RR";
-    public const string SupplierReturns = "RTV";
     public const string Requisitions = "MRS";
     public const string Releases = "MIS";
     public const string StoresReturns = "RTS";

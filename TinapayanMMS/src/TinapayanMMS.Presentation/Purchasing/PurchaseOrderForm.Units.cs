@@ -1,5 +1,4 @@
 using System.Globalization;
-using TinapayanMMS.Presentation.Receiving;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
@@ -26,7 +25,7 @@ public sealed partial class PurchaseOrderForm
     public string ReceivedTextOf(PurchaseOrderLineRow row) =>
         ShowsReceived
         && row is { Item: { } item, Unit: { } unit }
-        && (SavedFactorOf(row, item, unit.Id) ?? ReceiptLineRow.FactorOf(item, unit.Id)) is > 0m and var factor
+        && (SavedFactorOf(row, item, unit.Id) ?? ReceivedLineRow.FactorOf(item, unit.Id)) is > 0m and var factor
             ? $"{(row.Received / factor).ToString("#,0.####", CultureInfo.CurrentCulture)} of {row.Quantity?.ToString("#,0.####", CultureInfo.CurrentCulture)}{BackTextOf(row, factor)}"
             : string.Empty;
 

@@ -133,34 +133,6 @@ public static class PurchaseOrderRules
     public static bool CanCancel(PurchaseOrderStatus status) => status == PurchaseOrderStatus.Placed;
 
     /// <summary>
-    /// The lines of a Receive or Return tab's draft that its Receive or Return posts (docs/adr/0027): those at
-    /// <paramref name="posting"/>'s indexes, a row at a time, or all <paramref name="count"/> of them when it's null. In
-    /// order, each once.
-    /// </summary>
-    public static IReadOnlyList<int> PostedLines(int count, IReadOnlyList<int>? posting)
-    {
-        if (posting is null)
-        {
-            return [.. Enumerable.Range(0, count)];
-        }
-
-        if (posting.Count == 0)
-        {
-            throw new BusinessRuleException("Pick a line to post.");
-        }
-
-        foreach (var index in posting)
-        {
-            if (index < 0 || index >= count)
-            {
-                throw new BusinessRuleException($"The tab has no line {index + 1} to post. Open the order again.");
-            }
-        }
-
-        return [.. posting.Distinct().Order()];
-    }
-
-    /// <summary>
     /// How much of an order has come, as a whole percent of what was ordered across its lines (standard units), each line
     /// counted up to what it ordered: "40" of "Received 40% of the order", under the Receive tab's rows.
     /// </summary>
@@ -186,7 +158,7 @@ public static class PurchaseOrderRules
         status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived or PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort;
 
     /// <summary>
-    /// Trims and checks <paramref name="order"/>, its lines in order, as ReceiptRules does a receipt's. A line in
+    /// Trims and checks <paramref name="order"/>, its lines in order, as PurchaseOrderReceivingRules does its received lines. A line in
     /// <paramref name="kept"/> (by its id) still of the item and in the unit it was saved in keeps that unit's factor as it
     /// was saved, whatever the item's units are now (docs/adr/0043); one given another item or unit takes the item's own.
     /// </summary>

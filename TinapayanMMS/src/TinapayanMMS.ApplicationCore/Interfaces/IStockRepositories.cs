@@ -60,8 +60,8 @@ public interface IFormNumberSource
 public sealed record LotAtPlace(int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate, DateOnly ReceivedOn, int LocationId, string Location, string Sublocation, decimal Quantity);
 
 /// <summary>
-/// A movement of an item, as its stock card lists it, with the form that made it, and the purchase order an RR or RTV was
-/// made on (docs/adr/0027).
+/// A movement of an item, as its stock card lists it, with the form that made it: a receipt and a return to the supplier
+/// name the purchase order itself (docs/adr/0045).
 /// </summary>
 public sealed record ItemMovement(
     long Id, DateTime OccurredAt, StockMovementType Type, string LotNumber, decimal Quantity, string? From, string? To,
@@ -89,48 +89,7 @@ public interface IStockReads
     Task<IReadOnlyDictionary<int, StockLot>> LotsByIdAsync(IReadOnlyCollection<int> lotIds, CancellationToken cancellationToken);
 }
 
-/// <summary>The receiving reports.</summary>
-public interface IReceiptRepository
-{
-    Task<IReadOnlyList<Receipt>> ListAsync(CancellationToken cancellationToken);
-
-    /// <summary>The receipt with its lines, in order.</summary>
-    Task<Receipt?> FindAsync(int id, CancellationToken cancellationToken);
-
-    /// <summary>Adds a draft, or writes over the saved one with its id, its lines whole; its id.</summary>
-    Task<int> SaveAsync(Receipt receipt, CancellationToken cancellationToken);
-
-    Task DeleteAsync(int id, CancellationToken cancellationToken);
-
-    /// <summary>The lots the posted lines made, and their lot numbers as posted.</summary>
-    Task SetLineLotsAsync(IReadOnlyList<(int LineId, int LotId, string LotNumber)> lots, CancellationToken cancellationToken);
-
-    /// <summary>The items' last supplier, set as a receipt is posted.</summary>
-    Task SetLastSupplierAsync(IEnumerable<int> itemIds, int supplierId, CancellationToken cancellationToken);
-
-    /// <summary>The receipts against a purchase order, its draft among them, each with its lines in order; oldest first.</summary>
-    Task<IReadOnlyList<Receipt>> OfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Marks a posted receipt voided, by whom and now, its lines left as they are: reopening its order did (docs/adr/0024).
-    /// </summary>
-    Task VoidAsync(int id, int userId, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Each posted line's price, of one of its unit, as its purchase order's line was repriced after it came (docs/adr/0043):
-    /// the line's other figures, and the stock it moved, left as they are; its receipt stamped as changed now.
-    /// </summary>
-    Task SetLinePricesAsync(IReadOnlyList<(int LineId, decimal UnitPrice)> prices, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// The lines of voided receipts naming <paramref name="orderLineIds"/> no longer name them, each receipt changed stamped as
-    /// changed now: purchase order lines taken away, or given another item, once Reopen voided what came on them
-    /// (docs/adr/0043). The lines keep their item, what came and its lot. The receipts changed.
-    /// </summary>
-    Task<IReadOnlyList<int>> ReleaseOrderLinesAsync(IReadOnlyCollection<int> orderLineIds, CancellationToken cancellationToken);
-}
-
-/// <summary>The purchase orders, each written with its lines, which keep their ids: a receipt's lines refer to them.</summary>
+/// <summary>The purchase orders, each written with its lines, which keep their ids: its received lines refer to them.</summary>
 public interface IPurchaseOrderRepository
 {
     Task<IReadOnlyList<PurchaseOrder>> ListAsync(CancellationToken cancellationToken);
@@ -153,42 +112,47 @@ public interface IPurchaseOrderRepository
 
     /// <summary>
     /// Locks the order's row until the transaction ends (FOR UPDATE): its steps and receiving on it take it first, so two
-    /// receipts at once can't both count against what's still to come (docs/adr/0027).
+    /// deliveries typed at once can't both count against what's still to come (docs/adr/0027).
     /// </summary>
     Task LockAsync(int id, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Moves what came against the order to the supplier it's now with (docs/adr/0043): its receipts and returns, drafts,
-    /// posted and voided, each stamped as changed now; each lot that only its receipts name while the lot is still
-    /// <paramref name="fromSupplierId"/>'s; and each item's last supplier, while it's still that one and the item's latest
-    /// posted receipt is the order's. The items whose last supplier moved.
+    /// Moves what came against the order to the supplier it's now with (docs/adr/0043): each lot that only its received
+    /// lines name while the lot is still <paramref name="fromSupplierId"/>'s, and each item's last supplier, while it's
+    /// still that one and the item's latest received line is the order's. The items whose last supplier moved.
     /// </summary>
     Task<IReadOnlyList<int>> MoveToSupplierAsync(int id, int fromSupplierId, int toSupplierId, CancellationToken cancellationToken);
 }
 
-/// <summary>The returns to suppliers.</summary>
-public interface ISupplierReturnRepository
+/// <summary>
+/// What came in on the purchase orders and what went back (docs/adr/0045): the orders' own received and returned lines,
+/// written whole with the order, in the saving use case's transaction.
+/// </summary>
+public interface IPurchaseOrderStockRepository
 {
-    Task<IReadOnlyList<SupplierReturn>> ListAsync(CancellationToken cancellationToken);
+    /// <summary>What came in on the order, in the Receive tab's order.</summary>
+    Task<IReadOnlyList<ReceivedLine>> ReceivedOfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken);
 
-    Task<SupplierReturn?> FindAsync(int id, CancellationToken cancellationToken);
+    /// <summary>What went back from the order, in the Return tab's order.</summary>
+    Task<IReadOnlyList<ReturnedLine>> ReturnedOfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken);
 
-    /// <summary>The returns made on a purchase order's Return tab, drafts and posted, oldest first, each with its lines.</summary>
-    Task<IReadOnlyList<SupplierReturn>> OfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken);
+    /// <summary>Writes the order's received lines whole: those with an id updated, new ones added, the rest deleted.</summary>
+    Task SaveReceivedAsync(int purchaseOrderId, IReadOnlyList<ReceivedLine> lines, CancellationToken cancellationToken);
+
+    /// <inheritdoc cref="SaveReceivedAsync"/>
+    Task SaveReturnedAsync(int purchaseOrderId, IReadOnlyList<ReturnedLine> lines, CancellationToken cancellationToken);
 
     /// <summary>
-    /// What posted returns made with no order took back of each of <paramref name="lotIds"/>, in standard units: before
-    /// orders had a Return tab, an order's goods went back so.
+    /// The items' last supplier, set as goods come in on an order: each takes the supplier of its latest delivery, so one
+    /// typed in behind a delivery that came later doesn't take it (docs/adr/0045).
     /// </summary>
-    Task<IReadOnlyDictionary<int, decimal>> ReturnedWithNoOrderAsync(IReadOnlyCollection<int> lotIds, CancellationToken cancellationToken);
+    Task SetLastSupplierAsync(IEnumerable<int> itemIds, CancellationToken cancellationToken);
 
-    /// <summary>Adds a draft, or writes over the saved one, its lines whole; its id.</summary>
-    Task<int> SaveAsync(SupplierReturn supplierReturn, CancellationToken cancellationToken);
-
-    Task DeleteAsync(int id, CancellationToken cancellationToken);
-
-    /// <summary>Marks a posted return voided, by whom and now, its lines left as they are: reopening its order did.</summary>
-    Task VoidAsync(int id, int userId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Each received line's price, of one of its unit, as its order line was repriced after it came (docs/adr/0043): the
+    /// line's other figures, and the stock it moved, left as they are.
+    /// </summary>
+    Task SetLinePricesAsync(IReadOnlyList<(int LineId, decimal UnitPrice)> prices, CancellationToken cancellationToken);
 }
 
 /// <summary>The requisitions, each written with its lines, which keep their ids: a release's lines refer to them.</summary>

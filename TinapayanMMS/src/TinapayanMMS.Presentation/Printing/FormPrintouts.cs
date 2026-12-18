@@ -52,51 +52,49 @@ public static class FormPrintouts
         : line.IsDiscountPercent ? $"{off.ToString("0.####", CultureInfo.CurrentCulture)}%" : off.ToString("#,0.00##", CultureInfo.CurrentCulture);
 
     /// <summary>
-    /// The slip of a receiving report posted on <paramref name="form"/>'s Receive tab (docs/adr/0027), from its Received
-    /// table: what came, each line's lot, place and temperature, and whether it was accepted; VOIDED in its title once
-    /// reopening the order took it back.
+    /// The slip of a delivery on <paramref name="form"/>'s Receive tab (docs/adr/0045): its rows of one day, with the order's
+    /// number, the supplier's DR, and each row's lot, place and temperature. The order has no receiving report to print.
     /// </summary>
-    public static Printout OfReceipt(PurchaseOrderForm form, int receiptId, DateTime printedAt)
+    public static Printout OfReceipt(PurchaseOrderForm form, DateOnly day, DateTime printedAt)
     {
         ArgumentNullException.ThrowIfNull(form);
-        var lines = form.Received.Where(l => l.ReceiptId == receiptId).ToList();
-        var first = lines.FirstOrDefault();
+        // Only rows in stock are printed: a day's link shows while the tab is saved as it stands (ReceivedDays).
+        var lines = form.ReceiveLines.Where(l => l.Id != 0 && l.ReceivedOn == day).ToList();
         return Form(
-            $"Receiving Report {first?.Number}{(first is { IsVoided: true } ? " (VOIDED)" : "")}", first?.Number ?? "", printedAt,
+            $"Goods Received on {form.Number}", form.Number ?? "", printedAt,
             [
-                new("Supplier", form.Supplier?.Name ?? ""), new("Received", Day(first?.ReceivedOn)), new("Purchase order", form.Number ?? ""),
-                new("Reference", first?.Reference ?? ""),
+                new("Supplier", form.Supplier?.Name ?? ""), new("Received", Day(day)), new("Purchase order", form.Number ?? ""),
+                new("Delivery receipt", string.Join(", ", lines.Select(l => l.Reference).Where(r => r.Length > 0).Distinct())),
             ],
             new PrintedTable(
                 null,
-                [new("Item"), new("Quantity", IsNumber: true), new("Lot"), new("Expiry", KeepsToOneLine: true), new("Place"), new("Temp °C", IsNumber: true), new("Accepted")],
+                [new("Item"), new("Quantity", IsNumber: true), new("Lot"), new("Expiry", KeepsToOneLine: true), new("Place"), new("Temp °C", IsNumber: true)],
                 [.. lines.Select(l =>
                 {
-                    var (item, quantity, place) = form.ReceivedTextOf(l);
-                    return Row(item, quantity, l.LotNumber, Day(l.ExpiryDate), place, Quantity(l.Temperature), l.IsRejected ? $"No: {l.RejectReason}" : "Yes");
+                    var (item, quantity, place) = PurchaseOrderForm.ReceivedTextOf(l);
+                    return Row(item, quantity, l.LotNumber, Day(l.ExpiryDate), place, Quantity(l.Temperature));
                 })]),
             ["Received by", "Checked by"]);
     }
 
-    /// <summary>The slip of a return to the supplier posted on <paramref name="form"/>'s Return tab, from its Returned table.</summary>
-    public static Printout OfReturn(PurchaseOrderForm form, int returnId, DateTime printedAt)
+    /// <summary>The slip of what went back on one day, from <paramref name="form"/>'s Return tab (docs/adr/0045).</summary>
+    public static Printout OfReturn(PurchaseOrderForm form, DateOnly day, DateTime printedAt)
     {
         ArgumentNullException.ThrowIfNull(form);
-        var lines = form.Returned.Where(l => l.ReturnId == returnId).ToList();
-        var first = lines.FirstOrDefault();
+        var lines = form.ReturnLines.Where(l => l.Id != 0 && l.ReturnedOn == day).ToList();
         return Form(
-            $"Return to Supplier {first?.Number}{(first is { IsVoided: true } ? " (VOIDED)" : "")}", first?.Number ?? "", printedAt,
+            $"Returned to Supplier on {form.Number}", form.Number ?? "", printedAt,
             [
-                new("Supplier", form.Supplier?.Name ?? ""), new("Returned", Day(first?.ReturnedOn)), new("Purchase order", form.Number ?? ""),
-                new("Why", first?.Reason ?? ""),
+                new("Supplier", form.Supplier?.Name ?? ""), new("Returned", Day(day)), new("Purchase order", form.Number ?? ""),
+                new("Why", string.Join(", ", lines.Select(l => l.Reason).Where(r => r.Length > 0).Distinct())),
             ],
             new PrintedTable(
                 null,
-                [new("Item"), new("Lot"), new("Place"), new("Quantity", IsNumber: true)],
+                [new("Item"), new("Place"), new("Quantity", IsNumber: true)],
                 [.. lines.Select(l =>
                 {
                     var (item, quantity, place) = form.ReturnedTextOf(l);
-                    return Row(item, l.LotNumber, place, quantity);
+                    return Row(item, place, quantity);
                 })]),
             ["Released by", "Received for the supplier by"]);
     }

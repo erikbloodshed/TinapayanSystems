@@ -6,11 +6,6 @@ public enum FindKind
     Item,
     Supplier,
     PurchaseOrder,
-    /// <summary>A receiving report (RR), opened with the purchase order it was made on: its id is the order's (docs/adr/0027).</summary>
-    Receipt,
-
-    /// <summary>A return to the supplier (RTV), opened with its purchase order: its id is the order's.</summary>
-    SupplierReturn,
     Requisition,
 
     /// <summary>A release (MIS), opened with its requisition: its id is the requisition's.</summary>

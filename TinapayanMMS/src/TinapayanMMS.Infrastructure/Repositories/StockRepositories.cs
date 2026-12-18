@@ -2,8 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
-using TinapayanMMS.Domain.Enums;
-using TinapayanMMS.Infrastructure.Services;
 
 namespace TinapayanMMS.Infrastructure.Repositories;
 
@@ -73,22 +71,11 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
                 })
             .ToListAsync(cancellationToken);
 
-        // The order each RR and RTV was made on, which the stock card opens for it.
-        var receiptIds = rows.Where(r => r.FormType == FormNumbers.Receipts).Select(r => r.FormId).Distinct().ToList();
-        var returnIds = rows.Where(r => r.FormType == FormNumbers.SupplierReturns).Select(r => r.FormId).Distinct().ToList();
-        var receiptOrders = await dbContext.Receipts.AsNoTracking().Where(r => receiptIds.Contains(r.Id))
-            .ToDictionaryAsync(r => r.Id, r => r.PurchaseOrderId, cancellationToken);
-        var returnOrders = await dbContext.SupplierReturns.AsNoTracking().Where(r => returnIds.Contains(r.Id))
-            .ToDictionaryAsync(r => r.Id, r => r.PurchaseOrderId, cancellationToken);
+        // A receipt and a return name the order itself (docs/adr/0045), which the stock card opens for them.
         return [.. rows.Select(r => new ItemMovement(
             r.Id, r.OccurredAt, r.Type, r.LotNumber, r.Quantity, Place(r.From, r.FromSublocation), Place(r.To, r.ToSublocation),
             r.FormType, r.FormId, r.FormNumber, r.Department, r.FullName,
-            r.FormType switch
-            {
-                FormNumbers.Receipts => receiptOrders.GetValueOrDefault(r.FormId),
-                FormNumbers.SupplierReturns => returnOrders.GetValueOrDefault(r.FormId),
-                _ => null,
-            }))];
+            r.FormType == FormNumbers.PurchaseOrders ? r.FormId : null))];
     }
 
     public async Task<bool> HoldsStockAsync(int locationId, CancellationToken cancellationToken)
@@ -99,133 +86,4 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
 
     private static string? Place(string? location, string? sublocation) =>
         location is null ? null : string.IsNullOrEmpty(sublocation) ? location : $"{location}/{sublocation}";
-}
-
-/// <summary>The receiving reports, each written whole with its lines in the use case's transaction.</summary>
-public sealed class ReceiptRepository(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory) : IReceiptRepository
-{
-    public async Task<IReadOnlyList<Receipt>> ListAsync(CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.Receipts.AsNoTracking().OrderByDescending(r => r.ReceivedOn).ThenByDescending(r => r.Id).ToListAsync(cancellationToken);
-    }
-
-    public async Task<Receipt?> FindAsync(int id, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var receipt = await dbContext.Receipts.AsNoTracking().Include(r => r.Lines).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
-        receipt?.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
-        return receipt;
-    }
-
-    public async Task<int> SaveAsync(Receipt receipt, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
-        receipt.UpdatedAt = dbContext.LocalNow();
-        var lines = receipt.Lines;
-        receipt.Lines = [];
-        if (receipt.Id == 0)
-        {
-            dbContext.Receipts.Add(receipt);
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-        else
-        {
-            dbContext.Receipts.Update(receipt);
-            await dbContext.Set<ReceiptLine>().Where(l => l.ReceiptId == receipt.Id).ExecuteDeleteAsync(cancellationToken);
-        }
-
-        foreach (var line in lines)
-        {
-            line.Id = 0;
-            line.ReceiptId = receipt.Id;
-            dbContext.Add(line);
-        }
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        receipt.Lines = lines;
-        return receipt.Id;
-    }
-
-    public async Task DeleteAsync(int id, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await dbContext.Receipts.Where(r => r.Id == id && r.Status == ReceiptStatus.Draft).ExecuteDeleteAsync(cancellationToken);
-    }
-
-    public async Task VoidAsync(int id, int userId, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var now = dbContext.LocalNow();
-        await dbContext.Receipts.Where(r => r.Id == id && r.Status == ReceiptStatus.Posted).ExecuteUpdateAsync(
-            set => set.SetProperty(r => r.Status, ReceiptStatus.Voided).SetProperty(r => r.VoidedByUserId, userId).SetProperty(r => r.VoidedAt, now).SetProperty(r => r.UpdatedAt, now),
-            cancellationToken);
-    }
-
-    public async Task SetLinePricesAsync(IReadOnlyList<(int LineId, decimal UnitPrice)> prices, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
-        var posted = dbContext.Receipts.Where(r => r.Status == ReceiptStatus.Posted);
-        foreach (var (lineId, unitPrice) in prices)
-        {
-            await dbContext.Set<ReceiptLine>()
-                .Where(l => l.Id == lineId && posted.Any(r => r.Id == l.ReceiptId))
-                .ExecuteUpdateAsync(set => set.SetProperty(l => l.UnitPrice, unitPrice), cancellationToken);
-        }
-
-        int[] lineIds = [.. prices.Select(p => p.LineId)];
-        var now = dbContext.LocalNow();
-        await posted.Where(r => r.Lines.Any(l => lineIds.Contains(l.Id)))
-            .ExecuteUpdateAsync(set => set.SetProperty(r => r.UpdatedAt, now), cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-    }
-
-    public async Task<IReadOnlyList<int>> ReleaseOrderLinesAsync(IReadOnlyCollection<int> orderLineIds, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
-        int[] ids = [.. orderLineIds];
-        var voided = dbContext.Receipts.Where(r => r.Status == ReceiptStatus.Voided);
-        var lines = dbContext.Set<ReceiptLine>()
-            .Where(l => l.PurchaseOrderLineId != null && ids.Contains(l.PurchaseOrderLineId.Value) && voided.Any(r => r.Id == l.ReceiptId));
-        var receiptIds = await lines.Select(l => l.ReceiptId).Distinct().ToListAsync(cancellationToken);
-        await lines.ExecuteUpdateAsync(set => set.SetProperty(l => l.PurchaseOrderLineId, (int?)null), cancellationToken);
-        var now = dbContext.LocalNow();
-        await dbContext.Receipts.Where(r => receiptIds.Contains(r.Id)).ExecuteUpdateAsync(set => set.SetProperty(r => r.UpdatedAt, now), cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return receiptIds;
-    }
-
-    public async Task<IReadOnlyList<Receipt>> OfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var receipts = await dbContext.Receipts.AsNoTracking().Include(r => r.Lines).Where(r => r.PurchaseOrderId == purchaseOrderId)
-            .OrderBy(r => r.ReceivedOn).ThenBy(r => r.Id).ToListAsync(cancellationToken);
-        foreach (var receipt in receipts)
-        {
-            receipt.Lines.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
-        }
-
-        return receipts;
-    }
-
-    public async Task SetLineLotsAsync(IReadOnlyList<(int LineId, int LotId, string LotNumber)> lots, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        foreach (var (lineId, lotId, lotNumber) in lots)
-        {
-            await dbContext.Set<ReceiptLine>().Where(l => l.Id == lineId)
-                .ExecuteUpdateAsync(set => set.SetProperty(l => l.LotId, lotId).SetProperty(l => l.LotNumber, lotNumber), cancellationToken);
-        }
-    }
-
-    public async Task SetLastSupplierAsync(IEnumerable<int> itemIds, int supplierId, CancellationToken cancellationToken)
-    {
-        int[] ids = [.. itemIds.Distinct()];
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await dbContext.Items.Where(i => ids.Contains(i.Id)).ExecuteUpdateAsync(set => set.SetProperty(i => i.LastSupplierId, supplierId), cancellationToken);
-    }
 }

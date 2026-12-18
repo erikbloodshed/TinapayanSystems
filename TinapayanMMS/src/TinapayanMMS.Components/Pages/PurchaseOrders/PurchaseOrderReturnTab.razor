@@ -1,8 +1,8 @@
-@* A purchase order's Return tab (PurchaseOrderFormView, docs/adr/0027), as its Receive tab: one table of what goes back,
-   each row a lot one of the order's receipts brought in, picked at a place it's at. The rows returned are on top
-   (LineGrid's Leading), each with its check mark and its RTV, whose number prints its slip; under them the rows waiting,
-   each with the day it goes back and why, and its Return, which posts it alone, at once, as an RTV and takes it out of
-   stock. Auto Fill adds a row for each lot with all of it that can go back.
+@* A purchase order's Return tab (PurchaseOrderFormView, docs/adr/0045), as its Receive tab: one table of what went back
+   to the supplier, each row a lot one of the order's received lines brought in, picked at a place it's at, with how much
+   went back, the day and why. Save settles it with stock: a row added takes the goods out, one taken off or lowered puts
+   them back. There's no Return button and no return form: the order's own number carries every movement, and Print gives
+   a slip for each day goods went back. Auto Fill adds a row for each lot with all of it that can go back.
    As the Purchase tab's table: ten empty rows typed into from the first, the next opening once the row above names its
    lot; Insert Line (or the Insert key) and Remove Line right under it; a row dragged by its row header. The table always
    shows: while nothing can go back (a new order, nothing come yet, a cancelled one) its empty rows are drawn closed
@@ -10,37 +10,19 @@
 <div class="tab-card">
     <div class="table-card-lines return-lines">
         <LineGrid @ref="_lines" TRow="PurchaseOrderReturnRow" Items="State.ReturnLines" NewItem="State.NewReturnLine" BlankRows="10" ReadOnly="@(!State.CanReturn)" ClosedRows="true"
-                  Reorderable="State.CanReturn" InsertKey="State.CanReturn" OpensAddRow="@(static (PurchaseOrderReturnRow row) => row.ReceiptLineId is not null)"
+                  Reorderable="State.CanReturn" InsertKey="State.CanReturn" OpensAddRow="@(static (PurchaseOrderReturnRow row) => row.ReceivedLineId is not null)"
                   @bind-SelectedItem="State.SelectedReturnLine">
             <Header>
-                <th data-title="A lot the order's receipts brought in, at a place it's at, with how much of it can go back from there.">Lot</th>
+                <th data-title="A lot the order brought in, at a place it's at, with how much of it can go back from there.">Lot</th>
                 <th class="col-number">Quantity</th>
                 <th class="col-unit" data-title="The item's standard unit: returns count in it.">Unit</th>
-                <th class="col-date" data-title="The day it goes back: the row above's, or today, to start with. Its RTV is dated so.">Returned</th>
+                <th class="col-date" data-title="The day it goes back: the row above's, or today, to start with.">Returned</th>
                 <th class="col-reason" data-title="Why it goes back, for the supplier: wet sacks, the wrong item, past its date. The row above's to start with.">Why</th>
-                <th class="col-post"></th>
             </Header>
-            <Leading>
-                @foreach (var line in State.Returned)
-                {
-                    var text = State.ReturnedRowOf(line);
-                    <tr @key="line.ReturnLineId" class="line-fixed @(line.IsVoided ? "voided" : "")">
-                        <td class="row-header" data-title="Returned">✓</td>
-                        <td class="cell-text" data-title="@text.Lot">@text.Lot</td>
-                        <td class="cell-text col-number">@text.Quantity</td>
-                        <td class="cell-text">@text.Unit</td>
-                        <td class="cell-text">@line.ReturnedOn.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
-                        <td class="cell-text" data-title="@line.Reason">@line.Reason</td>
-                        <td class="cell-text col-post">
-                            <a href="" @onclick="() => PrintReturn(line.ReturnId)" @onclick:preventDefault data-title="Print: previews this return's slip.">@line.Number</a>@(line.IsVoided ? " · voided" : "")
-                        </td>
-                    </tr>
-                }
-            </Leading>
             <Row Context="row">
                 <td>
                     <PickField TItem="ReturnLotChoice" Items="State.ReturnLotChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="520px" Disabled="!State.CanReturn"
-                               Value="State.ReturnLotOf(row)" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.ReceiptLineId), static (PurchaseOrderReturnRow r, ReturnLotChoice? v) => Pick(r, v)))" />
+                               Value="State.ReturnLotOf(row)" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.ReceivedLineId), static (PurchaseOrderReturnRow r, ReturnLotChoice? v) => Pick(r, v)))" />
                 </td>
                 <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.Quantity), static (PurchaseOrderReturnRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0"
                                  ReadOnly="!State.CanReturn" CssClass="cell-field" /></td>
@@ -48,25 +30,18 @@
                 <td><DateField Value="row.ReturnedOn" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.ReturnedOn), static (PurchaseOrderReturnRow r, DateOnly? v) => r.ReturnedOn = v))"
                                ReadOnly="!State.CanReturn" CssClass="cell-field" /></td>
                 <td><TextField Value="@row.Reason" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.Reason), static (PurchaseOrderReturnRow r, string v) => r.Reason = v))" ReadOnly="!State.CanReturn" CssClass="cell-field" /></td>
-                <td class="col-post">
-                    @if (State.CanReturn && State.ReturnLines.Contains(row))
-                    {
-                        <ActionButton Label="Return" Icon="AppIcon.Apply" Disabled="@(!State.CanPostReturn(row))" OnClick="() => State.ReturnRowAsync(row)"
-                                      Tooltip="Return: posts this row alone as a return to the supplier (RTV) and takes it out of stock. It can't change after." />
-                    }
-                </td>
             </Row>
         </LineGrid>
     </div>
     @if (State.CanReturn)
     {
         <div class="lines-footer">
-            <p class="caption">Drag a row by its row header to move it.</p>
+            <p class="caption">Drag a row by its row header to move it. Save takes what's typed out of stock.</p>
             <div class="button-row">
                 <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync"
                               Tooltip="Insert Line: a blank row above the one picked, or at the bottom. Insert." />
                 <CommandButton Command="State.RemoveReturnLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line"
-                               Tooltip="Remove Line: takes the row picked off the tab. One returned already stays." />
+                               Tooltip="Remove Line: takes the row picked off the tab. Save then puts its goods back into stock." />
             </div>
         </div>
         <div class="button-row form-extra">
@@ -76,6 +51,18 @@
     else if (NotYetText is { } notYet)
     {
         <div class="lines-footer"><p class="caption">@notYet</p></div>
+    }
+    @if (State.ReturnedDays.Count > 0)
+    {
+        <div class="header-fields tab-footer">
+            <span class="tab-footer-figure">
+                Print:
+                @foreach (var day in State.ReturnedDays)
+                {
+                    <a href="" @onclick="() => PrintReturn(day)" @onclick:preventDefault data-title="Print: previews the slip of what went back on this day.">@day.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</a>
+                }
+            </span>
+        </div>
     }
 </div>
 
@@ -95,17 +82,17 @@
 
     // Why nothing can go back yet: a cancelled order takes no goods; any other, till something has come against it.
     private string? NotYetText =>
-        State.Returned.Count > 0 ? null
+        State.ReturnLines.Any(l => !l.IsBlank) ? null
         : State.Status == PurchaseOrderStatus.Cancelled ? State.ReceiveNotYetText
         : "Nothing of it can go back until something has come against it.";
 
-    // An RTV's number: its slip, to print or save as a PDF.
-    private void PrintReturn(int returnId) => Previews.Show(FormPrintouts.OfReturn(State, returnId, DateTime.Now));
+    // A day's slip of what went back, to print or save as a PDF.
+    private void PrintReturn(DateOnly day) => Previews.Show(FormPrintouts.OfReturn(State, day, DateTime.Now));
 
     // The place first, so the lot picked finds its place when its pick fills in how much.
     private static void Pick(PurchaseOrderReturnRow row, ReturnLotChoice? choice)
     {
         (row.LocationId, row.Sublocation) = (choice?.Lot.LocationId ?? 0, choice?.Lot.Sublocation ?? string.Empty);
-        row.ReceiptLineId = choice?.Lot.ReceiptLineId;
+        row.ReceivedLineId = choice?.Lot.ReceivedLineId;
     }
 }

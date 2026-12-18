@@ -29,7 +29,7 @@ internal sealed class QuickFindQueries(IFindReads reads, ICurrentUser current) :
     {
         FindKind.Item => AccessArea.Items,
         FindKind.Supplier => AccessArea.Suppliers,
-        FindKind.PurchaseOrder or FindKind.Receipt or FindKind.SupplierReturn => AccessArea.PurchaseOrders,
+        FindKind.PurchaseOrder => AccessArea.PurchaseOrders,
         FindKind.Requisition or FindKind.Release => AccessArea.Requisitions,
         FindKind.StoresReturn => AccessArea.Returns,
         _ => AccessArea.StockControl,
@@ -40,7 +40,7 @@ internal sealed class QuickFindQueries(IFindReads reads, ICurrentUser current) :
     {
         FindKind.Item => "items",
         FindKind.Supplier => "suppliers",
-        FindKind.PurchaseOrder or FindKind.Receipt or FindKind.SupplierReturn => "purchase-orders",
+        FindKind.PurchaseOrder => "purchase-orders",
         FindKind.Requisition or FindKind.Release => "requisitions",
         FindKind.StoresReturn => "returns",
         FindKind.Wastage => "stock-control/wastage",
@@ -52,8 +52,6 @@ internal sealed class QuickFindQueries(IFindReads reads, ICurrentUser current) :
     private static string KindOf(FindKind kind) => kind switch
     {
         FindKind.PurchaseOrder => "Purchase order",
-        FindKind.Receipt => "Receiving report",
-        FindKind.SupplierReturn => "Return to supplier",
         FindKind.Release => "Release",
         FindKind.StoresReturn => "Return to stores",
         FindKind.Wastage => "Wastage report",

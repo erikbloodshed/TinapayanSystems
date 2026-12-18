@@ -185,7 +185,7 @@ as TinapayanRMS's are: a wide one gets a class with a minimum width and its narr
 card. A day is a `DateField` (`SfDatePicker`, one undo step a change).
 
 **The wire's JSON is source-generated contexts by area**: `WireJson` (accounts, settings, server), `StockWireJson`
-(items, stock), `PurchasingWireJson` (purchase orders, their receipts and returns, Reorder Stock), `RequisitionsWireJson` (requisitions, releases and returns to stores), `StockControlWireJson` (wastage,
+(items, stock), `PurchasingWireJson` (purchase orders, what came in and went back on them, Reorder Stock), `RequisitionsWireJson` (requisitions, releases and returns to stores), `StockControlWireJson` (wastage,
 adjustments, count sheets and transfers), `ReportsWireJson` (the reports) and `DataWireJson` (Settings → Import and Export's CSV),
 each kept under its coupling limit;
 MMS Server chains them all. A new area's records get a context of their own, chained in `ServerHost`. A form's number

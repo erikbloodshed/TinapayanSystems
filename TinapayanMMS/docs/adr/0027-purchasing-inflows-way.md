@@ -1,5 +1,9 @@
 # 0027. Purchase orders inFlow's way: discount and VAT, receiving and returns on the order
 
+**The Receive and Return tabs are no longer drafts posted into numbered RRs and RTVs:** ADR 0045, 2026-12-18, makes them
+lines on the order that Save settles with stock. What this record says about the order itself, its discounts, its tax and
+what the tabs hold still holds.
+
 **Status:** Accepted, 2026-12-10, the owner: "refactor the way purchase order is created and the stocks receive. copy
 some of the features of tinapayanhub for this", with inFlow's *create and complete a purchase order* as the reference,
 "we only transfer stocks to department and sell it". The owner's answers, each asked: a Receive tab on the order; keep

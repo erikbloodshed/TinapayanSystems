@@ -210,8 +210,5 @@ public class PurchaseOrderFormUndoTests
 
         public Task SaveAsync(PurchaseOrderStockRequest request, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task<string> ReceiveAsync(PurchaseOrderStockRequest request, CancellationToken cancellationToken) => Task.FromResult("RR-2026-0001");
-
-        public Task<string> ReturnAsync(PurchaseOrderStockRequest request, CancellationToken cancellationToken) => Task.FromResult("RTV-2026-0001");
     }
 }

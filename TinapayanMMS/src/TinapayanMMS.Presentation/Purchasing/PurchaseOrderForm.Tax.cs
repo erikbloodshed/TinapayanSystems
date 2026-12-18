@@ -50,7 +50,7 @@ public sealed partial class PurchaseOrderForm
 
     // Settled, as MMS Server has it: a saved order goods have come against, or completed. It keeps its tax until another scheme
     // is picked, and a supplier corrected leaves its scheme as it is.
-    private bool IsSettled => _saved is { } saved && (Received.Count > 0 || saved.Status != PurchaseOrderStatus.Placed);
+    private bool IsSettled => _saved is { } saved && (_savedStock is { Received.Count: > 0 } || saved.Status != PurchaseOrderStatus.Placed);
 
     private void RaiseTaxChanged()
     {

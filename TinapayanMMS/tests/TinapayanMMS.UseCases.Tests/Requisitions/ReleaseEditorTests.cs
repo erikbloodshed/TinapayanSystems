@@ -6,7 +6,6 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Returns;
 using TinapayanMMS.UseCases.Settings;
@@ -146,8 +145,7 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var pack = (await UseCase<IUnitOfMeasureEditor>(keeper).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "pk").Id;
         var eggs = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
             0, "E1", "Eggs", null, null, w.Kg, null, null, pack, 3m, null, null, null, null, Location.WarehouseId, "A1", false, null, null, true, null, null, []), null), Cancellation);
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
-            [new ReceiptLineDetail(eggs, w.Kg, 11m, "E-1", null, Location.WarehouseId, "A1", null, false, null)]));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Came(eggs, w.Kg, 11m, "E-1", null, Location.WarehouseId, "A1", null));
         var id = await UseCase<IRequisitionEditor>(keeper).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
             0, null, RequisitionStatus.Draft, Today, Today.AddDays(1), w.Production, Location.WarehouseId, null, null, 0, null, null,
             [new RequisitionLineDetail(0, eggs, pack, 3.6667m)]), null), Cancellation);
@@ -170,8 +168,7 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
         new(new StoresReturnDetail(id, null, ReceiptStatus.Draft, Today, departmentId, null, null, null, null, [new StoresReturnLineDetail(releaseLineId, quantity)]), null);
 
     private async Task ReceiveAsync(World w, params (string Lot, DateOnly Expiry, int LocationId, string Sublocation, decimal Kilos)[] lots) =>
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(w.Keeper), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
-            [.. lots.Select(l => new ReceiptLineDetail(w.Flour, w.Kg, l.Kilos, l.Lot, l.Expiry, l.LocationId, l.Sublocation, null, false, null))]));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(w.Keeper), w.Mills, Today, [.. lots.Select(l => Came(w.Flour, w.Kg, l.Kilos, l.Lot, l.Expiry, l.LocationId, l.Sublocation))]);
 
     // A requisition of flour for the department, typed in by the keeper and saved; its id.
     private static Task<int> DraftAsync(World w, int departmentId, decimal kilos) =>

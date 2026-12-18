@@ -6,7 +6,6 @@ using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
-using TinapayanMMS.Presentation.Receiving;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Requisitions;
@@ -325,7 +324,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
     /// </summary>
     public string ReleasedTextOf(RequisitionLineRow row) =>
         ShowsReleased && row is { Item: { } item, Unit: { } unit }
-        && ((SavedLineOf(row, item) is { } saved && saved.UnitId == unit.Id ? saved.UomFactor : (decimal?)null) ?? ReceiptLineRow.FactorOf(item, unit.Id)) is > 0m and var factor
+        && ((SavedLineOf(row, item) is { } saved && saved.UnitId == unit.Id ? saved.UomFactor : (decimal?)null) ?? Purchasing.ReceivedLineRow.FactorOf(item, unit.Id)) is > 0m and var factor
             ? (row.Released / factor).ToString("#,0.####", CultureInfo.CurrentCulture)
             : string.Empty;
 

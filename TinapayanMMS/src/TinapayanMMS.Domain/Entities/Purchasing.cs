@@ -95,50 +95,76 @@ public sealed class PurchaseOrderLine
     public decimal ReturnedStandardQuantity { get; set; }
 }
 
-/// <summary>A return to the supplier, RTV: stock taken back out of its lots, with why. A draft until posted (docs/adr/0024).</summary>
-public sealed class SupplierReturn
+/// <summary>
+/// A line of what came in on a purchase order (docs/adr/0045): the order's line it brings in, the quantity in one of the
+/// item's units, the lot it made, where it was put away, the day it came and the supplier's DR it came on. It is what the
+/// order says came: the Receive tab's Save settles stock with it, and every change of it moves stock.
+/// </summary>
+public sealed class ReceivedLine
+{
+    public const int ReferenceMaxLength = 50;
+
+    public int Id { get; set; }
+
+    public int PurchaseOrderId { get; set; }
+
+    public int SortOrder { get; set; }
+
+    /// <summary>The order's line it brings in.</summary>
+    public int PurchaseOrderLineId { get; set; }
+
+    public int ItemId { get; set; }
+
+    public int UnitId { get; set; }
+
+    /// <summary>How many standard units one of its unit is, as it was received.</summary>
+    public decimal UomFactor { get; set; }
+
+    public decimal Quantity { get; set; }
+
+    public decimal StandardQuantity { get; set; }
+
+    /// <summary>The supplier's lot number; one left empty is named after the order and the line.</summary>
+    public string LotNumber { get; set; } = string.Empty;
+
+    public DateOnly? ExpiryDate { get; set; }
+
+    public int LocationId { get; set; }
+
+    public string Sublocation { get; set; } = string.Empty;
+
+    /// <summary>The temperature taken on arrival, °C, for chilled and frozen goods.</summary>
+    public decimal? Temperature { get; set; }
+
+    /// <summary>The lot its stock is in: made or found as the line is saved.</summary>
+    public int LotId { get; set; }
+
+    /// <summary>What one of its unit cost: its order line's price after discount, without tax (docs/adr/0027).</summary>
+    public decimal? UnitPrice { get; set; }
+
+    /// <summary>The day it came (inFlow's Receive Date).</summary>
+    public DateOnly ReceivedOn { get; set; }
+
+    /// <summary>The supplier's delivery receipt or invoice number it came on (docs/adr/0045).</summary>
+    public string? Reference { get; set; }
+}
+
+/// <summary>
+/// A line of what went back to the supplier from a purchase order (docs/adr/0045): the received line's lot it takes out of
+/// stock, how much, from where, the day it went and why. The Return tab's Save settles stock with it.
+/// </summary>
+public sealed class ReturnedLine
 {
     public const int ReasonMaxLength = 300;
 
     public int Id { get; set; }
 
-    public string? Number { get; set; }
-
-    public ReceiptStatus Status { get; set; }
-
-    public DateOnly ReturnedOn { get; set; }
-
-    public int SupplierId { get; set; }
-
-    public string? Reason { get; set; }
-
-    /// <summary>The purchase order whose goods go back, made on its Return tab; none for stock bought without one.</summary>
-    public int? PurchaseOrderId { get; set; }
-
-    public int CreatedByUserId { get; set; }
-
-    public int? PostedByUserId { get; set; }
-
-    public DateTime? PostedAt { get; set; }
-
-    /// <summary>Who voided it by reopening its purchase order, and when; none while it stands.</summary>
-    public int? VoidedByUserId { get; set; }
-
-    public DateTime? VoidedAt { get; set; }
-
-    public DateTime? UpdatedAt { get; set; }
-
-    public List<SupplierReturnLine> Lines { get; set; } = [];
-}
-
-/// <summary>A return's line: a lot of an item at a place, and how much of it goes back, in standard units.</summary>
-public sealed class SupplierReturnLine
-{
-    public int Id { get; set; }
-
-    public int SupplierReturnId { get; set; }
+    public int PurchaseOrderId { get; set; }
 
     public int SortOrder { get; set; }
+
+    /// <summary>The received line whose goods go back.</summary>
+    public int ReceivedLineId { get; set; }
 
     public int ItemId { get; set; }
 
@@ -148,16 +174,10 @@ public sealed class SupplierReturnLine
 
     public string Sublocation { get; set; } = string.Empty;
 
+    /// <summary>How much goes back, in standard units.</summary>
     public decimal Quantity { get; set; }
 
-    /// <summary>The order's receipt line whose goods go back, on a return made on a purchase order; none otherwise.</summary>
-    public int? ReceiptLineId { get; set; }
-
-    /// <summary>
-    /// The day it goes back and why, as its row on the order's Return tab says (docs/adr/0027): its RTV's once it's posted;
-    /// none on a line from before rows had their own, which takes its return's.
-    /// </summary>
-    public DateOnly? ReturnedOn { get; set; }
+    public DateOnly ReturnedOn { get; set; }
 
     public string? Reason { get; set; }
 }

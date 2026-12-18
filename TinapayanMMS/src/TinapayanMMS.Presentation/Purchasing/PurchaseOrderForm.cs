@@ -5,7 +5,6 @@ using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
-using TinapayanMMS.Presentation.Receiving;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
@@ -31,8 +30,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     [
         nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(TabTitle),
         nameof(CanEditOrder), nameof(TaxRate), nameof(TaxText), nameof(Totals),
-        nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(ReceiveNotYetText), nameof(CanReceive), nameof(Received), nameof(ShowsReturnTab), nameof(CanReturn),
-        nameof(Returned), nameof(ReturnLotChoices),
+        nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(ReceiveNotYetText), nameof(CanReceive), nameof(ShowsReturnTab), nameof(CanReturn),
+        nameof(ReturnLotChoices),
     ];
 
     private readonly PurchaseOrdersState _view;
@@ -172,10 +171,11 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     public bool CanEditOrder => CanEdit && (EditingId == 0 || PurchaseOrderRules.CanEdit(Status));
 
     /// <summary>
-    /// Goods have come against the line: a posted receipt names it, rejected or not, so it keeps its item and unit and isn't
-    /// taken away (docs/adr/0043). What a Reopen voided doesn't count: a reopened order's lines change again.
+    /// Goods have come in on the line: a received line names it, so it keeps its item and unit and isn't taken away
+    /// (docs/adr/0043). Taking what came off the Receive tab and saving frees it again (docs/adr/0045).
     /// </summary>
-    public bool HasCome(PurchaseOrderLineRow row) => row is { LineId: not 0 } && Received.Any(r => r.PurchaseOrderLineId == row.LineId && !r.IsVoided);
+    public bool HasCome(PurchaseOrderLineRow row) =>
+        row is { LineId: not 0 } && (_savedStock?.Received ?? []).Any(r => r.PurchaseOrderLineId == row.LineId);
 
     /// <summary>It can be cancelled: open, nothing come against it, for someone with Edit.</summary>
     public bool CanCancel => CanEdit && EditingId != 0 && PurchaseOrderRules.CanCancel(Status) && Lines.All(l => l.Received == 0m);
@@ -441,8 +441,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     private void Rescale(PurchaseOrderLineRow row, ReceivingItemChoice item, UnitOfMeasureDetail unit)
     {
-        var from = row.UnitBefore is { } before ? ReceiptLineRow.FactorOf(item, before.Id) ?? SavedFactorOf(row, item, before.Id) : null;
-        var to = ReceiptLineRow.FactorOf(item, unit.Id) ?? SavedFactorOf(row, item, unit.Id);
+        var from = row.UnitBefore is { } before ? ReceivedLineRow.FactorOf(item, before.Id) ?? SavedFactorOf(row, item, before.Id) : null;
+        var to = ReceivedLineRow.FactorOf(item, unit.Id) ?? SavedFactorOf(row, item, unit.Id);
         if (CatalogPriceFor(item, unit) is { } catalog)
         {
             row.UnitPrice = catalog;
@@ -465,13 +465,13 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     /// last ordered at from anyone; none without either.
     /// </summary>
     internal decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) =>
-        CatalogPriceFor(item, unit) ?? (unit is not null && ReceiptLineRow.FactorOf(item, unit.Id) is { } factor
+        CatalogPriceFor(item, unit) ?? (unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
             && Choices.LastPrices.FirstOrDefault(p => p.ItemId == item.Id) is { } last
                 ? UnitConversionRules.Rescale(last.StandardUnitPrice, 1m, factor)
                 : null);
 
     private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) =>
-        Supplier is { } supplier && unit is not null && ReceiptLineRow.FactorOf(item, unit.Id) is { } factor
+        Supplier is { } supplier && unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
         && Choices.Prices.FirstOrDefault(p => p.SupplierId == supplier.Id && p.ItemId == item.Id) is { LastPrice: { } price } entry
             ? UnitConversionRules.Rescale(price, entry.PackFactor, factor)
             : null;
@@ -571,25 +571,18 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
             ? typed
             : typed with { Lines = [.. typed.Lines.Where(l => saved.Lines.Any(s => s.Id == l.OrderLineId && s.ItemId == l.ItemId))] } is { Lines.Count: > 0 } kept ? kept : null;
 
-    // Complete Order and Reopen, for someone with Edit, on an order saved as it shows.
+    // Complete Order and Reopen, for someone with the order's own Edit right (reopening leaves what came, docs/adr/0045),
+    // on an order saved as it shows.
     private (ScreenCommand Complete, ScreenCommand Reopen) CompletionCommands() => (
         new ScreenCommand(CompleteAsync, () => !History.IsDirty && AreDetailsReady && CanEdit && PurchaseOrderRules.IsOpen(Status)),
         new ScreenCommand(
             () => RunWithConfirmationAsync(ReopenQuestion(), () => StepAsync(_editor.ReopenAsync, null, "reopened")),
-            () => !History.IsDirty && AreDetailsReady && CanEdit && _user.CanEdit(AccessArea.Receiving) && PurchaseOrderRules.IsCompleted(Status)));
+            () => !History.IsDirty && AreDetailsReady && CanEdit && PurchaseOrderRules.IsCompleted(Status)));
 
-    // Reopen's question, naming what it undoes: the receipts and returns that stand are voided, their stock taken back.
-    private string ReopenQuestion()
-    {
-        var undone = Received.Where(l => !l.IsVoided).Select(l => l.Number)
-            .Concat(Returned.Where(l => !l.IsVoided).Select(l => l.Number))
-            .Distinct()
-            .ToList();
-        return undone.Count == 0
-            ? $"Reopen {Number}? Goods can come against it again."
-            : $"Reopen {Number}? {string.Join(", ", undone)} {(undone.Count == 1 ? "is" : "are")} voided: what came goes out of stock again, what went back "
-              + "comes back, and the order is open with nothing received. It's refused if some has been used since.";
-    }
+    // Reopen's question: it only reopens (docs/adr/0045), so it says what stays.
+    private string ReopenQuestion() => (_savedStock?.Received ?? []).Count == 0
+        ? $"Reopen {Number}? Goods can come against it again."
+        : $"Reopen {Number}? What came in on it stays received and in stock, and the rest is on order again.";
 
     // Complete Order: a question when everything has come, else why the rest won't.
     private Task CompleteAsync()

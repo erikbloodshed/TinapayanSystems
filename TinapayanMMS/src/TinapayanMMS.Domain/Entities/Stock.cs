@@ -4,8 +4,8 @@ namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
 /// An item's lot (docs/adr/0023): its number, its expiry (required when the item tracks expiry), the day it was received
-/// and who from. An item, lot number and expiry are unique together. The receipt lines that brought it in name it
-/// (ReceiptLine.LotId); it names none back, so the two tables don't refer to each other in a circle.
+/// and who from. An item, lot number and expiry are unique together. The received lines that brought it in name it
+/// (ReceivedLine.LotId); it names none back, so the two tables don't refer to each other in a circle.
 /// </summary>
 public sealed class StockLot
 {
@@ -86,109 +86,4 @@ public sealed class StockMovement
     public int UserId { get; set; }
 
     public string? Remarks { get; set; }
-}
-
-/// <summary>
-/// A receiving report, RR, made on a purchase order's Receive tab (docs/adr/0027): what came in from a supplier, line by
-/// line, each with its lot, expiry, place and whether it was accepted. A draft takes no number and can change; posting
-/// numbers it and brings its accepted lines into stock, and it never changes after (docs/adr/0024). One from before has
-/// no order: Receiving took those until 2026-12-15.
-/// </summary>
-public sealed class Receipt
-{
-    public const int ReferenceMaxLength = 50;
-    public const int RemarksMaxLength = 500;
-
-    public int Id { get; set; }
-
-    /// <summary>RR-YYYY-####, given as it's posted; null for a draft.</summary>
-    public string? Number { get; set; }
-
-    public ReceiptStatus Status { get; set; }
-
-    public DateOnly ReceivedOn { get; set; }
-
-    public int SupplierId { get; set; }
-
-    /// <summary>The purchase order it was received against; none for a delivery with none.</summary>
-    public int? PurchaseOrderId { get; set; }
-
-    /// <summary>The supplier's delivery receipt or invoice number.</summary>
-    public string? Reference { get; set; }
-
-    public string? Remarks { get; set; }
-
-    public int CreatedByUserId { get; set; }
-
-    public int? PostedByUserId { get; set; }
-
-    public DateTime? PostedAt { get; set; }
-
-    /// <summary>Who voided it by reopening its purchase order, and when; none while it stands.</summary>
-    public int? VoidedByUserId { get; set; }
-
-    public DateTime? VoidedAt { get; set; }
-
-    public DateTime? UpdatedAt { get; set; }
-
-    public List<ReceiptLine> Lines { get; set; } = [];
-}
-
-/// <summary>
-/// A receipt's line: the item, the unit it was counted in with how many standard units one was then (UomFactor) and the
-/// quantity typed, its standard quantity, the lot, the place, the temperature taken, and whether it was accepted.
-/// </summary>
-public sealed class ReceiptLine
-{
-    public const int RejectReasonMaxLength = 200;
-
-    public int Id { get; set; }
-
-    public int ReceiptId { get; set; }
-
-    public int SortOrder { get; set; }
-
-    public int ItemId { get; set; }
-
-    /// <summary>The purchase order's line it brings in, on a receipt against one.</summary>
-    public int? PurchaseOrderLineId { get; set; }
-
-    public int UnitId { get; set; }
-
-    public decimal UomFactor { get; set; }
-
-    public decimal Quantity { get; set; }
-
-    public decimal StandardQuantity { get; set; }
-
-    /// <summary>The supplier's lot number; one left empty is the receipt's number and the line's, as it's posted.</summary>
-    public string LotNumber { get; set; } = string.Empty;
-
-    public DateOnly? ExpiryDate { get; set; }
-
-    public int LocationId { get; set; }
-
-    public string Sublocation { get; set; } = string.Empty;
-
-    /// <summary>The temperature taken on arrival, °C, for chilled and frozen goods.</summary>
-    public decimal? Temperature { get; set; }
-
-    public bool IsRejected { get; set; }
-
-    public string? RejectReason { get; set; }
-
-    /// <summary>The lot it made, as it was posted.</summary>
-    public int? LotId { get; set; }
-
-    /// <summary>
-    /// What one of its unit cost: its purchase order line's price after discount, without tax (docs/adr/0027); none on a
-    /// delivery with no order.
-    /// </summary>
-    public decimal? UnitPrice { get; set; }
-
-    /// <summary>
-    /// The day it came, as its row on the order's Receive tab says (inFlow's Receive Date, docs/adr/0027): its RR's date
-    /// once it's posted; none on a line from before rows had their own day, which takes its receipt's.
-    /// </summary>
-    public DateOnly? ReceivedOn { get; set; }
 }

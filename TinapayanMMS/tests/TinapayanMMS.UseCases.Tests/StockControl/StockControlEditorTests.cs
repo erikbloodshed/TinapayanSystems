@@ -8,7 +8,6 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.StockControl;
@@ -204,8 +203,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     // Receives one lot of flour; its lot's id.
     private async Task<int> ReceiveAsync(World w, string lot, int locationId, string sublocation, decimal kilos)
     {
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(w.Keeper), new ReceiptDetail(0, null, ReceiptStatus.Draft, Today, w.Mills, null, null, null, null, null,
-            [new ReceiptLineDetail(w.Flour, w.Kg, kilos, lot, new DateOnly(2027, 3, 1), locationId, sublocation, null, false, null)]));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(w.Keeper), w.Mills, Today, Came(w.Flour, w.Kg, kilos, lot, new DateOnly(2027, 3, 1), locationId, sublocation, null));
         return (await UseCase<IStockControlQueries>(w.Keeper).GetChoicesAsync(Cancellation)).Lots.First(l => l.LotNumber == lot).LotId;
     }
 
