@@ -206,6 +206,91 @@
     color: var(--muted-foreground);
 }
 
+/* The Items list as a table (ItemsListCard): narrower than the form beside it, in a smaller hand, its three columns of a
+   width each, the same for the headers and every row. The rows are FolderTree's, with no folders among them, so each row's
+   expander is hidden and its three cells are the grid's; the row's own padding-left is inline (its depth, always 0 here),
+   which the header matches. */
+.items-card {
+    flex: 0 0 300px;
+    min-width: 0;
+    font-size: 0.8rem;
+    --items-columns: minmax(0, 1fr) 5.5rem 4.75rem;
+}
+
+.items-card .list-search {
+    width: 140px;
+    font-size: 0.8rem;
+}
+
+.items-card .items-columns {
+    display: grid;
+    grid-template-columns: var(--items-columns);
+    gap: 6px;
+    padding: 0 8px 4px;
+}
+
+.items-card .col-head {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.items-card .col-head:hover {
+    color: var(--heading-foreground);
+}
+
+.items-card .col-head.sorted {
+    color: var(--heading-foreground);
+}
+
+.items-card .sort-arrow {
+    margin-left: 2px;
+}
+
+.items-card .tree-row {
+    display: grid;
+    grid-template-columns: var(--items-columns);
+    align-items: center;
+}
+
+.items-card .tree-expander {
+    display: none;
+}
+
+.items-card .col-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.items-card .tree-code {
+    margin-left: 0;
+    font-size: 0.75rem;
+    flex: none;
+}
+
+.items-card .col-category {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--muted-foreground);
+}
+
+.items-card .col-stock,
+.items-card .col-head.col-stock {
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* A numbered form in its list keeps its whole number; its caption (when, who, what for) gives way instead. */
 .tree-row:has(.form-caption) .tree-title {
     flex-shrink: 0;

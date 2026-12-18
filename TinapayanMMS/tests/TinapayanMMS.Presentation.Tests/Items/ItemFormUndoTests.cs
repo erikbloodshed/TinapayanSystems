@@ -177,7 +177,7 @@ public class ItemFormUndoTests
             [new Choice(1, "Mills Co", true), new Choice(2, "Dairy Farms", true)]);
 
         public Task<IReadOnlyList<ItemSummary>> ListAsync(CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<ItemSummary>>([new ItemSummary(1, "F1", "Flour", null, true, null, Flour.UpdatedAt)]);
+            Task.FromResult<IReadOnlyList<ItemSummary>>([new ItemSummary(1, "F1", "Flour", null, null, "kg", 0m, true, null, Flour.UpdatedAt)]);
 
         public Task<ItemDetail> GetAsync(int id, CancellationToken cancellationToken) => Task.FromResult(Flour);
 

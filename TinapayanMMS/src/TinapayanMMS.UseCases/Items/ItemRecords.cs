@@ -3,8 +3,24 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.UseCases.Items;
 
-/// <summary>An item as the Items screen lists it, with when it was last saved (SavedVersionRules).</summary>
-public sealed record ItemSummary(int Id, string Code, string Name, int? CategoryId, bool IsActive, int? RmsMaterialId, DateTime? UpdatedAt);
+/// <summary>
+/// An item as the Items screen's table lists it: its name and code, the category it's filed in, what it has in stock in
+/// its standard unit, and when it was last saved (SavedVersionRules).
+/// </summary>
+/// <param name="CategoryName">The category's name; null for an item filed in none.</param>
+/// <param name="UnitAbbreviation">The standard unit's abbreviation ("kg"), which the stock is counted in.</param>
+/// <param name="OnHand">Its stock now, in standard units, every lot and place together.</param>
+public sealed record ItemSummary(
+    int Id,
+    string Code,
+    string Name,
+    int? CategoryId,
+    string? CategoryName,
+    string UnitAbbreviation,
+    decimal OnHand,
+    bool IsActive,
+    int? RmsMaterialId,
+    DateTime? UpdatedAt);
 
 /// <summary>An item filed in another category (none: no category), as the list's drag or Move To files it.</summary>
 public sealed record ItemMove(int ItemId, int? CategoryId);

@@ -43,14 +43,30 @@ public interface IItemEditor
 /// <inheritdoc cref="IItemQueries"/>
 internal sealed class ItemQueries(
     IItemRepository items, ICategoryRepository categories, IUnitOfMeasureRepository units, ILocationRepository locations, ISupplierRepository suppliers,
-    ICurrentUser current) : IItemQueries
+    IStockReads stock, ICurrentUser current) : IItemQueries
 {
     public const string GoneText = "That item isn't there any more.";
 
     public async Task<IReadOnlyList<ItemSummary>> ListAsync(CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Items);
-        return [.. (await items.ListAsync(cancellationToken)).Select(i => new ItemSummary(i.Id, i.Code, i.Name, i.CategoryId, i.IsActive, i.RmsMaterialId, i.UpdatedAt))];
+        var categoryNames = (await categories.GetAllAsync(cancellationToken)).ToDictionary(c => c.Id, c => c.Name);
+        var abbreviations = (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
+        var onHand = await stock.OnHandAsync(cancellationToken);
+        return
+        [
+            .. (await items.ListAsync(cancellationToken)).Select(i => new ItemSummary(
+                i.Id,
+                i.Code,
+                i.Name,
+                i.CategoryId,
+                i.CategoryId is { } category && categoryNames.TryGetValue(category, out var named) ? named : null,
+                abbreviations.TryGetValue(i.StandardUnitId, out var abbreviation) ? abbreviation : string.Empty,
+                onHand.TryGetValue(i.Id, out var quantity) ? quantity : 0m,
+                i.IsActive,
+                i.RmsMaterialId,
+                i.UpdatedAt)),
+        ];
     }
 
     public async Task<ItemDetail> GetAsync(int id, CancellationToken cancellationToken)

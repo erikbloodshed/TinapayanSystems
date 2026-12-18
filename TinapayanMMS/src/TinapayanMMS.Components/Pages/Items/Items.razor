@@ -8,10 +8,11 @@
 
 <PageTitle>@(State!.Form?.SelectedItem?.Name ?? "Items") · TinapayanMMS</PageTitle>
 
-@* The Items view (docs/adr/0021): the items, in a list by category, beside a strip of tabs, an item open in each, as Visual
+@* The Items view (docs/adr/0021): the items, in a list beside a strip of tabs, an item open in each, as Visual
    Studio Code's editors are; under it, the form of the tab showing (ItemFormView), drawn afresh as another tab shows, each
    keeping what's typed into it. An item picked in the list opens in the preview tab, which the next one picked replaces
-   while it holds nothing unsaved. TinapayanRMS's Raw Materials view. *@
+   while it holds nothing unsaved. The list is a table of the items, so stock posted elsewhere reloads it too
+   (ChangeArea.Stock). TinapayanRMS's Raw Materials view. *@
 <div class="record-screen">
     <ItemsListCard List="State!.List" CanEdit="_canEdit" />
 
@@ -43,7 +44,7 @@
 
     protected override string AddressRoot => "items";
 
-    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Items, ChangeArea.UnitsOfMeasure, ChangeArea.Categories, ChangeArea.Locations, ChangeArea.Suppliers];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Items, ChangeArea.UnitsOfMeasure, ChangeArea.Categories, ChangeArea.Locations, ChangeArea.Suppliers, ChangeArea.Stock];
 
     protected override void OnInitialized()
     {

@@ -35,7 +35,7 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
         _categoryEditor = lookups.Categories;
         _unitEditor = lookups.Units;
         _logger = logger;
-        List = new ItemsList(this, editor, lookups.Categories, viewStateStore);
+        List = new ItemsList(this, editor, viewStateStore);
 
         // Runs each time the page opens (ScreenBase), on every change elsewhere, and after the forms' own saves. It merges
         // rather than replaces, so each form keeps what's typed; it runs as the form showing does (Runner).
@@ -67,6 +67,9 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
     {
         var choices = await _queries.GetChoicesAsync(CancellationToken.None);
         var items = await _queries.ListAsync(CancellationToken.None);
+
+        // A category deleted since (Settings → Categories, here or on another PC) is no longer one a form can hold.
+        var gone = Choices.Categories.Select(c => c.Id).Except(choices.Categories.Select(c => c.Id)).ToList();
         var forms = Tabs.All.Select(tab => tab.Form).ToList();
         var loads = forms.Select(form => (Form: form, Load: form.BeginLoad())).ToList();
         RefreshingEach(forms, () =>
@@ -82,6 +85,11 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
             foreach (var (form, load) in loads)
             {
                 form.TakeLoad(load);
+            }
+
+            foreach (var (form, categoryId) in forms.SelectMany(f => gone.Select(id => (Form: f, CategoryId: id))))
+            {
+                form.ForgetCategory(categoryId);
             }
         });
         foreach (var (form, load) in loads)
@@ -123,22 +131,10 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
         return true;
     }
 
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            List.Dispose();
-        }
-
-        base.Dispose(disposing);
-    }
-
     // The item picked, from the moment it's picked: the list syncs its row to it in the middle of the pick's own change.
     ItemSummary? IItemsListHost.SelectedItem => Form?.SelectedItem;
 
     int? IItemsListHost.EditingCategoryId => Form?.Category?.Id;
-
-    Task IItemsListHost.LoadAsync() => LoadCommand.ExecuteAsync();
 
     /// <summary>
     /// Adds a category of that name (Settings' Edit right), as a form's Category picker offers to, and reads the view again,
@@ -184,13 +180,6 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
         }
     }
 
-    void IItemsListHost.CategoryDeleted(int categoryId)
-    {
-        foreach (var tab in Tabs.All)
-        {
-            tab.Form.ForgetCategory(categoryId);
-        }
-    }
 }
 
 /// <summary>

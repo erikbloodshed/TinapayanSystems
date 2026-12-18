@@ -285,20 +285,22 @@ message when you ask for help: there's no password or key in it.
 
 ## 4. Items
 
-Click **Items** on the bar down the left. The items are listed down the left in a folder for each category (and **No
-Category** for those filed in none); type part of a code or a name into the search box to narrow the list.
+Click **Items** on the bar down the left. The items are listed down the left as a table, a row each, in three columns:
+the item's name with its code, the **Category** it's filed in (a dash for none), and the **Stock** it has on hand in its
+standard unit. Type part of a code or a name into the search box to narrow the list.
 
+- **The order.** Click a column's header to put the table in its order, and click it again to turn it about (the arrow
+  says which way). It opens in order of name, and keeps whichever order you left it in.
 - **Opening items.** Click an item to open it in a tab beside the list. The next item you click takes the same tab's
   place, unless you changed something in it: then it keeps its tab, marked with a dot, and the next opens in a new one.
   Double-click an item to keep it open in a tab of its own. Close a tab with its ✕; if it holds changes, you're asked
   whether to save them.
-- **New Item** (the **+** above the list, or **New Item Here** on a folder's right-click menu) adds a row in the list:
-  type the item's name there and press Enter, then fill in the rest and click **Save** (the disk icon).
-- **Right-click** an item for **Move to** (another category), **Rename** (F2) and **Copy** (a new item like it, with
-  "Copy" after its name). You can also drag items onto another folder. A move or a rename is saved at once; the bar under
-  the list says what moved, with **Undo** to take it back.
-- **Right-click** a folder for **New Folder** (a new category), **Rename Category** and **Delete Category** (only an empty
-  one), and **Expand All** and **Collapse All**.
+- **New Item** (the **+** above the list, or on the right-click menu) adds a row at the top of the list: type the item's
+  name there and press Enter, then fill in the rest and click **Save** (the disk icon). The new item starts in the
+  category of the row it was started from, or of the row picked at the time.
+- **Right-click** an item for **Move to** (another category, or **No Category**), **Rename** (F2) and **Copy** (a new item
+  like it, with "Copy" after its name). A move or a rename is saved at once; the bar under the list says what moved, with
+  **Undo** to take it back. Categories themselves are added, renamed and deleted in **Settings → Categories**.
 
 An item's tab has its **Name**, **Code** and **Category** at the top, under its figures, and two tabs along the bottom.
 Above the figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to how it was last saved).

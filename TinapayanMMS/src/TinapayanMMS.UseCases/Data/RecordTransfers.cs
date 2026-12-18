@@ -116,7 +116,9 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     public async Task<ImportResult> ImportItemsAsync(IReadOnlyList<CsvLine> lines, CancellationToken cancellationToken)
     {
         var choices = await itemQueries.GetChoicesAsync(cancellationToken);
-        var known = (await itemQueries.ListAsync(cancellationToken)).ToList();
+        // Only to find the item a line names, by its code or its name: the list's own figures (its stock, its category's
+        // name) are no part of an import.
+        var known = (await itemQueries.ListAsync(cancellationToken)).Select(i => new KnownItem(i.Id, i.Code, i.Name)).ToList();
         return await CsvLines.EachLineAsync(lines, async line =>
         {
             var code = line.Value("Code") ?? string.Empty;
@@ -182,7 +184,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             var id = await items.SaveAsync(new ItemSaveRequest(item, item.UpdatedAt), cancellationToken);
             known.RemoveAll(i => i.Id == id);
             var saved = await itemQueries.GetAsync(id, cancellationToken);
-            known.Add(new ItemSummary(id, saved.Code, saved.Name, saved.CategoryId, saved.IsActive, saved.RmsMaterialId, saved.UpdatedAt));
+            known.Add(new KnownItem(id, saved.Code, saved.Name));
             return found is null;
         });
     }
@@ -239,4 +241,8 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
         text.Length == 0 ? null
         : units.FirstOrDefault(u => string.Equals(u.Abbreviation, text, StringComparison.OrdinalIgnoreCase) || string.Equals(u.Name, text, StringComparison.OrdinalIgnoreCase))?.Id
             ?? throw new BusinessRuleException($"There's no unit {text}. Add it in Settings → Units of Measure first.");
+
+    /// <summary>An item an import's line names, found by its code or its name.</summary>
+    private sealed record KnownItem(int Id, string Code, string Name);
+
 }

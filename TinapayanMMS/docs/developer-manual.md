@@ -169,9 +169,18 @@ reads them as it would in process.
 
 **A record view** (Items; later the forms) is TinapayanRMS's: a `RecordViewState<TForm>` holding the lists every form
 reads and a tab per record, each a `RecordScreenState<TSnapshot>` with its own undo over a snapshot record of the form; a
-`RecordList` with its tree (`TreeRows`, `TreeLeaves`, `FolderMemory`) for the list; and the pages `RecordViewBase`,
+`RecordList` with its rows (`TreeRows`, `TreeLeaves`, `FolderMemory`) for the list; and the pages `RecordViewBase`,
 `RecordTabStrip`, a list card over `FolderTree`, and a `FormBase` form view. `Items/` in Presentation and Components is
 the one to copy.
+
+**A list card is either a tree or a table.** A tree keeps a folder per group (`FormsList` over `FormTree`: a folder a
+step); a table keeps a flat row per record, with a column each for what tells one from another. The Items list is a table
+(`ItemRows`, `ItemsListCard`): one `ItemRow : ListTreeNode` per item, drawn by `FolderTree` with `ChildrenOf` always null,
+so picking, the keys, the menus and naming in place are the same machinery, while the row's columns are the card's own
+(its CSS grid in `app.css`, the headers and the rows sharing `--items-columns`). A table sorts by the column its header
+picks (`ItemsColumn`, `ItemsList.SortByCommand`, remembered in the `IViewStateStore` under `ItemsList.SortKey`) and drags
+nothing: `IListTreeScreen.CanDrag` is false, and a record is filed by Move to. A column that shows a figure from another
+part of the app (an item's stock on hand) puts that part's `ChangeArea` in the page's `ReloadsOn`.
 
 **Stock changes only through `StockPoster`** (ADR 0022): a use case that moves stock finds or makes the lot
 (`IStockPoster.LotForAsync`) and posts its movements (`PostAsync`) inside its own `IUnitOfWork.RunAsync`, which the poster

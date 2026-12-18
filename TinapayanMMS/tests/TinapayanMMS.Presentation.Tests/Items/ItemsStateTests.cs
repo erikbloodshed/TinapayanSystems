@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Tinapayan.Shared.Presentation.Screens;
-using Tinapayan.Shared.Presentation.Trees;
 using Tinapayan.Shared.Testing.Screens;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Items;
@@ -24,10 +23,13 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     public Task A_new_item_is_named_in_the_list_and_saved_with_its_categorys_code() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
+        var sugar = await SaveAsync(services, "Sugar", "S1");
         using var view = await LoadedAsync(services);
-        var flour = view.List.ItemTree.Roots.OfType<ItemFolderNode>().Single(f => f.Title == "Flour");
+        var flour = view.Categories.Single(c => c.Name == "Flour");
+        await view.List.MoveItemsCommand.ExecuteAsync([new ItemMove(sugar, flour.Id)]);
 
-        await view.List.NewItemInCommand.ExecuteAsync(flour);
+        // New Item from a row of the category takes it: its row is named in place, in the table.
+        await view.List.NewItemInCommand.ExecuteAsync(view.List.Table.Find(sugar));
         await view.List.CommitTreeNameAsync("Bread Flour");
         var form = view.Form!;
         await form.WhenIdleAsync();
@@ -40,12 +42,12 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
 
         form.ErrorMessage.Should().BeNull();
         (form.SelectedItem!.Code, form.HasUnsavedChanges, form.TabTitle).Should().Be(("FLR-0001", false, "Bread Flour"));
-        view.List.ItemTree.PendingItem.Should().BeNull("the saved item has a row of its own");
-        flour.Items.Select(l => l.Item.Name).Should().Equal("Bread Flour");
+        view.List.Table.PendingItem.Should().BeNull("the saved item has a row of its own");
+        view.List.Table.Rows.Select(r => (r.Item.Name, r.Item.CategoryName)).Should().Equal(("Bread Flour", "Flour"), ("Sugar", "Flour"));
     });
 
     [Test]
-    public Task A_category_typed_that_isnt_one_is_offered_and_added_and_its_folder_shows() => UiThread.RunAsync(async () =>
+    public Task A_category_typed_that_isnt_one_is_offered_and_added() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
         using var view = await LoadedAsync(services);
@@ -67,7 +69,6 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         asked.Should().Equal("Dairy");
         (form.Category?.Name, form.SuccessMessage, form.ErrorMessage).Should().Be(("Dairy", "Dairy was added.", null));
         view.Categories.Select(c => c.Name).Should().Equal(["Dairy", "Flour"]);
-        view.List.ItemTree.Roots.OfType<ItemFolderNode>().Select(f => f.Title).Should().Contain("Dairy");
 
         // A listed name, whatever its case, is picked without asking; an undo takes the pick back.
         form.CategoryPicker.Begin();
@@ -98,24 +99,24 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     });
 
     [Test]
-    public Task Picking_a_row_in_the_tree_opens_its_item_without_touching_the_selection_mid_change() => UiThread.RunAsync(async () =>
+    public Task Picking_a_row_in_the_table_opens_its_item_without_touching_the_selection_mid_change() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
         var (sugar, salt) = (await SaveAsync(services, "Sugar", "S1"), await SaveAsync(services, "Salt", "S2"));
         using var view = await LoadedAsync(services);
 
-        // The tree listens to the rows picked too: with two listeners, the collection refuses a change made while it changes.
+        // The table listens to the rows picked too: with two listeners, the collection refuses a change made while it changes.
         view.List.SelectedTreeNodes.CollectionChanged += (_, _) => { };
         foreach (var id in new[] { sugar, salt })
         {
             view.List.SelectedTreeNodes.Clear();
-            view.List.SelectedTreeNodes.Add(view.List.ItemTree.Find(id)!);
+            view.List.SelectedTreeNodes.Add(view.List.Table.Find(id)!);
             await Settle.UntilAsync(view.Form!, () => view.Form!.AreDetailsReady && view.Form.EditingId == id);
         }
 
         (view.ErrorMessage, view.Form!.ErrorMessage).Should().Be(((string?)null, (string?)null));
         view.Form.Name.Should().Be("Salt");
-        view.List.SelectedTreeNode.Should().BeSameAs(view.List.ItemTree.Find(salt));
+        view.List.SelectedTreeNode.Should().BeSameAs(view.List.Table.Find(salt));
     });
 
     [Test]
@@ -138,28 +139,58 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     });
 
     [Test]
-    public Task Dropping_an_item_on_a_folder_files_it_there_at_once_and_undo_takes_it_back() => UiThread.RunAsync(async () =>
+    public Task Move_To_in_a_rows_menu_files_the_item_at_once_and_undo_takes_it_back() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
         var sugar = await SaveAsync(services, "Sugar", "S1");
         using var view = await LoadedAsync(services);
         await OpenAsync(view, sugar);
         view.Form!.Remarks = "Typed";
-        IListTreeScreen tree = view.List;
-        var leaf = view.List.ItemTree.Find(sugar)!;
-        var flour = view.List.ItemTree.Roots.OfType<ItemFolderNode>().Single(f => f.Title == "Flour");
+        var row = view.List.Table.Find(sugar)!;
+        var moveTo = view.List.TreeMenuFor(row).Single(m => m.Header == "Move to");
 
-        tree.CanDrop([leaf], flour).Should().BeTrue();
-        await tree.DropAsync([leaf], flour);
+        var flour = moveTo.Items.Single(m => m.Header == "Flour");
+        flour.Command.Should().BeSameAs(view.List.MoveItemsCommand);
+        await view.List.MoveItemsCommand.ExecuteAsync((IReadOnlyList<ItemMove>)flour.Parameter!);
 
         view.ErrorMessage.Should().BeNull();
         view.Form.ErrorMessage.Should().BeNull();
-        flour.Items.Single().Item.Id.Should().Be(sugar);
+        row.Item.CategoryName.Should().Be("Flour", "the row shows the category it was filed in");
         (view.Form.Category?.Name, view.Form.Remarks).Should().Be(("Flour", "Typed"));
         view.List.MoveNotice.Should().Be("Moved Sugar to Flour");
         await view.List.UndoMoveCommand.ExecuteAsync();
-        view.List.ItemTree.NoCategory.Items.Single().Item.Id.Should().Be(sugar);
+        view.List.Table.Find(sugar)!.Item.CategoryName.Should().BeNull();
         view.Form.Category.Should().BeNull();
+    });
+
+    [Test]
+    public Task A_columns_header_puts_the_table_in_its_order_and_turns_it_about() => UiThread.RunAsync(async () =>
+    {
+        using var services = await KeeperAsync();
+        var sugar = await SaveAsync(services, "Sugar", "S1");
+        await SaveAsync(services, "Salt", "S2");
+        var flour = (await UseCase<ICategoryEditor>(services).GetAllAsync(Cancellation)).Single(c => c.Name == "Flour");
+        using var view = await LoadedAsync(services);
+        await view.List.MoveItemsCommand.ExecuteAsync([new ItemMove(sugar, flour.Id)]);
+
+        view.List.Table.Rows.Select(r => r.Item.Name).Should().Equal("Salt", "Sugar");
+
+        await view.List.SortByCommand.ExecuteAsync(ItemsColumn.Name);
+        (view.List.SortedBy, view.List.IsReversed).Should().Be((ItemsColumn.Name, true), "the column it was in order of already is turned about");
+        view.List.Table.Rows.Select(r => r.Item.Name).Should().Equal("Sugar", "Salt");
+
+        await view.List.SortByCommand.ExecuteAsync(ItemsColumn.Category);
+        (view.List.SortedBy, view.List.IsReversed).Should().Be((ItemsColumn.Category, false));
+        view.List.Table.Rows.Select(r => r.Item.Name).Should().Equal(["Sugar", "Salt"], "a category comes before none at all");
+
+        // Only the column picked is turned about: an item in no category stays last, and the names within stay A to Z.
+        await view.List.SortByCommand.ExecuteAsync(ItemsColumn.Category);
+        view.List.Table.Rows.Select(r => r.Item.Name).Should().Equal(["Sugar", "Salt"], "no category is last either way about");
+
+        await view.List.SortByCommand.ExecuteAsync(ItemsColumn.Stock);
+        view.List.Table.Rows.Select(r => r.Item.Name).Should().Equal(["Salt", "Sugar"], "neither has stock, so their names tell them apart");
+        await view.List.SortByCommand.ExecuteAsync(ItemsColumn.Stock);
+        view.List.Table.Rows.Select(r => r.Item.Name).Should().Equal(["Salt", "Sugar"], "the most stock first leaves the names A to Z");
     });
 
     [Test]
@@ -194,7 +225,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         using var view = await LoadedAsync(services);
         await OpenAsync(view, sugar);
 
-        await view.List.RenameItemCommand.ExecuteAsync(view.List.ItemTree.Find(sugar)!);
+        await view.List.RenameItemCommand.ExecuteAsync(view.List.Table.Find(sugar)!);
         await view.List.CommitTreeNameAsync("White Sugar");
 
         (view.Form!.Name, view.Form.HasUnsavedChanges).Should().Be(("White Sugar", false));
@@ -202,7 +233,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     });
 
     [Test]
-    public Task A_search_shows_only_the_folders_holding_a_match() => UiThread.RunAsync(async () =>
+    public Task A_search_leaves_only_the_rows_it_matches() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
         await SaveAsync(services, "Sugar", "S1");
@@ -211,8 +242,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
 
         view.List.SearchText = "s2";
 
-        view.List.ItemTree.Roots.Should().ContainSingle().Which.Should().BeSameAs(view.List.ItemTree.NoCategory);
-        view.List.ItemTree.NoCategory.Items.Select(l => l.Item.Name).Should().Equal("Salt");
+        view.List.Table.Rows.Select(r => r.Item.Name).Should().Equal("Salt");
     });
 
     private static void Step(ItemForm form, Action change)

@@ -3,7 +3,6 @@ using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.Presentation.Trees;
 using TinapayanMMS.UseCases.Items;
-using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.Presentation.Items;
 
@@ -20,8 +19,6 @@ public interface IItemsListHost : IRecordListHost
     /// <summary>The category the form showing has picked.</summary>
     int? EditingCategoryId { get; }
 
-    Task LoadAsync();
-
     void Pick(ItemSummary item);
 
     void KeepOpen(ItemSummary item);
@@ -37,53 +34,50 @@ public interface IItemsListHost : IRecordListHost
     void Renamed(int id, string name);
 
     void Moved(IReadOnlyList<ItemMove> moves);
-
-    void CategoryDeleted(int categoryId);
 }
 
 /// <summary>
-/// The Items list (ItemsState.List; ItemsListCard draws it): the items, searched by code or name, filed in a folder for their
-/// category; the rows picked, its menus and keys, moves and their Undo, naming in place, and the categories as its folders.
-/// TinapayanRMS's RawMaterialsList, for items. Items aren't deleted: one no longer kept is made inactive on its form.
+/// The Items list (ItemsState.List; ItemsListCard draws it): a table of the items, searched by code or name, a row each
+/// with its category and what it has in stock, in the order of whichever column the user last sorted by, which is
+/// remembered between visits. Inflow's way, in place of the folders by category this list had until 2026-12-18: categories
+/// are added, renamed and deleted in Settings → Categories, and an item is filed by Move To or on its own form. The rows
+/// picked, the row menu and its keys, the moves and their Undo, and naming in place. Items aren't deleted: one no longer
+/// kept is made inactive on its form.
 /// </summary>
-public sealed class ItemsList : RecordList, IListTreeScreen, IDisposable
+public sealed class ItemsList : RecordList, IListTreeScreen
 {
-    public const string ClosedFoldersKey = "Items.ClosedFolders";
+    /// <summary>What the table was last sorted by, kept between visits: the column's name, then "down" when it's reversed.</summary>
+    public const string SortKey = "Items.Sort";
 
     private readonly IItemsListHost _host;
     private readonly IItemEditor _editor;
-    private readonly ICategoryEditor _categoryEditor;
-    private readonly FolderStateWriter _closedFoldersWriter;
+    private readonly IViewStateStore _viewState;
     private IReadOnlyList<ItemMove> _moveUndo = [];
 
-    public ItemsList(IItemsListHost host, IItemEditor editor, ICategoryEditor categoryEditor, IViewStateStore viewStateStore)
+    public ItemsList(IItemsListHost host, IItemEditor editor, IViewStateStore viewStateStore)
     {
         _host = host;
         _editor = editor;
-        _categoryEditor = categoryEditor;
-        ItemTree = new ItemTree(FolderMemory.Read(viewStateStore, ClosedFoldersKey));
-        _closedFoldersWriter = new FolderStateWriter(viewStateStore, ClosedFoldersKey, ItemTree.ExpansionChanged, ItemTree.ClosedFolderKeys);
+        _viewState = viewStateStore;
+        (_sortedBy, _isReversed) = ReadSort(viewStateStore);
 
         MoveItemsCommand = new ScreenCommand<IReadOnlyList<ItemMove>>(moves => host.RunSafelyAsync(() => MoveItemsAsync(moves, isUndo: false)));
         UndoMoveCommand = new ScreenCommand(() => host.RunSafelyAsync(() => MoveItemsAsync(_moveUndo, isUndo: true)), () => MoveNotice is not null);
-        NewItemInCommand = new ScreenCommand<ItemFolderNode?>(folder => host.AfterUnsavedChangesAsync(() => NewInList(ItemTree.NewItemCategory(folder ?? SelectedTreeNode))));
-        RenameItemCommand = ScreenCommand.Of<ItemLeafNode>(BeginRenameItem);
-        CopyItemCommand = new ScreenCommand<ItemLeafNode>(async leaf =>
+        NewItemInCommand = new ScreenCommand<ItemRow?>(row => host.AfterUnsavedChangesAsync(() => NewInList(ItemRows.NewItemCategory(row ?? SelectedTreeNode))));
+        RenameItemCommand = ScreenCommand.Of<ItemRow>(BeginRenameItem);
+        CopyItemCommand = new ScreenCommand<ItemRow>(async row =>
         {
-            await host.AfterUnsavedChangesAsync(() => host.StartCopyOf(leaf.Item));
+            await host.AfterUnsavedChangesAsync(() => host.StartCopyOf(row.Item));
             Copied?.Invoke();
         });
-        NewCategoryCommand = ScreenCommand.Of(() => BeginNewFolderIn(ItemFolderNode.NewFolderTitle));
-        RenameCategoryCommand = ScreenCommand.Of<ItemFolderNode>(BeginRenameCategory);
-        DeleteCategoryCommand = new ScreenCommand<ItemFolderNode>(DeleteCategoryAsync);
-        ExpandAllCommand = ScreenCommand.Of(ItemTree.ExpandAll);
-        CollapseAllCommand = ScreenCommand.Of(ItemTree.CollapseAll);
+        SortByCommand = ScreenCommand.Of<ItemsColumn>(SortBy);
         RefreshTree();
     }
 
-    public ItemTree ItemTree { get; }
+    /// <summary>The rows of the table, in order, with the new item's first while one is being named.</summary>
+    public ItemRows Table { get; } = new();
 
-    /// <summary>The items the search leaves showing, by name.</summary>
+    /// <summary>The items the search leaves showing, in the table's order.</summary>
     public IReadOnlyList<ItemSummary> VisibleItems { get; private set; } = [];
 
     private string _searchText = string.Empty;
@@ -102,63 +96,104 @@ public sealed class ItemsList : RecordList, IListTreeScreen, IDisposable
         }
     }
 
-    public IReadOnlyList<ItemLeafNode> SelectedTreeItems => [.. SelectedTreeNodes.OfType<ItemLeafNode>().Where(l => !l.IsNew)];
+    private ItemsColumn _sortedBy;
+
+    /// <summary>The column the table is in order of, which its header shows with an arrow.</summary>
+    public ItemsColumn SortedBy
+    {
+        get => _sortedBy;
+        private set => RaiseAndSetIfChanged(ref _sortedBy, value);
+    }
+
+    private bool _isReversed;
+
+    /// <summary>Whether the column is read the other way about: Z to A, most stock first.</summary>
+    public bool IsReversed
+    {
+        get => _isReversed;
+        private set => RaiseAndSetIfChanged(ref _isReversed, value);
+    }
+
+    public IReadOnlyList<ItemRow> SelectedTreeItems => [.. SelectedTreeNodes.OfType<ItemRow>().Where(r => !r.IsNew)];
 
     public ScreenCommand<IReadOnlyList<ItemMove>> MoveItemsCommand { get; }
 
     public ScreenCommand UndoMoveCommand { get; }
 
-    /// <summary>New Item Here, or with no folder (the toolbar, empty space) beside the row picked: its row named in place.</summary>
-    public ScreenCommand<ItemFolderNode?> NewItemInCommand { get; }
+    /// <summary>New Item, from the toolbar or a row's menu: its row named in place, in the row's category.</summary>
+    public ScreenCommand<ItemRow?> NewItemInCommand { get; }
 
-    public ScreenCommand<ItemLeafNode> RenameItemCommand { get; }
+    public ScreenCommand<ItemRow> RenameItemCommand { get; }
 
     /// <summary>Copy: a new item in the item's category with its units, reorder figures, place, expiry and suppliers, named "… Copy".</summary>
-    public ScreenCommand<ItemLeafNode> CopyItemCommand { get; }
+    public ScreenCommand<ItemRow> CopyItemCommand { get; }
 
     public event Action? Copied;
 
-    public ScreenCommand NewCategoryCommand { get; }
+    /// <summary>A column's header clicked: the table is put in its order, or turned about when it's in it already.</summary>
+    public ScreenCommand<ItemsColumn> SortByCommand { get; }
 
-    public ScreenCommand<ItemFolderNode> RenameCategoryCommand { get; }
-
-    public ScreenCommand<ItemFolderNode> DeleteCategoryCommand { get; }
-
-    public ScreenCommand ExpandAllCommand { get; }
-
-    public ScreenCommand CollapseAllCommand { get; }
-
-    /// <summary>The view's lists changed (a load, a save): the tree follows.</summary>
+    /// <summary>The view's lists changed (a load, a save): the table follows, searched and in order.</summary>
     public void RefreshTree()
     {
         var text = SearchText.Trim();
-        VisibleItems = [.. _host.Items
-            .Where(i => text.Length == 0 || i.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase) || i.Code.Contains(text, StringComparison.CurrentCultureIgnoreCase))
-            .OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)];
-        ListSelection.Quietly(() => ItemTree.Refresh(_host.Categories, VisibleItems, isFiltered: text.Length > 0));
-        if (SelectedTreeNode is not ItemFolderNode)
-        {
-            SyncTreeSelection();
-        }
+        var found = _host.Items
+            .Where(i => text.Length == 0 || i.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase) || i.Code.Contains(text, StringComparison.CurrentCultureIgnoreCase));
+        VisibleItems = [.. InOrder(found)];
+        ListSelection.Quietly(() => Table.Refresh(VisibleItems));
+        RaisePropertyChanged(nameof(Table));
+        SyncTreeSelection();
     }
 
-    protected override object? ShowingRow => _host.SelectedItem is { } item ? ItemTree.Find(item.Id) : ItemTree.PendingItem;
+    // The order the column picked gives, by name within it. Only that column is turned about where the header says so:
+    // the names within it stay A to Z, and an item filed in no category comes after those that are, whichever way the
+    // Category column is read. A name is read as the user's language reads it.
+    private IEnumerable<ItemSummary> InOrder(IEnumerable<ItemSummary> items)
+    {
+        var names = StringComparer.CurrentCultureIgnoreCase;
+        return SortedBy switch
+        {
+            ItemsColumn.Category => ByName(IsReversed
+                ? items.OrderBy(i => i.CategoryName is null).ThenByDescending(i => i.CategoryName, names)
+                : items.OrderBy(i => i.CategoryName is null).ThenBy(i => i.CategoryName, names)),
+            ItemsColumn.Stock => ByName(IsReversed ? items.OrderByDescending(i => i.OnHand) : items.OrderBy(i => i.OnHand)),
+            _ => IsReversed ? items.OrderByDescending(i => i.Name, names) : items.OrderBy(i => i.Name, names),
+        };
+
+        IOrderedEnumerable<ItemSummary> ByName(IOrderedEnumerable<ItemSummary> ordered) => ordered.ThenBy(i => i.Name, names);
+    }
+
+    private void SortBy(ItemsColumn column)
+    {
+        IsReversed = column == SortedBy && !IsReversed;
+        SortedBy = column;
+        _viewState.WriteList(SortKey, IsReversed ? [column.ToString(), "down"] : [column.ToString()]);
+        CancelTreeName();
+        RefreshTree();
+    }
+
+    private static (ItemsColumn Column, bool Reversed) ReadSort(IViewStateStore viewState) =>
+        viewState.ReadList(SortKey) is [var column, ..] saved && Enum.TryParse<ItemsColumn>(column, out var sorted)
+            ? (sorted, saved.Contains("down"))
+            : (ItemsColumn.Name, false);
+
+    protected override object? ShowingRow => _host.SelectedItem is { } item ? Table.Find(item.Id) : Table.PendingItem;
 
     protected override string PickedRecordsProperty => nameof(SelectedTreeItems);
 
     protected override void PickRowFromList(object row)
     {
-        if (row is ItemLeafNode { IsNew: false } leaf && leaf.Item.Id != _host.SelectedItem?.Id)
+        if (row is ItemRow { IsNew: false } picked && picked.Item.Id != _host.SelectedItem?.Id)
         {
-            _host.Pick(leaf.Item);
+            _host.Pick(picked.Item);
         }
     }
 
-    public void KeepOpen(ItemTreeNode node)
+    public void KeepOpen(ItemRow row)
     {
-        if (node is ItemLeafNode { IsNew: false } leaf)
+        if (!row.IsNew)
         {
-            _host.KeepOpen(leaf.Item);
+            _host.KeepOpen(row.Item);
         }
     }
 
@@ -179,7 +214,7 @@ public sealed class ItemsList : RecordList, IListTreeScreen, IDisposable
         await _editor.MoveAsync(new ItemMoves(moves, _host.SavedVersionsFor(ids)), CancellationToken.None);
         await _host.LoadAfterSavingAsync(ids);
         _host.Moved(moves);
-        ListSelection.Restore(picked, r => r is not ItemLeafNode leaf || ItemTree.Find(leaf.Item.Id) == leaf);
+        ListSelection.Restore(picked, r => r is not ItemRow row || Table.Find(row.Item.Id) == row);
         _moveUndo = isUndo ? [] : undo;
         MoveNotice = isUndo ? null : MoveNoticeFor(moves);
     }
@@ -189,140 +224,78 @@ public sealed class ItemsList : RecordList, IListTreeScreen, IDisposable
         var what = moves.Count == 1 && _host.Items.FirstOrDefault(i => i.Id == moves[0].ItemId) is { } one ? one.Name : $"{moves.Count} items";
         var categoryId = moves[0].CategoryId;
         return moves.All(m => m.CategoryId == categoryId)
-            ? $"Moved {what} to {(categoryId is { } id ? _host.Categories.FirstOrDefault(c => c.Id == id)?.Name : ItemFolderNode.NoCategoryTitle)}"
+            ? $"Moved {what} to {(categoryId is { } id ? _host.Categories.FirstOrDefault(c => c.Id == id)?.Name : NoCategoryTitle)}"
             : $"Moved {what}";
     }
 
-    /// <summary>The menu a right-click opens: on <paramref name="node"/>'s row, or on the list's empty space when it's null.</summary>
-    public IReadOnlyList<TreeMenuItem> TreeMenuFor(ItemTreeNode? node) => node switch
+    /// <summary>What the Category column shows for an item filed in none, and the last place Move To offers.</summary>
+    public const string NoCategoryTitle = "No Category";
+
+    /// <summary>The menu a right-click opens: on <paramref name="row"/>, or on the table's empty space when it's null.</summary>
+    public IReadOnlyList<TreeMenuItem> TreeMenuFor(ItemRow? row) => row switch
     {
-        ItemLeafNode { IsNew: true } or ItemFolderNode { IsNewFolder: true } => [],
-        ItemLeafNode leaf => ItemsMenu(SelectedTreeItems is var picked && picked.Contains(leaf) ? picked : [leaf]),
-        ItemFolderNode folder => FolderMenu(folder),
-        _ => EmptySpaceMenu(),
+        { IsNew: true } => [],
+        not null => ItemsMenu(SelectedTreeItems is var picked && picked.Contains(row) ? picked : [row]),
+        _ => [new("New Item", NewItemInCommand) { Icon = AppIcon.Add }],
     };
 
-    /// <summary>The item a key runs with the one row picked, as its menu shows the key (F2, Del); null for none, or several rows.</summary>
+    /// <summary>The item a key runs with the one row picked, as its menu shows the key (F2); null for none, or several rows.</summary>
     public TreeMenuItem? TreeShortcut(string gesture) =>
-        SelectedTreeNodes is [ItemTreeNode node] ? TreeMenuFor(node).FirstOrDefault(item => item.Gesture == gesture && item.IsEnabled) : null;
+        SelectedTreeNodes is [ItemRow row] ? TreeMenuFor(row).FirstOrDefault(item => item.Gesture == gesture && item.IsEnabled) : null;
 
-    IReadOnlyList<TreeMenuItem> IListTreeScreen.TreeMenuFor(object? node) => node is null or ItemTreeNode ? TreeMenuFor(node as ItemTreeNode) : [];
+    IReadOnlyList<TreeMenuItem> IListTreeScreen.TreeMenuFor(object? node) => node is null or ItemRow ? TreeMenuFor(node as ItemRow) : [];
 
-    bool IListTreeScreen.CanDrag(object node) => node is ItemLeafNode { IsNew: false };
+    /// <summary>Nothing is dragged in the table: an item is filed by Move To, or on its own form.</summary>
+    bool IListTreeScreen.CanDrag(object node) => false;
 
-    bool IListTreeScreen.CanDrop(IEnumerable<object> nodes, object? target) => DropMoves(nodes, target).Count > 0;
+    bool IListTreeScreen.CanDrop(IEnumerable<object> nodes, object? target) => false;
 
-    async Task<object?> IListTreeScreen.DropAsync(IEnumerable<object> nodes, object? target)
+    Task<object?> IListTreeScreen.DropAsync(IEnumerable<object> nodes, object? target) => Task.FromResult<object?>(null);
+
+    private List<TreeMenuItem> ItemsMenu(IReadOnlyList<ItemRow> rows)
     {
-        var moves = DropMoves(nodes, target);
-        if (moves.Count == 0 || !MoveItemsCommand.CanExecute(moves))
-        {
-            return null;
-        }
-
-        await MoveItemsCommand.ExecuteAsync(moves);
-        return ItemTree.Find(moves[0].ItemId);
-    }
-
-    private static IReadOnlyList<ItemMove> DropMoves(IEnumerable<object> nodes, object? target) =>
-        nodes.ToList() is { Count: > 0 } dragging && dragging.All(node => node is ItemLeafNode)
-            ? ItemTree.MovesTo(target as ItemTreeNode, dragging.Cast<ItemLeafNode>().Select(leaf => leaf.Item))
-            : [];
-
-    private List<TreeMenuItem> ItemsMenu(IReadOnlyList<ItemLeafNode> leaves)
-    {
-        var items = leaves.Select(l => l.Item).ToList();
-        List<TreeMenuItem> folders =
+        var items = rows.Select(r => r.Item).ToList();
+        List<TreeMenuItem> places =
         [
             .. _host.Categories.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).Select(c =>
             {
-                var moves = ItemTree.MovesTo(c.Id, items);
+                var moves = ItemRows.MovesTo(c.Id, items);
                 return new TreeMenuItem(c.Name, MoveItemsCommand, moves) { IsEnabled = moves.Count > 0 };
             }),
-            new TreeMenuItem(ItemFolderNode.NoCategoryTitle, MoveItemsCommand, ItemTree.MovesTo((int?)null, items)) { IsEnabled = items.Any(i => i.CategoryId is not null) },
+            new TreeMenuItem(NoCategoryTitle, MoveItemsCommand, ItemRows.MovesTo((int?)null, items)) { IsEnabled = items.Any(i => i.CategoryId is not null) },
         ];
         List<TreeMenuItem> menu =
         [
-            new($"Move {(items.Count == 1 ? string.Empty : $"{items.Count} Items ")}to") { Icon = AppIcon.Move, Items = folders, IsEnabled = folders.Any(f => f.IsEnabled) },
+            new($"Move {(items.Count == 1 ? string.Empty : $"{items.Count} Items ")}to") { Icon = AppIcon.Move, Items = places, IsEnabled = places.Any(p => p.IsEnabled) },
         ];
-        if (leaves is [var leaf])
+        if (rows is [var row])
         {
             menu.AddRange(
             [
                 TreeMenuItem.Separator,
-                new("Rename", RenameItemCommand, leaf) { Gesture = "F2", Icon = AppIcon.Rename },
-                new("Copy", CopyItemCommand, leaf) { Icon = AppIcon.Copy },
+                new("Rename", RenameItemCommand, row) { Gesture = "F2", Icon = AppIcon.Rename },
+                new("Copy", CopyItemCommand, row) { Icon = AppIcon.Copy },
+                TreeMenuItem.Separator,
+                new("New Item", NewItemInCommand, row) { Icon = AppIcon.Add },
             ]);
         }
 
         return menu;
     }
 
-    private List<TreeMenuItem> FolderMenu(ItemFolderNode folder)
+    private void BeginRenameItem(ItemRow row)
     {
-        List<TreeMenuItem> menu =
-        [
-            new("New Item Here", NewItemInCommand, folder) { Icon = AppIcon.Add },
-            TreeMenuItem.Separator,
-            new("New Folder", NewCategoryCommand) { Icon = AppIcon.NewFolder },
-        ];
-        if (!folder.IsNoCategory)
-        {
-            // Every item in it, not just a search's matches: the database won't delete a category anything is in.
-            var holds = _host.Items.Count(i => i.CategoryId == folder.CategoryId);
-            menu.Add(new("Rename Category", RenameCategoryCommand, folder) { Gesture = "F2", Icon = AppIcon.Rename });
-            menu.Add(new(holds == 0 ? "Delete Category" : $"Delete Category (holds {holds})", DeleteCategoryCommand, folder)
-            {
-                Gesture = "Del",
-                Icon = AppIcon.Delete,
-                IsEnabled = holds == 0,
-            });
-        }
-
-        menu.AddRange([TreeMenuItem.Separator, new("Expand All", ExpandAllCommand), new("Collapse All", CollapseAllCommand)]);
-        return menu;
-    }
-
-    private List<TreeMenuItem> EmptySpaceMenu() =>
-    [
-        new("New Item", NewItemInCommand) { Icon = AppIcon.Add },
-        new("New Folder", NewCategoryCommand) { Icon = AppIcon.NewFolder },
-        TreeMenuItem.Separator,
-        new("Expand All", ExpandAllCommand),
-        new("Collapse All", CollapseAllCommand),
-    ];
-
-    private void BeginRenameItem(ItemLeafNode leaf)
-    {
-        if (leaf.IsNew)
+        if (row.IsNew)
         {
             return;
         }
 
         CancelTreeName();
-        ListNaming.Start(leaf, leaf.Item.Name);
-    }
-
-    private void BeginRenameCategory(ItemFolderNode folder)
-    {
-        if (_host.Categories.FirstOrDefault(c => c.Id == folder.CategoryId) is not { } category)
-        {
-            return;
-        }
-
-        CancelTreeName();
-        ListNaming.Start(folder, category.Name);
-    }
-
-    private void BeginNewFolderIn(string text)
-    {
-        CancelTreeName();
-        SearchText = string.Empty;
-        ListNaming.Start(ItemTree.BeginNewFolder(), text, "A category for items. Give it a code format in Settings → Categories.");
+        ListNaming.Start(row, row.Item.Name);
     }
 
     /// <summary>
-    /// New and New Item Here: a fresh form for a new item in <paramref name="categoryId"/>, and its row in the list, picked,
+    /// New and New Item: a fresh form for a new item in <paramref name="categoryId"/>, and its row first in the table, picked,
     /// with its name ready to be typed. The name typed goes into the form, and the row stays until Save files the item.
     /// </summary>
     public void NewInList(int? categoryId = null)
@@ -331,44 +304,29 @@ public sealed class ItemsList : RecordList, IListTreeScreen, IDisposable
         SearchText = string.Empty;
         _host.StartNew(categoryId);
         const string title = "New item";
-        var row = ItemTree.BeginNewItem(new ItemSummary(0, string.Empty, title, _host.EditingCategoryId, true, null, null));
+        var row = Table.BeginNewItem(new ItemSummary(0, string.Empty, title, _host.EditingCategoryId, CategoryNameOf(_host.EditingCategoryId), string.Empty, 0m, true, null, null));
         ListNaming.Start(row, title);
     }
 
-    public override void EndNewRow() => ListNaming.EndNewRow(ItemTree.PendingItem, ItemTree.EndNewItem);
+    private string? CategoryNameOf(int? categoryId) => categoryId is { } id ? _host.Categories.FirstOrDefault(c => c.Id == id)?.Name : null;
 
-    protected override bool IsNewRow(object node) => node is ItemLeafNode { IsNew: true } or ItemFolderNode { IsNewFolder: true };
+    public override void EndNewRow() => ListNaming.EndNewRow(Table.PendingItem, Table.EndNewItem);
+
+    protected override bool IsNewRow(object node) => node is ItemRow { IsNew: true };
 
     protected override async Task CommitTreeNameToAsync(TreeNameEdit edit, string name, string text)
     {
         switch (edit.Node)
         {
-            case ItemLeafNode { IsNew: true } row:
+            case ItemRow { IsNew: true } row:
                 _host.NameNew(name);
                 row.Item = row.Item with { Name = name };
                 break;
-            case ItemLeafNode leaf:
-                await _host.RunSafelyAsync(() => RenameItemToAsync(leaf, name));
-                if (_host.ErrorMessage is not null && ItemTree.Find(leaf.Item.Id) is { } stillListed)
+            case ItemRow row:
+                await _host.RunSafelyAsync(() => RenameItemToAsync(row, name));
+                if (_host.ErrorMessage is not null && Table.Find(row.Item.Id) is { } stillListed)
                 {
                     ListNaming.Edit = edit with { Node = stillListed, InitialText = text };
-                }
-
-                break;
-            case ItemFolderNode { IsNewFolder: true } folder:
-                ListNaming.EndNewRow(folder, ItemTree.EndNewFolder);
-                await _host.RunSafelyAsync(() => AddCategoryAsync(name));
-                if (_host.ErrorMessage is not null)
-                {
-                    BeginNewFolderIn(text);
-                }
-
-                break;
-            case ItemFolderNode folder:
-                await _host.RunSafelyAsync(() => RenameCategoryToAsync(folder, name));
-                if (_host.ErrorMessage is not null && _host.Categories.Any(c => c.Id == folder.CategoryId))
-                {
-                    ListNaming.Edit = edit with { InitialText = text };
                 }
 
                 break;
@@ -377,76 +335,18 @@ public sealed class ItemsList : RecordList, IListTreeScreen, IDisposable
 
     protected override void TreeNameCancelled(object node)
     {
-        switch (node)
+        if (node is ItemRow { IsNew: true })
         {
-            case ItemLeafNode { IsNew: true }:
-                EndNewRow();
-                _host.ClearNewName();
-                break;
-            case ItemFolderNode { IsNewFolder: true } folder:
-                ListNaming.EndNewRow(folder, ItemTree.EndNewFolder);
-                break;
+            EndNewRow();
+            _host.ClearNewName();
         }
     }
 
-    private async Task RenameItemToAsync(ItemLeafNode leaf, string name)
+    private async Task RenameItemToAsync(ItemRow row, string name)
     {
-        var id = leaf.Item.Id;
+        var id = row.Item.Id;
         await _editor.RenameAsync(new ItemRename(id, name, _host.SavedVersionsFor([id])), CancellationToken.None);
         await _host.LoadAfterSavingAsync([id]);
         _host.Renamed(id, name.Trim());
-    }
-
-    /// <summary>Adds a category named <paramref name="name"/> and picks its folder; one of that name there already is picked instead.</summary>
-    private async Task AddCategoryAsync(string name)
-    {
-        var category = _host.Categories.FirstOrDefault(c => string.Equals(c.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
-        if (category is null)
-        {
-            await _categoryEditor.SaveAsync(new([new CategoryDetail(0, name, null)], [], []), CancellationToken.None);
-            await _host.LoadAsync();
-            category = _host.Categories.FirstOrDefault(c => string.Equals(c.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
-        }
-
-        if (category is not null && ItemTree.CategoryFolder(category.Id) is { } folder)
-        {
-            SelectedTreeNode = folder;
-        }
-    }
-
-    private async Task RenameCategoryToAsync(ItemFolderNode folder, string name)
-    {
-        var stored = (await _categoryEditor.GetAllAsync(CancellationToken.None)).FirstOrDefault(c => c.Id == folder.CategoryId);
-        if (stored is null)
-        {
-            return;
-        }
-
-        await _categoryEditor.SaveAsync(new([], [stored with { Name = name }], []), CancellationToken.None);
-        await _host.LoadAsync();
-    }
-
-    /// <summary>Delete Category, once it's confirmed: only for one no item is in, which is all the database allows.</summary>
-    private Task DeleteCategoryAsync(ItemFolderNode folder)
-    {
-        if (_host.Categories.FirstOrDefault(c => c.Id == folder.CategoryId) is not { } category || _host.Items.Any(i => i.CategoryId == category.Id))
-        {
-            return Task.CompletedTask;
-        }
-
-        return _host.RunWithConfirmationAsync(
-            $"Delete the '{category.Name}' category? It holds no items. This can't be undone.",
-            async () =>
-            {
-                await _categoryEditor.SaveAsync(new([], [], [category.Id]), CancellationToken.None);
-                await _host.LoadAsync();
-                _host.CategoryDeleted(category.Id);
-            });
-    }
-
-    public void Dispose()
-    {
-        _closedFoldersWriter.Dispose();
-        ItemTree.Dispose();
     }
 }

@@ -1,11 +1,13 @@
 @inherits ListCardBase
-@using TinapayanMMS.Presentation.Trees
 
-@* The Items list: a search box; the list's commands as icons; the items in a folder for their category; and, under the
-   tree, what the last move did, with Undo. Dragging items onto another folder files them there, saved at once; a
-   right-click opens the row's menu, or the list's. A name is typed in place, as in a file explorer (TreeNameEdit): an item
-   or category renamed, or a new item or folder named. TinapayanRMS's RawMaterialsListCard. *@
-<section class="card list-card tree-card">
+@* The Items list: a search box; New Item; then the items as a table, a row each with its name and code, the category it's
+   filed in and what it has in stock in its standard unit (inFlow's way, in place of the folders this list had until
+   2026-12-18: categories are Settings → Categories'). A column's header puts the table in its order, and turns it about
+   when it's in it already; the order is remembered between visits. A right-click opens the row's menu (Move to, Rename,
+   Copy, New Item), or the list's; a name is typed in place, as in a file explorer (TreeNameEdit). The rows are drawn by
+   FolderTree with no folders in them: picking, the keys, the menus and naming are the same as the other screens' lists,
+   and the columns are the row's own. TinapayanRMS's RawMaterialsListCard, as a table. *@
+<section class="card list-card items-card">
     <div class="list-heading">
         <h2 class="section-header">Items</h2>
         @* Not one of the form's boxes: it keeps the cursor, and what's typed, when another record takes the form. *@
@@ -14,33 +16,38 @@
         </CascadingValue>
     </div>
 
-    <div class="list-toolbar">
-        @if (CanEdit)
-        {
+    @if (CanEdit)
+    {
+        <div class="list-toolbar">
             <ActionButton Icon="AppIcon.Add" Tooltip="New Item" Flat="true" OnClick="() => Commands.Run(List.NewItemInCommand, null)" />
-            <ActionButton Icon="AppIcon.NewFolder" Tooltip="New Folder: a category" Flat="true" OnClick="() => Commands.Run(List.NewCategoryCommand)" />
-        }
-        <ActionButton Icon="AppIcon.ExpandAll" Tooltip="Expand All" Flat="true" OnClick="() => Commands.Run(List.ExpandAllCommand)" />
-        <ActionButton Icon="AppIcon.CollapseAll" Tooltip="Collapse All" Flat="true" OnClick="() => Commands.Run(List.CollapseAllCommand)" />
+        </div>
+    }
+
+    <div class="items-columns">
+        @ColumnHead(ItemsColumn.Name, "Item", "col-item")
+        @ColumnHead(ItemsColumn.Category, "Category", "col-category")
+        @ColumnHead(ItemsColumn.Stock, "Stock", "col-stock")
     </div>
 
-    <FolderTree TNode="ItemTreeNode"
-                Roots="List.ItemTree.Roots"
-                ChildrenOf="n => n is ItemFolderNode folder ? folder.Children : null"
-                IsExpanded="n => n is ItemFolderNode { IsExpanded: true }"
-                SetExpanded="(n, open) => { if (n is ItemFolderNode folder) folder.IsExpanded = open; }"
+    <FolderTree TNode="ItemRow"
+                Roots="List.Table.Rows"
+                ChildrenOf="_ => null"
+                IsExpanded="_ => false"
+                SetExpanded="(_, _) => { }"
                 Selected="List.SelectedTreeNodes"
                 KeyOf="KeyOf"
-                RowClass="@(n => n is ItemLeafNode { Item.IsActive: false } ? "inactive-row" : null)"
-                CanDrag="n => CanEdit && Screen.CanDrag(n)"
+                RowClass="@(r => r.Item.IsActive ? null : "inactive-row")"
+                CanDrag="_ => false"
                 IsEditing="IsEditing"
-                RenamesOnSecondClick="n => CanEdit && n is ItemLeafNode { IsNew: false }"
-                CanDrop="(dragged, target) => CanEdit && Screen.CanDrop(dragged, target)"
-                OnDrop="(dragged, target) => Screen.DropAsync(dragged, target)"
-                MenuFor="n => CanEdit ? List.TreeMenuFor(n) : []"
+                RenamesOnSecondClick="r => CanEdit && !r.IsNew"
+                MenuFor="r => CanEdit ? List.TreeMenuFor(r) : []"
                 Shortcut="g => CanEdit ? List.TreeShortcut(g) : null"
                 DoubleClick="List.KeepOpen">
-        <RowTemplate Context="node">@RowContent(node, List, CodeOf(node))</RowTemplate>
+        <RowTemplate Context="row">
+            <span class="col-item">@RowContent(row, List, CodeOf(row))</span>
+            <span class="col-category">@(row.IsNew ? null : row.Item.CategoryName ?? "—")</span>
+            <span class="col-stock">@StockOf(row)</span>
+        </RowTemplate>
     </FolderTree>
 
     <MoveNoticeBar Notice="@List.MoveNotice" UndoCommand="List.UndoMoveCommand" DismissCommand="List.DismissMoveNoticeCommand" />
@@ -51,21 +58,19 @@
 
     [Parameter] public bool CanEdit { get; set; }
 
+    // A column's header: it sorts by that column, and shows the arrow while the table is in its order.
+    private RenderFragment ColumnHead(ItemsColumn column, string title, string css) => @<button type="button" class="@($"col-head {css}{(List.SortedBy == column ? " sorted" : null)}")"
+        data-title="@($"Sort by {title}")" @onclick="() => Commands.Run(List.SortByCommand, column)">@title<span class="sort-arrow">@(List.SortedBy == column ? List.IsReversed ? "▾" : "▴" : null)</span></button>;
 
-    private static string KeyOf(ItemTreeNode node) => node switch
-    {
-        ItemFolderNode folder => "folder-" + folder.Key,
-        ItemLeafNode leaf => "item-" + leaf.Item.Id,
-        _ => node.Title,
-    };
+    private static string KeyOf(ItemRow row) => "item-" + row.Item.Id;
 
     // An item's code after its name, greyed.
-    private static RenderFragment? CodeOf(ItemTreeNode node) => node is ItemLeafNode { IsNew: false, Item: var item }
-        ? @<span class="tree-code">@item.Code@(item.IsActive ? null : " · inactive")</span>
-        : null;
+    private static RenderFragment? CodeOf(ItemRow row) => row.IsNew
+        ? null
+        : @<span class="tree-code">@row.Item.Code@(row.Item.IsActive ? null : " · inactive")</span>;
 
-    private bool IsEditing(ItemTreeNode node) => ReferenceEquals(List.TreeNameEdit?.Node, node);
+    // What the item has in stock, in its standard unit; nothing for the row of an item not saved yet.
+    private static string StockOf(ItemRow row) => row.IsNew ? string.Empty : $"{row.Item.OnHand:#,0.####} {row.Item.UnitAbbreviation}".TrimEnd();
 
-    // What can be dragged and dropped where is the list's to say (IListTreeScreen), as its tests check it.
-    private IListTreeScreen Screen => List;
+    private bool IsEditing(ItemRow row) => ReferenceEquals(List.TreeNameEdit?.Node, row);
 }
