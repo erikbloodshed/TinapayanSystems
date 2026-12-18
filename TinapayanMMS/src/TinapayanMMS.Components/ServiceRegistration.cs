@@ -59,6 +59,7 @@ public static class ServiceRegistration
         services.AddScoped<TaxingSchemesState>();
         services.AddScoped<StoresState>();
         services.AddScoped<SuppliersState>();
+        services.AddScoped<ItemLookupEditors>();
         services.AddScoped<ItemsState>();
         services.AddScoped<DataState>();
         services.AddScoped<PurchaseOrdersState>();

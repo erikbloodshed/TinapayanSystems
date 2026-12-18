@@ -38,6 +38,14 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
             () => Category, category => AsUndoStep(() => Category = category), () => Choices.Categories, c => c.Name,
             () => CategorySearchText, text => CategorySearchText = text, async typed => await PromptForNewCategory.Handle(typed),
             _view.AddCategoryAsync, RunSafelyAsync, message => SuccessMessage = message, ex => ShowFailure(ex));
+        StandardUnitPicker = NewUnitPicker(
+            () => StandardUnit, PickStandardUnitAsync, () => StandardUnitSearchText, text => StandardUnitSearchText = text, allowEmpty: false);
+        PurchasingUnitPicker = NewUnitPicker(
+            () => PurchasingUnit, unit => { AsUndoStep(() => PurchasingUnit = unit); return Task.CompletedTask; },
+            () => PurchasingUnitSearchText, text => PurchasingUnitSearchText = text, allowEmpty: true);
+        IssuingUnitPicker = NewUnitPicker(
+            () => IssuingUnit, unit => { AsUndoStep(() => IssuingUnit = unit); return Task.CompletedTask; },
+            () => IssuingUnitSearchText, text => IssuingUnitSearchText = text, allowEmpty: true);
 
         // Save offers itself as soon as the form holds something the saved item doesn't: measured on every change.
         PropertyChanged += (_, e) =>
@@ -180,85 +188,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
 
     /// <summary>Asks whether to add a category of the name typed, starting with it: the name to add, or null if cancelled.</summary>
     public Interaction<string, string?> PromptForNewCategory { get; } = new();
-
-    private UnitOfMeasureDetail? _standardUnit;
-
-    public UnitOfMeasureDetail? StandardUnit
-    {
-        get => _standardUnit;
-        set
-        {
-            var before = _standardUnit;
-            if (RaiseAndSetIfChanged(ref _standardUnit, value))
-            {
-                // What one tin weighs isn't what a case does: typed again for the unit picked.
-                if (before is not null && value?.Id != before.Id && !IsBusyApplying)
-                {
-                    Measurements = ItemMeasurements.None;
-                }
-
-                RaisePropertyChanged(nameof(PurchasingText));
-                RaisePropertyChanged(nameof(IssuingText));
-                RaisePropertyChanged(nameof(IsKeptByWeight));
-            }
-        }
-    }
-
-    private UnitOfMeasureDetail? _purchasingUnit;
-
-    public UnitOfMeasureDetail? PurchasingUnit
-    {
-        get => _purchasingUnit;
-        set
-        {
-            if (RaiseAndSetIfChanged(ref _purchasingUnit, value))
-            {
-                RaisePropertyChanged(nameof(PurchasingText));
-            }
-        }
-    }
-
-    private decimal? _purchasingFactor;
-
-    public decimal? PurchasingFactor
-    {
-        get => _purchasingFactor;
-        set
-        {
-            if (RaiseAndSetIfChanged(ref _purchasingFactor, value))
-            {
-                RaisePropertyChanged(nameof(PurchasingText));
-            }
-        }
-    }
-
-    private UnitOfMeasureDetail? _issuingUnit;
-
-    public UnitOfMeasureDetail? IssuingUnit
-    {
-        get => _issuingUnit;
-        set
-        {
-            if (RaiseAndSetIfChanged(ref _issuingUnit, value))
-            {
-                RaisePropertyChanged(nameof(IssuingText));
-            }
-        }
-    }
-
-    private decimal? _issuingFactor;
-
-    public decimal? IssuingFactor
-    {
-        get => _issuingFactor;
-        set
-        {
-            if (RaiseAndSetIfChanged(ref _issuingFactor, value))
-            {
-                RaisePropertyChanged(nameof(IssuingText));
-            }
-        }
-    }
 
     private decimal? _reorderPoint;
 

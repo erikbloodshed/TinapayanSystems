@@ -22,17 +22,20 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
     private readonly IItemEditor _editor;
     private readonly IStockQueries _stock;
     private readonly ICategoryEditor _categoryEditor;
+    private readonly IUnitOfMeasureEditor _unitEditor;
     private readonly ILogger _logger;
 
-    public ItemsState(IItemQueries queries, IItemEditor editor, ICategoryEditor categoryEditor, IStockQueries stock, IViewStateStore viewStateStore, ILogger logger)
+    public ItemsState(IItemQueries queries, IItemEditor editor, ItemLookupEditors lookups, IStockQueries stock, IViewStateStore viewStateStore, ILogger logger)
         : base(logger)
     {
+        ArgumentNullException.ThrowIfNull(lookups);
         _queries = queries;
         _editor = editor;
         _stock = stock;
-        _categoryEditor = categoryEditor;
+        _categoryEditor = lookups.Categories;
+        _unitEditor = lookups.Units;
         _logger = logger;
-        List = new ItemsList(this, editor, categoryEditor, viewStateStore);
+        List = new ItemsList(this, editor, lookups.Categories, viewStateStore);
 
         // Runs each time the page opens (ScreenBase), on every change elsewhere, and after the forms' own saves. It merges
         // rather than replaces, so each form keeps what's typed; it runs as the form showing does (Runner).
@@ -148,6 +151,17 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
         return Categories.FirstOrDefault(c => string.Equals(c.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// Adds a unit of that name and abbreviation (Settings' Edit right), as a form's unit pickers offer to, and reads the
+    /// view again, so they list it: the unit, or null if it isn't there after all.
+    /// </summary>
+    internal async Task<UnitOfMeasureDetail?> AddUnitAsync(UnitOfMeasureDetail unit)
+    {
+        await _unitEditor.SaveAsync(new([unit with { Id = 0 }], [], []), CancellationToken.None);
+        await LoadCommand.ExecuteAsync();
+        return Choices.Units.FirstOrDefault(u => string.Equals(u.Name, unit.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
     void IItemsListHost.Pick(ItemSummary item) => OpenFromList(item);
 
     void IItemsListHost.KeepOpen(ItemSummary item) => OpenFromList(item, keep: true);
@@ -178,3 +192,10 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
         }
     }
 }
+
+/// <summary>
+/// The Settings tables an item's form adds to as it's typed in: the categories its Category picker offers (CategoryPicker)
+/// and the units its unit pickers do (UnitPicker). One thing the view takes, as the view's own use cases are, so adding to
+/// another table later doesn't widen its constructor (the repository's docs/adr/0002).
+/// </summary>
+public sealed record ItemLookupEditors(ICategoryEditor Categories, IUnitOfMeasureEditor Units);

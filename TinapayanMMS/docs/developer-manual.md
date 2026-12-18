@@ -245,7 +245,13 @@ item's Category, a requisition's Department) is a `PickField` bound to a `Catego
 TinapayanRMS's): its `Begin`, `Pick` and `CommitAsync` on the picker's `OnArrive`, `ValueChanged` and `OnLeave`, what's
 typed kept by the form from `OnTyped`, and the form's `Interaction<string, string?>` answered by the page with a text
 prompt. The view adds the entry through the list's editor and reads itself again (`AddCategoryAsync`,
-`AddDepartmentAsync`).
+`AddDepartmentAsync`). An item's three unit pickers (Standard, Purchasing and Issuing) work the same way through
+`UnitPicker` (Presentation/Shared, MMS's own): a unit is picked by its name, its abbreviation or its whole text
+("kilogram (kg)"), and one that isn't kept yet asks for a name and an abbreviation, both of which a unit needs, in
+`NewUnitDialog` rather than the text prompt; `ItemsState.AddUnitAsync` adds it. Its pick is awaited, so a saved item's
+new standard unit asks its conversion after (docs/adr/0044), and the unit the picker had is put back only where it no
+longer holds it: picking goes through the screen's `RunSafelyAsync`, which would take away the failure a refused unit
+has just shown. The categories and units the Items view adds to reach it bundled as `ItemLookupEditors`.
 
 ## 6. Conventions
 

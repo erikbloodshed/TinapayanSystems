@@ -1,0 +1,76 @@
+@inject IJSRuntime JS
+
+@* The question a unit typed into one of an item's unit pickers that the shop doesn't keep yet asks (ItemForm's
+   UnitPicker): its Name, which starts as what was typed, and its Abbreviation, which the units are also picked and shown
+   by, so neither is guessed for the user. OK (or Enter) answers with the unit to add, which Settings saves as it would
+   one typed there; Cancel, Esc or the close button answer with nothing, which leaves the picker's unit as it was. Either
+   one left empty keeps OK from answering. Outside the form's undo: what's typed here is no step of its own. *@
+<CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+    <SfDialog Visible="_typed is not null" IsModal="true" Width="420px" ShowCloseIcon="true" CloseOnEscape="true">
+        <DialogEvents OnClose="() => Answer(null)" Opened="OnOpened" />
+        <DialogTemplates>
+            <Header>New Unit</Header>
+            <Content>
+                @if (_typed is { } typed)
+                {
+                    <p class="prompt-message">“@typed” isn't a unit yet. Add it?</p>
+                    <FormRow Label="Name" For="new-unit-name">
+                        <TextField ID="new-unit-name" @bind-Value="_name" OnEnter="Accept" Tooltip="The unit's name: kilogram, sack, piece" />
+                    </FormRow>
+                    <FormRow Label="Abbreviation" For="new-unit-abbreviation">
+                        <TextField ID="new-unit-abbreviation" @bind-Value="_abbreviation" OnEnter="Accept" CssClass="field-narrow"
+                                   Tooltip="How it's shown on the forms: kg, sk, pc" />
+                    </FormRow>
+                }
+            </Content>
+        </DialogTemplates>
+        <DialogButtons>
+            <DialogButton Content="OK" IsPrimary="true" Disabled="!IsAnswerable" OnClick="Accept" />
+            <DialogButton Content="Cancel" OnClick="() => Answer(null)" />
+        </DialogButtons>
+    </SfDialog>
+</CascadingValue>
+
+@code {
+    private string? _typed;
+    private string? _name;
+    private string? _abbreviation;
+    private TaskCompletionSource<UnitOfMeasureDetail?>? _pending;
+
+    /// <summary>
+    /// Asks whether to add a unit of the name <paramref name="typed"/>: the unit to add (its Id 0), or null for Cancel.
+    /// Asking again while it's open cancels the first.
+    /// </summary>
+    public Task<UnitOfMeasureDetail?> AskAsync(string typed)
+    {
+        _pending?.TrySetResult(null);
+        _pending = new TaskCompletionSource<UnitOfMeasureDetail?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        (_typed, _name, _abbreviation) = (typed, typed, string.Empty);
+        StateHasChanged();
+        return _pending.Task;
+    }
+
+    private bool IsAnswerable => !string.IsNullOrWhiteSpace(_name) && !string.IsNullOrWhiteSpace(_abbreviation);
+
+    private void Accept()
+    {
+        if (IsAnswerable)
+        {
+            Answer(new UnitOfMeasureDetail(0, _name!.Trim(), _abbreviation!.Trim()));
+        }
+    }
+
+    private void Answer(UnitOfMeasureDetail? unit)
+    {
+        if (_typed is null)
+        {
+            return;
+        }
+
+        var pending = _pending;
+        (_pending, _typed) = (null, null);
+        pending?.TrySetResult(unit);
+    }
+
+    private async Task OnOpened() => await JS.InvokeVoidAsync("tinapayan.focus", "new-unit-name");
+}
