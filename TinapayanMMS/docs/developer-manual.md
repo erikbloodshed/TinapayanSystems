@@ -178,8 +178,9 @@ step); a table keeps a flat row per record, with a column each for what tells on
 (`ItemRows`, `ItemsListCard`): one `ItemRow : ListTreeNode` per item, drawn by `FolderTree` with `ChildrenOf` always null,
 so picking, the keys, the menus and naming in place are the same machinery, while the row's columns are the card's own
 (its CSS grid in `app.css`, the headers and the rows sharing `--items-columns`). A table sorts by the column its header
-picks (`ItemsColumn`, `ItemsList.SortByCommand`, remembered in the `IViewStateStore` under `ItemsList.SortKey`) and drags
-nothing: `IListTreeScreen.CanDrag` is false, and a record is filed by Move to. A column that shows a figure from another
+picks (`ItemsColumn`, `ItemsList.SortByCommand`, remembered in the `IViewStateStore` under `ItemsList.SortKey`), drags
+nothing and renames on no second click: `IListTreeScreen.CanDrag` is false, `RenamesOnSecondClick` goes unpassed so that a
+click in a row of columns only picks it, and a record is filed by Move to and named again from the row menu or F2. A column that shows a figure from another
 part of the app (an item's stock on hand) puts that part's `ChangeArea` in the page's `ReloadsOn`.
 
 **Stock changes only through `StockPoster`** (ADR 0022): a use case that moves stock finds or makes the lot

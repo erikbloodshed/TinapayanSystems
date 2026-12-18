@@ -39,7 +39,6 @@
                 RowClass="@(r => r.Item.IsActive ? null : "inactive-row")"
                 CanDrag="_ => false"
                 IsEditing="IsEditing"
-                RenamesOnSecondClick="r => CanEdit && !r.IsNew"
                 MenuFor="r => CanEdit ? List.TreeMenuFor(r) : []"
                 Shortcut="g => CanEdit ? List.TreeShortcut(g) : null"
                 DoubleClick="List.KeepOpen">
