@@ -187,6 +187,12 @@ part of the app (an item's stock on hand) puts that part's `ChangeArea` in the p
 joins. Nothing else writes `stock_levels` or `stock_movements`. A numbered form takes its number with
 `TakeNumberAsync(series, year)` in the same transaction, as it's posted, never as a draft is saved (ADR 0024).
 
+**A form whose save settles more than one table plans first and posts once.** A purchase order's Save settles both its
+Receive and its Return tab: each settling saves its own rows and gives back the `StockPosting`s it asks for, and
+`PurchaseOrderStockSettling.PostAsync` posts them all together, what comes into a place before what leaves one. Posting
+each table as it's settled would refuse a save whose net is sound — goods put away somewhere else and sent back from
+there — since `StockPoster` keeps every level at or above 0, one posting at a time.
+
 **A numbered form's screen** (Purchase Orders; the forms after it) is a record view whose list is the generic `FormsList` over a
 `FormTree` (a folder per step, newest first, a draft deletable): its view maps its summaries to `FormListEntry`s and
 implements `IFormsListHost`; `Shared/FormsListCard.razor` draws it. A form's lines are a `LineGrid` typed straight into,

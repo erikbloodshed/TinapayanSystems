@@ -17,6 +17,7 @@ using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
+using TinapayanMMS.UseCases.StockControl;
 using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.Presentation.Tests.Purchasing;
@@ -301,6 +302,139 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         form.ErrorMessage.Should().BeNull();
         form.ReturnLines[0].Should().Match<PurchaseOrderReturnRow>(l => l.Quantity == 10m && l.Reason == "Wet sacks" && l.Id != 0);
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(90m, "100 kg came in and 10 kg went back");
+    });
+
+    [Test]
+    public Task Auto_Fill_sends_back_the_stock_of_a_lot_two_rows_share_once_over() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var form = await OpenTwoLinesAsync(w);
+
+        // Two deliveries of one supplier lot, into the same place: one and the same stock, 150 kg of it.
+        await form.AutoFillCommand.ExecuteAsync();
+        foreach (var row in form.ReceiveLines.Where(l => l.Item is not null))
+        {
+            row.LotNumber = "L1";
+        }
+
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+
+        // 30 kg of the lot go back first, so what's left there (120) is less than what the two rows brought (100 + 50).
+        await form.ReturnAutoFillCommand.ExecuteAsync();
+        form.ReturnLines[0].Quantity = 30m;
+        form.ReturnLines[0].Reason = "Wet sacks";
+        form.SelectedReturnLine = form.ReturnLines[1];
+        await form.RemoveReturnLineCommand.ExecuteAsync();
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+
+        await form.ReturnAutoFillCommand.ExecuteAsync();
+
+        form.ReturnLines.Where(l => l is { IsBlank: false, Id: 0 }).Sum(l => l.Quantity ?? 0m).Should().Be(120m,
+            "what's left of the lot there goes back once: a row of either delivery takes from the one stock it has, "
+            + "and the 30 already gone are out of it, not taken off twice");
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull("every row sends back stock that's there");
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(0m);
+    });
+
+    [Test]
+    public Task With_Expiry_off_a_shelf_life_changed_since_leaves_a_saved_rows_goods_in_the_lot_they_came_into() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync(expires: true, shelfLifeDays: 30);
+        using var buyer = w.Buyer;
+        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, ReceivingFields.All with { Expiry = false }), Cancellation);
+        var form = await OpenTwoLinesAsync(w);
+        await form.AutoFillCommand.ExecuteAsync();
+        form.SelectedReceiveLine = form.ReceiveLines[1];
+        await form.RemoveReceiveLineCommand.ExecuteAsync();
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        var came = form.ReceiveLines[0].ExpiryDate;
+
+        // The shelf life is changed on Items, and the tab is saved again for something else: what's in stock stays where
+        // it is, in the lot it came into, rather than moving to a lot of the new expiry behind the user's back.
+        await using (var dbContext = CreateDbContext())
+        {
+            await dbContext.Items.Where(i => i.Id == w.Flour).ExecuteUpdateAsync(i => i.SetProperty(x => x.ShelfLifeDays, 90), Cancellation);
+        }
+
+        await form.LoadCommand.ExecuteAsync();
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Choices.Items.Single().ShelfLifeDays == 90);
+        form.ReceiveLines[0].Reference = "DR-77";
+        await form.SaveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        form.ReceiveLines[0].Should().Match<ReceivedLineRow>(l => l.ExpiryDate == came && l.Reference == "DR-77");
+        var lots = await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation);
+        (lots.Total, lots.Lots.Count).Should().Be((100m, 1), "the goods stayed in the one lot they came into");
+    });
+
+    [Test]
+    public Task Auto_Fill_counts_what_a_saved_return_row_raised_asks_for_over_what_it_sent() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var form = await OpenTwoLinesAsync(w);
+        await form.AutoFillCommand.ExecuteAsync();
+        form.SelectedReceiveLine = form.ReceiveLines[1];
+        await form.RemoveReceiveLineCommand.ExecuteAsync();
+        await form.SaveCommand.ExecuteAsync();
+        await form.ReturnAutoFillCommand.ExecuteAsync();
+        form.ReturnLines[0].Quantity = 20m;
+        form.ReturnLines[0].Reason = "Wet sacks";
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+
+        // 100 kg came in, 20 went back, and 50 of what's left are wasted: the lot has 30 at its place, less than the 80
+        // the row it came in on could still send back.
+        var lot = (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Lots.Single();
+        await UseCase<IStockAdjustmentEditor>(buyer).PostAsync(new StockAdjustmentSaveRequest(new StockAdjustmentDetail(
+            0, AdjustmentKind.Wastage, null, AdjustmentStatus.Draft, new DateOnly(2026, 12, 9), null, null, 0, null, null, null, null,
+            [new StockAdjustmentLineDetail(w.Flour, lot.LotId, string.Empty, null, Location.WarehouseId, string.Empty, 0m, -50m, WastageReason.Spoiled)]), null), Cancellation);
+
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(form.EditingId);
+        var reopened = view.Form!;
+        await Settle.UntilAsync(reopened, () => reopened.AreDetailsReady && reopened.ReturnLines.Count > 0);
+
+        // The saved row is raised to 50 before Auto Fill: the 30 it now asks for over what it sent are all the lot has.
+        reopened.ReturnLines[0].Quantity = 50m;
+        await reopened.ReturnAutoFillCommand.ExecuteAsync();
+
+        reopened.ReturnLines.Where(l => !l.IsBlank).Sum(l => l.Quantity ?? 0m).Should().Be(50m, "there's nothing left of the lot to fill a row with");
+        await reopened.SaveCommand.ExecuteAsync();
+        reopened.ErrorMessage.Should().BeNull("Auto Fill asks for no more than the lot has left");
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(0m);
+    });
+
+    [Test]
+    public Task With_Expiry_off_a_row_that_came_in_before_its_item_expired_takes_the_expiry_its_shelf_life_gives() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, ReceivingFields.All with { Expiry = false }), Cancellation);
+        var form = await OpenTwoLinesAsync(w);
+        await form.AutoFillCommand.ExecuteAsync();
+        form.SelectedReceiveLine = form.ReceiveLines[1];
+        await form.RemoveReceiveLineCommand.ExecuteAsync();
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        form.ReceiveLines[0].ExpiryDate.Should().BeNull("flour doesn't expire yet, so its goods came in with no expiry");
+
+        // Flour is told on Items that it expires, 30 days from the day it came: the row saved before has no expiry to
+        // keep, and takes the one its item's shelf life gives, rather than holding the tab's next save back.
+        var flour = await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(flour with { TracksExpiry = true, ShelfLifeDays = 30 }, flour.UpdatedAt), Cancellation);
+        await form.LoadCommand.ExecuteAsync();
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Choices.Items.Single().TracksExpiry);
+        form.ReceiveLines[0].Reference = "DR-9";
+        await form.SaveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull("there's a shelf life to date it by");
+        form.ReceiveLines[0].Should().Match<ReceivedLineRow>(l => l.ExpiryDate == new DateOnly(2027, 1, 8) && l.Reference == "DR-9");
     });
 
     [Test]
@@ -758,7 +892,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var buyerUser = await SeedUserAsync("buyer", rights:
         [
             Right(AccessArea.Items, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true),
-            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true),
+            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.StockControl, edit: true),
         ]);
         // The real clock: on a fixed one, a save on one PC stamps the time the other's form took, and nothing shows as saved since.
         var buyer = UseCasesAs(buyerUser);

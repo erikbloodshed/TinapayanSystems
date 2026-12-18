@@ -70,9 +70,10 @@ internal sealed class PurchaseOrderStockEditor(
         }
     }
 
-    // The order taken and checked, then its Return tab settled and its Receive tab after it, so a delivery and the return of
-    // it can go in one save; then the order's lines count what came and went back, and its step follows. The items whose
-    // stock moved.
+    // The order taken and checked, then its Return tab settled and its Receive tab after it (so a row taken off the Return
+    // tab goes before the received line it hangs off), and what both ask of stock posted in one go, what comes in before
+    // what goes out, so a delivery raised and partly sent back can go in one save; then the order's lines count what came
+    // and went back, and its step follows. The items whose stock moved.
     private async Task<IReadOnlyList<int>> SettleAsync(PurchaseOrderStockRequest request, int userId, CancellationToken cancellationToken)
     {
         await orders.LockAsync(request.OrderId, cancellationToken);
@@ -82,14 +83,14 @@ internal sealed class PurchaseOrderStockEditor(
         var storedReturned = await lines.ReturnedOfOrderAsync(order.Id, cancellationToken);
         var received = storedReceived;
         var returned = storedReturned;
-        List<int> moved = [];
+        List<StockPosting> postings = [];
 
         if (request.Returned is { } typedReturns)
         {
             returned = Entities(typedReturns, storedReturned);
             EnsureCanChange(order, Changed(storedReturned, returned), goesBack: true);
             await NormalizeReturnedAsync(order, storedReceived, returned, cancellationToken);
-            moved.AddRange(await settling.SettleReturnedAsync(order, storedReturned, returned, userId, cancellationToken));
+            postings.AddRange(await settling.SettleReturnedAsync(order, storedReturned, returned, cancellationToken));
         }
 
         if (request.Received is { } typedReceived)
@@ -100,9 +101,10 @@ internal sealed class PurchaseOrderStockEditor(
                 order, received, await ReceivingItems.OfAsync(items, received.Select(l => l.ItemId), cancellationToken),
                 storedReceived.ToDictionary(l => l.Id, l => (l.ItemId, l.UnitId, l.UomFactor)));
             await TakeLotsAsync(order, received, storedReceived, cancellationToken);
-            moved.AddRange(await settling.SettleReceivedAsync(order, storedReceived, received, returned, userId, cancellationToken));
+            postings.AddRange(await settling.SettleReceivedAsync(order, storedReceived, received, returned, cancellationToken));
         }
 
+        var moved = await settling.PostAsync(postings, userId, cancellationToken);
         Count(order, received, returned);
         if (request.Completes && !PurchaseOrderRules.EndsShort(order.Lines))
         {
@@ -137,16 +139,35 @@ internal sealed class PurchaseOrderStockEditor(
         PurchaseOrder order, IReadOnlyList<ReceivedLine> received, IReadOnlyList<ReceivedLine> stored, CancellationToken cancellationToken)
     {
         var was = stored.ToDictionary(l => l.Id);
+
+        // The names the order's rows hold already, those of rows taken off in this save included: a row is named after its
+        // place in the table, but rows are inserted and moved about, so that place isn't the row's own to keep.
+        HashSet<string> taken = new(
+            received.Concat(stored).Select(l => l.LotNumber).Where(n => n.Length > 0), StringComparer.OrdinalIgnoreCase);
         foreach (var line in received)
         {
             if (line.LotNumber.Length == 0)
             {
                 line.LotNumber = line.Id != 0 && was.TryGetValue(line.Id, out var before) && before.LotNumber.Length > 0
                     ? before.LotNumber
-                    : PurchaseOrderReceivingRules.LotNumberFor(order.Number!, line.SortOrder);
+                    : FreeLotNumber(order.Number!, line.SortOrder, taken);
             }
 
+            taken.Add(line.LotNumber);
             line.LotId = await poster.LotForAsync(line.ItemId, line.LotNumber, line.ExpiryDate, line.ReceivedOn, order.SupplierId, cancellationToken);
+        }
+    }
+
+    // The order's own name for a row, from its place in the table on: the first that no other row of the order holds.
+    private static string FreeLotNumber(string orderNumber, int sortOrder, HashSet<string> taken)
+    {
+        for (var at = sortOrder; ; at++)
+        {
+            var number = PurchaseOrderReceivingRules.LotNumberFor(orderNumber, at);
+            if (taken.Add(number))
+            {
+                return number;
+            }
         }
     }
 

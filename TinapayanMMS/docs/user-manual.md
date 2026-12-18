@@ -94,7 +94,7 @@ with, even where something was typed in that column before it was turned off:
 - **Lot** off: each lot is named after the order and its row (PO-2026-0001/2), as when the Lot is left empty. A row
   already in stock keeps the lot it came in under.
 - **Expiry** off: an item that expires takes the expiry its shelf life suggests from the day it came (change the day, and
-  the expiry follows). One that expires and has no shelf life set can't be saved on the tab: Save says so, and keeps the
+  the expiry follows; a shelf life changed on Items since leaves goods already in stock in the lot they came into). One that expires and has no shelf life set can't be saved on the tab: Save says so, and keeps the
   rows as typed. Give the item a shelf life on Items, or turn Expiry back on.
 - **Sublocation** off: a lot put away at its item's own location goes to the item's sublocation there; anywhere else, to
   none.
@@ -472,8 +472,9 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     under the rows: "Received 40% of the order", and prints a slip for each day goods came on, headed with the order's
     number and the day's DR (click the day to preview its slip, to print or save as a PDF). Only what's saved is printed:
     while a row waits to be saved the tab offers no day, since its goods aren't in stock yet.
-  - **A row whose goods have gone back** can't be taken off on its own: take its row off the Return tab in the same save.
-    Stock that has been released, used or moved on can't be taken back either: Save says which lot is short.
+  - **A row whose goods have gone back** can't be taken off on its own, nor lowered under what has gone back of it: take
+    its rows off the Return tab, or lower them, in the same save. Stock that has been released, used or moved on can't be
+    taken back either: Save says which lot is short.
   - **Receive Everything**, on the **Purchase** tab, is for a delivery that came just as ordered: it asks first, then
     fills in everything still to come, into the order's place, today, saves it into stock and completes the order. An
     item that expires but has no shelf life set has no expiry to suggest: Receive Everything says so, and it's received
@@ -483,7 +484,8 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   **Remove Line** and dragging a row by its row header.
   - Each row is a **Lot** (each lot that came in on the order, at each place it's at, with how much can go back from
     there), the **Quantity**, in the item's standard unit, the day it's **Returned** and **Why**. **Auto Fill** adds a row
-    for each lot with all of it that can go back. A new row starts with the day and reason of the row above it, or today.
+    for each lot with all of it that can go back; where two deliveries brought the same lot into one place, that's one and
+    the same stock, and the rows share it. A new row starts with the day and reason of the row above it, or today.
   - **Save** takes what the rows say out of stock, back to the supplier, and settles a row changed or taken off the same
     way the Receive tab's rows are settled: a row raised sends more back, a row taken off brings its goods back into
     stock. More than came in on the row it goes back from is refused, saying how much came. A return
@@ -491,7 +493,8 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     Received reads "3 of 4, 1 back". The tab prints a slip for each day goods went back on, as the Receive tab does.
     Goods can still go back once the order is completed: only goods coming *in* wait for a reopening.
 - **Both tabs and the order's own lines are saved together by Save**, the order's changes first, then what went back,
-  then what came in.
+  then what came in; stock itself moves last, what comes into a place before what leaves one, so a delivery put away
+  somewhere else and sent back from there goes in one save.
 - **An order stays open until it's completed**, even once everything ordered has come (it reads **All received**), so
   more can still come on it. **Complete Order**, under the Receive tab's rows, completes it: it asks first, or, when some
   of it is still to come, asks why the rest won't come. **Cancel Order**, under the Purchase tab's lines, one nothing has come against. Either lets go of

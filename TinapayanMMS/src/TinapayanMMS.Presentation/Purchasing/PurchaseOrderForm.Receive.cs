@@ -80,8 +80,15 @@ public sealed partial class PurchaseOrderForm
 
     private DateOnly? ExpirySent(ReceivedLineRow row) =>
         Choices.ReceivesExpiry ? row.ExpiryDate
+        // A row saved, still of the same item, on the day and with the expiry its goods came in with, keeps that expiry: a
+        // shelf life changed on Items since mustn't move what's in stock to another lot behind the user's back, at the next
+        // save of the tab, whatever that save is for. The day or the item changed is the user's own doing, and the expiry
+        // follows it; a row whose goods came in with none takes the one its item's shelf life suggests now.
+        : StoredReceived(row.Id) is { ExpiryDate: { } came } saved && saved.ReceivedOn == row.ReceivedOn && saved.ItemId == row.Item?.Id ? came
         : row.Item is { TracksExpiry: true } item ? StockRules.SuggestedExpiry(row.ReceivedOn ?? _view.Today, item.ShelfLifeDays)
         : null;
+
+    private ReceivedLineDetail? StoredReceived(int id) => id == 0 ? null : (_savedStock?.Received ?? []).FirstOrDefault(r => r.Id == id);
 
     private string SublocationSent(ReceivedLineRow row) => Choices.ReceivesSublocation ? row.Sublocation.Trim() : SublocationAt(row);
 

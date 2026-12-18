@@ -135,9 +135,7 @@ public sealed partial class PurchaseOrderForm
             var left = leftOfLine.TryGetValue(lot.ReceivedLineId, out var was)
                 ? was
                 : lot.Came - ReturnLines.Where(r => r.ReceivedLineId == lot.ReceivedLineId).Sum(r => r.Quantity ?? 0m);
-            var here = lot.OnHand - ReturnLines
-                .Where(r => r.ReceivedLineId == lot.ReceivedLineId && r.LocationId == lot.LocationId && r.Sublocation == lot.Sublocation)
-                .Sum(r => r.Quantity ?? 0m);
+            var here = lot.OnHand - SentBackFrom(lot);
             var take = decimal.Min(here, left);
             if (take > 0m)
             {
@@ -150,6 +148,23 @@ public sealed partial class PurchaseOrderForm
             leftOfLine[lot.ReceivedLineId] = left;
         }
     }
+
+    // What the tab's rows ask of a lot at a place over what's saved of them, whichever Receive row each hangs off: two
+    // deliveries of one supplier lot are one and the same stock there, so a row of either takes from what both can send
+    // back. A row saved is already out of the lot's stock on hand, so only what it asks for over that counts again.
+    private decimal SentBackFrom(ReturnableLot lot) => ReturnLines
+        .Where(r => LotOfReceived(r.ReceivedLineId) == lot.LotId && r.LocationId == lot.LocationId
+            && string.Equals(r.Sublocation, lot.Sublocation, StringComparison.OrdinalIgnoreCase))
+        .Sum(r => (r.Quantity ?? 0m) - SavedQuantityOf(r));
+
+    // How much of a row is in stock's hands already: 0 for a row typed since, and for one saved whose place has changed,
+    // whose goods go back where they are now, and come back where they were.
+    private decimal SavedQuantityOf(PurchaseOrderReturnRow row) =>
+        (_savedStock?.Returned ?? []).FirstOrDefault(r => r.Id == row.Id && r.LocationId == row.LocationId
+            && string.Equals(r.Sublocation ?? string.Empty, row.Sublocation, StringComparison.OrdinalIgnoreCase))?.Quantity ?? 0m;
+
+    private int LotOfReceived(int? receivedLineId) =>
+        (_savedStock?.Received ?? []).FirstOrDefault(r => r.Id == receivedLineId)?.LotId ?? 0;
 
     private PurchaseOrderReturnRow WatchedReturn(PurchaseOrderReturnRow row, bool started = true)
     {

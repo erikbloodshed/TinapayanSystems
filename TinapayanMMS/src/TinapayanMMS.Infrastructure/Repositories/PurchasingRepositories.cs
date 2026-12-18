@@ -242,11 +242,13 @@ public sealed class PurchaseOrderStockRepository(IDbContextFactory<TinapayanMMSD
         foreach (var itemId in ids)
         {
             // The supplier of the item's latest delivery (by day, then by the row saved last), as MoveToSupplierAsync reads it.
+            // The order matters after the join, not before it: a join takes the rows an ordered subquery gives in no
+            // order of its own, and the first of those is any of them.
             var latest = await (
                 from line in dbContext.ReceivedLines
                 where line.ItemId == itemId
-                orderby line.ReceivedOn descending, line.Id descending
                 join order in dbContext.PurchaseOrders on line.PurchaseOrderId equals order.Id
+                orderby line.ReceivedOn descending, line.Id descending
                 select (int?)order.SupplierId).FirstOrDefaultAsync(cancellationToken);
             if (latest is { } supplierId)
             {
