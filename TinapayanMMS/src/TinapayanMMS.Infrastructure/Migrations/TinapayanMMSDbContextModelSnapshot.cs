@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217064440_ItemUnitChanges";
+    public override string LastMigrationId => "20261218032741_ReceivingFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2092,6 +2092,26 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("NearExpiryDays")
                     .HasColumnType("integer")
                     .HasColumnName("near_expiry_days");
+
+                b.Property<bool>("ReceivesExpiry")
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("receives_expiry");
+
+                b.Property<bool>("ReceivesLot")
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("receives_lot");
+
+                b.Property<bool>("ReceivesSublocation")
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("receives_sublocation");
+
+                b.Property<bool>("ReceivesTemperature")
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("receives_temperature");
 
                 b.HasKey("Id")
                     .HasName("pk_stores_settings");

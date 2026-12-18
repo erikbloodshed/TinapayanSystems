@@ -66,7 +66,8 @@ public interface IPurchaseOrderEditor
 /// <inheritdoc cref="IPurchaseOrderQueries"/>
 internal sealed class PurchaseOrderQueries(
     IPurchaseOrderRepository orders, IRequisitionRepository requisitions, IItemRepository items, IUnitOfMeasureRepository units, ISupplierRepository suppliers,
-    ILocationRepository locations, ITaxingSchemeRepository schemes, IStockReads stock, IUserRepository users, ICurrentUser current) : IPurchaseOrderQueries
+    ILocationRepository locations, ITaxingSchemeRepository schemes, IStockReads stock, IUserRepository users, IStoresSettingsRepository settings,
+    ICurrentUser current) : IPurchaseOrderQueries
 {
     public const string GoneText = "That purchase order isn't there any more. It may have been deleted on another PC.";
 
@@ -94,15 +95,7 @@ internal sealed class PurchaseOrderQueries(
         AccessRules.EnsureCanView(current.User, AccessArea.PurchaseOrders);
         var all = await items.ListAsync(cancellationToken);
         var allSuppliers = await suppliers.ListAsync(cancellationToken);
-        List<CatalogPrice> prices = [];
-        foreach (var supplier in allSuppliers)
-        {
-            foreach (var (entry, item) in await items.CatalogOfAsync(supplier.Id, cancellationToken))
-            {
-                prices.Add(new CatalogPrice(supplier.Id, item.Id, entry.LastPrice, entry.PackFactor ?? item.PurchasingFactor ?? 1m, entry.SupplierCode));
-            }
-        }
-
+        var prices = await CatalogPricesAsync(allSuppliers.Select(s => s.Id), cancellationToken);
         return new(
             [.. all.Select(i => new ReceivingItemChoice(
                 i.Id, i.Code, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
@@ -114,7 +107,23 @@ internal sealed class PurchaseOrderQueries(
             [.. (await orders.LastOrderedLinesAsync(cancellationToken))
                 .Select(l => new LastOrderedPrice(l.ItemId, UnitConversionRules.Rescale(l.UnitPrice, l.UomFactor, 1m)))],
             [.. (await schemes.GetAllAsync(cancellationToken)).Select(TaxingSchemeDetail.Of)],
-            [.. allSuppliers.Where(s => s.TaxingSchemeId is not null).Select(s => new SupplierTaxingScheme(s.Id, s.TaxingSchemeId!.Value))]);
+            [.. allSuppliers.Where(s => s.TaxingSchemeId is not null).Select(s => new SupplierTaxingScheme(s.Id, s.TaxingSchemeId!.Value))],
+            ReceivingFields.Of(await settings.GetAsync(cancellationToken)));
+    }
+
+    // Every supplier's catalog prices, each per its pack.
+    private async Task<List<CatalogPrice>> CatalogPricesAsync(IEnumerable<int> supplierIds, CancellationToken cancellationToken)
+    {
+        List<CatalogPrice> prices = [];
+        foreach (var supplierId in supplierIds)
+        {
+            foreach (var (entry, item) in await items.CatalogOfAsync(supplierId, cancellationToken))
+            {
+                prices.Add(new CatalogPrice(supplierId, item.Id, entry.LastPrice, entry.PackFactor ?? item.PurchasingFactor ?? 1m, entry.SupplierCode));
+            }
+        }
+
+        return prices;
     }
 
     public async Task<IReadOnlyList<ReorderLine>> ReorderAsync(CancellationToken cancellationToken)

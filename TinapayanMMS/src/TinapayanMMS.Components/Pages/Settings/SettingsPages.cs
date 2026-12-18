@@ -13,9 +13,10 @@ public static class SettingsPages
     private static readonly Func<IServiceProvider, bool> Administrators = services => services.GetRequiredService<CurrentUserState>().IsAdministrator;
 
     public static SettingsPage StockAndPurchasing { get; } = new(
-        "Stock and Purchasing", SettingsGroup.Shop, typeof(Stores), "When stock counts as near its expiry.", SettingsReach.Everyone)
+        "Stock and Purchasing", SettingsGroup.Shop, typeof(Stores), "When stock counts as near its expiry, and what receiving asks for.",
+        SettingsReach.Everyone)
     {
-        Holds = ["Near Expiry"],
+        Holds = ["Near Expiry", "Receiving", "Lot", "Expiry", "Sublocation", "Temperature"],
     };
 
     public static SettingsPage Printing { get; } = new(

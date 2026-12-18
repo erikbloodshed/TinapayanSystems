@@ -114,7 +114,7 @@ and last changed them and when.
   taxed at, on every line. "VAT" (12%) and "No Tax" (0%) seeded, and put back by a master reset. One a supplier or an
   order names can't be deleted, only taken out of use.
 - **`FormSeries`**: a form's series, year and next number (ADR 0024). **`StoresSettings`**: near-expiry days (30),
-  date style. **`PrintSettings`**.
+  date style, and which of a lot's Lot, Expiry, Sublocation and °C a purchase order's Receive tab asks for (all, to start with). **`PrintSettings`**.
 
 ### Units (ADR 0021)
 

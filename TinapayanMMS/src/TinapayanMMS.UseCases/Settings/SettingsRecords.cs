@@ -35,7 +35,20 @@ public sealed record TaxingSchemeDetail(int Id, string Name, string TaxName, dec
 }
 
 /// <summary>Settings → Stock and Purchasing.</summary>
-public sealed record StoresSettingsDetail(int NearExpiryDays);
+public sealed record StoresSettingsDetail(int NearExpiryDays, ReceivingFields Receiving);
+
+/// <summary>
+/// Which of a lot's fields a purchase order's Receive tab asks for (Settings → Stock and Purchasing): each one off is a column it
+/// doesn't show, and takes what it would start with.
+/// </summary>
+public sealed record ReceivingFields(bool Lot, bool Expiry, bool Sublocation, bool Temperature)
+{
+    /// <summary>Every field asked for, as a new shop starts.</summary>
+    public static ReceivingFields All { get; } = new(true, true, true, true);
+
+    internal static ReceivingFields Of(StoresSettings settings) =>
+        new(settings.ReceivesLot, settings.ReceivesExpiry, settings.ReceivesSublocation, settings.ReceivesTemperature);
+}
 
 /// <summary>A table's Save: the rows added and changed, and the ids of those removed, written in one go.</summary>
 public sealed record LookupTableChanges<TItem>(IReadOnlyList<TItem> Added, IReadOnlyList<TItem> Updated, IReadOnlyList<int> Deleted)

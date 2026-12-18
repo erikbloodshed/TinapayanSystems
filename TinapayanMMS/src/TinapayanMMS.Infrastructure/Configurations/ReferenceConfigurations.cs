@@ -85,6 +85,12 @@ public sealed class StoresSettingsConfiguration : IEntityTypeConfiguration<Store
     public void Configure(EntityTypeBuilder<StoresSettings> builder)
     {
         builder.Property(s => s.Id).ValueGeneratedNever();
+
+        // On for the row saved before they were added; always written, so an Add saving one off keeps it off.
+        builder.Property(s => s.ReceivesLot).HasDefaultValue(true).ValueGeneratedNever();
+        builder.Property(s => s.ReceivesExpiry).HasDefaultValue(true).ValueGeneratedNever();
+        builder.Property(s => s.ReceivesSublocation).HasDefaultValue(true).ValueGeneratedNever();
+        builder.Property(s => s.ReceivesTemperature).HasDefaultValue(true).ValueGeneratedNever();
         builder.ToTable(table => table.HasCheckConstraint("CK_StoresSettings_NearExpiryDays", "near_expiry_days BETWEEN 0 AND 365"));
     }
 }

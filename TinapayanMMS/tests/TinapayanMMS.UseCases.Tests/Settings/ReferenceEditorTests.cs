@@ -6,6 +6,7 @@ using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Changes;
+using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Suppliers;
 using TinapayanMMS.UseCases.Tests.Fixtures;
@@ -171,12 +172,29 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
         var stores = UseCase<IStoresSettingsEditor>(services);
         var defaults = await stores.GetAsync(Cancellation);
 
-        await stores.SaveAsync(new StoresSettingsDetail(14), Cancellation);
-        var tooLong = () => stores.SaveAsync(new StoresSettingsDetail(400), Cancellation);
+        await stores.SaveAsync(new StoresSettingsDetail(14, ReceivingFields.All), Cancellation);
+        var tooLong = () => stores.SaveAsync(new StoresSettingsDetail(400, ReceivingFields.All), Cancellation);
 
         defaults.NearExpiryDays.Should().Be(30);
         (await stores.GetAsync(Cancellation)).NearExpiryDays.Should().Be(14);
         await tooLong.Should().ThrowAsync<BusinessRuleException>().WithMessage("Near expiry is from 0 to 365 days.");
+    }
+
+    [Test]
+    public async Task Receiving_asks_for_every_field_until_some_are_turned_off_and_purchasing_hears_of_it()
+    {
+        using var services = UseCasesAs(await SeedUserAsync(
+            "keeper", rights: [Right(AccessArea.Settings, edit: true), Right(AccessArea.PurchaseOrders, edit: false)]));
+        var stores = UseCase<IStoresSettingsEditor>(services);
+        var defaults = await stores.GetAsync(Cancellation);
+
+        await stores.SaveAsync(new StoresSettingsDetail(30, new ReceivingFields(Lot: false, Expiry: true, Sublocation: false, Temperature: false)), Cancellation);
+
+        defaults.Receiving.Should().Be(ReceivingFields.All);
+        (await stores.GetAsync(Cancellation)).Receiving.Should().Be(new ReceivingFields(false, true, false, false));
+        var choices = await UseCase<IPurchaseOrderQueries>(services).GetChoicesAsync(Cancellation);
+        choices.Receiving.Should().Be(new ReceivingFields(false, true, false, false));
+        services.GetRequiredService<RecordedChanges>().Published.Should().Equal((ChangeArea.StoresSettings, (long)StoresSettings.SingletonId));
     }
 
     [Test]

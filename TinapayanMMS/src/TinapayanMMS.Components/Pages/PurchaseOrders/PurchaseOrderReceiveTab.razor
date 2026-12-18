@@ -6,9 +6,10 @@
    As the Purchase tab's table: ten empty rows typed into from the first, the next opening once the row above names its
    order line; Insert Line (or the Insert key) and Remove Line right under it; a row dragged by its row header. The table
    always shows: while nothing can be received (a new order, a cancelled one) its empty rows are drawn closed
-   (LineGrid's ClosedRows), with why under them. *@
+   (LineGrid's ClosedRows), with why under them. Lot, Expiry, Sublocation and °C show only while Settings → Stock and
+   Purchasing asks for them (ReceivingFields). *@
 <div class="tab-card">
-    <div class="table-card-lines receipt-lines">
+    <div class="table-card-lines receipt-lines" style="@WidthStyle">
         <LineGrid @ref="_lines" TRow="ReceiptLineRow" Items="State.ReceiveLines" NewItem="State.NewReceiveLine" BlankRows="10" ReadOnly="@(!State.CanReceive)" ClosedRows="true"
                   Reorderable="State.CanReceive" InsertKey="State.CanReceive" OpensAddRow="@(static (ReceiptLineRow row) => row.OrderLineId is not null)"
                   @bind-SelectedItem="State.SelectedReceiveLine">
@@ -16,11 +17,23 @@
                 <th data-title="The order's line it brings in.">Item</th>
                 <th class="col-number">Quantity</th>
                 <th class="col-unit" data-title="One of the item's units: the order line's to start with.">Unit</th>
-                <th class="col-lot" data-title="The supplier's lot number. Leave it empty and receiving names the lot after the RR and line.">Lot</th>
-                <th class="col-date" data-title="The lot's expiry: needed for an item that expires, suggested from its shelf life.">Expiry</th>
+                @if (Fields.Lot)
+                {
+                    <th class="col-lot" data-title="The supplier's lot number. Leave it empty and receiving names the lot after the RR and line.">Lot</th>
+                }
+                @if (Fields.Expiry)
+                {
+                    <th class="col-date" data-title="The lot's expiry: needed for an item that expires, suggested from its shelf life.">Expiry</th>
+                }
                 <th class="col-location">Location</th>
-                <th class="col-sublocation">Sublocation</th>
-                <th class="col-temperature" data-title="The temperature taken on arrival, °C, for chilled and frozen goods.">°C</th>
+                @if (Fields.Sublocation)
+                {
+                    <th class="col-sublocation">Sublocation</th>
+                }
+                @if (Fields.Temperature)
+                {
+                    <th class="col-temperature" data-title="The temperature taken on arrival, °C, for chilled and frozen goods.">°C</th>
+                }
                 <th class="col-date" data-title="The day it came: the row above's, or today, to start with. Its RR is dated so.">Received</th>
                 <th class="col-post"></th>
             </Header>
@@ -33,11 +46,23 @@
                         <td class="cell-text" data-title="@text.OrderLine">@text.OrderLine</td>
                         <td class="cell-text col-number">@text.Quantity</td>
                         <td class="cell-text">@text.Unit</td>
-                        <td class="cell-text" data-title="@line.LotNumber">@line.LotNumber</td>
-                        <td class="cell-text">@line.ExpiryDate?.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
+                        @if (Fields.Lot)
+                        {
+                            <td class="cell-text" data-title="@line.LotNumber">@line.LotNumber</td>
+                        }
+                        @if (Fields.Expiry)
+                        {
+                            <td class="cell-text">@line.ExpiryDate?.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
+                        }
                         <td class="cell-text">@text.Location</td>
-                        <td class="cell-text">@line.Sublocation</td>
-                        <td class="cell-text col-number">@line.Temperature?.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture)</td>
+                        @if (Fields.Sublocation)
+                        {
+                            <td class="cell-text">@line.Sublocation</td>
+                        }
+                        @if (Fields.Temperature)
+                        {
+                            <td class="cell-text col-number">@line.Temperature?.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture)</td>
+                        }
                         <td class="cell-text">@line.ReceivedOn.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</td>
                         <td class="cell-text col-post" data-title="@(line.IsRejected ? $"Turned away: {line.RejectReason}" : null)">
                             <a href="" @onclick="() => PrintReceipt(line.ReceiptId)" @onclick:preventDefault data-title="Print: previews this receiving report's slip.">@line.Number</a>@(line.IsVoided ? " · voided" : line.IsRejected ? " · rejected" : "")
@@ -58,17 +83,29 @@
                         <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
                     </PickField>
                 </td>
-                <td><TextField Value="@row.LotNumber" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.LotNumber), static (ReceiptLineRow r, string v) => r.LotNumber = v))" ReadOnly="!State.CanReceive" CssClass="cell-field" /></td>
-                <td><DateField Value="row.ExpiryDate" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.ExpiryDate), static (ReceiptLineRow r, DateOnly? v) => r.ExpiryDate = v))" AllowEmpty="true"
-                               ReadOnly="@(!State.CanReceive || row.Item is { TracksExpiry: false })" CssClass="cell-field" /></td>
+                @if (Fields.Lot)
+                {
+                    <td><TextField Value="@row.LotNumber" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.LotNumber), static (ReceiptLineRow r, string v) => r.LotNumber = v))" ReadOnly="!State.CanReceive" CssClass="cell-field" /></td>
+                }
+                @if (Fields.Expiry)
+                {
+                    <td><DateField Value="row.ExpiryDate" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.ExpiryDate), static (ReceiptLineRow r, DateOnly? v) => r.ExpiryDate = v))" AllowEmpty="true"
+                                   ReadOnly="@(!State.CanReceive || row.Item is { TracksExpiry: false })" CssClass="cell-field" /></td>
+                }
                 <td>
                     <PickField TItem="LocationDetail" Items="State.Choices.Locations.Where(l => l.IsActive || l == row.Location)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="!State.CanReceive"
                                Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Location), static (ReceiptLineRow r, LocationDetail? v) => r.Location = v))" />
                 </td>
-                <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Sublocation), static (ReceiptLineRow r, string v) => r.Sublocation = v))" ReadOnly="!State.CanReceive" CssClass="cell-field"
-                               Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
-                <td><NumberField TValue="decimal?" Value="row.Temperature" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Temperature), static (ReceiptLineRow r, decimal? v) => r.Temperature = v))" Format="0.#"
-                                 ReadOnly="!State.CanReceive" CssClass="cell-field" /></td>
+                @if (Fields.Sublocation)
+                {
+                    <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Sublocation), static (ReceiptLineRow r, string v) => r.Sublocation = v))" ReadOnly="!State.CanReceive" CssClass="cell-field"
+                                   Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
+                }
+                @if (Fields.Temperature)
+                {
+                    <td><NumberField TValue="decimal?" Value="row.Temperature" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.Temperature), static (ReceiptLineRow r, decimal? v) => r.Temperature = v))" Format="0.#"
+                                     ReadOnly="!State.CanReceive" CssClass="cell-field" /></td>
+                }
                 <td><DateField Value="row.ReceivedOn" ValueChanged="@(Cells.Of(row, nameof(ReceiptLineRow.ReceivedOn), static (ReceiptLineRow r, DateOnly? v) => r.ReceivedOn = v))"
                                ReadOnly="!State.CanReceive" CssClass="cell-field" /></td>
                 <td class="col-post">
@@ -131,6 +168,13 @@
     [Parameter, EditorRequired] public PurchaseOrderForm State { get; set; } = null!;
 
     [Inject] private PrintPreviews Previews { get; set; } = null!;
+
+    // Which of a lot's fields Settings → Stock and Purchasing has the tab ask for.
+    private ReceivingFields Fields => State.Choices.Receiving;
+
+    // The table's least width (app.css's 1240px), less each column left out: its width there and its cell's 25px.
+    private string WidthStyle =>
+        $"--receipt-lines-width: {1240 - (Fields.Lot ? 0 : 141) - (Fields.Expiry ? 0 : 149) - (Fields.Sublocation ? 0 : 97) - (Fields.Temperature ? 0 : 61)}px";
 
     private LineGrid<ReceiptLineRow>? _lines;
 

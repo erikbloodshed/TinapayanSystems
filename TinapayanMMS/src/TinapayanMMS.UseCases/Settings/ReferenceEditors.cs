@@ -265,7 +265,7 @@ internal sealed class StoresSettingsEditor(IStoresSettingsRepository settings, I
     {
         _ = current.User;
         var stored = await settings.GetAsync(cancellationToken);
-        return new(stored.NearExpiryDays);
+        return new(stored.NearExpiryDays, ReceivingFields.Of(stored));
     }
 
     public async Task SaveAsync(StoresSettingsDetail detail, CancellationToken cancellationToken)
@@ -276,7 +276,17 @@ internal sealed class StoresSettingsEditor(IStoresSettingsRepository settings, I
             throw new BusinessRuleException($"Near expiry is from 0 to {MaxNearExpiryDays} days.");
         }
 
-        await settings.SaveAsync(new StoresSettings { NearExpiryDays = detail.NearExpiryDays }, cancellationToken);
+        var receiving = detail.Receiving ?? throw new BusinessRuleException("Say which fields receiving asks for.");
+        await settings.SaveAsync(
+            new StoresSettings
+            {
+                NearExpiryDays = detail.NearExpiryDays,
+                ReceivesLot = receiving.Lot,
+                ReceivesExpiry = receiving.Expiry,
+                ReceivesSublocation = receiving.Sublocation,
+                ReceivesTemperature = receiving.Temperature,
+            },
+            cancellationToken);
         changes.Published(ChangeArea.StoresSettings, StoresSettings.SingletonId);
     }
 }

@@ -24,7 +24,9 @@ public sealed record ReceivedRowText(string OrderLine, string Quantity, string U
 /// it moves up among the rows received, with its check mark; its Reject asks why and posts it turned away. Once the last of
 /// the order has come, Receive asks to complete it. Auto Fill adds a row for each order line with some still to come, and
 /// the Purchase tab's Receive Everything brings it all in at once. Save keeps the rows waiting as the order's draft. They're
-/// in the form's undo with the rest of it, and need Receiving's Edit right.
+/// in the form's undo with the rest of it, and need Receiving's Edit right. Settings → Stock and Purchasing can leave out the
+/// Lot, Expiry, Sublocation and °C columns (ReceivingFields): a row then sends what it would start with, worked out as it's
+/// sent (LotSent, ExpirySent, SublocationSent, TemperatureSent), not what was typed before the column went.
 /// </summary>
 public sealed partial class PurchaseOrderForm
 {
@@ -79,8 +81,12 @@ public sealed partial class PurchaseOrderForm
     /// <summary>Goods can be received on it now: open, for someone with Receiving's Edit right.</summary>
     public bool CanReceive => AreDetailsReady && EditingId != 0 && PurchaseOrderRules.IsOpen(Status) && _user.CanEdit(AccessArea.Receiving);
 
-    /// <summary>A row's Receive: goods can come on the order now, its own changes are saved, and the row is typed in full.</summary>
-    public bool CanPostReceive(ReceiptLineRow row) => CanReceive && !OrderChanged && ReceiveLines.Contains(row) && IsReady(row, rejecting: false);
+    /// <summary>
+    /// A row's Receive: goods can come on the order now, its own changes are saved, and the row is typed in full. With no Expiry
+    /// column, one with no expiry to send can still be tried: Receive says why it can't go.
+    /// </summary>
+    public bool CanPostReceive(ReceiptLineRow row) =>
+        CanReceive && !OrderChanged && ReceiveLines.Contains(row) && (IsReady(row, rejecting: false) || (!Choices.ReceivesExpiry && IsReady(row, rejecting: true)));
 
     /// <summary>A row's Reject: the same, but what's turned away needs no expiry.</summary>
     public bool CanPostReject(ReceiptLineRow row) => CanReceive && !OrderChanged && ReceiveLines.Contains(row) && IsReady(row, rejecting: true);
@@ -89,7 +95,28 @@ public sealed partial class PurchaseOrderForm
     // of its item's units, how much, where it goes, and the expiry of an item that expires unless it's turned away.
     private bool IsReady(ReceiptLineRow row, bool rejecting) =>
         OrderLineOf(row) is not null && row is { Item: { } item, Factor: not null, Quantity: > 0m, Location: not null }
-        && (rejecting || !item.TracksExpiry || row.ExpiryDate is not null);
+        && (rejecting || !item.TracksExpiry || ExpirySent(row) is not null);
+
+    // What a row sends of a lot's fields: each as typed, or, its column left out by Settings, what the row would start with,
+    // worked out as it's sent: no lot (named after its RR and line), the expiry its item's shelf life gives from the day it
+    // came, its item's sublocation at its item's location, and no temperature.
+    private string LotSent(ReceiptLineRow row) => Choices.ReceivesLot ? row.LotNumber.Trim() : string.Empty;
+
+    private DateOnly? ExpirySent(ReceiptLineRow row) =>
+        Choices.ReceivesExpiry ? row.ExpiryDate
+        : row.Item is { TracksExpiry: true } item ? StockRules.SuggestedExpiry(row.ReceivedOn ?? _view.Today, item.ShelfLifeDays)
+        : null;
+
+    private string SublocationSent(ReceiptLineRow row) => Choices.ReceivesSublocation ? row.Sublocation.Trim() : SublocationAt(row);
+
+    private decimal? TemperatureSent(ReceiptLineRow row) => Choices.ReceivesTemperature ? row.Temperature : null;
+
+    // With no Expiry column, why the first row received of an item that expires can't go: there's no shelf life to suggest
+    // its expiry, nor a column to type it in. Null when every row has one, or the column shows.
+    private string? UndatedText(IEnumerable<ReceiptLineRow> rows) =>
+        !Choices.ReceivesExpiry && rows.FirstOrDefault(r => r.Item is { TracksExpiry: true } && ExpirySent(r) is null)?.Item is { } undated
+            ? $"{undated.Name} expires, and has no shelf life to suggest when: give it one on Items, or turn on Expiry in Settings → Stock and Purchasing and type its lot's expiry."
+            : null;
 
     /// <summary>The order's lines a row can bring in: "1 · Bread Flour".</summary>
     public IReadOnlyList<OrderLineChoice> OrderLineChoices =>
@@ -153,6 +180,12 @@ public sealed partial class PurchaseOrderForm
         ArgumentNullException.ThrowIfNull(row);
         if (!CanPostReceive(row))
         {
+            return;
+        }
+
+        if (UndatedText([row]) is { } undated)
+        {
+            (SuccessMessage, ErrorMessage) = (null, undated);
             return;
         }
 
@@ -362,7 +395,7 @@ public sealed partial class PurchaseOrderForm
             row.Location = Location
                 ?? (item.DefaultLocationId is { } home ? Choices.Locations.FirstOrDefault(l => l.Id == home) : null)
                 ?? _user.StartingLocation(Choices.Locations);
-            row.Sublocation = row.Location?.Id == item.DefaultLocationId ? item.DefaultSublocation : string.Empty;
+            row.Sublocation = SublocationAt(row);
             row.ExpiryDate = item.TracksExpiry ? StockRules.SuggestedExpiry(row.ReceivedOn ?? _view.Today, item.ShelfLifeDays) : null;
         }
         finally
@@ -370,6 +403,10 @@ public sealed partial class PurchaseOrderForm
             _fillingReceive = false;
         }
     }
+
+    // Where a row starts at its location: its item's own sublocation there, or none.
+    private static string SublocationAt(ReceiptLineRow row) =>
+        row.Item is { } item && row.Location?.Id == item.DefaultLocationId ? item.DefaultSublocation : string.Empty;
 
     private PurchaseOrderReceiveSnapshot? CaptureReceive() =>
         ShowsReceiveTab ? new(ReceiveReference, [.. ReceiveLines.Select(l => l.ToSnapshot())]) : null;
@@ -421,11 +458,12 @@ public sealed partial class PurchaseOrderForm
 
     private ReceiptDetail ReceiptPart() => ReceiptOf(ToSave(ReceiveLines, static l => l.IsBlank));
 
-    // Rows as a receipt draft, dated today: only a row with no day of its own takes it.
+    // Rows as a receipt draft, dated today: only a row with no day of its own takes it. A field whose column is left out sends
+    // what the row would start with, so the draft keeps that too.
     private ReceiptDetail ReceiptOf(IEnumerable<ReceiptLineRow> rows) => new(
             0, null, ReceiptStatus.Draft, _view.Today, _saved?.SupplierId ?? 0, Kept(ReceiveReference), null, null, null, null,
             [.. rows.Select(l => new ReceiptLineDetail(
-                l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.LotNumber.Trim(), l.ExpiryDate, l.Location?.Id ?? 0, l.Sublocation.Trim(), l.Temperature,
+                l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, LotSent(l), ExpirySent(l), l.Location?.Id ?? 0, SublocationSent(l), TemperatureSent(l),
                 l.IsRejected, l.IsRejected ? Kept(l.RejectReason) : null, PurchaseOrderLineId: l.OrderLineId, ReceivedOn: l.ReceivedOn))],
             EditingId);
 

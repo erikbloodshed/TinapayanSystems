@@ -708,6 +708,63 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         form.ReceiveLines.Single().Should().Match<ReceiptLineRow>(r => r.Unit!.Abbreviation == "g" && r.Quantity == 333.25m, "not 0.3333 kg, 333.3 g, more than is left");
     });
 
+    [Test]
+    public Task A_column_turned_off_sends_what_its_row_starts_with_not_what_was_typed_before_it_went() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync(expires: true, shelfLifeDays: 30);
+        using var buyer = w.Buyer;
+        var typed = await OpenTwoLinesAsync(w);
+        await typed.AutoFillCommand.ExecuteAsync();
+        var row = typed.ReceiveLines[0];
+        (row.LotNumber, row.Temperature, row.Sublocation) = ("SUP-123", 4m, "B2");
+        await typed.SaveCommand.ExecuteAsync();
+        typed.ErrorMessage.Should().BeNull();
+        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, new ReceivingFields(false, false, false, false)), Cancellation);
+
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(typed.EditingId);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
+        var waiting = form.ReceiveLines[0];
+        waiting.LotNumber.Should().Be("SUP-123", "the draft kept what was typed while the columns showed");
+        waiting.ReceivedOn = new DateOnly(2026, 12, 1);
+        await form.ReceiveRowAsync(waiting);
+
+        form.ErrorMessage.Should().BeNull();
+        form.Received.Single().Should().Match<ReceivedOrderLine>(l =>
+            l.LotNumber != "SUP-123" && l.Temperature == null && l.Sublocation.Length == 0 && l.ExpiryDate == new DateOnly(2026, 12, 31),
+            "no lot, no temperature, the item's own place, and 30 days from the day it came, though it was first filled in from today");
+    });
+
+    [Test]
+    public Task With_Expiry_off_an_item_that_expires_with_no_shelf_life_is_refused_saying_why_until_it_has_one() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync(expires: true);
+        using var buyer = w.Buyer;
+        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, ReceivingFields.All with { Expiry = false }), Cancellation);
+        var form = await OpenTwoLinesAsync(w);
+        await form.AutoFillCommand.ExecuteAsync();
+        const string Why = "Flour expires, and has no shelf life to suggest when: give it one on Items, or turn on Expiry in Settings → Stock and Purchasing and type its lot's expiry.";
+
+        form.CanPostReceive(form.ReceiveLines[0]).Should().BeTrue("Receive is there to say why");
+        await form.ReceiveRowAsync(form.ReceiveLines[0]);
+        (form.ErrorMessage, form.Received.Count).Should().Be((Why, 0));
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().Be(Why, "Save can't keep it either");
+
+        await using (var dbContext = CreateDbContext())
+        {
+            await dbContext.Items.Where(i => i.Id == w.Flour).ExecuteUpdateAsync(i => i.SetProperty(x => x.ShelfLifeDays, 10), Cancellation);
+        }
+
+        await form.LoadCommand.ExecuteAsync();
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Choices.Items.Single().ShelfLifeDays == 10);
+        await form.ReceiveRowAsync(form.ReceiveLines[0]);
+
+        form.ErrorMessage.Should().BeNull();
+        form.Received.Single().ExpiryDate.Should().Be(new DateOnly(2026, 12, 19), "the shelf life given since, from the day it came");
+    });
+
     // An open order of 4 and 2 sacks of flour, its form opened and ready to receive; the view stays open with it.
     private static async Task<PurchaseOrderForm> OpenTwoLinesAsync(World w)
     {
@@ -735,7 +792,8 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
     private sealed record World(ServiceProvider Buyer, SignedInUser BuyerUser, int Flour, int Sack = 0, int Mills = 0);
 
-    private async Task<World> WorldAsync()
+    // Flour bought in sacks from Mills Co, kept at the warehouse; it expires only when told so, after its shelf life if it has one.
+    private async Task<World> WorldAsync(bool expires = false, int? shelfLifeDays = null)
     {
         var buyerUser = await SeedUserAsync("buyer", rights:
         [
@@ -749,7 +807,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var (kg, sack) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "sk").Id);
         var mills = await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "F1", "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, Location.WarehouseId, string.Empty, false, null, null, true, null, null,
+            0, "F1", "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, Location.WarehouseId, string.Empty, expires, shelfLifeDays, null, true, null, null,
             [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
         return new World(buyer, Signed(buyerUser), flour, sack, mills);
     }

@@ -320,6 +320,13 @@ public sealed partial class PurchaseOrderForm
 
     private async Task SaveStockAsync()
     {
+        // With no Expiry column, a waiting row of an item that expires with no shelf life can't be kept, nor typed to be.
+        if (CanReceive && UndatedText(ToSave(ReceiveLines, static l => l.IsBlank).Where(l => !l.IsRejected)) is { } undated)
+        {
+            (SuccessMessage, ErrorMessage) = (null, undated);
+            return;
+        }
+
         await _stock.SaveAsync(StockRequest(), CancellationToken.None);
         await ShowSavedAsync(EditingId);
         SuccessMessage = "The lines to receive and return are saved.";

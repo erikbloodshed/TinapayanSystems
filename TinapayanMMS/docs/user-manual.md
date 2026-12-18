@@ -86,6 +86,20 @@ and Save deletes it.
 
 **Near Expiry**: a lot expiring within this many days shows in orange, and on the Expiring report (30 unless changed).
 
+**Receiving**: which columns a purchase order's Receive tab shows, all of them to start with. Untick one your shop doesn't
+use and the tab leaves it out, for the rows waiting and the rows received alike; each lot then takes what it would start
+with, even where something was typed in that column before it was turned off:
+
+- **Lot** off: each lot is named after its receiving report and line, as when the Lot is left empty.
+- **Expiry** off: an item that expires takes the expiry its shelf life suggests from the day it came (change the day, and
+  the expiry follows). One that expires and has no shelf life set can't be received or saved on the tab: Receive and Save
+  say so, and the tab's other rows are received without it. Give the item a shelf life on Items, or turn Expiry back on.
+- **Sublocation** off: a lot put away at its item's own location goes to the item's sublocation there; anywhere else, to
+  none.
+- **Temperature** off: no temperature is taken on arrival.
+
+A purchase order already open shows the change at once. The receiving report's slip is printed as before.
+
 ### Printing
 
 How every printout is laid out, on every PC: the forms' slips and the reports, printed or saved as a PDF. Saving needs the
@@ -438,6 +452,7 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   - Each row is a lot that came: the order's line it brings in (**Item**), the **Quantity** and **Unit** (point at the
     quantity to see it in the item's standard unit), the supplier's **Lot**, its **Expiry**, the **Location** and
     **Sublocation** it's put away in, the temperature (**°C**) for chilled goods, and the day it was **Received**.
+    Settings → Stock and Purchasing can leave out the Lot, Expiry, Sublocation and °C columns.
     **Auto Fill** adds a row for each of the order's lines with some still to come, all of what's left of it, into the
     order's place (else the item's), with the expiry from the item's shelf life. A new row starts on the day of the row
     above it, or today; picking a row's order line fills in the rest.

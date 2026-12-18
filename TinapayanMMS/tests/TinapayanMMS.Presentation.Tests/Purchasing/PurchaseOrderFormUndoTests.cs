@@ -183,7 +183,8 @@ public class PurchaseOrderFormUndoTests
             [new LocationDetail(1, "Warehouse", true, ["A1"]), new LocationDetail(2, "Bakery store", true, [])],
             [new LastOrderedPrice(2, 68m)],
             [new TaxingSchemeDetail(1, "VAT", "VAT", 12m, true), new TaxingSchemeDetail(2, "No Tax", "Tax", 0m, true)],
-            [new SupplierTaxingScheme(1, 2), new SupplierTaxingScheme(2, 1)]);
+            [new SupplierTaxingScheme(1, 2), new SupplierTaxingScheme(2, 1)],
+            ReceivingFields.All);
 
         public Task<IReadOnlyList<PurchaseOrderSummary>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PurchaseOrderSummary>>([]);
 

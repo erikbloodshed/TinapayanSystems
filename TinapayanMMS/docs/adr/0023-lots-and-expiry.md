@@ -20,7 +20,7 @@ date, and a recall needs to know which lot went where.
   is left open on the requisition. The warehouse can change the proposal before posting. **A lot past its expiry is
   never released.**
 - **A return goes back to the lot it was released from.**
-- The stock views colour a lot within the near-expiry days (Settings → Stores, 30 to start with) orange, and one past
+- The stock views colour a lot within the near-expiry days (Settings → Stock and Purchasing, 30 to start with) orange, and one past
   its date red; the Expiring report lists them.
 
 ## Consequences

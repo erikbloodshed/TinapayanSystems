@@ -1,14 +1,33 @@
 @inherits ScreenBase<StoresState>
 @implements IReloadsOnChanges
 
-@* Settings → Stock and Purchasing: the warehouse's own settings (docs/adr/0023). What a purchase order is taxed at is
-   Settings → Taxing Schemes' (docs/adr/0042). *@
-<section class="card fixed-card">
-    <FormRow Label="Near Expiry" For="near-expiry">
-        <NumberField ID="near-expiry" TValue="decimal?" Value="State!.NearExpiryDays" ValueChanged="v => State!.NearExpiryDays = v" Format="N0" Min="0" Max="365" Suffix="days"
-                     Tooltip="A lot expiring within this many days shows in orange, and on the Expiring report" />
-    </FormRow>
-</section>
+@* Settings → Stock and Purchasing: the warehouse's own settings (docs/adr/0023), and which of a lot's fields a purchase
+   order's Receive tab asks for. What a purchase order is taxed at is Settings → Taxing Schemes' (docs/adr/0042). *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <FormRow Label="Near Expiry" For="near-expiry">
+            <NumberField ID="near-expiry" TValue="decimal?" Value="State!.NearExpiryDays" ValueChanged="v => State!.NearExpiryDays = v" Format="N0" Min="0" Max="365" Suffix="days"
+                         Tooltip="A lot expiring within this many days shows in orange, and on the Expiring report" />
+        </FormRow>
+    </section>
+
+    <section class="card fixed-card">
+        <h2 class="section-header">Receiving</h2>
+        <p class="caption">The columns a purchase order's Receive tab shows. A column turned off is left out, and each lot takes what it would start with.</p>
+        <FormRow Label="Lot">
+            <span data-title="Off: each lot is named after its receiving report and line."><SfCheckBox @bind-Checked="State!.ReceivesLot" Label="The supplier's lot number" /></span>
+        </FormRow>
+        <FormRow Label="Expiry">
+            <span data-title="Off: an item that expires takes the expiry its shelf life suggests. One with no shelf life set can't be received until it has one, or this is on."><SfCheckBox @bind-Checked="State!.ReceivesExpiry" Label="The lot's expiry date" /></span>
+        </FormRow>
+        <FormRow Label="Sublocation">
+            <span data-title="Off: a lot put away at its item's own location goes to the item's sublocation there; elsewhere, to none."><SfCheckBox @bind-Checked="State!.ReceivesSublocation" Label="The shelf or bin it's put on" /></span>
+        </FormRow>
+        <FormRow Label="Temperature">
+            <span data-title="Off: no temperature is taken on arrival."><SfCheckBox @bind-Checked="State!.ReceivesTemperature" Label="°C taken on arrival" /></span>
+        </FormRow>
+    </section>
+</div>
 <SettingsSaveBar Form="State!" />
 
 @code {

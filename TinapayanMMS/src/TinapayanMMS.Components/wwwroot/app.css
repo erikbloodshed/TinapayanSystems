@@ -400,9 +400,9 @@
 
 /* An order's Receive and Return tabs (PurchaseOrderReceiveTab, PurchaseOrderReturnTab): the order line or the lot takes
    what the fixed columns leave, at least 160px, the card scrolling sideways in a narrow window. A width leaves out the
-   cell's padding and borders, 25px. */
+   cell's padding and borders, 25px. The Receive tab's is less each column Settings leaves out (PurchaseOrderReceiveTab). */
 .receipt-lines .line-grid {
-    min-width: 1240px;
+    min-width: var(--receipt-lines-width, 1240px);
 }
 
 .return-lines .line-grid {

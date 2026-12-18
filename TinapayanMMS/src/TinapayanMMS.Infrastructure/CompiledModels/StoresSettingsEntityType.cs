@@ -20,7 +20,7 @@ public partial class StoresSettingsEntityType
             "TinapayanMMS.Domain.Entities.StoresSettings",
             typeof(StoresSettings),
             baseEntityType,
-            propertyCount: 2,
+            propertyCount: 6,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -41,6 +41,46 @@ public partial class StoresSettingsEntityType
             sentinel: 0);
         nearExpiryDays.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         nearExpiryDays.AddAnnotation("Relational:ColumnName", "near_expiry_days");
+
+        var receivesExpiry = runtimeEntityType.AddProperty(
+            "ReceivesExpiry",
+            typeof(bool),
+            propertyInfo: typeof(StoresSettings).GetProperty("ReceivesExpiry", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(StoresSettings).GetField("<ReceivesExpiry>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: true);
+        receivesExpiry.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        receivesExpiry.AddAnnotation("Relational:ColumnName", "receives_expiry");
+        receivesExpiry.AddAnnotation("Relational:DefaultValue", true);
+
+        var receivesLot = runtimeEntityType.AddProperty(
+            "ReceivesLot",
+            typeof(bool),
+            propertyInfo: typeof(StoresSettings).GetProperty("ReceivesLot", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(StoresSettings).GetField("<ReceivesLot>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: true);
+        receivesLot.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        receivesLot.AddAnnotation("Relational:ColumnName", "receives_lot");
+        receivesLot.AddAnnotation("Relational:DefaultValue", true);
+
+        var receivesSublocation = runtimeEntityType.AddProperty(
+            "ReceivesSublocation",
+            typeof(bool),
+            propertyInfo: typeof(StoresSettings).GetProperty("ReceivesSublocation", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(StoresSettings).GetField("<ReceivesSublocation>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: true);
+        receivesSublocation.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        receivesSublocation.AddAnnotation("Relational:ColumnName", "receives_sublocation");
+        receivesSublocation.AddAnnotation("Relational:DefaultValue", true);
+
+        var receivesTemperature = runtimeEntityType.AddProperty(
+            "ReceivesTemperature",
+            typeof(bool),
+            propertyInfo: typeof(StoresSettings).GetProperty("ReceivesTemperature", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(StoresSettings).GetField("<ReceivesTemperature>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: true);
+        receivesTemperature.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        receivesTemperature.AddAnnotation("Relational:ColumnName", "receives_temperature");
+        receivesTemperature.AddAnnotation("Relational:DefaultValue", true);
 
         var key = runtimeEntityType.AddKey(
             new[] { id });
