@@ -15,7 +15,7 @@
          so they can be ahead of it (11.0.20 over the 11.0.0 workload). Keep both on the same release. -->
     <MauiPackagesVersion>11.0.20</MauiPackagesVersion>
     <!-- Every Syncfusion package must be on the same version: upgrade them together. -->
-    <SyncfusionVersion>35.2.17</SyncfusionVersion>
+    <SyncfusionVersion>36.1.28</SyncfusionVersion>
   </PropertyGroup>
   <ItemGroup Label="Application">
     <!-- RMS's and MMS's reads in Infrastructure. -->

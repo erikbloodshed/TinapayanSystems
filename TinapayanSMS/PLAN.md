@@ -36,7 +36,7 @@ Decisions made in the build:
 
 ## Tech stack
 
-- .NET 11 (SDK 11.0.100 in `../global.json`), C#, MAUI Blazor Hybrid (Windows), Syncfusion Blazor 35.2.17 (Tailwind 3.4, light, recoloured to Catppuccin Latte Teal, on Fluent 2's measures).
+- .NET 11 (SDK 11.0.100 in `../global.json`), C#, MAUI Blazor Hybrid (Windows), Syncfusion Blazor 36.1.28 (Tailwind 3.4, light, recoloured to Catppuccin Latte Teal, on Fluent 2's measures).
 - EF Core 11 with Npgsql, snake_case names, a compiled model; PostgreSQL 19 locally.
 - ASP.NET Core minimal APIs for the Sales Order API, as a Windows service.
 - Serilog, TUnit, AwesomeAssertions, Respawn, bUnit, Playwright (headless Edge).
