@@ -9,8 +9,9 @@ namespace TinapayanMMS.Infrastructure.Services;
 /// <summary>
 /// The only writer of stock levels and movements (docs/adr/0022), in the saving use case's transaction (it joins it). It
 /// locks the items' rows FOR UPDATE in id order, so two postings of one item wait for each other; takes each level down
-/// or up, refusing one that would go below 0, naming the item, lot and place; writes each movement; and remembers a
-/// sublocation it hasn't seen. TinapayanHub's StockPoster, without the costs.
+/// or up, refusing one that would go below 0 unless the shop allows negative stock (Settings → Stock and Purchasing, read
+/// here in the same transaction), naming the item, lot and place; writes each movement; and remembers a sublocation it
+/// hasn't seen. TinapayanHub's StockPoster, without the costs.
 /// </summary>
 public sealed class StockPoster(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory) : IStockPoster
 {
@@ -47,6 +48,7 @@ public sealed class StockPoster(IDbContextFactory<TinapayanMMSDbContext> dbConte
                 .ToListAsync(cancellationToken))
             .ToDictionary(i => i.Id);
         var now = dbContext.LocalNow();
+        var allowsNegative = await AllowsNegativeAsync(dbContext, cancellationToken);
         var levels = new Dictionary<(int Item, int Lot, int Location, string Sublocation), StockLevel>();
         foreach (var posting in postings)
         {
@@ -59,7 +61,7 @@ public sealed class StockPoster(IDbContextFactory<TinapayanMMSDbContext> dbConte
             if (posting.From is { } from)
             {
                 var level = await LevelAsync(dbContext, levels, posting, from, cancellationToken);
-                if (level.Quantity < posting.Quantity)
+                if (!allowsNegative && level.Quantity < posting.Quantity)
                 {
                     throw new BusinessRuleException(await ShortTextAsync(dbContext, item, posting, from, level.Quantity, cancellationToken));
                 }
@@ -109,6 +111,13 @@ public sealed class StockPoster(IDbContextFactory<TinapayanMMSDbContext> dbConte
             .ExecuteUpdateAsync(set => set.SetProperty(m => m.Quantity, m => m.Quantity * perOld), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
+
+    // Whether the shop lets a posting take a level below 0 (docs/adr/0022), read in the posting's own transaction so a
+    // Settings save can't land between the check and the write. No row reads as the default, which is off.
+    private static async Task<bool> AllowsNegativeAsync(TinapayanMMSDbContext dbContext, CancellationToken cancellationToken) =>
+        await dbContext.StoresSettings.AsNoTracking()
+            .Select(s => s.AllowsNegativeStock)
+            .SingleOrDefaultAsync(cancellationToken);
 
     // The level of the posting's lot at the place, read once per posting and kept for the next that touches it; a new one at 0.
     private static async Task<StockLevel> LevelAsync(

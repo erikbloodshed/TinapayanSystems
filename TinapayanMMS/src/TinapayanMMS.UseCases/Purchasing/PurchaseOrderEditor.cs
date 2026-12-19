@@ -95,6 +95,7 @@ internal sealed class PurchaseOrderQueries(
         var all = await items.ListAsync(cancellationToken);
         var allSuppliers = await suppliers.ListAsync(cancellationToken);
         var prices = await CatalogPricesAsync(allSuppliers.Select(s => s.Id), cancellationToken);
+        var stores = await settings.GetAsync(cancellationToken);
         return new(
             [.. all.Select(i => new ReceivingItemChoice(
                 i.Id, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
@@ -107,7 +108,8 @@ internal sealed class PurchaseOrderQueries(
                 .Select(l => new LastOrderedPrice(l.ItemId, UnitConversionRules.Rescale(l.UnitPrice, l.UomFactor, 1m)))],
             [.. (await schemes.GetAllAsync(cancellationToken)).Select(TaxingSchemeDetail.Of)],
             [.. allSuppliers.Where(s => s.TaxingSchemeId is not null).Select(s => new SupplierTaxingScheme(s.Id, s.TaxingSchemeId!.Value))],
-            ReceivingFields.Of(await settings.GetAsync(cancellationToken)));
+            ReceivingFields.Of(stores),
+            stores.AllowsNegativeStock);
     }
 
     // Every supplier's catalog prices, each per its pack.

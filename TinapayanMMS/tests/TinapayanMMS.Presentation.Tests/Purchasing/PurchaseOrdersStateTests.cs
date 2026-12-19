@@ -345,7 +345,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync(expires: true, shelfLifeDays: 30);
         using var buyer = w.Buyer;
-        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, ReceivingFields.All with { Expiry = false }), Cancellation);
+        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, ReceivingFields.All with { Expiry = false }, AllowsNegativeStock: false), Cancellation);
         var form = await OpenTwoLinesAsync(w);
         await form.AutoFillCommand.ExecuteAsync();
         form.SelectedReceiveLine = form.ReceiveLines[1];
@@ -415,7 +415,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, ReceivingFields.All with { Expiry = false }), Cancellation);
+        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, ReceivingFields.All with { Expiry = false }, AllowsNegativeStock: false), Cancellation);
         var form = await OpenTwoLinesAsync(w);
         await form.AutoFillCommand.ExecuteAsync();
         form.SelectedReceiveLine = form.ReceiveLines[1];
@@ -813,7 +813,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         (row.LotNumber, row.Temperature, row.Sublocation) = ("SUP-123", 4m, "B2");
         await typed.SaveCommand.ExecuteAsync();
         typed.ErrorMessage.Should().BeNull();
-        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, new ReceivingFields(false, false, false, false)), Cancellation);
+        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, new ReceivingFields(false, false, false, false), AllowsNegativeStock: false), Cancellation);
 
         using var view = await ViewAsync(buyer, w.BuyerUser);
         view.OpenRecord(typed.EditingId);
@@ -837,7 +837,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync(expires: true);
         using var buyer = w.Buyer;
-        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, ReceivingFields.All with { Expiry = false }), Cancellation);
+        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(30, ReceivingFields.All with { Expiry = false }, AllowsNegativeStock: false), Cancellation);
         var form = await OpenTwoLinesAsync(w);
         await form.AutoFillCommand.ExecuteAsync();
         const string Why = "Flour expires, and has no shelf life to suggest when: give it one on Items, or turn on Expiry in Settings → Stock and Purchasing and type its lot's expiry.";

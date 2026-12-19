@@ -23,8 +23,12 @@ public sealed record ReleasePlanLine(
 /// <summary>A release as a requisition's form lists it.</summary>
 public sealed record ReleaseSummary(int Id, string Number, DateOnly ReleasedOn, string ReceivedBy, string? PostedBy);
 
-/// <summary>What a release of a requisition starts from: its lines still to be released, and the releases before.</summary>
-public sealed record ReleasePlan(int RequisitionId, DateTime? SavedAt, IReadOnlyList<ReleasePlanLine> Lines, IReadOnlyList<ReleaseSummary> Earlier);
+/// <summary>
+/// What a release of a requisition starts from: its lines still to be released, the releases before, and whether the shop
+/// allows a lot to go below 0 at its place (docs/adr/0022), which the panel warns of before it posts.
+/// </summary>
+public sealed record ReleasePlan(
+    int RequisitionId, DateTime? SavedAt, IReadOnlyList<ReleasePlanLine> Lines, IReadOnlyList<ReleaseSummary> Earlier, bool AllowsNegativeStock);
 
 /// <summary>A release's line: how much of a lot at a place, in standard units, against a requisition's line.</summary>
 public sealed record ReleasePick(int RequisitionLineId, int LotId, int LocationId, string Sublocation, decimal Quantity);
@@ -52,7 +56,8 @@ public interface IReleaseEditor
 
 /// <inheritdoc cref="IReleaseQueries"/>
 internal sealed class ReleaseQueries(
-    IRequisitionRepository requisitions, IReleaseRepository releases, IItemRepository items, IStockReads stock, IUserRepository users, ICurrentUser current)
+    IRequisitionRepository requisitions, IReleaseRepository releases, IItemRepository items, IStockReads stock, IUserRepository users,
+    IStoresSettingsRepository settings, ICurrentUser current)
     : IReleaseQueries
 {
     public async Task<ReleasePlan> GetPlanAsync(int requisitionId, CancellationToken cancellationToken)
@@ -76,8 +81,13 @@ internal sealed class ReleaseQueries(
                     [.. proposed.Select(p => new ProposedPick(p.Lot.LotId, p.Lot.LocationId, p.Lot.Sublocation, p.Quantity, p.IsElsewhere))]);
             })],
             [.. (await releases.OfRequisitionAsync(requisitionId, cancellationToken)).Select(r =>
-                new ReleaseSummary(r.Id, r.Number, r.ReleasedOn, r.ReceivedBy, names.GetValueOrDefault(r.PostedByUserId)))]);
+                new ReleaseSummary(r.Id, r.Number, r.ReleasedOn, r.ReceivedBy, names.GetValueOrDefault(r.PostedByUserId)))],
+            await AllowsNegativeStockAsync(cancellationToken));
     }
+
+    /// <summary>Whether the shop lets a lot go below 0 at its place (docs/adr/0022), which the Release panel warns of.</summary>
+    private async Task<bool> AllowsNegativeStockAsync(CancellationToken cancellationToken) =>
+        (await settings.GetAsync(cancellationToken)).AllowsNegativeStock;
 }
 
 /// <inheritdoc cref="IReleaseEditor"/>

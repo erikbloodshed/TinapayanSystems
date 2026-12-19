@@ -115,6 +115,32 @@ public class StockControlFormUndoTests
         return Task.CompletedTask;
     });
 
+    // Where the shop allows negative stock, a lot list also gives a place at 0 (docs/adr/0022), so a release can take the
+    // lot whose receipt isn't typed in yet. Add by Location brings stock in by the barrowload, and a place that's been
+    // emptied keeps its row for good, so it must leave those out or a year's dead lots land on one form.
+    [Test]
+    public Task Add_by_location_leaves_out_a_place_with_nothing_at_it_where_negative_stock_is_allowed() => UiThread.RunAsync(() =>
+    {
+        var emptied = Stand.Choices.Lots[0] with { Quantity = 0m };
+        var stand = new Stand
+        {
+            Offering = Stand.Choices with { AllowsNegativeStock = true, Lots = [emptied, .. Stand.Choices.Lots.Skip(1)] },
+        };
+        using var view = new StockTransfersState(stand, stand, stand, Clock(), Logger);
+        Open(view, () => view.List.NewInList());
+        var form = view.Form!;
+
+        Edit(form, () =>
+        {
+            form.From = form.Choices.Locations.First(l => l.Id == emptied.LocationId);
+            form.AddByLocationCommand.ExecuteAsync();
+        });
+
+        form.Choices.Lots.Should().Contain(emptied, "the emptied place is still there to pick by hand");
+        form.Lines.Select(l => l.Lot).Should().NotContain(emptied).And.OnlyContain(l => l!.Quantity != 0m);
+        return Task.CompletedTask;
+    });
+
     [Test]
     public Task A_count_sheet_stands_where_its_history_does_with_one_line_per_lot_and_place() => UiThread.RunAsync(() =>
     {
@@ -293,8 +319,6 @@ public class StockControlFormUndoTests
     private sealed class Stand :
         IStockControlQueries, IStockAdjustmentQueries, IStockAdjustmentEditor, IStockTransferQueries, IStockTransferEditor, ICountSheetQueries, ICountSheetEditor
     {
-        public static readonly Stand In = new();
-
         public static readonly StockControlChoices Choices = new(
             [
                 new ReceivingItemChoice(1, "Flour", true, true, 90, 1, "A1", 1, null, null, null, null),
@@ -307,9 +331,16 @@ public class StockControlFormUndoTests
                 new LotAtPlace(1, 2, "L2", new DateOnly(2027, 1, 15), new DateOnly(2026, 12, 2), 1, "Warehouse", "B2", 20m),
                 new LotAtPlace(1, 3, "L3", new DateOnly(2027, 2, 1), new DateOnly(2026, 12, 3), 2, "Chiller", "C1", 15m),
                 new LotAtPlace(2, 4, "S1", null, new DateOnly(2026, 12, 3), 1, "Warehouse", string.Empty, 10m),
-            ]);
+            ],
+            AllowsNegativeStock: false);
 
-        public Task<StockControlChoices> GetChoicesAsync(CancellationToken cancellationToken) => Task.FromResult(Choices);
+        // Declared after Choices: a static field initializer runs in declaration order, so In would offer null before it.
+        public static readonly Stand In = new();
+
+        /// <summary>What this stand offers: the shared set unless a test gives it another.</summary>
+        public StockControlChoices Offering { get; init; } = Choices;
+
+        public Task<StockControlChoices> GetChoicesAsync(CancellationToken cancellationToken) => Task.FromResult(Offering);
 
         public Task<IReadOnlyList<StockAdjustmentSummary>> ListAsync(AdjustmentKind kind, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StockAdjustmentSummary>>([]);
 

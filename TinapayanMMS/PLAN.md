@@ -133,7 +133,8 @@ and last changed them and when.
 - **`StockLot`**: item, lot number, expiry (required when the item tracks expiry), received on, supplier; item, lot
   number and expiry unique together (a missing expiry counted as a value). The purchase orders' received lines that brought it in name it.
 - **`StockLevel`**: the quantity of an item's lot at a location and sublocation (`''` for none), standard units, never
-  below 0.
+  below 0 unless the shop allows negative stock (Settings → Stock and Purchasing, off as a new shop starts: ADR 0022's
+  2026-12-19 amendment). The table doesn't check it; `StockPoster`, its only writer, does.
 - **`StockMovement`**: append-only; when, type (Receipt, SupplierReturn, Release, StoresReturn, Wastage, Adjustment,
   Count, Transfer, Opening), item, lot, quantity above 0, From place, To place, department (ADR 0026), the form's type,
   id and number, user, remarks.
@@ -199,8 +200,13 @@ scripts of only the components listed in `syncfusion.js`.
 
 - **Every stock change goes through `StockPoster`**, inside the transaction of the use case that saves the form: it
   locks the items' rows `FOR UPDATE` in id order, applies each posting to the levels (From less, To more), refuses any
-  level below 0 naming the item, lot and place, writes the movements, remembers new sublocations, and publishes the
-  change.
+  level below 0 naming the item, lot and place unless the shop allows negative stock (read in the same transaction),
+  writes the movements, remembers new sublocations, and publishes the change. A movement's own figure stays above 0
+  whatever the setting.
+- **Where negative stock is allowed**, a lot at 0 is still something to pick, so a release can take the lot whose receipt
+  isn't typed in yet, and the form warns which lot goes below 0 (`StockRules.BelowZeroWarning`) before it posts: the
+  Release panel, the adjustment, wastage and transfer forms, and a purchase order's Return tab. The warning is the
+  screens' courtesy; the check is the server's, as with the rights.
 - **A release's lots are proposed by `ReleaseRules.ProposeLots`**: the issue-from location first (the item's default
   sublocation before others), then other locations, flagged; only lots in date on the needed day; earliest expiry,
   then earliest received, then the largest quantity. What can't be covered stays open on the requisition.

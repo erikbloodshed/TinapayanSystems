@@ -107,6 +107,47 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     }
 
     [Test]
+    public async Task Where_the_shop_allows_it_a_release_takes_a_lot_below_zero_and_the_receipt_typed_in_after_puts_it_right()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await AllowNegativeStockAsync(w);
+        await ReceiveAsync(w, ("L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", 10m));
+        var first = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(await DraftAsync(w, w.Production, 10m), Cancellation);
+        await UseCase<IReleaseEditor>(keeper).PostAsync(Request(first, "Juan", [.. first.Lines.Single().Proposed]), Cancellation);
+
+        // The next delivery has come but its receipt isn't typed in yet, so the lot is at 0: it's still picked, by hand,
+        // as nothing is proposed from a place with nothing at it.
+        var second = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(await DraftAsync(w, w.Kitchen, 5m), Cancellation);
+        var emptied = second.Lines.Single().Lots.Single();
+        await UseCase<IReleaseEditor>(keeper).PostAsync(
+            Request(second, "Maria", [new ProposedPick(emptied.LotId, emptied.LocationId, emptied.Sublocation, 5m, false)]), Cancellation);
+        var owed = (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total;
+        await ReceiveAsync(w, ("L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", 20m));
+
+        second.AllowsNegativeStock.Should().BeTrue("the plan tells the Release panel to warn instead of leaving the server to refuse it");
+        emptied.Quantity.Should().Be(0m, "the lot is still there to pick, at nothing");
+        second.Lines.Single().Proposed.Should().BeEmpty("nothing is proposed from a place with nothing at it");
+        owed.Should().Be(-5m);
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(15m);
+    }
+
+    [Test]
+    public async Task With_negative_stock_off_a_lot_with_nothing_at_its_place_is_out_of_the_panel_altogether()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveAsync(w, ("L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", 10m));
+        var first = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(await DraftAsync(w, w.Production, 10m), Cancellation);
+        await UseCase<IReleaseEditor>(keeper).PostAsync(Request(first, "Juan", [.. first.Lines.Single().Proposed]), Cancellation);
+
+        var second = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(await DraftAsync(w, w.Kitchen, 5m), Cancellation);
+
+        second.AllowsNegativeStock.Should().BeFalse();
+        second.Lines.Single().Lots.Should().BeEmpty("a lot at 0 is nothing to pick while the shop refuses a place below 0");
+    }
+
+    [Test]
     public async Task What_comes_back_goes_to_the_lot_and_place_it_left_and_never_more_than_is_still_out()
     {
         var w = await WorldAsync();
@@ -159,6 +200,14 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     }
 
     private static string Lot(ReleasePlanLine line, int lotId) => line.Lots.First(l => l.LotId == lotId).LotNumber;
+
+    // Settings → Stock and Purchasing's negative stock (docs/adr/0022), as the shop's administrator turns it on.
+    private static async Task AllowNegativeStockAsync(World w)
+    {
+        var stores = UseCase<IStoresSettingsEditor>(w.Keeper);
+        var stored = await stores.GetAsync(Cancellation);
+        await stores.SaveAsync(stored with { AllowsNegativeStock = true }, Cancellation);
+    }
 
     private static ReleaseRequest Request(ReleasePlan plan, string receivedBy, IReadOnlyList<ProposedPick> picks) => new(
         plan.RequisitionId, plan.SavedAt, Today, receivedBy, null,

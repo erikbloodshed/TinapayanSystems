@@ -4,6 +4,7 @@ using System.Reactive.Subjects;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Forms;
@@ -99,7 +100,8 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
         SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady && IsEditable);
         StartCommand = new ScreenCommand(() => RunWithConfirmationAsync(StartQuestion, StartAsync), () => AreDetailsReady && IsOpen && CanEdit && Lines.Count > 0);
         CompleteCommand = new ScreenCommand(
-            () => RunWithConfirmationAsync(CompleteQuestion, CompleteAsync), () => AreDetailsReady && Status == CountSheetStatus.InProgress && CanComplete);
+            () => RunWithConfirmationAsync(BelowZeroWarning() + CompleteQuestion, CompleteAsync),
+            () => AreDetailsReady && Status == CountSheetStatus.InProgress && CanComplete);
         CancelCommand = new ScreenCommand(
             () => RunWithConfirmationAsync($"Cancel {Number}? Nothing it counted goes into stock.", CancelAsync),
             () => AreDetailsReady && EditingId != 0 && !History.IsDirty && IsEditable);
@@ -237,7 +239,30 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
     public CountSheetLineRow? SelectedLine { get => _selectedLine; set => RaiseAndSetIfChanged(ref _selectedLine, value); }
 
     /// <summary>The items Add by Item picks: those with stock.</summary>
-    public IEnumerable<ReceivingItemChoice> ItemsWithStock => Choices.Items.Where(i => Choices.Lots.Any(l => l.ItemId == i.Id));
+    /// <summary>
+    /// The lines whose count takes a lot below 0 at its place, where the shop allows it: the warning that goes before the
+    /// question (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it, as the server then
+    /// refuses the completion anyway (docs/adr/0022). A count takes out the difference from what was expected when the
+    /// sheet was made, so it goes below 0 only where stock left the place while the count was going on: the sheet's
+    /// figures are stale, and the warning says so by naming what's on hand now.
+    /// </summary>
+    private string BelowZeroWarning()
+    {
+        if (!Choices.AllowsNegativeStock)
+        {
+            return string.Empty;
+        }
+
+        var below = Lines
+            .Where(l => l.Difference < 0m && l.Lot.Quantity + l.Difference < 0m)
+            .Select(l => StockRules.BelowZeroLine(
+                Choices.Items.FirstOrDefault(i => i.Id == l.Lot.ItemId)?.Name ?? "?", l.Lot.LotNumber, PlaceOf(l.Lot), l.Lot.Quantity, -(l.Difference ?? 0m),
+                UnitOf(l.Lot.ItemId)))
+            .ToList();
+        return StockRules.BelowZeroWarning(below);
+    }
+
+    public IEnumerable<ReceivingItemChoice> ItemsWithStock => Choices.Items.Where(i => Choices.Lots.Any(l => l.ItemId == i.Id && l.HoldsStock));
 
     /// <summary>The standard unit of an item, as the counts are typed in.</summary>
     public string UnitOf(int? itemId) =>
@@ -250,7 +275,7 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
     private void AddLots(Func<LotAtPlace, bool> keep)
     {
         var there = Lines.Select(l => l.Lot).ToHashSet();
-        foreach (var lot in Choices.Lots.Where(keep).Where(l => !there.Contains(l))
+        foreach (var lot in Choices.Lots.Where(l => l.HoldsStock).Where(keep).Where(l => !there.Contains(l))
             .OrderBy(l => Choices.Items.FirstOrDefault(i => i.Id == l.ItemId)?.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(l => l.Location).ThenBy(l => l.Sublocation))
         {
             Lines.Add(Watched(new CountSheetLineRow { Item = Choices.Items.FirstOrDefault(i => i.Id == lot.ItemId), Lot = lot }));
@@ -524,7 +549,7 @@ public sealed class CountSheetsState : RecordViewState<CountSheetForm>, IFormsLi
 
     public IReadOnlyList<CountSheetSummary> Summaries { get; private set; } = [];
 
-    public StockControlChoices Choices { get; private set; } = new([], [], [], []);
+    public StockControlChoices Choices { get; private set; } = StockControlChoices.Empty;
 
     public IReadOnlyList<FormListEntry> Entries { get; private set; } = [];
 

@@ -1,8 +1,9 @@
 @inherits ScreenBase<StoresState>
 @implements IReloadsOnChanges
 
-@* Settings → Stock and Purchasing: the warehouse's own settings (docs/adr/0023), and which of a lot's fields a purchase
-   order's Receive tab asks for. What a purchase order is taxed at is Settings → Taxing Schemes' (docs/adr/0042). *@
+@* Settings → Stock and Purchasing: the warehouse's own settings (docs/adr/0023), which of a lot's fields a purchase
+   order's Receive tab asks for, and whether a posting may take stock below 0 (docs/adr/0022). What a purchase order is
+   taxed at is Settings → Taxing Schemes' (docs/adr/0042). *@
 <div class="card-wrap">
     <section class="card fixed-card">
         <FormRow Label="Near Expiry" For="near-expiry">
@@ -25,6 +26,19 @@
         </FormRow>
         <FormRow Label="Temperature">
             <span data-title="Off: no temperature is taken on arrival."><SfCheckBox @bind-Checked="State!.ReceivesTemperature" Label="°C taken on arrival" /></span>
+        </FormRow>
+    </section>
+
+    <section class="card fixed-card">
+        <h2 class="section-header">Negative Stock</h2>
+        <p class="caption">
+            For stock that's come but whose receipt isn't typed in yet. The form warns which lot goes below 0 and posts it once that's confirmed; the receipt,
+            or a count, puts the figure right. Off, the warehouse is refused a release of more than is at a place.
+        </p>
+        <FormRow Label="Below Zero">
+            <span data-title="Off: a release, transfer, wastage, return, adjustment or count is refused where it would take a lot below 0 at its place.">
+                <SfCheckBox @bind-Checked="State!.AllowsNegativeStock" Label="A posting may take a lot below 0 at its place" />
+            </span>
         </FormRow>
     </section>
 </div>

@@ -35,7 +35,10 @@ public sealed record TaxingSchemeDetail(int Id, string Name, string TaxName, dec
 }
 
 /// <summary>Settings → Stock and Purchasing.</summary>
-public sealed record StoresSettingsDetail(int NearExpiryDays, ReceivingFields Receiving);
+/// <param name="NearExpiryDays">How many days before its expiry a lot shows as near (docs/adr/0023).</param>
+/// <param name="Receiving">Which of a lot's fields a purchase order's Receive tab asks for.</param>
+/// <param name="AllowsNegativeStock">A posting may take a lot's level below 0 at its place (docs/adr/0022); off as a new shop starts.</param>
+public sealed record StoresSettingsDetail(int NearExpiryDays, ReceivingFields Receiving, bool AllowsNegativeStock);
 
 /// <summary>
 /// Which of a lot's fields a purchase order's Receive tab asks for (Settings → Stock and Purchasing): each one off is a column it

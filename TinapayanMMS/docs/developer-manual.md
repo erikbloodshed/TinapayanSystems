@@ -188,11 +188,20 @@ part of the app (an item's stock on hand) puts that part's `ChangeArea` in the p
 joins. Nothing else writes `stock_levels` or `stock_movements`. A numbered form takes its number with
 `TakeNumberAsync(series, year)` in the same transaction, as it's posted, never as a draft is saved (ADR 0024).
 
+**The floor on a level is `StockPoster`'s, not the table's.** `stock_levels` has no check that the quantity is 0 or
+above: the shop can allow negative stock at any time (Settings → Stock and Purchasing, off as a new shop starts), and
+`StockPoster` reads that setting in the posting's own transaction, so a Settings save can't land between the check and
+the write. Where it's allowed, `IStockReads`' lot lists also give a place at 0, so a release can take the lot whose
+receipt isn't typed in yet, and each form that takes stock out puts `StockRules.BelowZeroWarning` before its own
+question. The warning is the screens' courtesy and the check is the server's, as with the rights: a screen warns from the
+figures it last read, and where the shop doesn't allow it there's no warning at all, because the server refuses it.
+
 **A form whose save settles more than one table plans first and posts once.** A purchase order's Save settles both its
 Receive and its Return tab: each settling saves its own rows and gives back the `StockPosting`s it asks for, and
 `PurchaseOrderStockSettling.PostAsync` posts them all together, what comes into a place before what leaves one. Posting
 each table as it's settled would refuse a save whose net is sound — goods put away somewhere else and sent back from
-there — since `StockPoster` keeps every level at or above 0, one posting at a time.
+there — since `StockPoster` keeps every level at or above 0 (where the shop doesn't allow negative stock), one posting at
+a time.
 
 **A numbered form's screen** (Purchase Orders; the forms after it) is a record view whose list is the generic `FormsList` over a
 `FormTree` (a folder per step, newest first, a draft deletable): its view maps its summaries to `FormListEntry`s and

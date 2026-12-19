@@ -39,7 +39,7 @@
 
     protected override string AddressRoot => "requisitions";
 
-    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Requisitions, ChangeArea.Items, ChangeArea.Locations, ChangeArea.UnitsOfMeasure];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Requisitions, ChangeArea.Items, ChangeArea.Locations, ChangeArea.UnitsOfMeasure, ChangeArea.StoresSettings];
 
     protected override void OnInitialized()
     {

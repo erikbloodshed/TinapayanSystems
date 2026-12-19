@@ -5,17 +5,22 @@ using TinapayanMMS.Domain.Entities;
 
 namespace TinapayanMMS.Infrastructure.Repositories;
 
-/// <summary>Stock as the screens read it: an item's lots by place, and its movements.</summary>
+/// <summary>
+/// Stock as the screens read it: an item's lots by place, and its movements. A lot at a place shows while its level isn't
+/// 0, so stock that's gone negative is never out of sight; where the shop allows negative stock (Settings → Stock and
+/// Purchasing, docs/adr/0022) one at 0 shows too, so a release can take a lot whose receipt isn't typed in yet.
+/// </summary>
 public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory) : IStockReads
 {
     public async Task<IReadOnlyList<LotAtPlace>> LotsOfAsync(int itemId, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var allowsNegative = await AllowsNegativeAsync(dbContext, cancellationToken);
         return await (
                 from level in dbContext.StockLevels.AsNoTracking()
                 join lot in dbContext.StockLots on level.LotId equals lot.Id
                 join location in dbContext.Locations on level.LocationId equals location.Id
-                where level.ItemId == itemId && level.Quantity > 0
+                where level.ItemId == itemId && (level.Quantity != 0 || allowsNegative)
                 orderby lot.ExpiryDate, lot.ReceivedOn, location.Name, level.Sublocation
                 select new LotAtPlace(level.ItemId, lot.Id, lot.LotNumber, lot.ExpiryDate, lot.ReceivedOn, location.Id, location.Name, level.Sublocation, level.Quantity))
             .ToListAsync(cancellationToken);
@@ -24,11 +29,12 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
     public async Task<IReadOnlyList<LotAtPlace>> AllLotsAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var allowsNegative = await AllowsNegativeAsync(dbContext, cancellationToken);
         return await (
                 from level in dbContext.StockLevels.AsNoTracking()
                 join lot in dbContext.StockLots on level.LotId equals lot.Id
                 join location in dbContext.Locations on level.LocationId equals location.Id
-                where level.Quantity > 0
+                where level.Quantity != 0 || allowsNegative
                 orderby level.ItemId, lot.ExpiryDate, lot.ReceivedOn, location.Name, level.Sublocation
                 select new LotAtPlace(level.ItemId, lot.Id, lot.LotNumber, lot.ExpiryDate, lot.ReceivedOn, location.Id, location.Name, level.Sublocation, level.Quantity))
             .ToListAsync(cancellationToken);
@@ -81,8 +87,12 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
     public async Task<bool> HoldsStockAsync(int locationId, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.StockLevels.AnyAsync(l => l.LocationId == locationId && l.Quantity > 0, cancellationToken);
+        return await dbContext.StockLevels.AnyAsync(l => l.LocationId == locationId && l.Quantity != 0, cancellationToken);
     }
+
+    // Whether the shop allows negative stock, which widens what a lot list shows. No row reads as the default, which is off.
+    private static async Task<bool> AllowsNegativeAsync(TinapayanMMSDbContext dbContext, CancellationToken cancellationToken) =>
+        await dbContext.StoresSettings.AsNoTracking().Select(s => s.AllowsNegativeStock).SingleOrDefaultAsync(cancellationToken);
 
     private static string? Place(string? location, string? sublocation) =>
         location is null ? null : string.IsNullOrEmpty(sublocation) ? location : $"{location}/{sublocation}";

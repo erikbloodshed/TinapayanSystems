@@ -264,7 +264,7 @@ internal sealed class StoresSettingsEditor(IStoresSettingsRepository settings, I
     {
         _ = current.User;
         var stored = await settings.GetAsync(cancellationToken);
-        return new(stored.NearExpiryDays, ReceivingFields.Of(stored));
+        return new(stored.NearExpiryDays, ReceivingFields.Of(stored), stored.AllowsNegativeStock);
     }
 
     public async Task SaveAsync(StoresSettingsDetail detail, CancellationToken cancellationToken)
@@ -284,6 +284,7 @@ internal sealed class StoresSettingsEditor(IStoresSettingsRepository settings, I
                 ReceivesExpiry = receiving.Expiry,
                 ReceivesSublocation = receiving.Sublocation,
                 ReceivesTemperature = receiving.Temperature,
+                AllowsNegativeStock = detail.AllowsNegativeStock,
             },
             cancellationToken);
         changes.Published(ChangeArea.StoresSettings, StoresSettings.SingletonId);

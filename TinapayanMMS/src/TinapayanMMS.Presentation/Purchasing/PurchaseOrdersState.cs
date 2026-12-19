@@ -8,7 +8,6 @@ using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Settings;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Presentation.Purchasing;
@@ -56,7 +55,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     public IReadOnlyList<PurchaseOrderSummary> Summaries { get; private set; } = [];
 
-    public PurchasingChoices Choices { get; private set; } = new([], [], [], [], [], [], [], [], ReceivingFields.All);
+    public PurchasingChoices Choices { get; private set; } = PurchasingChoices.Empty;
 
     public IReadOnlyList<FormListEntry> Entries { get; private set; } = [];
 

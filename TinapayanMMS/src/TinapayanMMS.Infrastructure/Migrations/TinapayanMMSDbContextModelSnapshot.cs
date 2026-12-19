@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218160811_RemoveItemCode";
+    public override string LastMigrationId => "20261219010604_AllowNegativeStock";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1592,10 +1592,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_stock_levels_item_id_lot_id_location_id_sublocation");
 
-                b.ToTable("stock_levels", t =>
-                    {
-                        t.HasCheckConstraint("CK_StockLevels_Quantity", "quantity >= 0");
-                    });
+                b.ToTable("stock_levels");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockLot", b =>
@@ -2049,6 +2046,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Id")
                     .HasColumnType("integer")
                     .HasColumnName("id");
+
+                b.Property<bool>("AllowsNegativeStock")
+                    .HasColumnType("boolean")
+                    .HasColumnName("allows_negative_stock");
 
                 b.Property<int>("NearExpiryDays")
                     .HasColumnType("integer")

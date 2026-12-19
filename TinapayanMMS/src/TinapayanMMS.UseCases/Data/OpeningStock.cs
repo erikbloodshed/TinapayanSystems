@@ -28,7 +28,7 @@ internal sealed class OpeningStock(
         return CsvLines.Write(
         [
             Columns,
-            .. (await reads.AllLotsAsync(cancellationToken)).Select(l => (string[])
+            .. (await reads.AllLotsAsync(cancellationToken)).Where(l => l.HoldsStock).Select(l => (string[])
             [
                 byId[l.ItemId].Name, l.LotNumber, CsvLines.Day(l.ExpiryDate), l.Location, l.Sublocation, CsvLines.Number(l.Quantity),
                 unitNames.GetValueOrDefault(byId[l.ItemId].StandardUnitId, string.Empty),

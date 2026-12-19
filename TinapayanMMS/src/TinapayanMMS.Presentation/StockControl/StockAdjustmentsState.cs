@@ -50,7 +50,7 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
 
     public IReadOnlyList<StockAdjustmentSummary> Summaries { get; private set; } = [];
 
-    public StockControlChoices Choices { get; private set; } = new([], [], [], []);
+    public StockControlChoices Choices { get; private set; } = StockControlChoices.Empty;
 
     public IReadOnlyList<FormListEntry> Entries { get; private set; } = [];
 

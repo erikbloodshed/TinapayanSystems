@@ -20,7 +20,7 @@ public partial class StoresSettingsEntityType
             "TinapayanMMS.Domain.Entities.StoresSettings",
             typeof(StoresSettings),
             baseEntityType,
-            propertyCount: 6,
+            propertyCount: 7,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -32,6 +32,15 @@ public partial class StoresSettingsEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var allowsNegativeStock = runtimeEntityType.AddProperty(
+            "AllowsNegativeStock",
+            typeof(bool),
+            propertyInfo: typeof(StoresSettings).GetProperty("AllowsNegativeStock", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(StoresSettings).GetField("<AllowsNegativeStock>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: false);
+        allowsNegativeStock.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        allowsNegativeStock.AddAnnotation("Relational:ColumnName", "allows_negative_stock");
 
         var nearExpiryDays = runtimeEntityType.AddProperty(
             "NearExpiryDays",

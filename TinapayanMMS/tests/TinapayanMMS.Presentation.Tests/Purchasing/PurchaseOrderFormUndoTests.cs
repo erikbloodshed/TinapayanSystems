@@ -184,7 +184,8 @@ public class PurchaseOrderFormUndoTests
             [new LastOrderedPrice(2, 68m)],
             [new TaxingSchemeDetail(1, "VAT", "VAT", 12m, true), new TaxingSchemeDetail(2, "No Tax", "Tax", 0m, true)],
             [new SupplierTaxingScheme(1, 2), new SupplierTaxingScheme(2, 1)],
-            ReceivingFields.All);
+            ReceivingFields.All,
+            AllowsNegativeStock: false);
 
         public Task<IReadOnlyList<PurchaseOrderSummary>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PurchaseOrderSummary>>([]);
 

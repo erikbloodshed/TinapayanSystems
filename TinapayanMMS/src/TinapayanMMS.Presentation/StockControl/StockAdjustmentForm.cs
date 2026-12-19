@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Reactive.Subjects;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Shared;
@@ -180,7 +181,9 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         };
         LoadLatest(_picks, LoadDetailsAsync);
         SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady && IsEditable);
-        PostCommand = new ScreenCommand(() => RunWithConfirmationAsync(PostQuestion, PostAsync), () => AreDetailsReady && IsEditable && Lines.Any(l => !l.IsBlank));
+        PostCommand = new ScreenCommand(
+            () => RunWithConfirmationAsync(BelowZeroWarning() + PostQuestion, PostAsync),
+            () => AreDetailsReady && IsEditable && Lines.Any(l => !l.IsBlank));
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, this), () => EditingId != 0 && Number is null && IsEditable);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
         RemoveLineCommand = ScreenCommand.Of(() => Lines.Remove(SelectedLine!), () => SelectedLine is not null && IsEditable);
@@ -315,6 +318,31 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
     /// <summary>A lot as the picker shows it: "L1 · Warehouse/A1 · 50 kg".</summary>
     public string LotText(LotAtPlace lot) =>
         $"{lot.LotNumber} · {(lot.Sublocation.Length == 0 ? lot.Location : $"{lot.Location}/{lot.Sublocation}")} · {lot.Quantity.ToString("#,0.####", CultureInfo.CurrentCulture)} {UnitOf(lot.ItemId)}";
+
+    /// <summary>
+    /// The lines that take a lot below 0 at its place, where the shop allows it: the warning that goes before the question
+    /// (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it, as the server then refuses the
+    /// posting anyway (docs/adr/0022). Lines on one lot at one place count together.
+    /// </summary>
+    private string BelowZeroWarning()
+    {
+        if (!Choices.AllowsNegativeStock)
+        {
+            return string.Empty;
+        }
+
+        var below = Lines
+            .Where(l => l is { IsBlank: false, Lot: not null } && l.Change < 0m)
+            .GroupBy(l => (l.Lot!.LotId, l.Lot!.LocationId, l.Lot!.Sublocation))
+            .Select(g => (Lot: g.First().Lot!, Taking: -g.Sum(l => l.Change ?? 0m)))
+            .Where(p => p.Taking > p.Lot.Quantity)
+            .Select(p => StockRules.BelowZeroLine(
+                Choices.Items.FirstOrDefault(i => i.Id == p.Lot.ItemId)?.Name ?? "?", p.Lot.LotNumber, LotPlace(p.Lot), p.Lot.Quantity, p.Taking, UnitOf(p.Lot.ItemId)))
+            .ToList();
+        return StockRules.BelowZeroWarning(below);
+    }
+
+    private static string LotPlace(LotAtPlace lot) => lot.Sublocation.Length == 0 ? lot.Location : $"{lot.Location}/{lot.Sublocation}";
 
     /// <summary>The standard unit of an item, as the lines' quantities are typed in.</summary>
     public string UnitOf(int? itemId) =>

@@ -27,7 +27,9 @@ public sealed class StockLevelConfiguration : IEntityTypeConfiguration<StockLeve
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
-        builder.ToTable(table => table.HasCheckConstraint("CK_StockLevels_Quantity", "quantity >= 0"));
+
+        // No check that the quantity is 0 or above: the shop can allow negative stock at any time (Settings → Stock and
+        // Purchasing, docs/adr/0022), so the floor is StockPoster's, the only writer of a level, and not the table's.
     }
 }
 

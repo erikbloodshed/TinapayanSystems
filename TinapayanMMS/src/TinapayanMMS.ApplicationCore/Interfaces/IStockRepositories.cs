@@ -57,7 +57,16 @@ public interface IFormNumberSource
 }
 
 /// <summary>A lot's stock at a place, as the item's Stock tab and a return's lot pickers list it.</summary>
-public sealed record LotAtPlace(int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate, DateOnly ReceivedOn, int LocationId, string Location, string Sublocation, decimal Quantity);
+public sealed record LotAtPlace(int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate, DateOnly ReceivedOn, int LocationId, string Location, string Sublocation, decimal Quantity)
+{
+    /// <summary>
+    /// Whether anything of it is at the place, either way round. A lot list gives a place at 0 where the shop allows
+    /// negative stock (docs/adr/0022), so that a release can take the lot whose receipt isn't typed in yet: something
+    /// offered to pick by hand, never something to bring in by the barrowload. Anything that adds a line per lot, or
+    /// counts the items that have stock, asks this first.
+    /// </summary>
+    public bool HoldsStock => Quantity != 0m;
+}
 
 /// <summary>
 /// A movement of an item, as its stock card lists it, with the form that made it: a receipt and a return to the supplier

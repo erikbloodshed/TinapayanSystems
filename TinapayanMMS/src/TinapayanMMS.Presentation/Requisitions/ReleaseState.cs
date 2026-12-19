@@ -34,7 +34,7 @@ public sealed class ReleaseState : ScreenState
         NewRow = () => new ReleasePickRow(this);
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
         PostCommand = new ScreenCommand(
-            () => RunWithConfirmationAsync($"Release {_form.Number ?? "this requisition"}? It takes the lots out of stock and can't be changed after.", PostAsync),
+            () => RunWithConfirmationAsync(BelowZeroWarning() + PostQuestion, PostAsync),
             () => Plan is not null && Rows.Any(r => !r.IsBlank));
         RemoveRowCommand = ScreenCommand.Of(() => Rows.Remove(SelectedRow!), () => SelectedRow is not null);
     }
@@ -44,6 +44,8 @@ public sealed class ReleaseState : ScreenState
     public ScreenCommand PostCommand { get; }
 
     public ScreenCommand RemoveRowCommand { get; }
+
+    private string PostQuestion => $"Release {_form.Number ?? "this requisition"}? It takes the lots out of stock and can't be changed after.";
 
     private ReleasePlan? _plan;
 
@@ -105,6 +107,32 @@ public sealed class ReleaseState : ScreenState
         return ($"{ItemOf(line)}: {line.Remaining.ToString("#,0.####", CultureInfo.CurrentCulture)} {unit} to release, "
             + $"{picked.ToString("#,0.####", CultureInfo.CurrentCulture)} {unit} picked", picked < line.Remaining - UnitConversionRules.RoundingOf(line.UomFactor));
     });
+
+    /// <summary>
+    /// What the rows take of a lot beyond what's at its place, where the shop allows negative stock: the warning that goes
+    /// before the question (StockRules.BelowZeroWarning), empty where nothing goes below 0 or the shop doesn't allow it,
+    /// as the server then refuses the posting anyway (docs/adr/0022). Rows on one lot at one place count together.
+    /// </summary>
+    private string BelowZeroWarning()
+    {
+        if (Plan is not { AllowsNegativeStock: true })
+        {
+            return string.Empty;
+        }
+
+        var below = Rows
+            .Where(r => r is { IsBlank: false, Lot: not null })
+            .GroupBy(r => (r.Lot!.LotId, r.Lot!.LocationId, r.Lot!.Sublocation))
+            .Select(g => (Lot: g.First().Lot!, Taking: g.Sum(r => r.Quantity ?? 0m)))
+            .Where(p => p.Taking > p.Lot.Quantity)
+            .Select(p => StockRules.BelowZeroLine(
+                ItemNameOf(p.Lot.ItemId), p.Lot.LotNumber, PlaceOf(p.Lot), p.Lot.Quantity, p.Taking,
+                UnitOf(Lines.FirstOrDefault(l => l.ItemId == p.Lot.ItemId))))
+            .ToList();
+        return StockRules.BelowZeroWarning(below);
+    }
+
+    private string ItemNameOf(int itemId) => _form.Choices.Items.FirstOrDefault(i => i.Id == itemId)?.Name ?? "?";
 
     private async Task LoadAsync()
     {

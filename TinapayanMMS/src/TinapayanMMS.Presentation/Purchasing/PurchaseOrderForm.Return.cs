@@ -149,6 +149,33 @@ public sealed partial class PurchaseOrderForm
         }
     }
 
+    // The lots the Return tab sends back more of than is at their place, where the shop allows negative stock: the warning
+    // that goes before the question (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it,
+    // as the server then refuses the save anyway (docs/adr/0022). A lot at a place is one stock, whichever Receive row a
+    // row hangs off, so it's warned of once.
+    private string BelowZeroWarning()
+    {
+        if (!Choices.AllowsNegativeStock)
+        {
+            return string.Empty;
+        }
+
+        var below = _returnable
+            .GroupBy(l => (l.LotId, l.LocationId, Sublocation: l.Sublocation.ToUpperInvariant()))
+            .Select(g => g.First())
+            .Select(lot => (Lot: lot, Taking: SentBackFrom(lot)))
+            .Where(p => p.Taking > p.Lot.OnHand)
+            .Select(p => StockRules.BelowZeroLine(
+                Choices.Items.FirstOrDefault(i => i.Id == p.Lot.ItemId)?.Name ?? "?",
+                p.Lot.LotNumber,
+                PlaceText(p.Lot.LocationId, p.Lot.Sublocation),
+                p.Lot.OnHand,
+                p.Taking,
+                StandardUnitOf(p.Lot.ItemId)))
+            .ToList();
+        return StockRules.BelowZeroWarning(below);
+    }
+
     // What the tab's rows ask of a lot at a place over what's saved of them, whichever Receive row each hangs off: two
     // deliveries of one supplier lot are one and the same stock there, so a row of either takes from what both can send
     // back. A row saved is already out of the lot's stock on hand, so only what it asks for over that counts again.
@@ -296,9 +323,11 @@ public sealed partial class PurchaseOrderForm
             return;
         }
 
-        if (CanReceive && !completes && OverText(TypedOf(ToSave(ReceiveLines, static l => l.IsBlank))) is { Length: > 0 } over)
+        var over = CanReceive && !completes ? OverText(TypedOf(ToSave(ReceiveLines, static l => l.IsBlank))) ?? string.Empty : string.Empty;
+        var below = CanReturn ? BelowZeroWarning() : string.Empty;
+        if (over.Length > 0 || below.Length > 0)
         {
-            await RunWithConfirmationAsync($"{over}Save it into stock?", () => SendStockAsync(false));
+            await RunWithConfirmationAsync($"{below}{over}Save it into stock?", () => SendStockAsync(completes));
             return;
         }
 

@@ -51,8 +51,11 @@ public sealed record SupplierTaxingScheme(int SupplierId, int TaxingSchemeId);
 public sealed record PurchasingChoices(
     IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<Choice> Suppliers, IReadOnlyList<CatalogPrice> Prices,
     IReadOnlyList<LocationDetail> Locations, IReadOnlyList<LastOrderedPrice> LastPrices, IReadOnlyList<TaxingSchemeDetail> TaxingSchemes,
-    IReadOnlyList<SupplierTaxingScheme> SupplierSchemes, ReceivingFields Receiving)
+    IReadOnlyList<SupplierTaxingScheme> SupplierSchemes, ReceivingFields Receiving, bool AllowsNegativeStock)
 {
+    /// <summary>Nothing picked from yet, as the view stands before its first load.</summary>
+    public static PurchasingChoices Empty { get; } = new([], [], [], [], [], [], [], [], ReceivingFields.All, false);
+
     /// <summary>The Receive tab asks for a lot's number: without it, a lot is named after its RR and line.</summary>
     public bool ReceivesLot => Receiving.Lot;
 

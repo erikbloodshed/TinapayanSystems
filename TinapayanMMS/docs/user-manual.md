@@ -87,6 +87,23 @@ and Save deletes it.
 
 **Near Expiry**: a lot expiring within this many days shows in orange, and on the Expiring report (30 unless changed).
 
+**Negative Stock**: off to start with, and the warehouse is then refused a release, transfer, wastage, return or
+adjustment of more than is at a place — "Only 10 kg of Flour lot L1 is at Warehouse/A1, short of the 10.5 kg it would
+take." Tick **Below Zero** where goods often come before their delivery is typed in, and the warehouse can release them
+anyway:
+
+- The form asks before it posts, naming what goes below 0: "This takes stock below 0. Flour lot L1 at Warehouse/A1: 10 kg
+  on hand, 10.5 kg going out, leaving -0.5 kg." Say Yes and it posts; say No and nothing is posted.
+- A lot sitting at 0 stays on the pick list, so the warehouse can release the delivery that's come but isn't typed in.
+  Nothing is proposed from a place with nothing at it, so the lot is always picked by hand.
+- The level shows as a minus until the delivery is typed in, which takes it back up. A minus means a receipt is missing,
+  not that the stock is wrong; a count (Stock Control → Count Sheets) puts right what the shelf really holds.
+- Untick it again and the levels already below 0 stay as they are, but nothing may go further below.
+
+A count sheet warns too. It takes out the difference from what was expected when the sheet was made, so if a place is
+emptied while the count is going on, Complete can take it below 0; the warning names what's on hand now, which is the
+sign the sheet's figures are stale. Start the sheet again to count against what's there.
+
 **Receiving**: which columns a purchase order's Receive tab shows, all of them to start with. Untick one your shop doesn't
 use and the tab leaves it out, for the rows waiting and the rows received alike; each lot then takes what it would start
 with, even where something was typed in that column before it was turned off:
