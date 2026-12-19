@@ -1,5 +1,6 @@
 @using TinapayanMMS.ApplicationCore.Rules
 @using TinapayanMMS.Domain.Entities
+@using TinapayanMMS.Domain.Enums
 
 @* An item's Details tab (ItemFormView): what it is, its units (each with how many standard units one is), its reorder
    figures, where it's kept (how much is at each place, and its default location), its expiry, and what one measures. *@
@@ -47,31 +48,36 @@
             </FormRow>
 
             <h3 class="form-subheader">Storage</h3>
-            @if (State.EditingId == 0)
-            {
-                <p class="caption">A new item has no stock yet.</p>
-            }
-            else if (StockByPlace.Count == 0)
-            {
-                <p class="caption">None on hand.</p>
-            }
-            else
-            {
-                <table class="sheet-table stock-table storage-table">
-                    <thead>
-                        <tr><th>Location</th><th class="col-number">Quantity</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var (place, quantity) in StockByPlace)
-                        {
-                            <tr @key="place">
-                                <td>@place</td>
-                                <td class="col-number">@ItemStockTab.Quantity(quantity) @State.StockUnit</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
+            @* How much is at each place, typed into as a purchase order's lines are (docs/adr/0048): six empty rows under the
+               places it's at, the next opening once the row above has its location. Save posts each change as an adjustment. *@
+            <div class="table-card-lines storage-lines">
+                <LineGrid TRow="StorageRow" Items="State.Storage" NewItem="State.NewStorageRow" BlankRows="6" ReadOnly="!TakesTyping" ClosedRows="true"
+                          OpensAddRow="@(static (StorageRow row) => row.Location is not null)" @bind-SelectedItem="State.SelectedStorageRow">
+                    <Header>
+                        <th>Location</th>
+                        <th class="col-sublocation" data-title="A shelf or a bin at the location; none for the location itself.">Sublocation</th>
+                        <th class="col-number" data-title="How much of it is there, in its standard unit. Save posts the difference as an adjustment.">Stock Quantity</th>
+                    </Header>
+                    <Row Context="row">
+                        <td>
+                            <PickField TItem="LocationDetail" Items="State.StorageLocationsFor(row)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="!TakesTyping"
+                                       Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(StorageRow.Location), static (StorageRow r, LocationDetail? v) => r.Location = v))" />
+                        </td>
+                        <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(StorageRow.Sublocation), static (StorageRow r, string v) => r.Sublocation = v))" ReadOnly="!TakesTyping" CssClass="cell-field"
+                                       Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
+                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(StorageRow.Quantity), static (StorageRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0"
+                                         Suffix="@(row.IsBlank ? null : State.StandardUnit?.Abbreviation)" ReadOnly="!TakesTyping" CssClass="cell-field" /></td>
+                    </Row>
+                </LineGrid>
+            </div>
+            <div class="lines-footer storage-footer">
+                <p class="caption">@StorageCaption</p>
+                @if (TakesTyping)
+                {
+                    <CommandButton Command="State.RemoveStorageRowCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line"
+                                   Tooltip="Remove Line: takes the place picked off, its stock with it when saved." />
+                }
+            </div>
             <FormRow Label="Default Location" For="item-location">
                 <div class="unit-pair">
                     <PickField TItem="LocationDetail" ID="item-location" Items="State.Choices.Locations.Where(l => l.IsActive || l == State.DefaultLocation)" Value="State.DefaultLocation"
@@ -139,11 +145,22 @@
 
     [Parameter] public bool CanEdit { get; set; }
 
+    /// <summary>Whether the user may change stock (Stock Control's Edit right), which the Storage table's Save posts.</summary>
+    [Parameter] public bool CanEditStock { get; set; }
+
+    // Each row's cell handlers, made once and kept with the row (RowHandlers).
+    private RowHandlers? _cells;
+    private RowHandlers Cells => _cells ??= new(this);
+
     private ItemMeasurements Measured => State.Measurements;
 
-    // The Stock tab's lots added up by place (a location, and its sublocation if it has one), in the order of their names.
-    private IReadOnlyList<(string Place, decimal Quantity)> StockByPlace =>
-        [.. State.ItemStock.Lots.GroupBy(l => l.Place).Select(g => (g.Key, g.Sum(l => l.Quantity))).OrderBy(p => p.Item1, StringComparer.CurrentCulture)];
+    private bool TakesTyping => CanEdit && CanEditStock && State.StorageTakesTyping;
+
+    private string StorageCaption =>
+        State.InventoryType == InventoryType.NonStocked ? "Non-stocked: none of it is kept, so no place has any."
+        : !CanEdit || !CanEditStock ? "How much is at each place. Its quantities change with Stock Control's Edit right."
+        : !State.StorageTakesTyping ? "Save the new standard unit first: the quantities are in the one it was saved in."
+        : "Type how much is at each place. Save posts each change as an adjustment.";
 
     private static string UnitText(UnitOfMeasureDetail unit) => UnitPicker.TextOf(unit);
 

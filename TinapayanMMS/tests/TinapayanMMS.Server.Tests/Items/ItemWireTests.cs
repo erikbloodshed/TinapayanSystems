@@ -6,6 +6,7 @@ using TinapayanMMS.Server.Tests.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.Server.Tests.Items;
@@ -45,9 +46,27 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         (await On<IItemQueries>(pc).ListAsync(Cancellation)).Single().Should().Match<ItemSummary>(i => i.Name == "Bread Flour" && i.CategoryId == null);
     }
 
+    [Test]
+    public async Task An_items_storage_goes_over_the_wire_with_it_and_its_stock_comes_back_by_place()
+    {
+        using var pc = await SignedInPcAsync("keeper", isAdministrator: false);
+        await On<IUnitOfMeasureEditor>(pc).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg")], [], []), Cancellation);
+        var choices = await On<IItemQueries>(pc).GetChoicesAsync(Cancellation);
+        var warehouse = choices.Locations.Single().Id;
+        var item = new ItemDetail(0, "Sugar", null, null, choices.Units.Single().Id, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []);
+
+        var id = await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(item, null, Storage: [new StorageChange(warehouse, "B2", 0m, 12.5m)]), Cancellation);
+
+        (await On<IStockQueries>(pc).GetItemStockAsync(id, Cancellation)).Lots.Select(l => (l.LocationId, l.Sublocation, l.Place, l.Quantity))
+            .Should().Equal((warehouse, "B2", "Warehouse/B2", 12.5m));
+    }
+
     private async Task<ServiceProvider> SignedInPcAsync(string userName, bool isAdministrator)
     {
-        await SeedUserAsync(userName, isAdministrator, rights: [Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Items, edit: true)]);
+        await SeedUserAsync(userName, isAdministrator, rights:
+        [
+            Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Items, edit: true), Right(AccessArea.StockControl, edit: true),
+        ]);
         var pc = NewPc();
         await On<ISignIn>(pc).SignInAsync(new SignInRequest(userName, TestPassword, "PC"), Cancellation);
         return pc;

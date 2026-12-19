@@ -94,7 +94,14 @@ internal sealed class StockAdjustmentEditor(
         return id;
     }
 
-    public async Task<int> PostAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken)
+    public Task<int> PostAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken) => PostAsync(request, null, publishes: true, cancellationToken);
+
+    /// <summary>
+    /// Post, numbered <paramref name="number"/> where it was taken beforehand: an item's Storage table names its new lot
+    /// after the adjustment (ItemStoragePosting). One posted within another's transaction leaves the change to be published
+    /// by it (<paramref name="publishes"/> false), once it's committed, so no PC reads it before it's there.
+    /// </summary>
+    internal async Task<int> PostAsync(StockAdjustmentSaveRequest request, string? number, bool publishes, CancellationToken cancellationToken)
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
@@ -102,7 +109,7 @@ internal sealed class StockAdjustmentEditor(
             async () =>
             {
                 var found = await PrepareAsync(request, user.Id, cancellationToken);
-                found.Number ??= await numbers.TakeNumberAsync(SeriesOf(found.Kind), found.AdjustedOn.Year, cancellationToken);
+                found.Number ??= number ?? await numbers.TakeNumberAsync(SeriesOf(found.Kind), found.AdjustedOn.Year, cancellationToken);
                 var postings = new List<StockPosting>();
                 foreach (var line in found.Lines)
                 {
@@ -119,11 +126,9 @@ internal sealed class StockAdjustmentEditor(
                 return (found.Id, found.Lines.Select(l => l.ItemId).Distinct().ToList());
             },
             cancellationToken);
-        changes.Published(ChangeArea.StockControl, id);
-        changes.Published(ChangeArea.Stock, 0);
-        foreach (var itemId in itemIds)
+        if (publishes)
         {
-            changes.Published(ChangeArea.Items, itemId);
+            Published(changes, id, itemIds);
         }
 
         return id;
@@ -146,6 +151,17 @@ internal sealed class StockAdjustmentEditor(
             },
             cancellationToken);
         changes.Published(ChangeArea.StockControl, id);
+    }
+
+    /// <summary>What a posted adjustment changed, told to every PC.</summary>
+    internal static void Published(IChangeFeed changes, int id, IEnumerable<int> itemIds)
+    {
+        changes.Published(ChangeArea.StockControl, id);
+        changes.Published(ChangeArea.Stock, 0);
+        foreach (var itemId in itemIds)
+        {
+            changes.Published(ChangeArea.Items, itemId);
+        }
     }
 
     internal static string SeriesOf(AdjustmentKind kind) => kind == AdjustmentKind.Wastage ? FormNumbers.Wastage : FormNumbers.Adjustments;

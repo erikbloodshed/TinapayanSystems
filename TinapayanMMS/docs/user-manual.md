@@ -355,8 +355,22 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
   - **Reordering.** At or below the **Reorder Point** the item is due for reordering, and the **Reorder Quantity** is how
     much to order, both in the standard unit. **Preferred Supplier** is who to order from; the Last Supplier figure shows
     who it last came from.
-  - **Storage**, under Reordering. A table shows how much of it is at each location (and sublocation), in its standard
-    unit. The **Default Location** and its sublocation (a shelf, a bin) are where a delivery puts it away. Tick **Its
+  - **Storage**, under Reordering, as inFlow has it: a table of each **Location** and **Sublocation** it's at, with its
+    **Stock Quantity** there in its standard unit, and six empty rows under them. Type a new quantity over one, pick a
+    place in an empty row and type how much is there (the next row opens once the one above has its location), or pick a
+    row and **Remove Line** to take that place's stock off (or type 0: a box left empty keeps what's there). **Save** saves the item and posts the changes as one adjustment
+    (ADJ-2026-0001, "Changed on the item's Storage table"), which shows on the Stock Card and in Stock Control's
+    Adjustments like any other:
+    - A place lowered gives up its earliest-expiring lots first, as a release does.
+    - A place raised, or a new one, takes a new lot named after the adjustment, its expiry the item's **Shelf Life** from
+      today. An item that expires and has no shelf life is refused: set one, or bring it in on an order with its expiry.
+    - Only the difference from what the table showed is posted, so a release or a delivery made on another PC while you
+      typed isn't undone. The table follows stock until you type in it; after that it shows what it was read as until
+      you save, revert or open the item again.
+    - It takes Stock Control's Edit right besides Items'; without it the table only shows. A non-stocked item has none, and
+      a change of the standard unit is saved before its quantities are.
+
+    The **Default Location** and its sublocation (a shelf, a bin) are where a delivery puts it away. Tick **Its
     lots have an expiry date** for an item that expires, and give its **Shelf Life** in days: a delivery suggests the expiry
     from it.
   - **Measurements** are of **one standard unit**: one tin, one tray, one roll. All are optional, and nothing in TinapayanMMS is

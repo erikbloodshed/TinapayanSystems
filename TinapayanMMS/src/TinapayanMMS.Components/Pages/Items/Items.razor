@@ -21,7 +21,7 @@
 
         @if (State!.Form is { } form)
         {
-            <ItemFormView @key="form" Form="form" CanEdit="_canEdit" />
+            <ItemFormView @key="form" Form="form" CanEdit="_canEdit" CanEditStock="_canEditStock" />
         }
         else
         {
@@ -38,6 +38,7 @@
 
 @code {
     private bool _canEdit;
+    private bool _canEditStock;
 
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
@@ -49,6 +50,7 @@
     protected override void OnInitialized()
     {
         _canEdit = CurrentUser.CanEdit(AccessArea.Items);
+        _canEditStock = CurrentUser.CanEdit(AccessArea.StockControl);
         base.OnInitialized();
         var view = State!;
 

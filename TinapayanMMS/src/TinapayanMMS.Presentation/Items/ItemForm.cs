@@ -57,6 +57,8 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
             }
         };
         WatchForSave(Suppliers);
+        WatchForSave(Storage);
+        Storage.CollectionChanged += (_, _) => StorageRowsChanged();
         History.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(History.IsDirty))
@@ -72,6 +74,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         DeleteCommand = ScreenCommand.Of(() => { }, () => false);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
         RemoveSupplierCommand = ScreenCommand.Of(() => Suppliers.Remove(SelectedSupplier!), () => SelectedSupplier is not null);
+        RemoveStorageRowCommand = ScreenCommand.Of(() => Storage.Remove(SelectedStorageRow!), () => SelectedStorageRow is not null && StorageTakesTyping);
     }
 
     public ItemsState View => _view;
@@ -234,7 +237,15 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     private ItemStock _itemStock = new([], 0m);
 
     /// <summary>The item's lots with stock, by place, as last read: the Stock tab's.</summary>
-    public ItemStock ItemStock { get => _itemStock; private set => RaiseAndSetIfChanged(ref _itemStock, value); }
+    public ItemStock ItemStock
+    {
+        get => _itemStock;
+        private set
+        {
+            RaiseAndSetIfChanged(ref _itemStock, value);
+            ReadStorage(value);
+        }
+    }
 
     private IReadOnlyList<StockCardLine> _stockCard = [];
 
@@ -309,6 +320,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         }
 
         _saved = detail;
+        ForgetStorage();
         ApplyRestore(() =>
         {
             EditingId = detail.Id;
@@ -362,6 +374,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         History.Clear();
         FormVersion++;
         _saved = null;
+        ForgetStorage();
         ApplyRestore(() =>
         {
             EditingId = 0;
@@ -424,6 +437,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         }
 
         SelectedSupplier = null;
+        ShowStorage(s.Storage ?? []);
     }
 
     private CatalogRow Watched(CatalogRow row)
@@ -441,7 +455,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         EditingId, Name, Description, Category?.Id, StandardUnit?.Id, PurchasingUnit?.Id, PurchasingFactor, IssuingUnit?.Id, IssuingFactor,
         ReorderPoint, ReorderQuantity, PreferredSupplier?.Id, DefaultLocation?.Id, DefaultSublocation, TracksExpiry, ShelfLifeDays, Remarks, IsActive, Measurements,
         [.. Suppliers.Where(r => !r.IsBlank).Select(r => new CatalogRowSnapshot(r.Supplier?.Id, r.SupplierCode, r.PackUnit?.Id, r.PackFactor, r.LastPrice, r.LeadTimeDays))],
-        StandardUnitConversion, InventoryType);
+        StandardUnitConversion, InventoryType, [.. Storage.Where(r => !r.IsBlank).Select(r => r.ToSnapshot())]);
 
     protected override void RestoreSnapshot(ItemFormSnapshot snapshot, ItemFormSnapshot? settledThen)
     {
@@ -464,6 +478,9 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         if (SelectedItem is { } item && EditingId == item.Id)
         {
             LoadIntoForm(await _queries.GetAsync(item.Id, CancellationToken.None));
+
+            // The Storage table read again from stock, which LoadIntoForm forgot.
+            await ReadStockAsync();
         }
         else
         {
@@ -491,13 +508,15 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
             return;
         }
 
-        var id = await _editor.SaveAsync(new ItemSaveRequest(ToDetail(), SavedVersionToSend, ConversionToSend), CancellationToken.None);
+        var storage = StorageChanges();
+        var id = await _editor.SaveAsync(
+            new ItemSaveRequest(ToDetail(), SavedVersionToSend, ConversionToSend, storage.Count > 0 ? storage : null), CancellationToken.None);
         await LoadCommand.ExecuteAsync();
         var detail = await _queries.GetAsync(id, CancellationToken.None);
         SelectedItem = _view.Items.FirstOrDefault(i => i.Id == id);
         LoadIntoForm(detail);
         await ReadStockAsync();
-        SuccessMessage = $"{detail.Name} is saved.";
+        SuccessMessage = storage.Count > 0 ? $"{detail.Name} is saved, and its storage posted as an adjustment." : $"{detail.Name} is saved.";
     }
 
     /// <summary>What the form shows, by id, as the view's load merges in, and whether the item was saved since with nothing typed.</summary>
@@ -530,6 +549,8 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
             row.Supplier = row.Supplier is { } s ? Choices.Suppliers.FirstOrDefault(x => x.Id == s.Id) : null;
             row.PackUnit = UnitOf(row.PackUnit?.Id);
         }
+
+        TakeStorageLoad();
 
         load.SavedSince = SelectedItem is { } showing && showing.Id == EditingId && FollowSavedVersion(showing.UpdatedAt);
         RaisePropertyChanged(nameof(LastSupplier));

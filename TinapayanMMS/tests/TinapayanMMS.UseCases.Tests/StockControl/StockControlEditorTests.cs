@@ -6,6 +6,7 @@ using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
+using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Settings;
@@ -134,6 +135,66 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         await up.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour isn't stocked, so no stock of it comes in*");
         await newLot.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour isn't stocked, so no stock of it comes in*");
         (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(26m);
+    }
+
+    [Test]
+    public async Task An_items_storage_table_posts_an_adjustment_taking_the_earliest_expiry_first_and_opening_a_lot_named_after_it()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var stock = UseCase<IPurchaseOrderStockEditor>(keeper);
+        await ReceiveOnAnOrderAsync(stock, w.Mills, Today, Came(w.Flour, w.Kg, 30m, "LATE", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null));
+        await ReceiveOnAnOrderAsync(stock, w.Mills, Today, Came(w.Flour, w.Kg, 10m, "SOON", new DateOnly(2027, 1, 15), Location.WarehouseId, "A1", null));
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+
+        // 40 kg was on hand at A1 when the table was read; another 10 kg came since, which the table's change leaves alone.
+        await ReceiveOnAnOrderAsync(stock, w.Mills, Today, Came(w.Flour, w.Kg, 10m, "LATE", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null));
+        await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(
+            flour with { ShelfLifeDays = 90 }, flour.UpdatedAt,
+            Storage: [new StorageChange(Location.WarehouseId, "A1", 40m, 25m), new StorageChange(w.Chiller, " C1 ", 0m, 6m), new StorageChange(w.Chiller, "", 0m, 0m)]),
+            Cancellation);
+
+        var lots = (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Lots;
+        lots.Where(l => !l.LotNumber.StartsWith("ADJ-", StringComparison.Ordinal)).Select(l => (l.LotNumber, l.Place, l.Quantity))
+            .Should().Equal([("LATE", "Warehouse/A1", 35m)], "15 kg came off: all 10 of the earlier lot, then 5 of the later");
+        var made = lots.Single(l => l.LotNumber.StartsWith("ADJ-", StringComparison.Ordinal));
+        (made.Place, made.Quantity, made.ExpiryDate is not null).Should().Be(("Chiller/C1", 6m, true));
+        var posted = (await UseCase<IStockAdjustmentQueries>(keeper).ListAsync(AdjustmentKind.Adjustment, Cancellation)).Single();
+        (posted.Number, posted.Status).Should().Be((made.LotNumber, AdjustmentStatus.Posted));
+        (await UseCase<IStockAdjustmentQueries>(keeper).GetAsync(posted.Id, Cancellation)).Remarks.Should().Be(ItemStoragePosting.Remarks);
+        keeper.GetRequiredService<RecordedChanges>().Published.Should().Contain([(ChangeArea.StockControl, posted.Id), (ChangeArea.Stock, 0), (ChangeArea.Items, w.Flour)]);
+    }
+
+    [Test]
+    public async Task An_items_storage_table_is_refused_with_the_item_unsaved_for_two_rows_of_a_place_a_lot_with_no_expiry_or_no_right()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
+        var clerkUser = await SeedUserAsync("clerk", rights: [Right(AccessArea.Items, edit: true), Right(AccessArea.StockControl)]);
+        using var clerk = UseCasesAs(clerkUser);
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+        Task Save(ServiceProvider user, params StorageChange[] storage) =>
+            UseCase<IItemEditor>(user).SaveAsync(new ItemSaveRequest(flour with { Remarks = "Changed" }, flour.UpdatedAt, Storage: storage), Cancellation);
+
+        var twice = () => Save(keeper, new StorageChange(Location.WarehouseId, "A1", 30m, 20m), new StorageChange(Location.WarehouseId, "a1", 0m, 5m));
+        var undated = () => Save(keeper, new StorageChange(w.Chiller, "C1", 0m, 5m));
+        var nothingThere = () => Save(keeper, new StorageChange(w.Chiller, "C1", 4m, 0m));
+        var noRight = () => Save(clerk, new StorageChange(Location.WarehouseId, "A1", 30m, 20m));
+
+        await twice.Should().ThrowAsync<BusinessRuleException>().WithMessage(ItemStoragePosting.TwiceText("Warehouse/A1"));
+        await undated.Should().ThrowAsync<BusinessRuleException>().WithMessage(ItemStoragePosting.NoShelfLifeText("Flour"));
+        await nothingThere.Should().ThrowAsync<BusinessRuleException>().WithMessage(ItemStoragePosting.NothingThereText("Flour", "Chiller/C1"));
+        var belowZero = () => Save(keeper, new StorageChange(Location.WarehouseId, "A1", 30m, -10m));
+        var nonStocked = () => UseCase<IItemEditor>(keeper).SaveAsync(
+            new ItemSaveRequest(flour with { InventoryType = InventoryType.NonStocked }, flour.UpdatedAt, Storage: [new StorageChange(Location.WarehouseId, "A1", 30m, 40m)]),
+            Cancellation);
+
+        await noRight.Should().ThrowAsync<NoRightException>();
+        await belowZero.Should().ThrowAsync<BusinessRuleException>().WithMessage(ItemStoragePosting.BelowZeroText);
+        await nonStocked.Should().ThrowAsync<BusinessRuleException>().WithMessage(ItemStoragePosting.NotStockedText("Flour"));
+        (await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation)).Remarks.Should().BeNull("the item's save goes with its storage, or not at all");
+        (await TotalAsync(w)).Should().Be(30m);
     }
 
     [Test]

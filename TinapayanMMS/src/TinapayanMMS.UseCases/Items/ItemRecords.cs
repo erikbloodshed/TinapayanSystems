@@ -54,7 +54,15 @@ public sealed record ItemDetail(
 /// The change of the item's standard unit, as the form asked it (docs/adr/0044): its records are converted by it. Null
 /// for none: a saved item with records then keeps its standard unit.
 /// </param>
-public sealed record ItemSaveRequest(ItemDetail Item, DateTime? OpenedSavedAt, UnitConversionAnswer? StandardUnitConversion = null);
+/// <param name="Storage">The places whose quantity the item's Storage table changed (docs/adr/0048), posted with the save as an adjustment; none for no change.</param>
+public sealed record ItemSaveRequest(
+    ItemDetail Item, DateTime? OpenedSavedAt, UnitConversionAnswer? StandardUnitConversion = null, IReadOnlyList<StorageChange>? Storage = null);
+
+/// <summary>
+/// A place's quantity changed on an item's Storage table (docs/adr/0048): what the table showed on hand there, and what was
+/// typed, in the item's standard unit. The difference is posted, so what moved there since the table was read isn't undone.
+/// </summary>
+public sealed record StorageChange(int LocationId, string Sublocation, decimal OnHand, decimal Quantity);
 
 /// <summary>
 /// How many of an item's new standard unit one of <paramref name="FromUnitId"/> is: refused unless that's still the

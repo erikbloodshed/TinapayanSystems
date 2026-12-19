@@ -57,6 +57,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0045](0045-receiving-on-the-order-with-no-number.md) | Receiving and returns are lines on the purchase order, settled by Save, with no number of their own | Accepted 2026-12-18; a non-stocked item's lines by 0047 |
 | [0046](0046-items-are-named-not-coded.md) | An item is named, not coded | Accepted 2026-12-19 |
 | [0047](0047-stocked-and-non-stocked-items.md) | Stocked and non-stocked items: one bought and released with no stock kept | Accepted 2026-12-19 |
+| [0048](0048-an-items-storage-table-posts-an-adjustment.md) | An item's Storage table, typed into, posts an adjustment with its save | Accepted 2026-12-19 |
 
 ## Writing one
 

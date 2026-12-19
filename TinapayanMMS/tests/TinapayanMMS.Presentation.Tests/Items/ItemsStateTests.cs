@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Testing.Screens;
+using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Items;
 using TinapayanMMS.Presentation.Tests.Fixtures;
@@ -10,6 +11,7 @@ using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
+using TinapayanMMS.UseCases.StockControl;
 using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.Presentation.Tests.Items;
@@ -244,6 +246,106 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         view.List.Table.Rows.Select(r => r.Item.Name).Should().Equal("Salt");
     });
 
+    [Test]
+    public Task The_storage_table_posts_each_place_typed_and_reads_back_what_stock_has() => UiThread.RunAsync(async () =>
+    {
+        using var services = await KeeperAsync(stock: true);
+        var sugar = await SaveAsync(services, "Sugar");
+        using var view = await LoadedAsync(services);
+        await OpenAsync(view, sugar);
+        var form = view.Form!;
+        var warehouse = view.Choices.Locations.Single(l => l.Id == Location.WarehouseId);
+        form.Storage.Should().BeEmpty("nothing of it is anywhere yet");
+
+        Step(form, () =>
+        {
+            var row = form.NewStorageRow();
+            (row.Location, row.Sublocation, row.Quantity) = (warehouse, "A1", 20m);
+            form.Storage.Add(row);
+        });
+        form.HasUnsavedChanges.Should().BeTrue();
+        await form.SaveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        form.SuccessMessage.Should().Be("Sugar is saved, and its storage posted as an adjustment.");
+        (form.HasUnsavedChanges, form.ItemStock.Total).Should().Be((false, 20m));
+        form.Storage.Select(r => (r.Location?.Name, r.Sublocation, r.Quantity)).Should().Equal(("Warehouse", "A1", (decimal?)20m));
+
+        // Lowered, undone and done again, then saved; then the place taken off, which takes its stock with it.
+        Step(form, () => form.Storage[0].Quantity = 15m);
+        form.TryUndo().Should().BeTrue();
+        form.HasUnsavedChanges.Should().BeFalse("the table is as it was read");
+        form.TryRedo().Should().BeTrue();
+        form.StorageChanges().Should().Equal(new StorageChange(Location.WarehouseId, "A1", 20m, 15m));
+        await form.SaveCommand.ExecuteAsync();
+        form.ItemStock.Total.Should().Be(15m);
+
+        form.SelectedStorageRow = form.Storage[0];
+        await form.RemoveStorageRowCommand.ExecuteAsync();
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        (form.ItemStock.Total, form.Storage.Count).Should().Be((0m, 0));
+    });
+
+    [Test]
+    public Task The_storage_table_reads_stock_again_after_a_revert_and_a_quantity_cleared_changes_nothing() => UiThread.RunAsync(async () =>
+    {
+        using var services = await KeeperAsync(stock: true);
+        var sugar = await SaveAsync(services, "Sugar");
+        await StockAsync(services, sugar, 20m);
+        using var view = await LoadedAsync(services);
+        await OpenAsync(view, sugar);
+        var form = view.Form!;
+
+        Step(form, () => form.Remarks = "Changed");
+        await form.RevertCommand.ExecuteAsync();
+        form.Storage.Select(r => r.Quantity).Should().Equal(20m);
+
+        Step(form, () => form.Storage[0].Quantity = null);
+        form.StorageChanges().Should().BeEmpty("a box left empty isn't 0");
+    });
+
+    [Test]
+    public Task The_storage_table_follows_stock_until_something_is_typed_in_it_undone_or_not() => UiThread.RunAsync(async () =>
+    {
+        using var services = await KeeperAsync(stock: true);
+        var sugar = await SaveAsync(services, "Sugar");
+        await StockAsync(services, sugar, 20m);
+        using var view = await LoadedAsync(services);
+        await OpenAsync(view, sugar);
+        var form = view.Form!;
+        var row = form.Storage.Single();
+
+        // Another PC adds 5: the table takes it, in the same row, and there's nothing to save.
+        await MoreAsync(services, sugar, "L2");
+        await view.LoadCommand.ExecuteAsync();
+        await form.WhenIdleAsync();
+        (form.Storage.Single(), row.Quantity, form.HasUnsavedChanges).Should().Be((row, 25m, false));
+
+        // Typed and undone, then 5 more: the redo still holds what was typed, over what it was typed over.
+        Step(form, () => row.Quantity = 15m);
+        form.TryUndo().Should().BeTrue();
+        await MoreAsync(services, sugar, "L3");
+        await view.LoadCommand.ExecuteAsync();
+        await form.WhenIdleAsync();
+        form.TryRedo().Should().BeTrue();
+        form.StorageChanges().Should().Equal(new StorageChange(Location.WarehouseId, string.Empty, 25m, 15m));
+    });
+
+    // 5 more of the item at the warehouse, in a lot of its own, posted on another PC's Adjustments: the item isn't saved.
+    private static Task<int> MoreAsync(ServiceProvider services, int itemId, string lot) => UseCase<IStockAdjustmentEditor>(services).PostAsync(
+        new StockAdjustmentSaveRequest(new StockAdjustmentDetail(0, AdjustmentKind.Adjustment, null, AdjustmentStatus.Draft, new DateOnly(2026, 12, 9), null, null, 0, null, null, null, null,
+            [new StockAdjustmentLineDetail(itemId, null, lot, null, Location.WarehouseId, string.Empty, 0m, 5m, null)]), null),
+        Cancellation);
+
+    // The item's stock at the warehouse set through its Storage, before the screen opens.
+    private static async Task StockAsync(ServiceProvider services, int itemId, decimal quantity, decimal onHand = 0m)
+    {
+        var item = await UseCase<IItemQueries>(services).GetAsync(itemId, Cancellation);
+        await UseCase<IItemEditor>(services).SaveAsync(
+            new ItemSaveRequest(item, item.UpdatedAt, Storage: [new StorageChange(Location.WarehouseId, string.Empty, onHand, quantity)]), Cancellation);
+    }
+
     private static void Step(ItemForm form, Action change)
     {
         IUndoRecorder recorder = form;
@@ -272,9 +374,13 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         return view;
     }
 
-    private async Task<ServiceProvider> KeeperAsync()
+    private async Task<ServiceProvider> KeeperAsync(bool stock = false)
     {
-        var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Items, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true)]));
+        var services = UseCasesAs(await SeedUserAsync("keeper", rights:
+        [
+            Right(AccessArea.Items, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true),
+            Right(AccessArea.StockControl, edit: stock),
+        ]));
         await UseCase<IUnitOfMeasureEditor>(services).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
         await UseCase<ICategoryEditor>(services).SaveAsync(new([new CategoryDetail(0, "Flour")], [], []), Cancellation);
         await UseCase<ISupplierEditor>(services).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);

@@ -17,12 +17,13 @@ public sealed record ItemFormSnapshot(
     int? StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, int? PreferredSupplierId, int? DefaultLocationId, string DefaultSublocation,
     bool TracksExpiry, decimal? ShelfLifeDays, string Remarks, bool IsActive, ItemMeasurements Measurements, IReadOnlyList<CatalogRowSnapshot> Suppliers,
-    decimal? StandardUnitConversion = null, InventoryType InventoryType = InventoryType.Stocked)
+    decimal? StandardUnitConversion = null, InventoryType InventoryType = InventoryType.Stocked, IReadOnlyList<StorageRowSnapshot>? Storage = null)
     : IFormSnapshot<ItemFormSnapshot>
 {
     // The fields compared with the rows set aside (one list for both, which a record compares by reference), then the rows.
     private static readonly CatalogRowSnapshot[] NoRows = [];
 
     public bool ShowsSameAs(ItemFormSnapshot other) =>
-        this with { Suppliers = NoRows } == other with { Suppliers = NoRows } && Suppliers.SequenceEqual(other.Suppliers);
+        this with { Suppliers = NoRows, Storage = null } == other with { Suppliers = NoRows, Storage = null } && Suppliers.SequenceEqual(other.Suppliers)
+        && (Storage ?? []).SequenceEqual(other.Storage ?? []);
 }

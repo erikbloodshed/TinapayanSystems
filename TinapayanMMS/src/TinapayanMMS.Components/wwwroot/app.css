@@ -335,8 +335,12 @@
     flex: 0 0 150px;
 }
 
-/* The Details tab's Storage: how much is at each place, above the default location. */
-.storage-table {
+/* The Details tab's Storage: a typed table of how much is at each place, above the default location. */
+.storage-lines .line-grid {
+    width: 100%;
+}
+
+.storage-footer {
     margin-bottom: 8px;
 }
 

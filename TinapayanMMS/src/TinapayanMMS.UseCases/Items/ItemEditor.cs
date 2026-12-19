@@ -7,6 +7,7 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.StockControl;
 
 namespace TinapayanMMS.UseCases.Items;
 
@@ -92,7 +93,7 @@ internal sealed class ItemQueries(
 /// <inheritdoc cref="IItemEditor"/>
 internal sealed class ItemEditor(
     IUnitOfWork unitOfWork, IItemRepository items, IUnitOfMeasureRepository units, IStandardUnitConversion conversion,
-    IStockPoster stock, ICurrentUser current, IChangeFeed changes) : IItemEditor
+    IStockPoster stock, ItemStoragePosting storage, ICurrentUser current, IChangeFeed changes) : IItemEditor
 {
     // What a change of standard unit rewrites besides the item (docs/adr/0044): the screens showing them read them again.
     private static readonly ChangeArea[] ConvertedAreas =
@@ -103,6 +104,7 @@ internal sealed class ItemEditor(
         AccessRules.EnsureCanEdit(current.User, AccessArea.Items);
         var item = ItemMapping.Entity(request.Item);
         var converted = false;
+        int? adjusted = null;
         var id = await unitOfWork.RunAsync(
             async () =>
             {
@@ -127,10 +129,30 @@ internal sealed class ItemEditor(
 
                 ItemRules.Normalize(item);
                 await ItemMapping.EnsureApartAsync(items, item, cancellationToken);
-                return await items.SaveAsync(item, cancellationToken);
+                var saved = await items.SaveAsync(item, cancellationToken);
+
+                // The Storage table's changes (docs/adr/0048), posted in the same transaction: in the unit the item was
+                // read in, so not with a change of it.
+                if (request.Storage is { Count: > 0 } places)
+                {
+                    if (converted)
+                    {
+                        throw new BusinessRuleException(StorageWithNewUnitText(item.Name));
+                    }
+
+                    item.Id = saved;
+                    adjusted = await storage.PostAsync(item, places, cancellationToken);
+                }
+
+                return saved;
             },
             cancellationToken);
         changes.Published(ChangeArea.Items, id);
+        if (adjusted is { } adjustment)
+        {
+            StockAdjustmentEditor.Published(changes, adjustment, []);
+        }
+
         if (converted)
         {
             foreach (var area in ConvertedAreas)
@@ -141,6 +163,9 @@ internal sealed class ItemEditor(
 
         return id;
     }
+
+    public static string StorageWithNewUnitText(string name) =>
+        $"{name}'s standard unit changes in this save, and its Storage quantities are in the old one. Save the new unit first, then the quantities.";
 
     /// <summary>A conversion answered for a standard unit the item's no longer kept in: another PC changed it first.</summary>
     public static string ConvertedSinceText(string name) =>

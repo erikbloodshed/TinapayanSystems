@@ -61,7 +61,7 @@
             <TabItems>
                 <TabItem>
                     <ChildContent><TabHeader Text="Details" /></ChildContent>
-                    <ContentTemplate><ItemDetails State="State!" CanEdit="CanEdit" /></ContentTemplate>
+                    <ContentTemplate><ItemDetails State="State!" CanEdit="CanEdit" CanEditStock="CanEditStock" /></ContentTemplate>
                 </TabItem>
                 <TabItem>
                     <ChildContent><TabHeader Text="Suppliers" /></ChildContent>
@@ -85,6 +85,9 @@
 
 @code {
     [Parameter] public bool CanEdit { get; set; }
+
+    /// <summary>Whether the user may change stock, which the Details tab's Storage table posts.</summary>
+    [Parameter] public bool CanEditStock { get; set; }
 
     private StandardUnitConversionDialog? _conversion;
 

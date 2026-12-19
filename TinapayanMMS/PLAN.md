@@ -140,6 +140,9 @@ and last changed them and when.
   Count, Transfer, Opening), item, lot, quantity above 0, From place, To place, department (ADR 0026), the form's type,
   id and number, user, remarks.
 - **`StockPoster`** is the only writer of both (Stock Posting, below).
+- **An item's Storage table** (ADR 0048), a place a row and six empty rows, is typed into: the item's save posts each
+  place's change from what the table showed as one ADJ adjustment, a place lowered giving up its earliest expiry first
+  and one raised taking a new lot named after the adjustment.
 - **A non-stocked item** (ADR 0047) has no lots of its own making: its received and release lines keep no lot and post
   no movement; an adjustment's new lot and the opening stock refuse it; Reorder Stock and Low Stock leave it out. Its
   type changes at any time, a received line keeping what it was saved as; stock it held as a stocked item stays until

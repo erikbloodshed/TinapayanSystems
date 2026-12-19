@@ -68,6 +68,8 @@ public static class UseCaseRegistration
         services.AddScoped<IDataTransfer, DataTransfer>();
         services.AddScoped<IStockAdjustmentQueries, StockAdjustmentQueries>();
         services.AddScoped<IStockAdjustmentEditor, StockAdjustmentEditor>();
+        services.AddScoped<StockAdjustmentEditor>();
+        services.AddScoped<ItemStoragePosting>();
         services.AddScoped<ICountSheetQueries, CountSheetQueries>();
         services.AddScoped<ICountSheetEditor, CountSheetEditor>();
         services.AddScoped<IStockTransferQueries, StockTransferQueries>();
