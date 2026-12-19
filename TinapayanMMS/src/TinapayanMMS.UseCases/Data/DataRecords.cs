@@ -11,7 +11,7 @@ public enum DataKind
     /// <summary>What each supplier sells: a row per supplier and item, with their code, pack, last price and lead time.</summary>
     Catalog,
 
-    /// <summary>Exported: the stock on hand by lot and place. Imported: opening stock, posted as one adjustment.</summary>
+    /// <summary>Exported: the stock on hand by place. Imported: opening stock, posted as one adjustment.</summary>
     Stock,
 }
 

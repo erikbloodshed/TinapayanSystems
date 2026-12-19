@@ -16,12 +16,12 @@ using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Presentation.StockControl;
 
-/// <summary>A count sheet's line: a lot of an item at its place, what was there when the count started, and what was counted.</summary>
+/// <summary>A count sheet's line: an item at a place (docs/adr/0049), what was there when the count started, and what was counted.</summary>
 public sealed class CountSheetLineRow : ObservableRow
 {
     public required ReceivingItemChoice? Item { get; init; }
 
-    public required LotAtPlace Lot { get; init; }
+    public required StockAtPlace Place { get; init; }
 
     /// <summary>On hand when the count started; none while the sheet is open.</summary>
     public decimal? Snapshot { get; init; }
@@ -43,11 +43,10 @@ public sealed class CountSheetLineRow : ObservableRow
     /// <summary>What was counted less the snapshot: what completing the count posts.</summary>
     public decimal? Difference => Counted is { } counted && Snapshot is { } snapshot ? counted - snapshot : null;
 
-    public CountSheetLineSnapshot ToSnapshot() => new(Item?.Id ?? Lot.ItemId, Lot.LotId, Lot.LotNumber, Lot.ExpiryDate, Lot.LocationId, Lot.Sublocation, Snapshot, Counted);
+    public CountSheetLineSnapshot ToSnapshot() => new(Item?.Id ?? Place.ItemId, Place.LocationId, Place.Sublocation, Snapshot, Counted);
 }
 
-public sealed record CountSheetLineSnapshot(
-    int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate, int LocationId, string Sublocation, decimal? Snapshot, decimal? Counted);
+public sealed record CountSheetLineSnapshot(int ItemId, int LocationId, string Sublocation, decimal? Snapshot, decimal? Counted);
 
 public sealed record CountSheetFormSnapshot(int EditingId, DateOnly CountedOn, string Remarks, IReadOnlyList<CountSheetLineSnapshot> Lines)
     : IFormSnapshot<CountSheetFormSnapshot>
@@ -60,7 +59,7 @@ public sealed record CountSheetFormSnapshot(int EditingId, DateOnly CountedOn, s
 
 /// <summary>
 /// One tab of the Count Sheets view, TinapayanHub's count: while it's open, lines are added by item or by location, one per
-/// lot at its place; Start takes the snapshot of what's on hand; the counts are typed while issuing goes on; Complete posts
+/// item at a place; Start takes the snapshot of what's on hand; the counts are typed while issuing goes on; Complete posts
 /// each line's count less its snapshot, with Stock Control's Edit right (docs/adr/0041). Cancel any time before.
 /// </summary>
 public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
@@ -107,8 +106,8 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
             () => AreDetailsReady && EditingId != 0 && !History.IsDirty && IsEditable);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
         RemoveLineCommand = ScreenCommand.Of(() => Lines.Remove(SelectedLine!), () => SelectedLine is not null && IsOpen && CanEdit);
-        AddByItemCommand = ScreenCommand.Of(() => AddLots(l => l.ItemId == AddItem?.Id), () => AddItem is not null && IsOpen && CanEdit);
-        AddByLocationCommand = ScreenCommand.Of(() => AddLots(l => l.LocationId == AddLocation?.Id), () => AddLocation is not null && IsOpen && CanEdit);
+        AddByItemCommand = ScreenCommand.Of(() => AddPlaces(p => p.ItemId == AddItem?.Id), () => AddItem is not null && IsOpen && CanEdit);
+        AddByLocationCommand = ScreenCommand.Of(() => AddPlaces(p => p.LocationId == AddLocation?.Id), () => AddLocation is not null && IsOpen && CanEdit);
     }
 
     private string CompleteQuestion => $"Complete {Number}? Each counted line's difference from what was expected goes into or out of stock, and it can't be changed after.";
@@ -134,10 +133,10 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
 
     public ScreenCommand RemoveLineCommand { get; }
 
-    /// <summary>Adds a line for each lot of <see cref="AddItem"/> with stock, at each place it's at.</summary>
+    /// <summary>Adds a line for each place <see cref="AddItem"/> has stock at.</summary>
     public ScreenCommand AddByItemCommand { get; }
 
-    /// <summary>Adds a line for each lot with stock at <see cref="AddLocation"/>.</summary>
+    /// <summary>Adds a line for each item with stock at <see cref="AddLocation"/>.</summary>
     public ScreenCommand AddByLocationCommand { get; }
 
     private ReceivingItemChoice? _addItem;
@@ -240,7 +239,7 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
 
     /// <summary>The items Add by Item picks: those with stock.</summary>
     /// <summary>
-    /// The lines whose count takes a lot below 0 at its place, where the shop allows it: the warning that goes before the
+    /// The lines whose count takes an item below 0 at its place, where the shop allows it: the warning that goes before the
     /// question (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it, as the server then
     /// refuses the completion anyway (docs/adr/0022). A count takes out the difference from what was expected when the
     /// sheet was made, so it goes below 0 only where stock left the place while the count was going on: the sheet's
@@ -254,31 +253,35 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
         }
 
         var below = Lines
-            .Where(l => l.Difference < 0m && l.Lot.Quantity + l.Difference < 0m)
+            .Where(l => l.Difference < 0m && l.Place.Quantity + l.Difference < 0m)
             .Select(l => StockRules.BelowZeroLine(
-                Choices.Items.FirstOrDefault(i => i.Id == l.Lot.ItemId)?.Name ?? "?", l.Lot.LotNumber, PlaceOf(l.Lot), l.Lot.Quantity, -(l.Difference ?? 0m),
-                UnitOf(l.Lot.ItemId)))
+                Choices.Items.FirstOrDefault(i => i.Id == l.Place.ItemId)?.Name ?? "?", l.Place.Place, l.Place.Quantity, -(l.Difference ?? 0m),
+                UnitOf(l.Place.ItemId)))
             .ToList();
         return StockRules.BelowZeroWarning(below);
     }
 
-    public IEnumerable<ReceivingItemChoice> ItemsWithStock => Choices.Items.Where(i => Choices.Lots.Any(l => l.ItemId == i.Id && l.HoldsStock));
+    public IEnumerable<ReceivingItemChoice> ItemsWithStock => Choices.Items.Where(i => Choices.Places.Any(p => p.ItemId == i.Id && p.HoldsStock));
 
     /// <summary>The standard unit of an item, as the counts are typed in.</summary>
     public string UnitOf(int? itemId) =>
         Choices.Items.FirstOrDefault(i => i.Id == itemId) is { } item ? Choices.Units.FirstOrDefault(u => u.Id == item.StandardUnitId)?.Abbreviation ?? string.Empty : string.Empty;
 
-    /// <summary>A lot's place: "Warehouse/A1".</summary>
-    public static string PlaceOf(LotAtPlace lot) => lot.Sublocation.Length == 0 ? lot.Location : $"{lot.Location}/{lot.Sublocation}";
-
-    // Adds a line for each lot with stock the filter keeps, skipping those already on the sheet.
-    private void AddLots(Func<LotAtPlace, bool> keep)
+    /// <summary>A place as a line names it: "Warehouse/A1".</summary>
+    public static string PlaceOf(StockAtPlace place)
     {
-        var there = Lines.Select(l => l.Lot).ToHashSet();
-        foreach (var lot in Choices.Lots.Where(l => l.HoldsStock).Where(keep).Where(l => !there.Contains(l))
-            .OrderBy(l => Choices.Items.FirstOrDefault(i => i.Id == l.ItemId)?.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(l => l.Location).ThenBy(l => l.Sublocation))
+        ArgumentNullException.ThrowIfNull(place);
+        return place.Place;
+    }
+
+    // Adds a line for each item at a place with stock the filter keeps, skipping those already on the sheet.
+    private void AddPlaces(Func<StockAtPlace, bool> keep)
+    {
+        var there = Lines.Select(l => (l.Place.ItemId, l.Place.LocationId, l.Place.Sublocation.ToUpperInvariant())).ToHashSet();
+        foreach (var place in Choices.Places.Where(p => p.HoldsStock).Where(keep).Where(p => !there.Contains((p.ItemId, p.LocationId, p.Sublocation.ToUpperInvariant())))
+            .OrderBy(p => Choices.Items.FirstOrDefault(i => i.Id == p.ItemId)?.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(p => p.Location).ThenBy(p => p.Sublocation))
         {
-            Lines.Add(Watched(new CountSheetLineRow { Item = Choices.Items.FirstOrDefault(i => i.Id == lot.ItemId), Lot = lot }));
+            Lines.Add(Watched(new CountSheetLineRow { Item = Choices.Items.FirstOrDefault(i => i.Id == place.ItemId), Place = place }));
         }
     }
 
@@ -318,7 +321,7 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
             SavedVersion = detail.UpdatedAt;
             Show(new CountSheetFormSnapshot(
                 detail.Id, detail.CountedOn, detail.Remarks ?? string.Empty,
-                [.. detail.Lines.Select(l => new CountSheetLineSnapshot(l.ItemId, l.LotId, l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.Snapshot, l.Counted))]));
+                [.. detail.Lines.Select(l => new CountSheetLineSnapshot(l.ItemId, l.LocationId, l.Sublocation, l.Snapshot, l.Counted))]));
         });
         AreDetailsReady = true;
         History.Clear();
@@ -372,19 +375,18 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
         {
             Lines.Add(Watched(new CountSheetLineRow
             {
-                Item = Choices.Items.FirstOrDefault(i => i.Id == line.ItemId), Lot = LotOf(line), Snapshot = line.Snapshot, Counted = line.Counted,
+                Item = Choices.Items.FirstOrDefault(i => i.Id == line.ItemId), Place = StockOf(line), Snapshot = line.Snapshot, Counted = line.Counted,
             }));
         }
 
         SelectedLine = null;
     }
 
-    // The lot at its place as the choices have it; one with no stock left there as the line had it.
-    private LotAtPlace LotOf(CountSheetLineSnapshot line) =>
-        Choices.Lots.FirstOrDefault(l => l.LotId == line.LotId && l.LocationId == line.LocationId && string.Equals(l.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase))
-            ?? new LotAtPlace(
-                line.ItemId, line.LotId, line.LotNumber, line.ExpiryDate, _countedOn, line.LocationId,
-                Choices.Locations.FirstOrDefault(l => l.Id == line.LocationId)?.Name ?? "its place", line.Sublocation, 0m);
+    // The item at its place as the choices have it; one with no stock left there as the line had it.
+    private StockAtPlace StockOf(CountSheetLineSnapshot line) =>
+        Choices.Places.FirstOrDefault(p => p.ItemId == line.ItemId && p.LocationId == line.LocationId && string.Equals(p.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase))
+            ?? new StockAtPlace(
+                line.ItemId, line.LocationId, Choices.Locations.FirstOrDefault(l => l.Id == line.LocationId)?.Name ?? "its place", line.Sublocation, 0m);
 
     private CountSheetLineRow Watched(CountSheetLineRow row)
     {
@@ -427,7 +429,7 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
     private CountSheetSaveRequest Request() => new(
         new CountSheetDetail(
             EditingId, null, Status, _countedOn, Remarks.Trim(), null, null, null, null, null,
-            [.. Lines.Select(l => new CountSheetLineDetail(l.Lot.ItemId, l.Lot.LotId, l.Lot.LocationId, l.Lot.Sublocation, null, l.Counted))]),
+            [.. Lines.Select(l => new CountSheetLineDetail(l.Place.ItemId, l.Place.LocationId, l.Place.Sublocation, null, l.Counted))]),
         SavedVersionToSend);
 
     private async Task SaveAsync()

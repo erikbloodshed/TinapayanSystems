@@ -27,11 +27,9 @@ public sealed class StockAdjustmentLineConfiguration : IEntityTypeConfiguration<
     public void Configure(EntityTypeBuilder<StockAdjustmentLine> builder)
     {
         builder.ToTable("stock_adjustment_lines", table => table.HasCheckConstraint("CK_StockAdjustmentLines_Quantities", "before >= 0 AND change <> 0"));
-        builder.Property(l => l.LotNumber).HasMaxLength(StockLot.LotNumberMaxLength);
         builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
         builder.Property(l => l.WastageReason).HasConversion<string>().HasMaxLength(20);
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -58,7 +56,6 @@ public sealed class CountSheetLineConfiguration : IEntityTypeConfiguration<Count
         builder.ToTable("count_sheet_lines", table => table.HasCheckConstraint("CK_CountSheetLines_Quantities", "(snapshot IS NULL OR snapshot >= 0) AND (counted IS NULL OR counted >= 0)"));
         builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -86,7 +83,6 @@ public sealed class StockTransferLineConfiguration : IEntityTypeConfiguration<St
         builder.Property(l => l.FromSublocation).HasMaxLength(Sublocation.NameMaxLength);
         builder.Property(l => l.ToSublocation).HasMaxLength(Sublocation.NameMaxLength);
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(l => l.FromLocationId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(l => l.ToLocationId).OnDelete(DeleteBehavior.Restrict);
     }

@@ -148,7 +148,7 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
 
     private static Task<int> ItemAsync(Shop shop, string name, int unit, int? buyUnit, decimal? buyFactor, IReadOnlyList<CatalogEntry> suppliers, bool active = true) =>
         On<IItemEditor>(shop.Office).SaveAsync(new ItemSaveRequest(new(
-            0, name, null, null, unit, buyUnit, buyFactor, null, null, null, null, null, null, null, string.Empty, false, null, null, active, null, null, suppliers), null), Cancellation);
+            0, name, null, null, unit, buyUnit, buyFactor, null, null, null, null, null, null, null, string.Empty, null, active, null, null, suppliers), null), Cancellation);
 
     private static async Task SaveAgainAsync(Shop shop, int id, Func<ItemDetail, ItemDetail> change)
     {

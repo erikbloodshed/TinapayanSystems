@@ -10,7 +10,7 @@ those files up to date when a decision changes: rewrite what they say, and log t
 
 TinapayanMMS is the raw-materials stores (warehouse) system of a bakeshop: receiving from suppliers, purchase orders,
 requisitions from the departments (production, the store, the kitchen…) typed in from their paper slips as they're released, returns,
-wastage, adjustments, count sheets and transfers, by lot and expiry, at several locations. It's client and server (ADR
+wastage, adjustments, count sheets and transfers, kept by place, at several locations. It's client and server (ADR
 0002): **MMS Server**, an ASP.NET Core Windows service, is the only thing that touches PostgreSQL; **the MMS app**, a
 .NET MAUI Blazor Hybrid window with Syncfusion Blazor screens, runs on every PC and reaches the server over HTTPS with a
 pinned certificate. Everyone signs in with their own account.
@@ -91,8 +91,8 @@ pwsh -File scripts/Test-Setup.ps1                                               
   - `installer/TinapayanMMS.Setup`: `TinapayanMMS-Setup.exe` (NativeAOT), what setup asks and plans here and MMS Server's
     search, check and set-up, over the setup the shop's apps share (`../Shared/src/Tinapayan.Shared.Setup`, its
     transaction with rollback and the steps that change the PC, and `.Terminal`) (ADR 0031, 0034). Building it needs Visual Studio's C++ tools.
-- **Stock changes only through `StockPoster`** (ADR 0022): levels and movements per item, lot, location and sublocation,
-  in the standard unit, never below 0; a posted form never changes (ADR 0024).
+- **Stock changes only through `StockPoster`** (ADR 0022): levels and movements per item, location and sublocation,
+  in the standard unit, never below 0 unless the shop allows it; a posted form never changes (ADR 0024).
 - **The gates are ratchets** (ADR 0013): never raise a listed number, add a type to a list or add a suppression to make
   the build or a test pass. Split the class, or go through a use case.
 - **Quantities are `decimal`**: never turn a `double` into a `decimal`; every rounding names its `MidpointRounding`.

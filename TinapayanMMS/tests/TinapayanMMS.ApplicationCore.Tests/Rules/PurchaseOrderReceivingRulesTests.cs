@@ -35,7 +35,7 @@ public class PurchaseOrderReceivingRulesTests
     }
 
     [Test]
-    public async Task A_received_line_needs_how_much_came_a_place_an_expiry_where_it_expires_and_a_temperature_in_range()
+    public async Task A_received_line_needs_how_much_came_a_place_and_a_temperature_in_range()
     {
         var order = Order();
 
@@ -43,23 +43,20 @@ public class PurchaseOrderReceivingRulesTests
         Refusal(order, Nowhere()).Should().Be("Line 1: pick where Bread Flour is put away.");
         Refusal(order, Line(orderLineId: 10, sacks: 1m, unit: 9)).Should().Be("Line 1: Bread Flour isn't counted in that unit. Pick one of its own.");
         Refusal(order, Chilled(temperature: -80m)).Should().Be("Line 1: a temperature is from -60 to 100 °C.");
-        Refusal(order, Line(orderLineId: 10, sacks: 1m), items: Expiring())
-            .Should().Be("Line 1: Bread Flour expires. Type its lot's expiry date.");
         await Task.CompletedTask;
     }
 
     [Test]
-    public async Task A_non_stocked_items_line_comes_in_with_no_lot_expiry_or_shelf_and_needs_no_expiry()
+    public async Task A_non_stocked_items_line_comes_in_bringing_no_stock_and_on_no_shelf()
     {
         var line = Line(orderLineId: 10, sacks: 1m);
-        (line.LotNumber, line.ExpiryDate, line.Sublocation, line.LotId) = ("L1", new DateOnly(2027, 1, 1), "A1", 5);
-        var items = new Dictionary<int, ReceivingItem> { [1] = Expiring()[1] with { IsStocked = false } };
+        line.Sublocation = "A1";
+        var items = new Dictionary<int, ReceivingItem> { [1] = Items()[1] with { IsStocked = false } };
 
         PurchaseOrderReceivingRules.Normalize(Order(), [line], items);
 
-        (line.LotNumber, line.ExpiryDate, line.Sublocation, line.LotId).Should().Be((string.Empty, (DateOnly?)null, string.Empty, (int?)null));
+        (line.BringsStock, line.Sublocation).Should().Be((false, string.Empty));
         (line.StandardQuantity, line.UnitPrice).Should().Be((25m, 1125m), "it still counts against the order, at its price");
-        Refusal(Order(), Line(orderLineId: 10, sacks: 1m), items).Should().BeNull("a line that brings no stock in has no lot to date");
         await Task.CompletedTask;
     }
 
@@ -68,13 +65,13 @@ public class PurchaseOrderReceivingRulesTests
     {
         var stocked = Items()[1];
         var unstocked = stocked with { IsStocked = false };
-        var savedWithLot = new ReceivedLine { Id = 7, ItemId = 1, LotId = 3 };
-        var savedWithout = new ReceivedLine { Id = 8, ItemId = 1, LotId = null };
+        var savedStocked = new ReceivedLine { Id = 7, ItemId = 1, BringsStock = true };
+        var savedNot = new ReceivedLine { Id = 8, ItemId = 1, BringsStock = false };
 
-        PurchaseOrderReceivingRules.BringsStock(new ReceivedLine { Id = 7, ItemId = 1 }, unstocked, savedWithLot).Should().BeTrue();
-        PurchaseOrderReceivingRules.BringsStock(new ReceivedLine { Id = 8, ItemId = 1 }, stocked, savedWithout).Should().BeFalse();
+        PurchaseOrderReceivingRules.BringsStock(new ReceivedLine { Id = 7, ItemId = 1 }, unstocked, savedStocked).Should().BeTrue();
+        PurchaseOrderReceivingRules.BringsStock(new ReceivedLine { Id = 8, ItemId = 1 }, stocked, savedNot).Should().BeFalse();
         PurchaseOrderReceivingRules.BringsStock(new ReceivedLine { ItemId = 1 }, unstocked, null).Should().BeFalse("a new line takes its item's type");
-        PurchaseOrderReceivingRules.BringsStock(new ReceivedLine { Id = 7, ItemId = 2 }, stocked, savedWithLot).Should().BeTrue("a line given another item takes that item's");
+        PurchaseOrderReceivingRules.BringsStock(new ReceivedLine { Id = 7, ItemId = 2 }, unstocked, savedStocked).Should().BeFalse("a line given another item takes that item's");
         await Task.CompletedTask;
     }
 
@@ -120,13 +117,6 @@ public class PurchaseOrderReceivingRulesTests
             line.StandardQuantity.Should().Be(12m - received);
         }
 
-        await Task.CompletedTask;
-    }
-
-    [Test]
-    public async Task A_lot_with_no_number_of_the_suppliers_is_named_after_the_order_and_its_row()
-    {
-        PurchaseOrderReceivingRules.LotNumberFor("PO-2026-0001", 2).Should().Be("PO-2026-0001/2");
         await Task.CompletedTask;
     }
 
@@ -186,10 +176,7 @@ public class PurchaseOrderReceivingRulesTests
 
     // Flour in kilos (1), sacks of 25 (2) and packs of 3 (3).
     private static Dictionary<int, ReceivingItem> Items() =>
-        new() { [1] = new(1, "Bread Flour", TracksExpiry: false, new Dictionary<int, decimal> { [1] = 1m, [2] = 25m, [3] = 3m }, "kg") };
-
-    private static Dictionary<int, ReceivingItem> Expiring() =>
-        new() { [1] = Items()[1] with { TracksExpiry = true } };
+        new() { [1] = new(1, "Bread Flour", new Dictionary<int, decimal> { [1] = 1m, [2] = 25m, [3] = 3m }, "kg") };
 
     private static ReceivedLine Line(int? orderLineId, decimal sacks, int item = 1, int unit = 2) => new()
     {

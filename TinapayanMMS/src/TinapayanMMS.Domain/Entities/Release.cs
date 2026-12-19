@@ -2,7 +2,7 @@ namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
 /// A release, MIS (docs/adr/0024): materials issued from stock with its requisition (docs/adr/0041), posted at once and never
-/// changed after. Each line takes a lot from a place; together they count against the requisition's lines.
+/// changed after. Each line takes an item from a place; together they count against the requisition's lines.
 /// </summary>
 public sealed class Release
 {
@@ -33,7 +33,7 @@ public sealed class Release
     public List<ReleaseLine> Lines { get; set; } = [];
 }
 
-/// <summary>A release's line: a lot of an item from a place, in standard units, against one of the requisition's lines.</summary>
+/// <summary>A release's line: an item from a place, in standard units, against one of the requisition's lines.</summary>
 public sealed class ReleaseLine
 {
     public int Id { get; set; }
@@ -47,10 +47,10 @@ public sealed class ReleaseLine
     public int ItemId { get; set; }
 
     /// <summary>
-    /// The lot taken; null for a non-stocked item's line (docs/adr/0047), released from the requisition's issue-from
-    /// location with no sublocation, which takes nothing out of stock.
+    /// Whether it took stock out. Not for a non-stocked item's line (docs/adr/0047), released from the requisition's
+    /// issue-from location with no sublocation.
     /// </summary>
-    public int? LotId { get; set; }
+    public bool BringsStock { get; set; } = true;
 
     public int LocationId { get; set; }
 
@@ -61,7 +61,7 @@ public sealed class ReleaseLine
 }
 
 /// <summary>
-/// A return to stores, RTS (docs/adr/0024): what a department didn't use, back to the lot and place it was released from;
+/// A return to stores, RTS (docs/adr/0024): what a department didn't use, back to the place it was released from, or another;
 /// never more than was released on a line, less what came back before. A draft until posted, then never changed.
 /// </summary>
 public sealed class StoresReturn
@@ -96,7 +96,7 @@ public sealed class StoresReturn
     public List<StoresReturnLine> Lines { get; set; } = [];
 }
 
-/// <summary>A return's line: how much of a release's line comes back, in standard units, to its lot and place.</summary>
+/// <summary>A return's line: how much of a release's line comes back, in standard units, and to which place.</summary>
 public sealed class StoresReturnLine
 {
     public int Id { get; set; }
@@ -108,8 +108,6 @@ public sealed class StoresReturnLine
     public int ReleaseLineId { get; set; }
 
     public int ItemId { get; set; }
-
-    public int LotId { get; set; }
 
     public int LocationId { get; set; }
 

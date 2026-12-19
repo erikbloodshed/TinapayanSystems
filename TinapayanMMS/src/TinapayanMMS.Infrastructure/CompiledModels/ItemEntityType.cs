@@ -22,7 +22,7 @@ public partial class ItemEntityType
             "TinapayanMMS.Domain.Entities.Item",
             typeof(Item),
             baseEntityType,
-            propertyCount: 22,
+            propertyCount: 20,
             complexPropertyCount: 1,
             navigationCount: 1,
             foreignKeyCount: 7,
@@ -206,15 +206,6 @@ public partial class ItemEntityType
         rmsMaterialId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         rmsMaterialId.AddAnnotation("Relational:ColumnName", "rms_material_id");
 
-        var shelfLifeDays = runtimeEntityType.AddProperty(
-            "ShelfLifeDays",
-            typeof(int?),
-            propertyInfo: typeof(Item).GetProperty("ShelfLifeDays", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Item).GetField("<ShelfLifeDays>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        shelfLifeDays.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        shelfLifeDays.AddAnnotation("Relational:ColumnName", "shelf_life_days");
-
         var standardUnitId = runtimeEntityType.AddProperty(
             "StandardUnitId",
             typeof(int),
@@ -223,15 +214,6 @@ public partial class ItemEntityType
             sentinel: 0);
         standardUnitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         standardUnitId.AddAnnotation("Relational:ColumnName", "standard_unit_id");
-
-        var tracksExpiry = runtimeEntityType.AddProperty(
-            "TracksExpiry",
-            typeof(bool),
-            propertyInfo: typeof(Item).GetProperty("TracksExpiry", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Item).GetField("<TracksExpiry>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: false);
-        tracksExpiry.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        tracksExpiry.AddAnnotation("Relational:ColumnName", "tracks_expiry");
 
         var updatedAt = runtimeEntityType.AddProperty(
             "UpdatedAt",

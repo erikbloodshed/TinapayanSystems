@@ -8,22 +8,21 @@ namespace TinapayanMMS.ApplicationCore.Interfaces;
 public sealed record StockPlace(int LocationId, string Sublocation);
 
 /// <summary>
-/// One movement to post (docs/adr/0022): an item's lot, how much (above 0, standard units), from a place (none: from
-/// outside) to a place (none: it left), by which form; a release and a return to stores name the department.
+/// One movement to post (docs/adr/0022): an item, how much (above 0, standard units), from a place (none: from outside) to a
+/// place (none: it left), by which form; a release and a return to stores name the department. Stock is kept by place,
+/// with no lots (docs/adr/0049).
 /// </summary>
 public sealed record StockPosting(
-    StockMovementType Type, int ItemId, int LotId, decimal Quantity, StockPlace? From, StockPlace? To,
+    StockMovementType Type, int ItemId, decimal Quantity, StockPlace? From, StockPlace? To,
     string FormType, int FormId, string FormNumber, int? DepartmentId = null, string? Remarks = null);
 
 /// <summary>
 /// The only writer of stock levels and movements (docs/adr/0022), in the saving use case's transaction: it locks the items'
-/// rows in id order, refuses a level below 0 naming the item, lot and place, and remembers a new sublocation.
+/// rows in id order, refuses a level below 0 naming the item and place (unless the shop allows it), and remembers a new
+/// sublocation.
 /// </summary>
 public interface IStockPoster
 {
-    /// <summary>The lot of <paramref name="itemId"/> with the number and expiry, made when there's none (docs/adr/0023).</summary>
-    Task<int> LotForAsync(int itemId, string lotNumber, DateOnly? expiry, DateOnly receivedOn, int? supplierId, CancellationToken cancellationToken);
-
     Task PostAsync(IReadOnlyList<StockPosting> postings, int userId, CancellationToken cancellationToken);
 
     /// <summary>
@@ -56,16 +55,19 @@ public interface IFormNumberSource
     Task<string> TakeNumberAsync(string series, int year, CancellationToken cancellationToken);
 }
 
-/// <summary>A lot's stock at a place, as the item's Stock tab and a return's lot pickers list it.</summary>
-public sealed record LotAtPlace(int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate, DateOnly ReceivedOn, int LocationId, string Location, string Sublocation, decimal Quantity)
+/// <summary>An item's stock at a place (docs/adr/0049), as the item's Stock tab and the forms' place pickers list it.</summary>
+public sealed record StockAtPlace(int ItemId, int LocationId, string Location, string Sublocation, decimal Quantity)
 {
     /// <summary>
-    /// Whether anything of it is at the place, either way round. A lot list gives a place at 0 where the shop allows
-    /// negative stock (docs/adr/0022), so that a release can take the lot whose receipt isn't typed in yet: something
-    /// offered to pick by hand, never something to bring in by the barrowload. Anything that adds a line per lot, or
+    /// Whether anything of it is at the place, either way round. A list gives a place at 0 where the shop allows negative
+    /// stock (docs/adr/0022), so that a release can take from the place whose receipt isn't typed in yet: something
+    /// offered to pick by hand, never something to bring in by the barrowload. Anything that adds a line per place, or
     /// counts the items that have stock, asks this first.
     /// </summary>
     public bool HoldsStock => Quantity != 0m;
+
+    /// <summary>The place as the screens name it: the location, then its sublocation if it has one.</summary>
+    public string Place => Sublocation.Length == 0 ? Location : $"{Location}/{Sublocation}";
 }
 
 /// <summary>
@@ -73,29 +75,26 @@ public sealed record LotAtPlace(int ItemId, int LotId, string LotNumber, DateOnl
 /// name the purchase order itself (docs/adr/0045).
 /// </summary>
 public sealed record ItemMovement(
-    long Id, DateTime OccurredAt, StockMovementType Type, string LotNumber, decimal Quantity, string? From, string? To,
+    long Id, DateTime OccurredAt, StockMovementType Type, decimal Quantity, string? From, string? To,
     string FormType, int FormId, string FormNumber, string? Department, string UserName, int? PurchaseOrderId = null);
 
 /// <summary>Stock as the screens read it.</summary>
 public interface IStockReads
 {
-    /// <summary>The item's lots with stock, by place, earliest expiry first.</summary>
-    Task<IReadOnlyList<LotAtPlace>> LotsOfAsync(int itemId, CancellationToken cancellationToken);
+    /// <summary>The item's stock at each place it has any, in the order of the places' names.</summary>
+    Task<IReadOnlyList<StockAtPlace>> StockOfAsync(int itemId, CancellationToken cancellationToken);
 
     /// <summary>The item's movements, oldest first.</summary>
     Task<IReadOnlyList<ItemMovement>> MovementsOfAsync(int itemId, CancellationToken cancellationToken);
 
-    /// <summary>Every lot with stock, of every item, at its place: what a return to the supplier picks from.</summary>
-    Task<IReadOnlyList<LotAtPlace>> AllLotsAsync(CancellationToken cancellationToken);
+    /// <summary>Every item's stock at each place it has any: what the forms' place pickers offer.</summary>
+    Task<IReadOnlyList<StockAtPlace>> AllStockAsync(CancellationToken cancellationToken);
 
     /// <summary>Every item's stock on hand, in standard units.</summary>
     Task<IReadOnlyDictionary<int, decimal>> OnHandAsync(CancellationToken cancellationToken);
 
     /// <summary>Whether any stock is at the location: it then stays in use (docs/adr/0022).</summary>
     Task<bool> HoldsStockAsync(int locationId, CancellationToken cancellationToken);
-
-    /// <summary>The lots named, stock or none: a return to stores names the lots its releases took.</summary>
-    Task<IReadOnlyDictionary<int, StockLot>> LotsByIdAsync(IReadOnlyCollection<int> lotIds, CancellationToken cancellationToken);
 }
 
 /// <summary>The purchase orders, each written with its lines, which keep their ids: its received lines refer to them.</summary>
@@ -126,9 +125,9 @@ public interface IPurchaseOrderRepository
     Task LockAsync(int id, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Moves what came against the order to the supplier it's now with (docs/adr/0043): each lot that only its received
-    /// lines name while the lot is still <paramref name="fromSupplierId"/>'s, and each item's last supplier, while it's
-    /// still that one and the item's latest received line is the order's. The items whose last supplier moved.
+    /// Moves what came against the order to the supplier it's now with (docs/adr/0043): each item's last supplier, while
+    /// it's still <paramref name="fromSupplierId"/> and the item's latest received line is the order's. The items whose last
+    /// supplier moved.
     /// </summary>
     Task<IReadOnlyList<int>> MoveToSupplierAsync(int id, int fromSupplierId, int toSupplierId, CancellationToken cancellationToken);
 }

@@ -8,11 +8,12 @@ using TinapayanMMS.UseCases.Settings;
 namespace TinapayanMMS.UseCases.StockControl;
 
 /// <summary>
-/// What Stock Control's forms pick from: the items, their units, the locations with their shelves, every lot with stock at
-/// its place, and whether the shop allows a lot to go below 0 there (docs/adr/0022), which its forms warn of before they post.
+/// What Stock Control's forms pick from: the items, their units, the locations with their shelves, every item's stock at
+/// each place (docs/adr/0049), and whether the shop allows stock to go below 0 there (docs/adr/0022), which its forms warn
+/// of before they post.
 /// </summary>
 public sealed record StockControlChoices(
-    IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<LocationDetail> Locations, IReadOnlyList<LotAtPlace> Lots,
+    IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<LocationDetail> Locations, IReadOnlyList<StockAtPlace> Places,
     bool AllowsNegativeStock)
 {
     /// <summary>Nothing picked from yet, as a screen stands before its first load.</summary>
@@ -37,7 +38,7 @@ internal sealed class StockControlQueries(
             [.. (await items.ListAsync(cancellationToken)).Select(ReceivingItems.ChoiceOf)],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
             [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)],
-            await stock.AllLotsAsync(cancellationToken),
+            await stock.AllStockAsync(cancellationToken),
             (await settings.GetAsync(cancellationToken)).AllowsNegativeStock);
     }
 

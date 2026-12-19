@@ -32,7 +32,7 @@ public interface IPurchaseOrderStockEditor
 /// <inheritdoc cref="IPurchaseOrderStockEditor"/>
 internal sealed class PurchaseOrderStockEditor(
     IUnitOfWork unitOfWork, IPurchaseOrderRepository orders, IPurchaseOrderStockRepository lines, IItemRepository items, IUnitOfMeasureRepository units,
-    IStockReads stock, IStockPoster poster, PurchaseOrderStockSettling settling, ICurrentUser current, IChangeFeed changes) : IPurchaseOrderStockEditor
+    IStockReads stock, PurchaseOrderStockSettling settling, ICurrentUser current, IChangeFeed changes) : IPurchaseOrderStockEditor
 {
     public const string NothingTypedText = "Type what came in first: a line for each of the order's items that did.";
 
@@ -98,15 +98,13 @@ internal sealed class PurchaseOrderStockEditor(
             received = Entities(typedReceived, storedReceived);
             var changed = Changed(storedReceived, received);
             EnsureCanChange(order, changed);
-            // The items read once, so what Normalize keeps of a lot and what TakeLotsAsync makes of it agree.
             var known = await ReceivingItems.OfAsync(items, received.Select(l => l.ItemId), cancellationToken);
             PurchaseOrderReceivingRules.Normalize(order, received, known, storedReceived.ToDictionary(l => l.Id));
-            await TakeLotsAsync(order, received, storedReceived, known, cancellationToken);
             postings.AddRange(await settling.SettleReceivedAsync(order, storedReceived, received, returned, cancellationToken));
 
             // What brought no stock in still came from the order's supplier (docs/adr/0047): PostAsync names the supplier
             // of what did.
-            if (changed && received.Where(l => l.LotId is null).Select(l => l.ItemId).Distinct().ToList() is { Count: > 0 } unstocked)
+            if (changed && received.Where(l => !l.BringsStock).Select(l => l.ItemId).Distinct().ToList() is { Count: > 0 } unstocked)
             {
                 await lines.SetLastSupplierAsync(unstocked, cancellationToken);
             }
@@ -141,81 +139,33 @@ internal sealed class PurchaseOrderStockEditor(
         }
     }
 
-    // Each received line's lot (docs/adr/0023), made or found as it's saved: one with no lot number of the supplier's keeps
-    // the name it was saved under, else is named after the order and its row. One that brings no stock in, its item
-    // non-stocked (docs/adr/0047), was left with none by PurchaseOrderReceivingRules.Normalize, and takes none.
-    private async Task TakeLotsAsync(
-        PurchaseOrder order, IReadOnlyList<ReceivedLine> received, IReadOnlyList<ReceivedLine> stored, IReadOnlyDictionary<int, ReceivingItem> known,
-        CancellationToken cancellationToken)
-    {
-        var was = stored.ToDictionary(l => l.Id);
-
-        // The names the order's rows hold already, those of rows taken off in this save included: a row is named after its
-        // place in the table, but rows are inserted and moved about, so that place isn't the row's own to keep.
-        HashSet<string> taken = new(
-            received.Concat(stored).Select(l => l.LotNumber).Where(n => n.Length > 0), StringComparer.OrdinalIgnoreCase);
-        foreach (var line in received)
-        {
-            if (!PurchaseOrderReceivingRules.BringsStock(line, known[line.ItemId], line.Id != 0 ? was.GetValueOrDefault(line.Id) : null))
-            {
-                line.LotId = null;
-                continue;
-            }
-
-            if (line.LotNumber.Length == 0)
-            {
-                line.LotNumber = line.Id != 0 && was.TryGetValue(line.Id, out var before) && before.LotNumber.Length > 0
-                    ? before.LotNumber
-                    : FreeLotNumber(order.Number!, line.SortOrder, taken);
-            }
-
-            taken.Add(line.LotNumber);
-            line.LotId = await poster.LotForAsync(line.ItemId, line.LotNumber, line.ExpiryDate, line.ReceivedOn, order.SupplierId, cancellationToken);
-        }
-    }
-
-    // The order's own name for a row, from its place in the table on: the first that no other row of the order holds.
-    private static string FreeLotNumber(string orderNumber, int sortOrder, HashSet<string> taken)
-    {
-        for (var at = sortOrder; ; at++)
-        {
-            var number = PurchaseOrderReceivingRules.LotNumberFor(orderNumber, at);
-            if (taken.Add(number))
-            {
-                return number;
-            }
-        }
-    }
-
-    // The Return tab's lines checked against what came in on the order, each taking its item, lot and place in the table.
+    // The Return tab's lines checked against what came in on the order, each taking its item and place in the table.
     private async Task NormalizeReturnedAsync(
         PurchaseOrder order, IReadOnlyList<ReceivedLine> received, IReadOnlyList<ReturnedLine> returned, CancellationToken cancellationToken)
     {
         // A line that brought no stock in (docs/adr/0047) has none to send back.
-        var returnable = received.Where(l => l.LotId is not null).ToDictionary(
-            l => l.Id, l => new ReturnableLine(l.Id, l.SortOrder, l.PurchaseOrderLineId, l.ItemId, l.LotId!.Value, l.LotNumber, l.StandardQuantity));
+        var returnable = received.Where(l => l.BringsStock).ToDictionary(
+            l => l.Id, l => new ReturnableLine(l.Id, l.SortOrder, l.PurchaseOrderLineId, l.ItemId, l.StandardQuantity));
         var known = await ReceivingItems.OfAsync(items, units, returnable.Values.Select(r => r.ItemId), cancellationToken);
         PurchaseOrderReturningRules.Normalize(returned, returnable, known);
     }
 
-    // The lots of the order that a Return line can pick: each received line's lot at each place it's at, with what's on hand
-    // there, and the places its own rows name, where its lot has none left there since. A line that brought no stock in
-    // (docs/adr/0047) has no lot to pick.
-    private async Task<IReadOnlyList<ReturnableLot>> ReturnableAsync(
+    // What of the order a Return line can pick (docs/adr/0049): each received line's item at each place it's at, with what's
+    // on hand there, and the places its own rows name, where it has none left since. A line that brought no stock in
+    // (docs/adr/0047) has none to send back.
+    private async Task<IReadOnlyList<ReturnableStock>> ReturnableAsync(
         IReadOnlyList<ReceivedLine> received, IReadOnlyList<ReturnedLine> returned, CancellationToken cancellationToken)
     {
-        var lots = (await stock.AllLotsAsync(cancellationToken)).ToLookup(l => l.LotId);
-        List<ReturnableLot> returnable = [];
-        foreach (var (line, lotId) in received.Where(l => l.LotId is not null).Select(l => (l, l.LotId!.Value)))
+        var places = (await stock.AllStockAsync(cancellationToken)).ToLookup(p => p.ItemId);
+        List<ReturnableStock> returnable = [];
+        foreach (var line in received.Where(l => l.BringsStock))
         {
-            returnable.AddRange(lots[lotId].Select(at => new ReturnableLot(
-                line.Id, line.SortOrder, line.PurchaseOrderLineId, line.ItemId, lotId, line.LotNumber, at.ExpiryDate, at.LocationId, at.Sublocation,
-                at.Quantity, line.StandardQuantity)));
+            returnable.AddRange(places[line.ItemId].Select(at => new ReturnableStock(
+                line.Id, line.SortOrder, line.PurchaseOrderLineId, line.ItemId, at.LocationId, at.Sublocation, at.Quantity, line.StandardQuantity)));
             foreach (var place in Places(line, returned).Where(p => !returnable.Any(r => r.ReceivedLineId == line.Id && IsAt(r, p))))
             {
                 returnable.Add(new(
-                    line.Id, line.SortOrder, line.PurchaseOrderLineId, line.ItemId, lotId, line.LotNumber, line.ExpiryDate, place.LocationId,
-                    place.Sublocation, 0m, line.StandardQuantity));
+                    line.Id, line.SortOrder, line.PurchaseOrderLineId, line.ItemId, place.LocationId, place.Sublocation, 0m, line.StandardQuantity));
             }
         }
 
@@ -226,8 +176,8 @@ internal sealed class PurchaseOrderStockEditor(
     private static IEnumerable<(int LocationId, string Sublocation)> Places(ReceivedLine line, IReadOnlyList<ReturnedLine> returned) =>
         [(line.LocationId, line.Sublocation), .. returned.Where(r => r.ReceivedLineId == line.Id).Select(r => (r.LocationId, r.Sublocation))];
 
-    private static bool IsAt(ReturnableLot lot, (int LocationId, string Sublocation) place) =>
-        lot.LocationId == place.LocationId && string.Equals(lot.Sublocation, place.Sublocation, StringComparison.OrdinalIgnoreCase);
+    private static bool IsAt(ReturnableStock at, (int LocationId, string Sublocation) place) =>
+        at.LocationId == place.LocationId && string.Equals(at.Sublocation, place.Sublocation, StringComparison.OrdinalIgnoreCase);
 
     // Goods come in on an open order alone: a completed one is reopened first (docs/adr/0045). What came in on it can still go
     // back to the supplier once it's completed, as the Return tab offers. A save that changes nothing of a tab is let through,
@@ -264,8 +214,6 @@ internal sealed class PurchaseOrderStockEditor(
             ItemId = l.ItemId,
             UnitId = l.UnitId,
             Quantity = l.Quantity,
-            LotNumber = l.LotNumber ?? string.Empty,
-            ExpiryDate = l.ExpiryDate,
             LocationId = l.LocationId,
             Sublocation = l.Sublocation ?? string.Empty,
             Temperature = l.Temperature,
@@ -298,8 +246,8 @@ internal sealed class PurchaseOrderStockEditor(
     private static bool Changed(IReadOnlyList<ReturnedLine> stored, IReadOnlyList<ReturnedLine> typed) =>
         !stored.Select(Of).SequenceEqual(typed.Select(Of));
 
-    private static (int, int, int, int, decimal, string, DateOnly?, int, string, decimal?, DateOnly, string?) Of(ReceivedLine l) => (
-        l.Id, l.PurchaseOrderLineId, l.ItemId, l.UnitId, l.Quantity, l.LotNumber.Trim(), l.ExpiryDate, l.LocationId, l.Sublocation.Trim().ToUpperInvariant(),
+    private static (int, int, int, int, decimal, int, string, decimal?, DateOnly, string?) Of(ReceivedLine l) => (
+        l.Id, l.PurchaseOrderLineId, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation.Trim().ToUpperInvariant(),
         l.Temperature, l.ReceivedOn, l.Reference?.Trim());
 
     /// <inheritdoc cref="Of(ReceivedLine)"/>
@@ -307,9 +255,9 @@ internal sealed class PurchaseOrderStockEditor(
         l.Id, l.ReceivedLineId, l.LocationId, l.Sublocation.Trim().ToUpperInvariant(), l.Quantity, l.ReturnedOn, l.Reason?.Trim());
 
     private static ReceivedLineDetail Detail(ReceivedLine l) => new(
-        l.Id, l.PurchaseOrderLineId, l.ItemId, l.UnitId, l.Quantity, l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.Temperature, l.ReceivedOn,
-        l.Reference, l.UomFactor, l.StandardQuantity, l.UnitPrice, l.LotId);
+        l.Id, l.PurchaseOrderLineId, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation, l.Temperature, l.ReceivedOn,
+        l.Reference, l.UomFactor, l.StandardQuantity, l.UnitPrice, l.BringsStock);
 
     private static ReturnedLineDetail Detail(ReturnedLine l) => new(
-        l.Id, l.ReceivedLineId, l.LocationId, l.Sublocation, l.Quantity, l.ReturnedOn, l.Reason, l.ItemId, l.LotId);
+        l.Id, l.ReceivedLineId, l.LocationId, l.Sublocation, l.Quantity, l.ReturnedOn, l.Reason, l.ItemId);
 }

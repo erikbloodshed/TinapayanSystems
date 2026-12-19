@@ -24,9 +24,6 @@ public sealed class ReportQueriesClient(ServerConnection server) : IReportQuerie
     public Task<IReadOnlyList<LowStockRow>> LowStockAsync(CancellationToken cancellationToken) =>
         server.GetAsync("/api/v1/reports/low-stock", ReportsWireJson.Default.IReadOnlyListLowStockRow, cancellationToken);
 
-    public Task<IReadOnlyList<ExpiringRow>> ExpiringAsync(CancellationToken cancellationToken) =>
-        server.GetAsync("/api/v1/reports/expiring", ReportsWireJson.Default.IReadOnlyListExpiringRow, cancellationToken);
-
     public Task<IReadOnlyList<OrderStatusRow>> PurchaseOrderStatusAsync(CancellationToken cancellationToken) =>
         server.GetAsync("/api/v1/reports/purchase-order-status", ReportsWireJson.Default.IReadOnlyListOrderStatusRow, cancellationToken);
 

@@ -15,9 +15,9 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanMMS.Presentation.StockControl;
 
 /// <summary>
-/// A wastage report's or adjustment's line, typed straight into its table: the item and one of its lots with stock at its
-/// place, or (on an adjustment) a new lot named by its number and expiry at a place picked; then the change, typed as the
-/// new quantity or the difference (wastage: how much was wasted, and why).
+/// A wastage report's or adjustment's line, typed straight into its table: the item and one of its places with stock
+/// (docs/adr/0049), or (on an adjustment) another place picked; then the change, typed as the new quantity or the difference
+/// (wastage: how much was wasted, and why).
 /// </summary>
 public sealed class StockAdjustmentLineRow : ObservableRow
 {
@@ -29,9 +29,9 @@ public sealed class StockAdjustmentLineRow : ObservableRow
         set
         {
             var was = _item?.Id;
-            if (RaiseAndSetIfChanged(ref _item, value) && Lot is { } lot && lot.ItemId != value?.Id)
+            if (RaiseAndSetIfChanged(ref _item, value) && Place is { } place && place.ItemId != value?.Id)
             {
-                Lot = null;
+                Place = null;
             }
 
             if (was != value?.Id)
@@ -47,45 +47,36 @@ public sealed class StockAdjustmentLineRow : ObservableRow
     /// </summary>
     public int? TypedInUnitId { get; set; }
 
-    private LotAtPlace? _lot;
+    private StockAtPlace? _place;
 
-    /// <summary>The lot at its place; none, on an adjustment, for a new lot.</summary>
-    public LotAtPlace? Lot
+    /// <summary>One of the item's places with stock; none, on an adjustment, for another place, picked below.</summary>
+    public StockAtPlace? Place
     {
-        get => _lot;
+        get => _place;
         set
         {
-            if (RaiseAndSetIfChanged(ref _lot, value))
+            if (RaiseAndSetIfChanged(ref _place, value))
             {
                 RaisePropertyChanged(nameof(OnHand));
                 RaisePropertyChanged(nameof(After));
-                RaisePropertyChanged(nameof(IsNewLot));
+                RaisePropertyChanged(nameof(IsNewPlace));
             }
         }
     }
 
-    public bool IsNewLot => Lot is null;
-
-    private string _lotNumber = string.Empty;
-
-    /// <summary>A new lot's number.</summary>
-    public string LotNumber { get => _lotNumber; set => RaiseAndSetIfChanged(ref _lotNumber, value ?? string.Empty); }
-
-    private DateOnly? _expiry;
-
-    public DateOnly? Expiry { get => _expiry; set => RaiseAndSetIfChanged(ref _expiry, value); }
+    public bool IsNewPlace => Place is null;
 
     private LocationDetail? _location;
 
-    /// <summary>Where a new lot is.</summary>
+    /// <summary>Where another place is.</summary>
     public LocationDetail? Location { get => _location; set => RaiseAndSetIfChanged(ref _location, value); }
 
     private string _sublocation = string.Empty;
 
     public string Sublocation { get => _sublocation; set => RaiseAndSetIfChanged(ref _sublocation, value ?? string.Empty); }
 
-    /// <summary>What's on hand at the lot and place as the form last read it: 0 for a new lot.</summary>
-    public decimal OnHand => Lot?.Quantity ?? 0m;
+    /// <summary>What's on hand at the place as the form last read it: 0 for another place.</summary>
+    public decimal OnHand => Place?.Quantity ?? 0m;
 
     private decimal? _change;
 
@@ -122,16 +113,14 @@ public sealed class StockAdjustmentLineRow : ObservableRow
 
     public WastageReason? Reason { get => _reason; set => RaiseAndSetIfChanged(ref _reason, value); }
 
-    public bool IsBlank => Item is null && Lot is null && Change is null && LotNumber.Length == 0;
+    public bool IsBlank => Item is null && Place is null && Change is null && Location is null;
 
     public StockAdjustmentLineSnapshot ToSnapshot() => new(
-        Item?.Id, Lot?.LotId, Lot?.LotNumber ?? LotNumber, Lot is null ? Expiry : Lot.ExpiryDate, Lot?.LocationId ?? Location?.Id, Lot?.Sublocation ?? Sublocation, Change, Reason,
-        TypedInUnitId);
+        Item?.Id, Place?.LocationId ?? Location?.Id, Place?.Sublocation ?? Sublocation, Change, Reason, TypedInUnitId);
 }
 
 public sealed record StockAdjustmentLineSnapshot(
-    int? ItemId, int? LotId, string LotNumber, DateOnly? ExpiryDate, int? LocationId, string Sublocation, decimal? Change, WastageReason? Reason,
-    int? TypedInUnitId = null);
+    int? ItemId, int? LocationId, string Sublocation, decimal? Change, WastageReason? Reason, int? TypedInUnitId = null);
 
 public sealed record StockAdjustmentFormSnapshot(int EditingId, DateOnly AdjustedOn, string Remarks, IReadOnlyList<StockAdjustmentLineSnapshot> Lines)
     : IFormSnapshot<StockAdjustmentFormSnapshot>
@@ -305,24 +294,24 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     /// <summary>The items a line picks: on a wastage report, those with stock; on an adjustment, every active one.</summary>
     public IEnumerable<ReceivingItemChoice> ItemsFor(StockAdjustmentLineRow row) =>
-        Choices.Items.Where(i => i.Id == row.Item?.Id || (IsWastage ? Choices.Lots.Any(l => l.ItemId == i.Id) : i.IsActive));
+        Choices.Items.Where(i => i.Id == row.Item?.Id || (IsWastage ? Choices.Places.Any(p => p.ItemId == i.Id) : i.IsActive));
 
-    /// <summary>The line's item's lots with stock, each at its place; the line's own lot too, on a posted form.</summary>
-    public IEnumerable<LotAtPlace> LotsFor(StockAdjustmentLineRow row) => row.Item is not { } item
+    /// <summary>The line's item's places with stock; the line's own place too, on a posted form.</summary>
+    public IEnumerable<StockAtPlace> PlacesFor(StockAdjustmentLineRow row) => row.Item is not { } item
         ? []
-        : Choices.Lots.Where(l => l.ItemId == item.Id).Concat(row.Lot is { } own && !Choices.Lots.Contains(own) ? [own] : []);
+        : Choices.Places.Where(p => p.ItemId == item.Id).Concat(row.Place is { } own && !Choices.Places.Contains(own) ? [own] : []);
 
-    /// <summary>The locations a new lot can be at: those in use, and its own.</summary>
+    /// <summary>The locations another place can be at: those in use, and its own.</summary>
     public IEnumerable<LocationDetail> LocationsFor(StockAdjustmentLineRow row) => Choices.Locations.Where(l => l.IsActive || l.Id == row.Location?.Id);
 
-    /// <summary>A lot as the picker shows it: "L1 · Warehouse/A1 · 50 kg".</summary>
-    public string LotText(LotAtPlace lot) =>
-        $"{lot.LotNumber} · {(lot.Sublocation.Length == 0 ? lot.Location : $"{lot.Location}/{lot.Sublocation}")} · {lot.Quantity.ToString("#,0.####", CultureInfo.CurrentCulture)} {UnitOf(lot.ItemId)}";
+    /// <summary>A place as the picker shows it: "Warehouse/A1 · 50 kg".</summary>
+    public string PlaceText(StockAtPlace place) =>
+        $"{place.Place} · {place.Quantity.ToString("#,0.####", CultureInfo.CurrentCulture)} {UnitOf(place.ItemId)}";
 
     /// <summary>
-    /// The lines that take a lot below 0 at its place, where the shop allows it: the warning that goes before the question
+    /// The lines that take an item below 0 at a place, where the shop allows it: the warning that goes before the question
     /// (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it, as the server then refuses the
-    /// posting anyway (docs/adr/0022). Lines on one lot at one place count together.
+    /// posting anyway (docs/adr/0022). Lines on one item at one place count together.
     /// </summary>
     private string BelowZeroWarning()
     {
@@ -332,17 +321,15 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         }
 
         var below = Lines
-            .Where(l => l is { IsBlank: false, Lot: not null } && l.Change < 0m)
-            .GroupBy(l => (l.Lot!.LotId, l.Lot!.LocationId, l.Lot!.Sublocation))
-            .Select(g => (Lot: g.First().Lot!, Taking: -g.Sum(l => l.Change ?? 0m)))
-            .Where(p => p.Taking > p.Lot.Quantity)
+            .Where(l => l is { IsBlank: false, Place: not null } && l.Change < 0m)
+            .GroupBy(l => (l.Place!.ItemId, l.Place!.LocationId, l.Place!.Sublocation.ToUpperInvariant()))
+            .Select(g => (Place: g.First().Place!, Taking: -g.Sum(l => l.Change ?? 0m)))
+            .Where(p => p.Taking > p.Place.Quantity)
             .Select(p => StockRules.BelowZeroLine(
-                Choices.Items.FirstOrDefault(i => i.Id == p.Lot.ItemId)?.Name ?? "?", p.Lot.LotNumber, LotPlace(p.Lot), p.Lot.Quantity, p.Taking, UnitOf(p.Lot.ItemId)))
+                Choices.Items.FirstOrDefault(i => i.Id == p.Place.ItemId)?.Name ?? "?", p.Place.Place, p.Place.Quantity, p.Taking, UnitOf(p.Place.ItemId)))
             .ToList();
         return StockRules.BelowZeroWarning(below);
     }
-
-    private static string LotPlace(LotAtPlace lot) => lot.Sublocation.Length == 0 ? lot.Location : $"{lot.Location}/{lot.Sublocation}";
 
     /// <summary>The standard unit of an item, as the lines' quantities are typed in.</summary>
     public string UnitOf(int? itemId) =>
@@ -388,7 +375,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
             Show(new StockAdjustmentFormSnapshot(
                 detail.Id, detail.AdjustedOn, detail.Remarks ?? string.Empty,
                 [.. detail.Lines.Select(l => new StockAdjustmentLineSnapshot(
-                    l.ItemId, l.LotId, l.LotNumber, l.ExpiryDate, l.LocationId, l.Sublocation, l.Change, l.WastageReason,
+                    l.ItemId, l.LocationId, l.Sublocation, l.Change, l.WastageReason,
                     Choices.Items.FirstOrDefault(i => i.Id == l.ItemId)?.StandardUnitId))]));
         });
         AreDetailsReady = true;
@@ -443,18 +430,25 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         SelectedLine = null;
     }
 
+    // A wastage line has no Location column to name a place by, so one whose place has nothing left now (all of it wasted,
+    // say) keeps it, at 0; an adjustment's names it by its Location and Shelf, as a new place's line does.
     private StockAdjustmentLineRow RowOf(StockAdjustmentLineSnapshot line)
     {
+        var place = PlaceOf(line);
+        if (place is null && IsWastage && line is { ItemId: { } itemId, LocationId: { } locationId })
+        {
+            var location = Choices.Locations.FirstOrDefault(l => l.Id == locationId)?.Name ?? "?";
+            place = new StockAtPlace(itemId, locationId, location, line.Sublocation, 0m);
+        }
+
         var row = new StockAdjustmentLineRow
         {
             Item = Choices.Items.FirstOrDefault(i => i.Id == line.ItemId),
-            Lot = LotOf(line),
+            Place = place,
             Reason = line.Reason,
         };
-        if (row.Lot is null)
+        if (row.Place is null)
         {
-            row.LotNumber = line.LotNumber;
-            row.Expiry = line.ExpiryDate;
             row.Location = Choices.Locations.FirstOrDefault(l => l.Id == line.LocationId);
             row.Sublocation = line.Sublocation;
         }
@@ -464,14 +458,11 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         return row;
     }
 
-    // The lot at its place as the choices have it; one with no stock left there (a posted form's) as the line had it; none
-    // for a new lot.
-    private LotAtPlace? LotOf(StockAdjustmentLineSnapshot line) =>
-        line.LotId is not { } lotId ? null
-        : Choices.Lots.FirstOrDefault(l => l.LotId == lotId && l.LocationId == line.LocationId && string.Equals(l.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase))
-            ?? new LotAtPlace(
-                line.ItemId ?? 0, lotId, line.LotNumber, line.ExpiryDate, _adjustedOn, line.LocationId ?? 0,
-                Choices.Locations.FirstOrDefault(l => l.Id == line.LocationId)?.Name ?? "its place", line.Sublocation, 0m);
+    // The item's place as the choices have it, with what's there; none for a place it has no stock at, which the line
+    // names by its location and sublocation.
+    private StockAtPlace? PlaceOf(StockAdjustmentLineSnapshot line) =>
+        Choices.Places.FirstOrDefault(p => p.ItemId == line.ItemId && p.LocationId == line.LocationId
+            && string.Equals(p.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase));
 
     private StockAdjustmentLineRow Watched(StockAdjustmentLineRow row)
     {
@@ -516,7 +507,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         new StockAdjustmentDetail(
             EditingId, Kind, null, AdjustmentStatus.Draft, _adjustedOn, Remarks.Trim(), null, 0, null, null, null, null,
             [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot()).Select(l => new StockAdjustmentLineDetail(
-                l.ItemId ?? 0, l.LotId, l.LotNumber.Trim(), l.ExpiryDate, l.LocationId ?? 0, l.Sublocation.Trim(), 0m, l.Change ?? 0m, IsWastage ? l.Reason : null,
+                l.ItemId ?? 0, l.LocationId ?? 0, l.Sublocation.Trim(), 0m, l.Change ?? 0m, IsWastage ? l.Reason : null,
                 l.TypedInUnitId))]),
         SavedVersionToSend);
 
@@ -560,9 +551,9 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         {
             row.Item = row.Item is { } i ? Choices.Items.FirstOrDefault(x => x.Id == i.Id) : null;
             row.Location = row.Location is { } at ? Choices.Locations.FirstOrDefault(x => x.Id == at.Id) : null;
-            if (row.Lot is { } lot)
+            if (row.Place is { } place)
             {
-                row.Lot = LotOf(new StockAdjustmentLineSnapshot(lot.ItemId, lot.LotId, lot.LotNumber, lot.ExpiryDate, lot.LocationId, lot.Sublocation, null, null));
+                row.Place = PlaceOf(new StockAdjustmentLineSnapshot(place.ItemId, place.LocationId, place.Sublocation, null, null)) ?? place with { Quantity = 0m };
             }
         }
 

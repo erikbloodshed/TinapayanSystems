@@ -9,14 +9,13 @@ namespace TinapayanMMS.UseCases.Reports;
 /// <summary>An item to pick for the Stock Card.</summary>
 public sealed record ReportItemChoice(int Id, string Name, string Unit, bool IsActive);
 
-/// <summary>A lot at a place on a day, in the item's standard unit, and in its purchasing unit when it has one ("4 sack").</summary>
+/// <summary>An item at a place on a day, in its standard unit, and in its purchasing unit when it has one ("4 sack").</summary>
 public sealed record StockOnHandRow(
-    int ItemId, string Item, string Category, string LotNumber, DateOnly? ExpiryDate, string Place, decimal Quantity, string Unit,
-    string InPurchasingUnits);
+    int ItemId, string Item, string Category, string Place, decimal Quantity, string Unit, string InPurchasingUnits);
 
 /// <summary>A movement on the Stock Card, with the balance after it.</summary>
 public sealed record StockCardRow(
-    DateTime OccurredAt, StockMovementType Type, string FormNumber, string LotNumber, decimal In, decimal Out, decimal Balance, string? From,
+    DateTime OccurredAt, StockMovementType Type, string FormNumber, decimal In, decimal Out, decimal Balance, string? From,
     string? To, string? Department, string What);
 
 /// <summary>An item's Stock Card between two days: the balance before the first, the movements, the balance after the last.</summary>
@@ -29,14 +28,6 @@ public sealed record ConsumptionRow(string Department, int ItemId, string Item, 
 public sealed record LowStockRow(
     int ItemId, string Item, string Category, decimal OnHand, decimal OnOrder, decimal ReorderPoint, decimal? ReorderQuantity, string Unit,
     string Supplier);
-
-/// <summary>A lot past its expiry, or within the near-expiry days, at a place.</summary>
-public sealed record ExpiringRow(
-    int ItemId, string Item, string LotNumber, DateOnly ExpiryDate, int DaysLeft, string Place, decimal Quantity, string Unit, ExpiryState State)
-{
-    /// <summary>"Expired", or "Near expiry".</summary>
-    public string StateText => State == ExpiryState.Expired ? "Expired" : "Near expiry";
-}
 
 /// <summary>
 /// A purchase order's line: what was ordered, what's come in, what of it went back to the supplier, and what's still to
@@ -51,7 +42,7 @@ public interface IReportQueries
 {
     Task<IReadOnlyList<ReportItemChoice>> ItemsAsync(CancellationToken cancellationToken);
 
-    /// <summary>Every lot at every place as the end of <paramref name="asOf"/> left it.</summary>
+    /// <summary>Every item at every place as the end of <paramref name="asOf"/> left it.</summary>
     Task<IReadOnlyList<StockOnHandRow>> StockOnHandAsync(DateOnly asOf, CancellationToken cancellationToken);
 
     Task<StockCardReport> StockCardAsync(int itemId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
@@ -61,15 +52,12 @@ public interface IReportQueries
 
     Task<IReadOnlyList<LowStockRow>> LowStockAsync(CancellationToken cancellationToken);
 
-    /// <summary>The lots with stock that are past their expiry or near it today (Settings → Stock and Purchasing), soonest first.</summary>
-    Task<IReadOnlyList<ExpiringRow>> ExpiringAsync(CancellationToken cancellationToken);
-
     Task<IReadOnlyList<OrderStatusRow>> PurchaseOrderStatusAsync(CancellationToken cancellationToken);
 }
 
 /// <inheritdoc cref="IReportQueries"/>
 internal sealed class ReportQueries(
-    IReportReads reads, IPurchaseOrderRepository orders, IStoresSettingsRepository settings, ICurrentUser current, TimeProvider clock) : IReportQueries
+    IReportReads reads, IPurchaseOrderRepository orders, ICurrentUser current) : IReportQueries
 {
     public async Task<IReadOnlyList<ReportItemChoice>> ItemsAsync(CancellationToken cancellationToken)
     {
@@ -86,7 +74,7 @@ internal sealed class ReportQueries(
         {
             var item = items[b.ItemId];
             return new StockOnHandRow(
-                item.Id, item.Name, item.Category, b.LotNumber, b.ExpiryDate, b.Place, b.Quantity, item.Unit,
+                item.Id, item.Name, item.Category, b.Place, b.Quantity, item.Unit,
                 ReportRules.InPurchasingUnits(b.Quantity, item.PurchasingUnit, item.PurchasingFactor));
         }).OrderBy(r => r.Item, StringComparer.OrdinalIgnoreCase)];
     }
@@ -104,7 +92,7 @@ internal sealed class ReportQueries(
         return new(
             opening,
             [.. lines.Select(l => new StockCardRow(
-                l.Movement.OccurredAt, l.Movement.Type, l.Movement.FormNumber, l.Movement.LotNumber, l.In, l.Out, l.Balance, l.Movement.From, l.Movement.To,
+                l.Movement.OccurredAt, l.Movement.Type, l.Movement.FormNumber, l.In, l.Out, l.Balance, l.Movement.From, l.Movement.To,
                 l.Movement.Department, ReportRules.Words(l.Movement.Type)))],
             lines.Count == 0 ? opening : lines[^1].Balance,
             item.Unit);
@@ -134,27 +122,6 @@ internal sealed class ReportQueries(
             .Select(i => new LowStockRow(
                 i.Id, i.Name, i.Category, onHand.GetValueOrDefault(i.Id), onOrder.GetValueOrDefault(i.Id), i.ReorderPoint!.Value, i.ReorderQuantity, i.Unit,
                 i.Supplier))];
-    }
-
-    public async Task<IReadOnlyList<ExpiringRow>> ExpiringAsync(CancellationToken cancellationToken)
-    {
-        AccessRules.EnsureCanView(current.User, AccessArea.Reports);
-        var items = await ItemsByIdAsync(cancellationToken);
-        var near = (await settings.GetAsync(cancellationToken)).NearExpiryDays;
-        var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
-        return [.. ReportRules.OnHand(await reads.MovementsAsync(DateTime.MaxValue, null, cancellationToken))
-            .Where(b => b.ExpiryDate is not null && b.Quantity > 0m)
-            .Select(b => (Balance: b, State: StockRules.StateOf(b.ExpiryDate, today, near)))
-            .Where(x => x.State != ExpiryState.Fine)
-            .OrderBy(x => x.Balance.ExpiryDate)
-            .Select(x =>
-            {
-                var item = items[x.Balance.ItemId];
-                var expiry = x.Balance.ExpiryDate!.Value;
-                return new ExpiringRow(
-                    item.Id, item.Name, x.Balance.LotNumber, expiry, expiry.DayNumber - today.DayNumber, x.Balance.Place, x.Balance.Quantity, item.Unit,
-                    x.State);
-            })];
     }
 
     public async Task<IReadOnlyList<OrderStatusRow>> PurchaseOrderStatusAsync(CancellationToken cancellationToken)

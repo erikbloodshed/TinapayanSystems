@@ -95,7 +95,7 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
     }
 
     [Test]
-    public async Task Stock_is_what_s_in_date_on_the_day_with_what_s_promised_beside_it()
+    public async Task Stock_is_what_s_on_hand_whatever_the_day_asked_about_with_what_s_promised_beside_it()
     {
         var shop = await ShopAsync();
         using var bms = NewCaller(shop.Key);
@@ -104,7 +104,7 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         var later = (await StockAsync(bms, Today.AddDays(40))).Single();
 
         today.Should().Be(new ProductionStock(RmsFlour, "Bread Flour", "g", 25000m, 0m));
-        later.InStock.Should().Be(20000m, "a lot expires before then");
+        later.InStock.Should().Be(25000m, "nothing expires: the day TinapayanBMS sends no longer narrows the stock (docs/adr/0049)");
         var id = Guid.NewGuid();
         await FiledBeforeAsync(shop, id, 6000m, RequisitionStatus.PartlyReleased, released: 1000m);
         (await StockAsync(bms, Today)).Single().Promised.Should().Be(5000m, "what's still to go of one partly released before");
@@ -133,7 +133,8 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         released.Status.Should().Be(RequisitionStatus.Released);
         released.Lines.Single().Should().Be(new ProductionRequisitionLine(RmsFlour, "Bread Flour", "g", 8000m, 8000m, 8000m));
         released.Released.Select(l => (l.ReleaseNumber, l.RmsMaterialId, l.LotNumber, l.ExpiryDate, l.Quantity)).Should().Equal(
-            ("MIS-2026-0001", RmsFlour, "SOON", Today.AddDays(30), 5000m), ("MIS-2026-0001", RmsFlour, "LATE", Today.AddDays(90), 3000m));
+            [("MIS-2026-0001", RmsFlour, "", (DateOnly?)null, 5000m), ("MIS-2026-0001", RmsFlour, "", (DateOnly?)null, 3000m)],
+            "the item's own shelf first, then the other; the wire keeps its lot and expiry, empty, for TinapayanBMS");
 
         var back = new ProductionReturn(id, Today, "Ben Reyes", [new ProductionReturnLine(released.Released[1].ReleaseLineId, 150m)]);
         var returnId = Guid.NewGuid();
@@ -263,7 +264,7 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         Microsoft.Extensions.DependencyInjection.ServiceProvider Office, Microsoft.Extensions.DependencyInjection.ServiceProvider Warehouse, string AdministratorsToken, string Key,
         int BmsUserId, int Production, int Flour, int Gram);
 
-    // An administrator in the office, the warehouse's person, flour linked to TinapayanRMS's in two lots, and TinapayanBMS's key.
+    // An administrator in the office, the warehouse's person, flour linked to TinapayanRMS's on two shelves, and TinapayanBMS's key.
     private async Task<Shop> ShopAsync()
     {
         await SeedUserAsync("admin", isAdministrator: true);
@@ -279,10 +280,10 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         var production = (await On<IDepartmentEditor>(office).GetAllAsync(Cancellation)).Single().Id;
         var mill = await On<ISupplierEditor>(office).SaveAsync(new SupplierSaveRequest(new SupplierDetail(0, "Mill", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await On<IItemEditor>(office).SaveAsync(new ItemSaveRequest(new(
-            0, "Bread Flour", null, null, gram, null, null, null, null, null, null, null, null, null, string.Empty, true, null, null, true, null, null, []), null), Cancellation);
+            0, "Bread Flour", null, null, gram, null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
         await LinkToRmsAsync(flour);
-        await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(office), mill, Today, Came(flour, gram, 5000m, "SOON", Today.AddDays(30), Location.WarehouseId, string.Empty, null),
-                Came(flour, gram, 20000m, "LATE", Today.AddDays(90), Location.WarehouseId, string.Empty, null));
+        await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(office), mill, Today, Came(flour, gram, 5000m, Location.WarehouseId, string.Empty, null),
+                Came(flour, gram, 20000m, Location.WarehouseId, "B2", null));
         var key = await On<IAppKeys>(office).CreateAsync(new AppKeyRequest("TinapayanBMS", own.Id, production), Cancellation);
         return new(office, warehouse, signedIn.Token, key, own.Id, production, flour, gram);
     }
@@ -336,7 +337,7 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         var plan = await On<IReleaseQueries>(shop.Warehouse).GetPlanAsync(requisitionId, Cancellation);
         var line = plan.Lines.Single();
         await On<IReleaseEditor>(shop.Warehouse).PostAsync(new ReleaseRequest(
-            requisitionId, plan.SavedAt, Today, "Ben Reyes", null, [.. line.Proposed.Select(p => new ReleasePick(line.RequisitionLineId, p.LotId, p.LocationId, p.Sublocation, p.Quantity))]), Cancellation);
+            requisitionId, plan.SavedAt, Today, "Ben Reyes", null, [.. line.Proposed.Select(p => new ReleasePick(line.RequisitionLineId, p.LocationId, p.Sublocation, p.Quantity))]), Cancellation);
     }
 
     private static Task<IReadOnlyList<ProductionStock>> StockAsync(HttpClient bms, DateOnly on) =>

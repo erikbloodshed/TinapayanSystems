@@ -48,23 +48,22 @@ public sealed class ReceivedLineConfiguration : IEntityTypeConfiguration<Receive
     public void Configure(EntityTypeBuilder<ReceivedLine> builder)
     {
         builder.Property(l => l.UomFactor).HasPrecision(18, ItemConfiguration.FactorScale);
-        builder.Property(l => l.LotNumber).HasMaxLength(StockLot.LotNumberMaxLength);
         builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
+        builder.Property(l => l.BringsStock).HasDefaultValue(true).ValueGeneratedNever();
         builder.Property(l => l.Temperature).HasPrecision(5, 1);
         builder.Property(l => l.Reference).HasMaxLength(ReceivedLine.ReferenceMaxLength);
         builder.HasIndex(l => l.PurchaseOrderId);
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<UnitOfMeasure>().WithMany().HasForeignKey(l => l.UnitId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<PurchaseOrder>().WithMany().HasForeignKey(l => l.PurchaseOrderId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<PurchaseOrderLine>().WithMany().HasForeignKey(l => l.PurchaseOrderLineId).OnDelete(DeleteBehavior.Restrict);
         builder.ToTable("received_lines", table =>
         {
             table.HasCheckConstraint("CK_ReceivedLines_Quantity", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0");
 
-            // A line that brought no stock in, its item non-stocked (docs/adr/0047), has no lot to name.
-            table.HasCheckConstraint("CK_ReceivedLines_NoStock", "lot_id IS NOT NULL OR (lot_number = '' AND sublocation = '' AND expiry_date IS NULL)");
+            // A line that brought no stock in, its item non-stocked (docs/adr/0047), was put on no shelf.
+            table.HasCheckConstraint("CK_ReceivedLines_NoStock", "brings_stock OR sublocation = ''");
         });
     }
 }
@@ -77,7 +76,6 @@ public sealed class ReturnedLineConfiguration : IEntityTypeConfiguration<Returne
         builder.Property(l => l.Reason).HasMaxLength(ReturnedLine.ReasonMaxLength);
         builder.HasIndex(l => l.PurchaseOrderId);
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<PurchaseOrder>().WithMany().HasForeignKey(l => l.PurchaseOrderId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<ReceivedLine>().WithMany().HasForeignKey(l => l.ReceivedLineId).OnDelete(DeleteBehavior.Restrict);

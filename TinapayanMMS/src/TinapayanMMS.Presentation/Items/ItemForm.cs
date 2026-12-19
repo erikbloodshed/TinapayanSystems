@@ -14,7 +14,7 @@ namespace TinapayanMMS.Presentation.Items;
 
 /// <summary>
 /// One tab of the Items view (ItemsState): an item's form, saved or new, with its own undo and redo (RecordScreenState). A
-/// pick shows the list's copy at once and reads the rest (its units, place, expiry and suppliers) after; until it arrives
+/// pick shows the list's copy at once and reads the rest (its units, place and suppliers) after; until it arrives
 /// nothing is recorded or saved (AreDetailsReady). The view's load merges in, keeping what's typed: another PC's save shows
 /// while nothing is typed, and otherwise Save is refused over it (docs/adr/0012). TinapayanRMS's RawMaterialForm, without
 /// the costing.
@@ -199,14 +199,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     /// <summary>Whether its stock is kept (docs/adr/0047): beside its category, as inFlow has it.</summary>
     public InventoryType InventoryType { get => _inventoryType; set => RaiseAndSetIfChanged(ref _inventoryType, value); }
 
-    private bool _tracksExpiry;
-
-    public bool TracksExpiry { get => _tracksExpiry; set => RaiseAndSetIfChanged(ref _tracksExpiry, value); }
-
-    private decimal? _shelfLifeDays;
-
-    public decimal? ShelfLifeDays { get => _shelfLifeDays; set => RaiseAndSetIfChanged(ref _shelfLifeDays, value); }
-
     private ItemMeasurements _measurements = ItemMeasurements.None;
 
     /// <summary>What one of its standard unit weighs and measures (docs/adr/0040), as typed.</summary>
@@ -236,7 +228,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
 
     private ItemStock _itemStock = new([], 0m);
 
-    /// <summary>The item's lots with stock, by place, as last read: the Stock tab's.</summary>
+    /// <summary>The item's stock at each place, as last read: the Stock tab's.</summary>
     public ItemStock ItemStock
     {
         get => _itemStock;
@@ -381,7 +373,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
             SavedVersion = null;
             SelectedItem = null;
             Show(new ItemFormSnapshot(
-                0, string.Empty, string.Empty, categoryId, null, null, null, null, null, null, null, null, null, string.Empty, false, null,
+                0, string.Empty, string.Empty, categoryId, null, null, null, null, null, null, null, null, null, string.Empty,
                 string.Empty, true, ItemMeasurements.None, []));
         });
         AreDetailsReady = true;
@@ -393,7 +385,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
 
     private static ItemFormSnapshot ToSnapshot(ItemDetail d) => new(
         d.Id, d.Name, d.Description ?? string.Empty, d.CategoryId, d.StandardUnitId, d.PurchasingUnitId, d.PurchasingFactor, d.IssuingUnitId, d.IssuingFactor,
-        d.ReorderPoint, d.ReorderQuantity, d.PreferredSupplierId, d.DefaultLocationId, d.DefaultSublocation, d.TracksExpiry, d.ShelfLifeDays, d.Remarks ?? string.Empty,
+        d.ReorderPoint, d.ReorderQuantity, d.PreferredSupplierId, d.DefaultLocationId, d.DefaultSublocation, d.Remarks ?? string.Empty,
         d.IsActive, d.Measurements ?? ItemMeasurements.None, [.. d.Suppliers.Select(s => new CatalogRowSnapshot(s.SupplierId, s.SupplierCode ?? string.Empty, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))],
         InventoryType: d.InventoryType ?? InventoryType.Stocked);
 
@@ -416,8 +408,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         PreferredSupplier = Choices.Suppliers.FirstOrDefault(c => c.Id == s.PreferredSupplierId);
         DefaultLocation = Choices.Locations.FirstOrDefault(l => l.Id == s.DefaultLocationId);
         DefaultSublocation = s.DefaultSublocation;
-        TracksExpiry = s.TracksExpiry;
-        ShelfLifeDays = s.ShelfLifeDays;
         Measurements = s.Measurements;
         Remarks = s.Remarks;
         IsActive = s.IsActive;
@@ -453,7 +443,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
 
     protected override ItemFormSnapshot CaptureSnapshot() => new(
         EditingId, Name, Description, Category?.Id, StandardUnit?.Id, PurchasingUnit?.Id, PurchasingFactor, IssuingUnit?.Id, IssuingFactor,
-        ReorderPoint, ReorderQuantity, PreferredSupplier?.Id, DefaultLocation?.Id, DefaultSublocation, TracksExpiry, ShelfLifeDays, Remarks, IsActive, Measurements,
+        ReorderPoint, ReorderQuantity, PreferredSupplier?.Id, DefaultLocation?.Id, DefaultSublocation, Remarks, IsActive, Measurements,
         [.. Suppliers.Where(r => !r.IsBlank).Select(r => new CatalogRowSnapshot(r.Supplier?.Id, r.SupplierCode, r.PackUnit?.Id, r.PackFactor, r.LastPrice, r.LeadTimeDays))],
         StandardUnitConversion, InventoryType, [.. Storage.Where(r => !r.IsBlank).Select(r => r.ToSnapshot())]);
 
@@ -495,7 +485,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
             s.EditingId, s.Name.Trim(), Kept(s.Description), s.CategoryId, s.StandardUnitId ?? 0,
             s.PurchasingUnitId, s.PurchasingUnitId is null ? null : s.PurchasingFactor, s.IssuingUnitId, s.IssuingUnitId is null ? null : s.IssuingFactor,
             s.ReorderPoint, s.ReorderQuantity, s.PreferredSupplierId, _saved?.LastSupplierId, s.DefaultLocationId, s.DefaultLocationId is null ? string.Empty : s.DefaultSublocation.Trim(),
-            s.TracksExpiry, s.ShelfLifeDays is { } days ? CatalogRow.Whole(days) : null, Kept(s.Remarks), s.IsActive, _saved?.RmsMaterialId, _saved?.UpdatedAt,
+            Kept(s.Remarks), s.IsActive, _saved?.RmsMaterialId, _saved?.UpdatedAt,
             [.. Suppliers.Where(r => !r.IsBlank).Select(r => r.ToEntry())], s.Measurements, s.InventoryType);
     }
 

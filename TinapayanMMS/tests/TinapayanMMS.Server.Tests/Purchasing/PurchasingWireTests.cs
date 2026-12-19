@@ -47,16 +47,16 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(id, [oneSack], placed.UpdatedAt), Cancellation);
         var came = await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation);
         came.Received.Single().Should().Match<ReceivedLineDetail>(
-            l => l.UnitPrice == 1125m && l.LotNumber == "PO-2026-0001/1" && l.Reference == "DR-1", "a sack at 1,250 less 10%, its lot named after the order");
+            l => l.UnitPrice == 1125m && l.BringsStock && l.Reference == "DR-1", "a sack at 1,250 less 10%");
         var afterFirst = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(
-            id, [.. came.Received, oneSack with { LotNumber = "L2" }], afterFirst.UpdatedAt), Cancellation);
+            id, [.. came.Received, oneSack with { Sublocation = "B2" }], afterFirst.UpdatedAt), Cancellation);
         var both = await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation);
-        both.Received.Select(l => l.LotNumber).Should().Equal("PO-2026-0001/1", "L2");
-        var lot = both.Returnable.First(l => l.LotNumber == "L2");
+        both.Received.Select(l => l.Sublocation).Should().Equal("", "B2");
+        var atB2 = both.Returnable.First(l => l.Sublocation == "B2");
         var afterReceipt = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(
-            id, null, afterReceipt.UpdatedAt, [new ReturnedLineDetail(0, lot.ReceivedLineId, lot.LocationId, lot.Sublocation, 10m, placed.OrderedOn, "Wet")]), Cancellation);
+            id, null, afterReceipt.UpdatedAt, [new ReturnedLineDetail(0, atB2.ReceivedLineId, atB2.LocationId, atB2.Sublocation, 10m, placed.OrderedOn, "Wet")]), Cancellation);
         (await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation)).Returned.Single().Quantity.Should().Be(10m);
         placed = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await On<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, placed.UpdatedAt, "Changed our mind"), Cancellation);
@@ -112,7 +112,7 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         var (kg, sack) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "sk").Id);
         var mills = await On<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await On<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, false, null, null, true, null, null,
+            0, "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, null, true, null, null,
             [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
         return (buyer, manager, flour, sack, mills);
     }

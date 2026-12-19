@@ -4,11 +4,11 @@ using TinapayanMMS.Domain.Entities;
 namespace TinapayanMMS.ApplicationCore.Rules;
 
 /// <summary>
-/// What a purchase order's lines need of their items (the receiving rules): their names, expiry, units' factors, and whether
+/// What a purchase order's lines need of their items (the receiving rules): their names, units' factors, and whether
 /// their stock is kept (docs/adr/0047).
 /// </summary>
 public sealed record ReceivingItem(
-    int Id, string Name, bool TracksExpiry, IReadOnlyDictionary<int, decimal> FactorsByUnit, string StandardUnit, bool IsStocked = true);
+    int Id, string Name, IReadOnlyDictionary<int, decimal> FactorsByUnit, string StandardUnit, bool IsStocked = true);
 
 /// <summary>An order line as Auto Fill sees it: what's still to come of it, in standard units, and its unit's factor.</summary>
 public readonly record struct OrderLineToCome(int LineId, decimal Remaining, decimal UomFactor);
@@ -26,12 +26,11 @@ public static class PurchaseOrderReceivingRules
 
     /// <summary>
     /// Trims and checks <paramref name="lines"/> against <paramref name="order"/>, in order, refusing with why: each line
-    /// names a line of the order and its item, counts in one of the item's units, above 0, where it's put away, with an
-    /// expiry where the item expires; each takes its standard quantity, its order line's price after discount, and its
+    /// names a line of the order and its item, counts in one of the item's units, above 0, and where it's put away; each takes its standard quantity, its order line's price after discount, and its
     /// place in the table. What's typed to 4 places in a unit what's to come doesn't divide into is all of it. A line in
     /// <paramref name="saved"/> (by its id) still of the item and in the unit it came in under keeps that unit's factor as it
     /// came in, whatever the item's units are now (docs/adr/0044), as a line of the order does. A line that brings no stock
-    /// in (<see cref="BringsStock"/>) keeps no lot number, expiry or sublocation, and needs no expiry.
+    /// in (<see cref="BringsStock"/>) keeps no sublocation.
     /// </summary>
     public static void Normalize(
         PurchaseOrder order, IReadOnlyList<ReceivedLine> lines, IReadOnlyDictionary<int, ReceivingItem> items,
@@ -66,7 +65,7 @@ public static class PurchaseOrderReceivingRules
     {
         ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(item);
-        return saved is not null && saved.Id == line.Id && saved.ItemId == line.ItemId ? saved.LotId is not null : item.IsStocked;
+        return saved is not null && saved.Id == line.Id && saved.ItemId == line.ItemId ? saved.BringsStock : item.IsStocked;
     }
 
     private static void Normalize(
@@ -106,19 +105,12 @@ public static class PurchaseOrderReceivingRules
         }
 
         var stocks = BringsStock(line, item, was);
-        if (stocks && item.TracksExpiry && line.ExpiryDate is null)
-        {
-            throw new BusinessRuleException($"{at}: {item.Name} expires. Type its lot's expiry date.");
-        }
-
         line.Quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
         line.UomFactor = factor;
         line.StandardQuantity = UnitConversionRules.ToStandard(line.Quantity, factor);
-        line.LotNumber = stocks ? TextRules.Optional(line.LotNumber, StockLot.LotNumberMaxLength, $"{at}'s lot number") ?? string.Empty : string.Empty;
         line.Sublocation = stocks ? LocationRules.StoredSublocation(line.Sublocation) : string.Empty;
         line.Reference = TextRules.Optional(line.Reference, ReceivedLine.ReferenceMaxLength, $"{at}'s delivery receipt number");
-        line.ExpiryDate = stocks && item.TracksExpiry ? line.ExpiryDate : null;
-        line.LotId = stocks ? line.LotId : null;
+        line.BringsStock = stocks;
         line.UnitPrice = UnitPriceOf(orderLine, factor);
     }
 
@@ -155,9 +147,6 @@ public static class PurchaseOrderReceivingRules
             .Where(x => x.Left > 0m)
             .Select(x => (x.LineId, InOrderUnit(x.UomFactor, x.Left)))];
     }
-
-    /// <summary>A lot with no number of the supplier's is named after its order and its line: PO-2026-0001/2.</summary>
-    public static string LotNumberFor(string orderNumber, int sortOrder) => $"{orderNumber}/{sortOrder}";
 
     private static decimal InOrderUnit(decimal factor, decimal standard) =>
         factor <= 0m ? standard : Math.Round(standard / factor, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);

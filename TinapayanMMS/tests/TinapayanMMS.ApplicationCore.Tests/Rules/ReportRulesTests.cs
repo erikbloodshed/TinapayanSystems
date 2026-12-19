@@ -11,17 +11,17 @@ public class ReportRulesTests
     private static readonly DateTime Day1 = new(2026, 12, 1, 9, 0, 0);
 
     [Test]
-    public async Task Stock_on_hand_follows_each_lot_to_its_place_and_drops_what_is_gone()
+    public async Task Stock_on_hand_follows_each_item_to_its_place_whatever_its_case_and_drops_what_is_gone()
     {
         ReportMovement[] movements =
         [
-            Move(Day1, StockMovementType.Receipt, lot: 1, from: null, to: "Warehouse/A1", 75m),
-            Move(Day1.AddHours(1), StockMovementType.Transfer, lot: 1, from: "Warehouse/A1", to: "Chiller/B2", 10m),
-            Move(Day1.AddHours(2), StockMovementType.Receipt, lot: 2, from: null, to: "Warehouse/A1", 5m, expiry: new DateOnly(2027, 1, 1)),
-            Move(Day1.AddHours(3), StockMovementType.Release, lot: 2, from: "Warehouse/A1", to: null, 5m, department: "Production"),
+            Move(Day1, StockMovementType.Receipt, item: 1, from: null, to: "Warehouse/A1", 75m),
+            Move(Day1.AddHours(1), StockMovementType.Transfer, item: 1, from: "Warehouse/a1", to: "Chiller/B2", 10m),
+            Move(Day1.AddHours(2), StockMovementType.Receipt, item: 2, from: null, to: "Warehouse/A1", 5m),
+            Move(Day1.AddHours(3), StockMovementType.Release, item: 2, from: "Warehouse/A1", to: null, 5m, department: "Production"),
         ];
 
-        ReportRules.OnHand(movements).Select(b => (b.LotNumber, b.Place, b.Quantity)).Should().Equal(("L1", "Chiller/B2", 10m), ("L1", "Warehouse/A1", 65m));
+        ReportRules.OnHand(movements).Select(b => (b.ItemId, b.Place, b.Quantity)).Should().Equal((1, "Chiller/B2", 10m), (1, "Warehouse/A1", 65m));
         await Task.CompletedTask;
     }
 
@@ -30,10 +30,10 @@ public class ReportRulesTests
     {
         ReportMovement[] movements =
         [
-            Move(Day1, StockMovementType.Receipt, lot: 1, from: null, to: "Warehouse/A1", 75m),
-            Move(Day1.AddDays(1), StockMovementType.Release, lot: 1, from: "Warehouse/A1", to: null, 30m, department: "Production"),
-            Move(Day1.AddDays(1).AddHours(1), StockMovementType.Transfer, lot: 1, from: "Warehouse/A1", to: "Chiller/B2", 10m),
-            Move(Day1.AddDays(2), StockMovementType.StoresReturn, lot: 1, from: null, to: "Warehouse/A1", 2m, department: "production"),
+            Move(Day1, StockMovementType.Receipt, item: 1, from: null, to: "Warehouse/A1", 75m),
+            Move(Day1.AddDays(1), StockMovementType.Release, item: 1, from: "Warehouse/A1", to: null, 30m, department: "Production"),
+            Move(Day1.AddDays(1).AddHours(1), StockMovementType.Transfer, item: 1, from: "Warehouse/A1", to: "Chiller/B2", 10m),
+            Move(Day1.AddDays(2), StockMovementType.StoresReturn, item: 1, from: null, to: "Warehouse/A1", 2m, department: "production"),
         ];
 
         var (opening, lines) = ReportRules.Card(movements, Day1.Date.AddDays(1));
@@ -79,7 +79,6 @@ public class ReportRulesTests
         await Task.CompletedTask;
     }
 
-    private static ReportMovement Move(
-        DateTime at, StockMovementType type, int lot, string? from, string? to, decimal quantity, DateOnly? expiry = null, string? department = null) =>
-        new(at, type, 1, lot, $"L{lot}", expiry, from, to, quantity, "X-1", department);
+    private static ReportMovement Move(DateTime at, StockMovementType type, int item, string? from, string? to, decimal quantity, string? department = null) =>
+        new(at, type, item, from, to, quantity, "X-1", department);
 }

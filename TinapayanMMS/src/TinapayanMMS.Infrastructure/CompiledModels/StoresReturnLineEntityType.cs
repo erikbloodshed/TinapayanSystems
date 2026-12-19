@@ -22,9 +22,9 @@ public partial class StoresReturnLineEntityType
             "TinapayanMMS.Domain.Entities.StoresReturnLine",
             typeof(StoresReturnLine),
             baseEntityType,
-            propertyCount: 9,
-            foreignKeyCount: 5,
-            unnamedIndexCount: 5,
+            propertyCount: 8,
+            foreignKeyCount: 4,
+            unnamedIndexCount: 4,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -55,15 +55,6 @@ public partial class StoresReturnLineEntityType
             sentinel: 0);
         locationId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         locationId.AddAnnotation("Relational:ColumnName", "location_id");
-
-        var lotId = runtimeEntityType.AddProperty(
-            "LotId",
-            typeof(int),
-            propertyInfo: typeof(StoresReturnLine).GetProperty("LotId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StoresReturnLine).GetField("<LotId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
-        lotId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        lotId.AddAnnotation("Relational:ColumnName", "lot_id");
 
         var quantity = runtimeEntityType.AddProperty(
             "Quantity",
@@ -126,16 +117,12 @@ public partial class StoresReturnLineEntityType
         index0.AddAnnotation("Relational:Name", "ix_stores_return_lines_location_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { lotId });
-        index1.AddAnnotation("Relational:Name", "ix_stores_return_lines_lot_id");
+            new[] { releaseLineId });
+        index1.AddAnnotation("Relational:Name", "ix_stores_return_lines_release_line_id");
 
         var index2 = runtimeEntityType.AddIndex(
-            new[] { releaseLineId });
-        index2.AddAnnotation("Relational:Name", "ix_stores_return_lines_release_line_id");
-
-        var index3 = runtimeEntityType.AddIndex(
             new[] { storesReturnId });
-        index3.AddAnnotation("Relational:Name", "ix_stores_return_lines_stores_return_id");
+        index2.AddAnnotation("Relational:Name", "ix_stores_return_lines_stores_return_id");
 
         return runtimeEntityType;
     }
@@ -166,18 +153,6 @@ public partial class StoresReturnLineEntityType
 
     public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LotId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict,
-            required: true);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_stores_return_lines_stock_lots_lot_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ReleaseLineId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
@@ -188,7 +163,7 @@ public partial class StoresReturnLineEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("StoresReturnId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

@@ -14,7 +14,7 @@ namespace TinapayanMMS.UseCases.Returns;
 /// <summary>A return to stores as the Returns screen lists it, with the department it comes back from, by name.</summary>
 public sealed record StoresReturnSummary(int Id, string? Number, ReceiptStatus Status, DateOnly ReturnedOn, int DepartmentId, string Department, DateTime? UpdatedAt);
 
-/// <summary>A return's line: how much of a release's line comes back, in standard units, to the lot and place it left.</summary>
+/// <summary>A return's line: how much of a release's line comes back, in standard units, to the place it left.</summary>
 public sealed record StoresReturnLineDetail(int ReleaseLineId, decimal Quantity, int? TypedInUnitId = null);
 
 /// <summary>A return to stores as its form edits it.</summary>
@@ -25,11 +25,11 @@ public sealed record StoresReturnDetail(
 public sealed record StoresReturnSaveRequest(StoresReturnDetail Return, DateTime? OpenedSavedAt);
 
 /// <summary>
-/// A release's line that can come back: the release, its department, the item, lot and place, what was released and what
+/// A release's line that can come back: the release, its department, the item and place, what was released and what
 /// posted returns have brought back, in standard units.
 /// </summary>
 public sealed record ReturnableLine(
-    int ReleaseLineId, string ReleaseNumber, DateOnly ReleasedOn, int DepartmentId, string Department, int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate,
+    int ReleaseLineId, string ReleaseNumber, DateOnly ReleasedOn, int DepartmentId, string Department, int ItemId,
     int LocationId, string Location, string Sublocation, decimal Released, decimal Returned)
 {
     public decimal StillOut => Released - Returned;
@@ -62,7 +62,7 @@ public interface IStoresReturnEditor
 /// <inheritdoc cref="IStoresReturnQueries"/>
 internal sealed class StoresReturnQueries(
     IStoresReturnRepository returns, IReleaseRepository releases, IItemRepository items, IUnitOfMeasureRepository units, ILocationRepository locations,
-    IDepartmentRepository departments, IStockReads stock, IUserRepository users, ICurrentUser current) : IStoresReturnQueries
+    IDepartmentRepository departments, IUserRepository users, ICurrentUser current) : IStoresReturnQueries
 {
     public const string GoneText = "That return isn't there any more. It may have been deleted on another PC.";
 
@@ -90,25 +90,23 @@ internal sealed class StoresReturnQueries(
         return new(
             [.. (await items.ListAsync(cancellationToken)).Select(ReceivingItems.ChoiceOf)],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
-            await ReturnableAsync(returns, releases, locations, departments, stock, cancellationToken));
+            await ReturnableAsync(returns, releases, locations, departments, cancellationToken));
     }
 
     /// <summary>
     /// Every release's lines, with what posted returns have brought back of each. A non-stocked item's line (docs/adr/0047)
-    /// took no lot, so nothing of it comes back to one.
+    /// took nothing out of stock, so nothing of it comes back.
     /// </summary>
     internal static async Task<IReadOnlyList<ReturnableLine>> ReturnableAsync(
-        IStoresReturnRepository returns, IReleaseRepository releases, ILocationRepository locations, IDepartmentRepository departments, IStockReads stock,
+        IStoresReturnRepository returns, IReleaseRepository releases, ILocationRepository locations, IDepartmentRepository departments,
         CancellationToken cancellationToken)
     {
         var all = await releases.ListAsync(cancellationToken);
         var returned = await returns.ReturnedAsync(cancellationToken);
         var places = (await locations.GetAllAsync(cancellationToken)).ToDictionary(l => l.Id, l => l.Name);
         var asking = (await departments.GetAllAsync(cancellationToken)).ToDictionary(d => d.Id, d => d.Name);
-        var lots = await stock.LotsByIdAsync([.. all.SelectMany(r => r.Lines).Where(l => l.LotId is not null).Select(l => l.LotId!.Value).Distinct()], cancellationToken);
-        return [.. all.SelectMany(r => r.Lines.Where(l => l.LotId is not null).OrderBy(l => l.SortOrder).Select(l => new ReturnableLine(
-            l.Id, r.Number, r.ReleasedOn, r.DepartmentId, asking.GetValueOrDefault(r.DepartmentId, "?"), l.ItemId, l.LotId!.Value,
-            lots.TryGetValue(l.LotId.Value, out var lot) ? lot.LotNumber : "?", lot?.ExpiryDate,
+        return [.. all.SelectMany(r => r.Lines.Where(l => l.BringsStock).OrderBy(l => l.SortOrder).Select(l => new ReturnableLine(
+            l.Id, r.Number, r.ReleasedOn, r.DepartmentId, asking.GetValueOrDefault(r.DepartmentId, "?"), l.ItemId,
             l.LocationId, places.GetValueOrDefault(l.LocationId, "?"), l.Sublocation, l.Quantity, returned.GetValueOrDefault(l.Id))))];
     }
 }
@@ -116,7 +114,7 @@ internal sealed class StoresReturnQueries(
 /// <inheritdoc cref="IStoresReturnEditor"/>
 internal sealed class StoresReturnEditor(
     IUnitOfWork unitOfWork, IStoresReturnRepository returns, IReleaseRepository releases, ILocationRepository locations, IDepartmentRepository departments,
-    IStockReads lots, IItemRepository items, IFormNumberSource numbers, IStockPoster stock, ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IStoresReturnEditor
+    IItemRepository items, IFormNumberSource numbers, IStockPoster stock, ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IStoresReturnEditor
 {
     public const string PostedText = "A posted return never changes. Put a mistake right with a release or an adjustment.";
 
@@ -148,7 +146,7 @@ internal sealed class StoresReturnEditor(
                 await returns.SaveAsync(found, cancellationToken);
                 await stock.PostAsync(
                     [.. found.Lines.Select(l => new StockPosting(
-                        StockMovementType.StoresReturn, l.ItemId, l.LotId, l.Quantity, null, new StockPlace(l.LocationId, l.Sublocation),
+                        StockMovementType.StoresReturn, l.ItemId, l.Quantity, null, new StockPlace(l.LocationId, l.Sublocation),
                         FormNumbers.StoresReturns, found.Id, found.Number, found.DepartmentId, found.Remarks))],
                     user.Id,
                     cancellationToken);
@@ -229,7 +227,7 @@ internal sealed class StoresReturnEditor(
     private async Task<List<StoresReturnLine>> LinesAsync(StoresReturnDetail d, int departmentId, CancellationToken cancellationToken)
     {
         var lines = new List<StoresReturnLine>();
-        var returnable = (await StoresReturnQueries.ReturnableAsync(returns, releases, locations, departments, lots, cancellationToken)).ToDictionary(l => l.ReleaseLineId);
+        var returnable = (await StoresReturnQueries.ReturnableAsync(returns, releases, locations, departments, cancellationToken)).ToDictionary(l => l.ReleaseLineId);
         var known = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id);
         var names = known.ToDictionary(i => i.Key, i => i.Value.Name);
         foreach (var (line, i) in d.Lines.Select((l, i) => (l, i + 1)))
@@ -257,7 +255,7 @@ internal sealed class StoresReturnEditor(
 
             lines.Add(new StoresReturnLine
             {
-                SortOrder = i, ReleaseLineId = released.ReleaseLineId, ItemId = released.ItemId, LotId = released.LotId, LocationId = released.LocationId,
+                SortOrder = i, ReleaseLineId = released.ReleaseLineId, ItemId = released.ItemId, LocationId = released.LocationId,
                 Sublocation = released.Sublocation, Quantity = quantity,
             });
         }
@@ -268,7 +266,7 @@ internal sealed class StoresReturnEditor(
             if (group.Sum(l => l.Quantity) > released.StillOut)
             {
                 throw new BusinessRuleException(
-                    $"Only {released.StillOut:#,0.####} of {names.GetValueOrDefault(released.ItemId, "the item")}, lot {released.LotNumber}, from {released.ReleaseNumber} is still out.");
+                    $"Only {released.StillOut:#,0.####} of {names.GetValueOrDefault(released.ItemId, "the item")} from {released.ReleaseNumber} is still out.");
             }
         }
 

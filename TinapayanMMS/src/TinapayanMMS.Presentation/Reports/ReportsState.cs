@@ -20,7 +20,6 @@ public sealed class ReportsState : ScreenState, IDisposable
     public const string StockCardTitle = "Stock Card";
     public const string ConsumptionTitle = "Consumption per Department";
     public const string LowStockTitle = "Low Stock";
-    public const string ExpiringTitle = "Expiring";
     public const string OrderStatusTitle = "Purchase Order Status";
 
     private readonly IReportQueries _queries;
@@ -45,7 +44,6 @@ public sealed class ReportsState : ScreenState, IDisposable
         {
             Items = await _queries.ItemsAsync(CancellationToken.None);
             LowStock.ReplaceWith(await _queries.LowStockAsync(CancellationToken.None));
-            Expiring.ReplaceWith(await _queries.ExpiringAsync(CancellationToken.None));
             OrderStatus.ReplaceWith(await _queries.PurchaseOrderStatusAsync(CancellationToken.None));
             _stockOnHandWanted.OnNext(Unit.Default);
             _stockCardWanted.OnNext(Unit.Default);
@@ -77,8 +75,6 @@ public sealed class ReportsState : ScreenState, IDisposable
     public TableRows<ConsumptionRow> Consumption { get; } = [];
 
     public TableRows<LowStockRow> LowStock { get; } = [];
-
-    public TableRows<ExpiringRow> Expiring { get; } = [];
 
     public TableRows<OrderStatusRow> OrderStatus { get; } = [];
 

@@ -1,10 +1,10 @@
 @* A purchase order's Return tab (PurchaseOrderFormView, docs/adr/0045), as its Receive tab: one table of what went back
-   to the supplier, each row a lot one of the order's received lines brought in, picked at a place it's at, with how much
+   to the supplier, each row one of the order's received lines, picked at a place its item is at, with how much
    went back, the day and why. Save settles it with stock: a row added takes the goods out, one taken off or lowered puts
    them back. There's no Return button and no return form: the order's own number carries every movement, and Print gives
-   a slip for each day goods went back. Auto Fill adds a row for each lot with all of it that can go back.
+   a slip for each day goods went back. Auto Fill adds a row for each received line with all of it that can go back.
    As the Purchase tab's table: ten empty rows typed into from the first, the next opening once the row above names its
-   lot; Insert Line (or the Insert key) and Remove Line right under it; a row dragged by its row header. The table always
+   received line; Insert Line (or the Insert key) and Remove Line right under it; a row dragged by its row header. The table always
    shows: while nothing can go back (a new order, nothing come yet, a cancelled one) its empty rows are drawn closed
    (LineGrid's ClosedRows), with why under them. *@
 <div class="tab-card">
@@ -13,7 +13,7 @@
                   Reorderable="State.CanReturn" InsertKey="State.CanReturn" OpensAddRow="@(static (PurchaseOrderReturnRow row) => row.ReceivedLineId is not null)"
                   @bind-SelectedItem="State.SelectedReturnLine">
             <Header>
-                <th data-title="A lot the order brought in, at a place it's at, with how much of it can go back from there.">Lot</th>
+                <th data-title="A row the order received, at a place its item is at, with how much of it can go back from there.">Received</th>
                 <th class="col-number">Quantity</th>
                 <th class="col-unit" data-title="The item's standard unit: returns count in it.">Unit</th>
                 <th class="col-date" data-title="The day it goes back: the row above's, or today, to start with.">Returned</th>
@@ -21,8 +21,8 @@
             </Header>
             <Row Context="row">
                 <td>
-                    <PickField TItem="ReturnLotChoice" Items="State.ReturnLotChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="520px" Disabled="!State.CanReturn"
-                               Value="State.ReturnLotOf(row)" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.ReceivedLineId), static (PurchaseOrderReturnRow r, ReturnLotChoice? v) => Pick(r, v)))" />
+                    <PickField TItem="ReturnStockChoice" Items="State.ReturnStockChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="520px" Disabled="!State.CanReturn"
+                               Value="State.ReturnStockOf(row)" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.ReceivedLineId), static (PurchaseOrderReturnRow r, ReturnStockChoice? v) => Pick(r, v)))" />
                 </td>
                 <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderReturnRow.Quantity), static (PurchaseOrderReturnRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0"
                                  ReadOnly="!State.CanReturn" CssClass="cell-field" /></td>
@@ -45,7 +45,7 @@
             </div>
         </div>
         <div class="button-row form-extra">
-            <CommandButton Command="State.ReturnAutoFillCommand" Icon="AppIcon.Upload" Label="Auto Fill" Tooltip="Auto Fill: a row for each lot of the order that can still go back, all of it" />
+            <CommandButton Command="State.ReturnAutoFillCommand" Icon="AppIcon.Upload" Label="Auto Fill" Tooltip="Auto Fill: a row for each received line of the order that can still go back, all of it" />
         </div>
     }
     else if (NotYetText is { } notYet)
@@ -77,7 +77,7 @@
 
     private LineGrid<PurchaseOrderReturnRow>? _lines;
 
-    // Insert Line: a blank row above the one picked, or at the bottom, its lot taking the cursor; one undo step.
+    // Insert Line: a blank row above the one picked, or at the bottom, its received line taking the cursor; one undo step.
     private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;
 
     // Why nothing can go back yet: a cancelled order takes no goods; any other, till something has come against it.
@@ -89,10 +89,10 @@
     // A day's slip of what went back, to print or save as a PDF.
     private void PrintReturn(DateOnly day) => Previews.Show(FormPrintouts.OfReturn(State, day, DateTime.Now));
 
-    // The place first, so the lot picked finds its place when its pick fills in how much.
-    private static void Pick(PurchaseOrderReturnRow row, ReturnLotChoice? choice)
+    // The place first, so the line picked finds its place when its pick fills in how much.
+    private static void Pick(PurchaseOrderReturnRow row, ReturnStockChoice? choice)
     {
-        (row.LocationId, row.Sublocation) = (choice?.Lot.LocationId ?? 0, choice?.Lot.Sublocation ?? string.Empty);
-        row.ReceivedLineId = choice?.Lot.ReceivedLineId;
+        (row.LocationId, row.Sublocation) = (choice?.Stock.LocationId ?? 0, choice?.Stock.Sublocation ?? string.Empty);
+        row.ReceivedLineId = choice?.Stock.ReceivedLineId;
     }
 }

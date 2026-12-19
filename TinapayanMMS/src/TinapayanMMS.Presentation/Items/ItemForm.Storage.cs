@@ -81,9 +81,9 @@ public sealed partial class ItemForm
         var names = Choices.Locations.ToDictionary(l => l.Id, l => l.Name);
         IReadOnlyList<StorageRowSnapshot> read =
         [
-            .. stock.Lots.Where(l => l.LocationId > 0)
-                .GroupBy(l => PlaceKey(l.LocationId, l.Sublocation))
-                .Select(g => new StorageRowSnapshot(g.First().LocationId, g.First().Sublocation, g.Sum(l => l.Quantity)))
+            .. stock.Places.Where(p => p.LocationId > 0)
+                .GroupBy(p => PlaceKey(p.LocationId, p.Sublocation))
+                .Select(g => new StorageRowSnapshot(g.First().LocationId, g.First().Sublocation, g.Sum(p => p.Quantity)))
                 .OrderBy(r => names.GetValueOrDefault(r.LocationId ?? 0, string.Empty), StringComparer.CurrentCulture)
                 .ThenBy(r => r.Sublocation, StringComparer.CurrentCulture),
         ];

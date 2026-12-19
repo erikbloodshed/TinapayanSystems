@@ -7,7 +7,7 @@
   (stock up), a department hands in a paper **requisition** slip, the warehouse types it in as it **releases** it (stock
   down), unused material is **returned** (stock up). Around that: the item master with its units, suppliers and their
   catalogs, purchase orders and Reorder Stock, wastage, adjustments, count sheets and transfers, at any number of
-  locations, by lot and expiry.
+  locations, kept by place (ADR 0049).
 - **How it runs:** client and server (ADR 0002). **MMS Server**, an ASP.NET Core Windows service on the PC that holds
   PostgreSQL 19, is the only thing that touches the database. **The MMS app**, a .NET MAUI Blazor Hybrid window on .NET
   11 with Syncfusion Blazor screens, runs on every PC and reaches the server over HTTPS with a pinned certificate
@@ -15,8 +15,8 @@
 - **Layers:** Domain, ApplicationCore (rules, repository interfaces, validators), Infrastructure (EF Core and Dapper,
   `StockPoster`), UseCases (the use cases, the wire's contract), Server, Client, Presentation (screen states), Components
   (the screens) and Maui (the window).
-- **Stock** is counted, never valued (ADR 0025), in each item's standard unit (ADR 0021), per item, lot, location and
-  sublocation (ADR 0022, ADR 0023).
+- **Stock** is counted, never valued (ADR 0025), in each item's standard unit (ADR 0021), per item, location and
+  sublocation, with no lots or expiry (ADR 0022, ADR 0049).
 - **Status:** being built phase by phase; the build plan (`docs/plan/build-plan.md`) says what's done. This guide
   describes the app as it's designed; where something isn't built yet, the build plan's phase table says so.
 
@@ -96,7 +96,7 @@ and last changed them and when.
 - **`Item`**: name (unique), description, category (ADR 0046: an item is named, not coded), inventory type, Stocked or
   Non-stocked (ADR 0047: a non-stocked item is bought and released for the record, no stock of it kept); the standard unit, and the purchasing and issuing
   units with their factors (below); reorder point and reorder quantity (standard units); preferred supplier and last
-  supplier (set by receiving); default location and sublocation; tracks expiry, shelf life in days; remarks; active;
+  supplier (set by receiving); default location and sublocation; remarks; active;
   TinapayanRMS's raw material id (unique when set, ADR 0020). **`ItemUnitChange`**: each change of its standard unit with
   the conversion asked, who made it and when (ADR 0044).
 - **`Supplier`**: name (unique), contact person, phone, email, address, TIN, terms, lead time in days, the taxing scheme
@@ -113,8 +113,8 @@ and last changed them and when.
 - **`TaxingScheme`**: name (unique ignoring case), the tax's name, one rate, active (ADR 0042): what a purchase order is
   taxed at, on every line. "VAT" (12%) and "No Tax" (0%) seeded, and put back by a master reset. One a supplier or an
   order names can't be deleted, only taken out of use.
-- **`FormSeries`**: a form's series, year and next number (ADR 0024). **`StoresSettings`**: near-expiry days (30),
-  date style, and which of a lot's Lot, Expiry, Sublocation and °C a purchase order's Receive tab asks for (all, to start with). **`PrintSettings`**.
+- **`FormSeries`**: a form's series, year and next number (ADR 0024). **`StoresSettings`**: date style, whether stock
+  may go below 0, and which of Sublocation and °C a purchase order's Receive tab asks for (both, to start with). **`PrintSettings`**.
 
 ### Units (ADR 0021)
 
@@ -129,22 +129,22 @@ and last changed them and when.
   It keeps its unit, its factor as it was, the quantity typed, and its standard quantity, rounded to 4 decimals
   `AwayFromZero`.
 
-### Stock (ADR 0022, ADR 0023)
+### Stock (ADR 0022, ADR 0049)
 
-- **`StockLot`**: item, lot number, expiry (required when the item tracks expiry), received on, supplier; item, lot
-  number and expiry unique together (a missing expiry counted as a value). The purchase orders' received lines that brought it in name it.
-- **`StockLevel`**: the quantity of an item's lot at a location and sublocation (`''` for none), standard units, never
+- **There are no lots and no expiry** (ADR 0049, which superseded ADR 0023): stock is an item's quantity at a place.
+- **`StockLevel`**: the quantity of an item at a location and sublocation (`''` for none), one per place, the
+  sublocation compared without case, standard units, never
   below 0 unless the shop allows negative stock (Settings → Stock and Purchasing, off as a new shop starts: ADR 0022's
   2026-12-19 amendment). The table doesn't check it; `StockPoster`, its only writer, does.
 - **`StockMovement`**: append-only; when, type (Receipt, SupplierReturn, Release, StoresReturn, Wastage, Adjustment,
-  Count, Transfer, Opening), item, lot, quantity above 0, From place, To place, department (ADR 0026), the form's type,
+  Count, Transfer, Opening), item, quantity above 0, From place, To place, department (ADR 0026), the form's type,
   id and number, user, remarks.
 - **`StockPoster`** is the only writer of both (Stock Posting, below).
 - **An item's Storage table** (ADR 0048), a place a row and six empty rows, is typed into: the item's save posts each
-  place's change from what the table showed as one ADJ adjustment, a place lowered giving up its earliest expiry first
-  and one raised taking a new lot named after the adjustment.
-- **A non-stocked item** (ADR 0047) has no lots of its own making: its received and release lines keep no lot and post
-  no movement; an adjustment's new lot and the opening stock refuse it; Reorder Stock and Low Stock leave it out. Its
+  place's change from what the table showed as one ADJ adjustment, straight to its place.
+- **A non-stocked item** (ADR 0047) has no stock of its own making: its received and release lines are marked
+  `BringsStock` false and post no movement; an adjustment's increase and the opening stock refuse it; Reorder Stock and
+  Low Stock leave it out. Its
   type changes at any time, a received line keeping what it was saved as; stock it held as a stocked item stays until
   it's counted or adjusted away.
 
@@ -155,16 +155,16 @@ changes.
 
 | Form | Series | Steps | Stock |
 |---|---|---|---|
-| `PurchaseOrder` | PO | Open (stored Placed) at its first save, numbered (ADR 0041), and edited at every step but Cancelled, a line goods came in on keeping its item and unit and ordering no less than came, a completed one with more to come open again, its lots taking its supplier and its received lines its prices, which takes Receiving's Edit right too (ADR 0043) → Partly Received (reading All received once everything has come) → Completed, only by Complete Order: Received when nothing is still to come, else asking why (stored ClosedShort); a completed order reopened (Edit) takes goods again, what came staying received and in stock, its lines nothing came in on changing freely (ADR 0043, 0045); Cancelled before anything comes in; an administrator may delete one at any step before anything comes in (ADR 0027). Received into a location, with the supplier's reference; each line a discount (% or off each unit) and VAT or not, the order's rate its taxing scheme's at each save until goods come in or it's completed, then kept until another scheme is picked (ADR 0027, 0041, 0042, 0043) | its tabs', below |
-| `ReceivedLine` | the order's | Not a form of its own: a row on an open purchase order's Receive tab, under the order's number (ADR 0045), the only way goods come in from a supplier. Its order line, quantity in any of the item's units, lot (named `PO-YYYY-####/n` when none is typed), expiry, place, temperature, the day it came and the supplier's DR; priced at its order line's price after discount, more than is still to come accepted after a warning (ADR 0027). Save settles the tab against what's stored: a row added posts it, a row changed posts the difference (or reverses and posts again where its item, lot or place changed), a row taken off reverses it; a row whose goods have gone back is taken off only with its return, and stock that has gone can't be taken back | + Receipt, − Receipt to correct |
-| `ReturnedLine` | the order's | A row on a purchase order's Return tab, under the order's number (ADR 0045): the received line it goes back from, its lot at a place, the quantity, the day and why. Never more than came in on that row less what has gone back, counted on the order line's ReturnedStandardQuantity without making it still to come (ADR 0027); settled by Save as the Receive tab's rows are. The only way stock goes back to a supplier: a lot that came with no order can't | − SupplierReturn, + SupplierReturn to correct |
+| `PurchaseOrder` | PO | Open (stored Placed) at its first save, numbered (ADR 0041), and edited at every step but Cancelled, a line goods came in on keeping its item and unit and ordering no less than came, a completed one with more to come open again, its received lines taking its supplier and prices, which takes Receiving's Edit right too (ADR 0043) → Partly Received (reading All received once everything has come) → Completed, only by Complete Order: Received when nothing is still to come, else asking why (stored ClosedShort); a completed order reopened (Edit) takes goods again, what came staying received and in stock, its lines nothing came in on changing freely (ADR 0043, 0045); Cancelled before anything comes in; an administrator may delete one at any step before anything comes in (ADR 0027). Received into a location, with the supplier's reference; each line a discount (% or off each unit) and VAT or not, the order's rate its taxing scheme's at each save until goods come in or it's completed, then kept until another scheme is picked (ADR 0027, 0041, 0042, 0043) | its tabs', below |
+| `ReceivedLine` | the order's | Not a form of its own: a row on an open purchase order's Receive tab, under the order's number (ADR 0045), the only way goods come in from a supplier. Its order line, quantity in any of the item's units, place, temperature, the day it came and the supplier's DR; priced at its order line's price after discount, more than is still to come accepted after a warning (ADR 0027). Save settles the tab against what's stored: a row added posts it, a row changed posts the difference (or reverses and posts again where its item or place changed), a row taken off reverses it; a row whose goods have gone back is taken off only with its return, and stock that has gone can't be taken back | + Receipt, − Receipt to correct |
+| `ReturnedLine` | the order's | A row on a purchase order's Return tab, under the order's number (ADR 0045): the received line it goes back from, a place its item is at, the quantity, the day and why. Never more than came in on that row less what has gone back, nor more than the place has, counted on the order line's ReturnedStandardQuantity without making it still to come (ADR 0027); settled by Save as the Receive tab's rows are. The only way stock goes back to a supplier: stock that came with no order can't | − SupplierReturn, + SupplierReturn to correct |
 | `Requisition` | MRS | Draft → Released, all at once, numbered as it's released (ADR 0041). The paper slip's number, the department asking (ADR 0026) and an issue-from location. One from before reads Submitted, Approved or Rejected as a draft: Cancelled; Partly Released → Released or Closed Short | none |
 | `Release` | MIS | Posted with its requisition, every line in full; who received it, by name | − Release |
-| `StoresReturn` | RTS | Posted, back to the lot released, at most what was released to that department less earlier returns | + StoresReturn |
-| `Wastage` | WR | Draft → Posted (numbered as it's posted, StockControl Edit; ADR 0041). One Submitted from before is a draft, one Declined stays so; each line a lot at its place, with its reason: Expired, Damaged, Spoiled, Spilled, Pests or Other | − Wastage on posting |
-| `StockAdjustment` | ADJ | Draft → Posted, as wastage is; each line On Hand, New Qty and Difference, Before kept as it was on posting; a line may open a new lot (found or opening stock), bringing stock in | ± Adjustment |
-| `CountSheet` | CS | Open (numbered on its first save) → Counting (Start Count takes the snapshot) → Completed (StockControl Edit) or Cancelled; added by item or by location, a line per lot at its place; printed blind or with the system quantity | ± Count: counted less the snapshot, a line left uncounted moving nothing |
-| `StockTransfer` | ST | Draft → Posted (numbered); From and To places above the table seed its lines; Add by Location brings every lot at the From place | Transfer |
+| `StoresReturn` | RTS | Posted, back to the place released from, at most what was released to that department less earlier returns | + StoresReturn |
+| `Wastage` | WR | Draft → Posted (numbered as it's posted, StockControl Edit; ADR 0041). One Submitted from before is a draft, one Declined stays so; each line an item at a place, with its reason: Expired, Damaged, Spoiled, Spilled, Pests or Other | − Wastage on posting |
+| `StockAdjustment` | ADJ | Draft → Posted, as wastage is; each line On Hand, New Qty and Difference, Before kept as it was on posting; a line may name a place the item isn't at yet (found or opening stock), bringing stock in | ± Adjustment |
+| `CountSheet` | CS | Open (numbered on its first save) → Counting (Start Count takes the snapshot) → Completed (StockControl Edit) or Cancelled; added by item or by location, a line per item at a place; printed blind or with the system quantity | ± Count: counted less the snapshot, a line left uncounted moving nothing |
+| `StockTransfer` | ST | Draft → Posted (numbered); From and To places above the table seed its lines; Add by Location brings every item at the From place | Transfer |
 
 ## Syncfusion UI Framework
 
@@ -208,16 +208,16 @@ scripts of only the components listed in `syncfusion.js`.
 
 - **Every stock change goes through `StockPoster`**, inside the transaction of the use case that saves the form: it
   locks the items' rows `FOR UPDATE` in id order, applies each posting to the levels (From less, To more), refuses any
-  level below 0 naming the item, lot and place unless the shop allows negative stock (read in the same transaction),
+  level below 0 naming the item and place unless the shop allows negative stock (read in the same transaction),
   writes the movements, remembers new sublocations, and publishes the change. A movement's own figure stays above 0
   whatever the setting.
-- **Where negative stock is allowed**, a lot at 0 is still something to pick, so a release can take the lot whose receipt
-  isn't typed in yet, and the form warns which lot goes below 0 (`StockRules.BelowZeroWarning`) before it posts: the
+- **Where negative stock is allowed**, a place at 0 is still something to pick, so a release can take from the place whose
+  receipt isn't typed in yet, and the form warns which place goes below 0 (`StockRules.BelowZeroWarning`) before it posts: the
   Release panel, the adjustment, wastage and transfer forms, and a purchase order's Return tab. The warning is the
   screens' courtesy; the check is the server's, as with the rights.
-- **A release's lots are proposed by `ReleaseRules.ProposeLots`**: the issue-from location first (the item's default
-  sublocation before others), then other locations, flagged; only lots in date on the needed day; earliest expiry,
-  then earliest received, then the largest quantity. What can't be covered stays open on the requisition.
+- **A release's places are proposed by `ReleaseRules.ProposePlaces`**: the issue-from location first (the item's default
+  sublocation before others), then other locations, flagged; within each, the largest quantity first. What can't be
+  covered stays open on the requisition.
 - **Reorder Stock** lists the stocked items whose on hand, less what requisitions partly released before haven't taken, plus what's on order,
   is at or below the reorder point; it suggests the reorder quantity in purchasing units, rounded up, from the preferred
   supplier or else the last, and makes one open purchase order per supplier.

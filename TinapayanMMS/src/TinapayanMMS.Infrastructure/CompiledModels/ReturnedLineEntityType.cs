@@ -21,9 +21,9 @@ public partial class ReturnedLineEntityType
             "TinapayanMMS.Domain.Entities.ReturnedLine",
             typeof(ReturnedLine),
             baseEntityType,
-            propertyCount: 11,
-            foreignKeyCount: 5,
-            unnamedIndexCount: 5,
+            propertyCount: 10,
+            foreignKeyCount: 4,
+            unnamedIndexCount: 4,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -54,15 +54,6 @@ public partial class ReturnedLineEntityType
             sentinel: 0);
         locationId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         locationId.AddAnnotation("Relational:ColumnName", "location_id");
-
-        var lotId = runtimeEntityType.AddProperty(
-            "LotId",
-            typeof(int),
-            propertyInfo: typeof(ReturnedLine).GetProperty("LotId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(ReturnedLine).GetField("<LotId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
-        lotId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        lotId.AddAnnotation("Relational:ColumnName", "lot_id");
 
         var purchaseOrderId = runtimeEntityType.AddProperty(
             "PurchaseOrderId",
@@ -144,16 +135,12 @@ public partial class ReturnedLineEntityType
         index0.AddAnnotation("Relational:Name", "ix_returned_lines_location_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { lotId });
-        index1.AddAnnotation("Relational:Name", "ix_returned_lines_lot_id");
+            new[] { purchaseOrderId });
+        index1.AddAnnotation("Relational:Name", "ix_returned_lines_purchase_order_id");
 
         var index2 = runtimeEntityType.AddIndex(
-            new[] { purchaseOrderId });
-        index2.AddAnnotation("Relational:Name", "ix_returned_lines_purchase_order_id");
-
-        var index3 = runtimeEntityType.AddIndex(
             new[] { receivedLineId });
-        index3.AddAnnotation("Relational:Name", "ix_returned_lines_received_line_id");
+        index2.AddAnnotation("Relational:Name", "ix_returned_lines_received_line_id");
 
         return runtimeEntityType;
     }
@@ -184,18 +171,6 @@ public partial class ReturnedLineEntityType
 
     public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LotId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict,
-            required: true);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_returned_lines_stock_lots_lot_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PurchaseOrderId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
@@ -206,7 +181,7 @@ public partial class ReturnedLineEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ReceivedLineId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

@@ -23,8 +23,8 @@ public partial class ReleaseLineEntityType
             typeof(ReleaseLine),
             baseEntityType,
             propertyCount: 9,
-            foreignKeyCount: 5,
-            unnamedIndexCount: 5,
+            foreignKeyCount: 4,
+            unnamedIndexCount: 4,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -37,6 +37,16 @@ public partial class ReleaseLineEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var bringsStock = runtimeEntityType.AddProperty(
+            "BringsStock",
+            typeof(bool),
+            propertyInfo: typeof(ReleaseLine).GetProperty("BringsStock", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(ReleaseLine).GetField("<BringsStock>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: true);
+        bringsStock.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        bringsStock.AddAnnotation("Relational:ColumnName", "brings_stock");
+        bringsStock.AddAnnotation("Relational:DefaultValue", true);
 
         var itemId = runtimeEntityType.AddProperty(
             "ItemId",
@@ -55,15 +65,6 @@ public partial class ReleaseLineEntityType
             sentinel: 0);
         locationId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         locationId.AddAnnotation("Relational:ColumnName", "location_id");
-
-        var lotId = runtimeEntityType.AddProperty(
-            "LotId",
-            typeof(int?),
-            propertyInfo: typeof(ReleaseLine).GetProperty("LotId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(ReleaseLine).GetField("<LotId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        lotId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        lotId.AddAnnotation("Relational:ColumnName", "lot_id");
 
         var quantity = runtimeEntityType.AddProperty(
             "Quantity",
@@ -126,16 +127,12 @@ public partial class ReleaseLineEntityType
         index0.AddAnnotation("Relational:Name", "ix_release_lines_location_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { lotId });
-        index1.AddAnnotation("Relational:Name", "ix_release_lines_lot_id");
+            new[] { releaseId });
+        index1.AddAnnotation("Relational:Name", "ix_release_lines_release_id");
 
         var index2 = runtimeEntityType.AddIndex(
-            new[] { releaseId });
-        index2.AddAnnotation("Relational:Name", "ix_release_lines_release_id");
-
-        var index3 = runtimeEntityType.AddIndex(
             new[] { requisitionLineId });
-        index3.AddAnnotation("Relational:Name", "ix_release_lines_requisition_line_id");
+        index2.AddAnnotation("Relational:Name", "ix_release_lines_requisition_line_id");
 
         return runtimeEntityType;
     }
@@ -166,17 +163,6 @@ public partial class ReleaseLineEntityType
 
     public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LotId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_release_lines_stock_lots_lot_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ReleaseId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
@@ -194,7 +180,7 @@ public partial class ReleaseLineEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("RequisitionLineId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

@@ -61,13 +61,13 @@ public sealed class ReleaseLineConfiguration : IEntityTypeConfiguration<ReleaseL
         {
             table.HasCheckConstraint("CK_ReleaseLines_Quantity", "quantity > 0");
 
-            // A non-stocked item's line (docs/adr/0047) takes no lot, from no shelf.
-            table.HasCheckConstraint("CK_ReleaseLines_NoStock", "lot_id IS NOT NULL OR sublocation = ''");
+            // A non-stocked item's line (docs/adr/0047) takes nothing from any shelf.
+            table.HasCheckConstraint("CK_ReleaseLines_NoStock", "brings_stock OR sublocation = ''");
         });
         builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
+        builder.Property(l => l.BringsStock).HasDefaultValue(true).ValueGeneratedNever();
         builder.HasOne<RequisitionLine>().WithMany().HasForeignKey(l => l.RequisitionLineId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -97,7 +97,6 @@ public sealed class StoresReturnLineConfiguration : IEntityTypeConfiguration<Sto
         builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
         builder.HasOne<ReleaseLine>().WithMany().HasForeignKey(l => l.ReleaseLineId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
     }
 }

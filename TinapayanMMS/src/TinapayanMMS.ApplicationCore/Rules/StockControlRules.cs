@@ -11,27 +11,25 @@ namespace TinapayanMMS.ApplicationCore.Rules;
 public static class StockControlRules
 {
     /// <summary>
-    /// Why a non-stocked item (docs/adr/0047) opens no lot: nothing of it is kept, so an adjustment or the opening stock
+    /// Why a non-stocked item (docs/adr/0047) takes no stock in: nothing of it is kept, so an adjustment or the opening stock
     /// brings none in.
     /// </summary>
     public static string NotStockedText(string itemName) =>
         $"{itemName} isn't stocked, so no stock of it comes in: make it a stocked item on Items first.";
 
     /// <summary>
-    /// Puts a line's change to 4 decimals, then says what's wrong with it, if anything: wastage takes an existing lot out,
-    /// with a reason; an adjustment changes a lot either way, and a new lot, named by its number (and expiry, for an item
-    /// that tracks it), only brings stock in.
+    /// Puts a line's change to 4 decimals, then says what's wrong with it, if anything: wastage takes stock out of a place,
+    /// with a reason; an adjustment changes a place's stock either way (docs/adr/0049).
     /// </summary>
-    public static string? Check(AdjustmentKind kind, StockAdjustmentLine line, bool tracksExpiry)
+    public static string? Check(AdjustmentKind kind, StockAdjustmentLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
         line.Change = Math.Round(line.Change, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
-        line.LotNumber = line.LotNumber.Trim();
         line.Sublocation = line.Sublocation.Trim();
         var at = $"Line {line.SortOrder}";
-        if (line.ItemId <= 0 || line.LocationId <= 0 || (line.LotId is null && kind == AdjustmentKind.Wastage))
+        if (line.ItemId <= 0 || line.LocationId <= 0)
         {
-            return $"{at}: pick the item and the lot, at its place.";
+            return $"{at}: pick the item and its place.";
         }
 
         if (Math.Abs(line.Change) > ItemRules.MaxQuantity)
@@ -48,34 +46,11 @@ public static class StockControlRules
         }
 
         line.WastageReason = null;
-        if (line.Change == 0m)
-        {
-            return $"{at}: type the new quantity or the difference; it can't be no change.";
-        }
-
-        if (line.LotId is null)
-        {
-            if (line.Change < 0m)
-            {
-                return $"{at}: a new lot only brings stock in. Pick the lot to take stock from.";
-            }
-
-            if (line.LotNumber.Length == 0 || line.LotNumber.Length > StockLot.LotNumberMaxLength)
-            {
-                return $"{at}: type the new lot's number, at most {StockLot.LotNumberMaxLength} characters.";
-            }
-
-            if (tracksExpiry && line.ExpiryDate is null)
-            {
-                return $"{at}: the item tracks expiry, so type the new lot's expiry.";
-            }
-        }
-
-        return null;
+        return line.Change == 0m ? $"{at}: type the new quantity or the difference; it can't be no change." : null;
     }
 
     /// <summary>The movement a posted adjustment's line makes: out of its place when it's below 0, into it when above.</summary>
-    public static StockPosting Posting(StockAdjustment adjustment, StockAdjustmentLine line, int lotId)
+    public static StockPosting Posting(StockAdjustment adjustment, StockAdjustmentLine line)
     {
         ArgumentNullException.ThrowIfNull(adjustment);
         ArgumentNullException.ThrowIfNull(line);
@@ -84,7 +59,7 @@ public static class StockControlRules
             ? (StockMovementType.Wastage, FormNumbers.Wastage)
             : (StockMovementType.Adjustment, FormNumbers.Adjustments);
         return new StockPosting(
-            type, line.ItemId, lotId, Math.Abs(line.Change), line.Change < 0m ? place : null, line.Change > 0m ? place : null,
+            type, line.ItemId, Math.Abs(line.Change), line.Change < 0m ? place : null, line.Change > 0m ? place : null,
             series, adjustment.Id, adjustment.Number ?? string.Empty, Remarks: line.WastageReason?.ToString() ?? adjustment.Remarks);
     }
 
@@ -104,7 +79,7 @@ public static class StockControlRules
         var difference = counted - (line.Snapshot ?? 0m);
         var place = new StockPlace(line.LocationId, line.Sublocation);
         return new StockPosting(
-            StockMovementType.Count, line.ItemId, line.LotId, Math.Abs(difference), difference < 0m ? place : null, difference > 0m ? place : null,
+            StockMovementType.Count, line.ItemId, Math.Abs(difference), difference < 0m ? place : null, difference > 0m ? place : null,
             FormNumbers.CountSheets, sheet.Id, sheet.Number);
     }
 
@@ -114,11 +89,11 @@ public static class StockControlRules
         ArgumentNullException.ThrowIfNull(transfer);
         ArgumentNullException.ThrowIfNull(line);
         return new StockPosting(
-            StockMovementType.Transfer, line.ItemId, line.LotId, line.Quantity, new StockPlace(line.FromLocationId, line.FromSublocation),
+            StockMovementType.Transfer, line.ItemId, line.Quantity, new StockPlace(line.FromLocationId, line.FromSublocation),
             new StockPlace(line.ToLocationId, line.ToSublocation), FormNumbers.Transfers, transfer.Id, transfer.Number ?? string.Empty, Remarks: transfer.Remarks);
     }
 
-    /// <summary>A transfer's line's fault, if any: a lot and two different places, and a quantity above 0.</summary>
+    /// <summary>A transfer's line's fault, if any: an item and two different places, and a quantity above 0.</summary>
     public static string? Check(StockTransferLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -126,7 +101,7 @@ public static class StockControlRules
         line.FromSublocation = line.FromSublocation.Trim();
         line.ToSublocation = line.ToSublocation.Trim();
         var at = $"Line {line.SortOrder}";
-        return line.ItemId <= 0 || line.LotId <= 0 || line.FromLocationId <= 0 ? $"{at}: pick the item and the lot, at its place."
+        return line.ItemId <= 0 || line.FromLocationId <= 0 ? $"{at}: pick the item and the place it's at."
             : line.ToLocationId <= 0 ? $"{at}: pick where it goes."
             : line.ToLocationId == line.FromLocationId && string.Equals(line.ToSublocation, line.FromSublocation, StringComparison.OrdinalIgnoreCase)
                 ? $"{at}: it goes to the place it's already at. Pick another location or shelf."

@@ -24,7 +24,8 @@ public interface IProductionDesk
 {
     Task<ProductionStatus> GetStatusAsync(string version, CancellationToken cancellationToken);
 
-    /// <summary>Every item in use that's linked to a material of TinapayanRMS's, with what's in date on <paramref name="inDateOn"/>, and what's promised of it.
+    /// <summary>Every item in use that's linked to a material of TinapayanRMS's, with what's on hand, and what's promised of it.
+    /// <paramref name="inDateOn"/> is what TinapayanBMS still sends; with no expiry (docs/adr/0049) every day has it all.
     /// What's promised to <paramref name="besides"/>, a requisition of the sender's own, is left out: it's set aside for who asks.</summary>
     Task<IReadOnlyList<ProductionStock>> GetStockAsync(DateOnly inDateOn, Guid? besides, CancellationToken cancellationToken);
 
@@ -59,9 +60,9 @@ internal sealed class ProductionDesk(
 
     public async Task<IReadOnlyList<ProductionStock>> GetStockAsync(DateOnly inDateOn, Guid? besides, CancellationToken cancellationToken)
     {
-        var inDate = (await stock.AllLotsAsync(cancellationToken))
-            .Where(l => l.ExpiryDate is not { } expiry || expiry >= inDateOn)
-            .ToLookup(l => l.ItemId, l => l.Quantity);
+        // Stock has no expiry now (docs/adr/0049): all of it is in date on any day.
+        _ = inDateOn;
+        var inDate = (await stock.AllStockAsync(cancellationToken)).ToLookup(p => p.ItemId, p => p.Quantity);
         var promised = await requisitions.CommittedAsync(cancellationToken);
         var own = await OwnPromiseAsync(besides, cancellationToken);
         var unitsOf = await UnitsAsync(cancellationToken);
@@ -179,7 +180,6 @@ internal sealed class ProductionDesk(
         var unitsOf = await UnitsAsync(cancellationToken);
         var places = (await locations.GetAllAsync(cancellationToken)).ToDictionary(l => l.Id, l => l.Name);
         var released = await releases.OfRequisitionAsync(r.Id, cancellationToken);
-        var lots = await stock.LotsByIdAsync([.. released.SelectMany(x => x.Lines).Where(l => l.LotId is not null).Select(l => l.LotId!.Value).Distinct()], cancellationToken);
         // Nobody approves one now (docs/adr/0041): what's released is what was asked, once it's released.
         var isReleased = r.Status is RequisitionStatus.PartlyReleased or RequisitionStatus.Released or RequisitionStatus.ClosedShort;
         return new(
@@ -187,9 +187,9 @@ internal sealed class ProductionDesk(
             [.. r.Lines.Select(l => new ProductionRequisitionLine(
                 byId[l.ItemId].RmsMaterialId ?? 0, byId[l.ItemId].Name, unitsOf.ToldIn(byId[l.ItemId]), unitsOf.Tell(byId[l.ItemId], l.StandardQuantity),
                 isReleased ? unitsOf.Tell(byId[l.ItemId], l.StandardQuantity) : null, unitsOf.Tell(byId[l.ItemId], l.ReleasedStandardQuantity)))],
-            // The lots released: a non-stocked item's line (docs/adr/0047) took none, and nothing of it comes back to stores.
-            [.. released.SelectMany(x => x.Lines.Where(l => l.LotId is not null).OrderBy(l => l.SortOrder).Select(l => new ProductionLot(
-                l.Id, x.Number, x.ReleasedOn, byId[l.ItemId].RmsMaterialId ?? 0, byId[l.ItemId].Name, lots[l.LotId!.Value].LotNumber, lots[l.LotId!.Value].ExpiryDate, places.GetValueOrDefault(l.LocationId, "?"),
+            // What was released: a non-stocked item's line (docs/adr/0047) took nothing from stock, and nothing of it comes back to stores.
+            [.. released.SelectMany(x => x.Lines.Where(l => l.BringsStock).OrderBy(l => l.SortOrder).Select(l => new ProductionLot(
+                l.Id, x.Number, x.ReleasedOn, byId[l.ItemId].RmsMaterialId ?? 0, byId[l.ItemId].Name, string.Empty, null, places.GetValueOrDefault(l.LocationId, "?"),
                 unitsOf.Tell(byId[l.ItemId], l.Quantity))))]);
     }
 }

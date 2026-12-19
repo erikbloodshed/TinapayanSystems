@@ -24,7 +24,7 @@ public class ItemFormUndoTests
     private static readonly Gen<Step> Steps = Gen.OneOf<Step>(
         Gen.Int[0, 3].Select(n => (Step)new TypeName(n)),
         Gen.Int[0, 4].Select(n => (Step)new TypeReorderPoint(n)),
-        Gen.Const<Step>(new ToggleExpiry()),
+        Gen.Const<Step>(new ToggleInventoryType()),
         Gen.Int[0, 3].Select(n => (Step)new TypeNetWeight(n)),
         Gen.Int[0, 1].Select(n => (Step)new PickLengthUnit(n)),
         Gen.Int[0, 2].Select(n => (Step)new PickPurchasingUnit(n)),
@@ -83,8 +83,8 @@ public class ItemFormUndoTests
             case TypeReorderPoint(var n):
                 form.ReorderPoint = n == 0 ? null : n * 10m;
                 break;
-            case ToggleExpiry:
-                form.TracksExpiry = !form.TracksExpiry;
+            case ToggleInventoryType:
+                form.InventoryType = form.InventoryType == InventoryType.Stocked ? InventoryType.NonStocked : InventoryType.Stocked;
                 break;
             case PickPurchasingUnit(var n):
                 form.PurchasingUnit = n == 0 ? null : form.Choices.Units[n];
@@ -147,7 +147,7 @@ public class ItemFormUndoTests
 
     private sealed record TypeReorderPoint(int Tens) : Step;
 
-    private sealed record ToggleExpiry : Step;
+    private sealed record ToggleInventoryType : Step;
 
     private sealed record PickStandardUnit(int Unit) : Step;
 
@@ -167,7 +167,7 @@ public class ItemFormUndoTests
     private sealed class InMemoryItems : IItemQueries, IItemEditor, ICategoryEditor, IUnitOfMeasureEditor, IStockQueries
     {
         private static readonly ItemDetail Flour = new(
-            1, "Flour", null, null, 1, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, new DateTime(2026, 12, 9), []);
+            1, "Flour", null, null, 1, null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, new DateTime(2026, 12, 9), []);
 
         private static readonly ItemChoices All = new(
             [],

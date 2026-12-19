@@ -30,7 +30,7 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
     private static readonly ILogger Logger = new LoggerConfiguration().CreateLogger();
 
     [Test]
-    public Task A_slip_typed_in_starts_in_the_issuing_unit_and_Release_saves_it_proposes_the_earliest_expiry_first_and_numbers_it() => UiThread.RunAsync(async () =>
+    public Task A_slip_typed_in_starts_in_the_issuing_unit_and_Release_saves_it_proposes_the_items_own_shelf_first_and_numbers_it() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
@@ -53,7 +53,7 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
 
         form.ErrorMessage.Should().BeNull();
         (form.EditingId > 0, form.Number, form.CanEditLines).Should().Be((true, (string?)null, false), "saved, and held as it is while the panel shows");
-        form.Release.Rows.Select(r => (r.Lot!.LotNumber, r.Quantity)).Should().Equal(("SOON", (decimal?)80m), ("LATE", (decimal?)20m));
+        form.Release.Rows.Select(r => (r.Place!.Place, r.Quantity)).Should().Equal(("Warehouse/A1", (decimal?)80m), ("Warehouse/B2", (decimal?)20m));
         form.Release.Totals.Single().Should().Be(("Flour: 100 kg to release, 100 kg picked", false));
         form.Release.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
         form.Release.ReceivedBy = "Juan";
@@ -62,7 +62,7 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
 
         form.Release.ErrorMessage.Should().BeNull();
         (form.IsReleasing, form.Status, form.Number, form.SlipNumber).Should().Be((false, RequisitionStatus.Released, "MRS-2026-0001", "0412"));
-        form.SuccessMessage.Should().Be("MRS-2026-0001 is released as MIS-2026-0001: its lots are out of stock.");
+        form.SuccessMessage.Should().Be("MRS-2026-0001 is released as MIS-2026-0001: what it released is out of stock.");
         form.ReleasedTextOf(form.Lines.Single()).Should().Be("4", "4 bags of 25 kg");
         await view.LoadCommand.ExecuteAsync();
         view.List.Tree.Folder(RequisitionsState.ReleasedFolder).Children.Should().ContainSingle();
@@ -75,10 +75,10 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         back.Departments.Select(d => d.Name).Should().Equal("Production");
         back.Department = back.Departments.Single();
         var row = back.NewLine();
-        row.Released = back.ReleasedFor(row).Single(l => l.LotNumber == "LATE");
+        row.Released = back.ReleasedFor(row).Single(l => l.Sublocation == "B2");
         row.Quantity = 5m;
         back.Lines.Add(row);
-        back.ReleasedText(row.Released).Should().Be("MIS-2026-0001 · Flour · LATE · Warehouse/A1 · 20 kg out");
+        back.ReleasedText(row.Released).Should().Be("MIS-2026-0001 · Flour · Warehouse/B2 · 20 kg out");
         await back.PostCommand.ExecuteAsync();
 
         back.ErrorMessage.Should().BeNull();
@@ -180,11 +180,11 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         var production = (await UseCase<IDepartmentEditor>(keeper).GetAllAsync(Cancellation)).Single(d => d.Name == "Production").Id;
         var (kg, bag) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "bag").Id);
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, null, null, bag, 25m, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
+            0, "Flour", null, null, kg, null, null, bag, 25m, null, null, null, null, Location.WarehouseId, "A1", null, true, null, null, []), null), Cancellation);
         var mills = await UseCase<ISupplierEditor>(keeper).SaveAsync(
             new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), mills, new DateOnly(2026, 12, 9), Came(flour, kg, 60m, "LATE", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null),
-            Came(flour, kg, 80m, "SOON", new DateOnly(2027, 1, 1), Location.WarehouseId, "A1", null));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), mills, new DateOnly(2026, 12, 9), Came(flour, kg, 80m, Location.WarehouseId, "A1", null),
+            Came(flour, kg, 60m, Location.WarehouseId, "B2", null));
         return new World(keeper, Signed(keeperUser), flour, production);
     }
 

@@ -105,3 +105,8 @@ reverses what's rejected above, inFlow's way: the warning TinapayanHub gives, un
 - **Posting below 0 with no warning.** Nothing would flag a quantity typed as 1,000 for 100, and a level below 0 is
   worth a second look even where the shop expects it.
 - **A right of its own to post below 0.** The shop is small; Settings is the administrators' already.
+
+## Amended 2026-12-19 by ADR 0049: a level is an item's at a place
+
+Lots are gone (ADR 0049). A level and a movement are per item, location and sublocation, with no lot; StockPoster locks
+and posts per place, and is still the only writer.

@@ -21,9 +21,9 @@ public partial class ReceivedLineEntityType
             "TinapayanMMS.Domain.Entities.ReceivedLine",
             typeof(ReceivedLine),
             baseEntityType,
-            propertyCount: 18,
-            foreignKeyCount: 6,
-            unnamedIndexCount: 6,
+            propertyCount: 16,
+            foreignKeyCount: 5,
+            unnamedIndexCount: 5,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -37,14 +37,15 @@ public partial class ReceivedLineEntityType
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
 
-        var expiryDate = runtimeEntityType.AddProperty(
-            "ExpiryDate",
-            typeof(DateOnly?),
-            propertyInfo: typeof(ReceivedLine).GetProperty("ExpiryDate", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(ReceivedLine).GetField("<ExpiryDate>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        expiryDate.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        expiryDate.AddAnnotation("Relational:ColumnName", "expiry_date");
+        var bringsStock = runtimeEntityType.AddProperty(
+            "BringsStock",
+            typeof(bool),
+            propertyInfo: typeof(ReceivedLine).GetProperty("BringsStock", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(ReceivedLine).GetField("<BringsStock>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: true);
+        bringsStock.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        bringsStock.AddAnnotation("Relational:ColumnName", "brings_stock");
+        bringsStock.AddAnnotation("Relational:DefaultValue", true);
 
         var itemId = runtimeEntityType.AddProperty(
             "ItemId",
@@ -63,24 +64,6 @@ public partial class ReceivedLineEntityType
             sentinel: 0);
         locationId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         locationId.AddAnnotation("Relational:ColumnName", "location_id");
-
-        var lotId = runtimeEntityType.AddProperty(
-            "LotId",
-            typeof(int?),
-            propertyInfo: typeof(ReceivedLine).GetProperty("LotId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(ReceivedLine).GetField("<LotId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        lotId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        lotId.AddAnnotation("Relational:ColumnName", "lot_id");
-
-        var lotNumber = runtimeEntityType.AddProperty(
-            "LotNumber",
-            typeof(string),
-            propertyInfo: typeof(ReceivedLine).GetProperty("LotNumber", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(ReceivedLine).GetField("<LotNumber>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            maxLength: 50);
-        lotNumber.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        lotNumber.AddAnnotation("Relational:ColumnName", "lot_number");
 
         var purchaseOrderId = runtimeEntityType.AddProperty(
             "PurchaseOrderId",
@@ -215,20 +198,16 @@ public partial class ReceivedLineEntityType
         index0.AddAnnotation("Relational:Name", "ix_received_lines_location_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { lotId });
-        index1.AddAnnotation("Relational:Name", "ix_received_lines_lot_id");
+            new[] { purchaseOrderId });
+        index1.AddAnnotation("Relational:Name", "ix_received_lines_purchase_order_id");
 
         var index2 = runtimeEntityType.AddIndex(
-            new[] { purchaseOrderId });
-        index2.AddAnnotation("Relational:Name", "ix_received_lines_purchase_order_id");
+            new[] { purchaseOrderLineId });
+        index2.AddAnnotation("Relational:Name", "ix_received_lines_purchase_order_line_id");
 
         var index3 = runtimeEntityType.AddIndex(
-            new[] { purchaseOrderLineId });
-        index3.AddAnnotation("Relational:Name", "ix_received_lines_purchase_order_line_id");
-
-        var index4 = runtimeEntityType.AddIndex(
             new[] { unitId });
-        index4.AddAnnotation("Relational:Name", "ix_received_lines_unit_id");
+        index3.AddAnnotation("Relational:Name", "ix_received_lines_unit_id");
 
         return runtimeEntityType;
     }
@@ -259,17 +238,6 @@ public partial class ReceivedLineEntityType
 
     public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LotId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_received_lines_stock_lots_lot_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PurchaseOrderId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
@@ -280,7 +248,7 @@ public partial class ReceivedLineEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PurchaseOrderLineId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
@@ -292,7 +260,7 @@ public partial class ReceivedLineEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey6(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("UnitId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

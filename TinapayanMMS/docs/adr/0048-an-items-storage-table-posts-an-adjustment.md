@@ -58,3 +58,8 @@ StockPoster posts, never by writing a level.
 - **A row a lot, with its expiry.** Closer to stock as it's kept, but the owner asked for a place and its quantity; the
   Stock tab lists the lots.
 - **A draft adjustment for someone to post.** Nothing waits for an approval (ADR 0041).
+
+## Amended 2026-12-19 by ADR 0049: a change is posted to its place
+
+With lots gone (ADR 0049), the adjustment the table posts raises or lowers each place itself: there's no earliest expiry
+to take first and no new lot to open, so an item needs no shelf life for it.

@@ -89,3 +89,9 @@ carry across.
 - **Settling stock on each cell, as it's typed.** It reads as inFlow's grid, but a half-typed row would post, and every
   keystroke would take the order's lock.
 - **Keeping rejection as a tick.** Offered and turned down: nothing came, so nothing is typed.
+
+## Amended 2026-12-19 by ADR 0049: no lot on a received or returned line
+
+A received line brings its goods into its place with no lot number or expiry. A row of the Return tab takes back what
+came on a received line from a place the item is at: never more than came on the line and hasn't gone back, nor more than
+the place has.

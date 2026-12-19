@@ -143,18 +143,12 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         var w = await WorldAsync();
         using var keeper = w.Keeper;
         await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Receipt(w, (w.Kg, 12.5m)));
-        int lot;
-        await using (var db = CreateDbContext())
-        {
-            lot = await db.StockLots.AsNoTracking().Select(l => l.Id).SingleAsync(Cancellation);
-        }
-
         var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
         await UseCase<IItemEditor>(keeper).SaveAsync(
             new ItemSaveRequest(flour with { StandardUnitId = w.Gram, PurchasingFactor = 25_000m }, flour.UpdatedAt, new UnitConversionAnswer(w.Kg, 1000m)), Cancellation);
         StockAdjustmentSaveRequest Wasted(decimal quantity, int typedIn) => new(new StockAdjustmentDetail(
             0, AdjustmentKind.Wastage, null, AdjustmentStatus.Draft, Today, null, null, 0, null, null, null, null,
-            [new StockAdjustmentLineDetail(w.Flour, lot, string.Empty, null, Location.WarehouseId, string.Empty, 0m, -quantity, WastageReason.Spoiled, typedIn)]), null);
+            [new StockAdjustmentLineDetail(w.Flour, Location.WarehouseId, string.Empty, 0m, -quantity, WastageReason.Spoiled, typedIn)]), null);
 
         var typedInKilograms = () => UseCase<IStockAdjustmentEditor>(keeper).PostAsync(Wasted(5m, w.Kg), Cancellation);
 
@@ -227,7 +221,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
     private sealed record World(ServiceProvider Keeper, int Kg, int Gram, int Tonne, int Sack, int Flour, int Mills, int Production);
 
     private static ReceivedLineDetail[] Receipt(World w, params (int Unit, decimal Quantity)[] lines) =>
-        [.. lines.Select(l => Came(w.Flour, l.Unit, l.Quantity, "L1"))];
+        [.. lines.Select(l => Came(w.Flour, l.Unit, l.Quantity))];
 
     [Test]
     public async Task A_received_row_in_a_standard_unit_changed_since_is_saved_and_counted_in_the_unit_it_came_in()
@@ -293,5 +287,5 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
     }
 
     private static ItemDetail Item(string name, int unit) =>
-        new(0, name, null, null, unit, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []);
+        new(0, name, null, null, unit, null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []);
 }

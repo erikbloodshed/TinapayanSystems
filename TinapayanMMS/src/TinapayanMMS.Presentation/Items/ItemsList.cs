@@ -125,7 +125,7 @@ public sealed class ItemsList : RecordList, IListTreeScreen
 
     public ScreenCommand<ItemRow> RenameItemCommand { get; }
 
-    /// <summary>Copy: a new item in the item's category with its units, reorder figures, place, expiry and suppliers, named "… Copy".</summary>
+    /// <summary>Copy: a new item in the item's category with its units, reorder figures, place and suppliers, named "… Copy".</summary>
     public ScreenCommand<ItemRow> CopyItemCommand { get; }
 
     public event Action? Copied;

@@ -117,14 +117,14 @@ public class StoresReturnFormUndoTests
     {
         private static readonly StoresReturnChoices All = new(
             [
-                new ReceivingItemChoice(1, "Flour", true, true, 90, 1, "A1", 1, null, null, null, null),
-                new ReceivingItemChoice(2, "Sugar", true, false, null, null, string.Empty, 1, null, null, null, null),
+                new ReceivingItemChoice(1, "Flour", true, 1, "A1", 1, null, null, null, null),
+                new ReceivingItemChoice(2, "Sugar", true, null, string.Empty, 1, null, null, null, null),
             ],
             [new UnitOfMeasureDetail(1, "kilogram", "kg")],
             [
-                new ReturnableLine(1, "MIS-2026-0001", new DateOnly(2026, 12, 9), 1, "Production", 1, 1, "L1", null, 1, "Warehouse", "A1", 30m, 0m),
-                new ReturnableLine(2, "MIS-2026-0001", new DateOnly(2026, 12, 9), 1, "Production", 2, 2, "S1", null, 1, "Warehouse", string.Empty, 10m, 2m),
-                new ReturnableLine(3, "MIS-2026-0002", new DateOnly(2026, 12, 9), 2, "Kitchen", 1, 1, "L1", null, 1, "Warehouse", "A1", 20m, 0m),
+                new ReturnableLine(1, "MIS-2026-0001", new DateOnly(2026, 12, 9), 1, "Production", 1, 1, "Warehouse", "A1", 30m, 0m),
+                new ReturnableLine(2, "MIS-2026-0001", new DateOnly(2026, 12, 9), 1, "Production", 2, 1, "Warehouse", string.Empty, 10m, 2m),
+                new ReturnableLine(3, "MIS-2026-0002", new DateOnly(2026, 12, 9), 2, "Kitchen", 1, 1, "Warehouse", "A1", 20m, 0m),
             ]);
 
         public Task<IReadOnlyList<StoresReturnSummary>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StoresReturnSummary>>([]);

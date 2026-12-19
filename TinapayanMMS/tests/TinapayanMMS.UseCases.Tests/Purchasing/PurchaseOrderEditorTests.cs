@@ -102,7 +102,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         await noReason.Should().ThrowAsync<BusinessRuleException>();
         await editor.CompleteAsync(new PurchaseOrderStep(placed.Id, partly.UpdatedAt, "Mill out of stock"), Cancellation);
         var completed = await GetAsync(w, placed.Id);
-        var moreOnCompleted = async () => await SettleAsync(buyer, placed.Id, completed.UpdatedAt, Receipt(w, lineId, 1m, "L2"));
+        var moreOnCompleted = async () => await SettleAsync(buyer, placed.Id, completed.UpdatedAt, Receipt(w, lineId, 1m));
         await moreOnCompleted.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is completed: reopen it for goods to come in on it again.");
 
         await editor.ReopenAsync(new PurchaseOrderStep(placed.Id, completed.UpdatedAt), Cancellation);
@@ -116,7 +116,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(75m);
 
         var came = (await stock.GetAsync(placed.Id, Cancellation)).Received;
-        await SettleAsync(buyer, placed.Id, await SavedAtAsync(buyer, placed.Id), [.. came, .. Receipt(w, lineId, 1m, "L2")]);
+        await SettleAsync(buyer, placed.Id, await SavedAtAsync(buyer, placed.Id), [.. came, .. Receipt(w, lineId, 1m)]);
         var full = await GetAsync(w, placed.Id);
         full.Status.Should().Be(PurchaseOrderStatus.PartlyReceived, "all 4 sacks came, but only Complete Order completes it");
         await editor.CompleteAsync(new PurchaseOrderStep(placed.Id, full.UpdatedAt), Cancellation);
@@ -130,7 +130,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var w = await WorldAsync();
         using var buyer = w.Buyer;
         var sugar = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, 50m, 100m, w.Mills, null, null, string.Empty, false, null, null, true, null, null,
+            0, "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, 50m, 100m, w.Mills, null, null, string.Empty, null, true, null, null,
             [new CatalogEntry(w.Mills, null, null, null, 2400m, null)]), null), Cancellation);
         var editor = UseCase<IPurchaseOrderEditor>(buyer);
         var placed = await GetAsync(w, await editor.SaveAsync(new PurchaseOrderSaveRequest(
@@ -194,7 +194,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (await LastPriceAsync()).Should().Be(1300m, "saving the older order's remarks leaves the newer order's price");
 
         var sugar = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, null, null, w.Mills, null, null, string.Empty, false, null, null, true, null, null, []), null), Cancellation);
+            0, "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, null, null, w.Mills, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
         var remarked = await GetAsync(w, older.Id);
         var toSugar = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
             new PurchaseOrderSaveRequest(remarked with { Lines = [remarked.Lines.Single() with { ItemId = sugar, UnitPrice = 2000m }] }, remarked.UpdatedAt), Cancellation);
@@ -467,7 +467,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task Another_supplier_takes_the_lots_the_order_brought_in_and_only_those_it_alone_brought()
+    public async Task Another_supplier_for_what_came_becomes_the_items_last_supplier()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -476,8 +476,8 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
         var first = await PlacedAsync(w);
         await SettleAsync(buyer, first.Id, first.UpdatedAt, Receipt(w, first.Lines.Single().Id, 3m));
-        var lot = (await stock.GetAsync(first.Id, Cancellation)).Returnable.Single();
-        await SettleAsync(buyer, first.Id, await SavedAtAsync(buyer, first.Id), null, Back(lot, 25m));
+        var came = (await stock.GetAsync(first.Id, Cancellation)).Returnable.Single();
+        await SettleAsync(buyer, first.Id, await SavedAtAsync(buyer, first.Id), null, Back(came, 25m));
         var received = await GetAsync(w, first.Id);
         await using (var db = CreateDbContext())
         {
@@ -491,23 +491,12 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
         await using (var db = CreateDbContext())
         {
-            (await db.StockLots.AsNoTracking().SingleAsync(Cancellation)).SupplierId.Should().Be(bakers, "only this order brought lot L1 in");
             (await db.Items.AsNoTracking().SingleAsync(i => i.Id == w.Flour, Cancellation)).LastSupplierId
                 .Should().Be(bakers, "the order holds flour's latest delivery, so Reorder Stock turns to the supplier it came from");
         }
 
         changes.Published.Skip(publishedBefore).Should().Contain([(ChangeArea.PurchaseOrders, first.Id), (ChangeArea.Stock, 0), (ChangeArea.Items, w.Flour)])
             .And.NotContain(c => c.Area == ChangeArea.Returns, "what went back shows on the order, never on Stores Returns");
-
-        // A second order brings in more of lot L1: moved back, the first order leaves the lot as it is.
-        var second = await PlacedAsync(w);
-        await SettleAsync(buyer, second.Id, second.UpdatedAt, Receipt(w, second.Lines.Single().Id, 1m));
-        var moved = await GetAsync(w, first.Id);
-        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(moved with { SupplierId = w.Mills }, moved.UpdatedAt), Cancellation);
-
-        await using var check = CreateDbContext();
-        (await check.StockLots.AsNoTracking().SingleAsync(Cancellation)).SupplierId.Should().Be(bakers, "another order brought lot L1 in too");
-        (await check.PurchaseOrders.AsNoTracking().SingleAsync(o => o.Id == first.Id, Cancellation)).SupplierId.Should().Be(w.Mills);
     }
 
     [Test]
@@ -555,7 +544,6 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
             "what leaves what came as it came takes only the order's own right");
         await using var db = CreateDbContext();
         (await db.ReceivedLines.AsNoTracking().SingleAsync(Cancellation)).UnitPrice.Should().Be(1250m, "what came stays at the price it came at");
-        (await db.StockLots.AsNoTracking().SingleAsync(Cancellation)).SupplierId.Should().Be(bakers, "its lot came from the supplier the order now names");
     }
 
     [Test]
@@ -568,7 +556,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var earlier = await PlacedAsync(w);
         await SettleAsync(buyer, earlier.Id, earlier.UpdatedAt, Receipt(w, earlier.Lines.Single().Id, 1m));
         var later = await PlacedAsync(w);
-        await SettleAsync(buyer, later.Id, later.UpdatedAt, Receipt(w, later.Lines.Single().Id, 1m, "L2"));
+        await SettleAsync(buyer, later.Id, later.UpdatedAt, Receipt(w, later.Lines.Single().Id, 1m));
         var first = await GetAsync(w, earlier.Id);
 
         await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(first with { SupplierId = bakers }, first.UpdatedAt), Cancellation);
@@ -599,16 +587,16 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is cancelled, so it doesn't change.");
     }
 
-    // What goes back from a lot the order brought in, as its Return tab sends it.
-    private static ReturnedLineDetail[] Back(ReturnableLot lot, decimal quantity, string? reason = "Wet sacks") =>
-        [new ReturnedLineDetail(0, lot.ReceivedLineId, lot.LocationId, lot.Sublocation, quantity, Today, reason)];
+    // What goes back of a line the order received, from a place, as its Return tab sends it.
+    private static ReturnedLineDetail[] Back(ReturnableStock came, decimal quantity, string? reason = "Wet sacks") =>
+        [new ReturnedLineDetail(0, came.ReceivedLineId, came.LocationId, came.Sublocation, quantity, Today, reason)];
 
     private static async Task<DateTime?> SavedAtAsync(ServiceProvider user, int orderId) =>
         (await UseCase<IPurchaseOrderQueries>(user).GetAsync(orderId, Cancellation)).UpdatedAt;
 
     // What came in on one of the order's lines, as its Receive tab sends it.
-    private static ReceivedLineDetail[] Receipt(World w, int orderLine, decimal sacks, string lot = "L1") =>
-        [Came(w.Flour, w.Sack, sacks, lot) with { PurchaseOrderLineId = orderLine, ReceivedOn = Today }];
+    private static ReceivedLineDetail[] Receipt(World w, int orderLine, decimal sacks) =>
+        [Came(w.Flour, w.Sack, sacks) with { PurchaseOrderLineId = orderLine, ReceivedOn = Today }];
 
     // The Receive tab saved as it stands, which settles stock with it (docs/adr/0045).
     private static Task SettleAsync(
@@ -633,29 +621,6 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     private static PurchaseOrderDetail New(World w, PurchaseOrderLineDetail? line = null) =>
         new(0, null, PurchaseOrderStatus.Placed, Today, w.Mills, null, null, null, 0, null, null,
             [line ?? new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]);
-
-    [Test]
-    public async Task Another_supplier_takes_the_orders_lots_when_another_order_brought_a_non_stocked_item_in_with_no_lot()
-    {
-        var w = await WorldAsync();
-        using var buyer = w.Buyer;
-        var bakers = await UseCase<ISupplierEditor>(buyer).SaveAsync(
-            new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
-        var gas = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new ItemDetail(
-            0, "LPG", null, null, w.Kg, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, [])
-            with { InventoryType = InventoryType.NonStocked }, null), Cancellation);
-        var gasOrder = await PlacedAsync(w, new PurchaseOrderLineDetail(0, gas, w.Kg, 11m, 90m));
-        await SettleAsync(buyer, gasOrder.Id, gasOrder.UpdatedAt,
-            [.. Receipt(w, gasOrder.Lines.Single().Id, 11m).Select(l => l with { ItemId = gas, UnitId = w.Kg })]);
-        var first = await PlacedAsync(w);
-        await SettleAsync(buyer, first.Id, first.UpdatedAt, Receipt(w, first.Lines.Single().Id, 3m));
-        var received = await GetAsync(w, first.Id);
-
-        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(received with { SupplierId = bakers }, received.UpdatedAt), Cancellation);
-
-        await using var db = CreateDbContext();
-        (await db.StockLots.AsNoTracking().SingleAsync(Cancellation)).SupplierId.Should().Be(bakers, "the gas order's line has no lot to share");
-    }
 
     [Test]
     public async Task Reorder_stock_leaves_out_a_non_stocked_item_whatever_its_reorder_point()
@@ -684,7 +649,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var (kg, sack) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "sk").Id);
         var mills = await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, false, null, null, true, null, null,
+            0, "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, null, true, null, null,
             [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
         return new World(buyer, kg, sack, flour, mills);
     }

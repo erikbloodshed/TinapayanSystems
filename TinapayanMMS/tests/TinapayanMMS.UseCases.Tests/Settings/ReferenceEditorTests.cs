@@ -166,21 +166,6 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
     }
 
     [Test]
-    public async Task Stores_near_expiry_days_are_kept_within_a_year()
-    {
-        using var services = UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Settings, edit: true)]));
-        var stores = UseCase<IStoresSettingsEditor>(services);
-        var defaults = await stores.GetAsync(Cancellation);
-
-        await stores.SaveAsync(new StoresSettingsDetail(14, ReceivingFields.All, AllowsNegativeStock: false), Cancellation);
-        var tooLong = () => stores.SaveAsync(new StoresSettingsDetail(400, ReceivingFields.All, AllowsNegativeStock: false), Cancellation);
-
-        defaults.NearExpiryDays.Should().Be(30);
-        (await stores.GetAsync(Cancellation)).NearExpiryDays.Should().Be(14);
-        await tooLong.Should().ThrowAsync<BusinessRuleException>().WithMessage("Near expiry is from 0 to 365 days.");
-    }
-
-    [Test]
     public async Task Negative_stock_is_off_until_it_is_turned_on_and_purchasing_hears_of_it()
     {
         using var services = UseCasesAs(await SeedUserAsync(
@@ -204,12 +189,12 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
         var stores = UseCase<IStoresSettingsEditor>(services);
         var defaults = await stores.GetAsync(Cancellation);
 
-        await stores.SaveAsync(new StoresSettingsDetail(30, new ReceivingFields(Lot: false, Expiry: true, Sublocation: false, Temperature: false), AllowsNegativeStock: false), Cancellation);
+        await stores.SaveAsync(new StoresSettingsDetail(new ReceivingFields(Sublocation: false, Temperature: true), AllowsNegativeStock: false), Cancellation);
 
         defaults.Receiving.Should().Be(ReceivingFields.All);
-        (await stores.GetAsync(Cancellation)).Receiving.Should().Be(new ReceivingFields(false, true, false, false));
+        (await stores.GetAsync(Cancellation)).Receiving.Should().Be(new ReceivingFields(false, true));
         var choices = await UseCase<IPurchaseOrderQueries>(services).GetChoicesAsync(Cancellation);
-        choices.Receiving.Should().Be(new ReceivingFields(false, true, false, false));
+        choices.Receiving.Should().Be(new ReceivingFields(false, true));
         services.GetRequiredService<RecordedChanges>().Published.Should().Equal((ChangeArea.StoresSettings, (long)StoresSettings.SingletonId));
     }
 

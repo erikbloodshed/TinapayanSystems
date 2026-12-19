@@ -3,7 +3,7 @@
 @using TinapayanMMS.Domain.Enums
 
 @* An item's Details tab (ItemFormView): what it is, its units (each with how many standard units one is), its reorder
-   figures, where it's kept (how much is at each place, and its default location), its expiry, and what one measures. *@
+   figures, where it's kept (how much is at each place, and its default location), and what one measures. *@
 <div class="tab-card item-details">
     <div class="detail-columns">
         <div>
@@ -86,16 +86,6 @@
                                Placeholder="Sublocation" Tooltip="@(State.DefaultLocation is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : "A shelf or a bin")" />
                 </div>
             </FormRow>
-            <FormRow Label="Expiry">
-                <SfCheckBox @bind-Checked="State.TracksExpiry" Disabled="!CanEdit" Label="Its lots have an expiry date" />
-            </FormRow>
-            @if (State.TracksExpiry)
-            {
-                <FormRow Label="Shelf Life" For="item-shelf-life">
-                    <NumberField ID="item-shelf-life" TValue="decimal?" Value="State.ShelfLifeDays" ValueChanged="v => State.ShelfLifeDays = v" Format="N0" Min="1" Max="3650" Suffix="days" ReadOnly="!CanEdit"
-                                 Tooltip="Days from receipt to expiry, as a rule: a receipt suggests the expiry from it" />
-                </FormRow>
-            }
         </div>
         <div>
             <h3 class="form-subheader">@(State.StandardUnit is { } one ? $"Measurements of one {one.Name}" : "Measurements")</h3>

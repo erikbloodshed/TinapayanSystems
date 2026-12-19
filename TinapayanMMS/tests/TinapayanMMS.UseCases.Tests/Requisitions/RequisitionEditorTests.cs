@@ -51,7 +51,7 @@ public class RequisitionEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         var w = await WorldAsync();
         using var requester = w.Requester;
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(requester), w.Mills, Today, Came(w.Flour, w.Kg, 100m, "L1", null, Location.WarehouseId, string.Empty, null));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(requester), w.Mills, Today, Came(w.Flour, w.Kg, 100m, Location.WarehouseId, string.Empty, null));
         var id = await UseCase<IRequisitionEditor>(requester).SaveAsync(new RequisitionSaveRequest(Draft(w, 30m), null), Cancellation);
         (await UseCase<IPurchaseOrderQueries>(requester).ReorderAsync(Cancellation)).Should().BeEmpty("a draft holds nothing back: 100 kg is above the 80 kg reorder point");
 
@@ -109,7 +109,7 @@ public class RequisitionEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         var mills = await UseCase<UseCases.Suppliers.ISupplierEditor>(requester).SaveAsync(
             new UseCases.Suppliers.SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(requester).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, null, null, null, null, 80m, 100m, mills, null, null, string.Empty, false, null, null, true, null, null, []), null), Cancellation);
+            0, "Flour", null, null, kg, null, null, null, null, 80m, 100m, mills, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
         return new World(requester, kg, flour, mills, await SeedDepartmentAsync("Production"));
     }
 }

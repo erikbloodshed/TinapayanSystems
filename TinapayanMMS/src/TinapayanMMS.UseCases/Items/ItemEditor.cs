@@ -256,8 +256,8 @@ internal static class ItemMapping
 {
     public static ItemDetail Detail(Item i) => new(
         i.Id, i.Name, i.Description, i.CategoryId, i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor,
-        i.ReorderPoint, i.ReorderQuantity, i.PreferredSupplierId, i.LastSupplierId, i.DefaultLocationId, i.DefaultSublocation, i.TracksExpiry,
-        i.ShelfLifeDays, i.Remarks, i.IsActive, i.RmsMaterialId, i.UpdatedAt,
+        i.ReorderPoint, i.ReorderQuantity, i.PreferredSupplierId, i.LastSupplierId, i.DefaultLocationId, i.DefaultSublocation,
+        i.Remarks, i.IsActive, i.RmsMaterialId, i.UpdatedAt,
         [.. i.Suppliers.Select(s => new CatalogEntry(s.SupplierId, s.SupplierCode, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))], i.Measurements,
         i.InventoryType);
 
@@ -277,8 +277,6 @@ internal static class ItemMapping
         PreferredSupplierId = d.PreferredSupplierId,
         DefaultLocationId = d.DefaultLocationId,
         DefaultSublocation = d.DefaultSublocation,
-        TracksExpiry = d.TracksExpiry,
-        ShelfLifeDays = d.ShelfLifeDays,
         Measurements = d.Measurements ?? ItemMeasurements.None,
         InventoryType = d.InventoryType ?? InventoryType.Stocked,
         Remarks = d.Remarks,

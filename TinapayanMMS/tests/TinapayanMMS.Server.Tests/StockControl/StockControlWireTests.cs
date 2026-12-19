@@ -36,21 +36,20 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
         await On<ILocationEditor>(store).SaveAsync(new([new LocationDetail(0, "Chiller", true, ["C1"])], [], []), Cancellation);
         var mills = await On<ISupplierEditor>(store).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await On<IItemEditor>(store).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
-        await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(store), mills, Today, Came(flour, kg, 50m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null));
+            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", null, true, null, null, []), null), Cancellation);
+        await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(store), mills, Today, Came(flour, kg, 50m, Location.WarehouseId, "A1", null));
         var choices = await On<IStockControlQueries>(store).GetChoicesAsync(Cancellation);
-        var lot = choices.Lots.Single().LotId;
         var chiller = choices.Locations.Single(l => l.Name == "Chiller").Id;
 
         var wastage = new StockAdjustmentDetail(0, AdjustmentKind.Wastage, null, AdjustmentStatus.Draft, Today, "Torn sack", null, 0, null, null, null, null,
-            [new StockAdjustmentLineDetail(flour, lot, "", null, Location.WarehouseId, "A1", 0m, -2m, WastageReason.Damaged)]);
+            [new StockAdjustmentLineDetail(flour, Location.WarehouseId, "A1", 0m, -2m, WastageReason.Damaged)]);
         var deleted = await On<IStockAdjustmentEditor>(store).SaveAsync(new StockAdjustmentSaveRequest(wastage, null), Cancellation);
         await On<IStockAdjustmentEditor>(store).DeleteAsync(deleted, Cancellation);
         await On<IStockAdjustmentEditor>(store).PostAsync(new StockAdjustmentSaveRequest(wastage, null), Cancellation);
         var oldApp = await store.GetRequiredService<ServerConnection>().PostAsync("/api/v1/stock-adjustments/submit",
             new StockAdjustmentSaveRequest(wastage with { Kind = AdjustmentKind.Adjustment }, null), StockControlWireJson.Default.StockAdjustmentSaveRequest, StockControlWireJson.Default.IdResult, Cancellation);
 
-        var line = new CountSheetLineDetail(flour, lot, Location.WarehouseId, "A1", null, null);
+        var line = new CountSheetLineDetail(flour, Location.WarehouseId, "A1", null, null);
         var sheet = new CountSheetDetail(0, null, CountSheetStatus.Open, Today, null, null, null, null, null, null, [line]);
         var cancelled = await On<ICountSheetEditor>(store).SaveAsync(new CountSheetSaveRequest(sheet, null), Cancellation);
         await On<ICountSheetEditor>(store).CancelAsync(new CountSheetStep(cancelled, (await On<ICountSheetQueries>(store).GetAsync(cancelled, Cancellation)).UpdatedAt), Cancellation);
@@ -60,7 +59,7 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
             new CountSheetSaveRequest(sheet with { Id = cs, Lines = [line with { Counted = 47m }] }, started.UpdatedAt), Cancellation);
 
         var transfer = new StockTransferDetail(0, null, ReceiptStatus.Draft, Today, null, null, null, null,
-            [new StockTransferLineDetail(flour, lot, Location.WarehouseId, "A1", chiller, "C1", 7m)]);
+            [new StockTransferLineDetail(flour, Location.WarehouseId, "A1", chiller, "C1", 7m)]);
         var draft = await On<IStockTransferEditor>(store).SaveAsync(new StockTransferSaveRequest(transfer, null), Cancellation);
         await On<IStockTransferEditor>(store).DeleteAsync(draft, Cancellation);
         var st = await On<IStockTransferEditor>(store).PostAsync(new StockTransferSaveRequest(transfer, null), Cancellation);
@@ -71,9 +70,9 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
             a => a.Status == AdjustmentStatus.Draft && a.Number == null, "an app from before submits it, and it's saved a draft");
         (await On<ICountSheetQueries>(store).ListAsync(Cancellation)).Select(s => (s.Number, s.Status))
             .Should().BeEquivalentTo([("CS-2026-0001", CountSheetStatus.Cancelled), ("CS-2026-0002", CountSheetStatus.Completed)]);
-        (started.Lines.Single().Snapshot, started.Lines.Single().LotNumber).Should().Be((48m, "L1"));
-        (await On<IStockTransferQueries>(store).GetAsync(st, Cancellation)).Should().Match<StockTransferDetail>(t => t.Number == "ST-2026-0001" && t.Lines.Single().LotNumber == "L1");
-        (await On<IStockControlQueries>(store).GetChoicesAsync(Cancellation)).Lots.Select(l => (l.Location, l.Quantity))
+        (started.Lines.Single().Snapshot, started.Lines.Single().Sublocation).Should().Be((48m, "A1"));
+        (await On<IStockTransferQueries>(store).GetAsync(st, Cancellation)).Should().Match<StockTransferDetail>(t => t.Number == "ST-2026-0001" && t.Lines.Single().ToSublocation == "C1");
+        (await On<IStockControlQueries>(store).GetChoicesAsync(Cancellation)).Places.Select(p => (p.Location, p.Quantity))
             .Should().BeEquivalentTo([("Warehouse", 40m), ("Chiller", 7m)], "50, less 2 wasted, less the 1 the count found missing, 7 of it moved");
     }
 }

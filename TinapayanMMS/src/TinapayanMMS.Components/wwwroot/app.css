@@ -307,14 +307,10 @@
     color: var(--muted-foreground);
 }
 
-/* A lot within the near-expiry days, and one past its date (docs/adr/0023): Catppuccin Latte's Peach and Red. */
-.expiry-near td {
+/* What needs a second look: a count short, a place away from where it's issued from, a line not fully picked. Catppuccin
+   Latte's Peach. */
+.warn-text {
     color: #fe640b;
-}
-
-.expiry-expired td {
-    color: #d20f39;
-    font-weight: 600;
 }
 
 .stock-table {
@@ -497,11 +493,11 @@
     background: var(--color-sf-success);
 }
 
-/* An order's Receive and Return tabs (PurchaseOrderReceiveTab, PurchaseOrderReturnTab): the order line or the lot takes
+/* An order's Receive and Return tabs (PurchaseOrderReceiveTab, PurchaseOrderReturnTab): the order line or the received row takes
    what the fixed columns leave, at least 160px, the card scrolling sideways in a narrow window. A width leaves out the
    cell's padding and borders, 25px. The Receive tab's is less each column Settings leaves out (PurchaseOrderReceiveTab). */
 .receipt-lines .line-grid {
-    min-width: var(--receipt-lines-width, 1240px);
+    min-width: var(--receipt-lines-width, 950px);
 }
 
 .return-lines .line-grid {
@@ -516,10 +512,6 @@
 .receipt-lines .line-grid th.col-unit,
 .return-lines .line-grid th.col-unit {
     width: 60px;
-}
-
-.receipt-lines .line-grid th.col-lot {
-    width: 116px;
 }
 
 .receipt-lines .line-grid th.col-location {
@@ -596,17 +588,17 @@
     font-size: 0.85rem;
 }
 
-/* Stock Control's tables: wastage, adjustments (with a new lot's cells), count sheets and transfers, their narrow columns
-   sized. */
-/* Item takes what the others leave; a lot at its place is wide enough for "L1 · Warehouse/A1 · 50 kg". */
-.wastage-lines .line-grid th.col-lot-place,
-.adjustment-lines .line-grid th.col-lot-place,
-.transfer-lines .line-grid th.col-lot-place {
-    width: 280px;
+/* Stock Control's tables: wastage, adjustments (with a new place's cells), count sheets and transfers, their narrow
+   columns sized. */
+/* Item takes what the others leave; a place is wide enough for "Warehouse/A1 · 50 kg". */
+.wastage-lines .line-grid th.col-place,
+.adjustment-lines .line-grid th.col-place,
+.transfer-lines .line-grid th.col-place {
+    width: 240px;
 }
 
 .adjustment-lines .line-grid {
-    min-width: 1500px;
+    min-width: 1200px;
 }
 
 .wastage-lines .line-grid th.col-number,
@@ -623,22 +615,12 @@
     width: 64px;
 }
 
-.adjustment-lines .line-grid th.col-lot,
-.count-lines .line-grid th.col-lot,
 .adjustment-lines .line-grid th.col-location,
 .transfer-lines .line-grid th.col-location {
     width: 120px;
 }
 
 /* A count sheet's table fits beside the list with nothing to scroll: its columns narrower than the forms' typed ones. */
-.count-lines .line-grid th.col-lot {
-    width: 90px;
-}
-
-.count-lines .line-grid th.col-date {
-    width: 100px;
-}
-
 .count-lines .line-grid th.col-location {
     width: 140px;
 }

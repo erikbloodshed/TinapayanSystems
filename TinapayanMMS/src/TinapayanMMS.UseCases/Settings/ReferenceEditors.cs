@@ -258,30 +258,20 @@ internal sealed class TaxingSchemeEditor(IUnitOfWork unitOfWork, ITaxingSchemeRe
 /// <inheritdoc cref="IStoresSettingsEditor"/>
 internal sealed class StoresSettingsEditor(IStoresSettingsRepository settings, ICurrentUser current, IChangeFeed changes) : IStoresSettingsEditor
 {
-    public const int MaxNearExpiryDays = 365;
-
     public async Task<StoresSettingsDetail> GetAsync(CancellationToken cancellationToken)
     {
         _ = current.User;
         var stored = await settings.GetAsync(cancellationToken);
-        return new(stored.NearExpiryDays, ReceivingFields.Of(stored), stored.AllowsNegativeStock);
+        return new(ReceivingFields.Of(stored), stored.AllowsNegativeStock);
     }
 
     public async Task SaveAsync(StoresSettingsDetail detail, CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanEdit(current.User, AccessArea.Settings);
-        if (detail.NearExpiryDays is < 0 or > MaxNearExpiryDays)
-        {
-            throw new BusinessRuleException($"Near expiry is from 0 to {MaxNearExpiryDays} days.");
-        }
-
         var receiving = detail.Receiving ?? throw new BusinessRuleException("Say which fields receiving asks for.");
         await settings.SaveAsync(
             new StoresSettings
             {
-                NearExpiryDays = detail.NearExpiryDays,
-                ReceivesLot = receiving.Lot,
-                ReceivesExpiry = receiving.Expiry,
                 ReceivesSublocation = receiving.Sublocation,
                 ReceivesTemperature = receiving.Temperature,
                 AllowsNegativeStock = detail.AllowsNegativeStock,

@@ -122,13 +122,6 @@ public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbCont
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
 
-        // A lot another order brought in too stays whose it was: the order's goods are only part of it. A line that brought
-        // no stock in (docs/adr/0047) has no lot, and is left out: a null in NOT IN would match no lot at all.
-        var lotIds = dbContext.ReceivedLines.Where(l => l.PurchaseOrderId == id && l.LotId != null).Select(l => l.LotId);
-        var shared = dbContext.ReceivedLines.Where(l => l.PurchaseOrderId != id && l.LotId != null).Select(l => l.LotId);
-        await dbContext.StockLots.Where(l => lotIds.Contains(l.Id) && !shared.Contains(l.Id) && l.SupplierId == fromSupplierId)
-            .ExecuteUpdateAsync(set => set.SetProperty(l => l.SupplierId, toSupplierId), cancellationToken);
-
         // An item's last supplier, set as goods come in on an order (docs/adr/0045), moves while the order's line is the
         // latest of the item to have come in: one on another order set it since if it isn't.
         List<int> moved = [];

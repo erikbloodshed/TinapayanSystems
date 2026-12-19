@@ -5,15 +5,15 @@ using TinapayanMMS.Domain.Enums;
 namespace TinapayanMMS.ApplicationCore.Rules;
 
 /// <summary>
-/// A received line of a purchase order whose goods can still go back: the line, where it sits in the Receive tab, its item
-/// and lot, and how much of what came on it hasn't gone back yet, in standard units.
+/// A received line of a purchase order whose goods can still go back: the line, where it sits in the Receive tab, its item,
+/// and how much of what came on it hasn't gone back yet, in standard units.
 /// </summary>
-public sealed record ReturnableLine(int ReceivedLineId, int At, int PurchaseOrderLineId, int ItemId, int LotId, string LotNumber, decimal Came);
+public sealed record ReturnableLine(int ReceivedLineId, int At, int PurchaseOrderLineId, int ItemId, decimal Came);
 
 /// <summary>
 /// What went back to the supplier from a purchase order (docs/adr/0045): each line takes back goods one of the order's
-/// received lines brought in, from a place its lot is at, never more than came on that line and hasn't gone back. What goes
-/// back doesn't make the order still to come again. The tab's Save settles stock with these lines, so they're checked whole
+/// received lines brought in, from a place it's at (docs/adr/0049), never more than came on that line and hasn't gone
+/// back. What goes back doesn't make the order still to come again. The tab's Save settles stock with these lines, so they're checked whole
 /// on every save.
 /// </summary>
 public static class PurchaseOrderReturningRules
@@ -24,7 +24,7 @@ public static class PurchaseOrderReturningRules
 
     /// <summary>
     /// Trims and checks <paramref name="lines"/>, in order, refusing with why: each names a received line it takes back
-    /// from, a place, and an amount above 0, rounded; each takes its item, lot and place in the table from it; and what
+    /// from, a place, and an amount above 0, rounded; each takes its item and place in the table from it; and what
     /// goes back of a received line comes to no more than the <see cref="ReturnableLine.Came"/> in on it.
     /// </summary>
     public static void Normalize(
@@ -40,7 +40,7 @@ public static class PurchaseOrderReturningRules
             line.SortOrder = i + 1;
             if (!returnable.TryGetValue(line.ReceivedLineId, out var from))
             {
-                throw new BusinessRuleException($"{at}: pick the lot that goes back.");
+                throw new BusinessRuleException($"{at}: pick the received line whose goods go back.");
             }
 
             if (line.LocationId <= 0)
@@ -56,7 +56,7 @@ public static class PurchaseOrderReturningRules
             line.Quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
             line.Sublocation = LocationRules.StoredSublocation(line.Sublocation);
             line.Reason = TextRules.Optional(line.Reason, ReturnedLine.ReasonMaxLength, $"why {at.ToLowerInvariant()} goes back");
-            (line.ItemId, line.LotId) = (from.ItemId, from.LotId);
+            line.ItemId = from.ItemId;
         }
 
         foreach (var byLine in lines.GroupBy(l => l.ReceivedLineId))
@@ -66,7 +66,7 @@ public static class PurchaseOrderReturningRules
             {
                 var item = items.GetValueOrDefault(from.ItemId);
                 throw new BusinessRuleException(
-                    $"Only {from.Came:#,0.####} {item?.StandardUnit} of {item?.Name ?? "the item"} lot {from.LotNumber} came in on line {from.At}: "
+                    $"Only {from.Came:#,0.####} {item?.StandardUnit} of {item?.Name ?? "the item"} came in on line {from.At}: "
                     + "no more than that goes back.");
             }
         }

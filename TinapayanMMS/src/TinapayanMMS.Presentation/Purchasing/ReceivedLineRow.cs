@@ -6,7 +6,7 @@ namespace TinapayanMMS.Presentation.Purchasing;
 
 /// <summary>
 /// A line of a purchase order's Receive tab (docs/adr/0045), typed straight into its table: the order line it brings in, its
-/// item, one of its units and how much, the lot and its expiry, where it's put away, the temperature taken, the day it came
+/// item, one of its units and how much, where it's put away, the temperature taken, the day it came
 /// and the supplier's DR it came on. <see cref="Id"/> is the line as last saved, 0 for one new since. Picking the order line
 /// fills in what it starts with (PurchaseOrderForm.FillReceiveRow).
 /// </summary>
@@ -32,14 +32,6 @@ public sealed class ReceivedLineRow : ObservableRow
 
     public decimal? Quantity { get => _quantity; set => RaiseAndSetIfChanged(ref _quantity, value); }
 
-    private string _lotNumber = string.Empty;
-
-    public string LotNumber { get => _lotNumber; set => RaiseAndSetIfChanged(ref _lotNumber, value ?? string.Empty); }
-
-    private DateOnly? _expiryDate;
-
-    public DateOnly? ExpiryDate { get => _expiryDate; set => RaiseAndSetIfChanged(ref _expiryDate, value); }
-
     private LocationDetail? _location;
 
     public LocationDetail? Location { get => _location; set => RaiseAndSetIfChanged(ref _location, value); }
@@ -63,7 +55,7 @@ public sealed class ReceivedLineRow : ObservableRow
     public string Reference { get => _reference; set => RaiseAndSetIfChanged(ref _reference, value ?? string.Empty); }
 
     /// <summary>Nothing picked or typed: a row left so is no line. Its day and DR alone, which it starts with, aren't typing.</summary>
-    public bool IsBlank => Item is null && Quantity is null && LotNumber.Length == 0 && ExpiryDate is null;
+    public bool IsBlank => Item is null && Quantity is null;
 
     /// <summary>How many standard units one of the line's unit is, as its item has it now.</summary>
     public decimal? Factor => Item is { } item && Unit is { } unit ? FactorOf(item, unit.Id) : null;
@@ -78,10 +70,10 @@ public sealed class ReceivedLineRow : ObservableRow
     }
 
     public ReceivedLineSnapshot ToSnapshot() =>
-        new(Id, Item?.Id, Unit?.Id, Quantity, LotNumber, ExpiryDate, Location?.Id, Sublocation, Temperature, OrderLineId, ReceivedOn, Reference);
+        new(Id, Item?.Id, Unit?.Id, Quantity, Location?.Id, Sublocation, Temperature, OrderLineId, ReceivedOn, Reference);
 }
 
 /// <summary>A line of what came in as an undo step holds it, its picks by id.</summary>
 public sealed record ReceivedLineSnapshot(
-    int Id, int? ItemId, int? UnitId, decimal? Quantity, string LotNumber, DateOnly? ExpiryDate, int? LocationId, string Sublocation, decimal? Temperature,
+    int Id, int? ItemId, int? UnitId, decimal? Quantity, int? LocationId, string Sublocation, decimal? Temperature,
     int? OrderLineId = null, DateOnly? ReceivedOn = null, string Reference = "");

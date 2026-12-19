@@ -122,5 +122,5 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     }
 
     private static ItemDetail New(string name, int standardUnitId) => new(
-        0, name, null, null, standardUnitId, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []);
+        0, name, null, null, standardUnitId, null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []);
 }

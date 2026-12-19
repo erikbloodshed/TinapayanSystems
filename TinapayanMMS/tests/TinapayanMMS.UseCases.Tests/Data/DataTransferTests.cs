@@ -47,12 +47,13 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         imported.Problems.Should().Equal("Line 4: Salt is new, so name its Standard Unit.", "Line 5: There's no supplier Nobody.",
             "Line 6: Net Weight is a number and its unit (g, kg), as in 360 g, not 360.");
         (imported.Added, imported.Updated).Should().Be((2, 0));
-        items.Text.Should().StartWith("Name,Description,Category,Inventory Type,Standard Unit,").And.Contain("Flour,,,Stocked,kg,sk,25,,,80,,Mills Co,Warehouse,A1,Yes,,,,,,,Yes").And.Contain(",No,,0.5 kg,12 in,,,,Yes");
+        items.Text.Should().StartWith("Name,Description,Category,Inventory Type,Standard Unit,").And.Contain("Flour,,,Stocked,kg,sk,25,,,80,,Mills Co,Warehouse,A1,,,,,,Yes").And.Contain(",,0.5 kg,12 in,,,,Yes")
+            .And.NotContain("Expiry", "an item has no expiry (docs/adr/0049): an older file's Tracks Expiry column is read past");
         supplied.Problems.Should().Equal("Line 3: There's no taxing scheme Sales Tax. Add it in Settings → Taxing Schemes first.");
         suppliers.Text.Should().StartWith("Name,Contact Person,Phone,Email,Address,TIN,Terms,Lead Time Days,Taxing Scheme,").And.Contain("Mills Co,,0917,,,,,3,VAT,,Yes");
         (again.Added, again.Updated, again.Problems.Count).Should().Be((0, 2, 0));
         (await UseCase<IItemQueries>(admin).GetAsync(flour.Id, Cancellation)).Should().Match<ItemDetail>(
-            i => i.Description == "Bread flour" && i.PurchasingFactor == 25m && i.ReorderPoint == 80m && i.TracksExpiry && i.DefaultSublocation == "A1");
+            i => i.Description == "Bread flour" && i.PurchasingFactor == 25m && i.ReorderPoint == 80m && i.DefaultSublocation == "A1");
         var sugar = (await UseCase<IItemQueries>(admin).ListAsync(Cancellation)).Single(i => i.Name == "Sugar");
         (await UseCase<IItemQueries>(admin).GetAsync(sugar.Id, Cancellation)).Measurements.Should().Be(
             new ItemMeasurements { NetWeight = 0.5m, NetWeightUnit = WeightUnit.Kilogram, Length = 12m, LengthUnit = LengthUnit.Inch });
@@ -88,20 +89,23 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
         await UseCase<IUnitOfMeasureEditor>(admin).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
         var transfer = UseCase<IDataTransfer>(admin);
-        await transfer.ImportAsync(new(DataKind.Items, "Name,Standard Unit,Purchasing Unit,Purchasing Factor,Tracks Expiry\r\nFlour,kg,sk,25,Yes\r\nSalt,kg,,,No\r\n"), Cancellation);
-        const string Header = "Item,Lot,Expiry,Location,Sublocation,Quantity,Unit\r\n";
+        await transfer.ImportAsync(new(DataKind.Items, "Name,Standard Unit,Purchasing Unit,Purchasing Factor\r\nFlour,kg,sk,25\r\nSalt,kg,,\r\n"), Cancellation);
+        const string Header = "Item,Location,Sublocation,Quantity,Unit\r\n";
 
-        var refused = await transfer.ImportAsync(new(DataKind.Stock, Header + "Flour,L1,2027-03-01,Warehouse,A1,3,sk\r\nFlour,L2,,Warehouse,A1,10,\r\nSalt,,,Attic,,5,\r\n"), Cancellation);
+        var refused = await transfer.ImportAsync(new(DataKind.Stock, Header + "Flour,Warehouse,A1,3,sk\r\nFlour,Warehouse,A1,,\r\nSalt,Attic,,5,\r\n"), Cancellation);
         var stockAfterRefusal = await UseCase<IStockQueries>(admin).GetItemStockAsync(1, Cancellation);
-        var posted = await transfer.ImportAsync(new(DataKind.Stock, Header + "Flour,L1,2027-03-01,Warehouse,A1,3,sk\r\nSalt,,,Warehouse,B2,5,kg\r\n"), Cancellation);
+        // An older file's Lot and Expiry columns (docs/adr/0049) are read past.
+        var posted = await transfer.ImportAsync(
+            new(DataKind.Stock, "Item,Lot,Expiry,Location,Sublocation,Quantity,Unit\r\nFlour,L1,2027-03-01,Warehouse,A1,3,sk\r\nSalt,,,Warehouse,B2,5,kg\r\n"), Cancellation);
         var exported = await transfer.ExportAsync(DataKind.Stock, Cancellation);
         var adjustment = (await UseCase<IStockAdjustmentQueries>(admin).ListAsync(AdjustmentKind.Adjustment, Cancellation)).Single();
 
-        refused.Problems.Should().Equal(
-            "Line 3: Flour tracks expiry, so give the lot's Expiry.", "Line 4: There's no location Attic.", "Nothing was posted: put the lines right and import the file again.");
+        refused.Problems.Should().HaveCount(3).And.Contain("Line 4: There's no location Attic.")
+            .And.EndWith("Nothing was posted: put the lines right and import the file again.");
+        refused.Problems[0].Should().StartWith("Line 3:", "a line with no quantity is refused");
         (refused.Added, stockAfterRefusal.Total).Should().Be((0, 0m));
         (posted.Added, posted.FormNumber, posted.Problems.Count).Should().Be((2, $"ADJ-{DateTime.Now.Year}-0001", 0));
         (adjustment.Number, adjustment.Status).Should().Be(($"ADJ-{DateTime.Now.Year}-0001", AdjustmentStatus.Posted));
-        exported.Text.Should().Be(Header + "Flour,L1,2027-03-01,Warehouse,A1,75,kg\r\nSalt,OPENING,,Warehouse,B2,5,kg\r\n");
+        exported.Text.Should().Be(Header + "Flour,Warehouse,A1,75,kg\r\nSalt,Warehouse,B2,5,kg\r\n");
     }
 }

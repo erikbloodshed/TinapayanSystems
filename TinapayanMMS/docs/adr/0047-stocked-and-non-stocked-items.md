@@ -53,3 +53,8 @@ A received line and a release line both named a lot (`lot_id` not null): there w
 - **Allowing the type to change only at 0 on hand.** The owner chose any time; keeping each saved row as it was makes
   that safe for what's already in stock.
 - **A non-stocked lot with no place.** It would be stock in all but name, and every stock form would have to pass over it.
+
+## Amended 2026-12-19 by ADR 0049: a non-stocked line is marked, not lot-less
+
+With lots gone (ADR 0049), a received line and a release line say whether they brought or took stock with `BringsStock`,
+where having no lot used to say so.

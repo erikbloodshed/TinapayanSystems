@@ -10,7 +10,7 @@ namespace TinapayanMMS.UseCases.Items;
 /// </summary>
 /// <param name="CategoryName">The category's name; null for an item filed in none.</param>
 /// <param name="UnitAbbreviation">The standard unit's abbreviation ("kg"), which the stock is counted in.</param>
-/// <param name="OnHand">Its stock now, in standard units, every lot and place together.</param>
+/// <param name="OnHand">Its stock now, in standard units, every place together.</param>
 public sealed record ItemSummary(
     int Id,
     string Name,
@@ -45,7 +45,7 @@ public sealed record ItemDetail(
     int Id, string Name, string? Description, int? CategoryId,
     int StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, int? PreferredSupplierId, int? LastSupplierId,
-    int? DefaultLocationId, string DefaultSublocation, bool TracksExpiry, int? ShelfLifeDays, string? Remarks, bool IsActive,
+    int? DefaultLocationId, string DefaultSublocation, string? Remarks, bool IsActive,
     int? RmsMaterialId, DateTime? UpdatedAt, IReadOnlyList<CatalogEntry> Suppliers, ItemMeasurements? Measurements = null,
     InventoryType? InventoryType = null);
 

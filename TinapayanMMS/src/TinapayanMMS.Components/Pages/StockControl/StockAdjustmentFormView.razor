@@ -6,9 +6,9 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Wastage or Adjustments view: the form's buttons (those its step and the user's rights allow), its
-   figures, its header, then its lines typed straight into. A wastage line is a lot at its place, how much was wasted and
-   why; an adjustment's line is a lot at its place, or a new lot (its number, expiry and place typed), and its new quantity
-   or the difference. Post numbers it and puts it into stock at once: nothing waits for an approval (docs/adr/0041). *@
+   figures, its header, then its lines typed straight into. A wastage line is an item at a place, how much was wasted and
+   why; an adjustment's line is an item at a place it's at, or a new place (its location and shelf typed), and its new
+   quantity or the difference (docs/adr/0049). Post numbers it and puts it into stock at once: nothing waits for an approval (docs/adr/0041). *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
@@ -74,15 +74,13 @@
                 <LineGrid TRow="StockAdjustmentLineRow" Items="State!.Lines" NewItem="@(State!.IsEditable ? State!.NewLine : null)" ReadOnly="!State!.IsEditable" @bind-SelectedItem="State!.SelectedLine">
                     <Header>
                         <th class="col-item">Item</th>
-                        <th class="col-lot-place" data-title="@LotTitle">Lot and Place</th>
+                        <th class="col-place" data-title="@PlaceTitle">Place</th>
                         @if (!State!.IsWastage)
                         {
-                            <th class="col-lot" data-title="A new lot's number.">New Lot</th>
-                            <th class="col-date" data-title="A new lot's expiry: needed for an item that expires.">Expiry</th>
-                            <th class="col-location" data-title="Where a new lot is.">Location</th>
+                            <th class="col-location" data-title="A new place's location.">Location</th>
                             <th class="col-sublocation">Shelf</th>
                         }
-                        <th class="col-number" data-title="What's on hand at the lot and place now.">On Hand</th>
+                        <th class="col-number" data-title="What's on hand at the place now.">On Hand</th>
                         @if (State!.IsWastage)
                         {
                             <th class="col-number" data-title="How much was wasted, in the item's standard unit.">Wasted</th>
@@ -103,18 +101,16 @@
                             </PickField>
                         </td>
                         <td>
-                            <PickField TItem="LotAtPlace" Items="State!.LotsFor(row)" TextOf="State!.LotText" CssClass="cell-field" Deferred="true" PopupWidth="380px" AllowEmpty="@(!State!.IsWastage)"
-                                       Value="row.Lot" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Lot), static (StockAdjustmentLineRow r, LotAtPlace? v) => r.Lot = v))" />
+                            <PickField TItem="StockAtPlace" Items="State!.PlacesFor(row)" TextOf="State!.PlaceText" CssClass="cell-field" Deferred="true" PopupWidth="340px" AllowEmpty="@(!State!.IsWastage)"
+                                       Value="row.Place" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Place), static (StockAdjustmentLineRow r, StockAtPlace? v) => r.Place = v))" />
                         </td>
                         @if (!State!.IsWastage)
                         {
-                            <td><TextField Value="@row.LotNumber" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.LotNumber), static (StockAdjustmentLineRow r, string v) => r.LotNumber = v))" ReadOnly="@(!State!.IsEditable || !row.IsNewLot)" CssClass="cell-field" /></td>
-                            <td><DateField Value="row.Expiry" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Expiry), static (StockAdjustmentLineRow r, DateOnly? v) => r.Expiry = v))" AllowEmpty="true" ReadOnly="@(!State!.IsEditable || !row.IsNewLot || row.Item is { TracksExpiry: false })" CssClass="cell-field" /></td>
                             <td>
-                                <PickField TItem="LocationDetail" Items="State!.LocationsFor(row)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="@(!row.IsNewLot)"
+                                <PickField TItem="LocationDetail" Items="State!.LocationsFor(row)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="@(!row.IsNewPlace)"
                                            Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Location), static (StockAdjustmentLineRow r, LocationDetail? v) => r.Location = v))" />
                             </td>
-                            <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Sublocation), static (StockAdjustmentLineRow r, string v) => r.Sublocation = v))" ReadOnly="@(!State!.IsEditable || !row.IsNewLot)" CssClass="cell-field" /></td>
+                            <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Sublocation), static (StockAdjustmentLineRow r, string v) => r.Sublocation = v))" ReadOnly="@(!State!.IsEditable || !row.IsNewPlace)" CssClass="cell-field" /></td>
                         }
                         <td class="cell-text muted col-number">@row.OnHand.ToString("#,0.####")</td>
                         @if (State!.IsWastage)
@@ -151,9 +147,9 @@
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);
 
-    private string LotTitle => State!.IsWastage
-        ? "One of the item's lots with stock, at its place."
-        : "One of the item's lots with stock, at its place. Leave it empty for a new lot: stock found, or opening stock.";
+    private string PlaceTitle => State!.IsWastage
+        ? "A place the item has stock at."
+        : "A place the item is at. Leave it empty for a new place, typed beside it: stock found, or opening stock.";
 }
 
 @code {

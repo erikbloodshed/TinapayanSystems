@@ -30,14 +30,14 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         var w = await WorldAsync();
         using var keeper = w.Keeper;
         using var qa = w.Qa;
-        var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 30m);
         var editor = UseCase<IStockAdjustmentEditor>(keeper);
 
-        var noReason = () => editor.PostAsync(Wastage(w, lot, 1m, null), Cancellation);
-        var viewOnly = () => UseCase<IStockAdjustmentEditor>(qa).PostAsync(Wastage(w, lot, 1m, WastageReason.Expired), Cancellation);
-        var draft = await editor.SaveAsync(Wastage(w, lot, 1m, WastageReason.Expired), Cancellation);
+        var noReason = () => editor.PostAsync(Wastage(w, 1m, null), Cancellation);
+        var viewOnly = () => UseCase<IStockAdjustmentEditor>(qa).PostAsync(Wastage(w, 1m, WastageReason.Expired), Cancellation);
+        var draft = await editor.SaveAsync(Wastage(w, 1m, WastageReason.Expired), Cancellation);
         var stockBefore = await TotalAsync(w);
-        var id = await editor.PostAsync(Wastage(w, lot, 1m, WastageReason.Expired) with { Adjustment = Wastage(w, lot, 1m, WastageReason.Expired).Adjustment with { Id = draft } }, Cancellation);
+        var id = await editor.PostAsync(Wastage(w, 1m, WastageReason.Expired) with { Adjustment = Wastage(w, 1m, WastageReason.Expired).Adjustment with { Id = draft } }, Cancellation);
         var posted = await UseCase<IStockAdjustmentQueries>(keeper).GetAsync(id, Cancellation);
         var deleting = () => editor.DeleteAsync(id, Cancellation);
 
@@ -57,9 +57,9 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
-        var draft = await UseCase<IStockAdjustmentEditor>(keeper).SaveAsync(Wastage(w, lot, 10m, WastageReason.Damaged), Cancellation);
-        var post = Wastage(w, lot, 10m, WastageReason.Damaged) with { Adjustment = Wastage(w, lot, 10m, WastageReason.Damaged).Adjustment with { Id = draft } };
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 30m);
+        var draft = await UseCase<IStockAdjustmentEditor>(keeper).SaveAsync(Wastage(w, 10m, WastageReason.Damaged), Cancellation);
+        var post = Wastage(w, 10m, WastageReason.Damaged) with { Adjustment = Wastage(w, 10m, WastageReason.Damaged).Adjustment with { Id = draft } };
 
         // Each on a PC of its own: its own connection and transaction.
         using var otherPc = UseCasesAs(w.KeeperUser);
@@ -82,20 +82,19 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     }
 
     [Test]
-    public async Task An_adjustment_takes_from_a_lot_and_opens_a_new_one_and_one_submitted_before_is_posted_as_a_draft()
+    public async Task An_adjustment_takes_from_a_place_and_brings_stock_to_a_new_one_and_one_submitted_before_is_posted_as_a_draft()
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 30m);
         var editor = UseCase<IStockAdjustmentEditor>(keeper);
         var lines = new[]
         {
-            new StockAdjustmentLineDetail(w.Flour, lot, "", null, Location.WarehouseId, "A1", 0m, -4m, null),
-            new StockAdjustmentLineDetail(w.Flour, null, "FOUND", new DateOnly(2027, 5, 1), w.Chiller, "C1", 0m, 6m, null),
+            new StockAdjustmentLineDetail(w.Flour, Location.WarehouseId, "A1", 0m, -4m, null),
+            new StockAdjustmentLineDetail(w.Flour, w.Chiller, "C1", 0m, 6m, null),
         };
 
-        var newLotOut = () => editor.SaveAsync(Adjustment(0, [lines[1] with { Change = -1m }]), Cancellation);
-        var noExpiry = () => editor.SaveAsync(Adjustment(0, [lines[1] with { ExpiryDate = null }]), Cancellation);
+        var nowhere = () => editor.SaveAsync(Adjustment(0, [lines[1] with { LocationId = 0 }]), Cancellation);
         var draft = await editor.SaveAsync(Adjustment(0, lines), Cancellation);
         await using (var db = CreateDbContext())
         {
@@ -107,70 +106,66 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         var id = await editor.PostAsync(Adjustment(draft, lines) with { OpenedSavedAt = before.UpdatedAt }, Cancellation);
         var listed = await UseCase<IStockAdjustmentQueries>(keeper).ListAsync(AdjustmentKind.Adjustment, Cancellation);
 
-        await newLotOut.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: a new lot only brings stock in*");
-        await noExpiry.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: the item tracks expiry, so type the new lot's expiry.");
+        await nowhere.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: pick the item and its place.");
         id.Should().Be(draft);
         listed.Select(a => (a.Number, a.Status)).Should().Equal(("ADJ-2025-0009", AdjustmentStatus.Posted));
         (await UseCase<IStockAdjustmentQueries>(keeper).ListAsync(AdjustmentKind.Wastage, Cancellation)).Should().BeEmpty();
-        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Lots.Select(l => (l.LotNumber, l.Place, l.Quantity))
-            .Should().BeEquivalentTo([("L1", "Warehouse/A1", 26m), ("FOUND", "Chiller/C1", 6m)]);
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Places.Select(p => (p.Place, p.Quantity))
+            .Should().BeEquivalentTo([("Warehouse/A1", 26m), ("Chiller/C1", 6m)]);
     }
 
     [Test]
-    public async Task A_non_stocked_items_lot_from_before_is_taken_down_but_nothing_of_it_comes_in()
+    public async Task A_non_stocked_items_stock_from_before_is_taken_down_but_nothing_of_it_comes_in()
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 30m);
         var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
         await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(flour with { InventoryType = InventoryType.NonStocked }, flour.UpdatedAt), Cancellation);
         var editor = UseCase<IStockAdjustmentEditor>(keeper);
-        var down = new StockAdjustmentLineDetail(w.Flour, lot, "", null, Location.WarehouseId, "A1", 0m, -4m, null);
+        var down = new StockAdjustmentLineDetail(w.Flour, Location.WarehouseId, "A1", 0m, -4m, null);
 
         var up = () => editor.SaveAsync(Adjustment(0, [down with { Change = 2m }]), Cancellation);
-        var newLot = () => editor.SaveAsync(
-            Adjustment(0, [new StockAdjustmentLineDetail(w.Flour, null, "FOUND", new DateOnly(2027, 5, 1), w.Chiller, "C1", 0m, 6m, null)]), Cancellation);
+        var newPlace = () => editor.SaveAsync(
+            Adjustment(0, [new StockAdjustmentLineDetail(w.Flour, w.Chiller, "C1", 0m, 6m, null)]), Cancellation);
         await editor.PostAsync(Adjustment(0, [down]), Cancellation);
 
         await up.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour isn't stocked, so no stock of it comes in*");
-        await newLot.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour isn't stocked, so no stock of it comes in*");
+        await newPlace.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour isn't stocked, so no stock of it comes in*");
         (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(26m);
     }
 
     [Test]
-    public async Task An_items_storage_table_posts_an_adjustment_taking_the_earliest_expiry_first_and_opening_a_lot_named_after_it()
+    public async Task An_items_storage_table_posts_an_adjustment_of_what_changed_at_each_place()
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
         var stock = UseCase<IPurchaseOrderStockEditor>(keeper);
-        await ReceiveOnAnOrderAsync(stock, w.Mills, Today, Came(w.Flour, w.Kg, 30m, "LATE", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null));
-        await ReceiveOnAnOrderAsync(stock, w.Mills, Today, Came(w.Flour, w.Kg, 10m, "SOON", new DateOnly(2027, 1, 15), Location.WarehouseId, "A1", null));
+        await ReceiveOnAnOrderAsync(stock, w.Mills, Today, Came(w.Flour, w.Kg, 30m, Location.WarehouseId, "A1", null));
+        await ReceiveOnAnOrderAsync(stock, w.Mills, Today, Came(w.Flour, w.Kg, 10m, Location.WarehouseId, "A1", null));
         var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
 
         // 40 kg was on hand at A1 when the table was read; another 10 kg came since, which the table's change leaves alone.
-        await ReceiveOnAnOrderAsync(stock, w.Mills, Today, Came(w.Flour, w.Kg, 10m, "LATE", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null));
+        await ReceiveOnAnOrderAsync(stock, w.Mills, Today, Came(w.Flour, w.Kg, 10m, Location.WarehouseId, "A1", null));
         await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(
-            flour with { ShelfLifeDays = 90 }, flour.UpdatedAt,
+            flour, flour.UpdatedAt,
             Storage: [new StorageChange(Location.WarehouseId, "A1", 40m, 25m), new StorageChange(w.Chiller, " C1 ", 0m, 6m), new StorageChange(w.Chiller, "", 0m, 0m)]),
             Cancellation);
 
-        var lots = (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Lots;
-        lots.Where(l => !l.LotNumber.StartsWith("ADJ-", StringComparison.Ordinal)).Select(l => (l.LotNumber, l.Place, l.Quantity))
-            .Should().Equal([("LATE", "Warehouse/A1", 35m)], "15 kg came off: all 10 of the earlier lot, then 5 of the later");
-        var made = lots.Single(l => l.LotNumber.StartsWith("ADJ-", StringComparison.Ordinal));
-        (made.Place, made.Quantity, made.ExpiryDate is not null).Should().Be(("Chiller/C1", 6m, true));
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Places.Select(p => (p.Place, p.Quantity))
+            .Should().Equal([("Chiller/C1", 6m), ("Warehouse/A1", 35m)], "15 kg came off A1, the 10 that came since left alone, and 6 went into C1");
         var posted = (await UseCase<IStockAdjustmentQueries>(keeper).ListAsync(AdjustmentKind.Adjustment, Cancellation)).Single();
-        (posted.Number, posted.Status).Should().Be((made.LotNumber, AdjustmentStatus.Posted));
+        (posted.Number, posted.Status).Should().Be(($"ADJ-{Today.Year}-0001", AdjustmentStatus.Posted));
         (await UseCase<IStockAdjustmentQueries>(keeper).GetAsync(posted.Id, Cancellation)).Remarks.Should().Be(ItemStoragePosting.Remarks);
         keeper.GetRequiredService<RecordedChanges>().Published.Should().Contain([(ChangeArea.StockControl, posted.Id), (ChangeArea.Stock, 0), (ChangeArea.Items, w.Flour)]);
     }
 
     [Test]
-    public async Task An_items_storage_table_is_refused_with_the_item_unsaved_for_two_rows_of_a_place_a_lot_with_no_expiry_or_no_right()
+    public async Task An_items_storage_table_is_refused_with_the_item_unsaved_for_two_rows_of_a_place_taking_more_than_is_there_or_no_right()
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 30m);
         var clerkUser = await SeedUserAsync("clerk", rights: [Right(AccessArea.Items, edit: true), Right(AccessArea.StockControl)]);
         using var clerk = UseCasesAs(clerkUser);
         var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
@@ -178,13 +173,11 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
             UseCase<IItemEditor>(user).SaveAsync(new ItemSaveRequest(flour with { Remarks = "Changed" }, flour.UpdatedAt, Storage: storage), Cancellation);
 
         var twice = () => Save(keeper, new StorageChange(Location.WarehouseId, "A1", 30m, 20m), new StorageChange(Location.WarehouseId, "a1", 0m, 5m));
-        var undated = () => Save(keeper, new StorageChange(w.Chiller, "C1", 0m, 5m));
         var nothingThere = () => Save(keeper, new StorageChange(w.Chiller, "C1", 4m, 0m));
         var noRight = () => Save(clerk, new StorageChange(Location.WarehouseId, "A1", 30m, 20m));
 
         await twice.Should().ThrowAsync<BusinessRuleException>().WithMessage(ItemStoragePosting.TwiceText("Warehouse/A1"));
-        await undated.Should().ThrowAsync<BusinessRuleException>().WithMessage(ItemStoragePosting.NoShelfLifeText("Flour"));
-        await nothingThere.Should().ThrowAsync<BusinessRuleException>().WithMessage(ItemStoragePosting.NothingThereText("Flour", "Chiller/C1"));
+        await nothingThere.Should().ThrowAsync<BusinessRuleException>().WithMessage("Only 0 kg of Flour is at Chiller/C1*");
         var belowZero = () => Save(keeper, new StorageChange(Location.WarehouseId, "A1", 30m, -10m));
         var nonStocked = () => UseCase<IItemEditor>(keeper).SaveAsync(
             new ItemSaveRequest(flour with { InventoryType = InventoryType.NonStocked }, flour.UpdatedAt, Storage: [new StorageChange(Location.WarehouseId, "A1", 30m, 40m)]),
@@ -202,15 +195,15 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 30m);
         var sheets = UseCase<ICountSheetEditor>(keeper);
-        var line = new CountSheetLineDetail(w.Flour, lot, Location.WarehouseId, "A1", null, null);
+        var line = new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", null, null);
 
         var id = await sheets.SaveAsync(Sheet(0, null, [line, line]), Cancellation);
         var open = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
         await sheets.StartAsync(Sheet(id, open.UpdatedAt, open.Lines), Cancellation);
         var started = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
-        await UseCase<IStockAdjustmentEditor>(keeper).PostAsync(Wastage(w, lot, 5m, WastageReason.Spilled), Cancellation);
+        await UseCase<IStockAdjustmentEditor>(keeper).PostAsync(Wastage(w, 5m, WastageReason.Spilled), Cancellation);
         var counted = Sheet(id, started.UpdatedAt, [started.Lines.Single() with { Counted = 24m }]);
         await sheets.CompleteAsync(counted, Cancellation);
         var done = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
@@ -228,9 +221,9 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 30m);
         var sheets = UseCase<ICountSheetEditor>(keeper);
-        var counted = new CountSheetLineDetail(w.Flour, lot, Location.WarehouseId, "A1", null, 12m);
+        var counted = new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", null, 12m);
 
         var id = await sheets.SaveAsync(Sheet(0, null, [counted]), Cancellation);
         var open = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
@@ -249,13 +242,13 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 30m);
         var transfers = UseCase<IStockTransferEditor>(keeper);
-        var line = new StockTransferLineDetail(w.Flour, lot, Location.WarehouseId, "A1", w.Chiller, "C1", 10m);
+        var line = new StockTransferLineDetail(w.Flour, Location.WarehouseId, "A1", w.Chiller, "C1", 10m);
 
         var samePlace = () => transfers.SaveAsync(Transfer(0, line with { ToLocationId = Location.WarehouseId, ToSublocation = "a1" }), Cancellation);
         var tooMuch = () => transfers.PostAsync(Transfer(0, line with { Quantity = 31m }), Cancellation);
-        await tooMuch.Should().ThrowAsync<BusinessRuleException>().WithMessage("Only 30 kg of Flour lot L1 is at Warehouse/A1*");
+        await tooMuch.Should().ThrowAsync<BusinessRuleException>().WithMessage("Only 30 kg of Flour is at Warehouse/A1*");
         var draft = await transfers.SaveAsync(Transfer(0, line), Cancellation);
         await transfers.PostAsync(Transfer(draft, line), Cancellation);
         var deleting = () => transfers.DeleteAsync(draft, Cancellation);
@@ -263,13 +256,13 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         await samePlace.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: it goes to the place it's already at*");
         await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("A posted transfer never changes*");
         (await UseCase<IStockTransferQueries>(keeper).ListAsync(Cancellation)).Single().Number.Should().Be("ST-2026-0001");
-        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Lots.Select(l => (l.Place, l.Quantity))
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Places.Select(p => (p.Place, p.Quantity))
             .Should().BeEquivalentTo([("Warehouse/A1", 20m), ("Chiller/C1", 10m)]);
     }
 
-    private static StockAdjustmentSaveRequest Wastage(World w, int lot, decimal kilos, WastageReason? reason) => new(new StockAdjustmentDetail(
+    private static StockAdjustmentSaveRequest Wastage(World w, decimal kilos, WastageReason? reason) => new(new StockAdjustmentDetail(
         0, AdjustmentKind.Wastage, null, AdjustmentStatus.Draft, Today, null, null, 0, null, null, null, null,
-        [new StockAdjustmentLineDetail(w.Flour, lot, "", null, Location.WarehouseId, "A1", 0m, -kilos, reason)]), null);
+        [new StockAdjustmentLineDetail(w.Flour, Location.WarehouseId, "A1", 0m, -kilos, reason)]), null);
 
     private static StockAdjustmentSaveRequest Adjustment(int id, IReadOnlyList<StockAdjustmentLineDetail> lines) => new(new StockAdjustmentDetail(
         id, AdjustmentKind.Adjustment, null, AdjustmentStatus.Draft, Today, "Stock take", null, 0, null, null, null, null, lines), null);
@@ -282,12 +275,9 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
 
     private static async Task<decimal> TotalAsync(World w) => (await UseCase<IStockQueries>(w.Keeper).GetItemStockAsync(w.Flour, Cancellation)).Total;
 
-    // Receives one lot of flour; its lot's id.
-    private async Task<int> ReceiveAsync(World w, string lot, int locationId, string sublocation, decimal kilos)
-    {
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(w.Keeper), w.Mills, Today, Came(w.Flour, w.Kg, kilos, lot, new DateOnly(2027, 3, 1), locationId, sublocation, null));
-        return (await UseCase<IStockControlQueries>(w.Keeper).GetChoicesAsync(Cancellation)).Lots.First(l => l.LotNumber == lot).LotId;
-    }
+    // Receives flour into a place.
+    private async Task ReceiveAsync(World w, int locationId, string sublocation, decimal kilos) =>
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(w.Keeper), w.Mills, Today, Came(w.Flour, w.Kg, kilos, locationId, sublocation, null));
 
     private sealed record World(ServiceProvider Keeper, ServiceProvider Qa, int Kg, int Flour, int Mills, int Chiller, User KeeperUser);
 
@@ -308,7 +298,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         var mills = await UseCase<ISupplierEditor>(keeper).SaveAsync(
             new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
+            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", null, true, null, null, []), null), Cancellation);
         return new World(keeper, UseCasesAs(qaUser), kg, flour, mills, chiller, keeperUser);
     }
 }

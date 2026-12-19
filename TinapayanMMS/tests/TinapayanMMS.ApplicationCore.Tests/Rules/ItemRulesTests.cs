@@ -44,14 +44,14 @@ public class ItemRulesTests
     }
 
     [Test]
-    public void An_item_without_expiry_keeps_no_shelf_life_and_without_a_default_location_no_sublocation()
+    public void An_item_without_a_default_location_keeps_no_sublocation()
     {
         var item = Flour();
-        (item.ShelfLifeDays, item.DefaultSublocation) = (90, " A1 ");
+        item.DefaultSublocation = " A1 ";
 
         ItemRules.Normalize(item);
 
-        (item.ShelfLifeDays, item.DefaultSublocation).Should().Be(((int?)null, ""));
+        item.DefaultSublocation.Should().BeEmpty();
     }
 
     [Test]

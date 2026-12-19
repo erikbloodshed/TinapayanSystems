@@ -6,8 +6,8 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Transfers view: the transfer's header (the day, remarks), From and To to help with the lines (From
-   narrows the lots and Add by Location brings all of them; To is where each new line goes), then its lines typed straight
-   into, each a lot at its place, where it goes and how much. A posted transfer only shows. *@
+   narrows the places and Add by Location brings everything there; To is where each new line goes), then its lines typed straight
+   into, each an item at a place, where it goes and how much. A posted transfer only shows. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
@@ -16,7 +16,7 @@
                 @if (Editable)
                 {
                     <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps it as a draft, with no number and nothing moved yet." />
-                    <CommandButton Command="State!.PostCommand" Icon="AppIcon.Apply" Label="Post" Primary="true" Tooltip="Post: numbers it and moves its lots. It can't change after." />
+                    <CommandButton Command="State!.PostCommand" Icon="AppIcon.Apply" Label="Post" Primary="true" Tooltip="Post: numbers it and moves its stock. It can't change after." />
                     <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
                     <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
                     <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
@@ -64,7 +64,7 @@
                     <div class="header-fields line-helpers">
                         <label class="form-label" for="st-from">From</label>
                         <PickField TItem="LocationDetail" ID="st-from" Items="State!.Choices.Locations" TextOf="l => l.Name" AllowEmpty="true" CssClass="field-narrow-pick"
-                                   Value="State!.From" ValueChanged="v => State!.From = v" Tooltip="Narrows each line's lots to this location; Add by Location brings all of them" />
+                                   Value="State!.From" ValueChanged="v => State!.From = v" Tooltip="Narrows each line's places to this location; Add by Location brings everything there" />
                         <TextField ID="st-from-shelf" @bind-Value="State!.FromSublocation" CssClass="field-shelf" Tooltip="Only this shelf, for Add by Location" />
                         <CommandButton Command="State!.AddByLocationCommand" Icon="AppIcon.Add" Label="Add by Location" />
 
@@ -79,7 +79,7 @@
                 <LineGrid TRow="StockTransferLineRow" Items="State!.Lines" NewItem="@(Editable ? State!.NewLine : null)" ReadOnly="!Editable" @bind-SelectedItem="State!.SelectedLine">
                     <Header>
                         <th class="col-item">Item</th>
-                        <th class="col-lot-place" data-title="One of the item's lots with stock, at the place it moves from.">Lot and Place</th>
+                        <th class="col-place" data-title="A place the item has stock at: where it moves from.">From</th>
                         <th class="col-location" data-title="Where it goes.">To</th>
                         <th class="col-sublocation">Shelf</th>
                         <th class="col-number" data-title="How much moves, in the item's standard unit.">Quantity</th>
@@ -92,8 +92,8 @@
                             </PickField>
                         </td>
                         <td>
-                            <PickField TItem="LotAtPlace" Items="State!.LotsFor(row)" TextOf="State!.LotText" CssClass="cell-field" Deferred="true" PopupWidth="380px"
-                                       Value="row.Lot" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.Lot), static (StockTransferLineRow r, LotAtPlace? v) => r.Lot = v))" />
+                            <PickField TItem="StockAtPlace" Items="State!.PlacesFor(row)" TextOf="State!.PlaceText" CssClass="cell-field" Deferred="true" PopupWidth="340px"
+                                       Value="row.Place" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.Place), static (StockTransferLineRow r, StockAtPlace? v) => r.Place = v))" />
                         </td>
                         <td>
                             <PickField TItem="LocationDetail" Items="State!.LocationsFor(row.To)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true"

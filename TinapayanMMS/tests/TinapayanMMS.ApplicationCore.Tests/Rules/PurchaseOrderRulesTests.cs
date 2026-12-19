@@ -11,7 +11,7 @@ public class PurchaseOrderRulesTests
 {
     private static readonly Dictionary<int, ReceivingItem> Items = new()
     {
-        [1] = new ReceivingItem(1, "Flour", true, new Dictionary<int, decimal> { [1] = 1m, [2] = 25m }, "kg"),
+        [1] = new ReceivingItem(1, "Flour", new Dictionary<int, decimal> { [1] = 1m, [2] = 25m }, "kg"),
     };
 
     [Test]
@@ -95,7 +95,7 @@ public class PurchaseOrderRulesTests
         stored.Number = "PO-2026-0001";
         var kept = new Dictionary<int, (int ItemId, int UnitId, decimal Factor)> { [7] = (1, 2, 25m) };
         // The sack has gone from the item's units since the goods came.
-        var now = new Dictionary<int, ReceivingItem> { [1] = new ReceivingItem(1, "Flour", true, new Dictionary<int, decimal> { [1] = 1m }, "kg") };
+        var now = new Dictionary<int, ReceivingItem> { [1] = new ReceivingItem(1, "Flour", new Dictionary<int, decimal> { [1] = 1m }, "kg") };
         PurchaseOrder Check(decimal quantity)
         {
             var order = Order(Came(7, quantity));
@@ -139,8 +139,8 @@ public class PurchaseOrderRulesTests
         var kept = new Dictionary<int, (int ItemId, int UnitId, decimal Factor)> { [7] = (1, 2, 25m) };
         var items = new Dictionary<int, ReceivingItem>(Items)
         {
-            [2] = new ReceivingItem(2, "Sugar", false, new Dictionary<int, decimal> { [1] = 1m, [2] = 50m }, "kg"),
-            [3] = new ReceivingItem(3, "Salt", false, new Dictionary<int, decimal> { [1] = 1m }, "kg"),
+            [2] = new ReceivingItem(2, "Sugar", new Dictionary<int, decimal> { [1] = 1m, [2] = 50m }, "kg"),
+            [3] = new ReceivingItem(3, "Salt", new Dictionary<int, decimal> { [1] = 1m }, "kg"),
         };
         PurchaseOrderLine Saved(int itemId)
         {

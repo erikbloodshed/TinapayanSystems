@@ -317,7 +317,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         var row = form.Storage.Single();
 
         // Another PC adds 5: the table takes it, in the same row, and there's nothing to save.
-        await MoreAsync(services, sugar, "L2");
+        await MoreAsync(services, sugar);
         await view.LoadCommand.ExecuteAsync();
         await form.WhenIdleAsync();
         (form.Storage.Single(), row.Quantity, form.HasUnsavedChanges).Should().Be((row, 25m, false));
@@ -325,17 +325,17 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         // Typed and undone, then 5 more: the redo still holds what was typed, over what it was typed over.
         Step(form, () => row.Quantity = 15m);
         form.TryUndo().Should().BeTrue();
-        await MoreAsync(services, sugar, "L3");
+        await MoreAsync(services, sugar);
         await view.LoadCommand.ExecuteAsync();
         await form.WhenIdleAsync();
         form.TryRedo().Should().BeTrue();
         form.StorageChanges().Should().Equal(new StorageChange(Location.WarehouseId, string.Empty, 25m, 15m));
     });
 
-    // 5 more of the item at the warehouse, in a lot of its own, posted on another PC's Adjustments: the item isn't saved.
-    private static Task<int> MoreAsync(ServiceProvider services, int itemId, string lot) => UseCase<IStockAdjustmentEditor>(services).PostAsync(
+    // 5 more of the item at the warehouse, posted on another PC's Adjustments: the item isn't saved.
+    private static Task<int> MoreAsync(ServiceProvider services, int itemId) => UseCase<IStockAdjustmentEditor>(services).PostAsync(
         new StockAdjustmentSaveRequest(new StockAdjustmentDetail(0, AdjustmentKind.Adjustment, null, AdjustmentStatus.Draft, new DateOnly(2026, 12, 9), null, null, 0, null, null, null, null,
-            [new StockAdjustmentLineDetail(itemId, null, lot, null, Location.WarehouseId, string.Empty, 0m, 5m, null)]), null),
+            [new StockAdjustmentLineDetail(itemId, Location.WarehouseId, string.Empty, 0m, 5m, null)]), null),
         Cancellation);
 
     // The item's stock at the warehouse set through its Storage, before the screen opens.
@@ -391,7 +391,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     {
         var kg = (await UseCase<IUnitOfMeasureEditor>(services).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "kg").Id;
         return await UseCase<IItemEditor>(services).SaveAsync(
-            new ItemSaveRequest(new(0, name, null, null, kg, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []), null),
+            new ItemSaveRequest(new(0, name, null, null, kg, null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []), null),
             Cancellation);
     }
 }

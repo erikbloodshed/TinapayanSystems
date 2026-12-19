@@ -16,7 +16,7 @@ public sealed record ItemFormSnapshot(
     int EditingId, string Name, string Description, int? CategoryId,
     int? StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, int? PreferredSupplierId, int? DefaultLocationId, string DefaultSublocation,
-    bool TracksExpiry, decimal? ShelfLifeDays, string Remarks, bool IsActive, ItemMeasurements Measurements, IReadOnlyList<CatalogRowSnapshot> Suppliers,
+    string Remarks, bool IsActive, ItemMeasurements Measurements, IReadOnlyList<CatalogRowSnapshot> Suppliers,
     decimal? StandardUnitConversion = null, InventoryType InventoryType = InventoryType.Stocked, IReadOnlyList<StorageRowSnapshot>? Storage = null)
     : IFormSnapshot<ItemFormSnapshot>
 {

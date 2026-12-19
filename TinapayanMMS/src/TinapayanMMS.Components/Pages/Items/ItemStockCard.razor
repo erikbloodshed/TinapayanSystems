@@ -11,7 +11,7 @@
         <table class="sheet-table stock-table">
             <thead>
                 <tr>
-                    <th>When</th><th>What</th><th>Form</th><th>Lot</th><th>From</th><th>To</th><th>Department</th>
+                    <th>When</th><th>What</th><th>Form</th><th>From</th><th>To</th><th>Department</th>
                     <th class="col-number">In</th><th class="col-number">Out</th><th class="col-number">Balance</th><th>By</th>
                 </tr>
             </thead>
@@ -22,7 +22,6 @@
                         <td>@line.OccurredAt.ToString("MMM d, yyyy h:mm tt", System.Globalization.CultureInfo.CurrentCulture)</td>
                         <td>@line.Type</td>
                         <td>@if (AddressOf(line) is { } address) { <a href="@address">@line.FormNumber</a> } else { @line.FormNumber }</td>
-                        <td>@line.LotNumber</td>
                         <td>@line.From</td>
                         <td>@line.To</td>
                         <td>@line.Department</td>

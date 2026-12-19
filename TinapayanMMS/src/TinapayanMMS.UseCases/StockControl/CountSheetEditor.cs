@@ -13,11 +13,10 @@ namespace TinapayanMMS.UseCases.StockControl;
 public sealed record CountSheetSummary(int Id, string Number, CountSheetStatus Status, DateOnly CountedOn, string? Remarks, DateTime? UpdatedAt);
 
 /// <summary>
-/// A count sheet's line: a lot of an item at a place, what was there when the count started, and what was counted. The lot's
-/// number and expiry are the server's, to show.
+/// A count sheet's line: an item at a place (docs/adr/0049), what was there when the count started, and what was counted.
 /// </summary>
 public sealed record CountSheetLineDetail(
-    int ItemId, int LotId, int LocationId, string Sublocation, decimal? Snapshot, decimal? Counted, string LotNumber = "", DateOnly? ExpiryDate = null);
+    int ItemId, int LocationId, string Sublocation, decimal? Snapshot, decimal? Counted);
 
 /// <summary>A count sheet as its form edits it.</summary>
 public sealed record CountSheetDetail(
@@ -46,7 +45,7 @@ public interface ICountSheetEditor
     /// <summary>Saves it: an open sheet's lines, or an in-progress one's counts.</summary>
     Task<int> SaveAsync(CountSheetSaveRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Saves it and starts the count: each line's snapshot is what's on hand at its lot and place now.</summary>
+    /// <summary>Saves it and starts the count: each line's snapshot is what's on hand at its place now.</summary>
     Task<int> StartAsync(CountSheetSaveRequest request, CancellationToken cancellationToken);
 
     /// <summary>Saves the counts and completes it: each counted line's difference from its snapshot goes into or out of stock.</summary>
@@ -56,7 +55,7 @@ public interface ICountSheetEditor
 }
 
 /// <inheritdoc cref="ICountSheetQueries"/>
-internal sealed class CountSheetQueries(ICountSheetRepository sheets, IStockReads reads, IUserRepository users, ICurrentUser current) : ICountSheetQueries
+internal sealed class CountSheetQueries(ICountSheetRepository sheets, IUserRepository users, ICurrentUser current) : ICountSheetQueries
 {
     public const string GoneText = "That count sheet isn't there any more.";
 
@@ -71,12 +70,11 @@ internal sealed class CountSheetQueries(ICountSheetRepository sheets, IStockRead
         AccessRules.EnsureCanView(current.User, AccessArea.StockControl);
         var s = await sheets.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(GoneText);
         var names = await StockControlQueries.NamesAsync(users, cancellationToken);
-        var lots = await reads.LotsByIdAsync([.. s.Lines.Select(l => l.LotId).Distinct()], cancellationToken);
         return new(
             s.Id, s.Number, s.Status, s.CountedOn, s.Remarks, names.GetValueOrDefault(s.CreatedByUserId), s.StartedAt,
             s.CompletedByUserId is { } by ? names.GetValueOrDefault(by) : null, s.CompletedAt, s.UpdatedAt,
             [.. s.Lines.Select(l => new CountSheetLineDetail(
-                l.ItemId, l.LotId, l.LocationId, l.Sublocation, l.Snapshot, l.Counted, lots.GetValueOrDefault(l.LotId)?.LotNumber ?? string.Empty, lots.GetValueOrDefault(l.LotId)?.ExpiryDate))]);
+                l.ItemId, l.LocationId, l.Sublocation, l.Snapshot, l.Counted))]);
     }
 }
 
@@ -114,11 +112,11 @@ internal sealed class CountSheetEditor(
 
                 foreach (var itemId in sheet.Lines.Select(l => l.ItemId).Distinct())
                 {
-                    var lots = await reads.LotsOfAsync(itemId, cancellationToken);
+                    var places = await reads.StockOfAsync(itemId, cancellationToken);
                     foreach (var line in sheet.Lines.Where(l => l.ItemId == itemId))
                     {
-                        line.Snapshot = lots.FirstOrDefault(l => l.LotId == line.LotId && l.LocationId == line.LocationId
-                            && string.Equals(l.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase))?.Quantity ?? 0m;
+                        line.Snapshot = places.FirstOrDefault(p => p.LocationId == line.LocationId
+                            && string.Equals(p.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase))?.Quantity ?? 0m;
                     }
                 }
 
@@ -256,12 +254,12 @@ internal sealed class CountSheetEditor(
         {
             var line = new CountSheetLine
             {
-                SortOrder = lines.Count + 1, ItemId = l.ItemId, LotId = l.LotId, LocationId = l.LocationId, Sublocation = (l.Sublocation ?? string.Empty).Trim(),
+                SortOrder = lines.Count + 1, ItemId = l.ItemId, LocationId = l.LocationId, Sublocation = (l.Sublocation ?? string.Empty).Trim(),
                 Counted = l.Counted is { } c ? Math.Round(c, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero) : null,
             };
-            if (line.ItemId <= 0 || line.LotId <= 0 || line.LocationId <= 0)
+            if (line.ItemId <= 0 || line.LocationId <= 0)
             {
-                throw new BusinessRuleException($"Line {line.SortOrder}: pick the item and the lot, at its place.");
+                throw new BusinessRuleException($"Line {line.SortOrder}: pick the item and its place.");
             }
 
             if (line.Counted is < 0m || line.Counted > ItemRules.MaxQuantity)
@@ -279,5 +277,5 @@ internal sealed class CountSheetEditor(
     }
 
     private static bool SamePlace(CountSheetLine a, CountSheetLine b) =>
-        a.ItemId == b.ItemId && a.LotId == b.LotId && a.LocationId == b.LocationId && string.Equals(a.Sublocation, b.Sublocation, StringComparison.OrdinalIgnoreCase);
+        a.ItemId == b.ItemId && a.LocationId == b.LocationId && string.Equals(a.Sublocation, b.Sublocation, StringComparison.OrdinalIgnoreCase);
 }

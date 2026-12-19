@@ -7,7 +7,6 @@ namespace TinapayanMMS.ApplicationCore.Rules;
 /// <summary>An item as it's kept (the Items screen, docs/adr/0021): each field trimmed and checked, refused with why.</summary>
 public static class ItemRules
 {
-    public const int MaxShelfLifeDays = 3650;
 
     public const decimal MaxQuantity = 99_999_999_999_999m;
 
@@ -56,15 +55,6 @@ public static class ItemRules
         item.ReorderPoint = Quantity(item.ReorderPoint, "The reorder point");
         item.ReorderQuantity = Quantity(item.ReorderQuantity, "The reorder quantity");
         item.Measurements = MeasurementRules.Normalize(item.Measurements);
-        if (item.ShelfLifeDays is < 1 or > MaxShelfLifeDays)
-        {
-            throw new BusinessRuleException($"A shelf life is from 1 to {MaxShelfLifeDays} days.");
-        }
-
-        if (!item.TracksExpiry)
-        {
-            item.ShelfLifeDays = null;
-        }
 
         var seen = new HashSet<int>();
         foreach (var entry in item.Suppliers)

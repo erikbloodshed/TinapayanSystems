@@ -8,22 +8,22 @@ using TinapayanMMS.UseCases.Purchasing;
 
 namespace TinapayanMMS.Presentation.Purchasing;
 
-/// <summary>A lot of the order that can go back, as a Return row picks it: "1 · Bread Flour · MILL-881 · Warehouse (75 kg)".</summary>
-public sealed record ReturnLotChoice(ReturnableLot Lot, string Text);
+/// <summary>What of the order can go back, as a Return row picks it: "1 · Bread Flour · Warehouse (75 kg)".</summary>
+public sealed record ReturnStockChoice(ReturnableStock Stock, string Text);
 
 /// <summary>
 /// What went back to the supplier from a purchase order, on its Return tab (docs/adr/0045), as its Receive tab holds what
-/// came: one table of rows, each a lot one of the order's received lines brought in, at a place it's at, how much went back,
+/// came: one table of rows, each one of the order's received lines, from a place its item is at, how much went back,
 /// the day and why (the row above's to start with). Save settles stock with it: a row added takes the goods out of stock, one
 /// taken off or lowered puts them back. There is no Return button and no return form: the order's own number carries every
-/// movement. Auto Fill adds a row for each lot with all of it that can go back. The rows are in the form's undo with the rest
+/// movement. Auto Fill adds a row for each received line with all of it that can go back. The rows are in the form's undo with the rest
 /// of it, and need Receiving's Edit right.
 /// </summary>
 public sealed partial class PurchaseOrderForm
 {
-    private IReadOnlyList<ReturnableLot> _returnable = [];
+    private IReadOnlyList<ReturnableStock> _returnable = [];
 
-    private IReadOnlyList<ReturnLotChoice> _returnLotChoices = [];
+    private IReadOnlyList<ReturnStockChoice> _returnChoices = [];
 
     // The tabs as last read, to tell what's been typed on each since.
     private PurchaseOrderStock? _savedStock;
@@ -43,7 +43,7 @@ public sealed partial class PurchaseOrderForm
 
     public ScreenCommand RemoveReturnLineCommand { get; private set; } = null!;
 
-    /// <summary>What the order says went back, each row a lot one of its received lines brought in.</summary>
+    /// <summary>What the order says went back, each row naming the received line it sends back of.</summary>
     public ObservableCollection<PurchaseOrderReturnRow> ReturnLines { get; } = [];
 
     /// <summary>
@@ -62,26 +62,26 @@ public sealed partial class PurchaseOrderForm
     /// <summary>Goods can go back on it now: something has come against it, for someone with Receiving's Edit right.</summary>
     public bool CanReturn => AreDetailsReady && EditingId != 0 && PurchaseOrderReturningRules.CanReturn(Status) && _user.CanEdit(AccessArea.Receiving);
 
-    // Whether a row is typed enough for the server to keep it: a lot of the order at a place it's at, and how much.
-    private bool IsReady(PurchaseOrderReturnRow row) => ReturnLotOf(row) is not null && row.Quantity is > 0m;
+    // Whether a row is typed enough for the server to keep it: a received line of the order, a place its item is at, and how much.
+    private bool IsReady(PurchaseOrderReturnRow row) => ReturnStockOf(row) is not null && row.Quantity is > 0m;
 
-    /// <summary>The order's lots a Return row can send back, each at a place it's at.</summary>
-    public IReadOnlyList<ReturnLotChoice> ReturnLotChoices => _returnLotChoices;
+    /// <summary>What of the order a Return row can send back: each received line at each place its item is at.</summary>
+    public IReadOnlyList<ReturnStockChoice> ReturnStockChoices => _returnChoices;
 
-    public ReturnLotChoice? ReturnLotOf(PurchaseOrderReturnRow row) =>
-        _returnLotChoices.FirstOrDefault(c => c.Lot.ReceivedLineId == row.ReceivedLineId && c.Lot.LocationId == row.LocationId && c.Lot.Sublocation == row.Sublocation);
+    public ReturnStockChoice? ReturnStockOf(PurchaseOrderReturnRow row) =>
+        _returnChoices.FirstOrDefault(c => c.Stock.ReceivedLineId == row.ReceivedLineId && c.Stock.LocationId == row.LocationId && c.Stock.Sublocation == row.Sublocation);
 
     /// <summary>A row going back's unit: its item's standard unit, which returns count in.</summary>
     public string ReturnUnitOf(PurchaseOrderReturnRow row) =>
-        _returnable.FirstOrDefault(l => l.ReceivedLineId == row.ReceivedLineId) is { } lot ? StandardUnitOf(lot.ItemId) : string.Empty;
+        _returnable.FirstOrDefault(l => l.ReceivedLineId == row.ReceivedLineId) is { } stock ? StandardUnitOf(stock.ItemId) : string.Empty;
 
     /// <summary>A returned row's item, how much went back, and where it went from, as its slip shows them.</summary>
     public (string Item, string Quantity, string Place) ReturnedTextOf(PurchaseOrderReturnRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        var lot = _returnable.FirstOrDefault(l => l.ReceivedLineId == row.ReceivedLineId);
+        var stock = _returnable.FirstOrDefault(l => l.ReceivedLineId == row.ReceivedLineId);
         return (
-            lot is null ? "?" : Choices.Items.FirstOrDefault(i => i.Id == lot.ItemId)?.Name ?? "?",
+            stock is null ? "?" : Choices.Items.FirstOrDefault(i => i.Id == stock.ItemId)?.Name ?? "?",
             $"{(row.Quantity ?? 0m).ToString("#,0.####", CultureInfo.CurrentCulture)} {ReturnUnitOf(row)}",
             PlaceText(row.LocationId, row.Sublocation));
     }
@@ -100,9 +100,9 @@ public sealed partial class PurchaseOrderForm
     private int LineOfReceived(int receivedLineId) =>
         (_savedStock?.Received ?? []).FirstOrDefault(r => r.Id == receivedLineId)?.PurchaseOrderLineId ?? 0;
 
-    private string ReturnableText(ReturnableLot lot) =>
-        $"{lot.At} · {Choices.Items.FirstOrDefault(i => i.Id == lot.ItemId)?.Name ?? "?"} · {lot.LotNumber} · {PlaceText(lot.LocationId, lot.Sublocation)} "
-        + $"({lot.OnHand.ToString("#,0.####", CultureInfo.CurrentCulture)} {StandardUnitOf(lot.ItemId)})";
+    private string ReturnableText(ReturnableStock stock) =>
+        $"{stock.At} · {Choices.Items.FirstOrDefault(i => i.Id == stock.ItemId)?.Name ?? "?"} · {PlaceText(stock.LocationId, stock.Sublocation)} "
+        + $"({stock.OnHand.ToString("#,0.####", CultureInfo.CurrentCulture)} {StandardUnitOf(stock.ItemId)})";
 
     private string StandardUnitOf(int itemId) => Choices.Items.FirstOrDefault(i => i.Id == itemId) is { } item ? UnitText(item.StandardUnitId) : string.Empty;
 
@@ -125,34 +125,40 @@ public sealed partial class PurchaseOrderForm
             ? new() { ReturnedOn = above.ReturnedOn, Reason = above.Reason }
             : new() { ReturnedOn = _view.Today };
 
-    // A row for each lot that can still go back from its place, with all of it that can, less what the tab's rows already
-    // send back of it there, and never more of a received line than came in on it (inFlow's Auto Fill returns the order).
+    // A row for each received line that can still go back from a place, with all of it that can, less what the tab's rows
+    // already send back of its item there, and never more of a received line than came in on it (inFlow's Auto Fill
+    // returns the order). Each received line takes first from the place it came into, then from wherever else its item is.
     private void ReturnAutoFill()
     {
+        var cameInto = (_savedStock?.Received ?? []).ToDictionary(r => r.Id, r => (r.LocationId, Sublocation: r.Sublocation ?? string.Empty));
+        bool CameInto(ReturnableStock stock) => cameInto.TryGetValue(stock.ReceivedLineId, out var place)
+            && place.LocationId == stock.LocationId && string.Equals(place.Sublocation, stock.Sublocation, StringComparison.OrdinalIgnoreCase);
+
         var leftOfLine = new Dictionary<int, decimal>();
-        foreach (var lot in _returnable)
+        foreach (var stock in _returnable.OrderBy(s => s.At).ThenBy(s => !CameInto(s)))
         {
-            var left = leftOfLine.TryGetValue(lot.ReceivedLineId, out var was)
+            var left = leftOfLine.TryGetValue(stock.ReceivedLineId, out var was)
                 ? was
-                : lot.Came - ReturnLines.Where(r => r.ReceivedLineId == lot.ReceivedLineId).Sum(r => r.Quantity ?? 0m);
-            var here = lot.OnHand - SentBackFrom(lot);
+                : stock.Came - ReturnLines.Where(r => r.ReceivedLineId == stock.ReceivedLineId).Sum(r => r.Quantity ?? 0m);
+            // What's sent back from the place counts the rows added here already: an item at a place is one stock.
+            var here = stock.OnHand - SentBackFrom(stock);
             var take = decimal.Min(here, left);
             if (take > 0m)
             {
                 var row = NewReturnRow();
-                (row.ReceivedLineId, row.LocationId, row.Sublocation, row.Quantity) = (lot.ReceivedLineId, lot.LocationId, lot.Sublocation, take);
+                (row.ReceivedLineId, row.LocationId, row.Sublocation, row.Quantity) = (stock.ReceivedLineId, stock.LocationId, stock.Sublocation, take);
                 ReturnLines.Add(WatchedReturn(row));
                 left -= take;
             }
 
-            leftOfLine[lot.ReceivedLineId] = left;
+            leftOfLine[stock.ReceivedLineId] = left;
         }
     }
 
-    // The lots the Return tab sends back more of than is at their place, where the shop allows negative stock: the warning
-    // that goes before the question (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it,
-    // as the server then refuses the save anyway (docs/adr/0022). A lot at a place is one stock, whichever Receive row a
-    // row hangs off, so it's warned of once.
+    // The places the Return tab sends back more of an item from than is there, where the shop allows negative stock: the
+    // warning that goes before the question (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't
+    // allow it, as the server then refuses the save anyway (docs/adr/0022). An item at a place is one stock, whichever
+    // Receive row a row hangs off, so it's warned of once.
     private string BelowZeroWarning()
     {
         if (!Choices.AllowsNegativeStock)
@@ -161,27 +167,26 @@ public sealed partial class PurchaseOrderForm
         }
 
         var below = _returnable
-            .GroupBy(l => (l.LotId, l.LocationId, Sublocation: l.Sublocation.ToUpperInvariant()))
+            .GroupBy(l => (l.ItemId, l.LocationId, Sublocation: l.Sublocation.ToUpperInvariant()))
             .Select(g => g.First())
-            .Select(lot => (Lot: lot, Taking: SentBackFrom(lot)))
-            .Where(p => p.Taking > p.Lot.OnHand)
+            .Select(stock => (Stock: stock, Taking: SentBackFrom(stock)))
+            .Where(p => p.Taking > p.Stock.OnHand)
             .Select(p => StockRules.BelowZeroLine(
-                Choices.Items.FirstOrDefault(i => i.Id == p.Lot.ItemId)?.Name ?? "?",
-                p.Lot.LotNumber,
-                PlaceText(p.Lot.LocationId, p.Lot.Sublocation),
-                p.Lot.OnHand,
+                Choices.Items.FirstOrDefault(i => i.Id == p.Stock.ItemId)?.Name ?? "?",
+                PlaceText(p.Stock.LocationId, p.Stock.Sublocation),
+                p.Stock.OnHand,
                 p.Taking,
-                StandardUnitOf(p.Lot.ItemId)))
+                StandardUnitOf(p.Stock.ItemId)))
             .ToList();
         return StockRules.BelowZeroWarning(below);
     }
 
-    // What the tab's rows ask of a lot at a place over what's saved of them, whichever Receive row each hangs off: two
-    // deliveries of one supplier lot are one and the same stock there, so a row of either takes from what both can send
-    // back. A row saved is already out of the lot's stock on hand, so only what it asks for over that counts again.
-    private decimal SentBackFrom(ReturnableLot lot) => ReturnLines
-        .Where(r => LotOfReceived(r.ReceivedLineId) == lot.LotId && r.LocationId == lot.LocationId
-            && string.Equals(r.Sublocation, lot.Sublocation, StringComparison.OrdinalIgnoreCase))
+    // What the tab's rows ask of an item at a place over what's saved of them, whichever Receive row each hangs off: two
+    // deliveries of one item are one and the same stock there, so a row of either takes from what both can send back. A
+    // row saved is already out of the stock on hand, so only what it asks for over that counts again.
+    private decimal SentBackFrom(ReturnableStock stock) => ReturnLines
+        .Where(r => ItemOfReceived(r.ReceivedLineId) == stock.ItemId && r.LocationId == stock.LocationId
+            && string.Equals(r.Sublocation, stock.Sublocation, StringComparison.OrdinalIgnoreCase))
         .Sum(r => (r.Quantity ?? 0m) - SavedQuantityOf(r));
 
     // How much of a row is in stock's hands already: 0 for a row typed since, and for one saved whose place has changed,
@@ -190,8 +195,8 @@ public sealed partial class PurchaseOrderForm
         (_savedStock?.Returned ?? []).FirstOrDefault(r => r.Id == row.Id && r.LocationId == row.LocationId
             && string.Equals(r.Sublocation ?? string.Empty, row.Sublocation, StringComparison.OrdinalIgnoreCase))?.Quantity ?? 0m;
 
-    private int LotOfReceived(int? receivedLineId) =>
-        (_savedStock?.Received ?? []).FirstOrDefault(r => r.Id == receivedLineId)?.LotId ?? 0;
+    private int ItemOfReceived(int? receivedLineId) =>
+        _returnable.FirstOrDefault(r => r.ReceivedLineId == receivedLineId)?.ItemId ?? 0;
 
     private PurchaseOrderReturnRow WatchedReturn(PurchaseOrderReturnRow row, bool started = true)
     {
@@ -224,14 +229,14 @@ public sealed partial class PurchaseOrderForm
         }
     }
 
-    // A lot picked, or another place of it, with no amount typed or more than can go back from there, starts with all
+    // A received line picked, or another place of its item, with no amount typed or more than can go back from there, starts with all
     // that can.
     private void OnReturnLineChanged(PurchaseOrderReturnRow row, PropertyChangedEventArgs e)
     {
         if (!IsBusyApplying
             && e.PropertyName is nameof(PurchaseOrderReturnRow.ReceivedLineId) or nameof(PurchaseOrderReturnRow.LocationId) or nameof(PurchaseOrderReturnRow.Sublocation)
-            && ReturnLotOf(row) is { } picked
-            && decimal.Min(picked.Lot.OnHand, picked.Lot.Came) is var most
+            && ReturnStockOf(row) is { } picked
+            && decimal.Min(picked.Stock.OnHand, picked.Stock.Came) is var most
             && (row.Quantity is null || row.Quantity > most))
         {
             row.Quantity = most;
@@ -256,11 +261,11 @@ public sealed partial class PurchaseOrderForm
         TakeReturnChoices();
     }
 
-    // The lots' texts name items and places: made again as the choices load.
+    // The choices' texts name items and places: made again as the choices load.
     private void TakeReturnChoices()
     {
-        _returnLotChoices = [.. _returnable.Select(l => new ReturnLotChoice(l, ReturnableText(l)))];
-        RaisePropertyChanged(nameof(ReturnLotChoices));
+        _returnChoices = [.. _returnable.Select(l => new ReturnStockChoice(l, ReturnableText(l)))];
+        RaisePropertyChanged(nameof(ReturnStockChoices));
     }
 
     // What was typed on the tabs, put back once the order's own save has read it again, still to save.
@@ -316,13 +321,6 @@ public sealed partial class PurchaseOrderForm
     // Save settles the tabs with stock (docs/adr/0045), warning first of what comes to more than was ordered.
     private async Task SaveStockAsync(bool completes = false)
     {
-        // With no Expiry column, a row of an item that expires with no shelf life can't be saved, nor typed to be.
-        if (CanReceive && UndatedText(ToSave(ReceiveLines, static l => l.IsBlank)) is { } undated)
-        {
-            (SuccessMessage, ErrorMessage) = (null, undated);
-            return;
-        }
-
         var over = CanReceive && !completes ? OverText(TypedOf(ToSave(ReceiveLines, static l => l.IsBlank))) ?? string.Empty : string.Empty;
         var below = CanReturn ? BelowZeroWarning() : string.Empty;
         if (over.Length > 0 || below.Length > 0)

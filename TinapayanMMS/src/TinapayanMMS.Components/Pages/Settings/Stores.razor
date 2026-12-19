@@ -1,28 +1,15 @@
 @inherits ScreenBase<StoresState>
 @implements IReloadsOnChanges
 
-@* Settings → Stock and Purchasing: the warehouse's own settings (docs/adr/0023), which of a lot's fields a purchase
-   order's Receive tab asks for, and whether a posting may take stock below 0 (docs/adr/0022). What a purchase order is
+@* Settings → Stock and Purchasing: the warehouse's own settings, which of a place's fields a purchase order's Receive tab
+   asks for (docs/adr/0049), and whether a posting may take stock below 0 (docs/adr/0022). What a purchase order is
    taxed at is Settings → Taxing Schemes' (docs/adr/0042). *@
 <div class="card-wrap">
     <section class="card fixed-card">
-        <FormRow Label="Near Expiry" For="near-expiry">
-            <NumberField ID="near-expiry" TValue="decimal?" Value="State!.NearExpiryDays" ValueChanged="v => State!.NearExpiryDays = v" Format="N0" Min="0" Max="365" Suffix="days"
-                         Tooltip="A lot expiring within this many days shows in orange, and on the Expiring report" />
-        </FormRow>
-    </section>
-
-    <section class="card fixed-card">
         <h2 class="section-header">Receiving</h2>
-        <p class="caption">The columns a purchase order's Receive tab shows. A column turned off is left out, and each lot takes what it would start with.</p>
-        <FormRow Label="Lot">
-            <span data-title="Off: each lot is named after its receiving report and line."><SfCheckBox @bind-Checked="State!.ReceivesLot" Label="The supplier's lot number" /></span>
-        </FormRow>
-        <FormRow Label="Expiry">
-            <span data-title="Off: an item that expires takes the expiry its shelf life suggests. One with no shelf life set can't be received until it has one, or this is on."><SfCheckBox @bind-Checked="State!.ReceivesExpiry" Label="The lot's expiry date" /></span>
-        </FormRow>
+        <p class="caption">The columns a purchase order's Receive tab shows. A column turned off is left out, and each row takes what it would start with.</p>
         <FormRow Label="Sublocation">
-            <span data-title="Off: a lot put away at its item's own location goes to the item's sublocation there; elsewhere, to none."><SfCheckBox @bind-Checked="State!.ReceivesSublocation" Label="The shelf or bin it's put on" /></span>
+            <span data-title="Off: what's put away at its item's own location goes to the item's sublocation there; elsewhere, to none."><SfCheckBox @bind-Checked="State!.ReceivesSublocation" Label="The shelf or bin it's put on" /></span>
         </FormRow>
         <FormRow Label="Temperature">
             <span data-title="Off: no temperature is taken on arrival."><SfCheckBox @bind-Checked="State!.ReceivesTemperature" Label="°C taken on arrival" /></span>
@@ -32,12 +19,12 @@
     <section class="card fixed-card">
         <h2 class="section-header">Negative Stock</h2>
         <p class="caption">
-            For stock that's come but whose receipt isn't typed in yet. The form warns which lot goes below 0 and posts it once that's confirmed; the receipt,
+            For stock that's come but whose receipt isn't typed in yet. The form warns which item goes below 0 at which place and posts it once that's confirmed; the receipt,
             or a count, puts the figure right. Off, the warehouse is refused a release of more than is at a place.
         </p>
         <FormRow Label="Below Zero">
-            <span data-title="Off: a release, transfer, wastage, return, adjustment or count is refused where it would take a lot below 0 at its place.">
-                <SfCheckBox @bind-Checked="State!.AllowsNegativeStock" Label="A posting may take a lot below 0 at its place" />
+            <span data-title="Off: a release, transfer, wastage, return, adjustment or count is refused where it would take an item below 0 at its place.">
+                <SfCheckBox @bind-Checked="State!.AllowsNegativeStock" Label="A posting may take stock below 0 at a place" />
             </span>
         </FormRow>
     </section>

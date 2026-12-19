@@ -14,10 +14,10 @@ public static class SettingsPages
 
     public static SettingsPage StockAndPurchasing { get; } = new(
         "Stock and Purchasing", SettingsGroup.Shop, typeof(Stores),
-        "When stock counts as near its expiry, what receiving asks for, and whether stock may go below 0.",
+        "What receiving asks for, and whether stock may go below 0.",
         SettingsReach.Everyone)
     {
-        Holds = ["Near Expiry", "Receiving", "Lot", "Expiry", "Sublocation", "Temperature", "Negative Stock", "Below Zero"],
+        Holds = ["Receiving", "Sublocation", "Temperature", "Negative Stock", "Below Zero"],
     };
 
     public static SettingsPage Printing { get; } = new(

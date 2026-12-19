@@ -10,7 +10,7 @@ namespace TinapayanMMS.UseCases.Purchasing;
 /// Save settling the order's tabs with stock (docs/adr/0045), for IPurchaseOrderStockEditor, in its transaction with the
 /// order's row taken: what the tab now says is compared with what it said when last saved, line by line, and the difference
 /// is posted under the order's own number (FormNumbers.PurchaseOrders) — a line added or raised brings that much in, one
-/// taken off or lowered reverses it, and one whose lot or place changed is reversed where it was and posted where it now
+/// taken off or lowered reverses it, and one whose item or place changed is reversed where it was and posted where it now
 /// is. The movements stay append-only (docs/adr/0022): a correction is new movements, never an edited one. StockPoster
 /// refuses a level below 0, so stock that has gone can't be taken back; both tabs' settling is planned first and posted
 /// together by <see cref="PostAsync"/>, what comes in before what goes out, so neither a delivery moved from one place to
@@ -22,7 +22,7 @@ internal sealed class PurchaseOrderStockSettling(IPurchaseOrderStockRepository l
     private const string ReturnCorrectedText = "What went back was corrected";
 
     /// <summary>
-    /// Settles the Receive tab, <paramref name="typed"/> normalized and lotted: its rows saved, and the stock movements
+    /// Settles the Receive tab, <paramref name="typed"/> normalized: its rows saved, and the stock movements
     /// they ask for, which <see cref="PostAsync"/> posts. A line taken off, or lowered under what has gone back of it, is
     /// refused: its return goes with it.
     /// </summary>
@@ -140,18 +140,18 @@ internal sealed class PurchaseOrderStockSettling(IPurchaseOrderStockRepository l
         return [.. postings.Select(p => p.ItemId).Distinct()];
     }
 
-    // Goods coming in on the order, or a reversal taking back what a line said came. A line with no lot, its item
-    // non-stocked (docs/adr/0047), moves no stock either way.
+    // Goods coming in on the order, or a reversal taking back what a line said came. A line that brings no stock in, its
+    // item non-stocked (docs/adr/0047), moves none either way.
     private static void Came(List<StockPosting> postings, PurchaseOrder order, ReceivedLine line, decimal quantity, bool into)
     {
-        if (line.LotId is not { } lotId)
+        if (!line.BringsStock)
         {
             return;
         }
 
         var place = new StockPlace(line.LocationId, line.Sublocation);
         postings.Add(new StockPosting(
-            StockMovementType.Receipt, line.ItemId, lotId, quantity, into ? null : place, into ? place : null,
+            StockMovementType.Receipt, line.ItemId, quantity, into ? null : place, into ? place : null,
             FormNumbers.PurchaseOrders, order.Id, order.Number!, Remarks: into ? null : CorrectedText));
     }
 
@@ -160,18 +160,18 @@ internal sealed class PurchaseOrderStockSettling(IPurchaseOrderStockRepository l
     {
         var place = new StockPlace(line.LocationId, line.Sublocation);
         postings.Add(new StockPosting(
-            StockMovementType.SupplierReturn, line.ItemId, line.LotId, quantity, back ? place : null, back ? null : place,
+            StockMovementType.SupplierReturn, line.ItemId, quantity, back ? place : null, back ? null : place,
             FormNumbers.PurchaseOrders, order.Id, order.Number!, Remarks: back ? line.Reason : ReturnCorrectedText));
     }
 
-    // Whether a line still moves the same item, lot and place, so only the difference in quantity is posted.
+    // Whether a line still moves the same item at the same place, so only the difference in quantity is posted.
     private static bool IsSameStock(ReceivedLine before, ReceivedLine now) =>
-        (before.ItemId, before.LotId, before.LocationId) == (now.ItemId, now.LotId, now.LocationId)
+        (before.ItemId, before.BringsStock, before.LocationId) == (now.ItemId, now.BringsStock, now.LocationId)
         && string.Equals(before.Sublocation, now.Sublocation, StringComparison.OrdinalIgnoreCase);
 
     /// <inheritdoc cref="IsSameStock(ReceivedLine, ReceivedLine)"/>
     private static bool IsSameStock(ReturnedLine before, ReturnedLine now) =>
-        (before.ItemId, before.LotId, before.LocationId) == (now.ItemId, now.LotId, now.LocationId)
+        (before.ItemId, before.LocationId) == (now.ItemId, now.LocationId)
         && string.Equals(before.Sublocation, now.Sublocation, StringComparison.OrdinalIgnoreCase);
 
     // What comes into a place first, then what leaves one: a save that moves a delivery, or swaps two lines' places, then

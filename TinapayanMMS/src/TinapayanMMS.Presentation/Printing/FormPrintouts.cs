@@ -53,7 +53,7 @@ public static class FormPrintouts
 
     /// <summary>
     /// The slip of a delivery on <paramref name="form"/>'s Receive tab (docs/adr/0045): its rows of one day, with the order's
-    /// number, the supplier's DR, and each row's lot, place and temperature. The order has no receiving report to print.
+    /// number, the supplier's DR, and each row's place and temperature. The order has no receiving report to print.
     /// </summary>
     public static Printout OfReceipt(PurchaseOrderForm form, DateOnly day, DateTime printedAt)
     {
@@ -68,11 +68,11 @@ public static class FormPrintouts
             ],
             new PrintedTable(
                 null,
-                [new("Item"), new("Quantity", IsNumber: true), new("Lot"), new("Expiry", KeepsToOneLine: true), new("Place"), new("Temp °C", IsNumber: true)],
+                [new("Item"), new("Quantity", IsNumber: true), new("Place"), new("Temp °C", IsNumber: true)],
                 [.. lines.Select(l =>
                 {
                     var (item, quantity, place) = PurchaseOrderForm.ReceivedTextOf(l);
-                    return Row(item, quantity, l.LotNumber, Day(l.ExpiryDate), place, Quantity(l.Temperature));
+                    return Row(item, quantity, place, Quantity(l.Temperature));
                 })]),
             ["Received by", "Checked by"]);
     }
@@ -124,12 +124,12 @@ public static class FormPrintouts
             [new("Department", form.Department?.Name ?? ""), new("Returned", Day(form.ReturnedOnValue)), new("Posted", form.PostedText ?? ""), new("Remarks", form.Remarks)],
             new PrintedTable(
                 null,
-                [new("Released on"), new("Item"), new("Lot"), new("Place"), new("Quantity", IsNumber: true), new("Unit")],
+                [new("Released on"), new("Item"), new("Place"), new("Quantity", IsNumber: true), new("Unit")],
                 [.. form.Lines.Where(l => l.Released is not null).Select(l =>
                 {
                     var item = form.Choices.Items.FirstOrDefault(i => i.Id == l.Released!.ItemId);
                     return Row(
-                        l.Released!.ReleaseNumber, item?.Name, l.Released.LotNumber, Place(l.Released.Location, l.Released.Sublocation), Quantity(l.Quantity),
+                        l.Released!.ReleaseNumber, item?.Name, Place(l.Released.Location, l.Released.Sublocation), Quantity(l.Quantity),
                         UnitOf(item, form.Choices.Units));
                 })]),
             ["Returned by", "Received by"]);
@@ -143,13 +143,13 @@ public static class FormPrintouts
         var table = form.IsWastage
             ? new PrintedTable(
                 null,
-                [new("Item"), new("Lot"), new("Place"), new("Wasted", IsNumber: true), new("Unit"), new("Why")],
-                [.. lines.Select(l => Row(l.Item!.Name, l.Lot?.LotNumber, LotPlace(l.Lot), Quantity(l.Wasted), UnitOf(l.Item, units), l.Reason?.ToString()))])
+                [new("Item"), new("Place"), new("Wasted", IsNumber: true), new("Unit"), new("Why")],
+                [.. lines.Select(l => Row(l.Item!.Name, StockPlace(l.Place), Quantity(l.Wasted), UnitOf(l.Item, units), l.Reason?.ToString()))])
             : new PrintedTable(
                 null,
-                [new("Item"), new("Lot"), new("Place"), new("On Hand", IsNumber: true), new("Difference", IsNumber: true), new("New Qty", IsNumber: true), new("Unit")],
+                [new("Item"), new("Place"), new("On Hand", IsNumber: true), new("Difference", IsNumber: true), new("New Qty", IsNumber: true), new("Unit")],
                 [.. lines.Select(l => Row(
-                    l.Item!.Name, l.Lot?.LotNumber ?? $"{l.LotNumber} (new)", l.Lot is { } lot ? LotPlace(lot) : Place(l.Location?.Name, l.Sublocation),
+                    l.Item!.Name, l.Place is { } place ? StockPlace(place) : Place(l.Location?.Name, l.Sublocation),
                     Quantity(l.OnHand), Quantity(l.Change), Quantity(l.After), UnitOf(l.Item, units)))]);
         return Form(
             $"{(form.IsWastage ? "Wastage Report" : "Stock Adjustment")} {form.Number}", form.Number, printedAt,
@@ -165,7 +165,7 @@ public static class FormPrintouts
     public static Printout Of(CountSheetForm form, bool blind, DateTime printedAt)
     {
         ArgumentNullException.ThrowIfNull(form);
-        List<PrintedColumn> columns = [new("Item"), new("Lot"), new("Expiry", KeepsToOneLine: true), new("Place")];
+        List<PrintedColumn> columns = [new("Item"), new("Place")];
         if (!blind)
         {
             columns.Add(new("Expected", IsNumber: true));
@@ -180,7 +180,7 @@ public static class FormPrintouts
                 columns,
                 [.. form.Lines.Select(l => (IReadOnlyList<string>)
                 [
-                    l.Item?.Name ?? "", l.Lot.LotNumber, Day(l.Lot.ExpiryDate), LotPlace(l.Lot),
+                    l.Item?.Name ?? "", StockPlace(l.Place),
                     .. blind ? [""] : new[] { Quantity(l.Snapshot), Quantity(l.Counted), Quantity(l.Difference) },
                     UnitOf(l.Item, form.Choices.Units),
                 ])]),
@@ -195,9 +195,9 @@ public static class FormPrintouts
             [new("Transferred", Day(form.TransferredOnValue)), new("Posted", form.PostedText ?? ""), new("Remarks", form.Remarks)],
             new PrintedTable(
                 null,
-                [new("Item"), new("Lot"), new("From"), new("To"), new("Quantity", IsNumber: true), new("Unit")],
+                [new("Item"), new("From"), new("To"), new("Quantity", IsNumber: true), new("Unit")],
                 [.. form.Lines.Where(l => l.Item is not null).Select(l => Row(
-                    l.Item!.Name, l.Lot?.LotNumber, LotPlace(l.Lot), Place(l.To?.Name, l.ToSublocation), Quantity(l.Quantity), UnitOf(l.Item, form.Choices.Units)))]),
+                    l.Item!.Name, StockPlace(l.Place), Place(l.To?.Name, l.ToSublocation), Quantity(l.Quantity), UnitOf(l.Item, form.Choices.Units)))]),
             ["Released by", "Received by"]);
     }
 
@@ -206,15 +206,10 @@ public static class FormPrintouts
 
     private static IReadOnlyList<string> Row(params string?[] cells) => [.. cells.Select(c => c ?? "")];
 
-    private static PrintedTable LotTable(IEnumerable<(ReceivingItemChoice Item, LotAtPlace? Lot, decimal? Quantity)> lines, IReadOnlyList<UnitOfMeasureDetail> units) => new(
-        null,
-        [new("Item"), new("Lot"), new("Expiry", KeepsToOneLine: true), new("Place"), new("Quantity", IsNumber: true), new("Unit")],
-        [.. lines.Select(l => Row(l.Item.Name, l.Lot?.LotNumber, Day(l.Lot?.ExpiryDate), LotPlace(l.Lot), Quantity(l.Quantity), UnitOf(l.Item, units)))]);
-
     private static string UnitOf(ReceivingItemChoice? item, IReadOnlyList<UnitOfMeasureDetail> units) =>
         item is null ? "" : units.FirstOrDefault(u => u.Id == item.StandardUnitId)?.Abbreviation ?? "";
 
-    private static string LotPlace(LotAtPlace? lot) => lot is null ? "" : Place(lot.Location, lot.Sublocation);
+    private static string StockPlace(StockAtPlace? place) => place is null ? "" : place.Place;
 
     private static string Place(string? location, string? sublocation) =>
         location is null ? "" : string.IsNullOrEmpty(sublocation) ? location : $"{location}/{sublocation}";

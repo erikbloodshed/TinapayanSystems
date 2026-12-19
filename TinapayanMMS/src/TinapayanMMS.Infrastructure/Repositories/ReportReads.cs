@@ -29,18 +29,17 @@ public sealed class ReportReads(IDbContextFactory<TinapayanMMSDbContext> dbConte
         var departments = await dbContext.Departments.AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.Name, cancellationToken);
         var rows = await (
                 from movement in dbContext.StockMovements.AsNoTracking()
-                join lot in dbContext.StockLots on movement.LotId equals lot.Id
                 where movement.OccurredAt < before && (itemId == null || movement.ItemId == itemId)
                 orderby movement.OccurredAt, movement.Id
                 select new
                 {
-                    movement.OccurredAt, movement.Type, movement.ItemId, movement.LotId, lot.LotNumber, lot.ExpiryDate,
+                    movement.OccurredAt, movement.Type, movement.ItemId,
                     movement.FromLocationId, movement.FromSublocation, movement.ToLocationId, movement.ToSublocation,
                     movement.Quantity, movement.FormNumber, movement.DepartmentId,
                 })
             .ToListAsync(cancellationToken);
         return [.. rows.Select(r => new ReportMovement(
-            r.OccurredAt, r.Type, r.ItemId, r.LotId, r.LotNumber, r.ExpiryDate, Place(locations, r.FromLocationId, r.FromSublocation),
+            r.OccurredAt, r.Type, r.ItemId, Place(locations, r.FromLocationId, r.FromSublocation),
             Place(locations, r.ToLocationId, r.ToSublocation), r.Quantity, r.FormNumber,
             r.DepartmentId is { } d ? departments.GetValueOrDefault(d) : null))];
     }

@@ -31,7 +31,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(TabTitle),
         nameof(CanEditOrder), nameof(TaxRate), nameof(TaxText), nameof(Totals),
         nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(ReceiveNotYetText), nameof(CanReceive), nameof(ShowsReturnTab), nameof(CanReturn),
-        nameof(ReturnLotChoices),
+        nameof(ReturnStockChoices),
     ];
 
     private readonly PurchaseOrdersState _view;

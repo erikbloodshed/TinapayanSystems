@@ -5,7 +5,7 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Count Sheets view: the sheet's buttons for its step, its figures and header; while it's open, Add by
-   Item and Add by Location fill its lines, one per lot at its place; once started, each line shows what was expected and
+   Item and Add by Location fill its lines, one per item at a place; once started, each line shows what was expected and
    its count is typed straight into the table. Complete posts the differences. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
@@ -94,8 +94,6 @@
                 <LineGrid TRow="CountSheetLineRow" Items="State!.Lines" ReadOnly="!State!.CanTypeCounts" @bind-SelectedItem="State!.SelectedLine">
                     <Header>
                         <th class="col-item">Item</th>
-                        <th class="col-lot">Lot</th>
-                        <th class="col-date">Expiry</th>
                         <th class="col-location">Place</th>
                         @if (State!.IsCounting)
                         {
@@ -107,16 +105,14 @@
                     </Header>
                     <Row Context="row">
                         <td class="cell-text">@(row.Item?.Name ?? "?")</td>
-                        <td class="cell-text">@row.Lot.LotNumber</td>
-                        <td class="cell-text muted">@(row.Lot.ExpiryDate?.ToString("MMM d, yyyy") ?? "")</td>
-                        <td class="cell-text">@CountSheetForm.PlaceOf(row.Lot)</td>
+                        <td class="cell-text">@CountSheetForm.PlaceOf(row.Place)</td>
                         @if (State!.IsCounting)
                         {
                             <td class="cell-text muted col-number">@(row.Snapshot?.ToString("#,0.####") ?? "")</td>
                             <td><NumberField TValue="decimal?" Value="row.Counted" ValueChanged="@(Cells.Of(row, nameof(CountSheetLineRow.Counted), static (CountSheetLineRow r, decimal? v) => r.Counted = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
-                            <td class="cell-text col-number @(row.Difference < 0 ? "expiry-near" : "")">@(row.Difference?.ToString("+#,0.####;-#,0.####;0") ?? "")</td>
+                            <td class="cell-text col-number @(row.Difference < 0 ? "warn-text" : "")">@(row.Difference?.ToString("+#,0.####;-#,0.####;0") ?? "")</td>
                         }
-                        <td class="cell-text muted">@State!.UnitOf(row.Lot.ItemId)</td>
+                        <td class="cell-text muted">@State!.UnitOf(row.Place.ItemId)</td>
                     </Row>
                 </LineGrid>
             </div>

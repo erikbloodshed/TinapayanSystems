@@ -1,4 +1,3 @@
-using System.Globalization;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Interfaces;
@@ -11,18 +10,18 @@ using TinapayanMMS.UseCases.Changes;
 namespace TinapayanMMS.UseCases.Requisitions;
 
 /// <summary>
-/// A lot proposed for a requisition's line: how much to take from it, in standard units, and whether it's elsewhere. No lot
-/// for a non-stocked item (docs/adr/0047): all of it, from where the requisition is issued from.
+/// A place proposed for a requisition's line: how much to take from it, in standard units, and whether it's elsewhere. A
+/// non-stocked item (docs/adr/0047) is proposed all of it, from where the requisition is issued from.
 /// </summary>
-public sealed record ProposedPick(int? LotId, int LocationId, string Sublocation, decimal Quantity, bool IsElsewhere);
+public sealed record ProposedPick(int LocationId, string Sublocation, decimal Quantity, bool IsElsewhere);
 
 /// <summary>
-/// A requisition's line as a release sees it: what's still to be released, in standard units; every lot of its item with
-/// stock, at its place; and the lots proposed, earliest expiry first (ReleaseRules.ProposeLots). A non-stocked item
-/// (<paramref name="IsStocked"/> false, docs/adr/0047) has no lots: it's released for the record, taking nothing out of stock.
+/// A requisition's line as a release sees it: what's still to be released, in standard units; every place its item has
+/// stock at; and the places proposed, where it's issued from first (ReleaseRules.ProposePlaces, docs/adr/0049). A
+/// non-stocked item (<paramref name="IsStocked"/> false, docs/adr/0047) is released for the record, taking nothing out of stock.
 /// </summary>
 public sealed record ReleasePlanLine(
-    int RequisitionLineId, int ItemId, int UnitId, decimal UomFactor, decimal Remaining, IReadOnlyList<LotAtPlace> Lots, IReadOnlyList<ProposedPick> Proposed,
+    int RequisitionLineId, int ItemId, int UnitId, decimal UomFactor, decimal Remaining, IReadOnlyList<StockAtPlace> Places, IReadOnlyList<ProposedPick> Proposed,
     bool IsStocked = true);
 
 /// <summary>A release as a requisition's form lists it.</summary>
@@ -30,16 +29,16 @@ public sealed record ReleaseSummary(int Id, string Number, DateOnly ReleasedOn, 
 
 /// <summary>
 /// What a release of a requisition starts from: its lines still to be released, the releases before, and whether the shop
-/// allows a lot to go below 0 at its place (docs/adr/0022), which the panel warns of before it posts.
+/// allows stock to go below 0 at a place (docs/adr/0022), which the panel warns of before it posts.
 /// </summary>
 public sealed record ReleasePlan(
     int RequisitionId, DateTime? SavedAt, IReadOnlyList<ReleasePlanLine> Lines, IReadOnlyList<ReleaseSummary> Earlier, bool AllowsNegativeStock);
 
 /// <summary>
-/// A release's line: how much of a lot at a place, in standard units, against a requisition's line; no lot for a non-stocked
-/// item (docs/adr/0047), whose place is the requisition's.
+/// A release's line: how much from a place, in standard units, against a requisition's line; a non-stocked item's
+/// (docs/adr/0047) place is the requisition's.
 /// </summary>
-public sealed record ReleasePick(int RequisitionLineId, int? LotId, int LocationId, string Sublocation, decimal Quantity);
+public sealed record ReleasePick(int RequisitionLineId, int LocationId, string Sublocation, decimal Quantity);
 
 /// <summary>A release to post: the requisition as the form opened it (SavedVersionRules), who took the materials, and its lines.</summary>
 public sealed record ReleaseRequest(
@@ -55,7 +54,7 @@ public interface IReleaseQueries
 public interface IReleaseEditor
 {
     /// <summary>
-    /// Posts it at once: numbered MIS-YYYY-####, its lots taken out of stock with the requisition's department (StockPoster,
+    /// Posts it at once: numbered MIS-YYYY-####, what it takes out of stock with the requisition's department (StockPoster,
     /// refused below 0), and counted against the requisition's lines, all of each, never part (docs/adr/0041). The
     /// requisition is numbered MRS-YYYY-#### if it isn't yet, and released. Its id.
     /// </summary>
@@ -73,44 +72,44 @@ internal sealed class ReleaseQueries(
         AccessRules.EnsureCanView(current.User, AccessArea.Releases);
         var found = await requisitions.FindAsync(requisitionId, cancellationToken) ?? throw new BusinessRuleException(RequisitionQueries.GoneText);
         var byId = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id);
-        var lots = (await stock.AllLotsAsync(cancellationToken)).ToLookup(l => l.ItemId);
+        var places = (await stock.AllStockAsync(cancellationToken)).ToLookup(p => p.ItemId);
         var names = (await users.ListAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.FullName);
         var open = RequisitionRules.IsOpen(found.Status);
         return new(
             found.Id,
             found.UpdatedAt,
-            [.. found.Lines.Where(l => open && RequisitionRules.Remaining(l) > 0m).Select(l => PlanLine(found, l, byId.GetValueOrDefault(l.ItemId), lots[l.ItemId]))],
+            [.. found.Lines.Where(l => open && RequisitionRules.Remaining(l) > 0m).Select(l => PlanLine(found, l, byId.GetValueOrDefault(l.ItemId), places[l.ItemId]))],
             [.. (await releases.OfRequisitionAsync(requisitionId, cancellationToken)).Select(r =>
                 new ReleaseSummary(r.Id, r.Number, r.ReleasedOn, r.ReceivedBy, names.GetValueOrDefault(r.PostedByUserId)))],
             await AllowsNegativeStockAsync(cancellationToken));
     }
 
-    // A line still to be released, with its item's lots and those proposed; a non-stocked item's (docs/adr/0047) all of
-    // it, with no lot, from where the requisition is issued from.
-    private static ReleasePlanLine PlanLine(Requisition found, RequisitionLine l, Item? item, IEnumerable<LotAtPlace> lots)
+    // A line still to be released, with its item's places and those proposed; a non-stocked item's (docs/adr/0047) all of
+    // it, from where the requisition is issued from.
+    private static ReleasePlanLine PlanLine(Requisition found, RequisitionLine l, Item? item, IEnumerable<StockAtPlace> places)
     {
         var remaining = RequisitionRules.Remaining(l);
         if (item is { InventoryType: InventoryType.NonStocked })
         {
             return new ReleasePlanLine(
-                l.Id, l.ItemId, l.UnitId, l.UomFactor, remaining, [], [new ProposedPick(null, found.IssueFromLocationId, string.Empty, remaining, false)], false);
+                l.Id, l.ItemId, l.UnitId, l.UomFactor, remaining, [], [new ProposedPick(found.IssueFromLocationId, string.Empty, remaining, false)], false);
         }
 
-        var itemLots = lots.ToList();
-        var proposed = ReleaseRules.ProposeLots(itemLots, found.IssueFromLocationId, item?.DefaultSublocation ?? string.Empty, found.NeededOn, remaining);
+        var itemPlaces = places.ToList();
+        var proposed = ReleaseRules.ProposePlaces(itemPlaces, found.IssueFromLocationId, item?.DefaultSublocation ?? string.Empty, remaining);
         return new ReleasePlanLine(
-            l.Id, l.ItemId, l.UnitId, l.UomFactor, remaining, itemLots,
-            [.. proposed.Select(p => new ProposedPick(p.Lot.LotId, p.Lot.LocationId, p.Lot.Sublocation, p.Quantity, p.IsElsewhere))]);
+            l.Id, l.ItemId, l.UnitId, l.UomFactor, remaining, itemPlaces,
+            [.. proposed.Select(p => new ProposedPick(p.Place.LocationId, p.Place.Sublocation, p.Quantity, p.IsElsewhere))]);
     }
 
-    /// <summary>Whether the shop lets a lot go below 0 at its place (docs/adr/0022), which the Release panel warns of.</summary>
+    /// <summary>Whether the shop lets stock go below 0 at a place (docs/adr/0022), which the Release panel warns of.</summary>
     private async Task<bool> AllowsNegativeStockAsync(CancellationToken cancellationToken) =>
         (await settings.GetAsync(cancellationToken)).AllowsNegativeStock;
 }
 
 /// <inheritdoc cref="IReleaseEditor"/>
 internal sealed class ReleaseEditor(
-    IUnitOfWork unitOfWork, IRequisitionRepository requisitions, IReleaseRepository releases, IItemRepository items, IStockReads lots, IStockPoster stock,
+    IUnitOfWork unitOfWork, IRequisitionRepository requisitions, IReleaseRepository releases, IItemRepository items, IStockReads reads, IStockPoster stock,
     IFormNumberSource numbers, ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IReleaseEditor
 {
     public async Task<int> PostAsync(ReleaseRequest request, CancellationToken cancellationToken)
@@ -121,13 +120,13 @@ internal sealed class ReleaseEditor(
         var remarks = TextRules.Optional(request.Remarks, Release.RemarksMaxLength, "the remarks");
         if (request.Lines.Count == 0)
         {
-            throw new BusinessRuleException("A release needs a line: a lot to take.");
+            throw new BusinessRuleException("A release needs a line: what's taken, and from where.");
         }
 
-        var (id, itemIds) = await unitOfWork.RunAsync(() => ReleaseAsync(request, user.Id, receivedBy, remarks, cancellationToken), cancellationToken);
+        var (id, itemIds, movesStock) = await unitOfWork.RunAsync(() => ReleaseAsync(request, user.Id, receivedBy, remarks, cancellationToken), cancellationToken);
         changes.Published(ChangeArea.Releases, id);
         changes.Published(ChangeArea.Requisitions, request.RequisitionId);
-        if (request.Lines.Any(l => l.LotId is not null))
+        if (movesStock)
         {
             changes.Published(ChangeArea.Stock, 0);
         }
@@ -140,8 +139,9 @@ internal sealed class ReleaseEditor(
         return id;
     }
 
-    // Under the requisition's lock: the release numbered and added, its lots taken out of stock, the requisition's lines counted.
-    private async Task<(int Id, List<int> ItemIds)> ReleaseAsync(
+    // Under the requisition's lock: the release numbered and added, its lines taken out of stock, the requisition's lines
+    // counted. Whether anything moved stock: a non-stocked item's line doesn't.
+    private async Task<(int Id, List<int> ItemIds, bool MovesStock)> ReleaseAsync(
         ReleaseRequest request, int userId, string receivedBy, string? remarks, CancellationToken cancellationToken)
     {
         await requisitions.LockAsync(request.RequisitionId, cancellationToken);
@@ -175,27 +175,28 @@ internal sealed class ReleaseEditor(
 
         found.Status = RequisitionStatus.Released;
         await requisitions.SaveAsync(found, cancellationToken);
-        return (release.Id, release.Lines.Select(l => l.ItemId).Distinct().ToList());
+        return (release.Id, release.Lines.Select(l => l.ItemId).Distinct().ToList(), release.Lines.Exists(l => l.BringsStock));
     }
 
-    // What the lots give, out of stock; a non-stocked item's line (docs/adr/0047) moves nothing.
+    // What the places give, out of stock; a non-stocked item's line (docs/adr/0047) moves nothing.
     private Task TakeOutAsync(Release release, int userId, CancellationToken cancellationToken) => stock.PostAsync(
-        [.. release.Lines.Where(l => l.LotId is not null).Select(l => new StockPosting(
-            StockMovementType.Release, l.ItemId, l.LotId!.Value, l.Quantity, new StockPlace(l.LocationId, l.Sublocation), null,
+        [.. release.Lines.Where(l => l.BringsStock).Select(l => new StockPosting(
+            StockMovementType.Release, l.ItemId, l.Quantity, new StockPlace(l.LocationId, l.Sublocation), null,
             FormNumbers.Releases, release.Id, release.Number, release.DepartmentId, release.Remarks))],
         userId,
         cancellationToken);
 
-    // The lines as asked, each a lot of its requisition line's item at a place with stock, in date on the day, each of the
+    // The lines as asked, each its requisition line's item from a place it has stock at (docs/adr/0049), each of the
     // requisition's lines taking all that's still to be released, no more and no less but for its unit's rounding (3.6667
     // packs of 3 is 11.0001 pcs, and 11 on hand releases it). StockPoster refuses one that takes a place below 0. A
-    // non-stocked item's line (docs/adr/0047) takes no lot: it's released from the requisition's issue-from location.
+    // non-stocked item's line (docs/adr/0047) takes nothing out of stock: it's released from the requisition's issue-from
+    // location.
     private async Task<List<ReleaseLine>> LinesAsync(ReleaseRequest request, Requisition found, CancellationToken cancellationToken)
     {
         var all = await items.ListAsync(cancellationToken);
         var names = all.ToDictionary(i => i.Id, i => i.Name);
         var unstocked = all.Where(i => !Receiving.ReceivingItems.IsStocked(i)).Select(i => i.Id).ToHashSet();
-        var atPlaces = await lots.AllLotsAsync(cancellationToken);
+        var atPlaces = await reads.AllStockAsync(cancellationToken);
         var lines = new List<ReleaseLine>();
         foreach (var (pick, i) in request.Lines.Select((p, i) => (p, i + 1)))
         {
@@ -210,29 +211,21 @@ internal sealed class ReleaseEditor(
 
             if (unstocked.Contains(line.ItemId))
             {
-                lines.Add(pick.LotId is null
-                    ? new ReleaseLine
-                    {
-                        SortOrder = i, RequisitionLineId = line.Id, ItemId = line.ItemId, LotId = null, LocationId = found.IssueFromLocationId,
-                        Sublocation = string.Empty, Quantity = quantity,
-                    }
-                    : throw new BusinessRuleException($"Line {i}: {name} isn't stocked, so it's released with no lot. Open the requisition again."));
+                lines.Add(new ReleaseLine
+                {
+                    SortOrder = i, RequisitionLineId = line.Id, ItemId = line.ItemId, BringsStock = false, LocationId = found.IssueFromLocationId,
+                    Sublocation = string.Empty, Quantity = quantity,
+                });
                 continue;
             }
 
             var sublocation = pick.Sublocation ?? string.Empty;
-            var lot = atPlaces.FirstOrDefault(l => l.LotId == pick.LotId && l.ItemId == line.ItemId && l.LocationId == pick.LocationId
-                    && string.Equals(l.Sublocation, sublocation, StringComparison.OrdinalIgnoreCase))
-                ?? throw new BusinessRuleException($"Line {i}: that lot of {name} has nothing left at that place. Pick another.");
-            if (!ReleaseRules.IsInDate(lot.ExpiryDate, request.ReleasedOn))
-            {
-                throw new BusinessRuleException(
-                    $"Line {i}: lot {lot.LotNumber} of {name} expired on {lot.ExpiryDate!.Value.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}. Pick another lot.");
-            }
-
+            var place = atPlaces.FirstOrDefault(p => p.ItemId == line.ItemId && p.LocationId == pick.LocationId
+                    && string.Equals(p.Sublocation, sublocation, StringComparison.OrdinalIgnoreCase))
+                ?? throw new BusinessRuleException($"Line {i}: {name} has nothing at that place. Pick another.");
             lines.Add(new ReleaseLine
             {
-                SortOrder = i, RequisitionLineId = line.Id, ItemId = line.ItemId, LotId = lot.LotId, LocationId = lot.LocationId, Sublocation = lot.Sublocation, Quantity = quantity,
+                SortOrder = i, RequisitionLineId = line.Id, ItemId = line.ItemId, LocationId = place.LocationId, Sublocation = place.Sublocation, Quantity = quantity,
             });
         }
 

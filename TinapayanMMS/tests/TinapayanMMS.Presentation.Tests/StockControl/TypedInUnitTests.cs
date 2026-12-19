@@ -15,7 +15,7 @@ public class TypedInUnitTests
     private const int Kilogram = 1;
     private const int Gram = 2;
 
-    private static readonly ReceivingItemChoice InKilograms = new(7, "Flour", true, false, null, null, string.Empty, Kilogram, null, null, null, null);
+    private static readonly ReceivingItemChoice InKilograms = new(7, "Flour", true, null, string.Empty, Kilogram, null, null, null, null);
     private static readonly ReceivingItemChoice InGrams = InKilograms with { StandardUnitId = Gram };
 
     [Test]
@@ -46,7 +46,7 @@ public class TypedInUnitTests
     public void A_return_row_keeps_the_unit_its_quantity_was_typed_in_until_it_s_typed_again()
     {
         var unit = Kilogram;
-        var released = new ReturnableLine(3, "MIS-2026-0001", new DateOnly(2026, 12, 9), 1, "Production", InKilograms.Id, 4, "L1", null, 1, "Warehouse", string.Empty, 5m, 0m);
+        var released = new ReturnableLine(3, "MIS-2026-0001", new DateOnly(2026, 12, 9), 1, "Production", InKilograms.Id, 1, "Warehouse", string.Empty, 5m, 0m);
         var row = new StoresReturnLineRow { StandardUnitOf = _ => unit };
         row.Released = released;
         row.Quantity = 2m;

@@ -14,15 +14,14 @@ public sealed record OrderLineChoice(int LineId, string Text);
 
 /// <summary>
 /// What came in on a purchase order, on its Receive tab (docs/adr/0045), as inFlow's: one table of what the order says came,
-/// each row a lot that arrived — the order line it brings in, how much, its lot, expiry and place, the day it came and the
+/// each row what arrived — the order line it brings in, how much, the place it's put away (docs/adr/0049), the day it came and the
 /// supplier's DR (the row above's, or today, to start with). Save settles stock with it: a row added brings goods in, one
 /// taken off or lowered takes them back out, and a save that would take back stock that's gone is refused, naming it. There
 /// is no Receive button and no receiving report: the order's own number carries every movement. Auto Fill adds a row for
 /// each order line with some still to come, and the Purchase tab's Receive Everything fills them all, saves and completes
 /// the order. The rows are in the form's undo with the rest of it, and need Receiving's Edit right. Settings → Stock and
-/// Purchasing can leave out the Lot, Expiry, Sublocation and °C columns (ReceivingFields): a row then sends what it would
-/// start with, worked out as it's sent (LotSent, ExpirySent, SublocationSent, TemperatureSent), not what was typed before
-/// the column went.
+/// Purchasing can leave out the Sublocation and °C columns (ReceivingFields): a row then sends what it would start with,
+/// worked out as it's sent (SublocationSent, TemperatureSent), not what was typed before the column went.
 /// </summary>
 public sealed partial class PurchaseOrderForm
 {
@@ -68,41 +67,27 @@ public sealed partial class PurchaseOrderForm
     public bool CanReceive => AreDetailsReady && EditingId != 0 && PurchaseOrderRules.IsOpen(Status) && _user.CanEdit(AccessArea.Receiving);
 
     // Whether a row is typed enough for the server to keep it (PurchaseOrderReceivingRules): its order line, one of its
-    // item's units, how much, where it goes, and the expiry of an item that expires, where it brings stock in.
+    // item's units, how much, and where it goes.
     private bool IsReady(ReceivedLineRow row) =>
-        OrderLineOf(row) is not null && row is { Item: { } item, Factor: not null, Quantity: > 0m, Location: not null }
-        && (!item.TracksExpiry || !BringsStock(row) || ExpirySent(row) is not null);
+        OrderLineOf(row) is not null && row is { Item: not null, Factor: not null, Quantity: > 0m, Location: not null };
 
     /// <summary>
     /// Whether a row brings stock in (docs/adr/0047), as PurchaseOrderReceivingRules.BringsStock has it: a row saved, still
-    /// of its item, as it did when it was saved; any other as its item is stocked. One that doesn't has no lot, expiry or
-    /// sublocation to type. The item's type is read from the choices as they are now, which reload when Items changes, not
+    /// of its item, as it did when it was saved; any other as its item is stocked. One that doesn't has no sublocation to
+    /// type. The item's type is read from the choices as they are now, which reload when Items changes, not
     /// from the choice the row was given.
     /// </summary>
     public bool BringsStock(ReceivedLineRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
         return StoredReceived(row.Id) is { } saved && saved.ItemId == row.Item?.Id
-            ? saved.LotId is not null
+            ? saved.BringsStock
             : (Choices.Items.FirstOrDefault(i => i.Id == row.Item?.Id) ?? row.Item)?.IsStocked ?? true;
     }
 
-    // What a row sends of a lot's fields: each as typed, or, its column left out by Settings, what the row would start with,
-    // worked out as it's sent: no lot (named after the order and its row), the expiry its item's shelf life gives from the day
-    // it came, its item's sublocation at its item's location, and no temperature. A row that brings no stock in sends none
-    // of a lot's.
-    private string LotSent(ReceivedLineRow row) => Choices.ReceivesLot && BringsStock(row) ? row.LotNumber.Trim() : string.Empty;
-
-    private DateOnly? ExpirySent(ReceivedLineRow row) =>
-        !BringsStock(row) ? null
-        : Choices.ReceivesExpiry ? row.ExpiryDate
-        // A row saved, still of the same item, on the day and with the expiry its goods came in with, keeps that expiry: a
-        // shelf life changed on Items since mustn't move what's in stock to another lot behind the user's back, at the next
-        // save of the tab, whatever that save is for. The day or the item changed is the user's own doing, and the expiry
-        // follows it; a row whose goods came in with none takes the one its item's shelf life suggests now.
-        : StoredReceived(row.Id) is { ExpiryDate: { } came } saved && saved.ReceivedOn == row.ReceivedOn && saved.ItemId == row.Item?.Id ? came
-        : row.Item is { TracksExpiry: true } item ? StockRules.SuggestedExpiry(row.ReceivedOn ?? _view.Today, item.ShelfLifeDays)
-        : null;
+    // What a row sends of its place's fields: each as typed, or, its column left out by Settings, what the row would start
+    // with, worked out as it's sent: its item's sublocation at its item's location, and no temperature. A row that brings no
+    // stock in sends no sublocation.
 
     private ReceivedLineDetail? StoredReceived(int id) => id == 0 ? null : (_savedStock?.Received ?? []).FirstOrDefault(r => r.Id == id);
 
@@ -110,13 +95,6 @@ public sealed partial class PurchaseOrderForm
         !BringsStock(row) ? string.Empty : Choices.ReceivesSublocation ? row.Sublocation.Trim() : SublocationAt(row);
 
     private decimal? TemperatureSent(ReceivedLineRow row) => Choices.ReceivesTemperature ? row.Temperature : null;
-
-    // With no Expiry column, why a row of an item that expires can't be saved: there's no shelf life to suggest its expiry,
-    // nor a column to type it in. Null when every row has one, or the column shows.
-    private string? UndatedText(IEnumerable<ReceivedLineRow> rows) =>
-        !Choices.ReceivesExpiry && rows.FirstOrDefault(r => r.Item is { TracksExpiry: true } && BringsStock(r) && ExpirySent(r) is null)?.Item is { } undated
-            ? $"{undated.Name} expires, and has no shelf life to suggest when: give it one on Items, or turn on Expiry in Settings → Stock and Purchasing and type its lot's expiry."
-            : null;
 
     /// <summary>The order's lines a row can bring in: "1 · Bread Flour".</summary>
     public IReadOnlyList<OrderLineChoice> OrderLineChoices =>
@@ -178,17 +156,10 @@ public sealed partial class PurchaseOrderForm
 
     private string UnitText(int unitId) => Choices.Units.FirstOrDefault(u => u.Id == unitId)?.Abbreviation ?? string.Empty;
 
-    // Receive Everything asks first, once each row it would add can be saved: an item that expires and has no shelf life to
-    // suggest when is received on the Receive tab instead, where its lot's expiry is typed.
+    // Receive Everything asks first.
     private Task ReceiveEverythingAskedAsync()
     {
         var rows = EverythingRows();
-        if (rows.FirstOrDefault(r => r is { Item.TracksExpiry: true, ExpiryDate: null } && BringsStock(r))?.Item is { } undated)
-        {
-            (SuccessMessage, ErrorMessage) = (null, $"{undated.Name} expires, and has no shelf life to suggest when: receive it on the Receive tab, typing its lot's expiry.");
-            return Task.CompletedTask;
-        }
-
         return RunWithConfirmationAsync(
             $"Receive everything still to come of {Number} into stock today, as ordered, and complete it?",
             () => ReceiveEverythingAsync(rows));
@@ -264,8 +235,8 @@ public sealed partial class PurchaseOrderForm
         }
     }
 
-    // An order line picked starts the row with its item and unit, what's still to come of it, where it's put away and its
-    // expiry, as the user's own step.
+    // An order line picked starts the row with its item and unit, what's still to come of it, and where it's put away, as
+    // the user's own step.
     private void OnReceiveLineChanged(ReceivedLineRow row, PropertyChangedEventArgs e)
     {
         if (!IsBusyApplying && !_fillingReceive && e.PropertyName == nameof(ReceivedLineRow.OrderLineId) && row.OrderLineId is { } lineId)
@@ -351,9 +322,7 @@ public sealed partial class PurchaseOrderForm
             row.Location = Location
                 ?? (item.DefaultLocationId is { } home ? Choices.Locations.FirstOrDefault(l => l.Id == home) : null)
                 ?? _user.StartingLocation(Choices.Locations);
-            var stocks = BringsStock(row);
-            row.Sublocation = stocks ? SublocationAt(row) : string.Empty;
-            row.ExpiryDate = stocks && item.TracksExpiry ? StockRules.SuggestedExpiry(row.ReceivedOn ?? _view.Today, item.ShelfLifeDays) : null;
+            row.Sublocation = BringsStock(row) ? SublocationAt(row) : string.Empty;
         }
         finally
         {
@@ -371,7 +340,7 @@ public sealed partial class PurchaseOrderForm
     private static PurchaseOrderReceiveSnapshot? ReceiveSnapshotOf(PurchaseOrderDetail detail, PurchaseOrderStock? stock) =>
         stock is { } came
             ? new([.. came.Received.Select(l => new ReceivedLineSnapshot(
-                l.Id, l.ItemId, l.UnitId, l.Quantity, l.LotNumber ?? string.Empty, l.ExpiryDate, l.LocationId, l.Sublocation ?? string.Empty, l.Temperature,
+                l.Id, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation ?? string.Empty, l.Temperature,
                 l.PurchaseOrderLineId, l.ReceivedOn, l.Reference ?? string.Empty))])
             : detail.Id != 0 && PurchaseOrderRules.HasBeenPlaced(detail.Status) ? new([]) : null;
 
@@ -387,8 +356,6 @@ public sealed partial class PurchaseOrderForm
                 Item = Choices.Items.FirstOrDefault(i => i.Id == line.ItemId),
                 Unit = Choices.Units.FirstOrDefault(u => u.Id == line.UnitId),
                 Quantity = line.Quantity,
-                LotNumber = line.LotNumber,
-                ExpiryDate = line.ExpiryDate,
                 Location = Choices.Locations.FirstOrDefault(l => l.Id == line.LocationId),
                 Sublocation = line.Sublocation,
                 Temperature = line.Temperature,
@@ -414,7 +381,7 @@ public sealed partial class PurchaseOrderForm
     // The tab's rows as Save sends them. A field whose column is left out sends what the row would start with.
     private IReadOnlyList<ReceivedLineDetail> ReceivedPart() =>
         [.. ToSave(ReceiveLines, static l => l.IsBlank).Select(l => new ReceivedLineDetail(
-            l.Id, l.OrderLineId ?? 0, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, LotSent(l), ExpirySent(l), l.Location?.Id ?? 0, SublocationSent(l),
+            l.Id, l.OrderLineId ?? 0, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.Location?.Id ?? 0, SublocationSent(l),
             TemperatureSent(l), l.ReceivedOn ?? _view.Today, Kept(l.Reference)))];
 
     private static string? Kept(string typed) => string.IsNullOrWhiteSpace(typed) ? null : typed.Trim();

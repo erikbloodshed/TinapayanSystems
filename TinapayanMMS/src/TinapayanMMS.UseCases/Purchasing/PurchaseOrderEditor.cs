@@ -186,7 +186,7 @@ internal sealed class PurchaseOrderEditor(
         changes.Published(ChangeArea.PurchaseOrders, id);
         if (prepared!.MovedWhatCame)
         {
-            // A lot's supplier shows on the stock screens.
+            // What came on it is priced or supplied otherwise now.
             changes.Published(ChangeArea.Stock, 0);
         }
 
@@ -485,8 +485,7 @@ internal sealed class PurchaseOrderEditor(
         return keepUp;
     }
 
-    // What a save changes of what came on the order (docs/adr/0043): another supplier for its lots and its items' last
-    // supplier; and the price of each received line whose order line's price or discount the save changed, at its order
+    // What a save changes of what came on the order (docs/adr/0043): another supplier for its items' last supplier; and the price of each received line whose order line's price or discount the save changed, at its order
     // line's price after discount, in its own unit. A line of an order line whose price stayed keeps the price it came at.
     private sealed record KeepUp(bool MovesSupplier, IReadOnlyList<(int LineId, decimal UnitPrice)> Prices)
     {
@@ -514,7 +513,7 @@ internal sealed class PurchaseOrderEditor(
     }
 
     // What came keeps up with its order (docs/adr/0043), as <paramref name="keepUp"/> worked it out: another supplier takes
-    // the lots only this order brought in and its items' last supplier; each received line repriced takes its new price. The
+    // its items' last supplier; each received line repriced takes its new price. The
     // items whose last supplier moved.
     private async Task<IReadOnlyList<int>> KeepUpWhatCameAsync(int storedSupplierId, PurchaseOrder saved, KeepUp keepUp, CancellationToken cancellationToken)
     {

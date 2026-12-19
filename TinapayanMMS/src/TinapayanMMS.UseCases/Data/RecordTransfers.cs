@@ -16,7 +16,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     private static readonly string[] ItemColumns =
     [
         "Name", "Description", "Category", "Inventory Type", "Standard Unit", "Purchasing Unit", "Purchasing Factor", "Issuing Unit", "Issuing Factor",
-        "Reorder Point", "Reorder Quantity", "Preferred Supplier", "Default Location", "Default Sublocation", "Tracks Expiry", "Shelf Life Days",
+        "Reorder Point", "Reorder Quantity", "Preferred Supplier", "Default Location", "Default Sublocation",
         "Net Weight", "Length", "Width", "Height", "Remarks", "Active",
     ];
 
@@ -38,8 +38,8 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
                 UnitOf(choices.Units, i.StandardUnitId),
                 UnitOf(choices.Units, i.PurchasingUnitId), CsvLines.Number(i.PurchasingFactor), UnitOf(choices.Units, i.IssuingUnitId), CsvLines.Number(i.IssuingFactor),
                 CsvLines.Number(i.ReorderPoint), CsvLines.Number(i.ReorderQuantity), NameOf(choices.Suppliers, i.PreferredSupplierId),
-                choices.Locations.FirstOrDefault(l => l.Id == i.DefaultLocationId)?.Name ?? string.Empty, i.DefaultSublocation, CsvLines.YesOrNo(i.TracksExpiry),
-                CsvLines.Number(i.ShelfLifeDays), .. Measured(i.Measurements ?? ItemMeasurements.None), i.Remarks ?? string.Empty, CsvLines.YesOrNo(i.IsActive),
+                choices.Locations.FirstOrDefault(l => l.Id == i.DefaultLocationId)?.Name ?? string.Empty, i.DefaultSublocation,
+                .. Measured(i.Measurements ?? ItemMeasurements.None), i.Remarks ?? string.Empty, CsvLines.YesOrNo(i.IsActive),
             ]);
         }
 
@@ -122,7 +122,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             var name = line.Required("Name");
             var found = known.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase));
             var item = found is null
-                ? new ItemDetail(0, name, null, null, 0, null, null, null, null, null, null, null, null, choices.Locations.FirstOrDefault(l => l.IsDefault)?.Id, string.Empty, false, null, null, true, null, null, [])
+                ? new ItemDetail(0, name, null, null, 0, null, null, null, null, null, null, null, null, choices.Locations.FirstOrDefault(l => l.IsDefault)?.Id, string.Empty, null, true, null, null, [])
                 : await itemQueries.GetAsync(found.Id, cancellationToken);
             var unitBefore = item.StandardUnitId;
             item = item with { Name = name };
@@ -144,8 +144,6 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
                         ?? throw new BusinessRuleException($"There's no location {v}."),
             });
             line.Apply("Default Sublocation", v => item = item with { DefaultSublocation = v });
-            line.Apply("Tracks Expiry", v => item = item with { TracksExpiry = CsvLine.YesOrNo("Tracks Expiry", v) });
-            line.Apply("Shelf Life Days", v => item = item with { ShelfLifeDays = CsvLine.OptionalFigure("Shelf Life Days", v) is { } d ? (int)d : null });
 
             // One of another unit measures otherwise, so what the file doesn't say of it isn't known.
             var measured = item.StandardUnitId == unitBefore ? item.Measurements ?? ItemMeasurements.None : ItemMeasurements.None;

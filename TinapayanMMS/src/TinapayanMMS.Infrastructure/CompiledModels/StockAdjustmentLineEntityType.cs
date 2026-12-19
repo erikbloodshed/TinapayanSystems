@@ -23,9 +23,9 @@ public partial class StockAdjustmentLineEntityType
             "TinapayanMMS.Domain.Entities.StockAdjustmentLine",
             typeof(StockAdjustmentLine),
             baseEntityType,
-            propertyCount: 12,
-            foreignKeyCount: 4,
-            unnamedIndexCount: 4,
+            propertyCount: 9,
+            foreignKeyCount: 3,
+            unnamedIndexCount: 3,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -61,15 +61,6 @@ public partial class StockAdjustmentLineEntityType
         change.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         change.AddAnnotation("Relational:ColumnName", "change");
 
-        var expiryDate = runtimeEntityType.AddProperty(
-            "ExpiryDate",
-            typeof(DateOnly?),
-            propertyInfo: typeof(StockAdjustmentLine).GetProperty("ExpiryDate", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StockAdjustmentLine).GetField("<ExpiryDate>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        expiryDate.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        expiryDate.AddAnnotation("Relational:ColumnName", "expiry_date");
-
         var itemId = runtimeEntityType.AddProperty(
             "ItemId",
             typeof(int),
@@ -87,24 +78,6 @@ public partial class StockAdjustmentLineEntityType
             sentinel: 0);
         locationId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         locationId.AddAnnotation("Relational:ColumnName", "location_id");
-
-        var lotId = runtimeEntityType.AddProperty(
-            "LotId",
-            typeof(int?),
-            propertyInfo: typeof(StockAdjustmentLine).GetProperty("LotId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StockAdjustmentLine).GetField("<LotId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        lotId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        lotId.AddAnnotation("Relational:ColumnName", "lot_id");
-
-        var lotNumber = runtimeEntityType.AddProperty(
-            "LotNumber",
-            typeof(string),
-            propertyInfo: typeof(StockAdjustmentLine).GetProperty("LotNumber", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StockAdjustmentLine).GetField("<LotNumber>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            maxLength: 50);
-        lotNumber.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        lotNumber.AddAnnotation("Relational:ColumnName", "lot_number");
 
         var sortOrder = runtimeEntityType.AddProperty(
             "SortOrder",
@@ -158,12 +131,8 @@ public partial class StockAdjustmentLineEntityType
         index0.AddAnnotation("Relational:Name", "ix_stock_adjustment_lines_location_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { lotId });
-        index1.AddAnnotation("Relational:Name", "ix_stock_adjustment_lines_lot_id");
-
-        var index2 = runtimeEntityType.AddIndex(
             new[] { stockAdjustmentId });
-        index2.AddAnnotation("Relational:Name", "ix_stock_adjustment_lines_stock_adjustment_id");
+        index1.AddAnnotation("Relational:Name", "ix_stock_adjustment_lines_stock_adjustment_id");
 
         return runtimeEntityType;
     }
@@ -193,17 +162,6 @@ public partial class StockAdjustmentLineEntityType
     }
 
     public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LotId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_stock_adjustment_lines_stock_lots_lot_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("StockAdjustmentId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

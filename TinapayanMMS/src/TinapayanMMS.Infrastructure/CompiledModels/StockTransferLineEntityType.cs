@@ -22,9 +22,9 @@ public partial class StockTransferLineEntityType
             "TinapayanMMS.Domain.Entities.StockTransferLine",
             typeof(StockTransferLine),
             baseEntityType,
-            propertyCount: 10,
-            foreignKeyCount: 5,
-            unnamedIndexCount: 5,
+            propertyCount: 9,
+            foreignKeyCount: 4,
+            unnamedIndexCount: 4,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -64,15 +64,6 @@ public partial class StockTransferLineEntityType
             sentinel: 0);
         itemId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         itemId.AddAnnotation("Relational:ColumnName", "item_id");
-
-        var lotId = runtimeEntityType.AddProperty(
-            "LotId",
-            typeof(int),
-            propertyInfo: typeof(StockTransferLine).GetProperty("LotId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StockTransferLine).GetField("<LotId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
-        lotId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        lotId.AddAnnotation("Relational:ColumnName", "lot_id");
 
         var quantity = runtimeEntityType.AddProperty(
             "Quantity",
@@ -135,16 +126,12 @@ public partial class StockTransferLineEntityType
         index0.AddAnnotation("Relational:Name", "ix_stock_transfer_lines_item_id");
 
         var index1 = runtimeEntityType.AddIndex(
-            new[] { lotId });
-        index1.AddAnnotation("Relational:Name", "ix_stock_transfer_lines_lot_id");
+            new[] { stockTransferId });
+        index1.AddAnnotation("Relational:Name", "ix_stock_transfer_lines_stock_transfer_id");
 
         var index2 = runtimeEntityType.AddIndex(
-            new[] { stockTransferId });
-        index2.AddAnnotation("Relational:Name", "ix_stock_transfer_lines_stock_transfer_id");
-
-        var index3 = runtimeEntityType.AddIndex(
             new[] { toLocationId });
-        index3.AddAnnotation("Relational:Name", "ix_stock_transfer_lines_to_location_id");
+        index2.AddAnnotation("Relational:Name", "ix_stock_transfer_lines_to_location_id");
 
         return runtimeEntityType;
     }
@@ -175,18 +162,6 @@ public partial class StockTransferLineEntityType
 
     public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LotId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict,
-            required: true);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_stock_transfer_lines_stock_lots_lot_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("StockTransferId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
@@ -204,7 +179,7 @@ public partial class StockTransferLineEntityType
         return runtimeForeignKey;
     }
 
-    public static RuntimeForeignKey CreateForeignKey5(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("ToLocationId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

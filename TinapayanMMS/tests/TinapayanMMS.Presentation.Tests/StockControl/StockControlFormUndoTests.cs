@@ -6,6 +6,7 @@ using Tinapayan.Shared.Testing.Screens;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Printing;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.Presentation.StockControl;
 using TinapayanMMS.Presentation.Tests.Fixtures;
@@ -19,7 +20,7 @@ namespace TinapayanMMS.Presentation.Tests.StockControl;
 
 /// <summary>
 /// Stock Control's forms and their undo histories, by CsCheck's random sequences with no database: an adjustment's lines
-/// (a lot picked or a new lot typed, the new quantity or the difference), a transfer's (Add by Location, where each goes),
+/// (a place picked or a new one typed, the new quantity or the difference), a transfer's (Add by Location, where each goes),
 /// and a count sheet's (Add by Item, Add by Location, lines taken out), with Undo and Redo, beside a model of the history.
 /// </summary>
 public class StockControlFormUndoTests
@@ -27,8 +28,8 @@ public class StockControlFormUndoTests
     private static readonly ILogger Logger = new LoggerConfiguration().CreateLogger();
 
     private static readonly Gen<AdjustmentStep> AdjustmentSteps = Gen.OneOf<AdjustmentStep>(
-        Gen.Select(Gen.Int[0, 2], Gen.Int[0, 60]).Select((l, q) => (AdjustmentStep)new PickLot(l, q)),
-        Gen.Select(Gen.Int[0, 1], Gen.Int[1, 9]).Select((i, q) => (AdjustmentStep)new NewLot(i, q)),
+        Gen.Select(Gen.Int[0, 2], Gen.Int[0, 60]).Select((l, q) => (AdjustmentStep)new PickPlace(l, q)),
+        Gen.Select(Gen.Int[0, 1], Gen.Int[1, 9]).Select((i, q) => (AdjustmentStep)new NewPlace(i, q)),
         Gen.Select(Gen.Int[0, 3], Gen.Int[-5, 5]).Select((r, d) => (AdjustmentStep)new TypeDifference(r, d)),
         Gen.Int[0, 3].Select(r => (AdjustmentStep)new RemoveAdjustmentLine(r)),
         Gen.Const<AdjustmentStep>(new UndoAdjustment()),
@@ -109,22 +110,22 @@ public class StockControlFormUndoTests
                 }
 
                 model.ShouldMatch(form.History, form.Snapshot(), $"after {step}");
-                form.Lines.Select(l => l.Lot).Where(l => l is not null).Should().OnlyHaveUniqueItems("Add by Location skips a lot already on a line");
+                form.Lines.Select(l => l.Place).Where(p => p is not null).Should().OnlyHaveUniqueItems("Add by Location skips a place already on a line");
             }
         }, threads: 1, iter: 200);
         return Task.CompletedTask;
     });
 
-    // Where the shop allows negative stock, a lot list also gives a place at 0 (docs/adr/0022), so a release can take the
-    // lot whose receipt isn't typed in yet. Add by Location brings stock in by the barrowload, and a place that's been
-    // emptied keeps its row for good, so it must leave those out or a year's dead lots land on one form.
+    // Where the shop allows negative stock, a list of places also gives one at 0 (docs/adr/0022), so a release can take
+    // from the place whose receipt isn't typed in yet. Add by Location brings stock in by the barrowload, and a place that's
+    // been emptied keeps its row for good, so it must leave those out or a year's dead places land on one form.
     [Test]
     public Task Add_by_location_leaves_out_a_place_with_nothing_at_it_where_negative_stock_is_allowed() => UiThread.RunAsync(() =>
     {
-        var emptied = Stand.Choices.Lots[0] with { Quantity = 0m };
+        var emptied = Stand.Choices.Places[0] with { Quantity = 0m };
         var stand = new Stand
         {
-            Offering = Stand.Choices with { AllowsNegativeStock = true, Lots = [emptied, .. Stand.Choices.Lots.Skip(1)] },
+            Offering = Stand.Choices with { AllowsNegativeStock = true, Places = [emptied, .. Stand.Choices.Places.Skip(1)] },
         };
         using var view = new StockTransfersState(stand, stand, stand, Clock(), Logger);
         Open(view, () => view.List.NewInList());
@@ -136,13 +137,32 @@ public class StockControlFormUndoTests
             form.AddByLocationCommand.ExecuteAsync();
         });
 
-        form.Choices.Lots.Should().Contain(emptied, "the emptied place is still there to pick by hand");
-        form.Lines.Select(l => l.Lot).Should().NotContain(emptied).And.OnlyContain(l => l!.Quantity != 0m);
+        form.Choices.Places.Should().Contain(emptied, "the emptied place is still there to pick by hand");
+        form.Lines.Select(l => l.Place).Should().NotContain(emptied).And.OnlyContain(p => p!.Quantity != 0m);
+        return Task.CompletedTask;
+    });
+
+    // A wastage report has no Location column: a line whose place has nothing left now (all of it wasted, here) still
+    // names its place, at 0, on the screen and on the printout.
+    [Test]
+    public Task A_wastage_line_keeps_its_place_once_nothing_is_left_there() => UiThread.RunAsync(() =>
+    {
+        var stand = new Stand
+        {
+            Saved = new StockAdjustmentDetail(7, AdjustmentKind.Wastage, "WR-2026-0001", AdjustmentStatus.Posted, new DateOnly(2026, 12, 9), null, null, 1, null, null, null, null,
+                [new StockAdjustmentLineDetail(1, 2, "C9", 4m, -4m, WastageReason.Spoiled)]),
+        };
+        using var view = new WastageState(new StockAdjustmentServices(stand, stand, stand), Keeper(), Clock(), Logger);
+        Open(view, () => view.OpenRecord(7));
+        var form = view.Form!;
+
+        form.Lines.Where(l => !l.IsBlank).Should().ContainSingle().Which.Place.Should().Be(new StockAtPlace(1, 2, "Chiller", "C9", 0m));
+        FormPrintouts.Of(form, new DateTime(2026, 12, 9)).Tables.Single().Rows.Single()[1].Should().Be("Chiller/C9");
         return Task.CompletedTask;
     });
 
     [Test]
-    public Task A_count_sheet_stands_where_its_history_does_with_one_line_per_lot_and_place() => UiThread.RunAsync(() =>
+    public Task A_count_sheet_stands_where_its_history_does_with_one_line_per_place() => UiThread.RunAsync(() =>
     {
         CountSteps.Array[0, 40].Sample(steps =>
         {
@@ -168,7 +188,7 @@ public class StockControlFormUndoTests
                 }
 
                 model.ShouldMatch(form.History, form.Snapshot(), $"after {step}");
-                form.Lines.Select(l => l.Lot).Should().OnlyHaveUniqueItems("a lot at its place is counted on one line");
+                form.Lines.Select(l => CountSheetForm.PlaceOf(l.Place)).Should().OnlyHaveUniqueItems("a place is counted on one line");
             }
         }, threads: 1, iter: 200);
         return Task.CompletedTask;
@@ -203,18 +223,18 @@ public class StockControlFormUndoTests
     {
         switch (step)
         {
-            case PickLot(var l, var after):
+            case PickPlace(var l, var after):
                 var row = form.NewLine();
                 row.Item = Stand.Choices.Items[0];
-                row.Lot = form.LotsFor(row).ToList()[l % form.LotsFor(row).Count()];
+                row.Place = form.PlacesFor(row).ToList()[l % form.PlacesFor(row).Count()];
                 row.After = after;
                 form.Lines.Add(row);
                 break;
-            case NewLot(var i, var quantity):
+            case NewPlace(var i, var quantity):
                 var found = form.NewLine();
                 found.Item = Stand.Choices.Items[i];
-                found.LotNumber = "FOUND";
                 found.Location = Stand.Choices.Locations[1];
+                found.Sublocation = "C9";
                 found.Change = quantity;
                 form.Lines.Add(found);
                 break;
@@ -277,9 +297,9 @@ public class StockControlFormUndoTests
 
     private abstract record AdjustmentStep;
 
-    private sealed record PickLot(int Lot, int After) : AdjustmentStep;
+    private sealed record PickPlace(int Place, int After) : AdjustmentStep;
 
-    private sealed record NewLot(int Item, int Quantity) : AdjustmentStep;
+    private sealed record NewPlace(int Item, int Quantity) : AdjustmentStep;
 
     private sealed record TypeDifference(int Row, int Difference) : AdjustmentStep;
 
@@ -315,22 +335,22 @@ public class StockControlFormUndoTests
 
     private sealed record RedoCount : CountStep;
 
-    /// <summary>Stock Control's use cases with nothing saved: flour in three lots across two places, sugar in one.</summary>
+    /// <summary>Stock Control's use cases with nothing saved: flour at three places across two locations, sugar at one.</summary>
     private sealed class Stand :
         IStockControlQueries, IStockAdjustmentQueries, IStockAdjustmentEditor, IStockTransferQueries, IStockTransferEditor, ICountSheetQueries, ICountSheetEditor
     {
         public static readonly StockControlChoices Choices = new(
             [
-                new ReceivingItemChoice(1, "Flour", true, true, 90, 1, "A1", 1, null, null, null, null),
-                new ReceivingItemChoice(2, "Sugar", true, false, null, null, string.Empty, 1, null, null, null, null),
+                new ReceivingItemChoice(1, "Flour", true, 1, "A1", 1, null, null, null, null),
+                new ReceivingItemChoice(2, "Sugar", true, null, string.Empty, 1, null, null, null, null),
             ],
             [new UnitOfMeasureDetail(1, "kilogram", "kg")],
             [new LocationDetail(1, "Warehouse", true, ["A1", "B2"]), new LocationDetail(2, "Chiller", true, ["C1"])],
             [
-                new LotAtPlace(1, 1, "L1", new DateOnly(2027, 3, 1), new DateOnly(2026, 12, 1), 1, "Warehouse", "A1", 30m),
-                new LotAtPlace(1, 2, "L2", new DateOnly(2027, 1, 15), new DateOnly(2026, 12, 2), 1, "Warehouse", "B2", 20m),
-                new LotAtPlace(1, 3, "L3", new DateOnly(2027, 2, 1), new DateOnly(2026, 12, 3), 2, "Chiller", "C1", 15m),
-                new LotAtPlace(2, 4, "S1", null, new DateOnly(2026, 12, 3), 1, "Warehouse", string.Empty, 10m),
+                new StockAtPlace(1, 1, "Warehouse", "A1", 30m),
+                new StockAtPlace(1, 1, "Warehouse", "B2", 20m),
+                new StockAtPlace(1, 2, "Chiller", "C1", 15m),
+                new StockAtPlace(2, 1, "Warehouse", string.Empty, 10m),
             ],
             AllowsNegativeStock: false);
 
@@ -342,9 +362,16 @@ public class StockControlFormUndoTests
 
         public Task<StockControlChoices> GetChoicesAsync(CancellationToken cancellationToken) => Task.FromResult(Offering);
 
-        public Task<IReadOnlyList<StockAdjustmentSummary>> ListAsync(AdjustmentKind kind, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StockAdjustmentSummary>>([]);
+        public Task<IReadOnlyList<StockAdjustmentSummary>> ListAsync(AdjustmentKind kind, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StockAdjustmentSummary>>(Saved is { } saved && saved.Kind == kind
+                ? [new StockAdjustmentSummary(saved.Id, saved.Kind, saved.Number, saved.Status, saved.AdjustedOn, 1, "Keeper", saved.UpdatedAt)]
+                : []);
 
-        Task<StockAdjustmentDetail> IStockAdjustmentQueries.GetAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        /// <summary>The one adjustment or wastage report it has saved, when a test gives it one.</summary>
+        public StockAdjustmentDetail? Saved { get; init; }
+
+        Task<StockAdjustmentDetail> IStockAdjustmentQueries.GetAsync(int id, CancellationToken cancellationToken) =>
+            Saved is { } saved ? Task.FromResult(saved) : throw new NotSupportedException();
 
         public Task<int> SaveAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 

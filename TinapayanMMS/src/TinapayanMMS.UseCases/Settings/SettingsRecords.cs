@@ -35,22 +35,20 @@ public sealed record TaxingSchemeDetail(int Id, string Name, string TaxName, dec
 }
 
 /// <summary>Settings → Stock and Purchasing.</summary>
-/// <param name="NearExpiryDays">How many days before its expiry a lot shows as near (docs/adr/0023).</param>
-/// <param name="Receiving">Which of a lot's fields a purchase order's Receive tab asks for.</param>
-/// <param name="AllowsNegativeStock">A posting may take a lot's level below 0 at its place (docs/adr/0022); off as a new shop starts.</param>
-public sealed record StoresSettingsDetail(int NearExpiryDays, ReceivingFields Receiving, bool AllowsNegativeStock);
+/// <param name="Receiving">Which fields a purchase order's Receive tab asks for.</param>
+/// <param name="AllowsNegativeStock">A posting may take an item's level below 0 at a place (docs/adr/0022); off as a new shop starts.</param>
+public sealed record StoresSettingsDetail(ReceivingFields Receiving, bool AllowsNegativeStock);
 
 /// <summary>
-/// Which of a lot's fields a purchase order's Receive tab asks for (Settings → Stock and Purchasing): each one off is a column it
-/// doesn't show, and takes what it would start with.
+/// Which fields a purchase order's Receive tab asks for (Settings → Stock and Purchasing): each one off is a column it doesn't
+/// show, and takes what it would start with.
 /// </summary>
-public sealed record ReceivingFields(bool Lot, bool Expiry, bool Sublocation, bool Temperature)
+public sealed record ReceivingFields(bool Sublocation, bool Temperature)
 {
     /// <summary>Every field asked for, as a new shop starts.</summary>
-    public static ReceivingFields All { get; } = new(true, true, true, true);
+    public static ReceivingFields All { get; } = new(true, true);
 
-    internal static ReceivingFields Of(StoresSettings settings) =>
-        new(settings.ReceivesLot, settings.ReceivesExpiry, settings.ReceivesSublocation, settings.ReceivesTemperature);
+    internal static ReceivingFields Of(StoresSettings settings) => new(settings.ReceivesSublocation, settings.ReceivesTemperature);
 }
 
 /// <summary>A table's Save: the rows added and changed, and the ids of those removed, written in one go.</summary>

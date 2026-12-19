@@ -182,7 +182,7 @@ public class ItemFormUnitPickerTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var kg = (await UseCase<IUnitOfMeasureEditor>(services).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "kg").Id;
         return await UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []), null),
+            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []), null),
             Cancellation);
     }
 

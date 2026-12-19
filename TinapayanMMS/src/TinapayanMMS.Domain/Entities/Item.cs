@@ -22,7 +22,7 @@ public sealed class Item
 
     /// <summary>
     /// Whether its stock is kept (docs/adr/0047): a non-stocked item comes in on purchase orders and goes out on releases
-    /// with no lot, no place and no movement. It changes at any time; a form's line saved before keeps what it was.
+    /// with no place and no movement. It changes at any time; a form's line saved before keeps what it was.
     /// </summary>
     public Enums.InventoryType InventoryType { get; set; } = Enums.InventoryType.Stocked;
 
@@ -57,12 +57,6 @@ public sealed class Item
 
     /// <summary>The shelf or bin within the default location; empty for none.</summary>
     public string DefaultSublocation { get; set; } = string.Empty;
-
-    /// <summary>Its lots carry an expiry date (docs/adr/0023).</summary>
-    public bool TracksExpiry { get; set; }
-
-    /// <summary>Days from receipt to expiry, as a rule: a receipt's lot suggests its expiry from it.</summary>
-    public int? ShelfLifeDays { get; set; }
 
     /// <summary>What one of its standard unit weighs and measures, as far as it was typed.</summary>
     public ItemMeasurements Measurements { get; set; } = ItemMeasurements.None;

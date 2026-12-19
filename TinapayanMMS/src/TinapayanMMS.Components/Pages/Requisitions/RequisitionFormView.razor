@@ -24,7 +24,7 @@
                 @if (Domain.Enums.RequisitionStatus.Draft == State!.Status || Domain.Enums.RequisitionStatus.PartlyReleased == State!.Status)
                 {
                     <CommandButton Command="State!.ReleaseCommand" Icon="AppIcon.Requisitions" Label="Release" Primary="true"
-                                   Tooltip="Release: saves it, then the lots proposed for every line, to release all of it at once (MIS)." />
+                                   Tooltip="Release: saves it, then the places proposed for every line, to release all of it at once (MIS)." />
                 }
                 @if (State!.CanEdit && State!.Status == Domain.Enums.RequisitionStatus.PartlyReleased)
                 {
@@ -74,7 +74,7 @@
 
             <label class="form-label" for="mrs-requested">Date</label>
             <DateField ID="mrs-requested" Value="State!.RequestedOnValue" ValueChanged="d => State!.RequestedOnValue = d" ReadOnly="!State!.CanEditLines"
-                       Tooltip="The date on the slip. It's released today, so only lots still in date today are taken" />
+                       Tooltip="The date on the slip." />
 
             <label class="form-label" for="mrs-issue-from">Issue From</label>
             <PickField TItem="LocationDetail" ID="mrs-issue-from" Items="State!.Choices.Locations.Where(l => l.IsActive || l == State!.IssueFrom)" Value="State!.IssueFrom"

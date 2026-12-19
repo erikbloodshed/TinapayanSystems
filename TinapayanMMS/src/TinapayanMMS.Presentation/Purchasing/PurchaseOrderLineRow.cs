@@ -156,8 +156,8 @@ public sealed record PurchaseOrderReturnLineSnapshot(
     int Id, int? ReceivedLineId, int LocationId, string Sublocation, decimal? Quantity, DateOnly? ReturnedOn = null, string Reason = "");
 
 /// <summary>
-/// A line of an order's Return tab (docs/adr/0045), typed straight into its table: the received line whose lot goes back, at
-/// a place it's at, how much, in the item's standard unit, the day it goes back and why. <see cref="Id"/> is the line as
+/// A line of an order's Return tab (docs/adr/0045), typed straight into its table: the received line whose goods go back, from
+/// a place its item is at, how much, in the item's standard unit, the day it goes back and why. <see cref="Id"/> is the line as
 /// last saved, 0 for one typed since.
 /// </summary>
 public sealed class PurchaseOrderReturnRow : ObservableRow
@@ -214,6 +214,6 @@ public sealed record PurchaseOrderReceiveSnapshot(IReadOnlyList<ReceivedLineSnap
     public bool SavesSameAs(PurchaseOrderReceiveSnapshot other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return SavedRows.Same(Lines, other.Lines, static l => l is { ItemId: null, Quantity: null, LotNumber.Length: 0, ExpiryDate: null });
+        return SavedRows.Same(Lines, other.Lines, static l => l is { ItemId: null, Quantity: null });
     }
 }

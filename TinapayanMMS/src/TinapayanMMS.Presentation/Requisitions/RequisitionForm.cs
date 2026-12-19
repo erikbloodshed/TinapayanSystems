@@ -118,10 +118,10 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
         ReleaseCommand = new ScreenCommand(() => RunSafelyAsync(StartReleaseAsync), () => CanRelease && !IsReleasing);
     }
 
-    /// <summary>The Release panel: the lots proposed for what's still to be released, posted as a release.</summary>
+    /// <summary>The Release panel: the places proposed for what's still to be released, posted as a release.</summary>
     public ReleaseState Release { get; }
 
-    /// <summary>Saves it as typed, then opens the Release panel, its lots proposed afresh.</summary>
+    /// <summary>Saves it as typed, then opens the Release panel, its places proposed afresh.</summary>
     public ScreenCommand ReleaseCommand { get; }
 
     private bool _isReleasing;
@@ -166,7 +166,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
     {
         IsReleasing = false;
         await ShowSavedAsync(EditingId);
-        SuccessMessage = $"{Number} is released as {number ?? "a release"}: its lots are out of stock.";
+        SuccessMessage = $"{Number} is released as {number ?? "a release"}: what it released is out of stock.";
     }
 
     public RequisitionChoices Choices => _view.Choices;
@@ -484,7 +484,7 @@ public sealed class RequisitionForm : RecordScreenState<RequisitionFormSnapshot>
         }
     }
 
-    // Needed on the day it goes, today at the earliest for a slip typed in late: a release takes only lots in date then.
+    // Needed on the day it goes, today at the earliest for a slip typed in late.
     private RequisitionSaveRequest Request() => new(
         new RequisitionDetail(
             EditingId, null, Status, _requestedOn, _requestedOn > _view.Today ? _requestedOn : _view.Today, Department?.Id ?? 0, IssueFrom?.Id ?? 0, string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(),

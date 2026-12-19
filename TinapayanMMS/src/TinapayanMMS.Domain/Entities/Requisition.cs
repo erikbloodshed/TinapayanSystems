@@ -30,7 +30,7 @@ public sealed class Requisition
 
     public DateOnly RequestedOn { get; set; }
 
-    /// <summary>The day production needs it: a release takes only lots still in date then (docs/adr/0023).</summary>
+    /// <summary>The day production needs it.</summary>
     public DateOnly NeededOn { get; set; }
 
     /// <summary>The department asking for it (Settings → Departments).</summary>

@@ -9,7 +9,7 @@ using TinapayanMMS.UseCases.Changes;
 namespace TinapayanMMS.UseCases.Data;
 
 /// <summary>
-/// Stock as CSV: out, the stock on hand by lot and place; in, opening stock, posted as one adjustment (ADJ) of Opening
+/// Stock as CSV: out, the stock on hand by place (docs/adr/0049); in, opening stock, posted as one adjustment (ADJ) of Opening
 /// movements once every line reads right, and not at all while any line is refused. The administrator's import is its
 /// own approval: it's how a new warehouse's stock first comes in (docs/adr/0024).
 /// </summary>
@@ -19,7 +19,7 @@ internal sealed class OpeningStock(
 {
     public const string Remarks = "Opening stock, imported";
 
-    private static readonly string[] Columns = ["Item", "Lot", "Expiry", "Location", "Sublocation", "Quantity", "Unit"];
+    private static readonly string[] Columns = ["Item", "Location", "Sublocation", "Quantity", "Unit"];
 
     public async Task<string> ExportAsync(CancellationToken cancellationToken)
     {
@@ -28,10 +28,10 @@ internal sealed class OpeningStock(
         return CsvLines.Write(
         [
             Columns,
-            .. (await reads.AllLotsAsync(cancellationToken)).Where(l => l.HoldsStock).Select(l => (string[])
+            .. (await reads.AllStockAsync(cancellationToken)).Where(p => p.HoldsStock).Select(p => (string[])
             [
-                byId[l.ItemId].Name, l.LotNumber, CsvLines.Day(l.ExpiryDate), l.Location, l.Sublocation, CsvLines.Number(l.Quantity),
-                unitNames.GetValueOrDefault(byId[l.ItemId].StandardUnitId, string.Empty),
+                byId[p.ItemId].Name, p.Location, p.Sublocation, CsvLines.Number(p.Quantity),
+                unitNames.GetValueOrDefault(byId[p.ItemId].StandardUnitId, string.Empty),
             ]),
         ]);
     }
@@ -64,10 +64,11 @@ internal sealed class OpeningStock(
         return new ImportResult(read.Count, 0, [], number);
     }
 
-    // The adjustment, numbered and posted, each line's lot found or opened and its Before as the place held it; its number.
+    // The adjustment, numbered and posted, each line's Before as the place held it; its number.
     private async Task<string> PostAsync(List<StockAdjustmentLine> read, int userId, DateOnly today, CancellationToken cancellationToken)
     {
-        var held = (await reads.AllLotsAsync(cancellationToken)).ToDictionary(l => (l.LotId, l.LocationId, l.Sublocation), l => l.Quantity);
+        var held = (await reads.AllStockAsync(cancellationToken))
+            .ToDictionary(p => (p.ItemId, p.LocationId, p.Sublocation.ToUpperInvariant()), p => p.Quantity);
         var adjustment = new StockAdjustment
         {
             Kind = AdjustmentKind.Adjustment, Status = AdjustmentStatus.Posted, AdjustedOn = today, Remarks = Remarks,
@@ -76,8 +77,7 @@ internal sealed class OpeningStock(
         };
         foreach (var line in read)
         {
-            line.LotId = await stock.LotForAsync(line.ItemId, line.LotNumber, line.ExpiryDate, today, null, cancellationToken);
-            var key = (line.LotId.Value, line.LocationId, line.Sublocation);
+            var key = (line.ItemId, line.LocationId, line.Sublocation.ToUpperInvariant());
             line.Before = held.GetValueOrDefault(key);
             held[key] = line.Before + line.Change;
         }
@@ -85,15 +85,14 @@ internal sealed class OpeningStock(
         var id = await adjustments.SaveAsync(adjustment, cancellationToken);
         await stock.PostAsync(
             [.. read.Select(l => new StockPosting(
-                StockMovementType.Opening, l.ItemId, l.LotId!.Value, l.Change, null, new StockPlace(l.LocationId, l.Sublocation),
+                StockMovementType.Opening, l.ItemId, l.Change, null, new StockPlace(l.LocationId, l.Sublocation),
                 FormNumbers.Adjustments, id, adjustment.Number, Remarks: Remarks))],
             userId,
             cancellationToken);
         return adjustment.Number;
     }
 
-    // A line as an adjustment's line: the item by its name; the lot ("OPENING" when none is named); the place; and the
-    // quantity in the unit named (the item's standard unit when none is), in standard units.
+    // A line as an adjustment's line: the item by its name; the place; and the quantity in the unit named (the item's standard unit when none is), in standard units.
     private static StockAdjustmentLine Read(
         CsvLine line, IReadOnlyList<Item> known, IReadOnlyList<UnitOfMeasure> unitList, IReadOnlyList<Location> places, int sortOrder)
     {
@@ -103,13 +102,6 @@ internal sealed class OpeningStock(
         if (!Receiving.ReceivingItems.IsStocked(item))
         {
             throw new BusinessRuleException(StockControlRules.NotStockedText(item.Name));
-        }
-
-        var lot = line.Value("Lot") is { Length: > 0 } typed ? typed : "OPENING";
-        var expiry = CsvLine.OptionalDay("Expiry", line.Value("Expiry") ?? string.Empty);
-        if (item.TracksExpiry && expiry is null)
-        {
-            throw new BusinessRuleException($"{item.Name} tracks expiry, so give the lot's Expiry.");
         }
 
         var locationName = line.Required("Location");
@@ -128,7 +120,7 @@ internal sealed class OpeningStock(
 
         return new StockAdjustmentLine
         {
-            SortOrder = sortOrder, ItemId = item.Id, LotNumber = lot, ExpiryDate = expiry, LocationId = location.Id, Sublocation = line.Value("Sublocation") ?? string.Empty,
+            SortOrder = sortOrder, ItemId = item.Id, LocationId = location.Id, Sublocation = line.Value("Sublocation") ?? string.Empty,
             Change = Math.Round(quantity * FactorOf(item, line.Value("Unit") ?? string.Empty, unitList), UnitConversionRules.Decimals, MidpointRounding.AwayFromZero),
         };
     }

@@ -97,8 +97,8 @@ public sealed class PurchaseOrderLine
 
 /// <summary>
 /// A line of what came in on a purchase order (docs/adr/0045): the order's line it brings in, the quantity in one of the
-/// item's units, the lot it made, where it was put away, the day it came and the supplier's DR it came on. It is what the
-/// order says came: the Receive tab's Save settles stock with it, and every change of it moves stock.
+/// item's units, where it was put away, the day it came and the supplier's DR it came on. It is what the order says came:
+/// the Receive tab's Save settles stock with it, and every change of it moves stock. Stock is kept by place (docs/adr/0049).
 /// </summary>
 public sealed class ReceivedLine
 {
@@ -124,11 +124,6 @@ public sealed class ReceivedLine
 
     public decimal StandardQuantity { get; set; }
 
-    /// <summary>The supplier's lot number; one left empty is named after the order and the line.</summary>
-    public string LotNumber { get; set; } = string.Empty;
-
-    public DateOnly? ExpiryDate { get; set; }
-
     public int LocationId { get; set; }
 
     public string Sublocation { get; set; } = string.Empty;
@@ -137,10 +132,10 @@ public sealed class ReceivedLine
     public decimal? Temperature { get; set; }
 
     /// <summary>
-    /// The lot its stock is in: made or found as the line is saved. Null for a line that brought no stock in, its item
-    /// non-stocked as it was first saved (docs/adr/0047): its lot number and sublocation are empty, and it has no expiry.
+    /// Whether it brought stock in at its place. Not for a line of a non-stocked item as it was first saved
+    /// (docs/adr/0047), whose sublocation is empty: it counts against its order with no stock.
     /// </summary>
-    public int? LotId { get; set; }
+    public bool BringsStock { get; set; } = true;
 
     /// <summary>What one of its unit cost: its order line's price after discount, without tax (docs/adr/0027).</summary>
     public decimal? UnitPrice { get; set; }
@@ -153,8 +148,8 @@ public sealed class ReceivedLine
 }
 
 /// <summary>
-/// A line of what went back to the supplier from a purchase order (docs/adr/0045): the received line's lot it takes out of
-/// stock, how much, from where, the day it went and why. The Return tab's Save settles stock with it.
+/// A line of what went back to the supplier from a purchase order (docs/adr/0045): the received line whose goods it takes out
+/// of stock, how much, from where, the day it went and why. The Return tab's Save settles stock with it.
 /// </summary>
 public sealed class ReturnedLine
 {
@@ -170,8 +165,6 @@ public sealed class ReturnedLine
     public int ReceivedLineId { get; set; }
 
     public int ItemId { get; set; }
-
-    public int LotId { get; set; }
 
     public int LocationId { get; set; }
 

@@ -11,13 +11,13 @@ public class PurchaseOrderReturningRulesTests
 {
     private static readonly Dictionary<int, ReceivingItem> Items = new()
     {
-        [1] = new ReceivingItem(1, "Flour", true, new Dictionary<int, decimal> { [1] = 1m, [2] = 25m }, "kg"),
+        [1] = new ReceivingItem(1, "Flour", new Dictionary<int, decimal> { [1] = 1m, [2] = 25m }, "kg"),
     };
 
-    // The Receive tab's line 2 (id 30) brought in 75 kg of lot L1 (id 7) on order line 10; 25 kg of it has gone back.
+    // The Receive tab's line 2 (id 30) brought in 75 kg of Flour on order line 10; 25 kg of it has gone back.
     private static readonly Dictionary<int, ReturnableLine> Returnable = new()
     {
-        [30] = new ReturnableLine(30, 2, 10, 1, 7, "L1", PurchaseOrderReturningRules.Left(75m, 25m)),
+        [30] = new ReturnableLine(30, 2, 10, 1, PurchaseOrderReturningRules.Left(75m, 25m)),
     };
 
     [Test]
@@ -29,18 +29,18 @@ public class PurchaseOrderReturningRulesTests
     }
 
     [Test]
-    public async Task A_returned_line_takes_its_item_and_lot_from_its_received_line_and_never_more_than_is_left_of_it()
+    public async Task A_returned_line_takes_its_item_from_its_received_line_and_never_more_than_is_left_of_it()
     {
         ReturnedLine[] back = [Line(30, 20.00004m), Line(30, 30m)];
 
         PurchaseOrderReturningRules.Normalize(back, Returnable, Items);
 
-        back.Select(l => (l.SortOrder, l.ItemId, l.LotId, l.Quantity)).Should().Equal((1, 1, 7, 20m), (2, 1, 7, 30m));
-        Refusal(Line(0, 1m)).Should().Be("Line 1: pick the lot that goes back.");
-        Refusal(Line(31, 1m)).Should().Be("Line 1: pick the lot that goes back.");
+        back.Select(l => (l.SortOrder, l.ItemId, l.Quantity)).Should().Equal((1, 1, 20m), (2, 1, 30m));
+        Refusal(Line(0, 1m)).Should().Be("Line 1: pick the received line whose goods go back.");
+        Refusal(Line(31, 1m)).Should().Be("Line 1: pick the received line whose goods go back.");
         Refusal(Line(30, 1m, location: 0)).Should().Be("Line 1: pick the place it goes back from.");
         Refusal(Line(30, 0m)).Should().Be("Line 1: type how much goes back, above 0.");
-        Refusal(Line(30, 30m), Line(30, 20.0001m)).Should().Be("Only 50 kg of Flour lot L1 came in on line 2: no more than that goes back.");
+        Refusal(Line(30, 30m), Line(30, 20.0001m)).Should().Be("Only 50 kg of Flour came in on line 2: no more than that goes back.");
         await Task.CompletedTask;
     }
 

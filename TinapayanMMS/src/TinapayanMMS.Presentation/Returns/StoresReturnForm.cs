@@ -17,7 +17,7 @@ public sealed class StoresReturnLineRow : ObservableRow
 {
     private ReturnableLine? _released;
 
-    /// <summary>The release line it comes back from: its item, lot and place.</summary>
+    /// <summary>The release line it comes back from: its item and place.</summary>
     public ReturnableLine? Released
     {
         get => _released;
@@ -75,7 +75,7 @@ public sealed record StoresReturnFormSnapshot(int EditingId, DateOnly ReturnedOn
 /// <summary>
 /// One tab of the Returns view: a return to stores' form with its own undo: the department the materials went to, then its
 /// lines typed straight into a table, each one of that department's release lines and how much of it comes back. Save keeps
-/// a draft; Post numbers it (RTS) and brings its lines back into stock, to the lot and place they left; it only shows after
+/// a draft; Post numbers it (RTS) and brings its lines back into stock, to the place they left; it only shows after
 /// (docs/adr/0024).
 /// </summary>
 public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
@@ -238,12 +238,11 @@ public sealed class StoresReturnForm : RecordScreenState<StoresReturnFormSnapsho
     public IEnumerable<ReturnableLine> ReleasedFor(StoresReturnLineRow row) => Choices.Lines.Where(l =>
         l == row.Released || (l.DepartmentId == Department?.Id && l.StillOut > 0m));
 
-    /// <summary>A release line as the picker shows it: "MIS-2026-0001 · Flour · L1 · Warehouse/A1 · 30 kg out".</summary>
+    /// <summary>A release line as the picker shows it: "MIS-2026-0001 · Flour · Warehouse/A1 · 30 kg out".</summary>
     public string ReleasedText(ReturnableLine line) => string.Join(
         " · ",
         line.ReleaseNumber,
         Choices.Items.FirstOrDefault(i => i.Id == line.ItemId)?.Name ?? "?",
-        line.LotNumber,
         line.Sublocation.Length == 0 ? line.Location : $"{line.Location}/{line.Sublocation}",
         $"{line.StillOut.ToString("#,0.####", CultureInfo.CurrentCulture)} {UnitOf(line.ItemId)} out");
 

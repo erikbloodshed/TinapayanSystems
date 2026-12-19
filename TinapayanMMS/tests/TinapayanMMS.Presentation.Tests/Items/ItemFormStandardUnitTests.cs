@@ -26,7 +26,7 @@ public class ItemFormStandardUnitTests(DatabaseFixture fixture) : PersistenceTes
     {
         var (services, flour) = await WorldAsync();
         using var _ = services;
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(services), await MillsAsync(services), new DateOnly(2026, 12, 9), Came(flour, await UnitAsync(services, "sk"), 2m, "L1", null, Location.WarehouseId, string.Empty, null));
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(services), await MillsAsync(services), new DateOnly(2026, 12, 9), Came(flour, await UnitAsync(services, "sk"), 2m, Location.WarehouseId, string.Empty, null));
         using var view = await OpenedAsync(services, flour);
         var form = view.Form!;
         var asked = new List<StandardUnitQuestion>();
@@ -167,7 +167,7 @@ public class ItemFormStandardUnitTests(DatabaseFixture fixture) : PersistenceTes
         var (services, _) = await WorldAsync();
         using var __ = services;
         var sugar = await UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(new(
-            0, "Sugar", null, null, await UnitAsync(services, "kg"), null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null,
+            0, "Sugar", null, null, await UnitAsync(services, "kg"), null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null,
             [new CatalogEntry(await MillsAsync(services), null, null, null, 52.75m, null)]), null), Cancellation);
         var pricedOn = new DateOnly(2026, 6, 1);
         await using (var db = CreateDbContext())
@@ -197,7 +197,7 @@ public class ItemFormStandardUnitTests(DatabaseFixture fixture) : PersistenceTes
         using var __ = services;
         var mills = await MillsAsync(services);
         var sugar = await UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(new(
-            0, "Sugar", null, null, await UnitAsync(services, "kg"), null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null,
+            0, "Sugar", null, null, await UnitAsync(services, "kg"), null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null,
             [new CatalogEntry(mills, null, null, null, 52.75m, null)]), null), Cancellation);
         using var view = await OpenedAsync(services, sugar);
         var form = view.Form!;
@@ -314,7 +314,7 @@ public class ItemFormStandardUnitTests(DatabaseFixture fixture) : PersistenceTes
         using var __ = services;
         await UseCase<IUnitOfMeasureEditor>(services).SaveAsync(new([new UnitOfMeasureDetail(0, "tin", "tn"), new UnitOfMeasureDetail(0, "case", "cs")], [], []), Cancellation);
         var milk = await UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(new(
-            0, "Milk", null, null, await UnitAsync(services, "tn"), null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, [],
+            0, "Milk", null, null, await UnitAsync(services, "tn"), null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, [],
             new ItemMeasurements { NetWeight = 370m, NetWeightUnit = WeightUnit.Gram, Height = 10m, HeightUnit = LengthUnit.Centimeter }), null), Cancellation);
         using var view = await OpenedAsync(services, milk);
         var form = view.Form!;
@@ -361,7 +361,7 @@ public class ItemFormStandardUnitTests(DatabaseFixture fixture) : PersistenceTes
             new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "gram", "g"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
         await UseCase<ISupplierEditor>(services).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, await UnitAsync(services, "kg"), await UnitAsync(services, "sk"), 25m, null, null, 20m, null, null, null, null, string.Empty, false, null, null, true, null, null, []), null),
+            0, "Flour", null, null, await UnitAsync(services, "kg"), await UnitAsync(services, "sk"), 25m, null, null, 20m, null, null, null, null, string.Empty, null, true, null, null, []), null),
             Cancellation);
         return (services, flour);
     }

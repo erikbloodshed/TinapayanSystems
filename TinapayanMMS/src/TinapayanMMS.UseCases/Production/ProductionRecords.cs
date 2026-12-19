@@ -10,7 +10,7 @@ namespace TinapayanMMS.UseCases.Production;
 /// <summary>Which MMS Server this is, and the department the key asks for.</summary>
 public sealed record ProductionStatus(string Name, string Version, string Department);
 
-/// <summary>An item's stock in date on the day asked about, and what's promised of it to requisitions already approved.</summary>
+/// <summary>An item's stock on hand, and what's promised of it to requisitions already approved.</summary>
 public sealed record ProductionStock(int RmsMaterialId, string Name, string Unit, decimal InStock, decimal Promised);
 
 /// <summary>A material asked for.</summary>
@@ -22,7 +22,10 @@ public sealed record ProductionRequest(DateOnly RequestedOn, DateOnly NeededOn, 
 /// <summary>A requisition's line as it stands.</summary>
 public sealed record ProductionRequisitionLine(int RmsMaterialId, string Name, string Unit, decimal Asked, decimal? Approved, decimal Released);
 
-/// <summary>A lot released against it, with the place it left.</summary>
+/// <summary>
+/// What was released against it, with the place it left. Stock has no lots (docs/adr/0049): <paramref name="LotNumber"/> is
+/// empty and <paramref name="ExpiryDate"/> null, kept so the app that reads it (TinapayanBMS) still reads it.
+/// </summary>
 public sealed record ProductionLot(
     int ReleaseLineId, string ReleaseNumber, DateOnly ReleasedOn, int RmsMaterialId, string Name, string LotNumber, DateOnly? ExpiryDate, string Location, decimal Quantity);
 

@@ -15,9 +15,10 @@ public sealed class Releasing(IReleaseQueries queries, IReleaseEditor editor, IL
 }
 
 /// <summary>
-/// A requisition's Release panel (RequisitionForm): the lots proposed for every line, earliest expiry first
-/// (ReleaseRules.ProposeLots), typed over straight in their table, then posted as a release, MIS, at once: all of each line,
-/// never part (docs/adr/0041). A non-stocked item's line (docs/adr/0047) takes no lot: it's released for the record.
+/// A requisition's Release panel (RequisitionForm): the places proposed for every line, where it's issued from first
+/// (ReleaseRules.ProposePlaces, docs/adr/0049), typed over straight in their table, then posted as a release, MIS, at
+/// once: all of each line, never part (docs/adr/0041). A non-stocked item's line (docs/adr/0047) takes nothing out of
+/// stock: it's released for the record.
 /// </summary>
 public sealed class ReleaseState : ScreenState
 {
@@ -45,11 +46,11 @@ public sealed class ReleaseState : ScreenState
 
     public ScreenCommand RemoveRowCommand { get; }
 
-    private string PostQuestion => $"Release {_form.Number ?? "this requisition"}? It takes the lots out of stock and can't be changed after.";
+    private string PostQuestion => $"Release {_form.Number ?? "this requisition"}? It takes what it releases out of stock and can't be changed after.";
 
     private ReleasePlan? _plan;
 
-    /// <summary>What's still to be released, line by line, with each item's lots; null until it's read.</summary>
+    /// <summary>What's still to be released, line by line, with each item's places; null until it's read.</summary>
     public ReleasePlan? Plan { get => _plan; private set => RaiseAndSetIfChanged(ref _plan, value); }
 
     public ObservableCollection<ReleasePickRow> Rows { get; } = [];
@@ -76,7 +77,7 @@ public sealed class ReleaseState : ScreenState
     /// <summary>The requisition's lines still to be released: what a row picks from.</summary>
     public IReadOnlyList<ReleasePlanLine> Lines => Plan?.Lines ?? [];
 
-    /// <summary>Where the requisition is released from: a lot anywhere else is flagged.</summary>
+    /// <summary>Where the requisition is released from: a place anywhere else is flagged.</summary>
     internal int IssueFromLocationId => _form.IssueFrom?.Id ?? 0;
 
     public string ItemOf(ReleasePlanLine line) => _form.Choices.Items.FirstOrDefault(i => i.Id == line.ItemId)?.Name ?? "?";
@@ -87,21 +88,18 @@ public sealed class ReleaseState : ScreenState
             ? _form.Choices.Units.FirstOrDefault(u => u.Id == item.StandardUnitId)?.Abbreviation ?? string.Empty
             : string.Empty;
 
-    public static IReadOnlyList<LotAtPlace> LotsFor(ReleasePickRow row)
+    public static IReadOnlyList<StockAtPlace> PlacesFor(ReleasePickRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return row.Line?.Lots ?? [];
+        return row.Line?.Places ?? [];
     }
 
-    /// <summary>A lot as a row picks it: "L1 · Mar 1, 2027 · Warehouse/A1 · 30 kg".</summary>
-    public string LotText(LotAtPlace lot) => string.Join(
-        " · ",
-        lot.LotNumber,
-        lot.ExpiryDate?.ToString("MMM d, yyyy", CultureInfo.CurrentCulture) ?? "no expiry",
-        PlaceOf(lot),
-        $"{lot.Quantity.ToString("#,0.####", CultureInfo.CurrentCulture)} {UnitOf(Lines.FirstOrDefault(l => l.ItemId == lot.ItemId))}");
-
-    public static string PlaceOf(LotAtPlace lot) => lot.Sublocation.Length == 0 ? lot.Location : $"{lot.Location}/{lot.Sublocation}";
+    /// <summary>A place as a row picks it: "Warehouse/A1 · 30 kg".</summary>
+    public string PlaceText(StockAtPlace place)
+    {
+        ArgumentNullException.ThrowIfNull(place);
+        return $"{place.Place} · {place.Quantity.ToString("#,0.####", CultureInfo.CurrentCulture)} {UnitOf(Lines.FirstOrDefault(l => l.ItemId == place.ItemId))}";
+    }
 
     /// <summary>Each line's item, what's still to be released, and what the rows take of it: "Flour: 60 kg to release, 50 kg picked".</summary>
     public IEnumerable<(string Text, bool IsShort)> Totals => Lines.Select(line =>
@@ -113,9 +111,9 @@ public sealed class ReleaseState : ScreenState
     });
 
     /// <summary>
-    /// What the rows take of a lot beyond what's at its place, where the shop allows negative stock: the warning that goes
+    /// What the rows take of an item beyond what's at a place, where the shop allows negative stock: the warning that goes
     /// before the question (StockRules.BelowZeroWarning), empty where nothing goes below 0 or the shop doesn't allow it,
-    /// as the server then refuses the posting anyway (docs/adr/0022). Rows on one lot at one place count together.
+    /// as the server then refuses the posting anyway (docs/adr/0022). Rows on one item at one place count together.
     /// </summary>
     private string BelowZeroWarning()
     {
@@ -125,13 +123,13 @@ public sealed class ReleaseState : ScreenState
         }
 
         var below = Rows
-            .Where(r => r is { IsBlank: false, Lot: not null })
-            .GroupBy(r => (r.Lot!.LotId, r.Lot!.LocationId, r.Lot!.Sublocation))
-            .Select(g => (Lot: g.First().Lot!, Taking: g.Sum(r => r.Quantity ?? 0m)))
-            .Where(p => p.Taking > p.Lot.Quantity)
+            .Where(r => r is { IsBlank: false, Place: not null })
+            .GroupBy(r => (r.Place!.ItemId, r.Place!.LocationId, r.Place!.Sublocation.ToUpperInvariant()))
+            .Select(g => (Place: g.First().Place!, Taking: g.Sum(r => r.Quantity ?? 0m)))
+            .Where(p => p.Taking > p.Place.Quantity)
             .Select(p => StockRules.BelowZeroLine(
-                ItemNameOf(p.Lot.ItemId), p.Lot.LotNumber, PlaceOf(p.Lot), p.Lot.Quantity, p.Taking,
-                UnitOf(Lines.FirstOrDefault(l => l.ItemId == p.Lot.ItemId))))
+                ItemNameOf(p.Place.ItemId), p.Place.Place, p.Place.Quantity, p.Taking,
+                UnitOf(Lines.FirstOrDefault(l => l.ItemId == p.Place.ItemId))))
             .ToList();
         return StockRules.BelowZeroWarning(below);
     }
@@ -149,7 +147,7 @@ public sealed class ReleaseState : ScreenState
             {
                 var row = NewRow();
                 row.Line = line;
-                row.Lot = line.Lots.FirstOrDefault(l => l.LotId == pick.LotId && l.LocationId == pick.LocationId && l.Sublocation == pick.Sublocation);
+                row.Place = line.Places.FirstOrDefault(p => p.LocationId == pick.LocationId && p.Sublocation == pick.Sublocation);
                 row.Quantity = pick.Quantity;
                 Rows.Add(row);
             }
@@ -175,14 +173,14 @@ public sealed class ReleaseState : ScreenState
         await _form.ReleasedAsync(number);
     }
 
-    // A row as the release takes it: a lot at its place, or, a non-stocked item's (docs/adr/0047), none, from where the
-    // requisition is issued from. A stocked row with no lot picked sends none, which the server refuses, naming it.
+    // A row as the release takes it: a place, or, a non-stocked item's (docs/adr/0047), where the requisition is issued
+    // from. A stocked row with no place picked sends none, which the server refuses, naming it.
     private ReleasePick PickOf(ReleasePickRow r) => r.IsStocked
-        ? new(r.Line?.RequisitionLineId ?? 0, r.Lot?.LotId ?? 0, r.Lot?.LocationId ?? 0, r.Lot?.Sublocation ?? string.Empty, r.Quantity ?? 0m)
-        : new(r.Line!.RequisitionLineId, null, IssueFromLocationId, string.Empty, r.Quantity ?? 0m);
+        ? new(r.Line?.RequisitionLineId ?? 0, r.Place?.LocationId ?? 0, r.Place?.Sublocation ?? string.Empty, r.Quantity ?? 0m)
+        : new(r.Line!.RequisitionLineId, IssueFromLocationId, string.Empty, r.Quantity ?? 0m);
 }
 
-/// <summary>A release's row: one of the requisition's lines, a lot of its item at a place, and how much, in standard units.</summary>
+/// <summary>A release's row: one of the requisition's lines, a place its item is at, and how much, in standard units.</summary>
 public sealed class ReleasePickRow : ObservableRow
 {
     private readonly ReleaseState _release;
@@ -196,21 +194,21 @@ public sealed class ReleasePickRow : ObservableRow
         get => _line;
         set
         {
-            if (RaiseAndSetIfChanged(ref _line, value) && Lot is { } lot && lot.ItemId != value?.ItemId)
+            if (RaiseAndSetIfChanged(ref _line, value) && Place is { } place && place.ItemId != value?.ItemId)
             {
-                Lot = null;
+                Place = null;
             }
         }
     }
 
-    private LotAtPlace? _lot;
+    private StockAtPlace? _place;
 
-    public LotAtPlace? Lot
+    public StockAtPlace? Place
     {
-        get => _lot;
+        get => _place;
         set
         {
-            if (RaiseAndSetIfChanged(ref _lot, value))
+            if (RaiseAndSetIfChanged(ref _place, value))
             {
                 RaisePropertyChanged(nameof(IsElsewhere));
             }
@@ -221,11 +219,11 @@ public sealed class ReleasePickRow : ObservableRow
 
     public decimal? Quantity { get => _quantity; set => RaiseAndSetIfChanged(ref _quantity, value); }
 
-    /// <summary>Whether its line's item is stocked (docs/adr/0047): one that isn't takes no lot.</summary>
+    /// <summary>Whether its line's item is stocked (docs/adr/0047): one that isn't takes nothing from a place.</summary>
     public bool IsStocked => Line?.IsStocked ?? true;
 
-    /// <summary>Whether its lot is away from where the requisition is released from.</summary>
-    public bool IsElsewhere => Lot is { } lot && lot.LocationId != _release.IssueFromLocationId;
+    /// <summary>Whether its place is away from where the requisition is released from.</summary>
+    public bool IsElsewhere => Place is { } place && place.LocationId != _release.IssueFromLocationId;
 
-    public bool IsBlank => Line is null && Lot is null && Quantity is null;
+    public bool IsBlank => Line is null && Place is null && Quantity is null;
 }

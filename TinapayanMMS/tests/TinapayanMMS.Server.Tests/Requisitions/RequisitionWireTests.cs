@@ -31,7 +31,7 @@ public class RequisitionWireTests(DatabaseFixture fixture) : WireTestBase(fixtur
         await On<IDepartmentEditor>(line).SaveAsync(new([new DepartmentDetail(0, "Production", true)], [], []), Cancellation);
         var production = (await On<IDepartmentEditor>(line).GetAllAsync(Cancellation)).Single().Id;
         var flour = await On<IItemEditor>(line).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, []), null), Cancellation);
+            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
         var draft = new RequisitionDetail(0, null, RequisitionStatus.Draft, new DateOnly(2026, 12, 9), new DateOnly(2026, 12, 9), production, Location.WarehouseId, null, null,
             0, null, null, [new RequisitionLineDetail(0, flour, kg, 30m)], "0412");
 
@@ -64,8 +64,8 @@ public class RequisitionWireTests(DatabaseFixture fixture) : WireTestBase(fixtur
         var kitchen = (await On<IDepartmentEditor>(store).GetAllAsync(Cancellation)).Single().Id;
         var mills = await On<ISupplierEditor>(store).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await On<IItemEditor>(store).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", true, null, null, true, null, null, []), null), Cancellation);
-        await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(store), mills, today, Came(flour, kg, 50m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1", null));
+            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", null, true, null, null, []), null), Cancellation);
+        await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(store), mills, today, Came(flour, kg, 50m, Location.WarehouseId, "A1", null));
         var id = await On<IRequisitionEditor>(store).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
             0, null, RequisitionStatus.Draft, today, today, kitchen, Location.WarehouseId, null, null, 0, null, null,
             [new RequisitionLineDetail(0, flour, kg, 30m)]), null), Cancellation);
@@ -73,7 +73,7 @@ public class RequisitionWireTests(DatabaseFixture fixture) : WireTestBase(fixtur
         var plan = await On<IReleaseQueries>(store).GetPlanAsync(id, Cancellation);
         var pick = plan.Lines.Single().Proposed.Single();
         await On<IReleaseEditor>(store).PostAsync(new ReleaseRequest(id, plan.SavedAt, today, "Juan", "Morning batch",
-            [new ReleasePick(plan.Lines.Single().RequisitionLineId, pick.LotId, pick.LocationId, pick.Sublocation, pick.Quantity)]), Cancellation);
+            [new ReleasePick(plan.Lines.Single().RequisitionLineId, pick.LocationId, pick.Sublocation, pick.Quantity)]), Cancellation);
         var choices = await On<IStoresReturnQueries>(store).GetChoicesAsync(Cancellation);
         var line = choices.Lines.Single();
         var draft = new StoresReturnDetail(0, null, ReceiptStatus.Draft, today, kitchen, null, null, null, null, [new StoresReturnLineDetail(line.ReleaseLineId, 2m)]);

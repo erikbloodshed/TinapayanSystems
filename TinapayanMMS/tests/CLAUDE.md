@@ -33,6 +33,6 @@ Tests (TUnit, AwesomeAssertions) use a real database, and nothing is mocked but 
 - **A test that drives a screen's state runs in `UiThread.RunAsync`** and waits for the screen's work with
   `Settle.UntilAsync`, never a fixed delay.
 - **Decimal test data** goes in a `[MethodDataSource]` method as `m` literals: an attribute can't hold a `decimal`.
-- **Test names are sentences**: `A_release_takes_the_earliest_expiry_first`, `Approving_ones_own_requisition_is_refused`.
+- **Test names are sentences**: `Two_releases_from_one_place_at_once_never_take_it_below_zero`, `Approving_ones_own_requisition_is_refused`.
 - **A component test** builds its context with `AppServices.NewContext()`, and awaits bUnit's waits
   (`WaitForAssertionAsync`, never the blocking `WaitForAssertion`).

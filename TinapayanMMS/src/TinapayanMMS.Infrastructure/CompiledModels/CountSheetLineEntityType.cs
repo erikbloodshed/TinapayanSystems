@@ -22,9 +22,9 @@ public partial class CountSheetLineEntityType
             "TinapayanMMS.Domain.Entities.CountSheetLine",
             typeof(CountSheetLine),
             baseEntityType,
-            propertyCount: 9,
-            foreignKeyCount: 4,
-            unnamedIndexCount: 4,
+            propertyCount: 8,
+            foreignKeyCount: 3,
+            unnamedIndexCount: 3,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -76,15 +76,6 @@ public partial class CountSheetLineEntityType
         locationId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         locationId.AddAnnotation("Relational:ColumnName", "location_id");
 
-        var lotId = runtimeEntityType.AddProperty(
-            "LotId",
-            typeof(int),
-            propertyInfo: typeof(CountSheetLine).GetProperty("LotId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(CountSheetLine).GetField("<LotId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
-        lotId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        lotId.AddAnnotation("Relational:ColumnName", "lot_id");
-
         var snapshot = runtimeEntityType.AddProperty(
             "Snapshot",
             typeof(decimal?),
@@ -131,10 +122,6 @@ public partial class CountSheetLineEntityType
             new[] { locationId });
         index1.AddAnnotation("Relational:Name", "ix_count_sheet_lines_location_id");
 
-        var index2 = runtimeEntityType.AddIndex(
-            new[] { lotId });
-        index2.AddAnnotation("Relational:Name", "ix_count_sheet_lines_lot_id");
-
         return runtimeEntityType;
     }
 
@@ -178,18 +165,6 @@ public partial class CountSheetLineEntityType
             required: true);
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_count_sheet_lines_locations_location_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LotId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict,
-            required: true);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_count_sheet_lines_stock_lots_lot_id");
         return runtimeForeignKey;
     }
 

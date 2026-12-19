@@ -45,8 +45,8 @@ public sealed record SupplierTaxingScheme(int SupplierId, int TaxingSchemeId);
 
 /// <summary>
 /// What a purchase order's form picks from: the items, units, suppliers and locations; the catalogs and the prices last
-/// ordered at; the taxing schemes, with the one each supplier's orders start with (docs/adr/0042); and which of a lot's fields
-/// the Receive tab asks for (Settings → Stock and Purchasing).
+/// ordered at; the taxing schemes, with the one each supplier's orders start with (docs/adr/0042); and which fields the
+/// Receive tab asks for (Settings → Stock and Purchasing).
 /// </summary>
 public sealed record PurchasingChoices(
     IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<Choice> Suppliers, IReadOnlyList<CatalogPrice> Prices,
@@ -56,13 +56,7 @@ public sealed record PurchasingChoices(
     /// <summary>Nothing picked from yet, as the view stands before its first load.</summary>
     public static PurchasingChoices Empty { get; } = new([], [], [], [], [], [], [], [], ReceivingFields.All, false);
 
-    /// <summary>The Receive tab asks for a lot's number: without it, a lot is named after its RR and line.</summary>
-    public bool ReceivesLot => Receiving.Lot;
-
-    /// <summary>The Receive tab asks for a lot's expiry: without it, an expiring item's lot takes its shelf life's.</summary>
-    public bool ReceivesExpiry => Receiving.Expiry;
-
-    /// <summary>The Receive tab asks for a lot's sublocation: without it, a lot goes to its item's own at its item's location.</summary>
+    /// <summary>The Receive tab asks for a sublocation: without it, what came goes to its item's own at its item's location.</summary>
     public bool ReceivesSublocation => Receiving.Sublocation;
 
     /// <summary>The Receive tab asks for the temperature taken on arrival: without it, none is.</summary>

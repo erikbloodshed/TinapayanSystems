@@ -1,7 +1,7 @@
 # TinapayanMMS User Manual
 
 TinapayanMMS keeps the warehouse's raw materials: what comes in from suppliers, what production asks for, what's
-released to it and what comes back, and what's on each shelf, by lot and expiry. This manual explains each screen and
+released to it and what comes back, and how much is on each shelf. This manual explains each screen and
 how to do the everyday jobs. It doesn't assume any technical knowledge.
 
 ## 1. Key ideas
@@ -14,8 +14,8 @@ how to do the everyday jobs. It doesn't assume any technical knowledge.
   bin within one.
 - **Departments** ask the warehouse for stock: production, the store, the kitchen, packaging, utilities. Each
   requisition names the department asking, and the releases and returns keep it.
-- **Lots.** Every delivery's material is kept as a lot, with its expiry date. Materials are released earliest expiry
-  first, and nothing past its date is ever released.
+- **Stock is kept by place.** An item's stock is how much of it is at each location and shelf, as inFlow keeps it: there
+  are no lot numbers or expiry dates to type in. Check dates on the shelf itself.
 - **Forms.** Everything that moves stock is a numbered form: a release (MIS), a return (RTS), a wastage
   report (WR), an adjustment (ADJ), a count sheet (CS), a transfer (ST). A form you've posted can't be changed; a
   mistake is put right by another form. Goods from a supplier are the exception: they come in and go back on the
@@ -85,17 +85,14 @@ and Save deletes it.
 
 ### Stock and Purchasing
 
-**Near Expiry**: a lot expiring within this many days shows in orange, and on the Expiring report (30 unless changed).
-
 **Negative Stock**: off to start with, and the warehouse is then refused a release, transfer, wastage, return or
-adjustment of more than is at a place — "Only 10 kg of Flour lot L1 is at Warehouse/A1, short of the 10.5 kg it would
-take." Tick **Below Zero** where goods often come before their delivery is typed in, and the warehouse can release them
+adjustment of more than is at a place — "Only 10 kg of Flour is at Warehouse/A1, short of the 10.5 kg it would take." Tick **Below Zero** where goods often come before their delivery is typed in, and the warehouse can release them
 anyway:
 
-- The form asks before it posts, naming what goes below 0: "This takes stock below 0. Flour lot L1 at Warehouse/A1: 10 kg
-  on hand, 10.5 kg going out, leaving -0.5 kg." Say Yes and it posts; say No and nothing is posted.
-- A lot sitting at 0 stays on the pick list, so the warehouse can release the delivery that's come but isn't typed in.
-  Nothing is proposed from a place with nothing at it, so the lot is always picked by hand.
+- The form asks before it posts, naming what goes below 0: "This takes stock below 0. Flour at Warehouse/A1: 10 kg on
+  hand, 10.5 kg going out, leaving -0.5 kg." Say Yes and it posts; say No and nothing is posted.
+- A place sitting at 0 stays on the pick list, so the warehouse can release the delivery that's come but isn't typed in.
+  Nothing is proposed from a place with nothing at it, so the place is always picked by hand.
 - The level shows as a minus until the delivery is typed in, which takes it back up. A minus means a receipt is missing,
   not that the stock is wrong; a count (Stock Control → Count Sheets) puts right what the shelf really holds.
 - Untick it again and the levels already below 0 stay as they are, but nothing may go further below.
@@ -105,15 +102,11 @@ emptied while the count is going on, Complete can take it below 0; the warning n
 sign the sheet's figures are stale. Start the sheet again to count against what's there.
 
 **Receiving**: which columns a purchase order's Receive tab shows, all of them to start with. Untick one your shop doesn't
-use and the tab leaves it out, for the rows waiting and the rows received alike; each lot then takes what it would start
-with, even where something was typed in that column before it was turned off:
+use and the tab leaves it out, for the rows waiting and the rows received alike; each new row then takes what it would
+start with, even where something was typed in that column before it was turned off. A row already in stock keeps what it
+came in under:
 
-- **Lot** off: each lot is named after the order and its row (PO-2026-0001/2), as when the Lot is left empty. A row
-  already in stock keeps the lot it came in under.
-- **Expiry** off: an item that expires takes the expiry its shelf life suggests from the day it came (change the day, and
-  the expiry follows; a shelf life changed on Items since leaves goods already in stock in the lot they came into). One that expires and has no shelf life set can't be saved on the tab: Save says so, and keeps the
-  rows as typed. Give the item a shelf life on Items, or turn Expiry back on.
-- **Sublocation** off: a lot put away at its item's own location goes to the item's sublocation there; anywhere else, to
+- **Sublocation** off: goods put away at their item's own location go to the item's sublocation there; anywhere else, to
   none.
 - **Temperature** off: no temperature is taken on arrival.
 
@@ -250,9 +243,9 @@ a column it leaves out changes nothing.
 - **Supplier Catalogs**: what each supplier sells, a row per supplier and item: **Supplier**, the **Item** by name,
   **Supplier's Code** (the supplier's own code for it), **Pack Unit**, **Pack Factor**, **Last Price** and **Lead Time
   Days**. A row adds the supplier to the item's Suppliers tab, or changes what's there.
-- **Stock**: Export saves what's on hand by lot and place. Import brings in **opening stock**: a line for each lot at
-  its place (**Item** by name, **Lot**, **Expiry**, **Location**, **Sublocation**, **Quantity**, and the **Unit** if it
-  isn't the item's standard one). It's posted as one adjustment (ADJ-2026-0001), and only once every line reads right.
+- **Stock**: Export saves what's on hand at each place. Import brings in **opening stock**: a line for each item at a
+  place (**Item** by name, **Location**, **Sublocation**, **Quantity**, and the **Unit** if it isn't the item's standard
+  one). A file saved before lots were taken out still goes in: its Lot and Expiry columns are passed over. It's posted as one adjustment (ADJ-2026-0001), and only once every line reads right.
 
 An import says what it added and changed, and lists each line it refused, with why. The rest of an Items, Suppliers or
 Supplier Catalogs file still goes in; a Stock file posts nothing until every line is right.
@@ -276,7 +269,7 @@ every update. The newest 14 daily backups are kept. **Back Up Now** takes one at
 
 ### Master Reset (administrators only)
 
-Puts MMS back as it was the day it was installed. Every item, supplier, form, stock level and lot
+Puts MMS back as it was the day it was installed. Every item, supplier, form and stock level
 goes, with every unit, category, location, department and other user, and every setting goes back to its default
 (Warehouse is the only location again). Your own account stays and your window stays signed in; everyone else is
 signed out and can't sign in again until you add them. Type **RESET** in capitals and your password, then click
@@ -324,10 +317,10 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
 - **Name**: an item's own, and no two items share one, whatever their capitals.
 - **Category**: pick one, or type a name that isn't one yet and leave the box: you're asked whether to add it (with the
   right to change Settings), and the item is filed in it. Cancel puts back the category it had.
-- **Inventory Type**, as inFlow has it: **Stocked** (every item to start with) keeps its lots and places, counted and
-  released earliest expiry first. **Non-stocked** is for what the shop buys for use and never counts on a shelf: LPG,
+- **Inventory Type**, as inFlow has it: **Stocked** (every item to start with) keeps its stock at its places, counted and
+  released. **Non-stocked** is for what the shop buys for use and never counts on a shelf: LPG,
   cleaning supplies, office paper. It's still ordered on purchase orders and requisitioned and released, but nothing of
-  it is kept: it comes in with no lot, expiry or sublocation and goes out with none, it isn't on Reorder Stock or Low
+  it is kept: it comes in with no sublocation and goes out with none, it isn't on Reorder Stock or Low
   Stock, and no adjustment or opening stock brings any in. Change it at any time: what came in before keeps what it was,
   and stock an item still holds from when it was stocked stays until it's counted or adjusted away.
 - **Details**:
@@ -361,18 +354,14 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
     row and **Remove Line** to take that place's stock off (or type 0: a box left empty keeps what's there). **Save** saves the item and posts the changes as one adjustment
     (ADJ-2026-0001, "Changed on the item's Storage table"), which shows on the Stock Card and in Stock Control's
     Adjustments like any other:
-    - A place lowered gives up its earliest-expiring lots first, as a release does.
-    - A place raised, or a new one, takes a new lot named after the adjustment, its expiry the item's **Shelf Life** from
-      today. An item that expires and has no shelf life is refused: set one, or bring it in on an order with its expiry.
+    - Each place lowered or raised changes by the difference, and a new one starts with what's typed.
     - Only the difference from what the table showed is posted, so a release or a delivery made on another PC while you
       typed isn't undone. The table follows stock until you type in it; after that it shows what it was read as until
       you save, revert or open the item again.
     - It takes Stock Control's Edit right besides Items'; without it the table only shows. A non-stocked item has none, and
       a change of the standard unit is saved before its quantities are.
 
-    The **Default Location** and its sublocation (a shelf, a bin) are where a delivery puts it away. Tick **Its
-    lots have an expiry date** for an item that expires, and give its **Shelf Life** in days: a delivery suggests the expiry
-    from it.
+    The **Default Location** and its sublocation (a shelf, a bin) are where a delivery puts it away.
   - **Measurements** are of **one standard unit**: one tin, one tray, one roll. All are optional, and nothing in TinapayanMMS is
     worked out from them.
     - **Net Weight** is what's inside, without the tin or the wrapper, in g or kg. TinapayanRMS costs an ingredient by it, so a tin
@@ -384,8 +373,7 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
     - **Packaging counted by the piece needs none of them.** Make **piece** its standard unit, and the case, the ream or the tube its
       purchasing unit: 1 case = 600 pc.
   - **Active**: untick it for an item you don't keep any more. Items are never deleted.
-- **Stock**: its lots on hand, each at its place, earliest expiry first, and the total. A lot within the near-expiry days
-  (Settings → Stock and Purchasing) shows orange; one past its date shows red.
+- **Stock**: how much is on hand at each place, and the total.
 - **Stock Card**: every movement of its stock, oldest first, with what came in, what went out and the balance after it.
   A release or a return shows the department it went to or came back from. Click a form's number to open it.
 - **Suppliers**: who sells it. Type into the last row to add one: the supplier, their code for it, their own pack if it
@@ -475,7 +463,7 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   or change or **Remove** a line nothing has come against. A line goods have come in on
   keeps its item and unit, can't be removed, and can't be lowered below what came. A price or discount
   changed after goods came reprices what came on that line, at the new price after discount.
-  Another supplier takes the lots only this order brought in, and its items' last supplier when this
+  Another supplier takes what this order brought in, and its items' last supplier when this
   order brought them in last, and leaves the order's taxing scheme as it is. Its date can't be moved after the day its
   goods first came. Another supplier or a new price for what came changes what came in, so it takes the Receiving Edit
   right as well as Purchase Orders'. Correcting a completed order leaves the supplier's catalog prices to the orders since. A
@@ -492,17 +480,16 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     takes the row picked away, both right under the table, and a row is dragged by its row header to another place.
     Undo takes each back. A row inserted and left blank between two others isn't passed by: Save asks for its order line
     (*Line 2: pick the line of PO-2026-0001 it brings in.*); one left blank at the bottom is left out.
-  - Each row is a lot that came: the order's line it brings in (**Item**), the **Quantity** and **Unit** (point at the
-    quantity to see it in the item's standard unit), the supplier's **Lot**, its **Expiry**, the **Location** and
-    **Sublocation** it's put away in, the temperature (**°C**) for chilled goods, the day it was **Received** and the
+  - Each row is what came: the order's line it brings in (**Item**), the **Quantity** and **Unit** (point at the
+    quantity to see it in the item's standard unit), the **Location** and **Sublocation** it's put away in, the temperature (**°C**) for chilled goods, the day it was **Received** and the
     **Supplier's DR**, their delivery receipt or invoice number.
-    Settings → Stock and Purchasing can leave out the Lot, Expiry, Sublocation and °C columns. A non-stocked item's row
-    reads **Non-stocked** in its Lot, with no expiry or sublocation: it counts against the order and its price, but puts
+    Settings → Stock and Purchasing can leave out the Sublocation and °C columns. A non-stocked item's row
+    reads **Non-stocked** in its Sublocation, which can't be typed in: it counts against the order and its price, but puts
     nothing into stock, so nothing of it goes back on the Return tab either.
     **Auto Fill** adds a row for each of the order's lines with some still to come, all of what's left of it, into the
-    order's place (else the item's), with the expiry from the item's shelf life. A new row starts on the day and DR of
+    order's place (else the item's). A new row starts on the day and DR of
     the row above it, or today; picking a row's order line fills in the rest.
-  - **Save** puts what the rows say into stock, each lot priced at its order line's price after discount, each on its own
+  - **Save** puts what the rows say into stock, each row priced at its order line's price after discount, each on its own
     day: a row added brings its goods in, a row raised or lowered posts the difference, and **a row taken off takes its
     goods back out**. What's already in stock is never rewritten: each correction is its own movement on the stock card.
     More than is still to come can come in: Save asks first, saying what's over ("More than was ordered: 1 sk of Flour
@@ -513,21 +500,20 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     while a row waits to be saved the tab offers no day, since its goods aren't in stock yet.
   - **A row whose goods have gone back** can't be taken off on its own, nor lowered under what has gone back of it: take
     its rows off the Return tab, or lower them, in the same save. Stock that has been released, used or moved on can't be
-    taken back either: Save says which lot is short.
+    taken back either: Save says which item is short, and where.
   - **Receive Everything**, on the **Purchase** tab, is for a delivery that came just as ordered: it asks first, then
-    fills in everything still to come, into the order's place, today, saves it into stock and completes the order. An
-    item that expires but has no shelf life set has no expiry to suggest: Receive Everything says so, and it's received
-    on the Receive tab, where its lot's expiry is typed.
+    fills in everything still to come, into the order's place, today, saves it into stock and completes the order.
 - **Return** goods that came on the order on its **Return** tab, once something has come, its rows typed as the Receive
-  tab's: ten empty rows filled in order (the next opening once the row above has its **Lot**), **Insert Line**,
+  tab's: ten empty rows filled in order (the next opening once the row above has what it sends back), **Insert Line**,
   **Remove Line** and dragging a row by its row header.
-  - Each row is a **Lot** (each lot that came in on the order, at each place it's at, with how much can go back from
-    there), the **Quantity**, in the item's standard unit, the day it's **Returned** and **Why**. **Auto Fill** adds a row
-    for each lot with all of it that can go back; where two deliveries brought the same lot into one place, that's one and
-    the same stock, and the rows share it. A new row starts with the day and reason of the row above it, or today.
+  - Each row is what it sends back, under **Received**: a row the order received, at a place its item is at, with how
+    much can go back from there. Then the **Quantity**, in the item's standard unit, the day it's **Returned** and **Why**.
+    **Auto Fill** adds a row for each received row with all of it that can go back, from the place it came into first,
+    then from wherever else its item is. Where two deliveries of an item went
+    into one place, that's one and the same stock, and the rows share it. A new row starts with the day and reason of the row above it, or today.
   - **Save** takes what the rows say out of stock, back to the supplier, and settles a row changed or taken off the same
     way the Receive tab's rows are settled: a row raised sends more back, a row taken off brings its goods back into
-    stock. More than came in on the row it goes back from is refused, saying how much came. A return
+    stock. More than came in on the row it goes back from is refused, saying how much came, and so is more than its place has. A return
     doesn't make the order still to come again: for a replacement, copy the order. The order's lines show it too:
     Received reads "3 of 4, 1 back". The tab prints a slip for each day goods went back on, as the Receive tab does.
     Goods can still go back once the order is completed: only goods coming *in* wait for a reopening.
@@ -564,14 +550,14 @@ requisition slip. The warehouse types the slip in as it releases the materials: 
   own default location to start with, else the shop's). Then a line for each item: pick it, and type how much. A line
   starts in the item's issuing unit (a bag, say); switch to another of its units if you like. **Save** keeps it to
   release later; **Delete** deletes one never released.
-- **Release** (with the right to release) saves it, then proposes the lots to take under its lines: only lots still in
-  date on the day it's released (today, to start with), from where it's issued from first (the earliest expiry first), then from anywhere else, marked
-  **Elsewhere**. Change a lot or a quantity, add or remove a row, and check the total under the table: it's in orange
+- **Release** (with the right to release) saves it, then proposes the places to take from under its lines: where it's
+  issued from first (the item's own shelf first there, then the shelf with the most), then from anywhere else, marked
+  **Elsewhere**. Change a place or a quantity, add or remove a row, and check the total under the table: it's in orange
   until exactly what's asked is picked. Type who **Received** the materials, then **Post Release**: the requisition is
-  numbered (MRS-2026-0001) and the release too (MIS-2026-0001), and the lots leave stock at once. A requisition is
-  released all at once: if the warehouse hasn't got it all, change the line's quantity to what's given. A lot with too
-  little left, or past its date on the day, is refused, saying which. **Close** the panel to change the lines again. A
-  non-stocked item's line reads **Non-stocked** where its lot would be: it's released for the record, all of it, and
+  numbered (MRS-2026-0001) and the release too (MIS-2026-0001), and what it takes leaves stock at once. A requisition is
+  released all at once: if the warehouse hasn't got it all, change the line's quantity to what's given. A place with too
+  little left is refused, saying which. **Close** the panel to change the lines again. A
+  non-stocked item's line reads **Non-stocked** where its place would be: it's released for the record, all of it, and
   nothing of it leaves stock or comes back on a return.
 - **One from before** that waited for approval shows under To Release: release it, or **Cancel** it, saying why. One
   partly released before is released for the rest, or **Close Short**, saying why.
@@ -582,11 +568,11 @@ What a department didn't use comes back with a return. Click **Returns** on the 
 **Drafts** and **Posted**, and searched by number or department.
 
 - **A new return**: the day it's **Returned**, the **Department** the materials went to (those with something still
-  out), and any remarks. Then a line for each lot coming back: pick one of the department's releases (each shows its
-  item, lot, place, and how much is still out), and type how much comes back, in the item's standard unit. Switching
+  out), and any remarks. Then a line for each thing coming back: pick one of the department's releases (each shows its
+  item, the place it was taken from, and how much is still out), and type how much comes back, in the item's standard unit. Switching
   the department takes away another department's lines.
-- **Save** keeps it as a draft. **Post** numbers it (RTS-2026-0001) and brings the lines back into stock, to the lot and
-  place they left. Nothing comes back beyond what was released less what came back before. A posted return never changes.
+- **Save** keeps it as a draft. **Post** numbers it (RTS-2026-0001) and brings the lines back into stock, to the place
+  they left. Nothing comes back beyond what was released less what came back before. A posted return never changes.
 
 ## 9. Stock Control
 
@@ -594,26 +580,26 @@ Click **Stock Control** on the bar down the left. It has four views, switched by
 **Wastage**, **Adjustments**, **Count Sheets** and **Transfers**. Each lists its forms by step; click one to open it, or **+**
 for a new one. Every change to stock here is in the item's standard unit (kg, say).
 
-- **Wastage** records stock that's spoiled, spilled or past its date. For each line, pick the item, then the lot at its
-  place (each shows how much is there), type how much was wasted, and pick why: Expired, Damaged, Spoiled, Spilled,
+- **Wastage** records stock that's spoiled, spilled or past its date. For each line, pick the item, then the place it's
+  at (each shows how much is there), type how much was wasted, and pick why: Expired, Damaged, Spoiled, Spilled,
   Pests or Other. **Save** keeps it as a draft. **Post** numbers it (WR-2026-0001) and the wasted stock leaves at once; it
   can't change after. They're listed as **Drafts** and **Posted**.
-- **Adjustments** set a lot's quantity right. Pick the lot at its place, then type the **New Qty** or the **Difference**
-  (each fills the other in). For stock found that no lot holds, or opening stock, type a **New Lot** (and its expiry, if
-  the item tracks expiry) and where it is, instead of picking a lot: a new lot only brings stock in. It's saved and
+- **Adjustments** set the quantity at a place right. Pick the item and the **Place** it's at, then type the **New Qty**
+  or the **Difference** (each fills the other in). For stock found at a place the item isn't at yet, or opening stock,
+  leave the Place empty and pick its **Location** and **Shelf** instead. It's saved and
   posted (ADJ-2026-0001) as wastage is.
-- **Count Sheets** count what's on the shelves. Add lines with **Add by Item** (every lot of an item, wherever it is) or
-  **Add by Location** (every lot at a place); **Save** numbers the sheet (CS-2026-0001). **Start Count** notes how much of
-  each lot the system holds at that moment (**Expected**). Type each line's **Counted** as you count; the **Difference** shows
+- **Count Sheets** count what's on the shelves. Add lines with **Add by Item** (every place an item is at) or
+  **Add by Location** (every item at a place); **Save** numbers the sheet (CS-2026-0001). **Start Count** notes how much
+  of each item at each place the system holds at that moment (**Expected**). Type each line's **Counted** as you count; the **Difference** shows
   beside it. Releases and returns may go on while you count: only the difference from the moment the count started is
   applied. **Complete** applies each counted line's difference; a line left blank
   changes nothing. **Cancel Count** drops a sheet that won't be finished.
 - **Transfers** move stock from one place to another. Pick **From** and **To** above the table (and a shelf, if you like),
-  then **Add by Location** to bring every lot at the From place, or add lines one at a time. Type how much of each moves.
+  then **Add by Location** to bring every item at the From place, or add lines one at a time. Type how much of each moves.
   **Post** numbers it (ST-2026-0001) and moves it at once.
 
-A posted form never changes: correct one with another form. Nothing may leave stock beyond what a lot holds at its place;
-the refusal says which lot, where, and how much is there.
+A posted form never changes: correct one with another form. Nothing may leave stock beyond what a place holds (unless
+the shop allows negative stock); the refusal says which item, where, and how much is there.
 
 ## 10. Reports
 
@@ -622,7 +608,7 @@ of an earlier day shows the stock as it was then. Click a heading to sort, and i
 save the table as it's shown, in its order and with its filters. Double-click a row to open its item (or, in Purchase
 Order Status, its order).
 
-- **Stock on Hand**: every lot at every place at the end of the day picked under **As of**, in the item's standard unit,
+- **Stock on Hand**: every item at every place at the end of the day picked under **As of**, in the item's standard unit,
   and in its purchasing unit when it has one (**Bought In**).
 - **Stock Card**: pick an item and two days. Every movement between them, with the balance after each, and the balance
   before the first day (**Opening**) and after the last (**Closing**). A transfer moves stock within the warehouse, so the
@@ -631,7 +617,6 @@ Order Status, its order).
   less what came back to stores.
 - **Low Stock**: the items at or below their reorder point, with what's on order. Purchase Orders' **Reorder Stock** makes
   the orders.
-- **Expiring**: the lots with stock past their expiry, or within Settings → Stock and Purchasing' near-expiry days, soonest first.
 - **Purchase Order Status**: every line of every numbered order: ordered, received, what of it went back on the
   order's lines (Return), and still to come while it's on order.
 

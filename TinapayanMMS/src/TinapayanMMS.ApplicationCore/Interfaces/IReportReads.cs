@@ -11,12 +11,11 @@ public sealed record ReportItem(
     decimal? ReorderPoint, decimal? ReorderQuantity, string Supplier, bool IsActive, bool IsStocked = true);
 
 /// <summary>
-/// A movement as the reports fold it: its lot, the places it left and reached, by name ("Warehouse/A1"), and the department
-/// it went to or came back from.
+/// A movement as the reports fold it: the places it left and reached, by name ("Warehouse/A1"), and the department it went
+/// to or came back from.
 /// </summary>
 public sealed record ReportMovement(
-    DateTime OccurredAt, StockMovementType Type, int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate,
-    string? From, string? To, decimal Quantity, string FormNumber, string? Department);
+    DateTime OccurredAt, StockMovementType Type, int ItemId, string? From, string? To, decimal Quantity, string FormNumber, string? Department);
 
 /// <summary>A line of a purchase order past its draft, with its order's number, step and supplier.</summary>
 public sealed record ReportOrderLine(

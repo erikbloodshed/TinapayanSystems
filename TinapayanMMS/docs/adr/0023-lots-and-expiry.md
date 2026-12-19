@@ -1,6 +1,6 @@
 # 0023. Lots and expiry, released earliest expiry first
 
-**Status:** Accepted, 2026-12-08, the owner's answer: "Lots and expiry". The release order is TinapayanBMS's (SOP-PRD-001's
+**Status:** Superseded by ADR 0049 on 2026-12-19: stock is kept by place, with no lots or expiry. Accepted, 2026-12-08, the owner's answer: "Lots and expiry". The release order is TinapayanBMS's (SOP-PRD-001's
 earliest expiry first), with TinapayanHub's preference for an item's default place.
 
 ## Context

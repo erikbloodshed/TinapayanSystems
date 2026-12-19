@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219030927_NonStockedItems";
+    public override string LastMigrationId => "20261219123554_RemoveLots";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -183,10 +183,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("location_id");
 
-                b.Property<int>("LotId")
-                    .HasColumnType("integer")
-                    .HasColumnName("lot_id");
-
                 b.Property<decimal?>("Snapshot")
                     .HasPrecision(18, 4)
                     .HasColumnType("numeric(18,4)")
@@ -214,9 +210,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("LocationId")
                     .HasDatabaseName("ix_count_sheet_lines_location_id");
-
-                b.HasIndex("LotId")
-                    .HasDatabaseName("ix_count_sheet_lines_lot_id");
 
                 b.ToTable("count_sheet_lines", t =>
                     {
@@ -373,17 +366,9 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("rms_material_id");
 
-                b.Property<int?>("ShelfLifeDays")
-                    .HasColumnType("integer")
-                    .HasColumnName("shelf_life_days");
-
                 b.Property<int>("StandardUnitId")
                     .HasColumnType("integer")
                     .HasColumnName("standard_unit_id");
-
-                b.Property<bool>("TracksExpiry")
-                    .HasColumnType("boolean")
-                    .HasColumnName("tracks_expiry");
 
                 b.Property<DateTime?>("UpdatedAt")
                     .HasColumnType("timestamp without time zone")
@@ -887,9 +872,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
-                b.Property<DateOnly?>("ExpiryDate")
-                    .HasColumnType("date")
-                    .HasColumnName("expiry_date");
+                b.Property<bool>("BringsStock")
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("brings_stock");
 
                 b.Property<int>("ItemId")
                     .HasColumnType("integer")
@@ -898,17 +884,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("LocationId")
                     .HasColumnType("integer")
                     .HasColumnName("location_id");
-
-                b.Property<int?>("LotId")
-                    .HasColumnType("integer")
-                    .HasColumnName("lot_id");
-
-                b.Property<string>("LotNumber")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("lot_number")
-                    .UseCollation("case_insensitive");
 
                 b.Property<int>("PurchaseOrderId")
                     .HasColumnType("integer")
@@ -977,9 +952,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("LocationId")
                     .HasDatabaseName("ix_received_lines_location_id");
 
-                b.HasIndex("LotId")
-                    .HasDatabaseName("ix_received_lines_lot_id");
-
                 b.HasIndex("PurchaseOrderId")
                     .HasDatabaseName("ix_received_lines_purchase_order_id");
 
@@ -991,7 +963,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("received_lines", t =>
                     {
-                        t.HasCheckConstraint("CK_ReceivedLines_NoStock", "lot_id IS NOT NULL OR (lot_number = '' AND sublocation = '' AND expiry_date IS NULL)");
+                        t.HasCheckConstraint("CK_ReceivedLines_NoStock", "brings_stock OR sublocation = ''");
 
                         t.HasCheckConstraint("CK_ReceivedLines_Quantity", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0");
                     });
@@ -1074,6 +1046,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<bool>("BringsStock")
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("brings_stock");
+
                 b.Property<int>("ItemId")
                     .HasColumnType("integer")
                     .HasColumnName("item_id");
@@ -1081,10 +1058,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("LocationId")
                     .HasColumnType("integer")
                     .HasColumnName("location_id");
-
-                b.Property<int?>("LotId")
-                    .HasColumnType("integer")
-                    .HasColumnName("lot_id");
 
                 b.Property<decimal>("Quantity")
                     .HasPrecision(18, 4)
@@ -1119,9 +1092,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("LocationId")
                     .HasDatabaseName("ix_release_lines_location_id");
 
-                b.HasIndex("LotId")
-                    .HasDatabaseName("ix_release_lines_lot_id");
-
                 b.HasIndex("ReleaseId")
                     .HasDatabaseName("ix_release_lines_release_id");
 
@@ -1130,7 +1100,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("release_lines", t =>
                     {
-                        t.HasCheckConstraint("CK_ReleaseLines_NoStock", "lot_id IS NOT NULL OR sublocation = ''");
+                        t.HasCheckConstraint("CK_ReleaseLines_NoStock", "brings_stock OR sublocation = ''");
 
                         t.HasCheckConstraint("CK_ReleaseLines_Quantity", "quantity > 0");
                     });
@@ -1309,10 +1279,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("location_id");
 
-                b.Property<int>("LotId")
-                    .HasColumnType("integer")
-                    .HasColumnName("lot_id");
-
                 b.Property<int>("PurchaseOrderId")
                     .HasColumnType("integer")
                     .HasColumnName("purchase_order_id");
@@ -1355,9 +1321,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("LocationId")
                     .HasDatabaseName("ix_returned_lines_location_id");
-
-                b.HasIndex("LotId")
-                    .HasDatabaseName("ix_returned_lines_lot_id");
 
                 b.HasIndex("PurchaseOrderId")
                     .HasDatabaseName("ix_returned_lines_purchase_order_id");
@@ -1493,10 +1456,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(18,4)")
                     .HasColumnName("change");
 
-                b.Property<DateOnly?>("ExpiryDate")
-                    .HasColumnType("date")
-                    .HasColumnName("expiry_date");
-
                 b.Property<int>("ItemId")
                     .HasColumnType("integer")
                     .HasColumnName("item_id");
@@ -1504,17 +1463,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("LocationId")
                     .HasColumnType("integer")
                     .HasColumnName("location_id");
-
-                b.Property<int?>("LotId")
-                    .HasColumnType("integer")
-                    .HasColumnName("lot_id");
-
-                b.Property<string>("LotNumber")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("lot_number")
-                    .UseCollation("case_insensitive");
 
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer")
@@ -1545,9 +1493,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("LocationId")
                     .HasDatabaseName("ix_stock_adjustment_lines_location_id");
 
-                b.HasIndex("LotId")
-                    .HasDatabaseName("ix_stock_adjustment_lines_lot_id");
-
                 b.HasIndex("StockAdjustmentId")
                     .HasDatabaseName("ix_stock_adjustment_lines_stock_adjustment_id");
 
@@ -1574,10 +1519,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("location_id");
 
-                b.Property<int>("LotId")
-                    .HasColumnType("integer")
-                    .HasColumnName("lot_id");
-
                 b.Property<decimal>("Quantity")
                     .HasPrecision(18, 4)
                     .HasColumnType("numeric(18,4)")
@@ -1596,61 +1537,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("LocationId")
                     .HasDatabaseName("ix_stock_levels_location_id");
 
-                b.HasIndex("LotId")
-                    .HasDatabaseName("ix_stock_levels_lot_id");
-
-                b.HasIndex("ItemId", "LotId", "LocationId", "Sublocation")
+                b.HasIndex("ItemId", "LocationId", "Sublocation")
                     .IsUnique()
-                    .HasDatabaseName("ix_stock_levels_item_id_lot_id_location_id_sublocation");
+                    .HasDatabaseName("ix_stock_levels_item_id_location_id_sublocation");
 
                 b.ToTable("stock_levels");
-            });
-
-        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockLot", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer")
-                    .HasColumnName("id");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<DateOnly?>("ExpiryDate")
-                    .HasColumnType("date")
-                    .HasColumnName("expiry_date");
-
-                b.Property<int>("ItemId")
-                    .HasColumnType("integer")
-                    .HasColumnName("item_id");
-
-                b.Property<string>("LotNumber")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("lot_number")
-                    .UseCollation("case_insensitive");
-
-                b.Property<DateOnly>("ReceivedOn")
-                    .HasColumnType("date")
-                    .HasColumnName("received_on");
-
-                b.Property<int?>("SupplierId")
-                    .HasColumnType("integer")
-                    .HasColumnName("supplier_id");
-
-                b.HasKey("Id")
-                    .HasName("pk_stock_lots");
-
-                b.HasIndex("SupplierId")
-                    .HasDatabaseName("ix_stock_lots_supplier_id");
-
-                var index = b.HasIndex("ItemId", "LotNumber", "ExpiryDate")
-                    .IsUnique()
-                    .HasDatabaseName("ix_stock_lots_item_id_lot_number_expiry_date");
-
-                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
-
-                b.ToTable("stock_lots");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockMovement", b =>
@@ -1698,10 +1589,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("item_id");
 
-                b.Property<int>("LotId")
-                    .HasColumnType("integer")
-                    .HasColumnName("lot_id");
-
                 b.Property<DateTime>("OccurredAt")
                     .HasColumnType("timestamp without time zone")
                     .HasColumnName("occurred_at");
@@ -1745,9 +1632,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("FromLocationId")
                     .HasDatabaseName("ix_stock_movements_from_location_id");
-
-                b.HasIndex("LotId")
-                    .HasDatabaseName("ix_stock_movements_lot_id");
 
                 b.HasIndex("ToLocationId")
                     .HasDatabaseName("ix_stock_movements_to_location_id");
@@ -1853,10 +1737,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("item_id");
 
-                b.Property<int>("LotId")
-                    .HasColumnType("integer")
-                    .HasColumnName("lot_id");
-
                 b.Property<decimal>("Quantity")
                     .HasPrecision(18, 4)
                     .HasColumnType("numeric(18,4)")
@@ -1889,9 +1769,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("ItemId")
                     .HasDatabaseName("ix_stock_transfer_lines_item_id");
-
-                b.HasIndex("LotId")
-                    .HasDatabaseName("ix_stock_transfer_lines_lot_id");
 
                 b.HasIndex("StockTransferId")
                     .HasDatabaseName("ix_stock_transfer_lines_stock_transfer_id");
@@ -2000,10 +1877,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("location_id");
 
-                b.Property<int>("LotId")
-                    .HasColumnType("integer")
-                    .HasColumnName("lot_id");
-
                 b.Property<decimal>("Quantity")
                     .HasPrecision(18, 4)
                     .HasColumnType("numeric(18,4)")
@@ -2037,9 +1910,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("LocationId")
                     .HasDatabaseName("ix_stores_return_lines_location_id");
 
-                b.HasIndex("LotId")
-                    .HasDatabaseName("ix_stores_return_lines_lot_id");
-
                 b.HasIndex("ReleaseLineId")
                     .HasDatabaseName("ix_stores_return_lines_release_line_id");
 
@@ -2062,20 +1932,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("allows_negative_stock");
 
-                b.Property<int>("NearExpiryDays")
-                    .HasColumnType("integer")
-                    .HasColumnName("near_expiry_days");
-
-                b.Property<bool>("ReceivesExpiry")
-                    .HasColumnType("boolean")
-                    .HasDefaultValue(true)
-                    .HasColumnName("receives_expiry");
-
-                b.Property<bool>("ReceivesLot")
-                    .HasColumnType("boolean")
-                    .HasDefaultValue(true)
-                    .HasColumnName("receives_lot");
-
                 b.Property<bool>("ReceivesSublocation")
                     .HasColumnType("boolean")
                     .HasDefaultValue(true)
@@ -2089,10 +1945,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_stores_settings");
 
-                b.ToTable("stores_settings", t =>
-                    {
-                        t.HasCheckConstraint("CK_StoresSettings_NearExpiryDays", "near_expiry_days BETWEEN 0 AND 365");
-                    });
+                b.ToTable("stores_settings");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.Sublocation", b =>
@@ -2598,13 +2451,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_count_sheet_lines_locations_location_id");
-
-                b.HasOne("TinapayanMMS.Domain.Entities.StockLot", null)
-                    .WithMany()
-                    .HasForeignKey("LotId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_count_sheet_lines_stock_lots_lot_id");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.Item", b =>
@@ -2753,12 +2599,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_received_lines_locations_location_id");
 
-                b.HasOne("TinapayanMMS.Domain.Entities.StockLot", null)
-                    .WithMany()
-                    .HasForeignKey("LotId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_received_lines_stock_lots_lot_id");
-
                 b.HasOne("TinapayanMMS.Domain.Entities.PurchaseOrder", null)
                     .WithMany()
                     .HasForeignKey("PurchaseOrderId")
@@ -2820,12 +2660,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_release_lines_locations_location_id");
-
-                b.HasOne("TinapayanMMS.Domain.Entities.StockLot", null)
-                    .WithMany()
-                    .HasForeignKey("LotId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_release_lines_stock_lots_lot_id");
 
                 b.HasOne("TinapayanMMS.Domain.Entities.Release", null)
                     .WithMany("Lines")
@@ -2906,13 +2740,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_returned_lines_locations_location_id");
 
-                b.HasOne("TinapayanMMS.Domain.Entities.StockLot", null)
-                    .WithMany()
-                    .HasForeignKey("LotId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_returned_lines_stock_lots_lot_id");
-
                 b.HasOne("TinapayanMMS.Domain.Entities.PurchaseOrder", null)
                     .WithMany()
                     .HasForeignKey("PurchaseOrderId")
@@ -2960,12 +2787,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_stock_adjustment_lines_locations_location_id");
 
-                b.HasOne("TinapayanMMS.Domain.Entities.StockLot", null)
-                    .WithMany()
-                    .HasForeignKey("LotId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_stock_adjustment_lines_stock_lots_lot_id");
-
                 b.HasOne("TinapayanMMS.Domain.Entities.StockAdjustment", null)
                     .WithMany("Lines")
                     .HasForeignKey("StockAdjustmentId")
@@ -2989,29 +2810,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_stock_levels_locations_location_id");
-
-                b.HasOne("TinapayanMMS.Domain.Entities.StockLot", null)
-                    .WithMany()
-                    .HasForeignKey("LotId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_stock_levels_stock_lots_lot_id");
-            });
-
-        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockLot", b =>
-            {
-                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
-                    .WithMany()
-                    .HasForeignKey("ItemId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_stock_lots_items_item_id");
-
-                b.HasOne("TinapayanMMS.Domain.Entities.Supplier", null)
-                    .WithMany()
-                    .HasForeignKey("SupplierId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_stock_lots_suppliers_supplier_id");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockMovement", b =>
@@ -3034,13 +2832,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_stock_movements_items_item_id");
-
-                b.HasOne("TinapayanMMS.Domain.Entities.StockLot", null)
-                    .WithMany()
-                    .HasForeignKey("LotId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_stock_movements_stock_lots_lot_id");
 
                 b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
                     .WithMany()
@@ -3087,13 +2878,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_stock_transfer_lines_items_item_id");
-
-                b.HasOne("TinapayanMMS.Domain.Entities.StockLot", null)
-                    .WithMany()
-                    .HasForeignKey("LotId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_stock_transfer_lines_stock_lots_lot_id");
 
                 b.HasOne("TinapayanMMS.Domain.Entities.StockTransfer", null)
                     .WithMany("Lines")
@@ -3148,13 +2932,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_stores_return_lines_locations_location_id");
-
-                b.HasOne("TinapayanMMS.Domain.Entities.StockLot", null)
-                    .WithMany()
-                    .HasForeignKey("LotId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_stores_return_lines_stock_lots_lot_id");
 
                 b.HasOne("TinapayanMMS.Domain.Entities.ReleaseLine", null)
                     .WithMany()

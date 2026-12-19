@@ -13,10 +13,9 @@ namespace TinapayanMMS.UseCases.StockControl;
 /// <summary>A stock transfer as its list shows it.</summary>
 public sealed record StockTransferSummary(int Id, string? Number, ReceiptStatus Status, DateOnly TransferredOn, string? Remarks, DateTime? UpdatedAt);
 
-/// <summary>A transfer's line: how much of a lot, in standard units, from its place to another; the lot's number and expiry are the server's, to show.</summary>
+/// <summary>A transfer's line: how much of an item, in standard units, from its place to another (docs/adr/0049).</summary>
 public sealed record StockTransferLineDetail(
-    int ItemId, int LotId, int FromLocationId, string FromSublocation, int ToLocationId, string ToSublocation, decimal Quantity, string LotNumber = "",
-    DateOnly? ExpiryDate = null, int? TypedInUnitId = null);
+    int ItemId, int FromLocationId, string FromSublocation, int ToLocationId, string ToSublocation, decimal Quantity, int? TypedInUnitId = null);
 
 /// <summary>A stock transfer as its form edits it; a draft has no number.</summary>
 public sealed record StockTransferDetail(
@@ -38,14 +37,14 @@ public interface IStockTransferEditor
 {
     Task<int> SaveAsync(StockTransferSaveRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Saves and posts it: numbered ST-YYYY-####, each line's lot moved to its new place (StockPoster). It never changes after.</summary>
+    /// <summary>Saves and posts it: numbered ST-YYYY-####, each line's item moved to its new place (StockPoster). It never changes after.</summary>
     Task<int> PostAsync(StockTransferSaveRequest request, CancellationToken cancellationToken);
 
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 }
 
 /// <inheritdoc cref="IStockTransferQueries"/>
-internal sealed class StockTransferQueries(IStockTransferRepository transfers, IStockReads reads, IUserRepository users, ICurrentUser current) : IStockTransferQueries
+internal sealed class StockTransferQueries(IStockTransferRepository transfers, IUserRepository users, ICurrentUser current) : IStockTransferQueries
 {
     public const string GoneText = "That transfer isn't there any more. It may have been deleted on another PC.";
 
@@ -60,12 +59,10 @@ internal sealed class StockTransferQueries(IStockTransferRepository transfers, I
         AccessRules.EnsureCanView(current.User, AccessArea.StockControl);
         var t = await transfers.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(GoneText);
         var postedBy = t.PostedByUserId is { } by ? (await users.FindAsync(by, cancellationToken))?.FullName : null;
-        var lots = await reads.LotsByIdAsync([.. t.Lines.Select(l => l.LotId).Distinct()], cancellationToken);
         return new(
             t.Id, t.Number, t.Status, t.TransferredOn, t.Remarks, postedBy, t.PostedAt, t.UpdatedAt,
             [.. t.Lines.Select(l => new StockTransferLineDetail(
-                l.ItemId, l.LotId, l.FromLocationId, l.FromSublocation, l.ToLocationId, l.ToSublocation, l.Quantity, lots.GetValueOrDefault(l.LotId)?.LotNumber ?? string.Empty,
-                lots.GetValueOrDefault(l.LotId)?.ExpiryDate))]);
+                l.ItemId, l.FromLocationId, l.FromSublocation, l.ToLocationId, l.ToSublocation, l.Quantity))]);
     }
 }
 
@@ -142,13 +139,13 @@ internal sealed class StockTransferEditor(
             CreatedByUserId = userId,
             Lines = [.. d.Lines.Select((l, i) => new StockTransferLine
             {
-                SortOrder = i + 1, ItemId = l.ItemId, LotId = l.LotId, FromLocationId = l.FromLocationId, FromSublocation = l.FromSublocation ?? string.Empty,
+                SortOrder = i + 1, ItemId = l.ItemId, FromLocationId = l.FromLocationId, FromSublocation = l.FromSublocation ?? string.Empty,
                 ToLocationId = l.ToLocationId, ToSublocation = l.ToSublocation ?? string.Empty, Quantity = l.Quantity,
             })],
         };
         if (found.Lines.Count == 0)
         {
-            throw new BusinessRuleException("A transfer needs a line: the lot that moves.");
+            throw new BusinessRuleException("A transfer needs a line: the item that moves.");
         }
 
         await TypedIn.EnsureAsync(items, d.Lines.Select((l, i) => (i + 1, l.ItemId, l.TypedInUnitId)), cancellationToken);

@@ -40,8 +40,8 @@ public sealed class StockAdjustment
 }
 
 /// <summary>
-/// An adjustment's line: a lot of an item at a place (an adjustment's line can open a new lot, for stock found), what was
-/// there when it was typed (Before) and the change, in standard units: below 0 for wastage, either way for an adjustment.
+/// An adjustment's line: an item at a place (docs/adr/0049), what was there when it was typed (Before) and the change, in
+/// standard units: below 0 for wastage, either way for an adjustment.
 /// </summary>
 public sealed class StockAdjustmentLine
 {
@@ -52,13 +52,6 @@ public sealed class StockAdjustmentLine
     public int SortOrder { get; set; }
 
     public int ItemId { get; set; }
-
-    /// <summary>The lot; null for a new one, named by LotNumber and ExpiryDate, made as it's posted.</summary>
-    public int? LotId { get; set; }
-
-    public string LotNumber { get; set; } = string.Empty;
-
-    public DateOnly? ExpiryDate { get; set; }
 
     public int LocationId { get; set; }
 
@@ -105,7 +98,7 @@ public sealed class CountSheet
     public List<CountSheetLine> Lines { get; set; } = [];
 }
 
-/// <summary>A count sheet's line: a lot of an item at a place, what was on hand at the snapshot, and what was counted.</summary>
+/// <summary>A count sheet's line: an item at a place, what was on hand at the snapshot, and what was counted.</summary>
 public sealed class CountSheetLine
 {
     public int Id { get; set; }
@@ -115,8 +108,6 @@ public sealed class CountSheetLine
     public int SortOrder { get; set; }
 
     public int ItemId { get; set; }
-
-    public int LotId { get; set; }
 
     public int LocationId { get; set; }
 
@@ -129,7 +120,7 @@ public sealed class CountSheetLine
     public decimal? Counted { get; set; }
 }
 
-/// <summary>A stock transfer (ST): lots moved from one place to another; a draft until posted, then never changed.</summary>
+/// <summary>A stock transfer (ST): items moved from one place to another; a draft until posted, then never changed.</summary>
 public sealed class StockTransfer
 {
     public const int RemarksMaxLength = 500;
@@ -156,7 +147,7 @@ public sealed class StockTransfer
     public List<StockTransferLine> Lines { get; set; } = [];
 }
 
-/// <summary>A transfer's line: how much of a lot, in standard units, from one place to another.</summary>
+/// <summary>A transfer's line: how much of an item, in standard units, from one place to another.</summary>
 public sealed class StockTransferLine
 {
     public int Id { get; set; }
@@ -166,8 +157,6 @@ public sealed class StockTransferLine
     public int SortOrder { get; set; }
 
     public int ItemId { get; set; }
-
-    public int LotId { get; set; }
 
     public int FromLocationId { get; set; }
 

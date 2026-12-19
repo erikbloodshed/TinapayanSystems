@@ -3,38 +3,15 @@ using TinapayanMMS.Domain.Enums;
 namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
-/// An item's lot (docs/adr/0023): its number, its expiry (required when the item tracks expiry), the day it was received
-/// and who from. An item, lot number and expiry are unique together. The received lines that brought it in name it
-/// (ReceivedLine.LotId); it names none back, so the two tables don't refer to each other in a circle.
-/// </summary>
-public sealed class StockLot
-{
-    public const int LotNumberMaxLength = 50;
-
-    public int Id { get; set; }
-
-    public int ItemId { get; set; }
-
-    public string LotNumber { get; set; } = string.Empty;
-
-    public DateOnly? ExpiryDate { get; set; }
-
-    public DateOnly ReceivedOn { get; set; }
-
-    public int? SupplierId { get; set; }
-}
-
-/// <summary>
-/// How much of an item's lot is at a location and sublocation ('' for none), in standard units, never below 0
-/// (docs/adr/0022). Written by StockPoster alone.
+/// How much of an item is at a location and sublocation ('' for none), in standard units, never below 0 unless the shop
+/// allows it (docs/adr/0022). An item has one a place: stock is kept by place, with no lots (docs/adr/0049). Written by
+/// StockPoster alone.
 /// </summary>
 public sealed class StockLevel
 {
     public long Id { get; set; }
 
     public int ItemId { get; set; }
-
-    public int LotId { get; set; }
 
     public int LocationId { get; set; }
 
@@ -60,8 +37,6 @@ public sealed class StockMovement
     public StockMovementType Type { get; set; }
 
     public int ItemId { get; set; }
-
-    public int LotId { get; set; }
 
     public decimal Quantity { get; set; }
 

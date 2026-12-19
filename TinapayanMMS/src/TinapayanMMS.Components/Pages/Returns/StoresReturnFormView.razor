@@ -4,7 +4,7 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Returns view: the return's header (the day, the department the materials went to, remarks), then its lines
-   typed straight into, each one of that department's release lines (its item, lot and place) and how much comes back, in
+   typed straight into, each one of that department's release lines (its item and place) and how much comes back, in
    the item's standard unit. A posted return only shows. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
@@ -62,7 +62,7 @@
             <div class="table-card-lines">
                 <LineGrid TRow="StoresReturnLineRow" Items="State!.Lines" NewItem="@(Editable ? State!.NewLine : null)" ReadOnly="!Editable" @bind-SelectedItem="State!.SelectedLine">
                     <Header>
-                        <th data-title="One of the department's release lines: its item, lot and place, and how much is still out.">Released</th>
+                        <th data-title="One of the department's release lines: its item and place, and how much is still out.">Released</th>
                         <th class="col-number" data-title="How much comes back, in the item's standard unit.">Quantity</th>
                         <th class="col-unit">Unit</th>
                     </Header>

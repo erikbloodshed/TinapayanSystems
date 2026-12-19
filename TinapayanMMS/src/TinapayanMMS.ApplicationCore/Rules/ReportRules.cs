@@ -3,8 +3,8 @@ using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Rules;
 
-/// <summary>A lot's stock at a place, as the movements up to a moment leave it.</summary>
-public sealed record LotBalance(int ItemId, int LotId, string LotNumber, DateOnly? ExpiryDate, string Place, decimal Quantity);
+/// <summary>An item's stock at a place, as the movements up to a moment leave it (docs/adr/0049).</summary>
+public sealed record PlaceBalance(int ItemId, string Place, decimal Quantity);
 
 /// <summary>A movement on an item's stock card: what came in or went out of the warehouse, and the item's balance after it.</summary>
 public sealed record CardLine(ReportMovement Movement, decimal In, decimal Out, decimal Balance);
@@ -21,10 +21,11 @@ public sealed record DepartmentUse(string Department, int ItemId, decimal Releas
 /// </summary>
 public static class ReportRules
 {
-    /// <summary>Every lot at every place the movements leave stock at, by item, earliest expiry first.</summary>
-    public static IReadOnlyList<LotBalance> OnHand(IEnumerable<ReportMovement> movements)
+    /// <summary>Every item at every place the movements leave stock at, by item, then by place.</summary>
+    public static IReadOnlyList<PlaceBalance> OnHand(IEnumerable<ReportMovement> movements)
     {
-        Dictionary<(int LotId, string Place), (ReportMovement First, decimal Quantity)> balances = [];
+        // Keyed by the place whatever its case (a sublocation is typed as it comes), named as it was first written.
+        Dictionary<(int ItemId, string Place), (string Name, decimal Quantity)> balances = [];
         foreach (var m in movements)
         {
             if (m.From is { } from)
@@ -38,11 +39,10 @@ public static class ReportRules
             }
         }
 
-        return [.. balances
-            .Where(b => b.Value.Quantity != 0m)
-            .Select(b => new LotBalance(b.Value.First.ItemId, b.Key.LotId, b.Value.First.LotNumber, b.Value.First.ExpiryDate, b.Key.Place, b.Value.Quantity))
-            .OrderBy(b => b.ItemId).ThenBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.LotNumber, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(b => b.Place, StringComparer.OrdinalIgnoreCase)];
+        return [.. balances.Values.Zip(balances.Keys)
+            .Where(b => b.First.Quantity != 0m)
+            .Select(b => new PlaceBalance(b.Second.ItemId, b.First.Name, b.First.Quantity))
+            .OrderBy(b => b.ItemId).ThenBy(b => b.Place, StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>
@@ -126,9 +126,11 @@ public static class ReportRules
             ? string.Empty
             : $"{Math.Round(quantity / factor.Value, 2, MidpointRounding.AwayFromZero).ToString("#,##0.##", System.Globalization.CultureInfo.InvariantCulture)} {unit}";
 
-    private static void Add(Dictionary<(int, string), (ReportMovement, decimal)> balances, ReportMovement m, string place, decimal change)
+    // A place's name keyed as it's kept, whatever its capitals: "Warehouse/A1" and "warehouse/a1" are one place.
+    private static void Add(Dictionary<(int, string), (string Name, decimal Quantity)> balances, ReportMovement m, string place, decimal change)
     {
-        var key = (m.LotId, place);
-        balances[key] = balances.TryGetValue(key, out var was) ? (was.Item1, was.Item2 + change) : (m, change);
+        var key = (m.ItemId, place.ToUpperInvariant());
+        var (name, quantity) = balances.GetValueOrDefault(key, (place, 0m));
+        balances[key] = (name, quantity + change);
     }
 }

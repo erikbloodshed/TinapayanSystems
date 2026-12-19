@@ -21,9 +21,9 @@ public partial class StockLevelEntityType
             "TinapayanMMS.Domain.Entities.StockLevel",
             typeof(StockLevel),
             baseEntityType,
-            propertyCount: 6,
-            foreignKeyCount: 3,
-            unnamedIndexCount: 3,
+            propertyCount: 5,
+            foreignKeyCount: 2,
+            unnamedIndexCount: 2,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -55,15 +55,6 @@ public partial class StockLevelEntityType
         locationId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         locationId.AddAnnotation("Relational:ColumnName", "location_id");
 
-        var lotId = runtimeEntityType.AddProperty(
-            "LotId",
-            typeof(int),
-            propertyInfo: typeof(StockLevel).GetProperty("LotId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StockLevel).GetField("<LotId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
-        lotId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        lotId.AddAnnotation("Relational:ColumnName", "lot_id");
-
         var quantity = runtimeEntityType.AddProperty(
             "Quantity",
             typeof(decimal),
@@ -94,13 +85,9 @@ public partial class StockLevelEntityType
         index.AddAnnotation("Relational:Name", "ix_stock_levels_location_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { lotId });
-        index0.AddAnnotation("Relational:Name", "ix_stock_levels_lot_id");
-
-        var index1 = runtimeEntityType.AddIndex(
-            new[] { itemId, lotId, locationId, sublocation },
+            new[] { itemId, locationId, sublocation },
             unique: true);
-        index1.AddAnnotation("Relational:Name", "ix_stock_levels_item_id_lot_id_location_id_sublocation");
+        index0.AddAnnotation("Relational:Name", "ix_stock_levels_item_id_location_id_sublocation");
 
         return runtimeEntityType;
     }
@@ -126,18 +113,6 @@ public partial class StockLevelEntityType
             required: true);
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_stock_levels_locations_location_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LotId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict,
-            required: true);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_stock_levels_stock_lots_lot_id");
         return runtimeForeignKey;
     }
 

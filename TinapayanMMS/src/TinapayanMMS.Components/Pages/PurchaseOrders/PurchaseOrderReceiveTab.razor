@@ -1,5 +1,5 @@
 @* A purchase order's Receive tab (PurchaseOrderFormView, docs/adr/0045), as inFlow's: one table of what came in on the
-   order, each row a lot that arrived — the order line it brings in, how much, its lot, expiry and place, the day it came
+   order, each row what arrived — the order line it brings in, how much, the place it's put away, the day it came
    and the supplier's DR. Save settles it with stock: a row added brings the goods in, one taken off or lowered takes them
    back out. There's no Receive button and no receiving report: the order's own number carries every movement, and Print
    gives a slip for each day goods came. Auto Fill adds a row for each order line with some still to come; Complete Order
@@ -7,8 +7,8 @@
    As the Purchase tab's table: ten empty rows typed into from the first, the next opening once the row above names its
    order line; Insert Line (or the Insert key) and Remove Line right under it; a row dragged by its row header. The table
    always shows: while nothing can be received (a new order, a cancelled one) its empty rows are drawn closed
-   (LineGrid's ClosedRows), with why under them. Lot, Expiry, Sublocation and °C show only while Settings → Stock and
-   Purchasing asks for them (ReceivingFields). *@
+   (LineGrid's ClosedRows), with why under them. Sublocation and °C show only while Settings → Stock and Purchasing
+   asks for them (ReceivingFields). *@
 <div class="tab-card">
     <div class="table-card-lines receipt-lines" style="@WidthStyle">
         <LineGrid @ref="_lines" TRow="ReceivedLineRow" Items="State.ReceiveLines" NewItem="State.NewReceiveLine" BlankRows="10" ReadOnly="@(!State.CanReceive)" ClosedRows="true"
@@ -18,14 +18,6 @@
                 <th data-title="The order's line it brings in.">Item</th>
                 <th class="col-number">Quantity</th>
                 <th class="col-unit" data-title="One of the item's units: the order line's to start with.">Unit</th>
-                @if (Fields.Lot)
-                {
-                    <th class="col-lot" data-title="The supplier's lot number. Leave it empty and saving names the lot after the order and its row.">Lot</th>
-                }
-                @if (Fields.Expiry)
-                {
-                    <th class="col-date" data-title="The lot's expiry: needed for an item that expires, suggested from its shelf life.">Expiry</th>
-                }
                 <th class="col-location">Location</th>
                 @if (Fields.Sublocation)
                 {
@@ -51,17 +43,6 @@
                         <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
                     </PickField>
                 </td>
-                @if (Fields.Lot)
-                {
-                    <td><TextField Value="@(State.BringsStock(row) ? row.LotNumber : string.Empty)" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.LotNumber), static (ReceivedLineRow r, string v) => r.LotNumber = v))"
-                                   ReadOnly="@(!State.CanReceive || !State.BringsStock(row))" Placeholder="@(State.BringsStock(row) ? null : "Non-stocked")" CssClass="cell-field"
-                                   Tooltip="@(State.BringsStock(row) ? null : "A non-stocked item comes in with no lot: nothing of it is kept in stock.")" /></td>
-                }
-                @if (Fields.Expiry)
-                {
-                    <td><DateField Value="row.ExpiryDate" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.ExpiryDate), static (ReceivedLineRow r, DateOnly? v) => r.ExpiryDate = v))" AllowEmpty="true"
-                                   ReadOnly="@(!State.CanReceive || row.Item is { TracksExpiry: false } || !State.BringsStock(row))" CssClass="cell-field" /></td>
-                }
                 <td>
                     <PickField TItem="LocationDetail" Items="State.Choices.Locations.Where(l => l.IsActive || l == row.Location)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="!State.CanReceive"
                                Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Location), static (ReceivedLineRow r, LocationDetail? v) => r.Location = v))" />
@@ -69,8 +50,9 @@
                 @if (Fields.Sublocation)
                 {
                     <td><TextField Value="@(State.BringsStock(row) ? row.Sublocation : string.Empty)" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Sublocation), static (ReceivedLineRow r, string v) => r.Sublocation = v))"
-                                   ReadOnly="@(!State.CanReceive || !State.BringsStock(row))" CssClass="cell-field"
-                                   Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
+                                   ReadOnly="@(!State.CanReceive || !State.BringsStock(row))" Placeholder="@(State.BringsStock(row) ? null : "Non-stocked")" CssClass="cell-field"
+                                   Tooltip="@(!State.BringsStock(row) ? "A non-stocked item comes in for the record: nothing of it is kept in stock."
+                                       : row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
                 }
                 @if (Fields.Temperature)
                 {
@@ -136,12 +118,12 @@
 
     [Inject] private PrintPreviews Previews { get; set; } = null!;
 
-    // Which of a lot's fields Settings → Stock and Purchasing has the tab ask for.
+    // Which of a place's fields Settings → Stock and Purchasing has the tab ask for.
     private ReceivingFields Fields => State.Choices.Receiving;
 
-    // The table's least width (app.css's 1240px), less each column left out: its width there and its cell's 25px.
+    // The table's least width (app.css's 950px), less each column left out: its width there and its cell's 25px.
     private string WidthStyle =>
-        $"--receipt-lines-width: {1240 - (Fields.Lot ? 0 : 141) - (Fields.Expiry ? 0 : 149) - (Fields.Sublocation ? 0 : 97) - (Fields.Temperature ? 0 : 61)}px";
+        $"--receipt-lines-width: {950 - (Fields.Sublocation ? 0 : 97) - (Fields.Temperature ? 0 : 61)}px";
 
     private LineGrid<ReceivedLineRow>? _lines;
 

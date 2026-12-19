@@ -30,7 +30,7 @@ public class MasterResetTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         await UseCase<IUnitOfMeasureEditor>(services).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
         var transfer = UseCase<IDataTransfer>(services);
         await transfer.ImportAsync(new(DataKind.Suppliers, "Name\r\nMills Co\r\n"), Cancellation);
-        await transfer.ImportAsync(new(DataKind.Items, "Name,Standard Unit,Purchasing Unit,Purchasing Factor,Tracks Expiry\r\nFlour,kg,sk,25,Yes\r\n"), Cancellation);
+        await transfer.ImportAsync(new(DataKind.Items, "Name,Standard Unit,Purchasing Unit,Purchasing Factor\r\nFlour,kg,sk,25\r\n"), Cancellation);
         await transfer.ImportAsync(new(DataKind.Catalog, "Supplier,Item,Supplier's Code,Pack Unit,Pack Factor,Last Price\r\nMills Co,Flour,MF-25,sk,25,1250\r\n"), Cancellation);
         (await transfer.ImportAsync(new(DataKind.Stock, "Item,Lot,Expiry,Location,Sublocation,Quantity,Unit\r\nFlour,L1,2027-03-01,Warehouse,A1,3,sk\r\n"), Cancellation))
             .Problems.Should().BeEmpty();
@@ -39,7 +39,7 @@ public class MasterResetTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         {
             var chiller = new Location { Name = "Chiller", Address = string.Empty, IsActive = true };
             dbContext.Locations.Add(chiller);
-            dbContext.StoresSettings.Add(new StoresSettings { NearExpiryDays = 7 });
+            dbContext.StoresSettings.Add(new StoresSettings { AllowsNegativeStock = true });
             dbContext.TaxingSchemes.Add(new TaxingScheme { Name = "VAT 5%", TaxName = "VAT", Rate = 5m });
             await dbContext.TaxingSchemes.Where(t => t.Id == TaxingScheme.VatId).ExecuteUpdateAsync(s => s.SetProperty(t => t.Rate, 10m), Cancellation);
             dbContext.SecuritySettings.Add(new SecuritySettings { SessionHours = 2, AutoLockMinutes = 3 });
@@ -51,7 +51,7 @@ public class MasterResetTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         var file = await UseCase<IMasterReset>(services).ResetAsync(new MasterResetRequest(TestPassword, " RESET "), Cancellation);
         var after = await RowsAsync();
 
-        before.Keys.Should().Contain(["items", "suppliers", "supplier_items", "stock_levels", "stock_lots", "stock_movements", "form_series",
+        before.Keys.Should().Contain(["items", "suppliers", "supplier_items", "stock_levels", "stock_movements", "form_series",
             "departments", "units_of_measure", "sublocations", "stores_settings", "security_settings", "user_sessions", "user_access_rights", "taxing_schemes"],
             "the test fills the tables a reset empties");
         file.Should().Be("BeforeStartOver.backup");
@@ -70,7 +70,7 @@ public class MasterResetTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         await ben.Should().ThrowAsync<BusinessRuleException>("every other user is gone");
         await UseCase<IUnitOfMeasureEditor>(services).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
         await transfer.ImportAsync(new(DataKind.Items, "Name,Standard Unit\r\nFlour,kg\r\n"), Cancellation);
-        (await transfer.ImportAsync(new(DataKind.Stock, "Item,Lot,Location,Quantity,Unit\r\nFlour,L1,Warehouse,3,kg\r\n"), Cancellation)).FormNumber
+        (await transfer.ImportAsync(new(DataKind.Stock, "Item,Location,Quantity,Unit\r\nFlour,Warehouse,3,kg\r\n"), Cancellation)).FormNumber
             .Should().EndWith("-0001", "form numbers start again");
     }
 

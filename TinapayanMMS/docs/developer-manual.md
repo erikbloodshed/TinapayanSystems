@@ -183,16 +183,17 @@ nothing and renames on no second click: `IListTreeScreen.CanDrag` is false, `Ren
 click in a row of columns only picks it, and a record is filed by Move to and named again from the row menu or F2. A column that shows a figure from another
 part of the app (an item's stock on hand) puts that part's `ChangeArea` in the page's `ReloadsOn`.
 
-**Stock changes only through `StockPoster`** (ADR 0022): a use case that moves stock finds or makes the lot
-(`IStockPoster.LotForAsync`) and posts its movements (`PostAsync`) inside its own `IUnitOfWork.RunAsync`, which the poster
-joins. Nothing else writes `stock_levels` or `stock_movements`. A numbered form takes its number with
+**Stock changes only through `StockPoster`** (ADR 0022): a use case that moves stock posts its movements (`PostAsync`),
+each an item's from one place and to another (`StockPlace`, a location and sublocation: there are no lots, ADR 0049),
+inside its own `IUnitOfWork.RunAsync`, which the poster joins. A level is one per item and place, its sublocation compared
+without case, as every string column's collation does. Nothing else writes `stock_levels` or `stock_movements`. A numbered form takes its number with
 `TakeNumberAsync(series, year)` in the same transaction, as it's posted, never as a draft is saved (ADR 0024).
 
 **The floor on a level is `StockPoster`'s, not the table's.** `stock_levels` has no check that the quantity is 0 or
 above: the shop can allow negative stock at any time (Settings → Stock and Purchasing, off as a new shop starts), and
 `StockPoster` reads that setting in the posting's own transaction, so a Settings save can't land between the check and
-the write. Where it's allowed, `IStockReads`' lot lists also give a place at 0, so a release can take the lot whose
-receipt isn't typed in yet, and each form that takes stock out puts `StockRules.BelowZeroWarning` before its own
+the write. Where it's allowed, `IStockReads`' lists of places (`StockAtPlace`) also give a place at 0, so a release can
+take from the place whose receipt isn't typed in yet, and each form that takes stock out puts `StockRules.BelowZeroWarning` before its own
 question. The warning is the screens' courtesy and the check is the server's, as with the rights: a screen warns from the
 figures it last read, and where the shop doesn't allow it there's no warning at all, because the server refuses it.
 

@@ -15,7 +15,7 @@ using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Presentation.StockControl;
 
-/// <summary>A transfer's line, typed straight into its table: the item, one of its lots with stock at its place, where it goes, how much.</summary>
+/// <summary>A transfer's line, typed straight into its table: the item, one of its places with stock (docs/adr/0049), where it goes, how much.</summary>
 public sealed class StockTransferLineRow : ObservableRow
 {
     private ReceivingItemChoice? _item;
@@ -26,9 +26,9 @@ public sealed class StockTransferLineRow : ObservableRow
         set
         {
             var was = _item?.Id;
-            if (RaiseAndSetIfChanged(ref _item, value) && Lot is { } lot && lot.ItemId != value?.Id)
+            if (RaiseAndSetIfChanged(ref _item, value) && Place is { } place && place.ItemId != value?.Id)
             {
-                Lot = null;
+                Place = null;
             }
 
             if (was != value?.Id)
@@ -44,9 +44,10 @@ public sealed class StockTransferLineRow : ObservableRow
     /// </summary>
     public int? TypedInUnitId { get; set; }
 
-    private LotAtPlace? _lot;
+    private StockAtPlace? _place;
 
-    public LotAtPlace? Lot { get => _lot; set => RaiseAndSetIfChanged(ref _lot, value); }
+    /// <summary>Where it comes from: one of the item's places with stock.</summary>
+    public StockAtPlace? Place { get => _place; set => RaiseAndSetIfChanged(ref _place, value); }
 
     private decimal? _quantity;
 
@@ -71,15 +72,14 @@ public sealed class StockTransferLineRow : ObservableRow
     public string ToSublocation { get => _toSublocation; set => RaiseAndSetIfChanged(ref _toSublocation, value ?? string.Empty); }
 
     /// <summary>Blank while nothing of its own is typed: where it goes comes from the form's To, for every new line.</summary>
-    public bool IsBlank => Item is null && Lot is null && Quantity is null;
+    public bool IsBlank => Item is null && Place is null && Quantity is null;
 
     public StockTransferLineSnapshot ToSnapshot() =>
-        new(Item?.Id, Lot?.LotId, Lot?.LotNumber, Lot?.ExpiryDate, Lot?.LocationId, Lot?.Sublocation, To?.Id, ToSublocation, Quantity, TypedInUnitId);
+        new(Item?.Id, Place?.LocationId, Place?.Sublocation, To?.Id, ToSublocation, Quantity, TypedInUnitId);
 }
 
 public sealed record StockTransferLineSnapshot(
-    int? ItemId, int? LotId, string? LotNumber, DateOnly? ExpiryDate, int? LocationId, string? Sublocation, int? ToLocationId, string ToSublocation, decimal? Quantity,
-    int? TypedInUnitId = null);
+    int? ItemId, int? LocationId, string? Sublocation, int? ToLocationId, string ToSublocation, decimal? Quantity, int? TypedInUnitId = null);
 
 public sealed record StockTransferFormSnapshot(int EditingId, DateOnly TransferredOn, string Remarks, IReadOnlyList<StockTransferLineSnapshot> Lines)
     : IFormSnapshot<StockTransferFormSnapshot>
@@ -91,14 +91,14 @@ public sealed record StockTransferFormSnapshot(int EditingId, DateOnly Transferr
 }
 
 /// <summary>
-/// One tab of the Transfers view: a transfer's form with its own undo, its lines typed straight into a table, each a lot
-/// with stock at its place and where it goes. From and To above the table help: From narrows the lots and Add by Location
-/// brings everything there; To is where each new line goes. Save keeps a draft; Post numbers it (ST) and moves its lots;
+/// One tab of the Transfers view: a transfer's form with its own undo, its lines typed straight into a table, each an
+/// item at a place with stock and where it goes. From and To above the table help: From narrows the places and Add by
+/// Location brings everything there; To is where each new line goes. Save keeps a draft; Post numbers it (ST) and moves it;
 /// it only shows after (docs/adr/0024).
 /// </summary>
 public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
-    public const string PostQuestion = "Post this transfer? Its lots move at once, and it can't be changed after.";
+    public const string PostQuestion = "Post this transfer? What it moves moves at once, and it can't be changed after.";
 
     private readonly StockTransfersState _view;
     private readonly IStockTransferQueries _queries;
@@ -137,12 +137,12 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
         AddByLocationCommand = ScreenCommand.Of(AddByLocation, () => From is not null && !IsPosted);
     }
 
-    /// <summary>Adds a line for every lot with stock at From (on its shelf, when one is typed), all of it, going To.</summary>
+    /// <summary>Adds a line for every item with stock at From (on its shelf, when one is typed), all of it, going To.</summary>
     public ScreenCommand AddByLocationCommand { get; }
 
     private LocationDetail? _from;
 
-    /// <summary>Where the lots come from: narrows the lots each line picks from, and what Add by Location brings. Not saved.</summary>
+    /// <summary>Where the stock comes from: narrows the places each line picks from, and what Add by Location brings. Not saved.</summary>
     public LocationDetail? From { get => _from; set => RaiseAndSetIfChanged(ref _from, value); }
 
     private string _fromSublocation = string.Empty;
@@ -169,20 +169,20 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
         }
 
         var shelf = FromSublocation.Trim();
-        var taken = Lines.Where(l => l.Lot is not null).Select(l => l.Lot!).ToHashSet();
+        var taken = Lines.Where(l => l.Place is not null).Select(l => l.Place!).ToHashSet();
         var blanks = Lines.Where(l => l.IsBlank).ToList();
         foreach (var blank in blanks)
         {
             Lines.Remove(blank);
         }
 
-        foreach (var lot in Choices.Lots.Where(l => l.HoldsStock && l.LocationId == from.Id
-            && (shelf.Length == 0 || string.Equals(l.Sublocation, shelf, StringComparison.OrdinalIgnoreCase))
-            && !taken.Contains(l)))
+        foreach (var place in Choices.Places.Where(p => p.HoldsStock && p.LocationId == from.Id
+            && (shelf.Length == 0 || string.Equals(p.Sublocation, shelf, StringComparison.OrdinalIgnoreCase))
+            && !taken.Contains(p)))
         {
             Lines.Add(Watched(new StockTransferLineRow
             {
-                Item = Choices.Items.FirstOrDefault(i => i.Id == lot.ItemId), Lot = lot, To = To, ToSublocation = ToSublocation, Quantity = lot.Quantity,
+                Item = Choices.Items.FirstOrDefault(i => i.Id == place.ItemId), Place = place, To = To, ToSublocation = ToSublocation, Quantity = place.Quantity,
             }));
         }
     }
@@ -276,21 +276,21 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
     public StockTransferLineRow? SelectedLine { get => _selectedLine; set => RaiseAndSetIfChanged(ref _selectedLine, value); }
 
     public IEnumerable<ReceivingItemChoice> ItemsFor(StockTransferLineRow row) =>
-        Choices.Items.Where(i => i.Id == row.Item?.Id || Choices.Lots.Any(l => l.ItemId == i.Id));
+        Choices.Items.Where(i => i.Id == row.Item?.Id || Choices.Places.Any(p => p.ItemId == i.Id));
 
-    /// <summary>The line's item's lots with stock, each at its place (at From, when it's picked); the line's own lot too, on a posted transfer.</summary>
-    public IEnumerable<LotAtPlace> LotsFor(StockTransferLineRow row) => row.Item is not { } item
+    /// <summary>The line's item's places with stock (at From, when it's picked); the line's own place too, on a posted transfer.</summary>
+    public IEnumerable<StockAtPlace> PlacesFor(StockTransferLineRow row) => row.Item is not { } item
         ? []
-        : Choices.Lots.Where(l => l.ItemId == item.Id && (From is null || l.LocationId == From.Id)).Concat(row.Lot is { } own && !Choices.Lots.Contains(own) ? [own] : []);
+        : Choices.Places.Where(p => p.ItemId == item.Id && (From is null || p.LocationId == From.Id)).Concat(row.Place is { } own && !Choices.Places.Contains(own) ? [own] : []);
 
-    /// <summary>A lot as the picker shows it: "L1 · Warehouse/A1 · 50 kg".</summary>
-    public string LotText(LotAtPlace lot) =>
-        $"{lot.LotNumber} · {(lot.Sublocation.Length == 0 ? lot.Location : $"{lot.Location}/{lot.Sublocation}")} · {lot.Quantity.ToString("#,0.####", CultureInfo.CurrentCulture)} {UnitOf(lot.ItemId)}";
+    /// <summary>A place as the picker shows it: "Warehouse/A1 · 50 kg".</summary>
+    public string PlaceText(StockAtPlace place) =>
+        $"{place.Place} · {place.Quantity.ToString("#,0.####", CultureInfo.CurrentCulture)} {UnitOf(place.ItemId)}";
 
     /// <summary>
-    /// The lines that take a lot below 0 where it comes from, where the shop allows it: the warning that goes before the
+    /// The lines that take an item below 0 where it comes from, where the shop allows it: the warning that goes before the
     /// question (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it, as the server then
-    /// refuses the posting anyway (docs/adr/0022). Lines on one lot at one place count together.
+    /// refuses the posting anyway (docs/adr/0022). Lines on one item at one place count together.
     /// </summary>
     private string BelowZeroWarning()
     {
@@ -300,17 +300,16 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
         }
 
         var below = Lines
-            .Where(l => l is { IsBlank: false, Lot: not null })
-            .GroupBy(l => (l.Lot!.LotId, l.Lot!.LocationId, l.Lot!.Sublocation))
-            .Select(g => (Lot: g.First().Lot!, Taking: g.Sum(l => l.Quantity ?? 0m)))
-            .Where(p => p.Taking > p.Lot.Quantity)
+            .Where(l => l is { IsBlank: false, Place: not null })
+            .GroupBy(l => (l.Place!.ItemId, l.Place!.LocationId, l.Place!.Sublocation.ToUpperInvariant()))
+            .Select(g => (Place: g.First().Place!, Taking: g.Sum(l => l.Quantity ?? 0m)))
+            .Where(p => p.Taking > p.Place.Quantity)
             .Select(p => StockRules.BelowZeroLine(
-                Choices.Items.FirstOrDefault(i => i.Id == p.Lot.ItemId)?.Name ?? "?",
-                p.Lot.LotNumber,
-                p.Lot.Sublocation.Length == 0 ? p.Lot.Location : $"{p.Lot.Location}/{p.Lot.Sublocation}",
-                p.Lot.Quantity,
+                Choices.Items.FirstOrDefault(i => i.Id == p.Place.ItemId)?.Name ?? "?",
+                p.Place.Place,
+                p.Place.Quantity,
                 p.Taking,
-                UnitOf(p.Lot.ItemId)))
+                UnitOf(p.Place.ItemId)))
             .ToList();
         return StockRules.BelowZeroWarning(below);
     }
@@ -356,7 +355,7 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
             Show(new StockTransferFormSnapshot(
                 detail.Id, detail.TransferredOn, detail.Remarks ?? string.Empty,
                 [.. detail.Lines.Select(l => new StockTransferLineSnapshot(
-                    l.ItemId, l.LotId, l.LotNumber, l.ExpiryDate, l.FromLocationId, l.FromSublocation, l.ToLocationId, l.ToSublocation, l.Quantity,
+                    l.ItemId, l.FromLocationId, l.FromSublocation, l.ToLocationId, l.ToSublocation, l.Quantity,
                     Choices.Items.FirstOrDefault(i => i.Id == l.ItemId)?.StandardUnitId))]));
         });
         AreDetailsReady = true;
@@ -408,7 +407,7 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
             Lines.Add(Watched(new StockTransferLineRow
             {
                 Item = Choices.Items.FirstOrDefault(i => i.Id == line.ItemId),
-                Lot = LotOf(line),
+                Place = PlaceOf(line),
                 To = Choices.Locations.FirstOrDefault(l => l.Id == line.ToLocationId),
                 ToSublocation = line.ToSublocation,
                 Quantity = line.Quantity,
@@ -419,13 +418,12 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
         SelectedLine = null;
     }
 
-    // The lot at its place as the choices have it; one with no stock left there (a posted transfer's) as the line had it.
-    private LotAtPlace? LotOf(StockTransferLineSnapshot line) =>
-        line.LotId is not { } lotId ? null
-        : Choices.Lots.FirstOrDefault(l => l.LotId == lotId && l.LocationId == line.LocationId && string.Equals(l.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase))
-            ?? new LotAtPlace(
-                line.ItemId ?? 0, lotId, line.LotNumber ?? "Lot", line.ExpiryDate, _transferredOn, line.LocationId ?? 0,
-                Choices.Locations.FirstOrDefault(l => l.Id == line.LocationId)?.Name ?? "its place", line.Sublocation ?? string.Empty, 0m);
+    // The item's place as the choices have it; one with no stock left there (a posted transfer's) as the line had it.
+    private StockAtPlace? PlaceOf(StockTransferLineSnapshot line) =>
+        line.ItemId is not { } itemId || line.LocationId is not { } locationId ? null
+        : Choices.Places.FirstOrDefault(p => p.ItemId == itemId && p.LocationId == locationId && string.Equals(p.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase))
+            ?? new StockAtPlace(
+                itemId, locationId, Choices.Locations.FirstOrDefault(l => l.Id == locationId)?.Name ?? "its place", line.Sublocation ?? string.Empty, 0m);
 
     private StockTransferLineRow Watched(StockTransferLineRow row)
     {
@@ -470,7 +468,7 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
         new StockTransferDetail(
             EditingId, null, ReceiptStatus.Draft, _transferredOn, Remarks.Trim(), null, null, null,
             [.. Lines.Where(l => !l.IsBlank).Select(l => new StockTransferLineDetail(
-                l.Item?.Id ?? 0, l.Lot?.LotId ?? 0, l.Lot?.LocationId ?? 0, l.Lot?.Sublocation ?? string.Empty, l.To?.Id ?? 0, l.ToSublocation.Trim(), l.Quantity ?? 0m,
+                l.Item?.Id ?? 0, l.Place?.LocationId ?? 0, l.Place?.Sublocation ?? string.Empty, l.To?.Id ?? 0, l.ToSublocation.Trim(), l.Quantity ?? 0m,
                 TypedInUnitId: l.TypedInUnitId))]),
         SavedVersionToSend);
 
@@ -516,9 +514,9 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
         {
             row.Item = row.Item is { } i ? Choices.Items.FirstOrDefault(x => x.Id == i.Id) : null;
             row.To = row.To is { } to ? Choices.Locations.FirstOrDefault(x => x.Id == to.Id) : null;
-            if (row.Lot is { } lot)
+            if (row.Place is { } place)
             {
-                row.Lot = LotOf(new StockTransferLineSnapshot(lot.ItemId, lot.LotId, lot.LotNumber, lot.ExpiryDate, lot.LocationId, lot.Sublocation, null, string.Empty, null));
+                row.Place = PlaceOf(new StockTransferLineSnapshot(place.ItemId, place.LocationId, place.Sublocation, null, string.Empty, null));
             }
         }
 

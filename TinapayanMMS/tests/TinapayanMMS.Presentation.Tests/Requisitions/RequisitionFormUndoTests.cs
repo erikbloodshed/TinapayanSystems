@@ -122,8 +122,8 @@ public class RequisitionFormUndoTests
     {
         private static readonly RequisitionChoices All = new(
             [
-                new ReceivingItemChoice(1, "Flour", true, true, 90, 1, "A1", 1, null, null, 2, 25m),
-                new ReceivingItemChoice(2, "Sugar", true, false, null, null, string.Empty, 1, null, null, null, null),
+                new ReceivingItemChoice(1, "Flour", true, 1, "A1", 1, null, null, 2, 25m),
+                new ReceivingItemChoice(2, "Sugar", true, null, string.Empty, 1, null, null, null, null),
             ],
             [new UnitOfMeasureDetail(1, "kilogram", "kg"), new UnitOfMeasureDetail(2, "bag", "bag")],
             [new LocationDetail(1, "Warehouse", true, [])],

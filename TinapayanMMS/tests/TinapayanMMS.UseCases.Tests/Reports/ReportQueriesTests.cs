@@ -37,11 +37,10 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var placed = await UseCase<IPurchaseOrderQueries>(keeper).GetAsync(order, Cancellation);
         await UseCase<IPurchaseOrderStockEditor>(keeper).SaveAsync(new PurchaseOrderStockRequest(
             order,
-            [Came(w.Flour, w.Sack, 3m, "L1", new DateOnly(2027, 3, 1), Location.WarehouseId, "A1") with { PurchaseOrderLineId = placed.Lines.Single().Id, ReceivedOn = Today }],
+            [Came(w.Flour, w.Sack, 3m, Location.WarehouseId, "A1") with { PurchaseOrderLineId = placed.Lines.Single().Id, ReceivedOn = Today }],
             placed.UpdatedAt), Cancellation);
         var lowWhileOnOrder = await UseCase<IReportQueries>(keeper).LowStockAsync(Cancellation);
         await UseCase<IPurchaseOrderEditor>(keeper).CompleteAsync(new PurchaseOrderStep(order, await SavedAtAsync(keeper, order), "Out at the mill"), Cancellation);
-        var lot = (await UseCase<IStockControlQueries>(keeper).GetChoicesAsync(Cancellation)).Lots.Single().LotId;
 
         // 30 kg released to Production, and 2 kg of it back.
         var requisition = await UseCase<IRequisitionEditor>(keeper).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
@@ -49,7 +48,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
             [new RequisitionLineDetail(0, w.Flour, w.Kg, 30m)]), null), Cancellation);
         var plan = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(requisition, Cancellation);
         await UseCase<IReleaseEditor>(keeper).PostAsync(new ReleaseRequest(plan.RequisitionId, plan.SavedAt, Today, "Juan", null,
-            [.. plan.Lines.Single().Proposed.Select(p => new ReleasePick(plan.Lines.Single().RequisitionLineId, p.LotId, p.LocationId, p.Sublocation, p.Quantity))]), Cancellation);
+            [.. plan.Lines.Single().Proposed.Select(p => new ReleasePick(plan.Lines.Single().RequisitionLineId, p.LocationId, p.Sublocation, p.Quantity))]), Cancellation);
         var stillOut = (await UseCase<IStoresReturnQueries>(keeper).GetChoicesAsync(Cancellation)).Lines.Single();
         await UseCase<IStoresReturnEditor>(keeper).PostAsync(new StoresReturnSaveRequest(new StoresReturnDetail(
             0, null, ReceiptStatus.Draft, Today, w.Production, null, null, null, null, [new StoresReturnLineDetail(stillOut.ReleaseLineId, 2m)]), null), Cancellation);
@@ -57,14 +56,14 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         // 1 kg wasted, a count that finds 45.5 kg of the 46, and 10 kg moved to Chiller/B2.
         await UseCase<IStockAdjustmentEditor>(keeper).PostAsync(new StockAdjustmentSaveRequest(new StockAdjustmentDetail(
             0, AdjustmentKind.Wastage, null, AdjustmentStatus.Draft, Today, null, null, 0, null, null, null, null,
-            [new StockAdjustmentLineDetail(w.Flour, lot, "", null, Location.WarehouseId, "A1", 0m, -1m, WastageReason.Expired)]), null), Cancellation);
-        var count = new CountSheetLineDetail(w.Flour, lot, Location.WarehouseId, "A1", null, null);
+            [new StockAdjustmentLineDetail(w.Flour, Location.WarehouseId, "A1", 0m, -1m, WastageReason.Expired)]), null), Cancellation);
+        var count = new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", null, null);
         var sheet = new CountSheetDetail(0, null, CountSheetStatus.Open, Today, null, null, null, null, null, null, [count]);
         var started = await UseCase<ICountSheetEditor>(keeper).StartAsync(new CountSheetSaveRequest(sheet, null), Cancellation);
         await UseCase<ICountSheetEditor>(keeper).CompleteAsync(new CountSheetSaveRequest(
             sheet with { Id = started, Lines = [count with { Counted = 45.5m }] }, (await UseCase<ICountSheetQueries>(keeper).GetAsync(started, Cancellation)).UpdatedAt), Cancellation);
         await UseCase<IStockTransferEditor>(keeper).PostAsync(new StockTransferSaveRequest(new StockTransferDetail(0, null, ReceiptStatus.Draft, Today, null, null, null, null,
-            [new StockTransferLineDetail(w.Flour, lot, Location.WarehouseId, "A1", w.Chiller, "B2", 10m)]), null), Cancellation);
+            [new StockTransferLineDetail(w.Flour, Location.WarehouseId, "A1", w.Chiller, "B2", 10m)]), null), Cancellation);
 
         var reports = UseCase<IReportQueries>(keeper);
         var onHand = await reports.StockOnHandAsync(Today, Cancellation);
@@ -76,8 +75,8 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var backwards = () => reports.StockCardAsync(w.Flour, Today, Today.AddDays(-1), Cancellation);
         var noRight = () => UseCase<IReportQueries>(manager).LowStockAsync(Cancellation);
 
-        onHand.Select(r => (r.LotNumber, r.Place, r.Quantity, r.Unit, r.InPurchasingUnits))
-            .Should().BeEquivalentTo([("L1", "Warehouse/A1", 35.5m, "kg", "1.42 sk"), ("L1", "Chiller/B2", 10m, "kg", "0.4 sk")]);
+        onHand.Select(r => (r.Item, r.Place, r.Quantity, r.Unit, r.InPurchasingUnits))
+            .Should().BeEquivalentTo([("Flour", "Warehouse/A1", 35.5m, "kg", "1.42 sk"), ("Flour", "Chiller/B2", 10m, "kg", "0.4 sk")]);
         yesterday.Should().BeEmpty("nothing had come in yet");
         (card.Opening, card.Closing, card.Unit).Should().Be((0m, 45.5m, "kg"));
         card.Lines.Select(l => l.Department).Should().Equal(null, "Production", "Production", null, null, null);
@@ -89,25 +88,8 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         low.Single().Should().Match<LowStockRow>(r => r.Item == "Flour" && r.OnHand == 45.5m && r.OnOrder == 0m, "45.5 kg is at or below the 80 kg reorder point");
         orders.Single().Should().Match<OrderStatusRow>(
             o => o.Number == $"PO-{Today.Year}-0001" && o.Status == PurchaseOrderStatus.ClosedShort && o.Ordered == 100m && o.Received == 75m && o.Remaining == 0m);
-        (await reports.ExpiringAsync(Cancellation)).Should().BeEmpty("L1 keeps until March");
         await backwards.Should().ThrowAsync<BusinessRuleException>().WithMessage("The last day comes before the first: pick the days again.");
         await noRight.Should().ThrowAsync<NoRightException>();
-    }
-
-    [Test]
-    public async Task Expiring_lists_the_lots_past_their_date_or_near_it_soonest_first()
-    {
-        var w = await WorldAsync();
-        using var keeper = w.Keeper;
-        using var manager = w.Manager;
-        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Came(w.Flour, w.Kg, 5m, "LATE", Today.AddDays(200), Location.WarehouseId, "A1", null),
-                Came(w.Flour, w.Kg, 6m, "SOON", Today.AddDays(3), Location.WarehouseId, "A1", null),
-                Came(w.Flour, w.Kg, 7m, "GONE", Today.AddDays(-2), w.Chiller, "B2", null));
-
-        var expiring = await UseCase<IReportQueries>(keeper).ExpiringAsync(Cancellation);
-
-        expiring.Select(e => (e.LotNumber, e.DaysLeft, e.Place, e.Quantity, e.State))
-            .Should().Equal(("GONE", -2, "Chiller/B2", 7m, ExpiryState.Expired), ("SOON", 3, "Warehouse/A1", 6m, ExpiryState.Near));
     }
 
     private static async Task<DateTime?> SavedAtAsync(ServiceProvider user, int order) =>
@@ -135,7 +117,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var chiller = (await UseCase<ILocationEditor>(keeper).GetAllAsync(Cancellation)).Single(l => l.Name == "Chiller").Id;
         var mills = await UseCase<ISupplierEditor>(keeper).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, sack, 25m, null, null, 80m, 100m, mills, null, Location.WarehouseId, "A1", true, null, null, true, null, null,
+            0, "Flour", null, null, kg, sack, 25m, null, null, 80m, 100m, mills, null, Location.WarehouseId, "A1", null, true, null, null,
             [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
         return new World(keeper, manager, kg, sack, flour, mills, chiller, await SeedDepartmentAsync("Production"));
     }
