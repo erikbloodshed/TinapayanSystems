@@ -330,6 +330,11 @@
     text-align: right;
 }
 
+/* The Details tab's Storage: how much is at each place, above the default location. */
+.storage-table {
+    margin-bottom: 8px;
+}
+
 .line-grid th.col-date {
     width: 136px;
 }

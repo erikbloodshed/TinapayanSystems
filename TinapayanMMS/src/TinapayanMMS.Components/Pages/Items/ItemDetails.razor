@@ -2,7 +2,7 @@
 @using TinapayanMMS.Domain.Entities
 
 @* An item's Details tab (ItemFormView): what it is, its units (each with how many standard units one is), its reorder
-   figures, where it's kept, its expiry, and what one measures. *@
+   figures, where it's kept (how much is at each place, and its default location), its expiry, and what one measures. *@
 <div class="tab-card item-details">
     <div class="detail-columns">
         <div>
@@ -45,9 +45,33 @@
                 <PickField TItem="Choice" ID="item-preferred-supplier" Items="State.Choices.Suppliers.Where(s => s.IsActive || s == State.PreferredSupplier)" Value="State.PreferredSupplier"
                            ValueChanged="v => State.PreferredSupplier = v" TextOf="c => c.Name" AllowEmpty="true" Disabled="!CanEdit" />
             </FormRow>
-        </div>
-        <div>
+
             <h3 class="form-subheader">Storage</h3>
+            @if (State.EditingId == 0)
+            {
+                <p class="caption">A new item has no stock yet.</p>
+            }
+            else if (StockByPlace.Count == 0)
+            {
+                <p class="caption">None on hand.</p>
+            }
+            else
+            {
+                <table class="sheet-table stock-table storage-table">
+                    <thead>
+                        <tr><th>Location</th><th class="col-number">Quantity</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var (place, quantity) in StockByPlace)
+                        {
+                            <tr @key="place">
+                                <td>@place</td>
+                                <td class="col-number">@ItemStockTab.Quantity(quantity) @State.StockUnit</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
             <FormRow Label="Default Location" For="item-location">
                 <div class="unit-pair">
                     <PickField TItem="LocationDetail" ID="item-location" Items="State.Choices.Locations.Where(l => l.IsActive || l == State.DefaultLocation)" Value="State.DefaultLocation"
@@ -66,7 +90,8 @@
                                  Tooltip="Days from receipt to expiry, as a rule: a receipt suggests the expiry from it" />
                 </FormRow>
             }
-
+        </div>
+        <div>
             <h3 class="form-subheader">@(State.StandardUnit is { } one ? $"Measurements of one {one.Name}" : "Measurements")</h3>
             <FormRow Label="Net Weight" For="item-net-weight">
                 <div class="unit-pair">
@@ -115,6 +140,10 @@
     [Parameter] public bool CanEdit { get; set; }
 
     private ItemMeasurements Measured => State.Measurements;
+
+    // The Stock tab's lots added up by place (a location, and its sublocation if it has one), in the order of their names.
+    private IReadOnlyList<(string Place, decimal Quantity)> StockByPlace =>
+        [.. State.ItemStock.Lots.GroupBy(l => l.Place).Select(g => (g.Key, g.Sum(l => l.Quantity))).OrderBy(p => p.Item1, StringComparer.CurrentCulture)];
 
     private static string UnitText(UnitOfMeasureDetail unit) => UnitPicker.TextOf(unit);
 

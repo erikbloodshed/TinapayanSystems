@@ -349,7 +349,8 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
   - **Reordering.** At or below the **Reorder Point** the item is due for reordering, and the **Reorder Quantity** is how
     much to order, both in the standard unit. **Preferred Supplier** is who to order from; the Last Supplier figure shows
     who it last came from.
-  - **Storage.** The **Default Location** and its sublocation (a shelf, a bin) are where a delivery puts it away. Tick **Its
+  - **Storage**, under Reordering. A table shows how much of it is at each location (and sublocation), in its standard
+    unit. The **Default Location** and its sublocation (a shelf, a bin) are where a delivery puts it away. Tick **Its
     lots have an expiry date** for an item that expires, and give its **Shelf Life** in days: a delivery suggests the expiry
     from it.
   - **Measurements** are of **one standard unit**: one tin, one tray, one roll. All are optional, and nothing in TinapayanMMS is
