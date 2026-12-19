@@ -15,7 +15,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
 {
     private static readonly string[] ItemColumns =
     [
-        "Name", "Description", "Category", "Standard Unit", "Purchasing Unit", "Purchasing Factor", "Issuing Unit", "Issuing Factor",
+        "Name", "Description", "Category", "Inventory Type", "Standard Unit", "Purchasing Unit", "Purchasing Factor", "Issuing Unit", "Issuing Factor",
         "Reorder Point", "Reorder Quantity", "Preferred Supplier", "Default Location", "Default Sublocation", "Tracks Expiry", "Shelf Life Days",
         "Net Weight", "Length", "Width", "Height", "Remarks", "Active",
     ];
@@ -34,7 +34,8 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             var i = await itemQueries.GetAsync(summary.Id, cancellationToken);
             rows.Add(
             [
-                i.Name, i.Description ?? string.Empty, NameOf(choices.Categories, i.CategoryId), UnitOf(choices.Units, i.StandardUnitId),
+                i.Name, i.Description ?? string.Empty, NameOf(choices.Categories, i.CategoryId), ItemRules.Words(i.InventoryType ?? Domain.Enums.InventoryType.Stocked),
+                UnitOf(choices.Units, i.StandardUnitId),
                 UnitOf(choices.Units, i.PurchasingUnitId), CsvLines.Number(i.PurchasingFactor), UnitOf(choices.Units, i.IssuingUnitId), CsvLines.Number(i.IssuingFactor),
                 CsvLines.Number(i.ReorderPoint), CsvLines.Number(i.ReorderQuantity), NameOf(choices.Suppliers, i.PreferredSupplierId),
                 choices.Locations.FirstOrDefault(l => l.Id == i.DefaultLocationId)?.Name ?? string.Empty, i.DefaultSublocation, CsvLines.YesOrNo(i.TracksExpiry),
@@ -127,6 +128,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             item = item with { Name = name };
             line.Apply("Description", v => item = item with { Description = Text(v) });
             line.Apply("Category", v => item = item with { CategoryId = v.Length == 0 ? null : IdOf(choices.Categories, v, "category") });
+            line.Apply("Inventory Type", v => item = item with { InventoryType = ItemRules.InventoryTypeOf("Inventory Type", v) });
             line.Apply("Standard Unit", v => item = item with { StandardUnitId = UnitIdOf(choices.Units, v) ?? 0 });
             line.Apply("Purchasing Unit", v => item = item with { PurchasingUnitId = UnitIdOf(choices.Units, v) });
             line.Apply("Purchasing Factor", v => item = item with { PurchasingFactor = CsvLine.OptionalFigure("Purchasing Factor", v) });

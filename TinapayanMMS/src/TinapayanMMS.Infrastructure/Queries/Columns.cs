@@ -23,7 +23,7 @@ internal static class Columns
         [typeof(StoresSettings)] = ["id", "near_expiry_days", "receives_lot", "receives_expiry", "receives_sublocation", "receives_temperature", "allows_negative_stock"],
         [typeof(TaxingScheme)] = ["id", "name", "tax_name", "rate", "is_active"],
         [typeof(PrintSettings)] = ["id", "paper_size", "orientation", "margins", "shop_name", "shop_address", "logo", "logo_content_type", "footer_note", "type_size"],
-        [typeof(Item)] = ["id", "name", "description", "category_id", "standard_unit_id", "purchasing_unit_id", "purchasing_factor", "issuing_unit_id", "issuing_factor", "reorder_point", "reorder_quantity", "preferred_supplier_id", "last_supplier_id", "default_location_id", "default_sublocation", "tracks_expiry", "shelf_life_days", "remarks", "is_active", "rms_material_id", "updated_at"],
+        [typeof(Item)] = ["id", "name", "description", "category_id", "standard_unit_id", "purchasing_unit_id", "purchasing_factor", "issuing_unit_id", "issuing_factor", "reorder_point", "reorder_quantity", "preferred_supplier_id", "last_supplier_id", "default_location_id", "default_sublocation", "tracks_expiry", "shelf_life_days", "remarks", "is_active", "rms_material_id", "updated_at", "inventory_type"],
         [typeof(ItemUnitChange)] = ["id", "item_id", "from_unit_id", "to_unit_id", "per_old", "changed_at", "changed_by_user_id"],
         [typeof(SupplierItem)] = ["id", "item_id", "supplier_id", "supplier_code", "pack_unit_id", "pack_factor", "last_price", "priced_on", "lead_time_days"],
         [typeof(StockLot)] = ["id", "item_id", "lot_number", "expiry_date", "received_on", "supplier_id"],

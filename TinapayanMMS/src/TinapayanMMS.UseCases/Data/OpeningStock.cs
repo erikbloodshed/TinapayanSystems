@@ -100,6 +100,11 @@ internal sealed class OpeningStock(
         var name = line.Required("Item");
         var item = known.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))
             ?? throw new BusinessRuleException($"There's no item {name}.");
+        if (!Receiving.ReceivingItems.IsStocked(item))
+        {
+            throw new BusinessRuleException(StockControlRules.NotStockedText(item.Name));
+        }
+
         var lot = line.Value("Lot") is { Length: > 0 } typed ? typed : "OPENING";
         var expiry = CsvLine.OptionalDay("Expiry", line.Value("Expiry") ?? string.Empty);
         if (item.TracksExpiry && expiry is null)

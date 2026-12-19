@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219010604_AllowNegativeStock";
+    public override string LastMigrationId => "20261219030927_NonStockedItems";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -308,6 +308,13 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(300)")
                     .HasColumnName("description")
                     .UseCollation("case_insensitive");
+
+                b.Property<string>("InventoryType")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasDefaultValue("Stocked")
+                    .HasColumnName("inventory_type");
 
                 b.Property<bool>("IsActive")
                     .HasColumnType("boolean")
@@ -892,7 +899,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("location_id");
 
-                b.Property<int>("LotId")
+                b.Property<int?>("LotId")
                     .HasColumnType("integer")
                     .HasColumnName("lot_id");
 
@@ -984,6 +991,8 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("received_lines", t =>
                     {
+                        t.HasCheckConstraint("CK_ReceivedLines_NoStock", "lot_id IS NOT NULL OR (lot_number = '' AND sublocation = '' AND expiry_date IS NULL)");
+
                         t.HasCheckConstraint("CK_ReceivedLines_Quantity", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0");
                     });
             });
@@ -1073,7 +1082,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("location_id");
 
-                b.Property<int>("LotId")
+                b.Property<int?>("LotId")
                     .HasColumnType("integer")
                     .HasColumnName("lot_id");
 
@@ -1121,6 +1130,8 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("release_lines", t =>
                     {
+                        t.HasCheckConstraint("CK_ReleaseLines_NoStock", "lot_id IS NOT NULL OR sublocation = ''");
+
                         t.HasCheckConstraint("CK_ReleaseLines_Quantity", "quantity > 0");
                     });
             });
@@ -2746,7 +2757,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("LotId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
                     .HasConstraintName("fk_received_lines_stock_lots_lot_id");
 
                 b.HasOne("TinapayanMMS.Domain.Entities.PurchaseOrder", null)
@@ -2815,7 +2825,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("LotId")
                     .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
                     .HasConstraintName("fk_release_lines_stock_lots_lot_id");
 
                 b.HasOne("TinapayanMMS.Domain.Entities.Release", null)

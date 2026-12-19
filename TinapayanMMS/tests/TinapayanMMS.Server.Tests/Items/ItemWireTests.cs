@@ -27,13 +27,17 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
 
         var item = new ItemDetail(0, "Flour", "Bread flour", category, kg, sack, 25m, null, null, 80m, 100m, mills, null, choices.Locations.Single().Id, "A1", true, 180, null, true, null, null,
             [new CatalogEntry(mills, "MC-1", null, null, 1250.5m, 2)],
-            new ItemMeasurements { NetWeight = 1m, NetWeightUnit = WeightUnit.Kilogram, Length = 50m, LengthUnit = LengthUnit.Meter, Width = 12m, WidthUnit = LengthUnit.Millimeter, Height = 3.5m, HeightUnit = LengthUnit.Inch });
+            new ItemMeasurements { NetWeight = 1m, NetWeightUnit = WeightUnit.Kilogram, Length = 50m, LengthUnit = LengthUnit.Meter, Width = 12m, WidthUnit = LengthUnit.Millimeter, Height = 3.5m, HeightUnit = LengthUnit.Inch },
+            InventoryType.NonStocked);
         var id = await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(item, null), Cancellation);
 
         var saved = await On<IItemQueries>(pc).GetAsync(id, Cancellation);
         saved.Should().BeEquivalentTo(item with { Id = id }, o => o.Excluding(i => i.UpdatedAt));
         await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(saved with { Measurements = null }, saved.UpdatedAt), Cancellation);
         (await On<IItemQueries>(pc).GetAsync(id, Cancellation)).Measurements.Should().Be(item.Measurements, "a window from before they were kept says nothing of them");
+        var now = await On<IItemQueries>(pc).GetAsync(id, Cancellation);
+        await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(now with { InventoryType = null }, now.UpdatedAt), Cancellation);
+        (await On<IItemQueries>(pc).GetAsync(id, Cancellation)).InventoryType.Should().Be(InventoryType.NonStocked, "a window from before it was kept says nothing of it");
         (await On<IItemQueries>(pc).GetCatalogAsync(mills, Cancellation)).Single().LastPrice.Should().Be(1250.5m);
 
         await On<IItemEditor>(pc).RenameAsync(new ItemRename(id, "Bread Flour", []), Cancellation);

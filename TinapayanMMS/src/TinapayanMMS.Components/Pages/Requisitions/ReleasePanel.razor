@@ -13,7 +13,8 @@
     </div>
     <p class="caption">
         The lots proposed take the earliest expiry first, where it's issued from before anywhere else, and only lots still in
-        date on the day it's needed. Change a lot or a quantity if you like, then post it: the lots leave stock at once.
+        date on the day it's needed. Change a lot or a quantity if you like, then post it: the lots leave stock at once. A
+        non-stocked item takes no lot, and nothing of it leaves stock.
     </p>
     <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
         <div class="header-fields">
@@ -44,10 +45,17 @@
                             <PickField TItem="ReleasePlanLine" Items="State!.Lines" TextOf="State!.ItemOf" CssClass="cell-field" Deferred="true" PopupWidth="300px"
                                        Value="row.Line" ValueChanged="@(Cells.Of(row, nameof(ReleasePickRow.Line), static (ReleasePickRow r, ReleasePlanLine? v) => r.Line = v))" />
                         </td>
-                        <td>
-                            <PickField TItem="LotAtPlace" Items="ReleaseState.LotsFor(row)" TextOf="State!.LotText" CssClass="cell-field" Deferred="true" PopupWidth="440px"
-                                       Value="row.Lot" ValueChanged="@(Cells.Of(row, nameof(ReleasePickRow.Lot), static (ReleasePickRow r, LotAtPlace? v) => r.Lot = v))" />
-                        </td>
+                        @if (row.IsStocked)
+                        {
+                            <td>
+                                <PickField TItem="LotAtPlace" Items="ReleaseState.LotsFor(row)" TextOf="State!.LotText" CssClass="cell-field" Deferred="true" PopupWidth="440px"
+                                           Value="row.Lot" ValueChanged="@(Cells.Of(row, nameof(ReleasePickRow.Lot), static (ReleasePickRow r, LotAtPlace? v) => r.Lot = v))" />
+                            </td>
+                        }
+                        else
+                        {
+                            <td class="cell-text muted" data-title="A non-stocked item is released for the record: nothing of it leaves stock.">Non-stocked</td>
+                        }
                         <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(ReleasePickRow.Quantity), static (ReleasePickRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
                         <td class="cell-text muted">@State!.UnitOf(row.Line)</td>
                         <td class="cell-text">

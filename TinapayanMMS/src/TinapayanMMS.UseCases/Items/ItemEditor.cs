@@ -60,7 +60,8 @@ internal sealed class ItemQueries(
                 onHand.TryGetValue(i.Id, out var quantity) ? quantity : 0m,
                 i.IsActive,
                 i.RmsMaterialId,
-                i.UpdatedAt)),
+                i.UpdatedAt,
+                i.InventoryType)),
         ];
     }
 
@@ -119,6 +120,9 @@ internal sealed class ItemEditor(
                     item.LastSupplierId = stored.LastSupplierId;
                     item.RmsMaterialId = stored.RmsMaterialId;
                     item.Measurements = request.Item.Measurements ?? stored.Measurements;
+
+                    // It changes at any time (docs/adr/0047): what its forms' lines brought in or took out stays as it was.
+                    item.InventoryType = request.Item.InventoryType ?? stored.InventoryType;
                 }
 
                 ItemRules.Normalize(item);
@@ -229,7 +233,8 @@ internal static class ItemMapping
         i.Id, i.Name, i.Description, i.CategoryId, i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor,
         i.ReorderPoint, i.ReorderQuantity, i.PreferredSupplierId, i.LastSupplierId, i.DefaultLocationId, i.DefaultSublocation, i.TracksExpiry,
         i.ShelfLifeDays, i.Remarks, i.IsActive, i.RmsMaterialId, i.UpdatedAt,
-        [.. i.Suppliers.Select(s => new CatalogEntry(s.SupplierId, s.SupplierCode, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))], i.Measurements);
+        [.. i.Suppliers.Select(s => new CatalogEntry(s.SupplierId, s.SupplierCode, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))], i.Measurements,
+        i.InventoryType);
 
     public static Item Entity(ItemDetail d) => new()
     {
@@ -250,6 +255,7 @@ internal static class ItemMapping
         TracksExpiry = d.TracksExpiry,
         ShelfLifeDays = d.ShelfLifeDays,
         Measurements = d.Measurements ?? ItemMeasurements.None,
+        InventoryType = d.InventoryType ?? InventoryType.Stocked,
         Remarks = d.Remarks,
         IsActive = d.IsActive,
         Suppliers = [.. d.Suppliers.Select(s => new SupplierItem

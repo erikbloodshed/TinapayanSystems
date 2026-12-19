@@ -47,7 +47,7 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         imported.Problems.Should().Equal("Line 4: Salt is new, so name its Standard Unit.", "Line 5: There's no supplier Nobody.",
             "Line 6: Net Weight is a number and its unit (g, kg), as in 360 g, not 360.");
         (imported.Added, imported.Updated).Should().Be((2, 0));
-        items.Text.Should().StartWith("Name,Description,Category,Standard Unit,").And.Contain("Flour,,,kg,sk,25,,,80,,Mills Co,Warehouse,A1,Yes,,,,,,,Yes").And.Contain(",No,,0.5 kg,12 in,,,,Yes");
+        items.Text.Should().StartWith("Name,Description,Category,Inventory Type,Standard Unit,").And.Contain("Flour,,,Stocked,kg,sk,25,,,80,,Mills Co,Warehouse,A1,Yes,,,,,,,Yes").And.Contain(",No,,0.5 kg,12 in,,,,Yes");
         supplied.Problems.Should().Equal("Line 3: There's no taxing scheme Sales Tax. Add it in Settings → Taxing Schemes first.");
         suppliers.Text.Should().StartWith("Name,Contact Person,Phone,Email,Address,TIN,Terms,Lead Time Days,Taxing Scheme,").And.Contain("Mills Co,,0917,,,,,3,VAT,,Yes");
         (again.Added, again.Updated, again.Problems.Count).Should().Be((0, 2, 0));

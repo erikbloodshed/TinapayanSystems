@@ -1,5 +1,6 @@
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Rules;
 
@@ -9,6 +10,29 @@ public static class ItemRules
     public const int MaxShelfLifeDays = 3650;
 
     public const decimal MaxQuantity = 99_999_999_999_999m;
+
+    /// <summary>The inventory types, in the order a form offers them (docs/adr/0047).</summary>
+    public static IReadOnlyList<InventoryType> InventoryTypes { get; } = [InventoryType.Stocked, InventoryType.NonStocked];
+
+    /// <summary>An inventory type in words, as the screens and the Items file say it: "Stocked", "Non-stocked".</summary>
+    public static string Words(InventoryType type) => type switch
+    {
+        InventoryType.NonStocked => "Non-stocked",
+        _ => "Stocked",
+    };
+
+    /// <summary>An inventory type from its words, case and spaces aside ("non stocked" too); refused with why.</summary>
+    public static InventoryType InventoryTypeOf(string column, string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var bare = new string([.. text.Where(char.IsLetter)]).ToUpperInvariant();
+        return bare switch
+        {
+            "" or "STOCKED" => InventoryType.Stocked,
+            "NONSTOCKED" => InventoryType.NonStocked,
+            _ => throw new BusinessRuleException($"{column} is Stocked or Non-stocked, not {text}."),
+        };
+    }
 
     public static void Normalize(Item item)
     {

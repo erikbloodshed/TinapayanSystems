@@ -96,12 +96,20 @@ internal sealed class PurchaseOrderStockEditor(
         if (request.Received is { } typedReceived)
         {
             received = Entities(typedReceived, storedReceived);
-            EnsureCanChange(order, Changed(storedReceived, received));
-            PurchaseOrderReceivingRules.Normalize(
-                order, received, await ReceivingItems.OfAsync(items, received.Select(l => l.ItemId), cancellationToken),
-                storedReceived.ToDictionary(l => l.Id, l => (l.ItemId, l.UnitId, l.UomFactor)));
-            await TakeLotsAsync(order, received, storedReceived, cancellationToken);
+            var changed = Changed(storedReceived, received);
+            EnsureCanChange(order, changed);
+            // The items read once, so what Normalize keeps of a lot and what TakeLotsAsync makes of it agree.
+            var known = await ReceivingItems.OfAsync(items, received.Select(l => l.ItemId), cancellationToken);
+            PurchaseOrderReceivingRules.Normalize(order, received, known, storedReceived.ToDictionary(l => l.Id));
+            await TakeLotsAsync(order, received, storedReceived, known, cancellationToken);
             postings.AddRange(await settling.SettleReceivedAsync(order, storedReceived, received, returned, cancellationToken));
+
+            // What brought no stock in still came from the order's supplier (docs/adr/0047): PostAsync names the supplier
+            // of what did.
+            if (changed && received.Where(l => l.LotId is null).Select(l => l.ItemId).Distinct().ToList() is { Count: > 0 } unstocked)
+            {
+                await lines.SetLastSupplierAsync(unstocked, cancellationToken);
+            }
         }
 
         var moved = await settling.PostAsync(postings, userId, cancellationToken);
@@ -134,9 +142,11 @@ internal sealed class PurchaseOrderStockEditor(
     }
 
     // Each received line's lot (docs/adr/0023), made or found as it's saved: one with no lot number of the supplier's keeps
-    // the name it was saved under, else is named after the order and its row.
+    // the name it was saved under, else is named after the order and its row. One that brings no stock in, its item
+    // non-stocked (docs/adr/0047), was left with none by PurchaseOrderReceivingRules.Normalize, and takes none.
     private async Task TakeLotsAsync(
-        PurchaseOrder order, IReadOnlyList<ReceivedLine> received, IReadOnlyList<ReceivedLine> stored, CancellationToken cancellationToken)
+        PurchaseOrder order, IReadOnlyList<ReceivedLine> received, IReadOnlyList<ReceivedLine> stored, IReadOnlyDictionary<int, ReceivingItem> known,
+        CancellationToken cancellationToken)
     {
         var was = stored.ToDictionary(l => l.Id);
 
@@ -146,6 +156,12 @@ internal sealed class PurchaseOrderStockEditor(
             received.Concat(stored).Select(l => l.LotNumber).Where(n => n.Length > 0), StringComparer.OrdinalIgnoreCase);
         foreach (var line in received)
         {
+            if (!PurchaseOrderReceivingRules.BringsStock(line, known[line.ItemId], line.Id != 0 ? was.GetValueOrDefault(line.Id) : null))
+            {
+                line.LotId = null;
+                continue;
+            }
+
             if (line.LotNumber.Length == 0)
             {
                 line.LotNumber = line.Id != 0 && was.TryGetValue(line.Id, out var before) && before.LotNumber.Length > 0
@@ -175,28 +191,30 @@ internal sealed class PurchaseOrderStockEditor(
     private async Task NormalizeReturnedAsync(
         PurchaseOrder order, IReadOnlyList<ReceivedLine> received, IReadOnlyList<ReturnedLine> returned, CancellationToken cancellationToken)
     {
-        var returnable = received.ToDictionary(
-            l => l.Id, l => new ReturnableLine(l.Id, l.SortOrder, l.PurchaseOrderLineId, l.ItemId, l.LotId, l.LotNumber, l.StandardQuantity));
+        // A line that brought no stock in (docs/adr/0047) has none to send back.
+        var returnable = received.Where(l => l.LotId is not null).ToDictionary(
+            l => l.Id, l => new ReturnableLine(l.Id, l.SortOrder, l.PurchaseOrderLineId, l.ItemId, l.LotId!.Value, l.LotNumber, l.StandardQuantity));
         var known = await ReceivingItems.OfAsync(items, units, returnable.Values.Select(r => r.ItemId), cancellationToken);
         PurchaseOrderReturningRules.Normalize(returned, returnable, known);
     }
 
     // The lots of the order that a Return line can pick: each received line's lot at each place it's at, with what's on hand
-    // there, and the places its own rows name, where its lot has none left there since.
+    // there, and the places its own rows name, where its lot has none left there since. A line that brought no stock in
+    // (docs/adr/0047) has no lot to pick.
     private async Task<IReadOnlyList<ReturnableLot>> ReturnableAsync(
         IReadOnlyList<ReceivedLine> received, IReadOnlyList<ReturnedLine> returned, CancellationToken cancellationToken)
     {
         var lots = (await stock.AllLotsAsync(cancellationToken)).ToLookup(l => l.LotId);
         List<ReturnableLot> returnable = [];
-        foreach (var line in received)
+        foreach (var (line, lotId) in received.Where(l => l.LotId is not null).Select(l => (l, l.LotId!.Value)))
         {
-            returnable.AddRange(lots[line.LotId].Select(at => new ReturnableLot(
-                line.Id, line.SortOrder, line.PurchaseOrderLineId, line.ItemId, line.LotId, line.LotNumber, at.ExpiryDate, at.LocationId, at.Sublocation,
+            returnable.AddRange(lots[lotId].Select(at => new ReturnableLot(
+                line.Id, line.SortOrder, line.PurchaseOrderLineId, line.ItemId, lotId, line.LotNumber, at.ExpiryDate, at.LocationId, at.Sublocation,
                 at.Quantity, line.StandardQuantity)));
             foreach (var place in Places(line, returned).Where(p => !returnable.Any(r => r.ReceivedLineId == line.Id && IsAt(r, p))))
             {
                 returnable.Add(new(
-                    line.Id, line.SortOrder, line.PurchaseOrderLineId, line.ItemId, line.LotId, line.LotNumber, line.ExpiryDate, place.LocationId,
+                    line.Id, line.SortOrder, line.PurchaseOrderLineId, line.ItemId, lotId, line.LotNumber, line.ExpiryDate, place.LocationId,
                     place.Sublocation, 0m, line.StandardQuantity));
             }
         }

@@ -242,7 +242,7 @@ a column it leaves out changes nothing.
 
 - **Items**: found by **Name**; a new one is added. Units are named by their abbreviation or name (add them in Units of
   Measure first), and the category, preferred supplier and default location by name (the shop's default location if none
-  is given). A new item needs its **Standard Unit**. **Net Weight**, **Length**, **Width** and **Height** are written with
+  is given). **Inventory Type** is Stocked or Non-stocked (blank is stocked). A new item needs its **Standard Unit**. **Net Weight**, **Length**, **Width** and **Height** are written with
   their unit: 360 g, 50 m. An item is renamed on the Items screen, not by an import: a file naming an item the shop
   hasn't got adds it.
 - **Suppliers**: found by **Name**. **Taxing Scheme** is a scheme's name, as in Settings → Taxing Schemes (add it there
@@ -303,7 +303,7 @@ message when you ask for help: there's no password or key in it.
 
 Click **Items** on the bar down the left. The items are listed down the left as a table, a row each, in three columns:
 the item's **Name**, the **Category** it's filed in (a dash for none), and the **Stock** it has on hand in its standard
-unit. Type part of a name into the search box to narrow the list.
+unit (**Non-stocked** for an item whose stock isn't kept). Type part of a name into the search box to narrow the list.
 
 - **The order.** Click a column's header to put the table in its order, and click it again to turn it about (the arrow
   says which way). It opens in order of name, and keeps whichever order you left it in.
@@ -318,12 +318,18 @@ unit. Type part of a name into the search box to narrow the list.
   like it, with "Copy" after its name). A move or a rename is saved at once; the bar under the list says what moved, with
   **Undo** to take it back. Categories themselves are added, renamed and deleted in **Settings → Categories**.
 
-An item's tab has its **Name** and **Category** at the top, under its figures, and two tabs along the bottom. Above the
+An item's tab has its **Name**, **Category** and **Inventory Type** at the top, under its figures, and two tabs along the bottom. Above the
 figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to how it was last saved).
 
 - **Name**: an item's own, and no two items share one, whatever their capitals.
 - **Category**: pick one, or type a name that isn't one yet and leave the box: you're asked whether to add it (with the
   right to change Settings), and the item is filed in it. Cancel puts back the category it had.
+- **Inventory Type**, as inFlow has it: **Stocked** (every item to start with) keeps its lots and places, counted and
+  released earliest expiry first. **Non-stocked** is for what the shop buys for use and never counts on a shelf: LPG,
+  cleaning supplies, office paper. It's still ordered on purchase orders and requisitioned and released, but nothing of
+  it is kept: it comes in with no lot, expiry or sublocation and goes out with none, it isn't on Reorder Stock or Low
+  Stock, and no adjustment or opening stock brings any in. Change it at any time: what came in before keeps what it was,
+  and stock an item still holds from when it was stocked stays until it's counted or adjusted away.
 - **Details**:
   - **Units.** The **Standard Unit** is what its stock is counted in (kg). A **Purchasing Unit** (sack) and an **Issuing
     Unit** (tray) are optional; beside each, type how many standard units one is: 25 for a 25 kg sack. The Bought In
@@ -476,7 +482,9 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     quantity to see it in the item's standard unit), the supplier's **Lot**, its **Expiry**, the **Location** and
     **Sublocation** it's put away in, the temperature (**°C**) for chilled goods, the day it was **Received** and the
     **Supplier's DR**, their delivery receipt or invoice number.
-    Settings → Stock and Purchasing can leave out the Lot, Expiry, Sublocation and °C columns.
+    Settings → Stock and Purchasing can leave out the Lot, Expiry, Sublocation and °C columns. A non-stocked item's row
+    reads **Non-stocked** in its Lot, with no expiry or sublocation: it counts against the order and its price, but puts
+    nothing into stock, so nothing of it goes back on the Return tab either.
     **Auto Fill** adds a row for each of the order's lines with some still to come, all of what's left of it, into the
     order's place (else the item's), with the expiry from the item's shelf life. A new row starts on the day and DR of
     the row above it, or today; picking a row's order line fills in the rest.
@@ -548,7 +556,9 @@ requisition slip. The warehouse types the slip in as it releases the materials: 
   until exactly what's asked is picked. Type who **Received** the materials, then **Post Release**: the requisition is
   numbered (MRS-2026-0001) and the release too (MIS-2026-0001), and the lots leave stock at once. A requisition is
   released all at once: if the warehouse hasn't got it all, change the line's quantity to what's given. A lot with too
-  little left, or past its date on the day, is refused, saying which. **Close** the panel to change the lines again.
+  little left, or past its date on the day, is refused, saying which. **Close** the panel to change the lines again. A
+  non-stocked item's line reads **Non-stocked** where its lot would be: it's released for the record, all of it, and
+  nothing of it leaves stock or comes back on a return.
 - **One from before** that waited for approval shows under To Release: release it, or **Cancel** it, saying why. One
   partly released before is released for the rest, or **Close Short**, saying why.
 

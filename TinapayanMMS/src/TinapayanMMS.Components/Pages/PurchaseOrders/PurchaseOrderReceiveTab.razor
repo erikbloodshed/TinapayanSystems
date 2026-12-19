@@ -53,12 +53,14 @@
                 </td>
                 @if (Fields.Lot)
                 {
-                    <td><TextField Value="@row.LotNumber" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.LotNumber), static (ReceivedLineRow r, string v) => r.LotNumber = v))" ReadOnly="!State.CanReceive" CssClass="cell-field" /></td>
+                    <td><TextField Value="@(State.BringsStock(row) ? row.LotNumber : string.Empty)" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.LotNumber), static (ReceivedLineRow r, string v) => r.LotNumber = v))"
+                                   ReadOnly="@(!State.CanReceive || !State.BringsStock(row))" Placeholder="@(State.BringsStock(row) ? null : "Non-stocked")" CssClass="cell-field"
+                                   Tooltip="@(State.BringsStock(row) ? null : "A non-stocked item comes in with no lot: nothing of it is kept in stock.")" /></td>
                 }
                 @if (Fields.Expiry)
                 {
                     <td><DateField Value="row.ExpiryDate" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.ExpiryDate), static (ReceivedLineRow r, DateOnly? v) => r.ExpiryDate = v))" AllowEmpty="true"
-                                   ReadOnly="@(!State.CanReceive || row.Item is { TracksExpiry: false })" CssClass="cell-field" /></td>
+                                   ReadOnly="@(!State.CanReceive || row.Item is { TracksExpiry: false } || !State.BringsStock(row))" CssClass="cell-field" /></td>
                 }
                 <td>
                     <PickField TItem="LocationDetail" Items="State.Choices.Locations.Where(l => l.IsActive || l == row.Location)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="!State.CanReceive"
@@ -66,7 +68,8 @@
                 </td>
                 @if (Fields.Sublocation)
                 {
-                    <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Sublocation), static (ReceivedLineRow r, string v) => r.Sublocation = v))" ReadOnly="!State.CanReceive" CssClass="cell-field"
+                    <td><TextField Value="@(State.BringsStock(row) ? row.Sublocation : string.Empty)" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Sublocation), static (ReceivedLineRow r, string v) => r.Sublocation = v))"
+                                   ReadOnly="@(!State.CanReceive || !State.BringsStock(row))" CssClass="cell-field"
                                    Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
                 }
                 @if (Fields.Temperature)

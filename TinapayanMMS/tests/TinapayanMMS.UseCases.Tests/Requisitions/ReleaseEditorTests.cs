@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.Domain.Entities;
@@ -199,7 +200,33 @@ public class ReleaseEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
         (await UseCase<IStockQueries>(keeper).GetItemStockAsync(eggs, Cancellation)).Total.Should().Be(0m);
     }
 
-    private static string Lot(ReleasePlanLine line, int lotId) => line.Lots.First(l => l.LotId == lotId).LotNumber;
+    [Test]
+    public async Task A_non_stocked_item_is_released_with_no_lot_from_where_it_is_issued_and_takes_nothing_out_of_stock()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var gas = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new ItemDetail(
+            0, "LPG", null, null, w.Kg, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, [])
+            with { InventoryType = InventoryType.NonStocked }, null), Cancellation);
+        var id = await UseCase<IRequisitionEditor>(keeper).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
+            0, null, RequisitionStatus.Draft, Today, Today.AddDays(1), w.Production, w.Chiller, null, null, 0, null, null,
+            [new RequisitionLineDetail(0, gas, w.Kg, 11m)]), null), Cancellation);
+
+        var plan = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(id, Cancellation);
+        var line = plan.Lines.Single();
+        var withALot = () => UseCase<IReleaseEditor>(keeper).PostAsync(Request(plan, "Juan", [line.Proposed.Single() with { LotId = 1 }]), Cancellation);
+        await withALot.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: LPG isn't stocked, so it's released with no lot.*");
+        await UseCase<IReleaseEditor>(keeper).PostAsync(Request(plan, "Juan", line.Proposed), Cancellation);
+
+        (line.IsStocked, line.Lots.Count).Should().Be((false, 0));
+        line.Proposed.Should().Equal(new ProposedPick(null, w.Chiller, string.Empty, 11m, false));
+        (await UseCase<IRequisitionQueries>(keeper).GetAsync(id, Cancellation)).Status.Should().Be(RequisitionStatus.Released);
+        await using var db = CreateDbContext();
+        (await db.StockMovements.AsNoTracking().CountAsync(Cancellation)).Should().Be(0);
+        (await db.Set<ReleaseLine>().AsNoTracking().SingleAsync(Cancellation)).Should().Match<ReleaseLine>(l => l.LotId == null && l.LocationId == w.Chiller && l.Quantity == 11m);
+    }
+
+    private static string Lot(ReleasePlanLine line, int? lotId) => line.Lots.First(l => l.LotId == lotId).LotNumber;
 
     // Settings → Stock and Purchasing's negative stock (docs/adr/0022), as the shop's administrator turns it on.
     private static async Task AllowNegativeStockAsync(World w)

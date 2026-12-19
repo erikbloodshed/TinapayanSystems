@@ -69,7 +69,11 @@
         : @<span class="tree-code">· inactive</span>;
 
     // What the item has in stock, in its standard unit; nothing for the row of an item not saved yet.
-    private static string StockOf(ItemRow row) => row.IsNew ? string.Empty : $"{row.Item.OnHand:#,0.####} {row.Item.UnitAbbreviation}".TrimEnd();
+    // A non-stocked item (docs/adr/0047) says so, unless stock it held as a stocked one is still there.
+    private static string StockOf(ItemRow row) =>
+        row.IsNew ? string.Empty
+        : row.Item is { InventoryType: TinapayanMMS.Domain.Enums.InventoryType.NonStocked, OnHand: 0m } ? "Non-stocked"
+        : $"{row.Item.OnHand:#,0.####} {row.Item.UnitAbbreviation}".TrimEnd();
 
     private bool IsEditing(ItemRow row) => ReferenceEquals(List.TreeNameEdit?.Node, row);
 }

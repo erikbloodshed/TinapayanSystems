@@ -179,7 +179,7 @@ internal sealed class ProductionDesk(
         var unitsOf = await UnitsAsync(cancellationToken);
         var places = (await locations.GetAllAsync(cancellationToken)).ToDictionary(l => l.Id, l => l.Name);
         var released = await releases.OfRequisitionAsync(r.Id, cancellationToken);
-        var lots = await stock.LotsByIdAsync([.. released.SelectMany(x => x.Lines).Select(l => l.LotId).Distinct()], cancellationToken);
+        var lots = await stock.LotsByIdAsync([.. released.SelectMany(x => x.Lines).Where(l => l.LotId is not null).Select(l => l.LotId!.Value).Distinct()], cancellationToken);
         // Nobody approves one now (docs/adr/0041): what's released is what was asked, once it's released.
         var isReleased = r.Status is RequisitionStatus.PartlyReleased or RequisitionStatus.Released or RequisitionStatus.ClosedShort;
         return new(
@@ -187,8 +187,9 @@ internal sealed class ProductionDesk(
             [.. r.Lines.Select(l => new ProductionRequisitionLine(
                 byId[l.ItemId].RmsMaterialId ?? 0, byId[l.ItemId].Name, unitsOf.ToldIn(byId[l.ItemId]), unitsOf.Tell(byId[l.ItemId], l.StandardQuantity),
                 isReleased ? unitsOf.Tell(byId[l.ItemId], l.StandardQuantity) : null, unitsOf.Tell(byId[l.ItemId], l.ReleasedStandardQuantity)))],
-            [.. released.SelectMany(x => x.Lines.OrderBy(l => l.SortOrder).Select(l => new ProductionLot(
-                l.Id, x.Number, x.ReleasedOn, byId[l.ItemId].RmsMaterialId ?? 0, byId[l.ItemId].Name, lots[l.LotId].LotNumber, lots[l.LotId].ExpiryDate, places.GetValueOrDefault(l.LocationId, "?"),
+            // The lots released: a non-stocked item's line (docs/adr/0047) took none, and nothing of it comes back to stores.
+            [.. released.SelectMany(x => x.Lines.Where(l => l.LotId is not null).OrderBy(l => l.SortOrder).Select(l => new ProductionLot(
+                l.Id, x.Number, x.ReleasedOn, byId[l.ItemId].RmsMaterialId ?? 0, byId[l.ItemId].Name, lots[l.LotId!.Value].LotNumber, lots[l.LotId!.Value].ExpiryDate, places.GetValueOrDefault(l.LocationId, "?"),
                 unitsOf.Tell(byId[l.ItemId], l.Quantity))))]);
     }
 }

@@ -97,9 +97,7 @@ internal sealed class PurchaseOrderQueries(
         var prices = await CatalogPricesAsync(allSuppliers.Select(s => s.Id), cancellationToken);
         var stores = await settings.GetAsync(cancellationToken);
         return new(
-            [.. all.Select(i => new ReceivingItemChoice(
-                i.Id, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
-                i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor))],
+            [.. all.Select(ReceivingItems.ChoiceOf)],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
             [.. allSuppliers.Select(s => new Choice(s.Id, s.Name, s.IsActive))],
             prices,
@@ -136,7 +134,8 @@ internal sealed class PurchaseOrderQueries(
         var unitNames = (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
         var supplierNames = (await suppliers.ListAsync(cancellationToken)).Where(s => s.IsActive).ToDictionary(s => s.Id, s => s.Name);
         List<ReorderLine> due = [];
-        foreach (var item in (await items.ListAsync(cancellationToken)).Where(i => i.IsActive && i.ReorderPoint is not null))
+        // A non-stocked item (docs/adr/0047) has no stock to run low.
+        foreach (var item in (await items.ListAsync(cancellationToken)).Where(i => i.IsActive && i.ReorderPoint is not null && ReceivingItems.IsStocked(i)))
         {
             var (have, coming, promised) = (onHand.GetValueOrDefault(item.Id), onOrder.GetValueOrDefault(item.Id), committed.GetValueOrDefault(item.Id));
             if (!ReorderRules.IsDue(have, promised, coming, item.ReorderPoint))

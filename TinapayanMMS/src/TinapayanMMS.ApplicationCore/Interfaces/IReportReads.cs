@@ -2,10 +2,13 @@ using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Interfaces;
 
-/// <summary>An item as the reports name it: its category, its standard unit, and what it's reordered by.</summary>
+/// <summary>
+/// An item as the reports name it: its category, its standard unit, what it's reordered by, and whether its stock is kept
+/// (docs/adr/0047).
+/// </summary>
 public sealed record ReportItem(
     int Id, string Name, string Category, string Unit, string? PurchasingUnit, decimal? PurchasingFactor,
-    decimal? ReorderPoint, decimal? ReorderQuantity, string Supplier, bool IsActive);
+    decimal? ReorderPoint, decimal? ReorderQuantity, string Supplier, bool IsActive, bool IsStocked = true);
 
 /// <summary>
 /// A movement as the reports fold it: its lot, the places it left and reached, by name ("Warehouse/A1"), and the department

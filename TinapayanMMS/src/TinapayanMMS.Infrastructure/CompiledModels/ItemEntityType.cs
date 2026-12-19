@@ -22,7 +22,7 @@ public partial class ItemEntityType
             "TinapayanMMS.Domain.Entities.Item",
             typeof(Item),
             baseEntityType,
-            propertyCount: 21,
+            propertyCount: 22,
             complexPropertyCount: 1,
             navigationCount: 1,
             foreignKeyCount: 7,
@@ -76,6 +76,18 @@ public partial class ItemEntityType
             maxLength: 300);
         description.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         description.AddAnnotation("Relational:ColumnName", "description");
+
+        var inventoryType = runtimeEntityType.AddProperty(
+            "InventoryType",
+            typeof(InventoryType),
+            propertyInfo: typeof(Item).GetProperty("InventoryType", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Item).GetField("<InventoryType>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            maxLength: 20,
+            providerPropertyType: typeof(string));
+        inventoryType.SetSentinelFromProviderValue("Stocked");
+        inventoryType.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        inventoryType.AddAnnotation("Relational:ColumnName", "inventory_type");
+        inventoryType.AddAnnotation("Relational:DefaultValue", InventoryType.Stocked);
 
         var isActive = runtimeEntityType.AddProperty(
             "IsActive",

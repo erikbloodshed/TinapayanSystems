@@ -1,5 +1,15 @@
 namespace TinapayanMMS.Domain.Enums;
 
+/// <summary>
+/// Whether the warehouse keeps an item's stock (docs/adr/0047), as inFlow's product types: a stocked item's lots and places
+/// are counted; a non-stocked one is bought and released for the record alone, nothing of it kept. Stored by name.
+/// </summary>
+public enum InventoryType
+{
+    Stocked,
+    NonStocked,
+}
+
 /// <summary>What moved stock (docs/adr/0022): each a form's, or the opening stock brought in.</summary>
 public enum StockMovementType
 {

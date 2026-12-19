@@ -17,7 +17,7 @@ public sealed class Releasing(IReleaseQueries queries, IReleaseEditor editor, IL
 /// <summary>
 /// A requisition's Release panel (RequisitionForm): the lots proposed for every line, earliest expiry first
 /// (ReleaseRules.ProposeLots), typed over straight in their table, then posted as a release, MIS, at once: all of each line,
-/// never part (docs/adr/0041).
+/// never part (docs/adr/0041). A non-stocked item's line (docs/adr/0047) takes no lot: it's released for the record.
 /// </summary>
 public sealed class ReleaseState : ScreenState
 {
@@ -87,7 +87,11 @@ public sealed class ReleaseState : ScreenState
             ? _form.Choices.Units.FirstOrDefault(u => u.Id == item.StandardUnitId)?.Abbreviation ?? string.Empty
             : string.Empty;
 
-    public static IReadOnlyList<LotAtPlace> LotsFor(ReleasePickRow row) => row.Line?.Lots ?? [];
+    public static IReadOnlyList<LotAtPlace> LotsFor(ReleasePickRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.Line?.Lots ?? [];
+    }
 
     /// <summary>A lot as a row picks it: "L1 · Mar 1, 2027 · Warehouse/A1 · 30 kg".</summary>
     public string LotText(LotAtPlace lot) => string.Join(
@@ -164,12 +168,18 @@ public sealed class ReleaseState : ScreenState
         await _editor.PostAsync(
             new ReleaseRequest(
                 plan.RequisitionId, plan.SavedAt, ReleasedOn ?? _form.Today, ReceivedBy.Trim(), string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(),
-                [.. Rows.Where(r => !r.IsBlank).Select(r => new ReleasePick(r.Line?.RequisitionLineId ?? 0, r.Lot?.LotId ?? 0, r.Lot?.LocationId ?? 0, r.Lot?.Sublocation ?? string.Empty, r.Quantity ?? 0m))]),
+                [.. Rows.Where(r => !r.IsBlank).Select(PickOf)]),
             CancellationToken.None);
         var earlier = (await _queries.GetPlanAsync(plan.RequisitionId, CancellationToken.None)).Earlier;
         var number = earlier.Count == 0 ? null : earlier[^1].Number;
         await _form.ReleasedAsync(number);
     }
+
+    // A row as the release takes it: a lot at its place, or, a non-stocked item's (docs/adr/0047), none, from where the
+    // requisition is issued from. A stocked row with no lot picked sends none, which the server refuses, naming it.
+    private ReleasePick PickOf(ReleasePickRow r) => r.IsStocked
+        ? new(r.Line?.RequisitionLineId ?? 0, r.Lot?.LotId ?? 0, r.Lot?.LocationId ?? 0, r.Lot?.Sublocation ?? string.Empty, r.Quantity ?? 0m)
+        : new(r.Line!.RequisitionLineId, null, IssueFromLocationId, string.Empty, r.Quantity ?? 0m);
 }
 
 /// <summary>A release's row: one of the requisition's lines, a lot of its item at a place, and how much, in standard units.</summary>
@@ -210,6 +220,9 @@ public sealed class ReleasePickRow : ObservableRow
     private decimal? _quantity;
 
     public decimal? Quantity { get => _quantity; set => RaiseAndSetIfChanged(ref _quantity, value); }
+
+    /// <summary>Whether its line's item is stocked (docs/adr/0047): one that isn't takes no lot.</summary>
+    public bool IsStocked => Line?.IsStocked ?? true;
 
     /// <summary>Whether its lot is away from where the requisition is released from.</summary>
     public bool IsElsewhere => Lot is { } lot && lot.LocationId != _release.IssueFromLocationId;

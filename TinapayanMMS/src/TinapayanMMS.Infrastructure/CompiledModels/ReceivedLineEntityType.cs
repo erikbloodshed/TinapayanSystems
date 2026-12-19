@@ -66,10 +66,10 @@ public partial class ReceivedLineEntityType
 
         var lotId = runtimeEntityType.AddProperty(
             "LotId",
-            typeof(int),
+            typeof(int?),
             propertyInfo: typeof(ReceivedLine).GetProperty("LotId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(ReceivedLine).GetField("<LotId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
+            nullable: true);
         lotId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         lotId.AddAnnotation("Relational:ColumnName", "lot_id");
 
@@ -262,8 +262,7 @@ public partial class ReceivedLineEntityType
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LotId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict,
-            required: true);
+            deleteBehavior: DeleteBehavior.Restrict);
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_received_lines_stock_lots_lot_id");
         return runtimeForeignKey;

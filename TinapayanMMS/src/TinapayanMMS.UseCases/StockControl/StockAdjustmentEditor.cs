@@ -228,6 +228,13 @@ internal sealed class StockAdjustmentEditor(
                 throw new BusinessRuleException($"Line {line.SortOrder}: that item or lot isn't there any more. Pick it again.");
             }
 
+            // A non-stocked item's lots from before (docs/adr/0047) can still be taken down, but nothing of it comes in: no
+            // new lot opens, and no lot it has goes up.
+            if ((line.LotId is null || line.Change > 0m) && !Receiving.ReceivingItems.IsStocked(item))
+            {
+                throw new BusinessRuleException($"Line {line.SortOrder}: {StockControlRules.NotStockedText(item.Name)}");
+            }
+
             if (line.LotId is { } id)
             {
                 line.LotNumber = lots[id].LotNumber;

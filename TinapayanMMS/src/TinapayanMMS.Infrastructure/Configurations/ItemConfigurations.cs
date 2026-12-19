@@ -16,6 +16,10 @@ public sealed class ItemConfiguration : IEntityTypeConfiguration<Item>
         builder.Property(i => i.Description).HasMaxLength(Item.DescriptionMaxLength);
         builder.Property(i => i.Remarks).HasMaxLength(Item.RemarksMaxLength);
         builder.Property(i => i.DefaultSublocation).HasMaxLength(Sublocation.NameMaxLength);
+
+        // By name; what was there before it is stocked (docs/adr/0047).
+        builder.Property(i => i.InventoryType).HasConversion<string>().HasMaxLength(20)
+            .HasDefaultValue(TinapayanMMS.Domain.Enums.InventoryType.Stocked).ValueGeneratedNever();
         builder.Property(i => i.PurchasingFactor).HasPrecision(18, FactorScale);
         builder.Property(i => i.IssuingFactor).HasPrecision(18, FactorScale);
         builder.HasIndex(i => i.RmsMaterialId).IsUnique();

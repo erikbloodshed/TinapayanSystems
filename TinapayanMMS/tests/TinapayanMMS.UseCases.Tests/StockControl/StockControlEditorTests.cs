@@ -116,6 +116,27 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     }
 
     [Test]
+    public async Task A_non_stocked_items_lot_from_before_is_taken_down_but_nothing_of_it_comes_in()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var lot = await ReceiveAsync(w, "L1", Location.WarehouseId, "A1", 30m);
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(flour with { InventoryType = InventoryType.NonStocked }, flour.UpdatedAt), Cancellation);
+        var editor = UseCase<IStockAdjustmentEditor>(keeper);
+        var down = new StockAdjustmentLineDetail(w.Flour, lot, "", null, Location.WarehouseId, "A1", 0m, -4m, null);
+
+        var up = () => editor.SaveAsync(Adjustment(0, [down with { Change = 2m }]), Cancellation);
+        var newLot = () => editor.SaveAsync(
+            Adjustment(0, [new StockAdjustmentLineDetail(w.Flour, null, "FOUND", new DateOnly(2027, 5, 1), w.Chiller, "C1", 0m, 6m, null)]), Cancellation);
+        await editor.PostAsync(Adjustment(0, [down]), Cancellation);
+
+        await up.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour isn't stocked, so no stock of it comes in*");
+        await newLot.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour isn't stocked, so no stock of it comes in*");
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(26m);
+    }
+
+    [Test]
     public async Task A_count_posts_what_was_counted_less_its_snapshot_so_issuing_can_go_on_during_it()
     {
         var w = await WorldAsync();

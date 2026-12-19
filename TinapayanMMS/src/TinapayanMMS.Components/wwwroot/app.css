@@ -330,6 +330,11 @@
     text-align: right;
 }
 
+/* An item's Inventory Type beside its category: wide enough for "Non-stocked", as the category takes the rest. */
+.header-fields > .inventory-type-field {
+    flex: 0 0 150px;
+}
+
 /* The Details tab's Storage: how much is at each place, above the default location. */
 .storage-table {
     margin-bottom: 8px;

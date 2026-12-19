@@ -20,6 +20,12 @@ public sealed class Item
 
     public int? CategoryId { get; set; }
 
+    /// <summary>
+    /// Whether its stock is kept (docs/adr/0047): a non-stocked item comes in on purchase orders and goes out on releases
+    /// with no lot, no place and no movement. It changes at any time; a form's line saved before keeps what it was.
+    /// </summary>
+    public Enums.InventoryType InventoryType { get; set; } = Enums.InventoryType.Stocked;
+
     /// <summary>The unit its stock is kept in; not changed once it has a movement (Phase 6).</summary>
     public int StandardUnitId { get; set; }
 

@@ -3,6 +3,7 @@ using System.Reactive.Subjects;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
@@ -190,6 +191,11 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
 
     public string DefaultSublocation { get => _defaultSublocation; set => RaiseAndSetIfChanged(ref _defaultSublocation, value ?? string.Empty); }
 
+    private InventoryType _inventoryType;
+
+    /// <summary>Whether its stock is kept (docs/adr/0047): beside its category, as inFlow has it.</summary>
+    public InventoryType InventoryType { get => _inventoryType; set => RaiseAndSetIfChanged(ref _inventoryType, value); }
+
     private bool _tracksExpiry;
 
     public bool TracksExpiry { get => _tracksExpiry; set => RaiseAndSetIfChanged(ref _tracksExpiry, value); }
@@ -375,7 +381,8 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     private static ItemFormSnapshot ToSnapshot(ItemDetail d) => new(
         d.Id, d.Name, d.Description ?? string.Empty, d.CategoryId, d.StandardUnitId, d.PurchasingUnitId, d.PurchasingFactor, d.IssuingUnitId, d.IssuingFactor,
         d.ReorderPoint, d.ReorderQuantity, d.PreferredSupplierId, d.DefaultLocationId, d.DefaultSublocation, d.TracksExpiry, d.ShelfLifeDays, d.Remarks ?? string.Empty,
-        d.IsActive, d.Measurements ?? ItemMeasurements.None, [.. d.Suppliers.Select(s => new CatalogRowSnapshot(s.SupplierId, s.SupplierCode ?? string.Empty, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))]);
+        d.IsActive, d.Measurements ?? ItemMeasurements.None, [.. d.Suppliers.Select(s => new CatalogRowSnapshot(s.SupplierId, s.SupplierCode ?? string.Empty, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))],
+        InventoryType: d.InventoryType ?? InventoryType.Stocked);
 
     // Every field as the snapshot has it, its picks found in the view's lists by id.
     private void Show(ItemFormSnapshot s)
@@ -385,6 +392,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         Description = s.Description;
         _category = Choices.Categories.FirstOrDefault(c => c.Id == s.CategoryId);
         RaisePropertyChanged(nameof(Category));
+        InventoryType = s.InventoryType;
         StandardUnit = UnitOf(s.StandardUnitId);
         PurchasingUnit = UnitOf(s.PurchasingUnitId);
         PurchasingFactor = s.PurchasingFactor;
@@ -433,7 +441,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         EditingId, Name, Description, Category?.Id, StandardUnit?.Id, PurchasingUnit?.Id, PurchasingFactor, IssuingUnit?.Id, IssuingFactor,
         ReorderPoint, ReorderQuantity, PreferredSupplier?.Id, DefaultLocation?.Id, DefaultSublocation, TracksExpiry, ShelfLifeDays, Remarks, IsActive, Measurements,
         [.. Suppliers.Where(r => !r.IsBlank).Select(r => new CatalogRowSnapshot(r.Supplier?.Id, r.SupplierCode, r.PackUnit?.Id, r.PackFactor, r.LastPrice, r.LeadTimeDays))],
-        StandardUnitConversion);
+        StandardUnitConversion, InventoryType);
 
     protected override void RestoreSnapshot(ItemFormSnapshot snapshot, ItemFormSnapshot? settledThen)
     {
@@ -471,7 +479,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
             s.PurchasingUnitId, s.PurchasingUnitId is null ? null : s.PurchasingFactor, s.IssuingUnitId, s.IssuingUnitId is null ? null : s.IssuingFactor,
             s.ReorderPoint, s.ReorderQuantity, s.PreferredSupplierId, _saved?.LastSupplierId, s.DefaultLocationId, s.DefaultLocationId is null ? string.Empty : s.DefaultSublocation.Trim(),
             s.TracksExpiry, s.ShelfLifeDays is { } days ? CatalogRow.Whole(days) : null, Kept(s.Remarks), s.IsActive, _saved?.RmsMaterialId, _saved?.UpdatedAt,
-            [.. Suppliers.Where(r => !r.IsBlank).Select(r => r.ToEntry())], s.Measurements);
+            [.. Suppliers.Where(r => !r.IsBlank).Select(r => r.ToEntry())], s.Measurements, s.InventoryType);
     }
 
     private static string? Kept(string typed) => string.IsNullOrWhiteSpace(typed) ? null : typed.Trim();

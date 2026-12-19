@@ -88,14 +88,15 @@ internal sealed class StoresReturnQueries(
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Returns);
         return new(
-            [.. (await items.ListAsync(cancellationToken)).Select(i => new ReceivingItemChoice(
-                i.Id, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
-                i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor))],
+            [.. (await items.ListAsync(cancellationToken)).Select(ReceivingItems.ChoiceOf)],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
             await ReturnableAsync(returns, releases, locations, departments, stock, cancellationToken));
     }
 
-    /// <summary>Every release's lines, with what posted returns have brought back of each.</summary>
+    /// <summary>
+    /// Every release's lines, with what posted returns have brought back of each. A non-stocked item's line (docs/adr/0047)
+    /// took no lot, so nothing of it comes back to one.
+    /// </summary>
     internal static async Task<IReadOnlyList<ReturnableLine>> ReturnableAsync(
         IStoresReturnRepository returns, IReleaseRepository releases, ILocationRepository locations, IDepartmentRepository departments, IStockReads stock,
         CancellationToken cancellationToken)
@@ -104,9 +105,10 @@ internal sealed class StoresReturnQueries(
         var returned = await returns.ReturnedAsync(cancellationToken);
         var places = (await locations.GetAllAsync(cancellationToken)).ToDictionary(l => l.Id, l => l.Name);
         var asking = (await departments.GetAllAsync(cancellationToken)).ToDictionary(d => d.Id, d => d.Name);
-        var lots = await stock.LotsByIdAsync([.. all.SelectMany(r => r.Lines).Select(l => l.LotId).Distinct()], cancellationToken);
-        return [.. all.SelectMany(r => r.Lines.OrderBy(l => l.SortOrder).Select(l => new ReturnableLine(
-            l.Id, r.Number, r.ReleasedOn, r.DepartmentId, asking.GetValueOrDefault(r.DepartmentId, "?"), l.ItemId, l.LotId, lots.TryGetValue(l.LotId, out var lot) ? lot.LotNumber : "?", lot?.ExpiryDate,
+        var lots = await stock.LotsByIdAsync([.. all.SelectMany(r => r.Lines).Where(l => l.LotId is not null).Select(l => l.LotId!.Value).Distinct()], cancellationToken);
+        return [.. all.SelectMany(r => r.Lines.Where(l => l.LotId is not null).OrderBy(l => l.SortOrder).Select(l => new ReturnableLine(
+            l.Id, r.Number, r.ReleasedOn, r.DepartmentId, asking.GetValueOrDefault(r.DepartmentId, "?"), l.ItemId, l.LotId!.Value,
+            lots.TryGetValue(l.LotId.Value, out var lot) ? lot.LotNumber : "?", lot?.ExpiryDate,
             l.LocationId, places.GetValueOrDefault(l.LocationId, "?"), l.Sublocation, l.Quantity, returned.GetValueOrDefault(l.Id))))];
     }
 }

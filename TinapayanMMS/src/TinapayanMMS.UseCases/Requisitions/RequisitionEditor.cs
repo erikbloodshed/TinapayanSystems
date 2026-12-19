@@ -93,9 +93,7 @@ internal sealed class RequisitionQueries(
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Requisitions);
         return new(
-            [.. (await items.ListAsync(cancellationToken)).Select(i => new ReceivingItemChoice(
-                i.Id, i.Name, i.IsActive, i.TracksExpiry, i.ShelfLifeDays, i.DefaultLocationId, i.DefaultSublocation,
-                i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor))],
+            [.. (await items.ListAsync(cancellationToken)).Select(ReceivingItems.ChoiceOf)],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
             [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)],
             [.. (await departments.GetAllAsync(cancellationToken)).Select(d => new DepartmentDetail(d.Id, d.Name, d.IsActive))]);

@@ -58,10 +58,10 @@ public partial class ReleaseLineEntityType
 
         var lotId = runtimeEntityType.AddProperty(
             "LotId",
-            typeof(int),
+            typeof(int?),
             propertyInfo: typeof(ReleaseLine).GetProperty("LotId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(ReleaseLine).GetField("<LotId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: 0);
+            nullable: true);
         lotId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         lotId.AddAnnotation("Relational:ColumnName", "lot_id");
 
@@ -169,8 +169,7 @@ public partial class ReleaseLineEntityType
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("LotId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
             principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict,
-            required: true);
+            deleteBehavior: DeleteBehavior.Restrict);
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_release_lines_stock_lots_lot_id");
         return runtimeForeignKey;

@@ -415,6 +415,46 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
         (await db.Items.AsNoTracking().SingleAsync(i => i.Id == w.Flour, Cancellation)).LastSupplierId.Should().Be(bakers);
     }
 
+    [Test]
+    public async Task A_non_stocked_item_comes_in_on_the_order_with_no_lot_and_no_stock_and_its_line_stays_so_when_the_item_is_stocked_after()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await TypeAsync(w, InventoryType.NonStocked);
+        var placed = await PlacedAsync(w);
+        var line = placed.Lines.Single().Id;
+        var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
+
+        await stock.SaveAsync(new PurchaseOrderStockRequest(
+            placed.Id, [.. Sacks(w, line, 2m).Select(l => l with { ExpiryDate = Today.AddDays(90), Sublocation = "B2" })], placed.UpdatedAt), Cancellation);
+        var came = await stock.GetAsync(placed.Id, Cancellation);
+
+        came.Received.Single().Should().Match<ReceivedLineDetail>(l => l.LotId == null && l.LotNumber == "" && l.ExpiryDate == null && l.Sublocation == "" && l.UnitPrice == 1250m);
+        came.Returnable.Should().BeEmpty("nothing of it is in stock to send back");
+        (await OrderAsync(w, placed.Id)).Should().Match<PurchaseOrderDetail>(o => o.Status == PurchaseOrderStatus.PartlyReceived && o.Lines.Single().ReceivedStandardQuantity == 50m);
+        await using (var db = CreateDbContext())
+        {
+            (await db.StockMovements.AsNoTracking().CountAsync(Cancellation)).Should().Be(0);
+            (await db.Items.AsNoTracking().SingleAsync(i => i.Id == w.Flour, Cancellation)).LastSupplierId.Should().Be(w.Mills, "it still came from the order's supplier");
+        }
+
+        // Stocked from now on: the line saved before still brought nothing in, and a new one brings its lot in.
+        await TypeAsync(w, InventoryType.Stocked);
+        await stock.SaveAsync(new PurchaseOrderStockRequest(
+            placed.Id, [came.Received.Single() with { Quantity = 3m }, .. Sacks(w, line, 1m, lot: "L2")], await SavedAtAsync(buyer, placed.Id)), Cancellation);
+
+        (await stock.GetAsync(placed.Id, Cancellation)).Received.Select(l => (l.LotNumber, l.LotId is null)).Should().Equal((string.Empty, true), ("L2", false));
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(25m);
+        (await OrderAsync(w, placed.Id)).Lines.Single().ReceivedStandardQuantity.Should().Be(100m);
+    }
+
+    // The flour made stocked or non-stocked on Items.
+    private static async Task TypeAsync(World w, InventoryType type)
+    {
+        var item = await UseCase<IItemQueries>(w.Buyer).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(w.Buyer).SaveAsync(new ItemSaveRequest(item with { InventoryType = type }, item.UpdatedAt), Cancellation);
+    }
+
     private static ReceivedLineDetail[] Sacks(World w, int orderLine, decimal sacks, string lot = "L1") =>
         [Came(w.Flour, w.Sack, sacks, lot) with { PurchaseOrderLineId = orderLine, ReceivedOn = Today }];
 

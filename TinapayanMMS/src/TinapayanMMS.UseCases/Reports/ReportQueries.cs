@@ -130,7 +130,7 @@ internal sealed class ReportQueries(
             .GroupBy(b => b.ItemId).ToDictionary(g => g.Key, g => g.Sum(b => b.Quantity));
         var onOrder = await orders.OnOrderAsync(cancellationToken);
         return [.. (await reads.ItemsAsync(cancellationToken))
-            .Where(i => i.IsActive && ReportRules.IsLow(onHand.GetValueOrDefault(i.Id), i.ReorderPoint))
+            .Where(i => i.IsActive && i.IsStocked && ReportRules.IsLow(onHand.GetValueOrDefault(i.Id), i.ReorderPoint))
             .Select(i => new LowStockRow(
                 i.Id, i.Name, i.Category, onHand.GetValueOrDefault(i.Id), onOrder.GetValueOrDefault(i.Id), i.ReorderPoint!.Value, i.ReorderQuantity, i.Unit,
                 i.Supplier))];

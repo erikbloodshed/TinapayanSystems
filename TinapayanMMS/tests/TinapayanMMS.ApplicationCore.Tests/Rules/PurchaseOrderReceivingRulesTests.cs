@@ -49,6 +49,36 @@ public class PurchaseOrderReceivingRulesTests
     }
 
     [Test]
+    public async Task A_non_stocked_items_line_comes_in_with_no_lot_expiry_or_shelf_and_needs_no_expiry()
+    {
+        var line = Line(orderLineId: 10, sacks: 1m);
+        (line.LotNumber, line.ExpiryDate, line.Sublocation, line.LotId) = ("L1", new DateOnly(2027, 1, 1), "A1", 5);
+        var items = new Dictionary<int, ReceivingItem> { [1] = Expiring()[1] with { IsStocked = false } };
+
+        PurchaseOrderReceivingRules.Normalize(Order(), [line], items);
+
+        (line.LotNumber, line.ExpiryDate, line.Sublocation, line.LotId).Should().Be((string.Empty, (DateOnly?)null, string.Empty, (int?)null));
+        (line.StandardQuantity, line.UnitPrice).Should().Be((25m, 1125m), "it still counts against the order, at its price");
+        Refusal(Order(), Line(orderLineId: 10, sacks: 1m), items).Should().BeNull("a line that brings no stock in has no lot to date");
+        await Task.CompletedTask;
+    }
+
+    [Test]
+    public async Task A_saved_line_brings_stock_in_as_it_did_when_it_was_saved_whatever_its_items_type_is_now()
+    {
+        var stocked = Items()[1];
+        var unstocked = stocked with { IsStocked = false };
+        var savedWithLot = new ReceivedLine { Id = 7, ItemId = 1, LotId = 3 };
+        var savedWithout = new ReceivedLine { Id = 8, ItemId = 1, LotId = null };
+
+        PurchaseOrderReceivingRules.BringsStock(new ReceivedLine { Id = 7, ItemId = 1 }, unstocked, savedWithLot).Should().BeTrue();
+        PurchaseOrderReceivingRules.BringsStock(new ReceivedLine { Id = 8, ItemId = 1 }, stocked, savedWithout).Should().BeFalse();
+        PurchaseOrderReceivingRules.BringsStock(new ReceivedLine { ItemId = 1 }, unstocked, null).Should().BeFalse("a new line takes its item's type");
+        PurchaseOrderReceivingRules.BringsStock(new ReceivedLine { Id = 7, ItemId = 2 }, stocked, savedWithLot).Should().BeTrue("a line given another item takes that item's");
+        await Task.CompletedTask;
+    }
+
+    [Test]
     public async Task What_is_over_what_is_to_come_is_told_in_each_lines_own_unit_and_rounding_is_not_over()
     {
         OrderLineToCome[] lines = [new(10, 75m, 25m), new(11, 30m, 1m), new(20, 11m, 3m), new(21, 0m, 1m)];

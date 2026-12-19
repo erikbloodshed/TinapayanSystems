@@ -1,11 +1,12 @@
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.UseCases.Items;
 
 /// <summary>
 /// An item as the Items screen's table lists it: its name, the category it's filed in, what it has in stock in its
-/// standard unit, and when it was last saved (SavedVersionRules).
+/// standard unit, whether its stock is kept (docs/adr/0047), and when it was last saved (SavedVersionRules).
 /// </summary>
 /// <param name="CategoryName">The category's name; null for an item filed in none.</param>
 /// <param name="UnitAbbreviation">The standard unit's abbreviation ("kg"), which the stock is counted in.</param>
@@ -19,7 +20,8 @@ public sealed record ItemSummary(
     decimal OnHand,
     bool IsActive,
     int? RmsMaterialId,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    InventoryType InventoryType = InventoryType.Stocked);
 
 /// <summary>An item filed in another category (none: no category), as the list's drag or Move To files it.</summary>
 public sealed record ItemMove(int ItemId, int? CategoryId);
@@ -35,12 +37,17 @@ public sealed record CatalogEntry(int SupplierId, string? SupplierCode, int? Pac
 
 /// <summary>An item as the Items screen edits it (docs/adr/0021): its units, reorder figures, default place and catalog.</summary>
 /// <param name="Measurements">Its weight and dimensions; null from a window from before they were kept, which leaves them as they are.</param>
+/// <param name="InventoryType">
+/// Whether its stock is kept (docs/adr/0047); null from a window from before it was kept, which leaves it as it is (a new
+/// item stocked).
+/// </param>
 public sealed record ItemDetail(
     int Id, string Name, string? Description, int? CategoryId,
     int StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, int? PreferredSupplierId, int? LastSupplierId,
     int? DefaultLocationId, string DefaultSublocation, bool TracksExpiry, int? ShelfLifeDays, string? Remarks, bool IsActive,
-    int? RmsMaterialId, DateTime? UpdatedAt, IReadOnlyList<CatalogEntry> Suppliers, ItemMeasurements? Measurements = null);
+    int? RmsMaterialId, DateTime? UpdatedAt, IReadOnlyList<CatalogEntry> Suppliers, ItemMeasurements? Measurements = null,
+    InventoryType? InventoryType = null);
 
 /// <summary>An item's Save: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
 /// <param name="StandardUnitConversion">

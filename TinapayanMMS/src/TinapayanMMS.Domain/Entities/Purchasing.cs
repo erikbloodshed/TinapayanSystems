@@ -136,8 +136,11 @@ public sealed class ReceivedLine
     /// <summary>The temperature taken on arrival, °C, for chilled and frozen goods.</summary>
     public decimal? Temperature { get; set; }
 
-    /// <summary>The lot its stock is in: made or found as the line is saved.</summary>
-    public int LotId { get; set; }
+    /// <summary>
+    /// The lot its stock is in: made or found as the line is saved. Null for a line that brought no stock in, its item
+    /// non-stocked as it was first saved (docs/adr/0047): its lot number and sublocation are empty, and it has no expiry.
+    /// </summary>
+    public int? LotId { get; set; }
 
     /// <summary>What one of its unit cost: its order line's price after discount, without tax (docs/adr/0027).</summary>
     public decimal? UnitPrice { get; set; }

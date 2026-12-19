@@ -9,6 +9,19 @@ namespace TinapayanMMS.ApplicationCore.Tests.Rules;
 public class ItemRulesTests
 {
     [Test]
+    public async Task An_inventory_type_is_read_from_its_words_whatever_their_case_and_spacing_and_said_back_in_them()
+    {
+        ItemRules.InventoryTypeOf("Inventory Type", "Stocked").Should().Be(Domain.Enums.InventoryType.Stocked);
+        ItemRules.InventoryTypeOf("Inventory Type", "").Should().Be(Domain.Enums.InventoryType.Stocked);
+        ItemRules.InventoryTypeOf("Inventory Type", "non stocked").Should().Be(Domain.Enums.InventoryType.NonStocked);
+        ItemRules.InventoryTypeOf("Inventory Type", "Non-Stocked").Should().Be(Domain.Enums.InventoryType.NonStocked);
+        var other = () => ItemRules.InventoryTypeOf("Inventory Type", "Serialized");
+        other.Should().Throw<BusinessRuleException>().WithMessage("Inventory Type is Stocked or Non-stocked, not Serialized.");
+        ItemRules.InventoryTypes.Select(ItemRules.Words).Should().Equal("Stocked", "Non-stocked");
+        await Task.CompletedTask;
+    }
+
+    [Test]
     public void A_unit_the_same_as_the_standard_one_is_no_unit_of_its_own()
     {
         var item = Flour();

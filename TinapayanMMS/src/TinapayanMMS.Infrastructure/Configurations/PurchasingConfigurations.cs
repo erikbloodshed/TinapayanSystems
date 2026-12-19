@@ -59,8 +59,13 @@ public sealed class ReceivedLineConfiguration : IEntityTypeConfiguration<Receive
         builder.HasOne<StockLot>().WithMany().HasForeignKey(l => l.LotId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<PurchaseOrder>().WithMany().HasForeignKey(l => l.PurchaseOrderId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<PurchaseOrderLine>().WithMany().HasForeignKey(l => l.PurchaseOrderLineId).OnDelete(DeleteBehavior.Restrict);
-        builder.ToTable("received_lines", table => table.HasCheckConstraint(
-            "CK_ReceivedLines_Quantity", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0"));
+        builder.ToTable("received_lines", table =>
+        {
+            table.HasCheckConstraint("CK_ReceivedLines_Quantity", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0");
+
+            // A line that brought no stock in, its item non-stocked (docs/adr/0047), has no lot to name.
+            table.HasCheckConstraint("CK_ReceivedLines_NoStock", "lot_id IS NOT NULL OR (lot_number = '' AND sublocation = '' AND expiry_date IS NULL)");
+        });
     }
 }
 

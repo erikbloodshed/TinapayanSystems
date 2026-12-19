@@ -1,5 +1,6 @@
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.Presentation.Items;
 
@@ -16,7 +17,7 @@ public sealed record ItemFormSnapshot(
     int? StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, int? PreferredSupplierId, int? DefaultLocationId, string DefaultSublocation,
     bool TracksExpiry, decimal? ShelfLifeDays, string Remarks, bool IsActive, ItemMeasurements Measurements, IReadOnlyList<CatalogRowSnapshot> Suppliers,
-    decimal? StandardUnitConversion = null)
+    decimal? StandardUnitConversion = null, InventoryType InventoryType = InventoryType.Stocked)
     : IFormSnapshot<ItemFormSnapshot>
 {
     // The fields compared with the rows set aside (one list for both, which a record compares by reference), then the rows.

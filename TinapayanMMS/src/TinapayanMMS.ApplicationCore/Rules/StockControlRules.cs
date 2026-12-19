@@ -11,6 +11,13 @@ namespace TinapayanMMS.ApplicationCore.Rules;
 public static class StockControlRules
 {
     /// <summary>
+    /// Why a non-stocked item (docs/adr/0047) opens no lot: nothing of it is kept, so an adjustment or the opening stock
+    /// brings none in.
+    /// </summary>
+    public static string NotStockedText(string itemName) =>
+        $"{itemName} isn't stocked, so no stock of it comes in: make it a stocked item on Items first.";
+
+    /// <summary>
     /// Puts a line's change to 4 decimals, then says what's wrong with it, if anything: wastage takes an existing lot out,
     /// with a reason; an adjustment changes a lot either way, and a new lot, named by its number (and expiry, for an item
     /// that tracks it), only brings stock in.

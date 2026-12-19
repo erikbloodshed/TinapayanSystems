@@ -57,7 +57,13 @@ public sealed class ReleaseLineConfiguration : IEntityTypeConfiguration<ReleaseL
 {
     public void Configure(EntityTypeBuilder<ReleaseLine> builder)
     {
-        builder.ToTable("release_lines", table => table.HasCheckConstraint("CK_ReleaseLines_Quantity", "quantity > 0"));
+        builder.ToTable("release_lines", table =>
+        {
+            table.HasCheckConstraint("CK_ReleaseLines_Quantity", "quantity > 0");
+
+            // A non-stocked item's line (docs/adr/0047) takes no lot, from no shelf.
+            table.HasCheckConstraint("CK_ReleaseLines_NoStock", "lot_id IS NOT NULL OR sublocation = ''");
+        });
         builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
         builder.HasOne<RequisitionLine>().WithMany().HasForeignKey(l => l.RequisitionLineId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);

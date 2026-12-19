@@ -140,12 +140,18 @@ internal sealed class PurchaseOrderStockSettling(IPurchaseOrderStockRepository l
         return [.. postings.Select(p => p.ItemId).Distinct()];
     }
 
-    // Goods coming in on the order, or a reversal taking back what a line said came.
+    // Goods coming in on the order, or a reversal taking back what a line said came. A line with no lot, its item
+    // non-stocked (docs/adr/0047), moves no stock either way.
     private static void Came(List<StockPosting> postings, PurchaseOrder order, ReceivedLine line, decimal quantity, bool into)
     {
+        if (line.LotId is not { } lotId)
+        {
+            return;
+        }
+
         var place = new StockPlace(line.LocationId, line.Sublocation);
         postings.Add(new StockPosting(
-            StockMovementType.Receipt, line.ItemId, line.LotId, quantity, into ? null : place, into ? place : null,
+            StockMovementType.Receipt, line.ItemId, lotId, quantity, into ? null : place, into ? place : null,
             FormNumbers.PurchaseOrders, order.Id, order.Number!, Remarks: into ? null : CorrectedText));
     }
 

@@ -122,9 +122,10 @@ public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbCont
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
 
-        // A lot another order brought in too stays whose it was: the order's goods are only part of it.
-        var lotIds = dbContext.ReceivedLines.Where(l => l.PurchaseOrderId == id).Select(l => l.LotId);
-        var shared = dbContext.ReceivedLines.Where(l => l.PurchaseOrderId != id).Select(l => l.LotId);
+        // A lot another order brought in too stays whose it was: the order's goods are only part of it. A line that brought
+        // no stock in (docs/adr/0047) has no lot, and is left out: a null in NOT IN would match no lot at all.
+        var lotIds = dbContext.ReceivedLines.Where(l => l.PurchaseOrderId == id && l.LotId != null).Select(l => l.LotId);
+        var shared = dbContext.ReceivedLines.Where(l => l.PurchaseOrderId != id && l.LotId != null).Select(l => l.LotId);
         await dbContext.StockLots.Where(l => lotIds.Contains(l.Id) && !shared.Contains(l.Id) && l.SupplierId == fromSupplierId)
             .ExecuteUpdateAsync(set => set.SetProperty(l => l.SupplierId, toSupplierId), cancellationToken);
 

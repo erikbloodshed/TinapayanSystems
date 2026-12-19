@@ -634,6 +634,41 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         new(0, null, PurchaseOrderStatus.Placed, Today, w.Mills, null, null, null, 0, null, null,
             [line ?? new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]);
 
+    [Test]
+    public async Task Another_supplier_takes_the_orders_lots_when_another_order_brought_a_non_stocked_item_in_with_no_lot()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var bakers = await UseCase<ISupplierEditor>(buyer).SaveAsync(
+            new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        var gas = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new ItemDetail(
+            0, "LPG", null, null, w.Kg, null, null, null, null, null, null, null, null, null, string.Empty, false, null, null, true, null, null, [])
+            with { InventoryType = InventoryType.NonStocked }, null), Cancellation);
+        var gasOrder = await PlacedAsync(w, new PurchaseOrderLineDetail(0, gas, w.Kg, 11m, 90m));
+        await SettleAsync(buyer, gasOrder.Id, gasOrder.UpdatedAt,
+            [.. Receipt(w, gasOrder.Lines.Single().Id, 11m).Select(l => l with { ItemId = gas, UnitId = w.Kg })]);
+        var first = await PlacedAsync(w);
+        await SettleAsync(buyer, first.Id, first.UpdatedAt, Receipt(w, first.Lines.Single().Id, 3m));
+        var received = await GetAsync(w, first.Id);
+
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(received with { SupplierId = bakers }, received.UpdatedAt), Cancellation);
+
+        await using var db = CreateDbContext();
+        (await db.StockLots.AsNoTracking().SingleAsync(Cancellation)).SupplierId.Should().Be(bakers, "the gas order's line has no lot to share");
+    }
+
+    [Test]
+    public async Task Reorder_stock_leaves_out_a_non_stocked_item_whatever_its_reorder_point()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var flour = await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation);
+
+        await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(flour with { InventoryType = InventoryType.NonStocked }, flour.UpdatedAt), Cancellation);
+
+        (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Should().BeEmpty("nothing of it is kept to run low");
+    }
+
     private sealed record World(ServiceProvider Buyer, int Kg, int Sack, int Flour, int Mills);
 
     private async Task<World> WorldAsync()

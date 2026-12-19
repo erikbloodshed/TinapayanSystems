@@ -19,7 +19,7 @@ public sealed class ReportReads(IDbContextFactory<TinapayanMMSDbContext> dbConte
             units.GetValueOrDefault(i.StandardUnitId, string.Empty),
             i.PurchasingUnitId is { } p ? units.GetValueOrDefault(p) : null, i.PurchasingFactor, i.ReorderPoint, i.ReorderQuantity,
             (i.PreferredSupplierId ?? i.LastSupplierId) is { } s ? suppliers.GetValueOrDefault(s, string.Empty) : string.Empty,
-            i.IsActive))];
+            i.IsActive, i.InventoryType == Domain.Enums.InventoryType.Stocked))];
     }
 
     public async Task<IReadOnlyList<ReportMovement>> MovementsAsync(DateTime before, int? itemId, CancellationToken cancellationToken)

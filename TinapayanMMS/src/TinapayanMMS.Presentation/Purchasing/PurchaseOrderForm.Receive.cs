@@ -68,18 +68,34 @@ public sealed partial class PurchaseOrderForm
     public bool CanReceive => AreDetailsReady && EditingId != 0 && PurchaseOrderRules.IsOpen(Status) && _user.CanEdit(AccessArea.Receiving);
 
     // Whether a row is typed enough for the server to keep it (PurchaseOrderReceivingRules): its order line, one of its
-    // item's units, how much, where it goes, and the expiry of an item that expires.
+    // item's units, how much, where it goes, and the expiry of an item that expires, where it brings stock in.
     private bool IsReady(ReceivedLineRow row) =>
         OrderLineOf(row) is not null && row is { Item: { } item, Factor: not null, Quantity: > 0m, Location: not null }
-        && (!item.TracksExpiry || ExpirySent(row) is not null);
+        && (!item.TracksExpiry || !BringsStock(row) || ExpirySent(row) is not null);
+
+    /// <summary>
+    /// Whether a row brings stock in (docs/adr/0047), as PurchaseOrderReceivingRules.BringsStock has it: a row saved, still
+    /// of its item, as it did when it was saved; any other as its item is stocked. One that doesn't has no lot, expiry or
+    /// sublocation to type. The item's type is read from the choices as they are now, which reload when Items changes, not
+    /// from the choice the row was given.
+    /// </summary>
+    public bool BringsStock(ReceivedLineRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return StoredReceived(row.Id) is { } saved && saved.ItemId == row.Item?.Id
+            ? saved.LotId is not null
+            : (Choices.Items.FirstOrDefault(i => i.Id == row.Item?.Id) ?? row.Item)?.IsStocked ?? true;
+    }
 
     // What a row sends of a lot's fields: each as typed, or, its column left out by Settings, what the row would start with,
     // worked out as it's sent: no lot (named after the order and its row), the expiry its item's shelf life gives from the day
-    // it came, its item's sublocation at its item's location, and no temperature.
-    private string LotSent(ReceivedLineRow row) => Choices.ReceivesLot ? row.LotNumber.Trim() : string.Empty;
+    // it came, its item's sublocation at its item's location, and no temperature. A row that brings no stock in sends none
+    // of a lot's.
+    private string LotSent(ReceivedLineRow row) => Choices.ReceivesLot && BringsStock(row) ? row.LotNumber.Trim() : string.Empty;
 
     private DateOnly? ExpirySent(ReceivedLineRow row) =>
-        Choices.ReceivesExpiry ? row.ExpiryDate
+        !BringsStock(row) ? null
+        : Choices.ReceivesExpiry ? row.ExpiryDate
         // A row saved, still of the same item, on the day and with the expiry its goods came in with, keeps that expiry: a
         // shelf life changed on Items since mustn't move what's in stock to another lot behind the user's back, at the next
         // save of the tab, whatever that save is for. The day or the item changed is the user's own doing, and the expiry
@@ -90,14 +106,15 @@ public sealed partial class PurchaseOrderForm
 
     private ReceivedLineDetail? StoredReceived(int id) => id == 0 ? null : (_savedStock?.Received ?? []).FirstOrDefault(r => r.Id == id);
 
-    private string SublocationSent(ReceivedLineRow row) => Choices.ReceivesSublocation ? row.Sublocation.Trim() : SublocationAt(row);
+    private string SublocationSent(ReceivedLineRow row) =>
+        !BringsStock(row) ? string.Empty : Choices.ReceivesSublocation ? row.Sublocation.Trim() : SublocationAt(row);
 
     private decimal? TemperatureSent(ReceivedLineRow row) => Choices.ReceivesTemperature ? row.Temperature : null;
 
     // With no Expiry column, why a row of an item that expires can't be saved: there's no shelf life to suggest its expiry,
     // nor a column to type it in. Null when every row has one, or the column shows.
     private string? UndatedText(IEnumerable<ReceivedLineRow> rows) =>
-        !Choices.ReceivesExpiry && rows.FirstOrDefault(r => r.Item is { TracksExpiry: true } && ExpirySent(r) is null)?.Item is { } undated
+        !Choices.ReceivesExpiry && rows.FirstOrDefault(r => r.Item is { TracksExpiry: true } && BringsStock(r) && ExpirySent(r) is null)?.Item is { } undated
             ? $"{undated.Name} expires, and has no shelf life to suggest when: give it one on Items, or turn on Expiry in Settings → Stock and Purchasing and type its lot's expiry."
             : null;
 
@@ -166,7 +183,7 @@ public sealed partial class PurchaseOrderForm
     private Task ReceiveEverythingAskedAsync()
     {
         var rows = EverythingRows();
-        if (rows.FirstOrDefault(r => r is { Item.TracksExpiry: true, ExpiryDate: null })?.Item is { } undated)
+        if (rows.FirstOrDefault(r => r is { Item.TracksExpiry: true, ExpiryDate: null } && BringsStock(r))?.Item is { } undated)
         {
             (SuccessMessage, ErrorMessage) = (null, $"{undated.Name} expires, and has no shelf life to suggest when: receive it on the Receive tab, typing its lot's expiry.");
             return Task.CompletedTask;
@@ -334,8 +351,9 @@ public sealed partial class PurchaseOrderForm
             row.Location = Location
                 ?? (item.DefaultLocationId is { } home ? Choices.Locations.FirstOrDefault(l => l.Id == home) : null)
                 ?? _user.StartingLocation(Choices.Locations);
-            row.Sublocation = SublocationAt(row);
-            row.ExpiryDate = item.TracksExpiry ? StockRules.SuggestedExpiry(row.ReceivedOn ?? _view.Today, item.ShelfLifeDays) : null;
+            var stocks = BringsStock(row);
+            row.Sublocation = stocks ? SublocationAt(row) : string.Empty;
+            row.ExpiryDate = stocks && item.TracksExpiry ? StockRules.SuggestedExpiry(row.ReceivedOn ?? _view.Today, item.ShelfLifeDays) : null;
         }
         finally
         {

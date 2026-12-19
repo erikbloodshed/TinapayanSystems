@@ -46,7 +46,11 @@ public sealed class ReleaseLine
 
     public int ItemId { get; set; }
 
-    public int LotId { get; set; }
+    /// <summary>
+    /// The lot taken; null for a non-stocked item's line (docs/adr/0047), released from the requisition's issue-from
+    /// location with no sublocation, which takes nothing out of stock.
+    /// </summary>
+    public int? LotId { get; set; }
 
     public int LocationId { get; set; }
 

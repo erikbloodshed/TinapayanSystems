@@ -3,8 +3,12 @@ using TinapayanMMS.Domain.Entities;
 
 namespace TinapayanMMS.ApplicationCore.Rules;
 
-/// <summary>What a purchase order's lines need of their items (the receiving rules): their names, expiry, and units' factors.</summary>
-public sealed record ReceivingItem(int Id, string Name, bool TracksExpiry, IReadOnlyDictionary<int, decimal> FactorsByUnit, string StandardUnit);
+/// <summary>
+/// What a purchase order's lines need of their items (the receiving rules): their names, expiry, units' factors, and whether
+/// their stock is kept (docs/adr/0047).
+/// </summary>
+public sealed record ReceivingItem(
+    int Id, string Name, bool TracksExpiry, IReadOnlyDictionary<int, decimal> FactorsByUnit, string StandardUnit, bool IsStocked = true);
 
 /// <summary>An order line as Auto Fill sees it: what's still to come of it, in standard units, and its unit's factor.</summary>
 public readonly record struct OrderLineToCome(int LineId, decimal Remaining, decimal UomFactor);
@@ -25,19 +29,20 @@ public static class PurchaseOrderReceivingRules
     /// names a line of the order and its item, counts in one of the item's units, above 0, where it's put away, with an
     /// expiry where the item expires; each takes its standard quantity, its order line's price after discount, and its
     /// place in the table. What's typed to 4 places in a unit what's to come doesn't divide into is all of it. A line in
-    /// <paramref name="kept"/> (by its id) still of the item and in the unit it came in under keeps that unit's factor as it
-    /// came in, whatever the item's units are now (docs/adr/0044), as a line of the order does.
+    /// <paramref name="saved"/> (by its id) still of the item and in the unit it came in under keeps that unit's factor as it
+    /// came in, whatever the item's units are now (docs/adr/0044), as a line of the order does. A line that brings no stock
+    /// in (<see cref="BringsStock"/>) keeps no lot number, expiry or sublocation, and needs no expiry.
     /// </summary>
     public static void Normalize(
         PurchaseOrder order, IReadOnlyList<ReceivedLine> lines, IReadOnlyDictionary<int, ReceivingItem> items,
-        IReadOnlyDictionary<int, (int ItemId, int UnitId, decimal Factor)>? kept = null)
+        IReadOnlyDictionary<int, ReceivedLine>? saved = null)
     {
         ArgumentNullException.ThrowIfNull(order);
         ArgumentNullException.ThrowIfNull(lines);
         ArgumentNullException.ThrowIfNull(items);
         for (var i = 0; i < lines.Count; i++)
         {
-            Normalize(order, lines[i], items, $"Line {i + 1}", kept);
+            Normalize(order, lines[i], items, $"Line {i + 1}", saved);
             lines[i].SortOrder = i + 1;
         }
 
@@ -53,9 +58,20 @@ public static class PurchaseOrderReceivingRules
         }
     }
 
+    /// <summary>
+    /// Whether a line brings stock in (docs/adr/0047): a line saved before, still of its item, as it did when it was saved, so
+    /// an item's type changed since never moves what's in stock behind the user's back; any other as its item is stocked.
+    /// </summary>
+    public static bool BringsStock(ReceivedLine line, ReceivingItem item, ReceivedLine? saved)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        ArgumentNullException.ThrowIfNull(item);
+        return saved is not null && saved.Id == line.Id && saved.ItemId == line.ItemId ? saved.LotId is not null : item.IsStocked;
+    }
+
     private static void Normalize(
         PurchaseOrder order, ReceivedLine line, IReadOnlyDictionary<int, ReceivingItem> items, string at,
-        IReadOnlyDictionary<int, (int ItemId, int UnitId, decimal Factor)>? kept)
+        IReadOnlyDictionary<int, ReceivedLine>? saved)
     {
         if (order.Lines.FirstOrDefault(o => o.Id == line.PurchaseOrderLineId) is not { } orderLine)
         {
@@ -67,9 +83,10 @@ public static class PurchaseOrderReceivingRules
             throw new BusinessRuleException($"{at}: it isn't the item on that line of {order.Number}.");
         }
 
+        var was = saved is not null && line.Id != 0 ? saved.GetValueOrDefault(line.Id) : null;
         var factor =
-            kept is not null && line.Id != 0 && kept.TryGetValue(line.Id, out var came) && (came.ItemId, came.UnitId) == (line.ItemId, line.UnitId)
-                ? came.Factor
+            was is not null && (was.ItemId, was.UnitId) == (line.ItemId, line.UnitId)
+                ? was.UomFactor
                 : item.FactorsByUnit.TryGetValue(line.UnitId, out var ofItem) ? ofItem
                 : throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Pick one of its own.");
 
@@ -88,7 +105,8 @@ public static class PurchaseOrderReceivingRules
             throw new BusinessRuleException($"{at}: a temperature is from {MinTemperature} to {MaxTemperature} °C.");
         }
 
-        if (item.TracksExpiry && line.ExpiryDate is null)
+        var stocks = BringsStock(line, item, was);
+        if (stocks && item.TracksExpiry && line.ExpiryDate is null)
         {
             throw new BusinessRuleException($"{at}: {item.Name} expires. Type its lot's expiry date.");
         }
@@ -96,10 +114,11 @@ public static class PurchaseOrderReceivingRules
         line.Quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
         line.UomFactor = factor;
         line.StandardQuantity = UnitConversionRules.ToStandard(line.Quantity, factor);
-        line.LotNumber = TextRules.Optional(line.LotNumber, StockLot.LotNumberMaxLength, $"{at}'s lot number") ?? string.Empty;
-        line.Sublocation = LocationRules.StoredSublocation(line.Sublocation);
+        line.LotNumber = stocks ? TextRules.Optional(line.LotNumber, StockLot.LotNumberMaxLength, $"{at}'s lot number") ?? string.Empty : string.Empty;
+        line.Sublocation = stocks ? LocationRules.StoredSublocation(line.Sublocation) : string.Empty;
         line.Reference = TextRules.Optional(line.Reference, ReceivedLine.ReferenceMaxLength, $"{at}'s delivery receipt number");
-        line.ExpiryDate = item.TracksExpiry ? line.ExpiryDate : null;
+        line.ExpiryDate = stocks && item.TracksExpiry ? line.ExpiryDate : null;
+        line.LotId = stocks ? line.LotId : null;
         line.UnitPrice = UnitPriceOf(orderLine, factor);
     }
 

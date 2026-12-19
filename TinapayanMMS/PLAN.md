@@ -93,7 +93,8 @@ and last changed them and when.
 
 - **`UnitOfMeasure`**: name and abbreviation, each unique ignoring case.
 - **`ItemCategory`**: name, unique ignoring case.
-- **`Item`**: name (unique), description, category (ADR 0046: an item is named, not coded); the standard unit, and the purchasing and issuing
+- **`Item`**: name (unique), description, category (ADR 0046: an item is named, not coded), inventory type, Stocked or
+  Non-stocked (ADR 0047: a non-stocked item is bought and released for the record, no stock of it kept); the standard unit, and the purchasing and issuing
   units with their factors (below); reorder point and reorder quantity (standard units); preferred supplier and last
   supplier (set by receiving); default location and sublocation; tracks expiry, shelf life in days; remarks; active;
   TinapayanRMS's raw material id (unique when set, ADR 0020). **`ItemUnitChange`**: each change of its standard unit with
@@ -139,6 +140,10 @@ and last changed them and when.
   Count, Transfer, Opening), item, lot, quantity above 0, From place, To place, department (ADR 0026), the form's type,
   id and number, user, remarks.
 - **`StockPoster`** is the only writer of both (Stock Posting, below).
+- **A non-stocked item** (ADR 0047) has no lots of its own making: its received and release lines keep no lot and post
+  no movement; an adjustment's new lot and the opening stock refuse it; Reorder Stock and Low Stock leave it out. Its
+  type changes at any time, a received line keeping what it was saved as; stock it held as a stocked item stays until
+  it's counted or adjusted away.
 
 ### Forms (ADR 0024)
 
@@ -210,7 +215,7 @@ scripts of only the components listed in `syncfusion.js`.
 - **A release's lots are proposed by `ReleaseRules.ProposeLots`**: the issue-from location first (the item's default
   sublocation before others), then other locations, flagged; only lots in date on the needed day; earliest expiry,
   then earliest received, then the largest quantity. What can't be covered stays open on the requisition.
-- **Reorder Stock** lists the items whose on hand, less what requisitions partly released before haven't taken, plus what's on order,
+- **Reorder Stock** lists the stocked items whose on hand, less what requisitions partly released before haven't taken, plus what's on order,
   is at or below the reorder point; it suggests the reorder quantity in purchasing units, rounded up, from the preferred
   supplier or else the last, and makes one open purchase order per supplier.
 - **A count sheet posts the counted quantity less its snapshot**, so issuing can go on while it's counted.
