@@ -1,7 +1,26 @@
 /* TinapayanMMS's own over the look the shop's apps share (Tinapayan.Shared.Components' base.css, linked before this): its accent,
    Catppuccin Latte's Mauve, and the styles of its own screens. The theme writes most of its colours out rather than deriving
    them from --color-sf-primary, so each is set here. */
+
+/* The screens' font, Roboto Condensed (fonts/, its licence OFL.txt beside it): narrower than the shared Segoe UI, so more of a
+   row fits a grid. It ships with the app, a variable font with every weight from 100 to 900, since Windows hasn't it. The
+   printed pages keep Segoe UI (css/print.css). */
+@font-face {
+    font-family: "Roboto Condensed";
+    src: url("fonts/RobotoCondensed.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+}
+
+html, body {
+    font-family: "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
+}
+
 :root {
+    /* Syncfusion's components take their font from here (base.css sets it to Segoe UI). */
+    --e-font-name: "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
+
     /* Latte Mauve, with Latte Crust (#dce0e8, the cards' border) for text on it, as TinapayanSMS's buttons have it: a
        button in the accent with light text. Its shades are mixed from it as TinapayanRMS's are from Sapphire: a tint with
        white (83%, 90%), a deeper one with black (35%, 78%), hover 10% and pressed 20% black. */

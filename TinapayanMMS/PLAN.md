@@ -170,7 +170,8 @@ changes.
 
 A Syncfusion Blazor component wherever one fits (ADR 0007); the app's own `TextField`, `NumberField`, `PickField`,
 `LineGrid` and `FolderTree` for what the screens type into, as TinapayanRMS's. Tailwind 3.4 lite, light, recoloured to
-Catppuccin Latte in the shared `base.css`, with a Mauve accent in `app.css`. Icons are Syncfusion's, named by `AppIcon`. The page loads the
+Catppuccin Latte in the shared `base.css`, with a Mauve accent in `app.css`. The screens' font is Roboto Condensed, shipped with
+the app (`wwwroot/fonts`, set in `app.css`) where the siblings keep Segoe UI; the printed pages keep Segoe UI. Icons are Syncfusion's, named by `AppIcon`. The page loads the
 scripts of only the components listed in `syncfusion.js`.
 
 ## Application Architecture
