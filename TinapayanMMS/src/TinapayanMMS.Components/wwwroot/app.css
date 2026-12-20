@@ -2,27 +2,27 @@
    Catppuccin Latte's Mauve, and the styles of its own screens. The theme writes most of its colours out rather than deriving
    them from --color-sf-primary, so each is set here. */
 
-/* The screens' font, Roboto Condensed (fonts/, its licence OFL.txt beside it): narrower than the shared Segoe UI, so more of a
-   row fits a grid. It ships with the app, a variable font with every weight from 100 to 900, since Windows hasn't it. The
-   printed pages keep Segoe UI (css/print.css). */
+/* The screens' font, Inter (fonts/, its licence OFL.txt beside it), the one Syncfusion's Tailwind theme is drawn for. It ships
+   with the app, since Windows hasn't it: a variable font with every weight from 100 to 900, and its optical sizes, which the
+   browser picks by the text's size. The printed pages keep Segoe UI (css/print.css). */
 @font-face {
-    font-family: "Roboto Condensed";
-    src: url("fonts/RobotoCondensed.ttf") format("truetype");
+    font-family: "Inter";
+    src: url("fonts/Inter.ttf") format("truetype");
     font-weight: 100 900;
     font-style: normal;
     font-display: block;
 }
 
 html, body {
-    font-family: "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
+    font-family: "Inter", "Segoe UI", system-ui, sans-serif;
 }
 
-/* Every list card (Items, Suppliers, Settings → Users and the forms' lists, FormsListCard) in one size, 12px: its rows,
+/* Every list card (Items, Suppliers, Settings → Users and the forms' lists, FormsListCard) in one size, 13px: its rows,
    their captions and codes, the search box and what it hints, a row named in place and the Suppliers' Show inactive. The
    theme sizes its boxes and labels itself, and a button doesn't take its parent's font, so each is told. The card's
    heading, its buttons and its icons keep their own. */
 .list-card {
-    font-size: 12px;
+    font-size: 13px;
 }
 
 .list-card .list-pick {
@@ -41,7 +41,7 @@ html, body {
 
 :root {
     /* Syncfusion's components take their font from here (base.css sets it to Segoe UI). */
-    --e-font-name: "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
+    --e-font-name: "Inter", "Segoe UI", system-ui, sans-serif;
 
     /* Latte Mauve, with Latte Crust (#dce0e8, the cards' border) for text on it, as TinapayanSMS's buttons have it: a
        button in the accent with light text. Its shades are mixed from it as TinapayanRMS's are from Sapphire: a tint with
@@ -247,7 +247,7 @@ html, body {
     color: var(--muted-foreground);
 }
 
-/* The Items list as a table (ItemsListCard): narrower than the form beside it, in the list cards' 12px, its three columns of a
+/* The Items list as a table (ItemsListCard): narrower than the form beside it, in the list cards' 13px, its three columns of a
    width each, the same for the headers and every row. The rows are FolderTree's, with no folders among them, so each row's
    expander is hidden and its three cells are the grid's; the row's own padding-left is inline (its depth, always 0 here),
    which the header matches. */
