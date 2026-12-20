@@ -18,12 +18,12 @@ public sealed class FindReads(IDbContextFactory<TinapayanMMSDbContext> dbContext
         rows.AddRange(suppliers.Select(s => new FindableRow(FindKind.Supplier, s.Key, s.Value, null)));
         rows.AddRange((await db.PurchaseOrders.AsNoTracking().Where(o => o.Number != null).Select(o => new { o.Id, o.Number, o.SupplierId }).ToListAsync(cancellationToken))
             .Select(o => new FindableRow(FindKind.PurchaseOrder, o.Id, o.Number!, suppliers.GetValueOrDefault(o.SupplierId))));
-        rows.AddRange((await db.Requisitions.AsNoTracking().Where(r => r.Number != null).Select(r => new { r.Id, r.Number, r.DepartmentId }).ToListAsync(cancellationToken))
-            .Select(r => new FindableRow(FindKind.Requisition, r.Id, r.Number!, departments.GetValueOrDefault(r.DepartmentId))));
-        rows.AddRange((await db.Releases.AsNoTracking().Select(r => new { r.RequisitionId, r.Number, r.DepartmentId }).ToListAsync(cancellationToken))
-            .Select(r => new FindableRow(FindKind.Release, r.RequisitionId, r.Number, departments.GetValueOrDefault(r.DepartmentId))));
-        rows.AddRange((await db.StoresReturns.AsNoTracking().Where(r => r.Number != null).Select(r => new { r.Id, r.Number, r.DepartmentId }).ToListAsync(cancellationToken))
-            .Select(r => new FindableRow(FindKind.StoresReturn, r.Id, r.Number!, departments.GetValueOrDefault(r.DepartmentId))));
+        rows.AddRange((await db.MaterialTransfers.AsNoTracking().Select(t => new { t.Id, t.Number, t.DepartmentId }).ToListAsync(cancellationToken))
+            .Select(t => new FindableRow(FindKind.MaterialTransfer, t.Id, t.Number, departments.GetValueOrDefault(t.DepartmentId))));
+        rows.AddRange((await db.StockReturns.AsNoTracking().Select(r => new { r.Id, r.Number, r.SupplierId, r.DepartmentId }).ToListAsync(cancellationToken))
+            .Select(r => new FindableRow(
+                FindKind.StockReturn, r.Id, r.Number,
+                r.SupplierId is { } supplier ? suppliers.GetValueOrDefault(supplier) : r.DepartmentId is { } department ? departments.GetValueOrDefault(department) : null)));
         rows.AddRange((await db.StockAdjustments.AsNoTracking().Where(a => a.Number != null).Select(a => new { a.Id, a.Number, a.Kind, a.Remarks }).ToListAsync(cancellationToken))
             .Select(a => new FindableRow(a.Kind == AdjustmentKind.Wastage ? FindKind.Wastage : FindKind.Adjustment, a.Id, a.Number!, a.Remarks)));
         rows.AddRange(await db.CountSheets.AsNoTracking().Select(c => new FindableRow(FindKind.CountSheet, c.Id, c.Number, c.Remarks)).ToListAsync(cancellationToken));

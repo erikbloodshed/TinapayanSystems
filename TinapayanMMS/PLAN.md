@@ -4,8 +4,8 @@
 
 - **What it is:** the raw-materials stores (warehouse) system of Tinapayan Festival Bakeshoppe. Stock comes in from
   suppliers and goes out by issuance to the departments (production, the store, the kitchen…), not by sales: **receive**
-  (stock up), a department hands in a paper **requisition** slip, the warehouse types it in as it **releases** it (stock
-  down), unused material is **returned** (stock up). Around that: the item master with its units, suppliers and their
+  (stock up), a department hands in a paper slip, the warehouse types it in as a **material transfer** (stock down),
+  and what goes back, to the supplier or to the shelf, is a **return** (ADR 0050). Around that: the item master with its units, suppliers and their
   catalogs, purchase orders and Reorder Stock, wastage, adjustments, count sheets and transfers, at any number of
   locations, kept by place (ADR 0049).
 - **How it runs:** client and server (ADR 0002). **MMS Server**, an ASP.NET Core Windows service on the PC that holds
@@ -84,7 +84,8 @@ and last changed them and when.
 - **`User`**: user name (unique ignoring case), full name, PBKDF2-SHA256 password hash with its salt and iterations,
   administrator, active, default location. At least one active administrator always remains.
 - **`UserAccessRight`**: a user's View and Edit for an area: Items, Suppliers, PurchaseOrders, Receiving,
-  Requisitions, Releases, Returns, StockControl, Reports, Settings. Edit brings View. There's no Approve: nothing waits
+  MaterialTransfers, Returns, StockControl, Reports, Settings. Edit brings View. A row kept under Requisitions or
+  Releases reads as MaterialTransfers (`AccessAreaConverter`, ADR 0050), and a user's rows for one area count together. There's no Approve: nothing waits
   for an approval (ADR 0041).
 - **`UserSession`**: a session's token (hashed), user, PC name, started, last seen, ends.
 - **`SecuritySettings`** (one row): session hours, auto-lock minutes.
@@ -94,7 +95,7 @@ and last changed them and when.
 - **`UnitOfMeasure`**: name and abbreviation, each unique ignoring case.
 - **`ItemCategory`**: name, unique ignoring case.
 - **`Item`**: name (unique), description, category (ADR 0046: an item is named, not coded), inventory type, Stocked or
-  Non-stocked (ADR 0047: a non-stocked item is bought and released for the record, no stock of it kept); the standard unit, and the purchasing and issuing
+  Non-stocked (ADR 0047: a non-stocked item is bought and transferred for the record, no stock of it kept); the standard unit, and the purchasing and issuing
   units with their factors (below); reorder point and reorder quantity (standard units); preferred supplier and last
   supplier (set by receiving); default location and sublocation; remarks; active;
   TinapayanRMS's raw material id (unique when set, ADR 0020). **`ItemUnitChange`**: each change of its standard unit with
@@ -125,7 +126,7 @@ and last changed them and when.
 - A **purchasing unit** and an **issuing unit**, each optional with its factor (how many standard units one is:
   1 sack = 25 kg). Blank is the standard unit, factor 1.
 - A form's line starts in its kind's unit (purchasing for purchase orders and what comes in on them, or the supplier's pack;
-  issuing for requisitions, releases and returns; standard for the rest) and can switch to any of the item's units.
+  issuing for material transfers; standard for returns and the rest) and can switch to any of the item's units.
   It keeps its unit, its factor as it was, the quantity typed, and its standard quantity, rounded to 4 decimals
   `AwayFromZero`.
 
@@ -142,7 +143,7 @@ and last changed them and when.
 - **`StockPoster`** is the only writer of both (Stock Posting, below).
 - **An item's Storage table** (ADR 0048), a place a row and six empty rows, is typed into: the item's save posts each
   place's change from what the table showed as one ADJ adjustment, straight to its place.
-- **A non-stocked item** (ADR 0047) has no stock of its own making: its received and release lines are marked
+- **A non-stocked item** (ADR 0047) has no stock of its own making: its received and transferred lines are marked
   `BringsStock` false and post no movement; an adjustment's increase and the opening stock refuse it; Reorder Stock and
   Low Stock leave it out. Its
   type changes at any time, a received line keeping what it was saved as; stock it held as a stocked item stays until
@@ -150,17 +151,16 @@ and last changed them and when.
 
 ### Forms (ADR 0024)
 
-Numbered `XX-YYYY-####` without gaps as they're first saved, released or posted (as the table says); a draft takes no number; a posted form never
-changes.
+Numbered `XX-YYYY-####` without gaps as they're first saved or posted (as the table says); a draft of a Stock Control form
+takes no number, and one posted never changes. A material transfer and a return are drafts settled by Transfer and
+Return, locked until Reopen (ADR 0050).
 
 | Form | Series | Steps | Stock |
 |---|---|---|---|
 | `PurchaseOrder` | PO | Open (stored Placed) at its first save, numbered (ADR 0041), and edited at every step but Cancelled (Reopen opens a cancelled one again, as inFlow does), a line goods came in on keeping its item and unit and ordering no less than came, a completed one with more to come open again, its received lines taking its supplier and prices, which takes Receiving's Edit right too (ADR 0043) → Partly Received (reading All received once everything has come) → Completed, only by Complete Order: Received when nothing is still to come, else asking why (stored ClosedShort); a completed order reopened (Edit) takes goods again, what came staying received and in stock, its lines nothing came in on changing freely (ADR 0043, 0045); Cancelled before anything comes in; an administrator may delete one at any step before anything comes in (ADR 0027). Received into a location, with the supplier's reference; each line a discount (% or off each unit) and VAT or not, the order's rate its taxing scheme's at each save until goods come in or it's completed, then kept until another scheme is picked (ADR 0027, 0041, 0042, 0043) | its tabs', below |
-| `ReceivedLine` | the order's | Not a form of its own: a row on an open purchase order's Receive tab, under the order's number (ADR 0045), the only way goods come in from a supplier. Its order line, quantity in any of the item's units, place, the day it came and the supplier's DR; priced at its order line's price after discount, more than is still to come accepted after a warning (ADR 0027). Save settles the tab against what's stored: a row added posts it, a row changed posts the difference (or reverses and posts again where its item or place changed), a row taken off reverses it; a row whose goods have gone back is taken off only with its return, and stock that has gone can't be taken back | + Receipt, − Receipt to correct |
-| `ReturnedLine` | the order's | A row on a purchase order's Return tab, under the order's number (ADR 0045): the received line it goes back from, a place its item is at, the quantity, the day and why. Never more than came in on that row less what has gone back, nor more than the place has, counted on the order line's ReturnedStandardQuantity without making it still to come (ADR 0027); settled by Save as the Receive tab's rows are. The only way stock goes back to a supplier: stock that came with no order can't | − SupplierReturn, + SupplierReturn to correct |
-| `Requisition` | MRS | Draft → Released, all at once, numbered as it's released (ADR 0041). The paper slip's number, the department asking (ADR 0026) and an issue-from location. One from before reads Submitted, Approved or Rejected as a draft: Cancelled; Partly Released → Released or Closed Short | none |
-| `Release` | MIS | Posted with its requisition, every line in full; who received it, by name | − Release |
-| `StoresReturn` | RTS | Posted, back to the place released from, at most what was released to that department less earlier returns | + StoresReturn |
+| `ReceivedLine` | the order's | Not a form of its own: a row on an open purchase order's Receive tab, under the order's number (ADR 0045), the only way goods come in from a supplier. Its order line, quantity in any of the item's units, place, the day it came and the supplier's DR; priced at its order line's price after discount, more than is still to come accepted after a warning (ADR 0027). Save settles the tab against what's stored: a row added posts it, a row changed posts the difference (or reverses and posts again where its item or place changed), a row taken off reverses it; a row can't drop under what has gone back of it on a return (ADR 0050), and stock that has gone can't be taken back | + Receipt, − Receipt to correct |
+| `MaterialTransfer` | MT | A department's slip (ADR 0050): the department, slip no., date, the location its lines start at, who received it. Numbered on its first Save, a Draft moving no stock; **Transfer** saves it, posts each line's difference from what it last moved, and locks it (Transferred); **Reopen** (Edit, asks first) unlocks it and moves nothing; Delete only while nothing ever moved. Each `IssuedLine`: item, quantity in any of its units (the issuing unit to start with), place and day, with what was last settled beside what's typed (`SettledLines`); a line taken off a reopened one kept, flagged, until the next Transfer undoes it; never lowered under what has come back of it | − Release, + Release to correct |
+| `StockReturn` | RTN | To a supplier or to storage (ADR 0050), one supplier or one department, settled as a material transfer is: Draft → Return (locks, Returned) → Reopen. Each `StockReturnLine` takes back a received line of the supplier's orders, or a transferred line of the department's, in standard units, from or to a place, with a day and a reason; never more than came on the line less what other returns took, nor more than its place has; the orders or transfers it takes from locked in id order as it saves. A return to supplier recounts the order lines' ReturnedStandardQuantity; once something has gone back, a received row can't drop under it and the order keeps its supplier | − SupplierReturn or + StoresReturn, reversed to correct |
 | `Wastage` | WR | Draft → Posted (numbered as it's posted, StockControl Edit; ADR 0041). One Submitted from before is a draft, one Declined stays so; each line an item at a place, with its reason: Expired, Damaged, Spoiled, Spilled, Pests or Other | − Wastage on posting |
 | `StockAdjustment` | ADJ | Draft → Posted, as wastage is; each line On Hand, New Qty and Difference, Before kept as it was on posting; a line may name a place the item isn't at yet (found or opening stock), bringing stock in | ± Adjustment |
 | `CountSheet` | CS | Open (numbered on its first save) → Counting (Start Count takes the snapshot) → Completed (StockControl Edit) or Cancelled; added by item or by location, a line per item at a place; printed blind or with the system quantity | ± Count: counted less the snapshot, a line left uncounted moving nothing |
@@ -212,14 +212,14 @@ scripts of only the components listed in `syncfusion.js`.
   level below 0 naming the item and place unless the shop allows negative stock (read in the same transaction),
   writes the movements, remembers new sublocations, and publishes the change. A movement's own figure stays above 0
   whatever the setting.
-- **Where negative stock is allowed**, a place at 0 is still something to pick, so a release can take from the place whose
-  receipt isn't typed in yet, and the form warns which place goes below 0 (`StockRules.BelowZeroWarning`) before it posts: the
-  Release panel, the adjustment, wastage and transfer forms, and a purchase order's Return tab. The warning is the
+- **Where negative stock is allowed**, a place at 0 is still something to pick, so a material transfer can take from the
+  place whose receipt isn't typed in yet, and the form warns which place goes below 0 (`StockRules.BelowZeroWarning`)
+  before it posts: a material transfer's Transfer (counting only the difference from what it last moved), and the
+  adjustment, wastage, count and stock transfer forms. The warning is the
   screens' courtesy; the check is the server's, as with the rights.
-- **A release's places are proposed by `ReleaseRules.ProposePlaces`**: the issue-from location first (the item's default
-  sublocation before others), then other locations, flagged; within each, the largest quantity first. What can't be
-  covered stays open on the requisition.
-- **Reorder Stock** lists the stocked items whose on hand, less what requisitions partly released before haven't taken, plus what's on order,
+- **A material transfer's line starts at a place** (`MaterialTransferForm`): the place in the transfer's location with the most
+  of it, else the item's default place, else the place with the most anywhere; each place is listed with what's there.
+- **Reorder Stock** lists the stocked items whose on hand plus what's on order
   is at or below the reorder point; it suggests the reorder quantity in purchasing units, rounded up, from the preferred
   supplier or else the last, and makes one open purchase order per supplier.
 - **A count sheet posts the counted quantity less its snapshot**, so issuing can go on while it's counted.

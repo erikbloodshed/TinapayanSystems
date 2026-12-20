@@ -12,7 +12,7 @@ public sealed record AppKeyUseChoice(AppKeyUse Use, string Label, string App, st
     public static IReadOnlyList<AppKeyUseChoice> All { get; } =
     [
         new(AppKeyUse.Prices, "The price list, to read", "TinapayanRMS", "TinapayanRMS's Settings → TinapayanMMS"),
-        new(AppKeyUse.Production, "Production's requisitions", "TinapayanBMS", "TinapayanBMS's Settings → MMS Server"),
+        new(AppKeyUse.Production, "Production's stock, to read", "TinapayanBMS", "TinapayanBMS's Settings → MMS Server"),
     ];
 
     public static AppKeyUseChoice Of(AppKeyUse use) => All.First(c => c.Use == use);
@@ -49,7 +49,7 @@ public sealed class ConnectedAppsState : ScreenState
 
     private IReadOnlyList<UserDetail> _userChoices = [];
 
-    /// <summary>Who its requisitions can be raised by: the active users but the administrators.</summary>
+    /// <summary>Who it can ask as: the active users but the administrators.</summary>
     public IReadOnlyList<UserDetail> Users { get => _userChoices; private set => RaiseAndSetIfChanged(ref _userChoices, value); }
 
     private IReadOnlyList<DepartmentDetail> _departmentChoices = [];

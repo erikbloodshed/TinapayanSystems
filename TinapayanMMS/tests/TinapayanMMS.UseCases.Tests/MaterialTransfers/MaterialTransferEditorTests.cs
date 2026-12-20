@@ -45,6 +45,17 @@ public class MaterialTransferEditorTests(DatabaseFixture fixture) : PersistenceT
     }
 
     [Test]
+    public async Task A_quantity_that_rounds_to_0_is_refused_not_saved_as_0()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+
+        var save = () => Editor(w).SaveAsync(New(w, Line(w, 0.00004m)), Cancellation);
+
+        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: type how much of Flour is transferred, above 0.");
+    }
+
+    [Test]
     public async Task Transfer_deducts_the_lines_from_their_places_with_the_department_and_locks_it()
     {
         var w = await WorldAsync();

@@ -24,8 +24,8 @@ public interface ICategoryEditor : ILookupTableEditor<CategoryDetail>;
 public interface ILocationEditor : ILookupTableEditor<LocationDetail>;
 
 /// <summary>
-/// Settings → Departments (docs/adr/0026): who asks the warehouse for stock. One nothing names is deleted; one a requisition
-/// names is taken out of use instead, so its history keeps it.
+/// Settings → Departments (docs/adr/0026): who the warehouse hands materials to. One nothing names is deleted; one a
+/// material transfer, a return or a movement names is taken out of use instead, so its history keeps it.
 /// </summary>
 public interface IDepartmentEditor : ILookupTableEditor<DepartmentDetail>;
 
@@ -179,7 +179,7 @@ internal sealed class DepartmentEditor(IUnitOfWork unitOfWork, IDepartmentReposi
     : LookupTableEditor<DepartmentDetail>(unitOfWork, current, changes, ChangeArea.Departments, "department"), IDepartmentEditor
 {
     /// <summary>Why a department a form names can't be deleted.</summary>
-    public static string InUseText(string name) => $"{name} is named on a requisition, so it can't be deleted: untick Active to take it out of use.";
+    public static string InUseText(string name) => $"{name} is named on a material transfer or a return, so it can't be deleted: untick Active to take it out of use.";
 
     protected override async Task<IReadOnlyList<DepartmentDetail>> ReadAllAsync(CancellationToken cancellationToken) =>
         [.. (await departments.GetAllAsync(cancellationToken)).Select(d => new DepartmentDetail(d.Id, d.Name, d.IsActive))];

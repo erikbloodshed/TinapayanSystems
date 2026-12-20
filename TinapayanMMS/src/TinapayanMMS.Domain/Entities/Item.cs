@@ -21,8 +21,8 @@ public sealed class Item
     public int? CategoryId { get; set; }
 
     /// <summary>
-    /// Whether its stock is kept (docs/adr/0047): a non-stocked item comes in on purchase orders and goes out on releases
-    /// with no place and no movement. It changes at any time; a form's line saved before keeps what it was.
+    /// Whether its stock is kept (docs/adr/0047): a non-stocked item comes in on purchase orders and goes out on material
+    /// transfers with no place and no movement. It changes at any time; a form's line saved before keeps what it was.
     /// </summary>
     public Enums.InventoryType InventoryType { get; set; } = Enums.InventoryType.Stocked;
 
@@ -66,7 +66,7 @@ public sealed class Item
     public bool IsActive { get; set; } = true;
 
     /// <summary>
-    /// TinapayanRMS's raw material id, unique when set, which TinapayanBMS's requisitions name their materials by (docs/adr/0038).
+    /// TinapayanRMS's raw material id, unique when set, which TinapayanBMS names its materials by (docs/adr/0038).
     /// Nothing sets it since the import went (docs/adr/0039): it waits for that app's next plan.
     /// </summary>
     public int? RmsMaterialId { get; set; }
@@ -109,7 +109,7 @@ public sealed class SupplierItem
 
 /// <summary>
 /// A change of an item's standard unit, its records converted with it (docs/adr/0044): who made it and when, so what was
-/// told in the old unit before it, TinapayanBMS's count of a release, is known as such.
+/// told in the old unit before it is known as such.
 /// </summary>
 public sealed class ItemUnitChange
 {

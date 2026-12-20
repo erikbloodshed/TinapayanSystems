@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Infrastructure.Configurations;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -45,7 +46,7 @@ public partial class UserAccessRightEntityType
             propertyInfo: typeof(UserAccessRight).GetProperty("Area", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(UserAccessRight).GetField("<Area>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             maxLength: 20,
-            providerPropertyType: typeof(string));
+            valueConverter: new AccessAreaConverter());
         area.SetSentinelFromProviderValue("Items");
         area.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         area.AddAnnotation("Relational:ColumnName", "area");

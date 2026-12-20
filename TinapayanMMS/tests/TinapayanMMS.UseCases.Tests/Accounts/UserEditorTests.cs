@@ -6,6 +6,7 @@ using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Tests.Fixtures;
 using TinapayanMMS.UseCases.Changes;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace TinapayanMMS.UseCases.Tests.Accounts;
@@ -35,14 +36,33 @@ public class UserEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
 
         var id = await editor.SaveAsync(
             new UserSaveRequest(0, "sup", "Supervisor", false, true,
-                [new AreaRight(AccessArea.StockControl, false, false), new AreaRight(AccessArea.Items, false, true), new AreaRight(AccessArea.Requisitions, true, false)],
+                [new AreaRight(AccessArea.StockControl, false, false), new AreaRight(AccessArea.Items, false, true), new AreaRight(AccessArea.MaterialTransfers, true, false)],
                 TestPassword, null),
             Cancellation);
 
         var saved = (await editor.ListAsync(Cancellation)).Single(u => u.Id == id);
         saved.Rights.Should().Equal(
             new AreaRight(AccessArea.Items, true, true),
-            new AreaRight(AccessArea.Requisitions, true, false));
+            new AreaRight(AccessArea.MaterialTransfers, true, false));
+    }
+
+    [Test]
+    public async Task Rights_kept_for_requisitions_and_releases_show_as_one_right_to_material_transfers()
+    {
+        var admin = await SeedUserAsync("admin", isAdministrator: true);
+        var ben = await SeedUserAsync("ben", rights: [Right(AccessArea.Items)]);
+        await using (var dbContext = CreateDbContext())
+        {
+            await dbContext.Database.ExecuteSqlAsync(
+                $"INSERT INTO user_access_rights (user_id, area, can_view, can_edit) VALUES ({ben.Id}, 'Requisitions', TRUE, FALSE), ({ben.Id}, 'Releases', TRUE, TRUE)",
+                Cancellation);
+        }
+
+        using var services = UseCasesAs(admin);
+
+        (await UseCase<IUserEditor>(services).ListAsync(Cancellation)).Single(u => u.Id == ben.Id).Rights.Should().Equal(
+            [new AreaRight(AccessArea.Items, true, false), new AreaRight(AccessArea.MaterialTransfers, true, true)],
+            "Settings → Users ticks what the rows grant together (docs/adr/0050), so the form doesn't read as changed");
     }
 
     [Test]

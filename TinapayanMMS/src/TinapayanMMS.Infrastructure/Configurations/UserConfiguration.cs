@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.Infrastructure.Configurations;
 
@@ -24,7 +26,7 @@ public sealed class UserAccessRightConfiguration : IEntityTypeConfiguration<User
 {
     public void Configure(EntityTypeBuilder<UserAccessRight> builder)
     {
-        builder.Property(r => r.Area).HasConversion<string>().HasMaxLength(20);
+        builder.Property(r => r.Area).HasConversion<AccessAreaConverter>().HasMaxLength(20);
         builder.HasIndex(r => new { r.UserId, r.Area }).IsUnique();
     }
 }
@@ -61,4 +63,23 @@ public sealed class FormSeriesConfiguration : IEntityTypeConfiguration<FormSerie
         builder.Property(f => f.Series).HasMaxLength(FormSeries.SeriesMaxLength);
         builder.ToTable(table => table.HasCheckConstraint("CK_FormSeries_Next", "next >= 1"));
     }
+}
+
+/// <summary>
+/// A right's area as it's kept, its name. The names of the areas Material Transfers took the place of, Requisitions and
+/// Releases (docs/adr/0050), read as Material Transfers, so a user's rights for them carry over without a migration
+/// touching them; the user's next save keeps them as one Material Transfers row (AccessRules.Normalize).
+/// </summary>
+public sealed class AccessAreaConverter : ValueConverter<AccessArea, string>
+{
+    public AccessAreaConverter()
+        : base(area => area.ToString(), name => Read(name))
+    {
+    }
+
+    public static AccessArea Read(string name) => name switch
+    {
+        "Requisitions" or "Releases" => AccessArea.MaterialTransfers,
+        _ => Enum.Parse<AccessArea>(name),
+    };
 }

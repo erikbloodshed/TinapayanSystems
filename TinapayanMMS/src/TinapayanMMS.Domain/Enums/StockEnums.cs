@@ -2,7 +2,7 @@ namespace TinapayanMMS.Domain.Enums;
 
 /// <summary>
 /// Whether the warehouse keeps an item's stock (docs/adr/0047), as inFlow's product types: a stocked item's stock at each place
-/// is counted; a non-stocked one is bought and released for the record alone, nothing of it kept. Stored by name.
+/// is counted; a non-stocked one is bought and transferred for the record alone, nothing of it kept. Stored by name.
 /// </summary>
 public enum InventoryType
 {
@@ -83,22 +83,6 @@ public enum PurchaseOrderStatus
     Received,
 
     /// <summary>Completed by Complete Order with some still to come, and why.</summary>
-    ClosedShort,
-    Cancelled,
-}
-
-/// <summary>
-/// A requisition's step (docs/adr/0024): a draft, then released in full (docs/adr/0041). The others are from before: one
-/// submitted, approved or rejected reads as a draft; one partly released takes the rest, or is closed short.
-/// </summary>
-public enum RequisitionStatus
-{
-    Draft,
-    Submitted,
-    Approved,
-    Rejected,
-    PartlyReleased,
-    Released,
     ClosedShort,
     Cancelled,
 }

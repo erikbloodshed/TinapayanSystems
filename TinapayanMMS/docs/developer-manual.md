@@ -204,17 +204,18 @@ without case, as every string column's collation does. Nothing else writes `stoc
 **The floor on a level is `StockPoster`'s, not the table's.** `stock_levels` has no check that the quantity is 0 or
 above: the shop can allow negative stock at any time (Settings → Stock and Purchasing, off as a new shop starts), and
 `StockPoster` reads that setting in the posting's own transaction, so a Settings save can't land between the check and
-the write. Where it's allowed, `IStockReads`' lists of places (`StockAtPlace`) also give a place at 0, so a release can
+the write. Where it's allowed, `IStockReads`' lists of places (`StockAtPlace`) also give a place at 0, so a material transfer can
 take from the place whose receipt isn't typed in yet, and each form that takes stock out puts `StockRules.BelowZeroWarning` before its own
 question. The warning is the screens' courtesy and the check is the server's, as with the rights: a screen warns from the
 figures it last read, and where the shop doesn't allow it there's no warning at all, because the server refuses it.
 
-**A form whose save settles more than one table plans first and posts once.** A purchase order's Save settles both its
-Receive and its Return tab: each settling saves its own rows and gives back the `StockPosting`s it asks for, and
-`PurchaseOrderStockSettling.PostAsync` posts them all together, what comes into a place before what leaves one. Posting
-each table as it's settled would refuse a save whose net is sound — goods put away somewhere else and sent back from
-there — since `StockPoster` keeps every level at or above 0 (where the shop doesn't allow negative stock), one posting at
-a time.
+**A form whose save settles plans first and posts once.** A purchase order's Save settles its Receive tab, and a
+material transfer's Transfer or a return's Return settles its lines (`SettledLines`, ADR 0050): each line keeps what was
+last settled beside what's typed, the settling plans the `StockPosting`s their difference asks for (a reversal at the old
+place, a posting at the new), and posts them all together, what comes into a place before what leaves one, then copies
+what's typed into what's settled. Posting line by line would refuse a settle whose net is sound — a line moved from one
+shelf to another — since `StockPoster` keeps every level at or above 0 (where the shop doesn't allow negative stock),
+one posting at a time.
 
 **A numbered form's screen** (Purchase Orders; the forms after it) is a record view whose list is the generic `FormsList` over a
 `FormTree` (a folder per step, newest first, a draft deletable): its view maps its summaries to `FormListEntry`s and
@@ -223,15 +224,16 @@ as TinapayanRMS's are: a wide one gets a class with a minimum width and its narr
 card. A day is a `DateField` (`SfDatePicker`, one undo step a change).
 
 **The wire's JSON is source-generated contexts by area**: `WireJson` (accounts, settings, server), `StockWireJson`
-(items, stock), `PurchasingWireJson` (purchase orders, what came in and went back on them, Reorder Stock), `RequisitionsWireJson` (requisitions, releases and returns to stores), `StockControlWireJson` (wastage,
+(items, stock), `PurchasingWireJson` (purchase orders, what came in on them, Reorder Stock), `TransfersWireJson` (material transfers and returns), `StockControlWireJson` (wastage,
 adjustments, count sheets and transfers), `ReportsWireJson` (the reports) and `DataWireJson` (Settings → Import and Export's CSV),
 each kept under its coupling limit;
 MMS Server chains them all. A new area's records get a context of their own, chained in `ServerHost`. A form's number
 comes from `IFormNumberSource`.
 
-**A posted form that takes from something open locks it first** (FOR UPDATE, in the save's transaction): a release locks
-its requisition (`IRequisitionRepository.LockAsync`), a return to stores its release lines, so two at once can't both take
-the same remainder. Stock itself is guarded by `StockPoster`'s lock on the items.
+**A form that takes from another locks it first** (FOR UPDATE, in the save's transaction): a material transfer or a
+return locks its own row before the saved-version check, and a return then locks the purchase orders or transfers its
+lines take back, in id order, and reads what's left of them again under the lock, so two returns at once can't both
+take the same remainder. Stock itself is guarded by `StockPoster`'s lock on the items.
 
 **The reports fold the movement log** (`ReportRules`, over `IReportReads`): stock on hand as of a day is every movement
 before its end, each taking its quantity from its From place and adding it to its To place, so no report reads
@@ -279,7 +281,7 @@ change), its client from `LookupTableClient<TItem>`, its endpoints come from `Ma
 records are small ones of UseCases' own, not the entities. One a form names is checked before it's deleted, so the
 refusal names it: `ListRepository.IsReferencedAsync` finds every table with a Restrict foreign key to it in the model
 (the locations' and the departments' `IsUsedAsync`). A form's picker of such a list that adds a name typed into it (an
-item's Category, a requisition's Department) is a `PickField` bound to a `CategoryPicker<T>` (Presentation/Shared,
+item's Category, a material transfer's Department) is a `PickField` bound to a `CategoryPicker<T>` (Presentation/Shared,
 TinapayanRMS's): its `Begin`, `Pick` and `CommitAsync` on the picker's `OnArrive`, `ValueChanged` and `OnLeave`, what's
 typed kept by the form from `OnTyped`, and the form's `Interaction<string, string?>` answered by the page with a text
 prompt. The view adds the entry through the list's editor and reads itself again (`AddCategoryAsync`,

@@ -11,8 +11,6 @@ public enum AccessArea
     PurchaseOrders,
     Receiving,
     MaterialTransfers,
-    Requisitions,
-    Releases,
     Returns,
     StockControl,
     Reports,

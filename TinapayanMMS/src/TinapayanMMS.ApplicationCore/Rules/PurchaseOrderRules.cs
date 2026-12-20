@@ -257,19 +257,19 @@ public static class PurchaseOrderRules
 public static class ReorderRules
 {
     /// <summary>
-    /// Whether the item is due: its on hand, less what requisitions partly released haven't taken yet, plus what's on order, is at or
-    /// below its reorder point. An item with no reorder point is never due.
+    /// Whether the item is due: its on hand plus what's on order is at or below its reorder point. Nothing is promised before
+    /// it's transferred (docs/adr/0050). An item with no reorder point is never due.
     /// </summary>
-    public static bool IsDue(decimal onHand, decimal committed, decimal onOrder, decimal? reorderPoint) =>
-        reorderPoint is { } point && onHand - committed + onOrder <= point;
+    public static bool IsDue(decimal onHand, decimal onOrder, decimal? reorderPoint) =>
+        reorderPoint is { } point && onHand + onOrder <= point;
 
     /// <summary>
     /// How many purchasing units to order: the reorder quantity (or, with none, what brings it back above its reorder point),
     /// rounded up to whole purchasing units; at least one.
     /// </summary>
-    public static decimal Suggest(decimal onHand, decimal committed, decimal onOrder, decimal reorderPoint, decimal? reorderQuantity, decimal purchasingFactor)
+    public static decimal Suggest(decimal onHand, decimal onOrder, decimal reorderPoint, decimal? reorderQuantity, decimal purchasingFactor)
     {
-        var wanted = reorderQuantity is > 0m ? reorderQuantity.Value : reorderPoint - (onHand - committed + onOrder);
+        var wanted = reorderQuantity is > 0m ? reorderQuantity.Value : reorderPoint - (onHand + onOrder);
         var factor = purchasingFactor > 0m ? purchasingFactor : 1m;
         return Math.Max(1m, Math.Ceiling(wanted / factor));
     }

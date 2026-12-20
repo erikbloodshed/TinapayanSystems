@@ -89,5 +89,6 @@ internal sealed class UserEditor(
 
     private static UserDetail Detail(User user) =>
         new(user.Id, user.UserName, user.FullName, user.IsAdministrator, user.IsActive,
-            [.. user.Rights.OrderBy(r => r.Area).Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit))], user.UpdatedAt);
+            // A user's rows for one area as one (rows kept under Requisitions and Releases both read as Material Transfers, docs/adr/0050).
+            [.. AccessRules.Normalize(user.Rights).Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit))], user.UpdatedAt);
 }

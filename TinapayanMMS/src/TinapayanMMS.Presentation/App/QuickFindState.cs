@@ -9,8 +9,8 @@ namespace TinapayanMMS.Presentation.App;
 
 /// <summary>
 /// Find (Ctrl+K): one box over the names of every item and supplier and the numbers of every form the user may see,
-/// whatever screen is showing, and the record picked opened at its own address, as a link from another screen opens one;
-/// a release (MIS) opens with its requisition. The records are read each time the dialog opens (<see cref="LoadCommand"/>),
+/// whatever screen is showing, and the record picked opened at its own address, as a link from another screen opens one.
+/// The records are read each time the dialog opens (<see cref="LoadCommand"/>),
 /// so a name or number saved since is found.
 /// </summary>
 public sealed class QuickFindState : ScreenState

@@ -1,7 +1,7 @@
 @using System.Globalization
 @using TinapayanMMS.ApplicationCore.Rules
 @* An item's Order History tab (ItemFormView), as inFlow's: a row for each line naming it on a purchase order or a
-   requisition, oldest first, with the order's day, its supplier or department, its step, and the line's quantity in its
+   material transfer, oldest first, with the order's day, its supplier or department, its step, and the line's quantity in its
    unit and a purchase order's price. Each kind shows only to a user who may view it. As Movement History: a table that
    takes no typing, ten empty rows drawn closed under its lines. An order's number opens it. *@
 <div class="tab-card">
@@ -9,7 +9,7 @@
         <LineGrid TRow="ItemOrderLine" Items="State.Orders" NewItem="_blank" BlankRows="10" ReadOnly="true" ClosedRows="true" RowHeaders="false">
             <Header>
                 <th class="col-on">Date</th>
-                <th class="col-form" data-title="The purchase order or requisition: its number opens it.">Order</th>
+                <th class="col-form" data-title="The purchase order or material transfer: its number opens it.">Order</th>
                 <th class="col-kind">Type</th>
                 <th>Supplier / Department</th>
                 <th class="col-status">Status</th>
@@ -22,7 +22,7 @@
                 {
                     <td class="cell-text">@line.On.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)</td>
                     <td class="cell-text"><a href="@AddressOf(line)">@(line.Number ?? "Draft")</a></td>
-                    <td class="cell-text">@(IsPurchase(line) ? "Purchase order" : "Requisition")</td>
+                    <td class="cell-text">@(IsPurchase(line) ? "Purchase order" : "Material transfer")</td>
                     <td class="cell-text">@line.Party</td>
                     <td class="cell-text">@line.Status</td>
                     <td class="cell-number">@ItemMovementHistory.Quantity(line.Quantity)</td>
@@ -38,7 +38,7 @@
     </div>
     @if (State.Orders.Count == 0)
     {
-        <div class="lines-footer"><p class="caption">No purchase order or requisition names this item yet.</p></div>
+        <div class="lines-footer"><p class="caption">No purchase order or material transfer names this item yet.</p></div>
     }
 </div>
 
@@ -54,7 +54,7 @@
 
     private static bool IsPurchase(ItemOrderLine line) => line.FormType == FormNumbers.PurchaseOrders;
 
-    // The screen that shows the order: Purchase Orders' or Requisitions'.
+    // The screen that shows the order: Purchase Orders' or Material Transfers'.
     private static string AddressOf(ItemOrderLine line) =>
-        FormattableString.Invariant($"{(IsPurchase(line) ? "purchase-orders" : "requisitions")}/{line.FormId}");
+        FormattableString.Invariant($"{(IsPurchase(line) ? "purchase-orders" : "material-transfers")}/{line.FormId}");
 }

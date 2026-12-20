@@ -7,7 +7,7 @@ namespace TinapayanMMS.Infrastructure.Repositories;
 /// <summary>
 /// Stock as the screens read it: an item's stock by place (docs/adr/0049), and its movements. A place shows while its level
 /// isn't 0, so stock that's gone negative is never out of sight; where the shop allows negative stock (Settings → Stock and
-/// Purchasing, docs/adr/0022) one at 0 shows too, so a release can take from a place whose receipt isn't typed in yet.
+/// Purchasing, docs/adr/0022) one at 0 shows too, so a material transfer can take from a place whose receipt isn't typed in yet.
 /// </summary>
 public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory) : IStockReads
 {
@@ -37,7 +37,7 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<ItemOrderRow>> OrdersOfAsync(int itemId, bool purchaseOrders, bool requisitions, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ItemOrderRow>> OrdersOfAsync(int itemId, bool purchaseOrders, bool transfers, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         List<(ItemOrderRow Row, int SortOrder)> rows = [];
@@ -55,18 +55,18 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
                 FormNumbers.PurchaseOrders, l.Id, l.LineId, l.Number, l.OrderedOn, l.Supplier, l.Status, null, l.Quantity, l.Abbreviation, l.UnitPrice), l.SortOrder)));
         }
 
-        if (requisitions)
+        if (transfers)
         {
             var lines = await (
-                    from requisition in dbContext.Requisitions.AsNoTracking()
-                    from line in requisition.Lines
-                    join department in dbContext.Departments on requisition.DepartmentId equals department.Id
+                    from transfer in dbContext.MaterialTransfers.AsNoTracking()
+                    from line in transfer.Lines
+                    join department in dbContext.Departments on transfer.DepartmentId equals department.Id
                     join unit in dbContext.UnitsOfMeasure on line.UnitId equals unit.Id
-                    where line.ItemId == itemId
-                    select new { requisition.Id, LineId = line.Id, requisition.Number, requisition.RequestedOn, Department = department.Name, requisition.Status, line.Quantity, unit.Abbreviation, line.SortOrder })
+                    where line.ItemId == itemId && !line.Removed
+                    select new { transfer.Id, LineId = line.Id, transfer.Number, transfer.TransferredOn, Department = department.Name, transfer.Status, line.Quantity, unit.Abbreviation, line.SortOrder })
                 .ToListAsync(cancellationToken);
             rows.AddRange(lines.Select(l => (new ItemOrderRow(
-                FormNumbers.Requisitions, l.Id, l.LineId, l.Number, l.RequestedOn, l.Department, null, l.Status, l.Quantity, l.Abbreviation, null), l.SortOrder)));
+                FormNumbers.MaterialTransfers, l.Id, l.LineId, l.Number, l.TransferredOn, l.Department, null, l.Status, l.Quantity, l.Abbreviation, null), l.SortOrder)));
         }
 
         return [.. rows

@@ -1,12 +1,12 @@
 @inherits ScreenBase<DepartmentsState>
 @implements IReloadsOnChanges
 
-@* Settings → Departments (docs/adr/0026): who asks the warehouse for stock, a table typed straight into (LookupTable). A
-   saved department is deleted only while no requisition names it; one that's named is made inactive, so its history
+@* Settings → Departments (docs/adr/0026): who the warehouse hands materials to, a table typed straight into (LookupTable).
+   A saved department is deleted only while no transfer or return names it; one that's named is made inactive, so its history
    keeps it. *@
 <LookupTable TRow="DepartmentRow" TItem="DepartmentDetail" State="State!"
-             RemoveTooltip="Takes the picked row out. Save deletes the department, unless a requisition names it: untick Active for that one."
-             About="Production, the store, the kitchen, packaging, utilities. A requisition names the one asking, and its releases and returns keep it. A department no requisition names yet can be deleted; untick Active to take one that's named out of use.">
+             RemoveTooltip="Takes the picked row out. Save deletes the department, unless a transfer or a return names it: untick Active for that one."
+             About="Production, the store, the kitchen, packaging, utilities. A material transfer names the one it goes to, and a return to storage the one it comes back from. A department nothing names yet can be deleted; untick Active to take one that's named out of use.">
     <Header>
         <th>Name</th>
         <th class="check-column">Active</th>

@@ -9,9 +9,6 @@ namespace TinapayanMMS.ApplicationCore.Rules;
 public static class FormNumbers
 {
     public const string PurchaseOrders = "PO";
-    public const string Requisitions = "MRS";
-    public const string Releases = "MIS";
-    public const string StoresReturns = "RTS";
     public const string Wastage = "WR";
     public const string Adjustments = "ADJ";
     public const string CountSheets = "CS";

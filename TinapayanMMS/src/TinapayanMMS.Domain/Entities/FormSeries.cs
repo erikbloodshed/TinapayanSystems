@@ -2,7 +2,7 @@ namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
 /// A numbered form's series for a year (docs/adr/0024-numbered-forms-and-approvals.md): the next number of the year's
-/// receipts (RR), requisitions (MRS) and the rest. One is taken in the same transaction as the form it's for, under the
+/// purchase orders (PO), material transfers (MT) and the rest. One is taken in the same transaction as the form it's for, under the
 /// row's lock, so numbers run without gaps. TinapayanSMS's.
 /// </summary>
 public sealed class FormSeries

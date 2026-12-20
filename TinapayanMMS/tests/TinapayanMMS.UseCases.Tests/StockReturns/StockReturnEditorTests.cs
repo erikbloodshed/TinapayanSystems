@@ -46,6 +46,18 @@ public class StockReturnEditorTests(DatabaseFixture fixture) : PersistenceTestBa
     }
 
     [Test]
+    public async Task A_quantity_that_rounds_to_0_is_refused_not_saved_as_0()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        var came = await ReceiveAsync(w, 50m);
+
+        var save = () => Editor(w).SaveAsync(ToMills(w, Back(came, 0.00004m)), Cancellation);
+
+        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: type how much goes back, above 0.");
+    }
+
+    [Test]
     public async Task Return_to_the_supplier_takes_the_goods_out_counts_on_the_order_and_locks_it()
     {
         var w = await WorldAsync();

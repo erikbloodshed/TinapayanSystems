@@ -48,7 +48,7 @@ public sealed class StockMovement
 
     public string? ToSublocation { get; set; }
 
-    /// <summary>The department, on a release or a return to stores (docs/adr/0026).</summary>
+    /// <summary>The department, on a material transfer or a return to storage (docs/adr/0026, 0050).</summary>
     public int? DepartmentId { get; set; }
 
     /// <summary>The form's series: RR, MIS, RTS…</summary>

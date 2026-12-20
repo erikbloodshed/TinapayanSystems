@@ -23,7 +23,7 @@ public interface ICategoryRepository : IListRepository<ItemCategory>;
 /// <summary>The departments that ask for stock (docs/adr/0026).</summary>
 public interface IDepartmentRepository : IListRepository<Department>
 {
-    /// <summary>Whether a requisition, a release, a return or a movement names the department.</summary>
+    /// <summary>Whether a material transfer, a return or a movement names the department.</summary>
     Task<bool> IsUsedAsync(int id, CancellationToken cancellationToken);
 }
 

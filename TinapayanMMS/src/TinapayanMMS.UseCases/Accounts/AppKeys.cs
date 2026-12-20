@@ -73,14 +73,13 @@ internal sealed class AppKeys(
         var user = request.UserId is { } id ? await users.FindAsync(id, cancellationToken) : null;
         if (user is not { IsActive: true })
         {
-            throw new BusinessRuleException("Pick the user its requisitions are raised by.");
+            throw new BusinessRuleException("Pick the user it asks as.");
         }
 
-        // A user of the app's own: nobody approves what they raised (docs/adr/0024), so a person's would be kept from approving them.
-        if (user.IsAdministrator || !AccessRules.CanEdit(user, AccessArea.Requisitions) || !AccessRules.CanEdit(user, AccessArea.Returns))
+        // A user of the app's own, not an administrator: the app only reads the stock now (docs/adr/0050), and needs no right.
+        if (user.IsAdministrator)
         {
-            throw new BusinessRuleException(
-                $"{user.FullName} won't do. Add a user for the app alone in Settings → Users: not an administrator, with the Edit right in Requisitions and Returns and no other.");
+            throw new BusinessRuleException($"{user.FullName} won't do. Add a user for the app alone in Settings → Users: not an administrator, with no right.");
         }
 
         if ((await departments.GetAllAsync(cancellationToken)).All(d => d.Id != request.DepartmentId || !d.IsActive))

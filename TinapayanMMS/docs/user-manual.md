@@ -1,7 +1,7 @@
 # TinapayanMMS User Manual
 
-TinapayanMMS keeps the warehouse's raw materials: what comes in from suppliers, what production asks for, what's
-released to it and what comes back, and how much is on each shelf. This manual explains each screen and
+TinapayanMMS keeps the warehouse's raw and packaging materials: what comes in from suppliers, what's handed over to the
+departments and what comes back, and how much is on each shelf. This manual explains each screen and
 how to do the everyday jobs. It doesn't assume any technical knowledge.
 
 ## 1. Key ideas
@@ -12,16 +12,18 @@ how to do the everyday jobs. It doesn't assume any technical knowledge.
   item's units; the app turns it into the standard unit for you, and keeps what you typed.
 - **Locations** are where stock is kept (the Warehouse, the Chiller, the Freezer), and **sublocations** the shelf or
   bin within one.
-- **Departments** ask the warehouse for stock: production, the store, the kitchen, packaging, utilities. Each
-  requisition names the department asking, and the releases and returns keep it.
+- **Departments** take materials from the warehouse: production, the store, the kitchen, packaging, utilities. Each
+  material transfer names the department it goes to, and a return to storage the department it comes back from.
 - **Stock is kept by place.** An item's stock is how much of it is at each location and shelf, as inFlow keeps it: there
   are no lot numbers or expiry dates to type in. Check dates on the shelf itself.
-- **Forms.** Everything that moves stock is a numbered form: a release (MIS), a return (RTS), a wastage
-  report (WR), an adjustment (ADJ), a count sheet (CS), a transfer (ST). A form you've posted can't be changed; a
-  mistake is put right by another form. Goods from a supplier are the exception: they come in and go back on the
-  purchase order itself, under its own number, and its tabs are corrected by saving them again.
-- **Nothing waits for an approval.** A purchase order is open once it's saved, a requisition is released as it's typed
-  in, and wastage, adjustments and counts are posted by whoever has the right to change Stock Control.
+- **Forms.** Everything that moves stock is a numbered form: a material transfer (MT), a return (RTN), a wastage
+  report (WR), an adjustment (ADJ), a count sheet (CS), a stock transfer (ST). A material transfer and a return are saved
+  as drafts and move stock only on **Transfer** or **Return**, which locks them; **Reopen** unlocks one to correct, and
+  the next Transfer or Return moves only what changed. A wastage report, an adjustment, a count sheet or a stock transfer
+  you've posted can't be changed: a mistake is put right by another form. Goods from a supplier come in on the purchase
+  order itself, under its own number, and its Receive tab is corrected by saving it again.
+- **Nothing waits for an approval.** A purchase order is open once it's saved, a material transfer is transferred as
+  it's typed in, and wastage, adjustments and counts are posted by whoever has the right to change Stock Control.
 - **Signing in.** Everyone has their own user name and password. What you can see and do depends on the rights your
   administrator gave you.
 - **Numbers** always use a dot for decimals and a comma for thousands, whatever Windows' region setting.
@@ -50,8 +52,8 @@ it, so everyone sees the same stock.
   says so, and you open it again to see what was saved.
 - **What you see depends on your rights.** A screen you have no right to see isn't on the bar down the left.
 - **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's or supplier's name, or of a
-  form's number (PO-2026, MRS-0012), and press **Enter** to open the best match on its own screen. Up and Down pick
-  another. A release (MIS) opens with its requisition.
+  form's number (PO-2026, MT-0012), and press **Enter** to open the best match on its own screen. Up and Down pick
+  another.
 - **Print**: every form has a printer button beside its Save. It shows the form's slip as it is on the screen now, with
   lines to sign at the foot; a form not yet numbered is marked as a draft. A count sheet prints **blind, for counting**
   (without what the system holds) or **with expected quantities**. Each report's **Print** prints its table as you have
@@ -85,14 +87,14 @@ and Save deletes it.
 
 ### Stock and Purchasing
 
-**Negative Stock**: off to start with, and the warehouse is then refused a release, transfer, wastage, return or
-adjustment of more than is at a place — "Only 10 kg of Flour is at Warehouse/A1, short of the 10.5 kg it would take." Tick **Below Zero** where goods often come before their delivery is typed in, and the warehouse can release them
+**Negative Stock**: off to start with, and the warehouse is then refused a material transfer, stock transfer, wastage, return or
+adjustment of more than is at a place — "Only 10 kg of Flour is at Warehouse/A1, short of the 10.5 kg it would take." Tick **Below Zero** where goods often come before their delivery is typed in, and the warehouse can hand them over
 anyway:
 
 - The form asks before it posts, naming what goes below 0: "This takes stock below 0. Flour at Warehouse/A1: 10 kg on
   hand, 10.5 kg going out, leaving -0.5 kg." Say Yes and it posts; say No and nothing is posted.
-- A place sitting at 0 stays on the pick list, so the warehouse can release the delivery that's come but isn't typed in.
-  Nothing is proposed from a place with nothing at it, so the place is always picked by hand.
+- A place sitting at 0 stays on the pick list, so the warehouse can hand over the delivery that's come but isn't typed in:
+  pick that place by hand, as a line starts where there's stock.
 - The level shows as a minus until the delivery is typed in, which takes it back up. A minus means a receipt is missing,
   not that the stock is wrong; a count (Stock Control → Count Sheets) puts right what the shelf really holds.
 - Untick it again and the levels already below 0 stay as they are, but nothing may go further below.
@@ -126,21 +128,21 @@ reports file an item under. A category an item is filed in can't be deleted.
 
 ### Departments
 
-The departments that ask the warehouse for stock: Production, Store, Kitchen, Packaging, Utilities, and any other. None
-is there to start with: add yours here, or type a new one's name on a requisition. Type into the last row to add one,
+The departments the warehouse hands materials to: Production, Store, Kitchen, Packaging, Utilities, and any other. None
+is there to start with: add yours here, or type a new one's name on a material transfer. Type into the last row to add one,
 then click **Save**.
-Each needs a name of its own. A requisition names the department asking, and its releases and returns keep it.
+Each needs a name of its own. A material transfer names the department it goes to, and a return to storage the one it comes back from.
 
-- **Remove** and **Save** delete a department no requisition names yet. One that's named can't be deleted, so its
+- **Remove** and **Save** delete a department no transfer or return names yet. One that's named can't be deleted, so its
   history stays whole: untick **Active** to take it out of use. A department out of use isn't offered on a new
-  requisition; the requisitions that already name it keep it.
+  transfer; the forms that already name it keep it.
 
 ### Locations
 
 The places stock is kept, each with its **Sublocations** (a shelf, a bin), a comma between each: `A1, A2, B1`, and its
 **Address** if it's away from the shop. Sublocations are suggestions: one typed on a form that isn't listed is added.
 
-- **Default**: the shop's default location, where new requisitions and receiving rows start for anyone who hasn't picked
+- **Default**: the shop's default location, where new material transfers and receiving rows start for anyone who hasn't picked
   their own in My Account, and where imported items are put away. The **Warehouse** is the default to start with. Tick
   **Default** on another location to make it the default instead: only one location is, and it must be active.
 - **Remove** and **Save** delete a location nothing uses yet, with its sublocations. The default can be deleted only once
@@ -170,7 +172,7 @@ item uses it.
 
 Who you're signed in as.
 
-- **Default Location**: where your new requisitions and receiving rows start, if not the shop's default (say you work
+- **Default Location**: where your new material transfers and receiving rows start, if not the shop's default (say you work
   from the Chiller). It's saved as you pick it. Leave it empty for the shop's default.
 - To change your password, type your **Current Password**, then the **New Password** twice, and
 click **Change Password**.
@@ -187,16 +189,15 @@ The keys the shop's other apps ask MMS for things with. Each opens only what it 
 read** under **Opens**, click **Make a Key**, and copy the key into TinapayanRMS's Settings → TinapayanMMS on each PC that uses it.
 **It shows only once.** It's told each price with the rate of the supplier's Taxing Scheme, 0% for a supplier with none.
 
-**TinapayanBMS** sees what the warehouse has, asks for production's materials, and says what never arrived. To connect it:
-1. In **Users**, add a user for it alone, such as *TinapayanBMS*: not an administrator, with the **Edit** right in
-   **Requisitions** and **Returns** and no other. Nobody signs in as it: give it a long password and forget it.
-2. Here, pick **Production's requisitions** under **Opens**, that user under **Raised By**, pick **Production** under **Department**, and click **Make a Key**.
+**TinapayanBMS** sees what the warehouse has. To connect it:
+1. In **Users**, add a user for it alone, such as *TinapayanBMS*: not an administrator, with no right. Nobody signs in
+   as it: give it a long password and forget it.
+2. Here, pick **Production's stock, to read** under **Opens**, that user under **Asks As**, pick **Production** under **Department**, and click **Make a Key**.
 3. Copy the key into TinapayanBMS's Settings → MMS Server, on each PC that uses it. **It shows only once.**
 
 **Last Used** says when each key last asked for something. **Remove** takes a key away at once, for a PC that's lost or
-leaves the shop: make another for the PCs that stay. A requisition from TinapayanBMS shows on **Requisitions** like any
-other, raised by that user, with who asked for it in its remarks. MMS no longer takes new ones: production's paper slip
-is typed in at the warehouse as it's released (section 7).
+leaves the shop: make another for the PCs that stay. MMS takes no requisitions from TinapayanBMS: production's paper
+slip is typed in at the warehouse as a material transfer (section 7).
 
 ### Server Certificate (administrators only)
 
@@ -316,8 +317,8 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
 - **Category**: pick one, or type a name that isn't one yet and leave the box: you're asked whether to add it (with the
   right to change Settings), and the item is filed in it. Cancel puts back the category it had.
 - **Inventory Type**, as inFlow has it: **Stocked** (every item to start with) keeps its stock at its places, counted and
-  released. **Non-stocked** is for what the shop buys for use and never counts on a shelf: LPG,
-  cleaning supplies, office paper. It's still ordered on purchase orders and requisitioned and released, but nothing of
+  transferred. **Non-stocked** is for what the shop buys for use and never counts on a shelf: LPG,
+  cleaning supplies, office paper. It's still ordered on purchase orders and handed over on material transfers, but nothing of
   it is kept: it comes in with no sublocation and goes out with none, it isn't on Reorder Stock or Low
   Stock, and no adjustment or opening stock brings any in. Change it at any time: what came in before keeps what it was,
   and stock an item still holds from when it was stocked stays until it's counted or adjusted away.
@@ -340,7 +341,7 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
     line still showing the unit and quantity typed (1 sack stays 1 sack, now 25,000 g). A draft's line in the old unit
     takes the new one (30 kg becomes 30,000 g); an order's keeps it, as the supplier has it, and what comes against it is
     received in the new unit. A form someone has open with the item on it is refused at its next Save, so it's opened
-    again with the new figures; a new transfer, wastage report, adjustment or return to stores typed as the change was
+    again with the new figures; a new stock transfer, wastage report or adjustment typed as the change was
     made says which line to type again. If one of the stock's or forms' quantities would need more than 4 decimals in the
     new unit (12.55 g is 0.01255 kg), Save says which and changes nothing.
   - **Reordering.** At or below the **Reorder Point** the item is due for reordering, and the **Reorder Quantity** is how
@@ -353,7 +354,7 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
     (ADJ-2026-0001, "Changed on the item's Storage table"), which shows on the Movement History and in Stock Control's
     Adjustments like any other:
     - Each place lowered or raised changes by the difference, and a new one starts with what's typed.
-    - Only the difference from what the table showed is posted, so a release or a delivery made on another PC while you
+    - Only the difference from what the table showed is posted, so a material transfer or a delivery made on another PC while you
       typed isn't undone. The table follows stock until you type in it; after that it shows what it was read as until
       you save, revert or open the item again.
     - It takes Stock Control's Edit right besides Items'; without it the table only shows. A non-stocked item has none, and
@@ -376,14 +377,15 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
   takes the picked row out.
 - **Movement History**, as inFlow's: a table of every movement of its stock, oldest first, with its date, what it was,
   the form that made it, where it went from and to, what came in, what went out, the balance after it and who posted it.
-  A release or a return shows the department it went to or came back from. Click a purchase order's number to open it.
+  A material transfer or a return to storage shows the department it went to or came back from. Click a purchase
+  order's, a material transfer's or a return's number to open it.
   As an order's Receive tab, empty rows wait under the lines; nothing is typed here. How much is at each place is the
   Details tab's **Storage** table.
-- **Order History**, as inFlow's: a row for each line naming the item on a purchase order or a requisition, oldest first,
-  with the order's date and number, whether it's a purchase order or a requisition, the supplier or department, its
-  status (Open, Completed, Cancelled, Draft, Released…), the quantity and unit, and a purchase order's unit price. Click
-  the number to open the order. Purchase orders show only to someone with the right to see them, and requisitions
-  likewise.
+- **Order History**, as inFlow's: a row for each line naming the item on a purchase order or a material transfer, oldest
+  first, with the order's date and number, whether it's a purchase order or a material transfer, the supplier or
+  department, its status (Open, Completed, Cancelled, Draft, Transferred…), the quantity and unit, and a purchase order's
+  unit price. Click the number to open it. Purchase orders show only to someone with the right to see them, and material
+  transfers likewise.
 
 A unit, category, supplier or location an item uses can't be deleted, and a location holding stock stays in use. An item's
 standard unit changes only on the Items screen once it has stock or is on a form, as that's where its conversion is asked:
@@ -418,18 +420,18 @@ has them: change them on the item. Seeing suppliers needs the Suppliers right's 
 Click **Purchase Orders** on the bar down the left. The orders are listed down the left by step: **Open** (partly
 received ones say how much came: "· 40% received"), **Completed** (one completed short says how much came: "· 75%
 received"), and **Cancelled**. Click one to open it, or **+** for a new one.
-Everything bought from a supplier goes through an order: goods come in on its **Receive** tab and go back on its
-**Return** tab. What's bought without one, at the market say, needs an order made for it first. Nothing waits for an
-approval.
+Everything bought from a supplier goes through an order: goods come in on its **Receive** tab, and go back to the
+supplier on a return (section 8). What's bought without one, at the market say, needs an order made for it first.
+Nothing waits for an approval.
 
 An order is laid out as inFlow's: its buttons along the top; under them its header, the supplier and where and when it's
-received on the left, and on the right its **Order #**, **Date**, **Status** and who raised it; then three tabs along its
-foot, **Purchase**, **Receive** and **Return**, from the moment it's opened. Purchase holds its lines, with the remarks and the
-totals under them. Receive and Return show their tables from the start, laid out as Purchase's, with ten empty rows
-under the rows typed: while nothing can be typed in them (a new order's, until it's saved; Return's, until something
-has come; a cancelled order's) the empty rows are greyed, and a line under the table says why. Each tab has a light: red while there's nothing on
-it, yellow while it's under way (something received, or rows waiting), green when it's done (the Purchase tab once anything's
-ordered, Receive once the order's completed, Return once everything put on it has gone back).
+received on the left, and on the right its **Order #**, **Date**, **Status** and who raised it; then two tabs along its
+foot, **Purchase** and **Receive**, from the moment it's opened. Purchase holds its lines, with the remarks and the
+totals under them. Receive shows its table from the start, laid out as Purchase's, with ten empty rows under the rows
+typed: while nothing can be typed in them (a new order's, until it's saved; a cancelled order's) the empty rows are
+greyed, and a line under the table says why. Each tab has a light: red while there's nothing on it, yellow while it's
+under way (something received, or rows waiting), green when it's done (the Purchase tab once anything's ordered,
+Receive once the order's completed).
 
 - **A new order**: the **Supplier**, the day the delivery is **Expected**, where it's received into
   (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order
@@ -491,7 +493,7 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     **Supplier's DR**, their delivery receipt or invoice number.
     The Sublocation column shows only while Settings → Stock and Purchasing asks for it. A non-stocked item's row
     reads **Non-stocked** in its Sublocation, which can't be typed in: it counts against the order and its price, but puts
-    nothing into stock, so nothing of it goes back on the Return tab either.
+    nothing into stock, so nothing of it goes back on a return either.
     **Auto Fill** adds a row for each of the order's lines with some still to come, all of what's left of it, into the
     order's place (else the item's). A new row starts on the day and DR of
     the row above it, or today; picking a row's order line fills in the rest.
@@ -504,32 +506,18 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     under the rows: "Received 40% of the order", and prints a slip for each day goods came on, headed with the order's
     number and the day's DR (click the day to preview its slip, to print or save as a PDF). Only what's saved is printed:
     while a row waits to be saved the tab offers no day, since its goods aren't in stock yet.
-  - **A row whose goods have gone back** can't be taken off on its own, nor lowered under what has gone back of it: take
-    its rows off the Return tab, or lower them, in the same save. Stock that has been released, used or moved on can't be
-    taken back either: Save says which item is short, and where.
+  - **A row whose goods have gone back** on a return can't be taken off, nor lowered under what has gone back of it: Save
+    names the return (RTN-2026-0001); reopen it and lower its line first. Once anything has gone back, the order keeps its
+    supplier. Stock that has been transferred, used or moved on can't be taken back either: Save says which item is short,
+    and where.
   - **Receive Everything**, on the **Purchase** tab, is for a delivery that came just as ordered: it asks first, then
     fills in everything still to come, into the order's place, today, saves it into stock and completes the order.
-- **Return** goods that came on the order on its **Return** tab, once something has come, its rows typed as the Receive
-  tab's: ten empty rows filled in order (the next opening once the row above has what it sends back), **Insert Line**,
-  **Remove Line** and dragging a row by its row header.
-  - Each row is what it sends back, under **Received**: a row the order received, at a place its item is at, with how
-    much can go back from there. Then the **Quantity**, in the item's standard unit, the day it's **Returned** and **Why**.
-    **Auto Fill** adds a row for each received row with all of it that can go back, from the place it came into first,
-    then from wherever else its item is. Where two deliveries of an item went
-    into one place, that's one and the same stock, and the rows share it. A new row starts with the day and reason of the row above it, or today.
-  - **Save** takes what the rows say out of stock, back to the supplier, and settles a row changed or taken off the same
-    way the Receive tab's rows are settled: a row raised sends more back, a row taken off brings its goods back into
-    stock. More than came in on the row it goes back from is refused, saying how much came, and so is more than its place has. A return
-    doesn't make the order still to come again: for a replacement, copy the order. The order's lines show it too:
-    Received reads "3 of 4, 1 back". The tab prints a slip for each day goods went back on, as the Receive tab does.
-    Goods can still go back once the order is completed: only goods coming *in* wait for a reopening.
-- **Both tabs and the order's own lines are saved together by Save**, the order's changes first, then what went back,
-  then what came in; stock itself moves last, what comes into a place before what leaves one, so a delivery put away
-  somewhere else and sent back from there goes in one save.
+- **The order's own lines and the Receive tab are saved together by Save**, the order's changes first, then what came
+  in. The Purchase Order Status report shows what went back of each order on returns to its supplier.
 - **An order stays open until it's completed**, even once everything ordered has come (it reads **All received**), so
   more can still come on it. **Complete Order**, under the Receive tab's rows, completes it: it asks first, or, when some
   of it is still to come, asks why the rest won't come. **Cancel Order**, under the Purchase tab's lines, one nothing has come against. Either lets go of
-  the rows typed and not yet saved; goods that came can still go back on its Return tab.
+  the rows typed and not yet saved; goods that came can still go back to the supplier on a return.
 - **Reopen** a completed order, under the Purchase tab's lines, so goods can come against it again (it asks first, saying
   what stays). What came in stays received and in stock, and what went back stays gone: only the rest of the order is on
   order again, for Reorder Stock. The order reads **Partly received**, or open where nothing came, and its lines change
@@ -538,50 +526,72 @@ ordered, Receive once the order's completed, Return once everything put on it ha
 - **Reopen** a cancelled order too, the same way, as in inFlow: it asks first, then the order is open again as it was
   before it was cancelled, with its number, its lines and the rest; why it was cancelled goes. It changes again, and goods
   can come against it.
-- **An administrator can Delete any order nothing has come in on**, open or cancelled, with the rows typed on its tabs.
+- **An administrator can Delete any order nothing has come in on**, open or cancelled, with the rows typed on its Receive tab.
   Its number isn't used again. Once anything has come in on it, it's kept: complete it or cancel it instead.
 
-**Reorder Stock** (the calculator above the list) lists the items due: what's on hand, less what requisitions partly
-released before haven't taken yet, plus what's on order, is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
+**Reorder Stock** (the calculator above the list) lists the items due: what's on hand plus what's on order is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
 one it came from) at their last price. Change a quantity, untick what to leave, and click **Make Purchase Orders**: an
 order for each supplier is saved, numbered and open, and opens in a tab.
 
-## 7. Requisitions
+## 7. Material Transfers
 
-A department (production, the store, the kitchen, packaging, utilities) asks the warehouse for materials on its paper
-requisition slip. The warehouse types the slip in as it releases the materials: nothing waits for an approval. Click
-**Requisitions** on the bar down the left. They're listed by step: **To Release** (typed in, not released yet),
-**Released** and **Cancelled**. Search by number, department or slip number. Click one to open it, or **+** for a new one.
+A department (production, the store, the kitchen, packaging, utilities) takes materials from the warehouse on its paper
+slip. The warehouse types the slip in as a **material transfer**, as simply as goods are received on an order: nothing
+waits for an approval. Click **Material Transfers** on the bar down the left. They're listed as **Drafts** (never
+transferred, or reopened) and **Transferred**. Search by number, department or slip number. Click one to open it, or
+**+** for a new one.
 
-- **A new requisition**: the **Department** on the slip (from Settings → Departments: type a name that isn't one yet
-  and leave the box to be asked whether to add it, with the right to change Settings), the slip's number (**Slip No.**),
-  the **Date** on the slip, and where it's issued from (**Issue From**: your
-  own default location to start with, else the shop's). Then a line for each item: pick it, and type how much. A line
-  starts in the item's issuing unit (a bag, say); switch to another of its units if you like. **Save** keeps it to
-  release later; **Delete** deletes one never released.
-- **Release** (with the right to release) saves it, then proposes the places to take from under its lines: where it's
-  issued from first (the item's own shelf first there, then the shelf with the most), then from anywhere else, marked
-  **Elsewhere**. Change a place or a quantity, add or remove a row, and check the total under the table: it's in orange
-  until exactly what's asked is picked. Type who **Received** the materials, then **Post Release**: the requisition is
-  numbered (MRS-2026-0001) and the release too (MIS-2026-0001), and what it takes leaves stock at once. A requisition is
-  released all at once: if the warehouse hasn't got it all, change the line's quantity to what's given. A place with too
-  little left is refused, saying which. **Close** the panel to change the lines again. A
-  non-stocked item's line reads **Non-stocked** where its place would be: it's released for the record, all of it, and
-  nothing of it leaves stock or comes back on a return.
-- **One from before** that waited for approval shows under To Release: release it, or **Cancel** it, saying why. One
-  partly released before is released for the rest, or **Close Short**, saying why.
+- **A new transfer**: the **Department** on the slip (from Settings → Departments: type a name that isn't one yet and
+  leave the box to be asked whether to add it, with the right to change Settings), the slip's number (**Slip No.**), the
+  **Date** on the slip, the **Location** its lines are taken from (your own default location to start with, else the
+  shop's) and who took the materials (**Received By**). Then its lines, typed straight into the table as an order's
+  Receive tab is: ten empty rows wait under them, the next opening once the row above has its item, with **Insert
+  Line** (or **Insert**), **Remove** and dragging a row by its row header.
+  - **Item**: pick it, and the line starts in its issuing unit (a bag, say); switch the **Unit** to another of its units
+    if you like, and type the **Quantity**.
+  - **Place**: where it's taken from, each place listed with what's there now (*Warehouse/A1 · 80 kg*). It starts at the
+    place in the transfer's location with the most of it, else the item's default place, else wherever there's most.
+  - **Date**: the day it goes, the row above's, or the transfer's date, to start with.
+  - A non-stocked item's line is kept for the record and takes nothing from stock.
+- **Save** keeps it as a draft and numbers it (MT-2026-0001), by its date's year. Nothing leaves stock until Transfer.
+  **Delete** deletes a draft never transferred.
+- **Transfer** saves it, takes every line out of stock at its place for the department, and locks it: every field and
+  row is read-only, its empty rows greyed. More than a place has is refused, saying which item and where (unless the
+  shop allows negative stock). A **Transferred** column shows what has left stock of each line.
+- **Reopen** (asks first) unlocks a transferred one to correct it: its stock stays as it is. Change a quantity, a place or
+  a unit, add a line or take one off, then **Transfer** again: only the difference moves. A line lowered or taken off
+  puts stock back, a line raised takes more, and a line moved to another place moves its stock there. While a line
+  differs from what it moved, its Transferred figure is marked **\***, and a line taken off is listed under the table
+  until Transfer undoes it. A line can't be lowered under what has come back of it on a return to storage: Transfer
+  names the return.
+- **Print** previews its slip, to print or save as a PDF.
 
 ## 8. Returns
 
-What a department didn't use comes back with a return. Click **Returns** on the bar down the left; they're listed as
-**Drafts** and **Posted**, and searched by number or department.
+What goes back, to a supplier or to the shelf, is a **return**. Click **Returns** on the bar down the left; they're
+listed as **Drafts** and **Returned**, each with who it's for and which way it goes, and searched by number, supplier or
+department.
 
-- **A new return**: the day it's **Returned**, the **Department** the materials went to (those with something still
-  out), and any remarks. Then a line for each thing coming back: pick one of the department's releases (each shows its
-  item, the place it was taken from, and how much is still out), and type how much comes back, in the item's standard unit. Switching
-  the department takes away another department's lines.
-- **Save** keeps it as a draft. **Post** numbers it (RTS-2026-0001) and brings the lines back into stock, to the place
-  they left. Nothing comes back beyond what was released less what came back before. A posted return never changes.
+- **A new return**: **Return To**, **Supplier** or **Storage**, then the **Supplier** the goods go back to, or the
+  **Department** the materials come back from. Then the **Date** and a **Reference** (the supplier's return slip, or the
+  department's). Which way it goes, and who it's for, are picked before its lines, and stay once it has moved stock.
+- Its lines are typed straight into the table, as a transfer's are. Each takes back:
+  - **To Supplier**: a **Received** line, something that came in on one of the supplier's purchase orders, listed with
+    the order's number, the item, the place it went into, and how much of it is left to send back
+    (*PO-2026-0001 · Flour · Warehouse/A1 · 50 of 75 kg left*).
+  - **To Storage**: a **Transferred** line, something on one of the department's material transfers, listed with the
+    transfer's number, the item, the place it left, and how much is left to bring back.
+
+  Picking one starts the row at that place with all that's left of it. Change the **Quantity** (in the item's standard
+  unit), the **Location** it leaves from or comes back to, the **Date** and the **Reason**.
+- **Save** keeps it as a draft and numbers it (RTN-2026-0001), one series for both ways. Nothing moves until Return.
+  **Delete** deletes a draft never returned.
+- **Return** saves it, moves its lines and locks it: to a supplier, the goods leave stock, and the purchase order counts
+  them as gone back; to storage, the materials come back into stock at their place. More than came on the line, less
+  what other returns took, is refused, and so is more than a place has to send back.
+- **Reopen** (asks first) unlocks a returned one; change it and **Return** again, and only the difference moves, as a
+  transfer's does.
+- **Print** previews its slip.
 
 ## 9. Stock Control
 
@@ -600,7 +610,7 @@ for a new one. Every change to stock here is in the item's standard unit (kg, sa
 - **Count Sheets** count what's on the shelves. Add lines with **Add by Item** (every place an item is at) or
   **Add by Location** (every item at a place); **Save** numbers the sheet (CS-2026-0001). **Start Count** notes how much
   of each item at each place the system holds at that moment (**Expected**). Type each line's **Counted** as you count; the **Difference** shows
-  beside it. Releases and returns may go on while you count: only the difference from the moment the count started is
+  beside it. Transfers and returns may go on while you count: only the difference from the moment the count started is
   applied. **Complete** applies each counted line's difference; a line left blank
   changes nothing. **Cancel Count** drops a sheet that won't be finished.
 - **Transfers** move stock from one place to another. Pick **From** and **To** above the table (and a shelf, if you like),
@@ -622,12 +632,12 @@ Order Status, its order).
 - **Stock Card**: pick an item and two days. Every movement between them, with the balance after each, and the balance
   before the first day (**Opening**) and after the last (**Closing**). A transfer moves stock within the warehouse, so the
   balance stays as it was.
-- **Consumption per Department**: what each department took of each item between two days: what was released to it,
-  less what came back to stores.
+- **Consumption per Department**: what each department took of each item between two days: what was transferred to it,
+  less what came back to storage.
 - **Low Stock**: the items at or below their reorder point, with what's on order. Purchase Orders' **Reorder Stock** makes
   the orders.
-- **Purchase Order Status**: every line of every numbered order: ordered, received, what of it went back on the
-  order's lines (Return), and still to come while it's on order.
+- **Purchase Order Status**: every line of every numbered order: ordered, received, what of it went back to the
+  supplier on returns (Return), and still to come while it's on order.
 
 ## 11. Installing and updating
 

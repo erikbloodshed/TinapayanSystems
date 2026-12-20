@@ -9,7 +9,7 @@ public sealed record PlaceBalance(int ItemId, string Place, decimal Quantity);
 /// <summary>A movement on an item's stock card: what came in or went out of the warehouse, and the item's balance after it.</summary>
 public sealed record CardLine(ReportMovement Movement, decimal In, decimal Out, decimal Balance);
 
-/// <summary>What a department took: released less returned, in standard units.</summary>
+/// <summary>What a department took: transferred less returned to storage, in standard units.</summary>
 public sealed record DepartmentUse(string Department, int ItemId, decimal Released, decimal Returned)
 {
     public decimal Consumed => Released - Returned;

@@ -87,8 +87,8 @@ public sealed class DepartmentRow : LookupTableRow<DepartmentDetail>
 }
 
 /// <summary>
-/// Settings → Departments (docs/adr/0026): who asks the warehouse for stock. A stored department is deleted only while no
-/// requisition names it (IDepartmentEditor).
+/// Settings → Departments (docs/adr/0026): who the warehouse hands materials to. A stored department is deleted only while
+/// no transfer or return names it (IDepartmentEditor).
 /// </summary>
 public sealed class DepartmentsState(IDepartmentEditor editor, ILogger logger) : LookupTableState<DepartmentRow, DepartmentDetail>(editor, logger)
 {

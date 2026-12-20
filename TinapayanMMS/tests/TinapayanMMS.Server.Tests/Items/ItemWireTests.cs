@@ -5,7 +5,7 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Server.Tests.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
-using TinapayanMMS.UseCases.Requisitions;
+using TinapayanMMS.UseCases.MaterialTransfers;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.Suppliers;
@@ -72,14 +72,14 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         var item = new ItemDetail(0, "Sugar", null, null, kg, null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []);
         var id = await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(item, null, Storage: [new StorageChange(warehouse, "B2", 0m, 12.5m)]), Cancellation);
         var on = new DateOnly(2026, 12, 9);
-        var requisition = await On<IRequisitionEditor>(pc).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
-            0, null, RequisitionStatus.Draft, on, on, await SeedDepartmentAsync("Production"), warehouse, null, null, 0, null, null,
-            [new RequisitionLineDetail(0, id, kg, 3m)]), null), Cancellation);
+        var transfer = await On<IMaterialTransferEditor>(pc).SaveAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
+            0, string.Empty, MaterialTransferStatus.Draft, on, await SeedDepartmentAsync("Production"), warehouse, null, null, null, 0, null, null,
+            [new IssuedLineDetail(0, id, kg, 3m, warehouse, "B2", on)]), null), Cancellation);
 
         (await On<IStockQueries>(pc).GetStockCardAsync(id, Cancellation)).Select(l => (l.Type, l.To, l.In, l.Balance))
             .Should().Equal((StockMovementType.Adjustment, "Warehouse/B2", 12.5m, 12.5m));
         (await On<IStockQueries>(pc).GetOrderHistoryAsync(id, Cancellation)).Select(l => (l.FormType, l.FormId, l.On, l.Party, l.Status, l.Quantity, l.Unit, l.UnitPrice))
-            .Should().Equal(("MRS", requisition, on, "Production", "Draft", 3m, "kg", (decimal?)null));
+            .Should().Equal(("MT", transfer, on, "Production", "Draft", 3m, "kg", (decimal?)null));
     }
 
     private async Task<ServiceProvider> SignedInPcAsync(string userName, bool isAdministrator)
@@ -87,7 +87,7 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         await SeedUserAsync(userName, isAdministrator, rights:
         [
             Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Items, edit: true), Right(AccessArea.StockControl, edit: true),
-            Right(AccessArea.Requisitions, edit: true),
+            Right(AccessArea.MaterialTransfers, edit: true),
         ]);
         var pc = NewPc();
         await On<ISignIn>(pc).SignInAsync(new SignInRequest(userName, TestPassword, "PC"), Cancellation);

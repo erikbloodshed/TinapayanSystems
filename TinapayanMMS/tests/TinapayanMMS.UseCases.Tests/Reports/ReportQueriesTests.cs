@@ -6,12 +6,12 @@ using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.MaterialTransfers;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Reports;
-using TinapayanMMS.UseCases.Requisitions;
-using TinapayanMMS.UseCases.Returns;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.StockControl;
+using TinapayanMMS.UseCases.StockReturns;
 using TinapayanMMS.UseCases.Suppliers;
 using TinapayanMMS.UseCases.Tests.Fixtures;
 
@@ -42,16 +42,14 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var lowWhileOnOrder = await UseCase<IReportQueries>(keeper).LowStockAsync(Cancellation);
         await UseCase<IPurchaseOrderEditor>(keeper).CompleteAsync(new PurchaseOrderStep(order, await SavedAtAsync(keeper, order), "Out at the mill"), Cancellation);
 
-        // 30 kg released to Production, and 2 kg of it back.
-        var requisition = await UseCase<IRequisitionEditor>(keeper).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
-            0, null, RequisitionStatus.Draft, Today, Today, w.Production, Location.WarehouseId, null, null, 0, null, null,
-            [new RequisitionLineDetail(0, w.Flour, w.Kg, 30m)]), null), Cancellation);
-        var plan = await UseCase<IReleaseQueries>(keeper).GetPlanAsync(requisition, Cancellation);
-        await UseCase<IReleaseEditor>(keeper).PostAsync(new ReleaseRequest(plan.RequisitionId, plan.SavedAt, Today, "Juan", null,
-            [.. plan.Lines.Single().Proposed.Select(p => new ReleasePick(plan.Lines.Single().RequisitionLineId, p.LocationId, p.Sublocation, p.Quantity))]), Cancellation);
-        var stillOut = (await UseCase<IStoresReturnQueries>(keeper).GetChoicesAsync(Cancellation)).Lines.Single();
-        await UseCase<IStoresReturnEditor>(keeper).PostAsync(new StoresReturnSaveRequest(new StoresReturnDetail(
-            0, null, ReceiptStatus.Draft, Today, w.Production, null, null, null, null, [new StoresReturnLineDetail(stillOut.ReleaseLineId, 2m)]), null), Cancellation);
+        // 30 kg transferred to Production, and 2 kg of it back to storage.
+        await UseCase<IMaterialTransferEditor>(keeper).TransferAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
+            0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, null, "Juan", null, 0, null, null,
+            [new IssuedLineDetail(0, w.Flour, w.Kg, 30m, Location.WarehouseId, "A1", Today)]), null), Cancellation);
+        var stillOut = (await UseCase<IStockReturnQueries>(keeper).SourcesAsync(ReturnDirection.ToStorage, w.Production, Cancellation)).Single();
+        await UseCase<IStockReturnEditor>(keeper).ReturnAsync(new StockReturnSaveRequest(new StockReturnDetail(
+            0, string.Empty, ReturnDirection.ToStorage, ReturnStatus.Draft, Today, null, w.Production, null, null, 0, null, null,
+            [new StockReturnLineDetail(0, null, stillOut.SourceLineId, 2m, stillOut.LocationId, stillOut.Sublocation, Today, null)]), null), Cancellation);
 
         // 1 kg wasted, a count that finds 45.5 kg of the 46, and 10 kg moved to Chiller/B2.
         await UseCase<IStockAdjustmentEditor>(keeper).PostAsync(new StockAdjustmentSaveRequest(new StockAdjustmentDetail(
@@ -103,11 +101,11 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var keeperUser = await SeedUserAsync("keeper", rights:
         [
             Right(AccessArea.Items, edit: true), Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Receiving, edit: true),
-            Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.Requisitions, edit: true), Right(AccessArea.Releases, edit: true),
+            Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.MaterialTransfers, edit: true),
             Right(AccessArea.Returns, edit: true), Right(AccessArea.StockControl, edit: true), Right(AccessArea.Reports),
         ]);
         var managerUser = await SeedUserAsync("manager", rights:
-            [Right(AccessArea.PurchaseOrders), Right(AccessArea.Requisitions), Right(AccessArea.StockControl)]);
+            [Right(AccessArea.PurchaseOrders), Right(AccessArea.MaterialTransfers), Right(AccessArea.StockControl)]);
         var keeper = UseCasesAs(keeperUser);
         var manager = UseCasesAs(managerUser);
         await UseCase<IUnitOfMeasureEditor>(keeper).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);

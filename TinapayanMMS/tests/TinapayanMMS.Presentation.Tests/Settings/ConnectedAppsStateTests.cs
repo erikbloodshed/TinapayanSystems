@@ -19,7 +19,7 @@ public class ConnectedAppsStateTests(DatabaseFixture fixture) : PersistenceTestB
     public Task A_key_is_made_for_a_user_and_department_shown_until_the_tab_closes_and_removed() => UiThread.RunAsync(async () =>
     {
         using var services = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
-        await SeedUserAsync("bms", rights: [Right(AccessArea.Requisitions, edit: true), Right(AccessArea.Returns, edit: true)]);
+        await SeedUserAsync("bms", rights: [Right(AccessArea.MaterialTransfers, edit: true), Right(AccessArea.Returns, edit: true)]);
         await SeedUserAsync("gone", isActive: false);
         await SeedDepartmentAsync("Production");
         await SeedDepartmentAsync("Old Kitchen", isActive: false);

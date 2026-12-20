@@ -25,7 +25,7 @@ public sealed class StoresState : SettingsFormState
 
     private bool _allowsNegativeStock;
 
-    /// <summary>A release, transfer, wastage, return, adjustment or count may take an item below 0 at its place (docs/adr/0022).</summary>
+    /// <summary>A material transfer, stock transfer, wastage, return, adjustment or count may take an item below 0 at its place (docs/adr/0022).</summary>
     public bool AllowsNegativeStock { get => _allowsNegativeStock; set => RaiseAndSetIfChanged(ref _allowsNegativeStock, value); }
 
     protected override object Fields =>

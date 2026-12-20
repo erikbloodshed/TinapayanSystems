@@ -21,7 +21,7 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     public async Task Its_key_opens_the_price_list_alone_and_production_s_doesnt_open_it()
     {
         var shop = await ShopAsync();
-        var own = await SeedUserAsync("bms", rights: [Right(AccessArea.Requisitions, edit: true), Right(AccessArea.Returns, edit: true)]);
+        var own = await SeedUserAsync("bms", rights: [Right(AccessArea.MaterialTransfers, edit: true), Right(AccessArea.Returns, edit: true)]);
         await On<IDepartmentEditor>(shop.Office).SaveAsync(new([new DepartmentDetail(0, "Production", true)], [], []), Cancellation);
         var department = (await On<IDepartmentEditor>(shop.Office).GetAllAsync(Cancellation)).Single().Id;
         var production = await On<IAppKeys>(shop.Office).CreateAsync(new AppKeyRequest("TinapayanBMS", own.Id, department), Cancellation);

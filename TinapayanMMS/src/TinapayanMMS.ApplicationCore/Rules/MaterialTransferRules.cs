@@ -78,7 +78,9 @@ public static class MaterialTransferRules
                 : item.FactorsByUnit.TryGetValue(line.UnitId, out var ofItem) ? ofItem
                 : throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Pick one of its own.");
 
-        if (line.Quantity <= 0m || line.Quantity > ItemRules.MaxQuantity)
+        // Rounded first, so a quantity under the 4th decimal, in its unit or the standard one, is refused rather than saved as 0.
+        line.Quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
+        if (line.Quantity <= 0m || line.Quantity > ItemRules.MaxQuantity || UnitConversionRules.ToStandard(line.Quantity, factor) <= 0m)
         {
             throw new BusinessRuleException($"{at}: type how much of {item.Name} is transferred, above 0.");
         }
@@ -89,7 +91,6 @@ public static class MaterialTransferRules
         }
 
         var stocks = sameItem ? was!.BringsStock : item.IsStocked;
-        line.Quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
         line.UomFactor = factor;
         line.StandardQuantity = UnitConversionRules.ToStandard(line.Quantity, factor);
         line.Sublocation = stocks ? LocationRules.StoredSublocation(line.Sublocation) : string.Empty;

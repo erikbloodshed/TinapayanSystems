@@ -63,12 +63,6 @@ public sealed class TinapayanMMSDbContext(DbContextOptions<TinapayanMMSDbContext
 
     public DbSet<ReceivedLine> ReceivedLines => Set<ReceivedLine>();
 
-    public DbSet<Requisition> Requisitions => Set<Requisition>();
-
-    public DbSet<Release> Releases => Set<Release>();
-
-    public DbSet<StoresReturn> StoresReturns => Set<StoresReturn>();
-
     public DbSet<MaterialTransfer> MaterialTransfers => Set<MaterialTransfer>();
 
     public DbSet<StockReturn> StockReturns => Set<StockReturn>();

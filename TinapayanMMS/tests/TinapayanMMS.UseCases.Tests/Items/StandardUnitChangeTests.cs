@@ -8,7 +8,7 @@ using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Requisitions;
+using TinapayanMMS.UseCases.MaterialTransfers;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.StockControl;
@@ -30,7 +30,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         var w = await WorldAsync();
         using var keeper = w.Keeper;
         await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Receipt(w, (w.Sack, 2m), (w.Kg, 12.5m)));
-        await DraftRequisitionAsync(w, 30m);
+        await DraftTransferAsync(w, 30m);
         var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
 
         await UseCase<IItemEditor>(keeper).SaveAsync(
@@ -47,14 +47,14 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
             .Should().Equal(new { UnitId = w.Sack, Quantity = 2m, UomFactor = 25_000m, StandardQuantity = 50_000m }, new { UnitId = w.Kg, Quantity = 12.5m, UomFactor = 1000m, StandardQuantity = 12_500m });
         (await db.Set<PurchaseOrderLine>().AsNoTracking().OrderBy(l => l.SortOrder).Select(l => l.ReceivedStandardQuantity).ToListAsync(Cancellation))
             .Should().Equal(50_000m, 12_500m);
-        (await db.Set<RequisitionLine>().AsNoTracking().Select(l => new { l.UnitId, l.Quantity, l.UomFactor, l.StandardQuantity }).SingleAsync(Cancellation))
+        (await db.Set<IssuedLine>().AsNoTracking().Select(l => new { l.UnitId, l.Quantity, l.UomFactor, l.StandardQuantity }).SingleAsync(Cancellation))
             .Should().Be(new { UnitId = w.Gram, Quantity = 30_000m, UomFactor = 1m, StandardQuantity = 30_000m }, "a draft takes the item's units as they are, and kg is none of them now");
         (await db.ItemUnitChanges.AsNoTracking().SingleAsync(Cancellation)).Should().Match<ItemUnitChange>(c =>
             c.ItemId == w.Flour && c.FromUnitId == w.Kg && c.ToUnitId == w.Gram && c.PerOld == 1000m);
         var levels = await db.StockLevels.AsNoTracking().SumAsync(l => l.Quantity, Cancellation);
         var logged = await db.StockMovements.AsNoTracking().SumAsync(m => m.Quantity, Cancellation);
         levels.Should().Be(logged, "every level and movement was multiplied alike");
-        keeper.GetRequiredService<RecordedChanges>().Published.Should().Contain([(ChangeArea.Items, (long)w.Flour), (ChangeArea.Stock, 0L), (ChangeArea.Requisitions, 0L)]);
+        keeper.GetRequiredService<RecordedChanges>().Published.Should().Contain([(ChangeArea.Items, (long)w.Flour), (ChangeArea.Stock, 0L), (ChangeArea.MaterialTransfers, 0L)]);
     }
 
     [Test]
@@ -162,12 +162,12 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        var id = await DraftRequisitionAsync(w, 30m);
-        var open = await UseCase<IRequisitionQueries>(keeper).GetAsync(id, Cancellation);
+        var id = await DraftTransferAsync(w, 30m);
+        var open = await UseCase<IMaterialTransferQueries>(keeper).GetAsync(id, Cancellation);
         var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
         await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(flour with { StandardUnitId = w.Gram, PurchasingFactor = 25_000m }, flour.UpdatedAt, new UnitConversionAnswer(w.Kg, 1000m)), Cancellation);
 
-        var saving = () => UseCase<IRequisitionEditor>(keeper).SaveAsync(new RequisitionSaveRequest(open with { Remarks = "Rush" }, open.UpdatedAt), Cancellation);
+        var saving = () => UseCase<IMaterialTransferEditor>(keeper).SaveAsync(new MaterialTransferSaveRequest(open with { Remarks = "Rush" }, open.UpdatedAt), Cancellation);
 
         await saving.Should().ThrowAsync<BusinessRuleException>().WithMessage("*open * again without saving to see what was saved*");
     }
@@ -208,7 +208,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         var editor = UseCase<IItemEditor>(keeper);
         var bare = await editor.SaveAsync(new ItemSaveRequest(Item("Sugar", w.Kg), null), Cancellation);
         var sugar = await UseCase<IItemQueries>(keeper).GetAsync(bare, Cancellation);
-        await DraftRequisitionAsync(w, 1m);
+        await DraftTransferAsync(w, 1m);
         var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
 
         await editor.SaveAsync(new ItemSaveRequest(sugar with { StandardUnitId = w.Gram }, sugar.UpdatedAt), Cancellation);
@@ -263,17 +263,17 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         return (await db.PurchaseOrders.AsNoTracking().SingleAsync(o => o.Id == orderId, Cancellation)).UpdatedAt;
     }
 
-    private static Task<int> DraftRequisitionAsync(World w, decimal kilos) =>
-        UseCase<IRequisitionEditor>(w.Keeper).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
-            0, null, RequisitionStatus.Draft, Today, Today.AddDays(1), w.Production, Location.WarehouseId, null, null, 0, null, null,
-            [new RequisitionLineDetail(0, w.Flour, w.Kg, kilos)]), null), Cancellation);
+    private static Task<int> DraftTransferAsync(World w, decimal kilos) =>
+        UseCase<IMaterialTransferEditor>(w.Keeper).SaveAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
+            0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, null, null, null, 0, null, null,
+            [new IssuedLineDetail(0, w.Flour, w.Kg, kilos, Location.WarehouseId, "A1", Today)]), null), Cancellation);
 
     private async Task<World> WorldAsync()
     {
         var keeper = UseCasesAs(await SeedUserAsync("keeper", rights:
         [
             Right(AccessArea.Items, edit: true), Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Receiving, edit: true),
-            Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.Requisitions, edit: true), Right(AccessArea.StockControl, edit: true),
+            Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.MaterialTransfers, edit: true), Right(AccessArea.StockControl, edit: true),
         ]));
         await UseCase<IUnitOfMeasureEditor>(keeper).SaveAsync(
             new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "gram", "g"), new UnitOfMeasureDetail(0, "tonne", "t"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []),

@@ -1,28 +1,29 @@
 @page "/returns"
 @page "/returns/{Id:int}"
 @page "/returns/new/{Number:int}"
-@inherits RecordViewBase<StoresReturnsState, StoresReturnForm>
+@inherits RecordViewBase<StockReturnsState, StockReturnForm>
 @implements IReloadsOnChanges
 @inject CurrentUserState CurrentUser
 
 <PageTitle>@(State!.Form?.Number ?? "Returns") · TinapayanMMS</PageTitle>
 
-@* The Returns view (RTS): what production didn't use, back to the place it was released from; the returns in a
-   list by step beside a strip of tabs, a return open in each, as Purchase Orders has them. *@
+@* The Returns view (docs/adr/0050): goods back to a supplier, of what came on its purchase orders, and materials back to
+   storage, of what a department's transfers took; the returns in a list, drafts and returned, beside a strip of tabs, a
+   return open in each (StockReturnFormView), as Purchase Orders has them. *@
 <div class="record-screen">
-    <FormsListCard List="State!.List" Title="Returns" NewTooltip="New Return" CanEdit="_canEdit" SearchHint="Search by number or department" />
+    <FormsListCard List="State!.List" Title="Returns" NewTooltip="New Return" CanEdit="_canEdit" SearchHint="Search by number, supplier or department" />
 
     <div class="record-details">
-        <RecordTabStrip TForm="StoresReturnForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Returns open" />
+        <RecordTabStrip TForm="StockReturnForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Returns open" />
 
         @if (State!.Form is { } form)
         {
-            <StoresReturnFormView @key="form" Form="form" CanEdit="_canEdit" />
+            <StockReturnFormView @key="form" Form="form" />
         }
         else
         {
             <section class="card empty-record">
-                <p>No return is open. Pick one in the list, or start a new one for materials production didn't use.</p>
+                <p>No return is open. Pick one in the list, or start a new one: goods back to a supplier, or materials back to storage.</p>
                 @if (_canEdit)
                 {
                     <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Return" />
@@ -39,7 +40,9 @@
 
     protected override string AddressRoot => "returns";
 
-    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Returns, ChangeArea.Releases, ChangeArea.Items];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
+        [ChangeArea.Returns, ChangeArea.PurchaseOrders, ChangeArea.MaterialTransfers, ChangeArea.Items, ChangeArea.Suppliers, ChangeArea.Departments,
+         ChangeArea.Locations, ChangeArea.UnitsOfMeasure, ChangeArea.StoresSettings];
 
     protected override void OnInitialized()
     {

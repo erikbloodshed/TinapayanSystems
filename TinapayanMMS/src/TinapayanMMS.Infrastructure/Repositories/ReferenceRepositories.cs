@@ -76,7 +76,7 @@ public sealed class DepartmentRepository(IDbContextFactory<TinapayanMMSDbContext
 {
     protected override IQueryable<Department> Query(IQueryable<Department> all) => all.OrderBy(d => d.Name);
 
-    /// <summary>Whether a requisition, a release, a return or a movement names the department.</summary>
+    /// <summary>Whether a material transfer, a return or a movement names the department.</summary>
     public Task<bool> IsUsedAsync(int id, CancellationToken cancellationToken) => IsReferencedAsync(id, cancellationToken);
 }
 

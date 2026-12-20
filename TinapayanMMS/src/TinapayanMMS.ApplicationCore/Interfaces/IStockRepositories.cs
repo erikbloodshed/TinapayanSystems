@@ -9,7 +9,7 @@ public sealed record StockPlace(int LocationId, string Sublocation);
 
 /// <summary>
 /// One movement to post (docs/adr/0022): an item, how much (above 0, standard units), from a place (none: from outside) to a
-/// place (none: it left), by which form; a release and a return to stores name the department. Stock is kept by place,
+/// place (none: it left), by which form; a material transfer and a return to storage name the department. Stock is kept by place,
 /// with no lots (docs/adr/0049).
 /// </summary>
 public sealed record StockPosting(
@@ -60,7 +60,7 @@ public sealed record StockAtPlace(int ItemId, int LocationId, string Location, s
 {
     /// <summary>
     /// Whether anything of it is at the place, either way round. A list gives a place at 0 where the shop allows negative
-    /// stock (docs/adr/0022), so that a release can take from the place whose receipt isn't typed in yet: something
+    /// stock (docs/adr/0022), so that a material transfer can take from the place whose receipt isn't typed in yet: something
     /// offered to pick by hand, never something to bring in by the barrowload. Anything that adds a line per place, or
     /// counts the items that have stock, asks this first.
     /// </summary>
@@ -79,14 +79,14 @@ public sealed record ItemMovement(
     string FormType, int FormId, string FormNumber, string? Department, string UserName, int? PurchaseOrderId = null);
 
 /// <summary>
-/// A line naming an item on a purchase order or a requisition, as the item's Order History lists it: the form
-/// (<see cref="FormNumbers.PurchaseOrders"/> or <see cref="FormNumbers.Requisitions"/>), its number (none for a draft from
-/// before forms were numbered on their first save), its day, its supplier or department, its stored step (a purchase
-/// order's, or a requisition's), and the line's quantity in its unit, with a purchase order's price.
+/// A line naming an item on a purchase order or a material transfer, as the item's Order History lists it: the form
+/// (<see cref="FormNumbers.PurchaseOrders"/> or <see cref="FormNumbers.MaterialTransfers"/>), its number (none for a draft
+/// order from before forms were numbered on their first save), its day, its supplier or department, its stored step (a
+/// purchase order's, or a transfer's), and the line's quantity in its unit, with a purchase order's price.
 /// </summary>
 public sealed record ItemOrderRow(
     string FormType, int FormId, int LineId, string? Number, DateOnly On, string? Party,
-    PurchaseOrderStatus? OrderStatus, RequisitionStatus? RequisitionStatus, decimal Quantity, string Unit, decimal? UnitPrice);
+    PurchaseOrderStatus? OrderStatus, MaterialTransferStatus? TransferStatus, decimal Quantity, string Unit, decimal? UnitPrice);
 
 /// <summary>Stock, and an item's history, as the screens read it.</summary>
 public interface IStockReads
@@ -98,11 +98,11 @@ public interface IStockReads
     Task<IReadOnlyList<ItemMovement>> MovementsOfAsync(int itemId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The lines naming the item on purchase orders (<paramref name="purchaseOrders"/>) and requisitions
-    /// (<paramref name="requisitions"/>), each kind only when asked for, oldest first: by day, then purchase orders before
-    /// requisitions, then the form saved first, then its lines in order.
+    /// The lines naming the item on purchase orders (<paramref name="purchaseOrders"/>) and material transfers
+    /// (<paramref name="transfers"/>), each kind only when asked for, oldest first: by day, then purchase orders before
+    /// transfers, then the form saved first, then its lines in order. A transfer's line taken off isn't on it.
     /// </summary>
-    Task<IReadOnlyList<ItemOrderRow>> OrdersOfAsync(int itemId, bool purchaseOrders, bool requisitions, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ItemOrderRow>> OrdersOfAsync(int itemId, bool purchaseOrders, bool transfers, CancellationToken cancellationToken);
 
     /// <summary>Every item's stock at each place it has any: what the forms' place pickers offer.</summary>
     Task<IReadOnlyList<StockAtPlace>> AllStockAsync(CancellationToken cancellationToken);
@@ -172,60 +172,4 @@ public interface IPurchaseOrderStockRepository
     /// line's other figures, and the stock it moved, left as they are.
     /// </summary>
     Task SetLinePricesAsync(IReadOnlyList<(int LineId, decimal UnitPrice)> prices, CancellationToken cancellationToken);
-}
-
-/// <summary>The requisitions, each written with its lines, which keep their ids: a release's lines refer to them.</summary>
-public interface IRequisitionRepository
-{
-    Task<IReadOnlyList<Requisition>> ListAsync(CancellationToken cancellationToken);
-
-    Task<Requisition?> FindAsync(int id, CancellationToken cancellationToken);
-
-    /// <summary>The requisition another app sent with that id (docs/adr/0038); null when there's none.</summary>
-    Task<Requisition?> FindBySourceAsync(Guid sourceId, CancellationToken cancellationToken);
-
-    /// <summary>Adds the requisition, or writes over the saved one: lines with an id updated, new ones added, the rest deleted.</summary>
-    Task<int> SaveAsync(Requisition requisition, CancellationToken cancellationToken);
-
-    Task DeleteAsync(int id, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Locks the requisition's row until the transaction ends (FOR UPDATE): a release takes it first, so two releases of
-    /// one requisition at once can't both take its remainder.
-    /// </summary>
-    Task LockAsync(int id, CancellationToken cancellationToken);
-
-    /// <summary>What requisitions partly released before haven't taken yet, of each item, in standard units: Reorder Stock counts it.</summary>
-    Task<IReadOnlyDictionary<int, decimal>> CommittedAsync(CancellationToken cancellationToken);
-}
-
-/// <summary>The releases: posted at once, never changed after.</summary>
-public interface IReleaseRepository
-{
-    Task<IReadOnlyList<Release>> ListAsync(CancellationToken cancellationToken);
-
-    Task<IReadOnlyList<Release>> OfRequisitionAsync(int requisitionId, CancellationToken cancellationToken);
-
-    Task<int> AddAsync(Release release, CancellationToken cancellationToken);
-
-    /// <summary>Locks release lines' rows until the transaction ends: two returns of one line at once can't both bring back its rest.</summary>
-    Task LockLinesAsync(IReadOnlyCollection<int> releaseLineIds, CancellationToken cancellationToken);
-}
-
-/// <summary>The returns to stores, each written with its lines.</summary>
-public interface IStoresReturnRepository
-{
-    Task<IReadOnlyList<StoresReturn>> ListAsync(CancellationToken cancellationToken);
-
-    Task<StoresReturn?> FindAsync(int id, CancellationToken cancellationToken);
-
-    /// <summary>Whether another app has sent a return with that id already (docs/adr/0038).</summary>
-    Task<bool> HasSourceAsync(Guid sourceId, CancellationToken cancellationToken);
-
-    Task<int> SaveAsync(StoresReturn storesReturn, CancellationToken cancellationToken);
-
-    Task DeleteAsync(int id, CancellationToken cancellationToken);
-
-    /// <summary>What posted returns have brought back of each release line, in standard units.</summary>
-    Task<IReadOnlyDictionary<int, decimal>> ReturnedAsync(CancellationToken cancellationToken);
 }

@@ -1,10 +1,10 @@
 namespace TinapayanMMS.Presentation.Shared;
 
 /// <summary>
-/// The picker of a record's form that takes a name typed into it: an item's Category, and a requisition's Department,
+/// The picker of a record's form that takes a name typed into it: an item's Category, and a material transfer's Department,
 /// which it treats as a category of its own: once the picker is left, the category of that name, whatever its case, is
-/// picked, and a name that isn't one yet brings up a prompt to add it, so filing an item under a new category, or raising
-/// a requisition for a new department, doesn't mean a trip to Settings. A cancelled prompt, or a name refused, puts back
+/// picked, and a name that isn't one yet brings up a prompt to add it, so filing an item under a new category, or typing
+/// a transfer for a new department, doesn't mean a trip to Settings. A cancelled prompt, or a name refused, puts back
 /// the category the picker had; a name that turns out to be listed is picked instead; a picker emptied has none, where it
 /// may (a Category), and keeps its category where it may not (a Department). Only a pick from the list takes effect at
 /// once (<see cref="Pick"/>): the picker's "no pick" comes as much from a name it doesn't list, Escape and a box rubbed

@@ -33,7 +33,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0021](0021-units-of-measure-inflows-way.md) | Units of measure, inFlow's way | Accepted 2026-12-08; its fixed standard unit by 0044 |
 | [0022](0022-stock-levels-and-movements.md) | Stock levels and movements, written only by StockPoster | Accepted 2026-12-08, amended 2026-12-17; kept by place, not lot, by 0049 |
 | [0023](0023-lots-and-expiry.md) | Lots and expiry, released earliest expiry first | Accepted 2026-12-08; superseded by 0049 on 2026-12-19 |
-| [0024](0024-numbered-forms-and-approvals.md) | Numbered forms, and approval by someone other than the raiser | Accepted 2026-12-08; a receipt's supplier and price by 0043, a change of standard unit by 0044; an order's receiving and returns by 0045 |
+| [0024](0024-numbered-forms-and-approvals.md) | Numbered forms, and approval by someone other than the raiser | Accepted 2026-12-08; a receipt's supplier and price by 0043, a change of standard unit by 0044; an order's receiving and returns by 0045; requisitions, releases and returns to stores by 0050 |
 | [0025](0025-stock-is-counted-not-valued.md) | Stock is counted, not valued | Accepted 2026-12-08 |
 | [0026](0026-departments-ask-for-stock.md) | Departments ask for stock, not job orders | Accepted 2026-12-09 |
 | [0027](0027-purchasing-inflows-way.md) | Purchase orders inFlow's way: discount and VAT, receiving and returns on the order | Accepted 2026-12-10; its VAT by 0042; its RRs and RTVs by 0045 |
@@ -47,18 +47,19 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0035](0035-the-screens-base-is-shared.md) | What the screens' states are built on is shared | Accepted 2026-12-13 |
 | [0036](0036-the-components-are-shared.md) | The components, the page scripts and the window are shared | Accepted 2026-12-13 |
 | [0037](0037-the-server-backs-up-every-day.md) | MMS Server backs the data up every day by itself | Accepted 2026-12-13 |
-| [0038](0038-another-app-asks-with-a-key.md) | TinapayanBMS asks the warehouse with a key of its own | Accepted 2026-12-13 |
+| [0038](0038-another-app-asks-with-a-key.md) | TinapayanBMS asks the warehouse with a key of its own | Accepted 2026-12-13; its requisitions and returns retired by 0050 |
 | [0039](0039-tinapayanrms-reads-prices.md) | TinapayanRMS reads MMS's prices, and matches its raw materials to MMS's items itself | Accepted 2026-12-13 |
 | [0040](0040-an-items-weight-and-dimensions.md) | An item says what one of it weighs and measures | Accepted 2026-12-13; its net weight worked out for a new standard unit by 0044 |
-| [0041](0041-no-approvals.md) | Nothing waits for an approval: a purchase order is open once it's saved | Accepted 2026-12-15; what changes once goods come by 0043 |
+| [0041](0041-no-approvals.md) | Nothing waits for an approval: a purchase order is open once it's saved | Accepted 2026-12-15; what changes once goods come by 0043; requisitions by 0050 |
 | [0042](0042-taxing-schemes.md) | Taxing schemes: the order's tax picked under its lines, as inFlow's | Accepted 2026-12-16 |
 | [0043](0043-editing-an-order-goods-came-against.md) | An order goods have come against is still edited, partly received or completed | Accepted 2026-12-16; an open order's line in an old standard unit by 0044 |
 | [0044](0044-a-standard-unit-changes-with-a-conversion.md) | An item's standard unit changes with a conversion | Accepted 2026-12-17 |
-| [0045](0045-receiving-on-the-order-with-no-number.md) | Receiving and returns are lines on the purchase order, settled by Save, with no number of their own | Accepted 2026-12-18; a non-stocked item's lines by 0047; a return from a place, not a lot, by 0049 |
+| [0045](0045-receiving-on-the-order-with-no-number.md) | Receiving and returns are lines on the purchase order, settled by Save, with no number of their own | Accepted 2026-12-18; a non-stocked item's lines by 0047; a return from a place, not a lot, by 0049; the Return tab by 0050 |
 | [0046](0046-items-are-named-not-coded.md) | An item is named, not coded | Accepted 2026-12-19 |
 | [0047](0047-stocked-and-non-stocked-items.md) | Stocked and non-stocked items: one bought and released with no stock kept | Accepted 2026-12-19; its lines marked by 0049 |
 | [0048](0048-an-items-storage-table-posts-an-adjustment.md) | An item's Storage table, typed into, posts an adjustment with its save | Accepted 2026-12-19; to a place, with no lot, by 0049 |
 | [0049](0049-stock-is-kept-by-place.md) | Stock is kept by place, with no lots or expiry | Accepted 2026-12-19 |
+| [0050](0050-material-transfers-and-one-returns-view.md) | Material transfers and one Returns view: drafts settled by Transfer and Return, locked until Reopen | Accepted 2026-12-20 |
 
 ## Writing one
 

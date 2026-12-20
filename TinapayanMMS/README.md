@@ -1,10 +1,9 @@
 # TinapayanMMS
 
 The raw-materials stores system of Tinapayan Festival Bakeshoppe. Stock comes in from suppliers and goes out to the
-departments: the warehouse receives deliveries, production, the store, the kitchen and the rest file requisitions, a
-supervisor approves them, the warehouse releases the materials earliest expiry first, and what isn't used comes back.
-Purchase orders, Reorder Stock, wastage, adjustments, count sheets and transfers keep the stock right, by lot and
-expiry, at every location.
+departments: the warehouse receives deliveries on purchase orders, types each department's slip in as a material
+transfer, and returns what goes back, to the supplier or to the shelf. Reorder Stock, wastage, adjustments, count sheets
+and stock transfers keep the stock right, by place, at every location.
 
 ## Using the app
 

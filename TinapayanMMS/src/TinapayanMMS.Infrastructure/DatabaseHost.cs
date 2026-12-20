@@ -49,9 +49,6 @@ public static class DatabaseHost
         services.AddSingleton<IFormNumberSource, FormNumberSource>();
         services.AddSingleton<IPurchaseOrderRepository, PurchaseOrderRepository>();
         services.AddSingleton<IPurchaseOrderStockRepository, PurchaseOrderStockRepository>();
-        services.AddSingleton<IRequisitionRepository, RequisitionRepository>();
-        services.AddSingleton<IReleaseRepository, ReleaseRepository>();
-        services.AddSingleton<IStoresReturnRepository, StoresReturnRepository>();
         services.AddSingleton<IMaterialTransferRepository, MaterialTransferRepository>();
         services.AddSingleton<IStockReturnRepository, StockReturnRepository>();
         services.AddSingleton<IStockAdjustmentRepository, StockAdjustmentRepository>();

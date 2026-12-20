@@ -47,7 +47,7 @@ public interface IReportQueries
 
     Task<StockCardReport> StockCardAsync(int itemId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
-    /// <summary>Released less returned per department and item, between the two days, both included.</summary>
+    /// <summary>Transferred less returned to storage per department and item, between the two days, both included.</summary>
     Task<IReadOnlyList<ConsumptionRow>> ConsumptionAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<LowStockRow>> LowStockAsync(CancellationToken cancellationToken);

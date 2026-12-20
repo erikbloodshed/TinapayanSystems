@@ -1,6 +1,6 @@
 ---
 name: run-tinapayanmms
-description: Build, launch, run, drive and screenshot the TinapayanMMS app (its .NET MAUI Blazor Hybrid window), click through its screens (Items, Suppliers, Purchase Orders, Requisitions, Returns, Stock Control, Reports, Settings) and check a UI change in the real app. Use when asked to run, start, launch, click through, screenshot or verify the app, or to check a screen, the title bar or the Vim keys in its window.
+description: Build, launch, run, drive and screenshot the TinapayanMMS app (its .NET MAUI Blazor Hybrid window), click through its screens (Items, Suppliers, Purchase Orders, Material Transfers, Returns, Stock Control, Reports, Settings) and check a UI change in the real app. Use when asked to run, start, launch, click through, screenshot or verify the app, or to check a screen, the title bar or the Vim keys in its window.
 ---
 
 # Run TinapayanMMS
@@ -36,7 +36,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File $P file "C:\...\out.csv" ".data-ta
 pwsh -NoProfile -ExecutionPolicy Bypass -File $P close                       # the title bar's Close
 ```
 
-Addresses: `items`, `suppliers`, `purchase-orders`, `requisitions`, `returns`, `stock-control`, `reports`
+Addresses: `items`, `suppliers`, `purchase-orders`, `material-transfers`, `returns`, `stock-control`, `reports`
 (a record screen's record is `<screen>/<id>`), and `not-found`. Settings is a dialog over the screen
 (`.settings-dialog.e-popup-open`), opened by the activity bar's gear (`button.activity-item[aria-label='Settings']`),
 closed by its ✕ (`.settings-dialog .e-dlg-closeicon-btn`). The title bar's buttons are named: Lock, Back, Forward,

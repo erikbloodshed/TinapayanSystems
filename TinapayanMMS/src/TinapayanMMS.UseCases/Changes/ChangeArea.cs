@@ -16,8 +16,13 @@ public enum ChangeArea
     Items,
     PurchaseOrders,
     Receiving,
+
+    /// <summary>Retired with the requisitions and releases (docs/adr/0050): never sent now, kept for /api/v1. Material transfers are <see cref="MaterialTransfers"/>.</summary>
     Requisitions,
+
+    /// <inheritdoc cref="Requisitions"/>
     Releases,
+
     Returns,
     StockControl,
     Stock,

@@ -5,26 +5,28 @@ using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Testing.Screens;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
-using TinapayanMMS.Presentation.Requisitions;
+using TinapayanMMS.Presentation.MaterialTransfers;
 using TinapayanMMS.Presentation.Tests.Fixtures;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
+using TinapayanMMS.UseCases.MaterialTransfers;
 using TinapayanMMS.UseCases.Receiving;
-using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Settings;
 
-namespace TinapayanMMS.Presentation.Tests.Requisitions;
+namespace TinapayanMMS.Presentation.Tests.MaterialTransfers;
 
 /// <summary>
-/// A requisition's form and its undo history, by CsCheck's random sequences with no database: lines added, quantities
-/// typed, units switched, lines taken out, the department picked, Undo and Redo, beside a model of the history.
+/// A material transfer's form and its undo history (docs/adr/0050), by CsCheck's random sequences with no database: lines
+/// added, quantities typed, units switched, places picked, lines taken out, the department picked, Undo and Redo, beside a
+/// model of the history.
 /// </summary>
-public class RequisitionFormUndoTests
+public class MaterialTransferFormUndoTests
 {
     private static readonly Gen<Step> Steps = Gen.OneOf<Step>(
         Gen.Select(Gen.Int[0, 1], Gen.Int[1, 4]).Select((i, q) => (Step)new AddLine(i, q)),
         Gen.Select(Gen.Int[0, 3], Gen.Int[0, 4]).Select((r, q) => (Step)new TypeQuantity(r, q)),
         Gen.Int[0, 3].Select(r => (Step)new SwitchUnit(r)),
+        Gen.Int[0, 3].Select(r => (Step)new SwitchPlace(r)),
         Gen.Int[0, 3].Select(r => (Step)new RemoveLine(r)),
         Gen.Int[0, 2].Select(d => (Step)new PickDepartment(d)),
         Gen.Const<Step>(new Undo()),
@@ -37,7 +39,7 @@ public class RequisitionFormUndoTests
         {
             using var view = Opened();
             var form = view.Form!;
-            var model = new UndoModel<RequisitionFormSnapshot>(form.Snapshot(), (a, b) => a.ShowsSameAs(b));
+            var model = new UndoModel<MaterialTransferFormSnapshot>(form.Snapshot(), (a, b) => a.ShowsSameAs(b));
             foreach (var step in steps)
             {
                 var before = form.Snapshot();
@@ -64,7 +66,7 @@ public class RequisitionFormUndoTests
         return Task.CompletedTask;
     });
 
-    private static void Apply(RequisitionForm form, Step step)
+    private static void Apply(MaterialTransferForm form, Step step)
     {
         switch (step)
         {
@@ -81,6 +83,10 @@ public class RequisitionFormUndoTests
                 var line = form.Lines[r];
                 line.Unit = form.UnitsFor(line).FirstOrDefault(u => u.Id != line.Unit?.Id) ?? line.Unit;
                 break;
+            case SwitchPlace(var r) when r < form.Lines.Count:
+                var moved = form.Lines[r];
+                moved.Place = form.PlacesFor(moved).FirstOrDefault(p => p.Sublocation != moved.Place?.Sublocation) ?? moved.Place;
+                break;
             case RemoveLine(var r) when r < form.Lines.Count:
                 form.Lines.RemoveAt(r);
                 break;
@@ -90,12 +96,12 @@ public class RequisitionFormUndoTests
         }
     }
 
-    private static RequisitionsState Opened()
+    private static MaterialTransfersState Opened()
     {
-        var requisitions = new InMemoryRequisitions();
+        var transfers = new InMemoryTransfers();
         var user = new CurrentUserState();
-        user.Set(new SignedInUser(1, "requester", "Requester", false, [new AreaRight(AccessArea.Requisitions, true, true)]));
-        var view = new RequisitionsState(new Requisitioning(requisitions, requisitions, requisitions), new Releasing(requisitions, requisitions, new LoggerConfiguration().CreateLogger()), user, new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
+        user.Set(new SignedInUser(1, "keeper", "Keeper", false, [new AreaRight(AccessArea.MaterialTransfers, true, true)]));
+        var view = new MaterialTransfersState(new Transferring(transfers, transfers, transfers), user, new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
         view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
         view.List.NewInList();
         return view;
@@ -109,6 +115,8 @@ public class RequisitionFormUndoTests
 
     private sealed record SwitchUnit(int Row) : Step;
 
+    private sealed record SwitchPlace(int Row) : Step;
+
     private sealed record RemoveLine(int Row) : Step;
 
     private sealed record PickDepartment(int Department) : Step;
@@ -117,35 +125,34 @@ public class RequisitionFormUndoTests
 
     private sealed record Redo : Step;
 
-    /// <summary>Requisitions' use cases with nothing saved: flour issued in bags, sugar in kilograms.</summary>
-    private sealed class InMemoryRequisitions : IRequisitionQueries, IRequisitionEditor, IReleaseQueries, IReleaseEditor, IDepartmentEditor
+    /// <summary>Material Transfers' use cases with nothing saved: flour issued in bags, on two shelves; sugar in kilograms, on one.</summary>
+    private sealed class InMemoryTransfers : IMaterialTransferQueries, IMaterialTransferEditor, IDepartmentEditor
     {
-        private static readonly RequisitionChoices All = new(
+        private static readonly MaterialTransferChoices All = new(
             [
                 new ReceivingItemChoice(1, "Flour", true, 1, "A1", 1, null, null, 2, 25m),
                 new ReceivingItemChoice(2, "Sugar", true, null, string.Empty, 1, null, null, null, null),
             ],
             [new UnitOfMeasureDetail(1, "kilogram", "kg"), new UnitOfMeasureDetail(2, "bag", "bag")],
-            [new LocationDetail(1, "Warehouse", true, [])],
-            [new DepartmentDetail(1, "Production", true), new DepartmentDetail(2, "Kitchen", true)]);
+            [new LocationDetail(1, "Warehouse", true, ["A1", "B2"])],
+            [new DepartmentDetail(1, "Production", true), new DepartmentDetail(2, "Kitchen", true)],
+            [new PlaceStock(1, 1, "Warehouse", "A1", 80m), new PlaceStock(1, 1, "Warehouse", "B2", 60m), new PlaceStock(2, 1, "Warehouse", string.Empty, 10m)],
+            ReceivingFields.Default,
+            false);
 
-        public Task<IReadOnlyList<RequisitionSummary>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<RequisitionSummary>>([]);
+        public Task<IReadOnlyList<MaterialTransferSummary>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<MaterialTransferSummary>>([]);
 
-        public Task<RequisitionDetail> GetAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<MaterialTransferDetail> GetAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<RequisitionChoices> GetChoicesAsync(CancellationToken cancellationToken) => Task.FromResult(All);
+        public Task<MaterialTransferChoices> GetChoicesAsync(CancellationToken cancellationToken) => Task.FromResult(All);
 
-        public Task<int> SaveAsync(RequisitionSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
+        public Task<int> SaveAsync(MaterialTransferSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 
-        public Task CloseShortAsync(RequisitionStep step, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<int> TransferAsync(MaterialTransferSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 
-        public Task CancelAsync(RequisitionStep step, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task ReopenAsync(MaterialTransferStep step, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task DeleteAsync(int id, CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public Task<ReleasePlan> GetPlanAsync(int requisitionId, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<int> PostAsync(ReleaseRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task DeleteAsync(MaterialTransferStep step, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task<IReadOnlyList<DepartmentDetail>> GetAllAsync(CancellationToken cancellationToken) => Task.FromResult(All.Departments);
 

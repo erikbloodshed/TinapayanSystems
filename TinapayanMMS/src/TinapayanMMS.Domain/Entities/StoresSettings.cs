@@ -18,7 +18,7 @@ public sealed class StoresSettings
     public bool ReceivesSublocation { get; set; }
 
     /// <summary>
-    /// A release, transfer, wastage, return, adjustment or count may take an item's level below 0 at its place, for stock
+    /// A material transfer, stock transfer, wastage, return, adjustment or count may take an item's level below 0 at its place, for stock
     /// that's come but whose receipt isn't typed in yet; off, StockPoster refuses it (docs/adr/0022). Off as a new shop starts.
     /// </summary>
     public bool AllowsNegativeStock { get; set; }

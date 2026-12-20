@@ -7,10 +7,9 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Server.Tests.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.MaterialTransfers;
 using TinapayanMMS.UseCases.Production;
 using TinapayanMMS.UseCases.Purchasing;
-using TinapayanMMS.UseCases.Requisitions;
-using TinapayanMMS.UseCases.Returns;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Suppliers;
 using TinapayanMMS.UseCases.Wire;
@@ -19,8 +18,7 @@ namespace TinapayanMMS.Server.Tests.Production;
 
 /// <summary>
 /// TinapayanBMS at the warehouse's door (docs/adr/0038), over the wire as it calls: what its key opens and what it doesn't,
-/// the stock it's told of, a new requisition refused (docs/adr/0041), and one it filed before released by the warehouse's
-/// own people, told back and partly sent back.
+/// and the stock it's told of. Its requisitions and returns are retired (docs/adr/0050): their calls answer 404.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
@@ -86,16 +84,14 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         var department = (await On<IDepartmentEditor>(shop.Office).GetAllAsync(Cancellation)).Single().Id;
 
         var forAnAdministrator = () => keys.CreateAsync(new AppKeyRequest("Another", people.Single(u => u.IsAdministrator).Id, department), Cancellation);
-        var withoutTheRights = () => keys.CreateAsync(new AppKeyRequest("Another", people.Single(u => u.UserName == "warehouse").Id, department), Cancellation);
         var again = () => keys.CreateAsync(new AppKeyRequest("tinapayanbms", people.Single(u => u.UserName == "bms").Id, department), Cancellation);
 
         await forAnAdministrator.Should().ThrowAsync<Exception>().WithMessage("*Add a user for the app alone*");
-        await withoutTheRights.Should().ThrowAsync<Exception>().WithMessage("*Add a user for the app alone*");
         await again.Should().ThrowAsync<Exception>().WithMessage("*has a key already*");
     }
 
     [Test]
-    public async Task Stock_is_what_s_on_hand_whatever_the_day_asked_about_with_what_s_promised_beside_it()
+    public async Task Stock_is_what_s_on_hand_whatever_the_day_asked_about_and_nothing_is_promised()
     {
         var shop = await ShopAsync();
         using var bms = NewCaller(shop.Key);
@@ -105,159 +101,29 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
 
         today.Should().Be(new ProductionStock(RmsFlour, "Bread Flour", "g", 25000m, 0m));
         later.InStock.Should().Be(25000m, "nothing expires: the day TinapayanBMS sends no longer narrows the stock (docs/adr/0049)");
-        var id = Guid.NewGuid();
-        await FiledBeforeAsync(shop, id, 6000m, RequisitionStatus.PartlyReleased, released: 1000m);
-        (await StockAsync(bms, Today)).Single().Promised.Should().Be(5000m, "what's still to go of one partly released before");
-        (await GetAsync(bms, $"stock?inDateOn={Today:yyyy-MM-dd}&besides={id}", ProductionWireJson.Default.IReadOnlyListProductionStock)).Single().Promised.Should().Be(0m, "that's set aside for the one who asks");
+        await On<IMaterialTransferEditor>(shop.Warehouse).SaveAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
+            0, string.Empty, MaterialTransferStatus.Draft, Today, shop.Production, Location.WarehouseId, null, null, null, 0, null, null,
+            [new IssuedLineDetail(0, shop.Flour, shop.Gram, 6000m, Location.WarehouseId, "B2", Today)]), null), Cancellation);
+        var asked = (await GetAsync(bms, $"stock?inDateOn={Today:yyyy-MM-dd}&besides={Guid.NewGuid()}", ProductionWireJson.Default.IReadOnlyListProductionStock)).Single();
+        (asked.InStock, asked.Promised).Should().Be((25000m, 0m), "a draft transfer moves nothing and promises nothing: what goes leaves stock on Transfer (docs/adr/0050)");
     }
 
     [Test]
-    public async Task A_new_requisition_is_refused_and_one_filed_before_is_released_told_back_and_what_never_came_sent_back_as_a_draft()
+    public async Task The_retired_requisition_and_return_calls_answer_not_found()
     {
         var shop = await ShopAsync();
         using var bms = NewCaller(shop.Key);
         var id = Guid.NewGuid();
-        var listed = await FiledBeforeAsync(shop, id, 8000m, RequisitionStatus.Submitted);
 
-        var refused = await PutAsync(bms, $"requisitions/{Guid.NewGuid()}", Request([new(RmsFlour, "Bread Flour", "g", 1000m)]), ProductionWireJson.Default.ProductionRequest);
-        var again = await FileAsync(bms, id, 8000m);
-
-        refused.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await refused.Content.ReadFromJsonAsync(WireJson.Default.ApiError, Cancellation))!.Error.Should().Contain("paper slip");
-        (again.Number, again.Status).Should().Be(("MRS-2026-0001", RequisitionStatus.Draft), "one filed before is answered as it is, and it waits for no approval");
-        (await On<IRequisitionQueries>(shop.Office).ListAsync(Cancellation)).Should().ContainSingle();
-
-        await ReleaseAsync(shop, listed);
-        var released = await GetAsync(bms, $"requisitions/{id}", ProductionWireJson.Default.ProductionRequisition);
-
-        released.Status.Should().Be(RequisitionStatus.Released);
-        released.Lines.Single().Should().Be(new ProductionRequisitionLine(RmsFlour, "Bread Flour", "g", 8000m, 8000m, 8000m));
-        released.Released.Select(l => (l.ReleaseNumber, l.RmsMaterialId, l.LotNumber, l.ExpiryDate, l.Quantity)).Should().Equal(
-            [("MIS-2026-0001", RmsFlour, "", (DateOnly?)null, 5000m), ("MIS-2026-0001", RmsFlour, "", (DateOnly?)null, 3000m)],
-            "the item's own shelf first, then the other; the wire keeps its lot and expiry, empty, for TinapayanBMS");
-
-        var back = new ProductionReturn(id, Today, "Ben Reyes", [new ProductionReturnLine(released.Released[1].ReleaseLineId, 150m)]);
-        var returnId = Guid.NewGuid();
-        (await PutAsync(bms, $"returns/{returnId}", back, ProductionWireJson.Default.ProductionReturn)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await PutAsync(bms, $"returns/{returnId}", back, ProductionWireJson.Default.ProductionReturn)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-
-        var draft = (await On<IStoresReturnQueries>(shop.Office).ListAsync(Cancellation)).Should().ContainSingle().Subject;
-        (draft.Status, draft.Number, draft.Department).Should().Be((ReceiptStatus.Draft, null, "Production"));
-        (await StockAsync(bms, Today)).Single().InStock.Should().Be(17000m, "a draft puts nothing back until the warehouse posts it");
-        (await On<IStoresReturnQueries>(shop.Office).GetAsync(draft.Id, Cancellation)).Remarks.Should().Contain("MRS-2026-0001").And.Contain("Ben Reyes");
-    }
-
-    [Test]
-    public async Task A_requisition_filed_before_is_cancelled_or_closed_short_once_something_is_released_against_it()
-    {
-        var shop = await ShopAsync();
-        using var bms = NewCaller(shop.Key);
-        var (dropped, taken) = (Guid.NewGuid(), Guid.NewGuid());
-        await FiledBeforeAsync(shop, dropped, 1000m, RequisitionStatus.Approved);
-        await FiledBeforeAsync(shop, taken, 30000m, RequisitionStatus.PartlyReleased, released: 25000m);
-
-        var cancelled = await CancelAsync(bms, dropped);
-        var again = await CancelAsync(bms, dropped);
-        var begun = await CancelAsync(bms, taken);
-
-        (cancelled.StatusCode, again.StatusCode).Should().Be((HttpStatusCode.OK, HttpStatusCode.OK));
-        var gone = (await cancelled.Content.ReadFromJsonAsync(ProductionWireJson.Default.ProductionRequisition, Cancellation))!;
-        (gone.Status, gone.Reason).Should().Be((RequisitionStatus.Cancelled, "The schedule was revised"));
-        var closed = (await begun.Content.ReadFromJsonAsync(ProductionWireJson.Default.ProductionRequisition, Cancellation))!;
-        (closed.Status, closed.Lines.Single().Released).Should().Be((RequisitionStatus.ClosedShort, 25000m));
-    }
-
-    [Test]
-    public async Task An_item_kept_in_kilograms_as_the_import_makes_it_is_told_in_grams()
-    {
-        var shop = await ShopAsync();
-        using var bms = NewCaller(shop.Key);
-        await On<IUnitOfMeasureEditor>(shop.Office).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg")], [], []), Cancellation);
-        var kilogram = (await On<IUnitOfMeasureEditor>(shop.Office).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "kg").Id;
-        await using (var dbContext = CreateDbContext())
+        var answers = new[]
         {
-            await dbContext.Items.ExecuteUpdateAsync(set => set.SetProperty(i => i.StandardUnitId, kilogram), Cancellation);
-            await dbContext.StockLevels.ExecuteUpdateAsync(set => set.SetProperty(s => s.Quantity, s => s.Quantity / 1000m), Cancellation);
-        }
+            await bms.PutAsync(new Uri($"/api/v1/production/requisitions/{id}", UriKind.Relative), Json(), Cancellation),
+            await bms.GetAsync(new Uri($"/api/v1/production/requisitions/{id}", UriKind.Relative), Cancellation),
+            await bms.PostAsync(new Uri($"/api/v1/production/requisitions/{id}/cancel", UriKind.Relative), Json(), Cancellation),
+            await bms.PutAsync(new Uri($"/api/v1/production/returns/{id}", UriKind.Relative), Json(), Cancellation),
+        };
 
-        (await StockAsync(bms, Today)).Single().Should().Be(new ProductionStock(RmsFlour, "Bread Flour", "g", 25000m, 0m));
-        var id = Guid.NewGuid();
-        var inMms = await FiledBeforeAsync(shop, id, 7.0676m, RequisitionStatus.Submitted, unitId: kilogram);
-        await ReleaseAsync(shop, inMms);
-        var released = await GetAsync(bms, $"requisitions/{id}", ProductionWireJson.Default.ProductionRequisition);
-        var back = new ProductionReturn(id, Today, "Ben Reyes", [new ProductionReturnLine(released.Released[1].ReleaseLineId, 150m), new ProductionReturnLine(released.Released[0].ReleaseLineId, 0.01m)]);
-        (await PutAsync(bms, $"returns/{Guid.NewGuid()}", back, ProductionWireJson.Default.ProductionReturn)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-
-        released.Lines.Single().Should().Be(new ProductionRequisitionLine(RmsFlour, "Bread Flour", "g", 7067.6m, 7067.6m, 7067.6m));
-        released.Released.Select(l => l.Quantity).Should().Equal(5000m, 2067.6m);
-        var draft = (await On<IStoresReturnQueries>(shop.Office).ListAsync(Cancellation)).Single();
-        (await On<IStoresReturnQueries>(shop.Office).GetAsync(draft.Id, Cancellation)).Lines.Should().ContainSingle("0.01 g is nothing to look for").Which.Quantity.Should().Be(0.15m);
-    }
-
-    [Test]
-    public async Task What_s_missing_is_refused_once_the_item_is_kept_in_a_unit_told_otherwise_and_taken_in_one_told_alike()
-    {
-        var shop = await ShopAsync();
-        using var bms = NewCaller(shop.Key);
-        await On<IUnitOfMeasureEditor>(shop.Office).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "hectogram", "hg")], [], []), Cancellation);
-        var units = (await On<IUnitOfMeasureEditor>(shop.Office).GetAllAsync(Cancellation)).ToDictionary(u => u.Abbreviation, u => u.Id);
-        var id = Guid.NewGuid();
-        await ReleaseAsync(shop, await FiledBeforeAsync(shop, id, 8000m, RequisitionStatus.Submitted));
-        var released = await GetAsync(bms, $"requisitions/{id}", ProductionWireJson.Default.ProductionRequisition);
-        var back = new ProductionReturn(id, Today, "Ben Reyes", [new ProductionReturnLine(released.Released[1].ReleaseLineId, 150m)]);
-
-        await ChangeUnitAsync(shop, units["hg"], 0.01m);
-        var refused = await PutAsync(bms, $"returns/{Guid.NewGuid()}", back, ProductionWireJson.Default.ProductionReturn);
-        await ChangeUnitAsync(shop, units["kg"], 0.1m);
-        var taken = await PutAsync(bms, $"returns/{Guid.NewGuid()}", back, ProductionWireJson.Default.ProductionReturn);
-
-        refused.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "counted in g, it would be taken as 150 hg");
-        (await refused.Content.ReadFromJsonAsync(WireJson.Default.ApiError, Cancellation))!.Error.Should().StartWith("Bread Flour's standard unit changed in MMS after MIS-2026-0001");
-        taken.StatusCode.Should().Be(HttpStatusCode.NoContent, "kept in kg, as it was in g, it's told in g");
-        var draft = (await On<IStoresReturnQueries>(shop.Office).ListAsync(Cancellation)).Single();
-        (await On<IStoresReturnQueries>(shop.Office).GetAsync(draft.Id, Cancellation)).Lines.Single().Quantity.Should().Be(0.15m);
-        (await StockAsync(bms, Today)).Single().InStock.Should().Be(17000m, "told in g still, through both changes");
-    }
-
-    [Test]
-    public async Task What_s_missing_is_refused_once_the_item_is_back_in_its_unit_at_another_scale()
-    {
-        var shop = await ShopAsync();
-        using var bms = NewCaller(shop.Key);
-        await On<IUnitOfMeasureEditor>(shop.Office).SaveAsync(new([new UnitOfMeasureDetail(0, "box", "bx")], [], []), Cancellation);
-        var units = (await On<IUnitOfMeasureEditor>(shop.Office).GetAllAsync(Cancellation)).ToDictionary(u => u.Abbreviation, u => u.Id);
-        var id = Guid.NewGuid();
-        await ReleaseAsync(shop, await FiledBeforeAsync(shop, id, 8000m, RequisitionStatus.Submitted));
-        var released = await GetAsync(bms, $"requisitions/{id}", ProductionWireJson.Default.ProductionRequisition);
-        var back = new ProductionReturn(id, Today, "Ben Reyes", [new ProductionReturnLine(released.Released[1].ReleaseLineId, 150m)]);
-
-        await ChangeUnitAsync(shop, units["bx"], 0.1m);
-        await ChangeUnitAsync(shop, units["g"], 12m);
-        var refused = await PutAsync(bms, $"returns/{Guid.NewGuid()}", back, ProductionWireJson.Default.ProductionReturn);
-
-        refused.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, "in g again, but its records are 1.2 times what production was told");
-        (await refused.Content.ReadFromJsonAsync(WireJson.Default.ApiError, Cancellation))!.Error.Should().StartWith("Bread Flour's standard unit changed in MMS after MIS-2026-0001");
-    }
-
-    // The item's standard unit changed on the Items screen, its records converted: how many of the new one of its own is.
-    private static async Task ChangeUnitAsync(Shop shop, int unit, decimal perOld)
-    {
-        var flour = await On<IItemQueries>(shop.Office).GetAsync(shop.Flour, Cancellation);
-        await On<IItemEditor>(shop.Office).SaveAsync(
-            new ItemSaveRequest(flour with { StandardUnitId = unit }, flour.UpdatedAt, new UnitConversionAnswer(flour.StandardUnitId, perOld)), Cancellation);
-    }
-
-    [Test]
-    public async Task A_requisition_rejected_before_is_told_as_a_draft_waiting_to_be_released()
-    {
-        var shop = await ShopAsync();
-        using var bms = NewCaller(shop.Key);
-        var id = Guid.NewGuid();
-        await FiledBeforeAsync(shop, id, 1000m, RequisitionStatus.Rejected, reason: "Ask for less");
-
-        var told = await GetAsync(bms, $"requisitions/{id}", ProductionWireJson.Default.ProductionRequisition);
-
-        (told.Status, told.Reason).Should().Be((RequisitionStatus.Draft, "Ask for less"));
+        answers.Select(a => a.StatusCode).Should().AllBeEquivalentTo(HttpStatusCode.NotFound, "the warehouse types the department's slip in as a material transfer (docs/adr/0050)");
     }
 
     private sealed record Shop(
@@ -268,8 +134,8 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
     private async Task<Shop> ShopAsync()
     {
         await SeedUserAsync("admin", isAdministrator: true);
-        await SeedUserAsync("warehouse", rights: [Right(AccessArea.Requisitions, edit: true), Right(AccessArea.Releases, edit: true)]);
-        var own = await SeedUserAsync("bms", rights: [Right(AccessArea.Requisitions, edit: true), Right(AccessArea.Returns, edit: true)]);
+        await SeedUserAsync("warehouse", rights: [Right(AccessArea.MaterialTransfers, edit: true)]);
+        var own = await SeedUserAsync("bms");
         var office = NewPc();
         var warehouse = NewPc();
         var signedIn = await On<ISignIn>(office).SignInAsync(new SignInRequest("admin", TestPassword, "OFFICE"), Cancellation);
@@ -288,31 +154,6 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         return new(office, warehouse, signedIn.Token, key, own.Id, production, flour, gram);
     }
 
-    // A requisition the app filed before MMS took them on paper alone (docs/adr/0041), at the step it was left at; its id.
-    private async Task<int> FiledBeforeAsync(
-        Shop shop, Guid sourceId, decimal quantity, RequisitionStatus status, decimal released = 0m, int? unitId = null, string? reason = null)
-    {
-        await using var dbContext = CreateDbContext();
-        var factor = unitId is null ? 1m : 1000m;
-        var requisition = new Requisition
-        {
-            Number = $"MRS-2026-{await dbContext.Requisitions.CountAsync(Cancellation) + 1:D4}", SourceId = sourceId, Status = status, RequestedOn = Today, NeededOn = Today,
-            DepartmentId = shop.Production, IssueFromLocationId = Location.WarehouseId, Remarks = "Asked for by Ana Cruz in TinapayanBMS.", CreatedByUserId = shop.BmsUserId,
-            Reason = reason, UpdatedAt = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified),
-            Lines =
-            [
-                new RequisitionLine
-                {
-                    SortOrder = 1, ItemId = shop.Flour, UnitId = unitId ?? shop.Gram, UomFactor = 1m, Quantity = quantity, StandardQuantity = quantity,
-                    ReleasedStandardQuantity = released / factor,
-                },
-            ],
-        };
-        dbContext.Requisitions.Add(requisition);
-        await dbContext.SaveChangesAsync(Cancellation);
-        return requisition.Id;
-    }
-
     // As Import from TinapayanRMS links it, with no TinapayanRMS here to import from.
     private async Task LinkToRmsAsync(int itemId)
     {
@@ -320,32 +161,11 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         await dbContext.Items.Where(i => i.Id == itemId).ExecuteUpdateAsync(set => set.SetProperty(i => i.RmsMaterialId, RmsFlour), Cancellation);
     }
 
-    private static ProductionRequest Request(IReadOnlyList<ProductionLine> lines) => new(Today, Today.AddDays(1), "Ana Cruz", "For PS-2026-0001.", lines);
-
-    private static async Task<ProductionRequisition> FileAsync(HttpClient bms, Guid id, decimal grams)
-    {
-        var answer = await PutAsync(bms, $"requisitions/{id}", Request([new(RmsFlour, "Bread Flour", "g", grams)]), ProductionWireJson.Default.ProductionRequest);
-        answer.StatusCode.Should().Be(HttpStatusCode.OK, await answer.Content.ReadAsStringAsync(Cancellation));
-        return (await answer.Content.ReadFromJsonAsync(ProductionWireJson.Default.ProductionRequisition, Cancellation))!;
-    }
-
-    private static Task<HttpResponseMessage> CancelAsync(HttpClient bms, Guid id) => bms.PostAsJsonAsync(
-        new Uri($"/api/v1/production/requisitions/{id}/cancel", UriKind.Relative), new ProductionCancel("The schedule was revised"), ProductionWireJson.Default.ProductionCancel, Cancellation);
-
-    private static async Task ReleaseAsync(Shop shop, int requisitionId)
-    {
-        var plan = await On<IReleaseQueries>(shop.Warehouse).GetPlanAsync(requisitionId, Cancellation);
-        var line = plan.Lines.Single();
-        await On<IReleaseEditor>(shop.Warehouse).PostAsync(new ReleaseRequest(
-            requisitionId, plan.SavedAt, Today, "Ben Reyes", null, [.. line.Proposed.Select(p => new ReleasePick(line.RequisitionLineId, p.LocationId, p.Sublocation, p.Quantity))]), Cancellation);
-    }
+    private static StringContent Json() => new("{}", System.Text.Encoding.UTF8, "application/json");
 
     private static Task<IReadOnlyList<ProductionStock>> StockAsync(HttpClient bms, DateOnly on) =>
         GetAsync(bms, $"stock?inDateOn={on:yyyy-MM-dd}", ProductionWireJson.Default.IReadOnlyListProductionStock);
 
     private static async Task<T> GetAsync<T>(HttpClient bms, string path, JsonTypeInfo<T> type) =>
         (await bms.GetFromJsonAsync(new Uri("/api/v1/production/" + path, UriKind.Relative), type, Cancellation))!;
-
-    private static Task<HttpResponseMessage> PutAsync<T>(HttpClient bms, string path, T body, JsonTypeInfo<T> type) =>
-        bms.PutAsJsonAsync(new Uri("/api/v1/production/" + path, UriKind.Relative), body, type, Cancellation);
 }

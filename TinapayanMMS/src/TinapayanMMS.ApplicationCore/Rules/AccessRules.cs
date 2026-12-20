@@ -19,8 +19,6 @@ public static class AccessRules
         AccessArea.PurchaseOrders => "Purchase Orders",
         AccessArea.Receiving => "Receiving",
         AccessArea.MaterialTransfers => "Material Transfers",
-        AccessArea.Requisitions => "Requisitions",
-        AccessArea.Releases => "Releases",
         AccessArea.Returns => "Returns",
         AccessArea.StockControl => "Stock Control",
         AccessArea.Reports => "Reports",
@@ -71,5 +69,8 @@ public static class AccessRules
             .Where(right => right.CanView)
             .OrderBy(right => right.Area)];
 
-    private static UserAccessRight? RightOf(User user, AccessArea area) => user.Rights.FirstOrDefault(right => right.Area == area);
+    // A user's right for the area: one row, or, as rows kept for two retired areas read as one (Requisitions and Releases as
+    // Material Transfers, docs/adr/0050), all of its rows together, Edit bringing View; none, no right.
+    private static UserAccessRight? RightOf(User user, AccessArea area) =>
+        Normalize(user.Rights.Where(right => right.Area == area)).FirstOrDefault();
 }

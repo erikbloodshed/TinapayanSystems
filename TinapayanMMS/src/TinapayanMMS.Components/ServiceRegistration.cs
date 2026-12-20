@@ -13,12 +13,12 @@ using TinapayanMMS.Components.Vim;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Items;
 using TinapayanMMS.Presentation.Printing;
+using TinapayanMMS.Presentation.MaterialTransfers;
 using TinapayanMMS.Presentation.Purchasing;
 using TinapayanMMS.Presentation.Reports;
-using TinapayanMMS.Presentation.Requisitions;
-using TinapayanMMS.Presentation.Returns;
 using TinapayanMMS.Presentation.Settings;
 using TinapayanMMS.Presentation.StockControl;
+using TinapayanMMS.Presentation.StockReturns;
 using TinapayanMMS.Presentation.Suppliers;
 
 namespace TinapayanMMS.Components;
@@ -63,10 +63,9 @@ public static class ServiceRegistration
         services.AddScoped<ItemsState>();
         services.AddScoped<DataState>();
         services.AddScoped<PurchaseOrdersState>();
-        services.AddScoped<Requisitioning>();
-        services.AddScoped<Releasing>();
-        services.AddScoped<RequisitionsState>();
-        services.AddScoped<StoresReturnsState>();
+        services.AddScoped<Transferring>();
+        services.AddScoped<MaterialTransfersState>();
+        services.AddScoped<StockReturnsState>();
         services.AddScoped<StockAdjustmentServices>();
         services.AddScoped<WastageState>();
         services.AddScoped<AdjustmentsState>();
@@ -79,8 +78,8 @@ public static class ServiceRegistration
         // The record views' tabs, which the window asks about as it closes (UnsavedChangesGuard).
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ItemsState>());
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<PurchaseOrdersState>());
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<RequisitionsState>());
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<StoresReturnsState>());
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<MaterialTransfersState>());
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<StockReturnsState>());
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<WastageState>());
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<AdjustmentsState>());
         services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<CountSheetsState>());

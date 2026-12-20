@@ -97,7 +97,7 @@ internal sealed class ItemEditor(
 {
     // What a change of standard unit rewrites besides the item (docs/adr/0044): the screens showing them read them again.
     private static readonly ChangeArea[] ConvertedAreas =
-        [ChangeArea.Stock, ChangeArea.PurchaseOrders, ChangeArea.Receiving, ChangeArea.Requisitions, ChangeArea.Releases, ChangeArea.Returns, ChangeArea.StockControl];
+        [ChangeArea.Stock, ChangeArea.PurchaseOrders, ChangeArea.Receiving, ChangeArea.MaterialTransfers, ChangeArea.Returns, ChangeArea.StockControl];
 
     public async Task<int> SaveAsync(ItemSaveRequest request, CancellationToken cancellationToken)
     {

@@ -1,9 +1,9 @@
 using System.Globalization;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Presentation.Purchasing;
-using TinapayanMMS.Presentation.Requisitions;
-using TinapayanMMS.Presentation.Returns;
+using TinapayanMMS.Presentation.MaterialTransfers;
 using TinapayanMMS.Presentation.StockControl;
+using TinapayanMMS.Presentation.StockReturns;
 using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
 
@@ -77,40 +77,42 @@ public static class FormPrintouts
             ["Received by", "Checked by"]);
     }
 
-    public static Printout Of(RequisitionForm form, DateTime printedAt)
+    /// <summary>A material transfer's slip (docs/adr/0050): its rows, each with its place and day, and what has left stock of it.</summary>
+    public static Printout Of(MaterialTransferForm form, DateTime printedAt)
     {
         ArgumentNullException.ThrowIfNull(form);
         var lines = form.Lines.Where(l => l.Item is not null).ToList();
         return Form(
-            $"Material Requisition {form.Number}", form.Number, printedAt,
+            $"Material Transfer {form.Number}", form.Number, printedAt,
             [
-                new("Department", form.Department?.Name ?? ""), new("Slip No.", form.SlipNumber), new("Date", Day(form.RequestedOnValue)),
-                new("Issued from", form.IssueFrom?.Name ?? ""), new("Step", form.StatusText), new("Typed in by", form.RaisedText ?? ""), new("Remarks", form.Remarks),
+                new("Department", form.Department?.Name ?? ""), new("Slip No.", form.SlipNumber), new("Date", Day(form.TransferredOnValue)),
+                new("Location", form.Location?.Name ?? ""), new("Received by", form.ReceivedBy), new("Status", form.StatusText),
+                new("Typed in by", form.RaisedText ?? ""), new("Remarks", form.Remarks),
             ],
             new PrintedTable(
                 null,
-                [new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Released", IsNumber: true)],
-                [.. lines.Select(l => (IReadOnlyList<string>)[l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation ?? "", Quantity(l.Released)])]),
-            ["Released by", "Received by"]);
+                [new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Place"), new("Date"), new("Transferred", IsNumber: true)],
+                [.. lines.Select(l => Row(l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation, l.Place?.Name, Day(l.IssuedOn), form.TransferredTextOf(l)))]),
+            ["Issued by", "Received by"]);
     }
 
-    public static Printout Of(StoresReturnForm form, DateTime printedAt)
+    /// <summary>A return's slip (docs/adr/0050): what each row takes back, from where, how much, and why.</summary>
+    public static Printout Of(StockReturnForm form, DateTime printedAt)
     {
         ArgumentNullException.ThrowIfNull(form);
+        var toSupplier = form.Direction == Domain.Enums.ReturnDirection.ToSupplier;
         return Form(
-            $"Return to Stores {form.Number}", form.Number, printedAt,
-            [new("Department", form.Department?.Name ?? ""), new("Returned", Day(form.ReturnedOnValue)), new("Posted", form.PostedText ?? ""), new("Remarks", form.Remarks)],
+            toSupplier ? $"Return to Supplier {form.Number}" : $"Return to Storage {form.Number}", form.Number, printedAt,
+            [
+                toSupplier ? new("Supplier", form.Supplier?.Name ?? "") : new("Department", form.Department?.Name ?? ""), new("Date", Day(form.ReturnedOnValue)),
+                new("Reference", form.Reference), new("Status", form.StatusText), new("Typed in by", form.RaisedText ?? ""), new("Remarks", form.Remarks),
+            ],
             new PrintedTable(
                 null,
-                [new("Released on"), new("Item"), new("Place"), new("Quantity", IsNumber: true), new("Unit")],
-                [.. form.Lines.Where(l => l.Released is not null).Select(l =>
-                {
-                    var item = form.Choices.Items.FirstOrDefault(i => i.Id == l.Released!.ItemId);
-                    return Row(
-                        l.Released!.ReleaseNumber, item?.Name, Place(l.Released.Location, l.Released.Sublocation), Quantity(l.Quantity),
-                        UnitOf(item, form.Choices.Units));
-                })]),
-            ["Returned by", "Received by"]);
+                [new(toSupplier ? "Received" : "Transferred"), new("Quantity", IsNumber: true), new("Unit"), new("Place"), new("Date"), new("Reason")],
+                [.. form.Lines.Where(l => !l.IsBlank).Select(l => Row(
+                    form.SourceOf(l)?.Name, Quantity(l.Quantity), form.UnitOf(l), Place(l.Location?.Name, l.Sublocation), Day(l.ReturnedOn), l.Reason))]),
+            toSupplier ? ["Returned by", "Received by the supplier"] : ["Returned by", "Received by"]);
     }
 
     public static Printout Of(StockAdjustmentForm form, DateTime printedAt)

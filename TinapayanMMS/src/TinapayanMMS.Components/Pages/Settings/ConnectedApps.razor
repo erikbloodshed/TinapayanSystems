@@ -7,11 +7,11 @@
    shows here once, in a box it can be copied from. *@
 <div class="card-wrap">
     <section class="card connected-apps-card" id="connected-apps">
-        <p class="caption">TinapayanRMS reads prices, and TinapayanBMS asks the warehouse for production's materials. A key opens only what it was made for.</p>
+        <p class="caption">TinapayanRMS reads prices, and TinapayanBMS reads the warehouse's stock. A key opens only what it was made for.</p>
         @if (State!.Keys.Count > 0)
         {
             <table class="sheet-table">
-                <thead><tr><th>App</th><th>Opens</th><th>Raised By</th><th>For</th><th>Last Used</th><th></th></tr></thead>
+                <thead><tr><th>App</th><th>Opens</th><th>Asks As</th><th>For</th><th>Last Used</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var key in State!.Keys)
                     {
@@ -36,8 +36,8 @@
             </FormRow>
             @if (State!.AsksForProduction)
             {
-                <p class="caption">What it files is raised by the user picked, so give it a user of its own (Settings → Users), with the Edit right in Requisitions and Returns alone.</p>
-                <FormRow Label="Raised By" For="app-key-user">
+                <p class="caption">It asks as the user picked, so give it a user of its own (Settings → Users), not an administrator, with no right: it only reads the stock.</p>
+                <FormRow Label="Asks As" For="app-key-user">
                     <PickField ID="app-key-user" TItem="UserDetail" Items="State!.Users" TextField="FullName" @bind-Value="State!.User" />
                 </FormRow>
                 <FormRow Label="Department" For="app-key-department">

@@ -23,9 +23,9 @@ public class ActivityBarTests
         var bar = context.Render<ActivityBar>();
 
         bar.FindAll(".activity-item").Select(link => link.GetAttribute("aria-label")).Should().Equal(
-            "Items", "Suppliers", "Purchase Orders", "Requisitions", "Returns", "Stock Control", "Reports", "Settings");
+            "Items", "Suppliers", "Purchase Orders", "Material Transfers", "Returns", "Stock Control", "Reports", "Settings");
         bar.FindAll(".activity-item").Select(link => link.GetAttribute("data-title")).Should().Equal(
-            ["Items", "Suppliers", "Purchase Orders", "Requisitions", "Returns", "Stock Control", "Reports", "Settings"],
+            ["Items", "Suppliers", "Purchase Orders", "Material Transfers", "Returns", "Stock Control", "Reports", "Settings"],
             "the tooltip shows each icon's name from its data-title");
         bar.FindAll(".activity-item[title]").Should().BeEmpty("a title would bring up the browser's own tooltip as well");
         bar.Find(".activity-fill + .activity-item").TagName.Should().Be("BUTTON",
@@ -77,10 +77,10 @@ public class ActivityBarTests
     {
         await using var context = AppServices.NewContext().SignedInAs(new TinapayanMMS.UseCases.Accounts.SignedInUser(
             2, "line", "Line Lead", false,
-            [new(TinapayanMMS.Domain.Enums.AccessArea.Requisitions, true, true), new(TinapayanMMS.Domain.Enums.AccessArea.Items, true, false)]));
+            [new(TinapayanMMS.Domain.Enums.AccessArea.MaterialTransfers, true, true), new(TinapayanMMS.Domain.Enums.AccessArea.Items, true, false)]));
 
         var bar = context.Render<ActivityBar>();
 
-        bar.FindAll(".activity-item").Select(link => link.GetAttribute("aria-label")).Should().Equal("Items", "Requisitions", "Settings");
+        bar.FindAll(".activity-item").Select(link => link.GetAttribute("aria-label")).Should().Equal("Items", "Material Transfers", "Settings");
     }
 }

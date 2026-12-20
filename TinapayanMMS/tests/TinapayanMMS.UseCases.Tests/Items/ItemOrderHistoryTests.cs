@@ -5,7 +5,7 @@ using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Items;
-using TinapayanMMS.UseCases.Requisitions;
+using TinapayanMMS.UseCases.MaterialTransfers;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.Suppliers;
@@ -21,14 +21,14 @@ public class ItemOrderHistoryTests(DatabaseFixture fixture) : PersistenceTestBas
     private static readonly DateOnly Today = new(2026, 12, 9);
 
     [Test]
-    public async Task The_orders_and_requisitions_naming_an_item_are_listed_a_line_a_row_oldest_first_with_their_step()
+    public async Task The_orders_and_material_transfers_naming_an_item_are_listed_a_line_a_row_oldest_first_with_their_step()
     {
-        var w = await WorldAsync(Right(AccessArea.PurchaseOrders), Right(AccessArea.Requisitions, edit: true));
+        var w = await WorldAsync(Right(AccessArea.PurchaseOrders), Right(AccessArea.MaterialTransfers, edit: true));
         using var keeper = w.Keeper;
         var cancelled = await OrderAsync(w, "PO-2026-0002", Today, PurchaseOrderStatus.Cancelled, (w.Flour, 4m, 1250m));
         var open = await OrderAsync(w, "PO-2026-0001", Today.AddDays(-3), PurchaseOrderStatus.Placed, (w.Flour, 2m, 1200m), (w.Sugar, 1m, 90m), (w.Flour, 1m, 0m));
-        var draft = await RequisitionAsync(w, Today.AddDays(-1), 60m);
-        var number = (await UseCase<IRequisitionQueries>(keeper).GetAsync(draft, Cancellation)).Number;
+        var draft = await TransferAsync(w, Today.AddDays(-1), 60m);
+        var number = (await UseCase<IMaterialTransferQueries>(keeper).GetAsync(draft, Cancellation)).Number;
 
         var history = await UseCase<IStockQueries>(keeper).GetOrderHistoryAsync(w.Flour, Cancellation);
 
@@ -39,25 +39,25 @@ public class ItemOrderHistoryTests(DatabaseFixture fixture) : PersistenceTestBas
                 (draft, number, Today.AddDays(-1), "Production", "Draft", 60m, "kg", null),
                 (cancelled, "PO-2026-0002", Today, "Mills Co", "Cancelled", 4m, "kg", 1250m),
             ],
-            "the item's lines only, by day, each order's lines in their order; a requisition has no price");
-        history.Select(h => h.FormType).Should().Equal("PO", "PO", "MRS", "PO");
+            "the item's lines only, by day, each order's lines in their order; a transfer has no price");
+        history.Select(h => h.FormType).Should().Equal("PO", "PO", "MT", "PO");
     }
 
     [Test]
     public async Task Each_kind_of_order_shows_only_to_a_user_who_may_see_it_and_none_without_the_items_right()
     {
-        var w = await WorldAsync(Right(AccessArea.PurchaseOrders), Right(AccessArea.Requisitions, edit: true));
+        var w = await WorldAsync(Right(AccessArea.PurchaseOrders), Right(AccessArea.MaterialTransfers, edit: true));
         using var keeper = w.Keeper;
         await OrderAsync(w, "PO-2026-0001", Today, PurchaseOrderStatus.Placed, (w.Flour, 2m, 1200m));
-        await RequisitionAsync(w, Today, 60m);
+        await TransferAsync(w, Today, 60m);
         using var buyer = UseCasesAs(await SeedUserAsync("buyer", rights: [Right(AccessArea.Items), Right(AccessArea.PurchaseOrders)]));
-        using var clerk = UseCasesAs(await SeedUserAsync("clerk", rights: [Right(AccessArea.Items), Right(AccessArea.Requisitions)]));
-        using var outsider = UseCasesAs(await SeedUserAsync("outsider", rights: [Right(AccessArea.PurchaseOrders), Right(AccessArea.Requisitions)]));
+        using var clerk = UseCasesAs(await SeedUserAsync("clerk", rights: [Right(AccessArea.Items), Right(AccessArea.MaterialTransfers)]));
+        using var outsider = UseCasesAs(await SeedUserAsync("outsider", rights: [Right(AccessArea.PurchaseOrders), Right(AccessArea.MaterialTransfers)]));
 
         var reading = () => UseCase<IStockQueries>(outsider).GetOrderHistoryAsync(w.Flour, Cancellation);
 
         (await UseCase<IStockQueries>(buyer).GetOrderHistoryAsync(w.Flour, Cancellation)).Select(h => h.FormType).Should().Equal("PO");
-        (await UseCase<IStockQueries>(clerk).GetOrderHistoryAsync(w.Flour, Cancellation)).Select(h => h.FormType).Should().Equal("MRS");
+        (await UseCase<IStockQueries>(clerk).GetOrderHistoryAsync(w.Flour, Cancellation)).Select(h => h.FormType).Should().Equal("MT");
         await reading.Should().ThrowAsync<NoRightException>();
     }
 
@@ -79,11 +79,11 @@ public class ItemOrderHistoryTests(DatabaseFixture fixture) : PersistenceTestBas
         return order.Id;
     }
 
-    // A requisition of flour for Production, typed in by the keeper and saved; its id.
-    private static Task<int> RequisitionAsync(World w, DateOnly on, decimal kilos) =>
-        UseCase<IRequisitionEditor>(w.Keeper).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
-            0, null, RequisitionStatus.Draft, on, on.AddDays(1), w.Production, Location.WarehouseId, null, null, 0, null, null,
-            [new RequisitionLineDetail(0, w.Flour, w.Kg, kilos)]), null), Cancellation);
+    // A material transfer of flour to Production, typed in by the keeper and saved as a draft; its id.
+    private static Task<int> TransferAsync(World w, DateOnly on, decimal kilos) =>
+        UseCase<IMaterialTransferEditor>(w.Keeper).SaveAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
+            0, string.Empty, MaterialTransferStatus.Draft, on, w.Production, Location.WarehouseId, null, null, null, 0, null, null,
+            [new IssuedLineDetail(0, w.Flour, w.Kg, kilos, Location.WarehouseId, string.Empty, on)]), null), Cancellation);
 
     private sealed record World(ServiceProvider Keeper, User KeeperUser, int Kg, int Flour, int Sugar, int Mills, int Production);
 

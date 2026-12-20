@@ -242,7 +242,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     /// <summary>The item's movements with the running balance, oldest first, as last read: the Movement History tab's.</summary>
     public TableRows<StockCardLine> Movements { get; } = [];
 
-    /// <summary>The purchase order and requisition lines naming the item, oldest first, as last read: the Order History tab's.</summary>
+    /// <summary>The purchase order and material transfer lines naming the item, oldest first, as last read: the Order History tab's.</summary>
     public TableRows<ItemOrderLine> Orders { get; } = [];
 
     /// <summary>The standard unit's abbreviation, as Movement History shows quantities in.</summary>
@@ -289,7 +289,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         ShowStock(stock, card, orders);
     }
 
-    // The stock and the history tabs follow every load: a receipt, a release or an order on any PC moves them.
+    // The stock and the history tabs follow every load: a receipt, a transfer or an order on any PC moves them.
     private async Task ReadStockAsync()
     {
         if (EditingId != 0)

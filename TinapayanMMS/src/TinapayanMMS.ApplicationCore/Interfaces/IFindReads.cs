@@ -6,11 +6,8 @@ public enum FindKind
     Item,
     Supplier,
     PurchaseOrder,
-    Requisition,
-
-    /// <summary>A release (MIS), opened with its requisition: its id is the requisition's.</summary>
-    Release,
-    StoresReturn,
+    MaterialTransfer,
+    StockReturn,
     Wastage,
     Adjustment,
     CountSheet,

@@ -65,7 +65,7 @@ public interface IPurchaseOrderEditor
 
 /// <inheritdoc cref="IPurchaseOrderQueries"/>
 internal sealed class PurchaseOrderQueries(
-    IPurchaseOrderRepository orders, IRequisitionRepository requisitions, IItemRepository items, IUnitOfMeasureRepository units, ISupplierRepository suppliers,
+    IPurchaseOrderRepository orders, IItemRepository items, IUnitOfMeasureRepository units, ISupplierRepository suppliers,
     ILocationRepository locations, ITaxingSchemeRepository schemes, IStockReads stock, IUserRepository users, IStoresSettingsRepository settings,
     ICurrentUser current) : IPurchaseOrderQueries
 {
@@ -131,15 +131,14 @@ internal sealed class PurchaseOrderQueries(
         AccessRules.EnsureCanView(current.User, AccessArea.PurchaseOrders);
         var onHand = await stock.OnHandAsync(cancellationToken);
         var onOrder = await orders.OnOrderAsync(cancellationToken);
-        var committed = await requisitions.CommittedAsync(cancellationToken);
         var unitNames = (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
         var supplierNames = (await suppliers.ListAsync(cancellationToken)).Where(s => s.IsActive).ToDictionary(s => s.Id, s => s.Name);
         List<ReorderLine> due = [];
         // A non-stocked item (docs/adr/0047) has no stock to run low.
         foreach (var item in (await items.ListAsync(cancellationToken)).Where(i => i.IsActive && i.ReorderPoint is not null && ReceivingItems.IsStocked(i)))
         {
-            var (have, coming, promised) = (onHand.GetValueOrDefault(item.Id), onOrder.GetValueOrDefault(item.Id), committed.GetValueOrDefault(item.Id));
-            if (!ReorderRules.IsDue(have, promised, coming, item.ReorderPoint))
+            var (have, coming) = (onHand.GetValueOrDefault(item.Id), onOrder.GetValueOrDefault(item.Id));
+            if (!ReorderRules.IsDue(have, coming, item.ReorderPoint))
             {
                 continue;
             }
@@ -157,7 +156,7 @@ internal sealed class PurchaseOrderQueries(
             due.Add(new ReorderLine(
                 item.Id, item.Name, have, coming, item.ReorderPoint!.Value, unitNames.GetValueOrDefault(item.StandardUnitId, string.Empty),
                 unitId, unitNames.GetValueOrDefault(unitId, string.Empty), factor,
-                ReorderRules.Suggest(have, promised, coming, item.ReorderPoint.Value, item.ReorderQuantity, factor),
+                ReorderRules.Suggest(have, coming, item.ReorderPoint.Value, item.ReorderQuantity, factor),
                 supplierId, supplierId is { } named ? supplierNames[named] : null, price));
         }
 

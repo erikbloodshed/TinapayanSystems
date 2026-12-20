@@ -96,7 +96,7 @@
                             <label class="report-field">To <DateField ID="report-use-to" Value="State!.ConsumptionTo" ValueChanged="d => State!.ConsumptionTo = d ?? State!.ConsumptionTo" /></label>
                             @ExportButtons(ReportsState.ConsumptionTitle)
                         </div>
-                        <p class="caption">What each department took of each item between the two days: what was released to it, less what came back to stores. Filter by department from the funnel in its heading.</p>
+                        <p class="caption">What each department took of each item between the two days: what was transferred to it, less what came back to storage. Filter by department from the funnel in its heading.</p>
                         <SelfDrawn>
                             <SfGrid @ref="_consumption" ID="report-consumption" TValue="ConsumptionRow" DataSource="State!.Consumption" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
                                     AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
@@ -107,7 +107,7 @@
                                 <GridColumns>
                                     <GridColumn Field="@nameof(ConsumptionRow.Department)" HeaderText="Department" Width="140" />
                                     <GridColumn Field="@nameof(ConsumptionRow.Item)" HeaderText="Item" Width="240" />
-                                    <GridColumn Field="@nameof(ConsumptionRow.Released)" HeaderText="Released" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
+                                    <GridColumn Field="@nameof(ConsumptionRow.Released)" HeaderText="Transferred" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
                                     <GridColumn Field="@nameof(ConsumptionRow.Returned)" HeaderText="Returned" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
                                     <GridColumn Field="@nameof(ConsumptionRow.Consumed)" HeaderText="Consumed" Format="#,0.####" TextAlign="TextAlign.Right" Width="110" AllowFiltering="false" />
                                     <GridColumn Field="@nameof(ConsumptionRow.Unit)" HeaderText="Unit" Width="70" AllowFiltering="false" />

@@ -73,6 +73,8 @@ public static class StockReturnRules
                     : $"{at}: pick what the department took that comes back.");
             }
 
+            // Rounded first, so a quantity under the 4th decimal is refused rather than saved as 0.
+            line.StandardQuantity = Math.Round(line.StandardQuantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
             if (line.StandardQuantity <= 0m || line.StandardQuantity > ItemRules.MaxQuantity)
             {
                 throw new BusinessRuleException($"{at}: type how much {(toSupplier ? "goes" : "comes")} back, above 0.");
@@ -83,7 +85,6 @@ public static class StockReturnRules
                 throw new BusinessRuleException(toSupplier ? $"{at}: pick where it goes back from." : $"{at}: pick where it comes back to.");
             }
 
-            line.StandardQuantity = Math.Round(line.StandardQuantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
             line.Sublocation = line.BringsStock ? LocationRules.StoredSublocation(line.Sublocation) : string.Empty;
             line.Reason = TextRules.Optional(line.Reason, StockReturnLine.ReasonMaxLength, $"why {at} goes back");
             line.SortOrder = i + 1;

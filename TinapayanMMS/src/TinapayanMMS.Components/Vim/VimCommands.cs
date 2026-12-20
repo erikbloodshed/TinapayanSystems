@@ -17,7 +17,7 @@ public static class VimCommands
         new("items", 2, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.Items), false, ":items", "Items"),
         new("suppliers", 3, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.Suppliers), false, ":suppliers", "Suppliers"),
         new("purchases", 2, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.PurchaseOrders), false, ":purchases", "Purchase Orders"),
-        new("requisitions", 3, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.Requisitions), false, ":requisitions", "Requisitions"),
+        new("transfers", 3, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.MaterialTransfers), false, ":transfers", "Material Transfers"),
         new("returns", 3, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.Returns), false, ":returns", "Returns"),
         new("stock", 3, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.StockControl), false, ":stock", "Stock Control"),
         new("reports", 3, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.Reports), false, ":reports", "Reports"),

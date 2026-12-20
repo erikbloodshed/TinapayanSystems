@@ -1,0 +1,51 @@
+@page "/material-transfers"
+@page "/material-transfers/{Id:int}"
+@page "/material-transfers/new/{Number:int}"
+@inherits RecordViewBase<MaterialTransfersState, MaterialTransferForm>
+@implements IReloadsOnChanges
+@inject CurrentUserState CurrentUser
+
+<PageTitle>@(State!.Form?.Number ?? "Material Transfers") · TinapayanMMS</PageTitle>
+
+@* The Material Transfers view (docs/adr/0050): the transfers in a list, drafts and transferred, beside a strip of tabs, a
+   transfer open in each (MaterialTransferFormView), as Purchase Orders has them. The search finds a department's
+   transfers by its name. *@
+<div class="record-screen">
+    <FormsListCard List="State!.List" Title="Material Transfers" NewTooltip="New Material Transfer" CanEdit="_canEdit" SearchHint="Search by number, department or slip" />
+
+    <div class="record-details">
+        <RecordTabStrip TForm="MaterialTransferForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Material transfers open" />
+
+        @if (State!.Form is { } form)
+        {
+            <MaterialTransferFormView @key="form" Form="form" />
+        }
+        else
+        {
+            <section class="card empty-record">
+                <p>No material transfer is open. Pick one in the list, or start a new one for a department's slip.</p>
+                @if (_canEdit)
+                {
+                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Material Transfer" />
+                }
+            </section>
+        }
+    </div>
+</div>
+
+@code {
+    private bool _canEdit;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override string AddressRoot => "material-transfers";
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
+        [ChangeArea.MaterialTransfers, ChangeArea.Returns, ChangeArea.Stock, ChangeArea.Items, ChangeArea.Departments, ChangeArea.Locations, ChangeArea.UnitsOfMeasure, ChangeArea.StoresSettings];
+
+    protected override void OnInitialized()
+    {
+        _canEdit = CurrentUser.CanEdit(AccessArea.MaterialTransfers);
+        base.OnInitialized();
+    }
+}

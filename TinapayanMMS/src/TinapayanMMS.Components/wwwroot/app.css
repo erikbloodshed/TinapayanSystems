@@ -81,7 +81,7 @@ textarea.e-input::placeholder,
     font-size: inherit;
 }
 
-/* ---- The line grids' rows (LineGrid: a purchase order's lines, receiving's, a requisition's, an item's storage,
+/* ---- The line grids' rows (LineGrid: a purchase order's lines, receiving's, a material transfer's, an item's storage,
    Settings' tables), heading and lines alike: 22px, where base.css has the controls' 24px (--control-height), which a
    button and a box keep. A box, a picker or a date in a cell fills the row inside its line, its input and its buttons with it. ---- */
 :root {
@@ -776,23 +776,31 @@ textarea.e-input::placeholder,
     background: var(--color-sf-success);
 }
 
-/* An order's Receive and Return tabs (PurchaseOrderReceiveTab, PurchaseOrderReturnTab): the order line or the received row takes
-   what the fixed columns leave, at least 160px, the card scrolling sideways in a narrow window. A width leaves out the
-   cell's padding and borders, 25px. The Receive tab's is less each column Settings leaves out (PurchaseOrderReceiveTab). */
+/* An order's Receive tab (PurchaseOrderReceiveTab), a material transfer's lines (MaterialTransferFormView) and a return's
+   (StockReturnFormView, docs/adr/0050): the item, or what the row takes back, takes what the fixed columns leave, at least
+   160px, the card scrolling sideways in a narrow window. A width leaves out the cell's padding and borders, 25px. The Receive
+   tab's is less each column Settings leaves out (PurchaseOrderReceiveTab). */
 .receipt-lines .line-grid {
     min-width: var(--receipt-lines-width, 889px);
 }
 
+.material-lines .line-grid {
+    min-width: 900px;
+}
+
+/* What it takes back reads "PO-2026-0001 · Bread Flour" in 240px; the card scrolls sideways under that. */
 .return-lines .line-grid {
-    min-width: 780px;
+    min-width: 1080px;
 }
 
 .receipt-lines .line-grid th.col-number,
+.material-lines .line-grid th.col-number,
 .return-lines .line-grid th.col-number {
     width: 64px;
 }
 
 .receipt-lines .line-grid th.col-unit,
+.material-lines .line-grid th.col-unit,
 .return-lines .line-grid th.col-unit {
     width: 60px;
 }
@@ -801,17 +809,33 @@ textarea.e-input::placeholder,
     width: 110px;
 }
 
+.material-lines .line-grid th.col-place {
+    width: 200px;
+}
+
+.return-lines .line-grid th.col-place {
+    width: 140px;
+}
+
 .receipt-lines .line-grid th.col-date,
+.material-lines .line-grid th.col-date,
 .return-lines .line-grid th.col-date {
     width: 124px;
 }
 
-.receipt-lines .line-grid th.col-sublocation {
+.receipt-lines .line-grid th.col-sublocation,
+.return-lines .line-grid th.col-sublocation {
     width: 72px;
 }
 
+/* What a transfer's or a return's line has moved so far, marked * while the line differs from it. */
+.material-lines .line-grid th.col-moved,
+.return-lines .line-grid th.col-moved {
+    width: 90px;
+}
+
 .return-lines .line-grid th.col-reason {
-    width: 220px;
+    width: 150px;
 }
 
 /* The supplier's delivery receipt the row came on, at the Receive tab's end. */
@@ -900,31 +924,6 @@ textarea.e-input::placeholder,
 /* A figure in a line's cell (an amount, what's come in), right as its heading is. */
 .line-grid td.col-number {
     text-align: right;
-}
-
-/* A requisition's Release panel, under its lines in their card: its table's narrow columns, and the totals of what's
-   picked as a plain list. */
-.release-panel {
-    margin-top: 12px;
-}
-
-.release-lines .line-grid th.col-number,
-.release-lines .line-grid th.col-unit {
-    width: 72px;
-}
-
-.release-lines .line-grid th.col-item {
-    width: 220px;
-}
-
-.release-lines .line-grid th.col-flag {
-    width: 90px;
-}
-
-.release-totals {
-    margin: 8px 0 4px;
-    padding-left: 18px;
-    font-size: 0.85rem;
 }
 
 /* Stock Control's tables: wastage, adjustments (with a new place's cells), count sheets and transfers, their narrow

@@ -8,7 +8,7 @@
     <section class="card fixed-card">
         <p class="caption">Signed in as <strong>@State!.FullName</strong> (@State!.UserName)@(State!.IsAdministrator ? ", an administrator" : null).</p>
         <h2 class="section-header">My Default Location</h2>
-        <p class="caption">Where your new requisitions and receipt lines start. Leave it empty for the shop's default@(State!.ShopDefaultName.Length > 0 ? $", {State!.ShopDefaultName}" : null).</p>
+        <p class="caption">Where your new material transfers and receipt lines start. Leave it empty for the shop's default@(State!.ShopDefaultName.Length > 0 ? $", {State!.ShopDefaultName}" : null).</p>
         <FormRow Label="Default Location" For="my-default-location">
             <PickField TItem="LocationDetail" ID="my-default-location" Items="State!.Locations" Value="State!.DefaultLocation" TextOf="l => l.Name"
                        AllowEmpty="true" Placeholder="@(State!.ShopDefaultName.Length > 0 ? $"The shop's default: {State!.ShopDefaultName}" : "The shop's default")"

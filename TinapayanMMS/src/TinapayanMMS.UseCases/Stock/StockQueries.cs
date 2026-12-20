@@ -2,7 +2,6 @@ using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Accounts;
-using TinapayanMMS.UseCases.Requisitions;
 
 namespace TinapayanMMS.UseCases.Stock;
 
@@ -21,8 +20,8 @@ public sealed record StockCardLine(
     decimal In, decimal Out, decimal Balance, string? From, string? To, string? Department, string User, int? PurchaseOrderId = null);
 
 /// <summary>
-/// A line of an item's Order History: the purchase order or requisition it's on (<see cref="FormType"/> is
-/// <see cref="FormNumbers.PurchaseOrders"/> or <see cref="FormNumbers.Requisitions"/>), its number (none for a draft), its
+/// A line of an item's Order History: the purchase order or material transfer it's on (<see cref="FormType"/> is
+/// <see cref="FormNumbers.PurchaseOrders"/> or <see cref="FormNumbers.MaterialTransfers"/>), its number (none for a draft), its
 /// day, the supplier or department, its step as the form's screen says it, and the line's quantity in its unit, with a
 /// purchase order's price of one.
 /// </summary>
@@ -38,8 +37,8 @@ public interface IStockQueries
     Task<IReadOnlyList<StockCardLine>> GetStockCardAsync(int itemId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The purchase orders and requisitions naming the item, a row for each line, oldest first: the purchase orders only
-    /// with their own View right, the requisitions only with theirs.
+    /// The purchase orders and material transfers naming the item, a row for each line, oldest first: the purchase orders
+    /// only with their own View right, the transfers only with theirs.
     /// </summary>
     Task<IReadOnlyList<ItemOrderLine>> GetOrderHistoryAsync(int itemId, CancellationToken cancellationToken);
 }
@@ -81,12 +80,12 @@ internal sealed class StockQueries(IStockReads reads, ICurrentUser current) : IS
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Items);
         var rows = await reads.OrdersOfAsync(
-            itemId, AccessRules.CanView(current.User, AccessArea.PurchaseOrders), AccessRules.CanView(current.User, AccessArea.Requisitions), cancellationToken);
+            itemId, AccessRules.CanView(current.User, AccessArea.PurchaseOrders), AccessRules.CanView(current.User, AccessArea.MaterialTransfers), cancellationToken);
         return [.. rows.Select(r => new ItemOrderLine(
             r.FormType, r.FormId, r.LineId, r.Number, r.On, r.Party, StatusOf(r), r.Quantity, r.Unit, r.UnitPrice))];
     }
 
-    // The form's step as its own screen says it: a purchase order's "Open" or "Completed", a requisition's "Partly released".
+    // The form's step as its own screen says it: a purchase order's "Open" or "Completed", a transfer's "Draft" or "Transferred".
     private static string StatusOf(ItemOrderRow row)
     {
         if (row.OrderStatus is { } order)
@@ -94,7 +93,6 @@ internal sealed class StockQueries(IStockReads reads, ICurrentUser current) : IS
             return ReportRules.Words(PurchaseOrderRules.Now(order));
         }
 
-        var words = RequisitionEditor.Words(RequisitionRules.Now(row.RequisitionStatus ?? RequisitionStatus.Draft));
-        return string.Concat(words[..1].ToUpperInvariant(), words[1..]);
+        return row.TransferStatus == MaterialTransferStatus.Transferred ? "Transferred" : "Draft";
     }
 }

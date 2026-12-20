@@ -15,7 +15,7 @@ public class QuickFindStateTests
         new("items/3", "Flour, All-Purpose", "Item", "F2"),
         new("suppliers/1", "Crème Mills", "Supplier", null),
         new("purchase-orders/7", "PO-2026-0007", "Purchase order", "Crème Mills"),
-        new("requisitions/4", "MIS-2026-0002", "Release", "PS-2026-0012"),
+        new("material-transfers/4", "MT-2026-0002", "Material transfer", "Production"),
     ];
 
     [Test]
@@ -24,7 +24,7 @@ public class QuickFindStateTests
         QuickFindState.Match(Records, " flour ").Select(r => r.Address).Should().Equal(["items/3", "items/2"], "starts with it, then a word starts with it");
         QuickFindState.Match(Records, "creme").Select(r => r.Address).Should().Equal("suppliers/1");
         QuickFindState.Match(Records, "2026-0007").Select(r => r.Address).Should().Equal("purchase-orders/7");
-        QuickFindState.Match(Records, "mis-2026").Single().Address.Should().Be("requisitions/4", "a release opens with its requisition");
+        QuickFindState.Match(Records, "mt-2026").Single().Address.Should().Be("material-transfers/4");
         QuickFindState.Match(Records, "   ").Should().BeEmpty();
         await Task.CompletedTask;
     }

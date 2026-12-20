@@ -30,8 +30,8 @@ internal sealed class QuickFindQueries(IFindReads reads, ICurrentUser current) :
         FindKind.Item => AccessArea.Items,
         FindKind.Supplier => AccessArea.Suppliers,
         FindKind.PurchaseOrder => AccessArea.PurchaseOrders,
-        FindKind.Requisition or FindKind.Release => AccessArea.Requisitions,
-        FindKind.StoresReturn => AccessArea.Returns,
+        FindKind.MaterialTransfer => AccessArea.MaterialTransfers,
+        FindKind.StockReturn => AccessArea.Returns,
         _ => AccessArea.StockControl,
     };
 
@@ -41,8 +41,8 @@ internal sealed class QuickFindQueries(IFindReads reads, ICurrentUser current) :
         FindKind.Item => "items",
         FindKind.Supplier => "suppliers",
         FindKind.PurchaseOrder => "purchase-orders",
-        FindKind.Requisition or FindKind.Release => "requisitions",
-        FindKind.StoresReturn => "returns",
+        FindKind.MaterialTransfer => "material-transfers",
+        FindKind.StockReturn => "returns",
         FindKind.Wastage => "stock-control/wastage",
         FindKind.Adjustment => "stock-control/adjustments",
         FindKind.CountSheet => "stock-control/counts",
@@ -52,8 +52,8 @@ internal sealed class QuickFindQueries(IFindReads reads, ICurrentUser current) :
     private static string KindOf(FindKind kind) => kind switch
     {
         FindKind.PurchaseOrder => "Purchase order",
-        FindKind.Release => "Release",
-        FindKind.StoresReturn => "Return to stores",
+        FindKind.MaterialTransfer => "Material transfer",
+        FindKind.StockReturn => "Return",
         FindKind.Wastage => "Wastage report",
         FindKind.CountSheet => "Count sheet",
         _ => kind.ToString(),

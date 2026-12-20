@@ -2,14 +2,15 @@
 @using TinapayanMMS.ApplicationCore.Rules
 @* An item's Movement History tab (ItemFormView), as inFlow's: every movement of its stock, oldest first, what came in and
    went out and the balance after each, in its standard unit. As an order's Receive tab: a table that takes no typing, ten
-   empty rows drawn closed under its lines (LineGrid's ClosedRows). A purchase order's number opens it. *@
+   empty rows drawn closed under its lines (LineGrid's ClosedRows). A purchase order's, a material transfer's or a return's
+   number opens it. *@
 <div class="tab-card">
     <div class="table-card-lines history-lines movement-lines">
         <LineGrid TRow="StockCardLine" Items="State.Movements" NewItem="_blank" BlankRows="10" ReadOnly="true" ClosedRows="true" RowHeaders="false">
             <Header>
                 <th class="col-when">Date</th>
                 <th class="col-what">Type</th>
-                <th class="col-form" data-title="The form that moved it: a purchase order's number opens it.">Form</th>
+                <th class="col-form" data-title="The form that moved it: a purchase order's, a material transfer's or a return's number opens it.">Form</th>
                 <th>From</th>
                 <th>To</th>
                 <th>Department</th>
@@ -24,9 +25,9 @@
                     <td class="cell-text">@line.OccurredAt.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture)</td>
                     <td class="cell-text">@ReportRules.Words(line.Type)</td>
                     <td class="cell-text">
-                        @if (line.PurchaseOrderId is { } order)
+                        @if (AddressOf(line) is { } address)
                         {
-                            <a href="@FormattableString.Invariant($"purchase-orders/{order}")">@line.FormNumber</a>
+                            <a href="@address">@line.FormNumber</a>
                         }
                         else
                         {
@@ -63,6 +64,15 @@
         _blank = () => new(--_blanks, default, default, string.Empty, 0, string.Empty, 0m, 0m, 0m, null, null, null, string.Empty);
 
     [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
+
+    // The screen that shows the form that moved it: an order's, a material transfer's or a return's; none for another form.
+    private static string? AddressOf(StockCardLine line) => line switch
+    {
+        { PurchaseOrderId: { } order } => FormattableString.Invariant($"purchase-orders/{order}"),
+        { FormType: FormNumbers.MaterialTransfers } => FormattableString.Invariant($"material-transfers/{line.FormId}"),
+        { FormType: FormNumbers.Returns } => FormattableString.Invariant($"returns/{line.FormId}"),
+        _ => null,
+    };
 
     /// <summary>A quantity as the history tabs show it: to 4 decimals, as much as it has.</summary>
     internal static string Quantity(decimal value) => value.ToString("#,0.####", CultureInfo.CurrentCulture);

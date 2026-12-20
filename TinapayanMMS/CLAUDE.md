@@ -9,7 +9,7 @@ open items (`build-plan.md`), the window's design notes (`maui-app.md`) and MMS 
 those files up to date when a decision changes: rewrite what they say, and log the change in the build plan.
 
 TinapayanMMS is the raw-materials stores (warehouse) system of a bakeshop: receiving from suppliers, purchase orders,
-requisitions from the departments (production, the store, the kitchen…) typed in from their paper slips as they're released, returns,
+material transfers to the departments (production, the store, the kitchen…) typed in from their paper slips, returns to suppliers and to storage,
 wastage, adjustments, count sheets and transfers, kept by place, at several locations. It's client and server (ADR
 0002): **MMS Server**, an ASP.NET Core Windows service, is the only thing that touches PostgreSQL; **the MMS app**, a
 .NET MAUI Blazor Hybrid window with Syncfusion Blazor screens, runs on every PC and reaches the server over HTTPS with a
