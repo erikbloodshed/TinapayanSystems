@@ -114,8 +114,8 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     /// <summary>A line of what came in, as the Receive tab sends it: its order line and day are filled in as it's saved.</summary>
     protected static ReceivedLineDetail Came(
         int itemId, int unitId, decimal quantity, int locationId = Location.WarehouseId,
-        string sublocation = "", decimal? temperature = null, string? reference = null) =>
-        new(0, 0, itemId, unitId, quantity, locationId, sublocation, temperature, default, reference);
+        string sublocation = "", string? reference = null) =>
+        new(0, 0, itemId, unitId, quantity, locationId, sublocation, default, reference);
 
     // How many standard units one of the item's unit is: its purchasing or issuing unit's factor, else 1.
     private static decimal ReceivingFactor(Item item, int unitId) =>

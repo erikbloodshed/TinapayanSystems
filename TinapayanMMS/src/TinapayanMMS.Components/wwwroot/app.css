@@ -497,7 +497,7 @@
    what the fixed columns leave, at least 160px, the card scrolling sideways in a narrow window. A width leaves out the
    cell's padding and borders, 25px. The Receive tab's is less each column Settings leaves out (PurchaseOrderReceiveTab). */
 .receipt-lines .line-grid {
-    min-width: var(--receipt-lines-width, 950px);
+    min-width: var(--receipt-lines-width, 889px);
 }
 
 .return-lines .line-grid {
@@ -525,11 +525,6 @@
 
 .receipt-lines .line-grid th.col-sublocation {
     width: 72px;
-}
-
-.receipt-lines .line-grid th.col-temperature {
-    width: 36px;
-    text-align: right;
 }
 
 .return-lines .line-grid th.col-reason {

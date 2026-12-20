@@ -20,8 +20,9 @@ public sealed record OrderLineChoice(int LineId, string Text);
 /// is no Receive button and no receiving report: the order's own number carries every movement. Auto Fill adds a row for
 /// each order line with some still to come, and the Purchase tab's Receive Everything fills them all, saves and completes
 /// the order. The rows are in the form's undo with the rest of it, and need Receiving's Edit right. Settings → Stock and
-/// Purchasing can leave out the Sublocation and °C columns (ReceivingFields): a row then sends what it would start with,
-/// worked out as it's sent (SublocationSent, TemperatureSent), not what was typed before the column went.
+/// Purchasing can leave out the Sublocation column (ReceivingFields): a row in stock then keeps the shelf it came in on,
+/// and any other sends what it would start with, worked out as it's sent (SublocationSent), not what was typed before
+/// the column went.
 /// </summary>
 public sealed partial class PurchaseOrderForm
 {
@@ -85,16 +86,17 @@ public sealed partial class PurchaseOrderForm
             : (Choices.Items.FirstOrDefault(i => i.Id == row.Item?.Id) ?? row.Item)?.IsStocked ?? true;
     }
 
-    // What a row sends of its place's fields: each as typed, or, its column left out by Settings, what the row would start
-    // with, worked out as it's sent: its item's sublocation at its item's location, and no temperature. A row that brings no
-    // stock in sends no sublocation.
-
     private ReceivedLineDetail? StoredReceived(int id) => id == 0 ? null : (_savedStock?.Received ?? []).FirstOrDefault(r => r.Id == id);
 
+    // What a row sends as its sublocation: as typed, or, the column left out by Settings, the shelf a row in stock came in
+    // on while its item and location are as saved (Save would otherwise move what came off that shelf), and else what the
+    // row would start with, worked out as it's sent: its item's sublocation at its item's location. A row that brings no
+    // stock in sends none.
     private string SublocationSent(ReceivedLineRow row) =>
-        !BringsStock(row) ? string.Empty : Choices.ReceivesSublocation ? row.Sublocation.Trim() : SublocationAt(row);
-
-    private decimal? TemperatureSent(ReceivedLineRow row) => Choices.ReceivesTemperature ? row.Temperature : null;
+        !BringsStock(row) ? string.Empty
+        : Choices.ReceivesSublocation ? row.Sublocation.Trim()
+        : StoredReceived(row.Id) is { } saved && saved.ItemId == row.Item?.Id && saved.LocationId == row.Location?.Id ? saved.Sublocation ?? string.Empty
+        : SublocationAt(row);
 
     /// <summary>The order's lines a row can bring in: "1 · Bread Flour".</summary>
     public IReadOnlyList<OrderLineChoice> OrderLineChoices =>
@@ -340,7 +342,7 @@ public sealed partial class PurchaseOrderForm
     private static PurchaseOrderReceiveSnapshot? ReceiveSnapshotOf(PurchaseOrderDetail detail, PurchaseOrderStock? stock) =>
         stock is { } came
             ? new([.. came.Received.Select(l => new ReceivedLineSnapshot(
-                l.Id, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation ?? string.Empty, l.Temperature,
+                l.Id, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation ?? string.Empty,
                 l.PurchaseOrderLineId, l.ReceivedOn, l.Reference ?? string.Empty))])
             : detail.Id != 0 && PurchaseOrderRules.HasBeenPlaced(detail.Status) ? new([]) : null;
 
@@ -358,7 +360,6 @@ public sealed partial class PurchaseOrderForm
                 Quantity = line.Quantity,
                 Location = Choices.Locations.FirstOrDefault(l => l.Id == line.LocationId),
                 Sublocation = line.Sublocation,
-                Temperature = line.Temperature,
                 ReceivedOn = line.ReceivedOn,
                 Reference = line.Reference,
             }));
@@ -382,7 +383,7 @@ public sealed partial class PurchaseOrderForm
     private IReadOnlyList<ReceivedLineDetail> ReceivedPart() =>
         [.. ToSave(ReceiveLines, static l => l.IsBlank).Select(l => new ReceivedLineDetail(
             l.Id, l.OrderLineId ?? 0, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.Location?.Id ?? 0, SublocationSent(l),
-            TemperatureSent(l), l.ReceivedOn ?? _view.Today, Kept(l.Reference)))];
+            l.ReceivedOn ?? _view.Today, Kept(l.Reference)))];
 
     private static string? Kept(string typed) => string.IsNullOrWhiteSpace(typed) ? null : typed.Trim();
 }

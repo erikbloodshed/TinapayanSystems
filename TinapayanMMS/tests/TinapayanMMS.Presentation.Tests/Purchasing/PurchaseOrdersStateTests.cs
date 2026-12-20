@@ -309,6 +309,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
+        await AsksForSublocationAsync(w);
         var form = await OpenTwoLinesAsync(w);
 
         // 100 kg onto B2, 50 kg onto the warehouse's floor: a row of either could take from both, as stock is the item's
@@ -734,27 +735,28 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
+        await AsksForSublocationAsync(w);
         var typed = await OpenTwoLinesAsync(w);
         await typed.AutoFillCommand.ExecuteAsync();
-        var row = typed.ReceiveLines[0];
-        (row.Temperature, row.Sublocation) = (4m, "B2");
+        typed.ReceiveLines[0].Sublocation = "B2";
         await typed.SaveCommand.ExecuteAsync();
         typed.ErrorMessage.Should().BeNull();
-        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(new ReceivingFields(Sublocation: false, Temperature: false), AllowsNegativeStock: false), Cancellation);
+        await UseCase<IStoresSettingsEditor>(buyer).SaveAsync(new StoresSettingsDetail(new ReceivingFields(Sublocation: false), AllowsNegativeStock: false), Cancellation);
 
         using var view = await ViewAsync(buyer, w.BuyerUser);
         view.OpenRecord(typed.EditingId);
         var form = view.Form!;
         await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
-        form.ReceiveLines[0].Should().Match<ReceivedLineRow>(l => l.Temperature == 4m && l.Sublocation == "B2",
-            "a row already in stock keeps what it came in under, the columns gone or not");
+        form.ReceiveLines[0].Should().Match<ReceivedLineRow>(l => l.Sublocation == "B2",
+            "a row already in stock keeps what it came in under, the column gone or not");
         await form.AutoFillCommand.ExecuteAsync();
         form.ReceiveLines[^1].Sublocation = "C7";
         await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
-        form.ReceiveLines[^1].Should().Match<ReceivedLineRow>(l => l.Temperature == null && l.Sublocation.Length == 0,
-            "no temperature and the item's own place, though a shelf was typed while the column showed");
+        form.ReceiveLines[0].Sublocation.Should().Be("B2", "Save leaves what came in on a shelf there, the column gone");
+        form.ReceiveLines[^1].Should().Match<ReceivedLineRow>(l => l.Sublocation.Length == 0,
+            "the item's own place, though a shelf was typed while the column showed");
     });
 
     // An open order of 4 and 2 sacks of flour, its form opened and ready to receive; the view stays open with it.
@@ -803,6 +805,10 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
             [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
         return new World(buyer, Signed(buyerUser), flour, sack, mills);
     }
+
+    // The Receive tab's Sublocation column turned on, off as a new shop starts: before a form opens, which reads it then.
+    private static async Task AsksForSublocationAsync(World w) =>
+        await UseCase<IStoresSettingsEditor>(w.Buyer).SaveAsync(new StoresSettingsDetail(new ReceivingFields(Sublocation: true), AllowsNegativeStock: false), Cancellation);
 
     private static SignedInUser Signed(User user) =>
         new(user.Id, user.UserName, user.FullName, user.IsAdministrator, [.. user.Rights.Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit))]);

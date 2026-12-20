@@ -21,9 +21,6 @@ public readonly record struct OrderLineToCome(int LineId, decimal Remaining, dec
 /// </summary>
 public static class PurchaseOrderReceivingRules
 {
-    public const decimal MinTemperature = -60m;
-    public const decimal MaxTemperature = 100m;
-
     /// <summary>
     /// Trims and checks <paramref name="lines"/> against <paramref name="order"/>, in order, refusing with why: each line
     /// names a line of the order and its item, counts in one of the item's units, above 0, and where it's put away; each takes its standard quantity, its order line's price after discount, and its
@@ -97,11 +94,6 @@ public static class PurchaseOrderReceivingRules
         if (line.LocationId <= 0)
         {
             throw new BusinessRuleException($"{at}: pick where {item.Name} is put away.");
-        }
-
-        if (line.Temperature is < MinTemperature or > MaxTemperature)
-        {
-            throw new BusinessRuleException($"{at}: a temperature is from {MinTemperature} to {MaxTemperature} °C.");
         }
 
         var stocks = BringsStock(line, item, was);

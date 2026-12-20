@@ -54,13 +54,10 @@ public sealed record PurchasingChoices(
     IReadOnlyList<SupplierTaxingScheme> SupplierSchemes, ReceivingFields Receiving, bool AllowsNegativeStock)
 {
     /// <summary>Nothing picked from yet, as the view stands before its first load.</summary>
-    public static PurchasingChoices Empty { get; } = new([], [], [], [], [], [], [], [], ReceivingFields.All, false);
+    public static PurchasingChoices Empty { get; } = new([], [], [], [], [], [], [], [], ReceivingFields.Default, false);
 
     /// <summary>The Receive tab asks for a sublocation: without it, what came goes to its item's own at its item's location.</summary>
     public bool ReceivesSublocation => Receiving.Sublocation;
-
-    /// <summary>The Receive tab asks for the temperature taken on arrival: without it, none is.</summary>
-    public bool ReceivesTemperature => Receiving.Temperature;
 
     /// <summary>The scheme <paramref name="supplierId"/>'s orders start with, while it's in use; none without one.</summary>
     public TaxingSchemeDetail? SchemeOfSupplier(int supplierId) =>

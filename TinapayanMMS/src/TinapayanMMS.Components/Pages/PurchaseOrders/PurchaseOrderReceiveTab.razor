@@ -7,8 +7,8 @@
    As the Purchase tab's table: ten empty rows typed into from the first, the next opening once the row above names its
    order line; Insert Line (or the Insert key) and Remove Line right under it; a row dragged by its row header. The table
    always shows: while nothing can be received (a new order, a cancelled one) its empty rows are drawn closed
-   (LineGrid's ClosedRows), with why under them. Sublocation and °C show only while Settings → Stock and Purchasing
-   asks for them (ReceivingFields). *@
+   (LineGrid's ClosedRows), with why under them. Sublocation shows only while Settings → Stock and Purchasing asks for
+   it (ReceivingFields). *@
 <div class="tab-card">
     <div class="table-card-lines receipt-lines" style="@WidthStyle">
         <LineGrid @ref="_lines" TRow="ReceivedLineRow" Items="State.ReceiveLines" NewItem="State.NewReceiveLine" BlankRows="10" ReadOnly="@(!State.CanReceive)" ClosedRows="true"
@@ -22,10 +22,6 @@
                 @if (Fields.Sublocation)
                 {
                     <th class="col-sublocation">Sublocation</th>
-                }
-                @if (Fields.Temperature)
-                {
-                    <th class="col-temperature" data-title="The temperature taken on arrival, °C, for chilled and frozen goods.">°C</th>
                 }
                 <th class="col-date" data-title="The day it came: the row above's, or today, to start with.">Received</th>
                 <th class="col-reference" data-title="The supplier's delivery receipt or invoice number it came on: the row above's to start with.">Supplier's DR</th>
@@ -53,11 +49,6 @@
                                    ReadOnly="@(!State.CanReceive || !State.BringsStock(row))" Placeholder="@(State.BringsStock(row) ? null : "Non-stocked")" CssClass="cell-field"
                                    Tooltip="@(!State.BringsStock(row) ? "A non-stocked item comes in for the record: nothing of it is kept in stock."
                                        : row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
-                }
-                @if (Fields.Temperature)
-                {
-                    <td><NumberField TValue="decimal?" Value="row.Temperature" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Temperature), static (ReceivedLineRow r, decimal? v) => r.Temperature = v))" Format="0.#"
-                                     ReadOnly="!State.CanReceive" CssClass="cell-field" /></td>
                 }
                 <td><DateField Value="row.ReceivedOn" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.ReceivedOn), static (ReceivedLineRow r, DateOnly? v) => r.ReceivedOn = v))"
                                ReadOnly="!State.CanReceive" CssClass="cell-field" /></td>
@@ -118,12 +109,13 @@
 
     [Inject] private PrintPreviews Previews { get; set; } = null!;
 
-    // Which of a place's fields Settings → Stock and Purchasing has the tab ask for.
+    // Whether Settings → Stock and Purchasing has the tab ask for a sublocation.
     private ReceivingFields Fields => State.Choices.Receiving;
 
-    // The table's least width (app.css's 950px), less each column left out: its width there and its cell's 25px.
+    // The table's least width (app.css's 889px), less the Sublocation column when it's left out: its width there and its
+    // cell's 25px.
     private string WidthStyle =>
-        $"--receipt-lines-width: {950 - (Fields.Sublocation ? 0 : 97) - (Fields.Temperature ? 0 : 61)}px";
+        $"--receipt-lines-width: {889 - (Fields.Sublocation ? 0 : 97)}px";
 
     private LineGrid<ReceivedLineRow>? _lines;
 

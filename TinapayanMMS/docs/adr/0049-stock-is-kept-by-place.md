@@ -35,7 +35,8 @@ each location and nothing finer.
   - The Storage table (ADR 0048) posts each change straight to its place.
 - **Expiry is gone with the lots**: no earliest-expiry-first, no refusal of what's past its date, no Expiring report, and
   an item has no Tracks Expiry or Shelf Life. Settings → Stock and Purchasing keeps the Receive tab's Sublocation and
-  Temperature columns and negative stock, and drops Lot, Expiry and the near-expiry days.
+  Temperature columns and negative stock, and drops Lot, Expiry and the near-expiry days. (Since 2026-12-20 the
+  temperature is gone too, and Sublocation starts off: the build plan's log.)
 - **A non-stocked item's lines (ADR 0047) carry `BringsStock`** on a received line and a release line, where a line with
   no lot used to say so.
 - **TinapayanBMS's wire is kept as it is**: `ProductionLot` still has its lot number (empty) and expiry (none), and the

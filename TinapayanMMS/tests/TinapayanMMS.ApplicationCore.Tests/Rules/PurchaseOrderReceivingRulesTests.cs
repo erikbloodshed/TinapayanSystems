@@ -35,14 +35,13 @@ public class PurchaseOrderReceivingRulesTests
     }
 
     [Test]
-    public async Task A_received_line_needs_how_much_came_a_place_and_a_temperature_in_range()
+    public async Task A_received_line_needs_how_much_came_in_one_of_its_units_and_a_place()
     {
         var order = Order();
 
         Refusal(order, Line(orderLineId: 10, sacks: 0m)).Should().Be("Line 1: type how much of Bread Flour came, above 0.");
         Refusal(order, Nowhere()).Should().Be("Line 1: pick where Bread Flour is put away.");
         Refusal(order, Line(orderLineId: 10, sacks: 1m, unit: 9)).Should().Be("Line 1: Bread Flour isn't counted in that unit. Pick one of its own.");
-        Refusal(order, Chilled(temperature: -80m)).Should().Be("Line 1: a temperature is from -60 to 100 °C.");
         await Task.CompletedTask;
     }
 
@@ -188,11 +187,4 @@ public class PurchaseOrderReceivingRulesTests
     };
 
     private static ReceivedLine Nowhere() => new() { PurchaseOrderLineId = 10, ItemId = 1, UnitId = 2, Quantity = 1m };
-
-    private static ReceivedLine Chilled(decimal temperature)
-    {
-        var line = Line(orderLineId: 10, sacks: 1m);
-        line.Temperature = temperature;
-        return line;
-    }
 }

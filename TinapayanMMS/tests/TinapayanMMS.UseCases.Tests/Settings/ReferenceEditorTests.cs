@@ -182,19 +182,19 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
     }
 
     [Test]
-    public async Task Receiving_asks_for_every_field_until_some_are_turned_off_and_purchasing_hears_of_it()
+    public async Task Receiving_asks_for_no_sublocation_until_it_is_turned_on_and_purchasing_hears_of_it()
     {
         using var services = UseCasesAs(await SeedUserAsync(
             "keeper", rights: [Right(AccessArea.Settings, edit: true), Right(AccessArea.PurchaseOrders, edit: false)]));
         var stores = UseCase<IStoresSettingsEditor>(services);
         var defaults = await stores.GetAsync(Cancellation);
 
-        await stores.SaveAsync(new StoresSettingsDetail(new ReceivingFields(Sublocation: false, Temperature: true), AllowsNegativeStock: false), Cancellation);
+        await stores.SaveAsync(new StoresSettingsDetail(new ReceivingFields(Sublocation: true), AllowsNegativeStock: false), Cancellation);
 
-        defaults.Receiving.Should().Be(ReceivingFields.All);
-        (await stores.GetAsync(Cancellation)).Receiving.Should().Be(new ReceivingFields(false, true));
+        defaults.Receiving.Should().Be(new ReceivingFields(Sublocation: false)).And.Be(ReceivingFields.Default);
+        (await stores.GetAsync(Cancellation)).Receiving.Should().Be(new ReceivingFields(true));
         var choices = await UseCase<IPurchaseOrderQueries>(services).GetChoicesAsync(Cancellation);
-        choices.Receiving.Should().Be(new ReceivingFields(false, true));
+        choices.Receiving.Should().Be(new ReceivingFields(true));
         services.GetRequiredService<RecordedChanges>().Published.Should().Equal((ChangeArea.StoresSettings, (long)StoresSettings.SingletonId));
     }
 

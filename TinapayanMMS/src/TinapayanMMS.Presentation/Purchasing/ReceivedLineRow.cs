@@ -6,7 +6,7 @@ namespace TinapayanMMS.Presentation.Purchasing;
 
 /// <summary>
 /// A line of a purchase order's Receive tab (docs/adr/0045), typed straight into its table: the order line it brings in, its
-/// item, one of its units and how much, where it's put away, the temperature taken, the day it came
+/// item, one of its units and how much, where it's put away, the day it came
 /// and the supplier's DR it came on. <see cref="Id"/> is the line as last saved, 0 for one new since. Picking the order line
 /// fills in what it starts with (PurchaseOrderForm.FillReceiveRow).
 /// </summary>
@@ -40,9 +40,7 @@ public sealed class ReceivedLineRow : ObservableRow
 
     public string Sublocation { get => _sublocation; set => RaiseAndSetIfChanged(ref _sublocation, value ?? string.Empty); }
 
-    private decimal? _temperature;
 
-    public decimal? Temperature { get => _temperature; set => RaiseAndSetIfChanged(ref _temperature, value); }
 
     private DateOnly? _receivedOn;
 
@@ -70,10 +68,10 @@ public sealed class ReceivedLineRow : ObservableRow
     }
 
     public ReceivedLineSnapshot ToSnapshot() =>
-        new(Id, Item?.Id, Unit?.Id, Quantity, Location?.Id, Sublocation, Temperature, OrderLineId, ReceivedOn, Reference);
+        new(Id, Item?.Id, Unit?.Id, Quantity, Location?.Id, Sublocation, OrderLineId, ReceivedOn, Reference);
 }
 
 /// <summary>A line of what came in as an undo step holds it, its picks by id.</summary>
 public sealed record ReceivedLineSnapshot(
-    int Id, int? ItemId, int? UnitId, decimal? Quantity, int? LocationId, string Sublocation, decimal? Temperature,
+    int Id, int? ItemId, int? UnitId, decimal? Quantity, int? LocationId, string Sublocation,
     int? OrderLineId = null, DateOnly? ReceivedOn = null, string Reference = "");

@@ -20,7 +20,7 @@ public partial class StoresSettingsEntityType
             "TinapayanMMS.Domain.Entities.StoresSettings",
             typeof(StoresSettings),
             baseEntityType,
-            propertyCount: 4,
+            propertyCount: 3,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -47,20 +47,10 @@ public partial class StoresSettingsEntityType
             typeof(bool),
             propertyInfo: typeof(StoresSettings).GetProperty("ReceivesSublocation", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
             fieldInfo: typeof(StoresSettings).GetField("<ReceivesSublocation>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: true);
+            sentinel: false);
         receivesSublocation.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         receivesSublocation.AddAnnotation("Relational:ColumnName", "receives_sublocation");
-        receivesSublocation.AddAnnotation("Relational:DefaultValue", true);
-
-        var receivesTemperature = runtimeEntityType.AddProperty(
-            "ReceivesTemperature",
-            typeof(bool),
-            propertyInfo: typeof(StoresSettings).GetProperty("ReceivesTemperature", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(StoresSettings).GetField("<ReceivesTemperature>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            sentinel: true);
-        receivesTemperature.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        receivesTemperature.AddAnnotation("Relational:ColumnName", "receives_temperature");
-        receivesTemperature.AddAnnotation("Relational:DefaultValue", true);
+        receivesSublocation.AddAnnotation("Relational:DefaultValue", false);
 
         var key = runtimeEntityType.AddKey(
             new[] { id });

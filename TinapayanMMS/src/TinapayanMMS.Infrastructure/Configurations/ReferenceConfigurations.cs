@@ -85,9 +85,8 @@ public sealed class StoresSettingsConfiguration : IEntityTypeConfiguration<Store
     {
         builder.Property(s => s.Id).ValueGeneratedNever();
 
-        // On for the row saved before they were added; always written, so an Add saving one off keeps it off.
-        builder.Property(s => s.ReceivesSublocation).HasDefaultValue(true).ValueGeneratedNever();
-        builder.Property(s => s.ReceivesTemperature).HasDefaultValue(true).ValueGeneratedNever();
+        // Off as a new shop starts; always written, so an Add saving it on keeps it on.
+        builder.Property(s => s.ReceivesSublocation).HasDefaultValue(false).ValueGeneratedNever();
     }
 }
 

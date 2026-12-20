@@ -17,7 +17,7 @@ public static class SettingsPages
         "What receiving asks for, and whether stock may go below 0.",
         SettingsReach.Everyone)
     {
-        Holds = ["Receiving", "Sublocation", "Temperature", "Negative Stock", "Below Zero"],
+        Holds = ["Receiving", "Sublocation", "Negative Stock", "Below Zero"],
     };
 
     public static SettingsPage Printing { get; } = new(

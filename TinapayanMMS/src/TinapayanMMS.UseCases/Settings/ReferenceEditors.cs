@@ -273,7 +273,6 @@ internal sealed class StoresSettingsEditor(IStoresSettingsRepository settings, I
             new StoresSettings
             {
                 ReceivesSublocation = receiving.Sublocation,
-                ReceivesTemperature = receiving.Temperature,
                 AllowsNegativeStock = detail.AllowsNegativeStock,
             },
             cancellationToken);

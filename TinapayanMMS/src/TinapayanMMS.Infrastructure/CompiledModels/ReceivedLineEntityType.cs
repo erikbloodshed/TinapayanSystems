@@ -21,7 +21,7 @@ public partial class ReceivedLineEntityType
             "TinapayanMMS.Domain.Entities.ReceivedLine",
             typeof(ReceivedLine),
             baseEntityType,
-            propertyCount: 16,
+            propertyCount: 15,
             foreignKeyCount: 5,
             unnamedIndexCount: 5,
             keyCount: 1);
@@ -141,17 +141,6 @@ public partial class ReceivedLineEntityType
             maxLength: 50);
         sublocation.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         sublocation.AddAnnotation("Relational:ColumnName", "sublocation");
-
-        var temperature = runtimeEntityType.AddProperty(
-            "Temperature",
-            typeof(decimal?),
-            propertyInfo: typeof(ReceivedLine).GetProperty("Temperature", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(ReceivedLine).GetField("<Temperature>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            precision: 5,
-            scale: 1);
-        temperature.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        temperature.AddAnnotation("Relational:ColumnName", "temperature");
 
         var unitId = runtimeEntityType.AddProperty(
             "UnitId",

@@ -128,9 +128,6 @@ public sealed class ReceivedLine
 
     public string Sublocation { get; set; } = string.Empty;
 
-    /// <summary>The temperature taken on arrival, °C, for chilled and frozen goods.</summary>
-    public decimal? Temperature { get; set; }
-
     /// <summary>
     /// Whether it brought stock in at its place. Not for a line of a non-stocked item as it was first saved
     /// (docs/adr/0047), whose sublocation is empty: it counts against its order with no stock.

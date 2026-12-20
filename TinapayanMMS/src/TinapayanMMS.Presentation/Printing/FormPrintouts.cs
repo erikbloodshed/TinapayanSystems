@@ -53,7 +53,7 @@ public static class FormPrintouts
 
     /// <summary>
     /// The slip of a delivery on <paramref name="form"/>'s Receive tab (docs/adr/0045): its rows of one day, with the order's
-    /// number, the supplier's DR, and each row's place and temperature. The order has no receiving report to print.
+    /// number, the supplier's DR, and each row's place. The order has no receiving report to print.
     /// </summary>
     public static Printout OfReceipt(PurchaseOrderForm form, DateOnly day, DateTime printedAt)
     {
@@ -68,11 +68,11 @@ public static class FormPrintouts
             ],
             new PrintedTable(
                 null,
-                [new("Item"), new("Quantity", IsNumber: true), new("Place"), new("Temp °C", IsNumber: true)],
+                [new("Item"), new("Quantity", IsNumber: true), new("Place")],
                 [.. lines.Select(l =>
                 {
                     var (item, quantity, place) = PurchaseOrderForm.ReceivedTextOf(l);
-                    return Row(item, quantity, place, Quantity(l.Temperature));
+                    return Row(item, quantity, place);
                 })]),
             ["Received by", "Checked by"]);
     }

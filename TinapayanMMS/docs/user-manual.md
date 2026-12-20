@@ -101,14 +101,10 @@ A count sheet warns too. It takes out the difference from what was expected when
 emptied while the count is going on, Complete can take it below 0; the warning names what's on hand now, which is the
 sign the sheet's figures are stale. Start the sheet again to count against what's there.
 
-**Receiving**: which columns a purchase order's Receive tab shows, all of them to start with. Untick one your shop doesn't
-use and the tab leaves it out, for the rows waiting and the rows received alike; each new row then takes what it would
-start with, even where something was typed in that column before it was turned off. A row already in stock keeps what it
-came in under:
-
-- **Sublocation** off: goods put away at their item's own location go to the item's sublocation there; anywhere else, to
-  none.
-- **Temperature** off: no temperature is taken on arrival.
+**Receiving**: whether a purchase order's Receive tab has a **Sublocation** column, off to start with. Off, the tab leaves
+it out, for the rows waiting and the rows received alike: goods put away at their item's own location go to the item's
+sublocation there, and anywhere else to none, even where a shelf was typed before the column was turned off. A row
+already in stock keeps the shelf it came in on. Tick it if your shop says which shelf or bin each delivery goes on.
 
 A purchase order already open shows the change at once. The delivery's slip is printed as before.
 
@@ -481,9 +477,9 @@ ordered, Receive once the order's completed, Return once everything put on it ha
     Undo takes each back. A row inserted and left blank between two others isn't passed by: Save asks for its order line
     (*Line 2: pick the line of PO-2026-0001 it brings in.*); one left blank at the bottom is left out.
   - Each row is what came: the order's line it brings in (**Item**), the **Quantity** and **Unit** (point at the
-    quantity to see it in the item's standard unit), the **Location** and **Sublocation** it's put away in, the temperature (**°C**) for chilled goods, the day it was **Received** and the
+    quantity to see it in the item's standard unit), the **Location** and **Sublocation** it's put away in, the day it was **Received** and the
     **Supplier's DR**, their delivery receipt or invoice number.
-    Settings → Stock and Purchasing can leave out the Sublocation and °C columns. A non-stocked item's row
+    The Sublocation column shows only while Settings → Stock and Purchasing asks for it. A non-stocked item's row
     reads **Non-stocked** in its Sublocation, which can't be typed in: it counts against the order and its price, but puts
     nothing into stock, so nothing of it goes back on the Return tab either.
     **Auto Fill** adds a row for each of the order's lines with some still to come, all of what's left of it, into the

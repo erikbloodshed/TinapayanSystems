@@ -216,7 +216,6 @@ internal sealed class PurchaseOrderStockEditor(
             Quantity = l.Quantity,
             LocationId = l.LocationId,
             Sublocation = l.Sublocation ?? string.Empty,
-            Temperature = l.Temperature,
             ReceivedOn = l.ReceivedOn,
             Reference = l.Reference,
         })];
@@ -246,16 +245,16 @@ internal sealed class PurchaseOrderStockEditor(
     private static bool Changed(IReadOnlyList<ReturnedLine> stored, IReadOnlyList<ReturnedLine> typed) =>
         !stored.Select(Of).SequenceEqual(typed.Select(Of));
 
-    private static (int, int, int, int, decimal, int, string, decimal?, DateOnly, string?) Of(ReceivedLine l) => (
+    private static (int, int, int, int, decimal, int, string, DateOnly, string?) Of(ReceivedLine l) => (
         l.Id, l.PurchaseOrderLineId, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation.Trim().ToUpperInvariant(),
-        l.Temperature, l.ReceivedOn, l.Reference?.Trim());
+        l.ReceivedOn, l.Reference?.Trim());
 
     /// <inheritdoc cref="Of(ReceivedLine)"/>
     private static (int, int, int, string, decimal, DateOnly, string?) Of(ReturnedLine l) => (
         l.Id, l.ReceivedLineId, l.LocationId, l.Sublocation.Trim().ToUpperInvariant(), l.Quantity, l.ReturnedOn, l.Reason?.Trim());
 
     private static ReceivedLineDetail Detail(ReceivedLine l) => new(
-        l.Id, l.PurchaseOrderLineId, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation, l.Temperature, l.ReceivedOn,
+        l.Id, l.PurchaseOrderLineId, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation, l.ReceivedOn,
         l.Reference, l.UomFactor, l.StandardQuantity, l.UnitPrice, l.BringsStock);
 
     private static ReturnedLineDetail Detail(ReturnedLine l) => new(

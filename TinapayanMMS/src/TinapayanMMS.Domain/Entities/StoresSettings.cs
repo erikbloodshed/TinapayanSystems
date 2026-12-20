@@ -11,11 +11,11 @@ public sealed class StoresSettings
 
     public int Id { get; set; } = SingletonId;
 
-    /// <summary>The Receive tab shows a Sublocation column: off, what comes goes to its item's own sublocation at its location, or none.</summary>
-    public bool ReceivesSublocation { get; set; } = true;
-
-    /// <summary>The Receive tab shows a temperature (°C) column: off, none is taken.</summary>
-    public bool ReceivesTemperature { get; set; } = true;
+    /// <summary>
+    /// The Receive tab shows a Sublocation column: off, what comes goes to its item's own sublocation at its location, or
+    /// none. Off as a new shop starts.
+    /// </summary>
+    public bool ReceivesSublocation { get; set; }
 
     /// <summary>
     /// A release, transfer, wastage, return, adjustment or count may take an item's level below 0 at its place, for stock

@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219123554_RemoveLots";
+    public override string LastMigrationId => "20261220001919_RemoveTemperature";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -923,11 +923,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(50)")
                     .HasColumnName("sublocation")
                     .UseCollation("case_insensitive");
-
-                b.Property<decimal?>("Temperature")
-                    .HasPrecision(5, 1)
-                    .HasColumnType("numeric(5,1)")
-                    .HasColumnName("temperature");
 
                 b.Property<int>("UnitId")
                     .HasColumnType("integer")
@@ -1934,13 +1929,8 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("ReceivesSublocation")
                     .HasColumnType("boolean")
-                    .HasDefaultValue(true)
+                    .HasDefaultValue(false)
                     .HasColumnName("receives_sublocation");
-
-                b.Property<bool>("ReceivesTemperature")
-                    .HasColumnType("boolean")
-                    .HasDefaultValue(true)
-                    .HasColumnName("receives_temperature");
 
                 b.HasKey("Id")
                     .HasName("pk_stores_settings");

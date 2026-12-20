@@ -43,12 +43,12 @@ public sealed record StoresSettingsDetail(ReceivingFields Receiving, bool Allows
 /// Which fields a purchase order's Receive tab asks for (Settings → Stock and Purchasing): each one off is a column it doesn't
 /// show, and takes what it would start with.
 /// </summary>
-public sealed record ReceivingFields(bool Sublocation, bool Temperature)
+public sealed record ReceivingFields(bool Sublocation)
 {
-    /// <summary>Every field asked for, as a new shop starts.</summary>
-    public static ReceivingFields All { get; } = new(true, true);
+    /// <summary>What a new shop starts with: no Sublocation column.</summary>
+    public static ReceivingFields Default { get; } = new(false);
 
-    internal static ReceivingFields Of(StoresSettings settings) => new(settings.ReceivesSublocation, settings.ReceivesTemperature);
+    internal static ReceivingFields Of(StoresSettings settings) => new(settings.ReceivesSublocation);
 }
 
 /// <summary>A table's Save: the rows added and changed, and the ids of those removed, written in one go.</summary>

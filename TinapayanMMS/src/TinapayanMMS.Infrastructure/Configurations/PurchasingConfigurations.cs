@@ -50,7 +50,6 @@ public sealed class ReceivedLineConfiguration : IEntityTypeConfiguration<Receive
         builder.Property(l => l.UomFactor).HasPrecision(18, ItemConfiguration.FactorScale);
         builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
         builder.Property(l => l.BringsStock).HasDefaultValue(true).ValueGeneratedNever();
-        builder.Property(l => l.Temperature).HasPrecision(5, 1);
         builder.Property(l => l.Reference).HasMaxLength(ReceivedLine.ReferenceMaxLength);
         builder.HasIndex(l => l.PurchaseOrderId);
         builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);

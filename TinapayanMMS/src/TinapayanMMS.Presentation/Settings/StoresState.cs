@@ -18,15 +18,10 @@ public sealed class StoresState : SettingsFormState
         _editor = editor;
     }
 
-    private bool _receivesSublocation = true;
+    private bool _receivesSublocation;
 
     /// <summary>The Receive tab's Sublocation column.</summary>
     public bool ReceivesSublocation { get => _receivesSublocation; set => RaiseAndSetIfChanged(ref _receivesSublocation, value); }
-
-    private bool _receivesTemperature = true;
-
-    /// <summary>The Receive tab's temperature (°C) column.</summary>
-    public bool ReceivesTemperature { get => _receivesTemperature; set => RaiseAndSetIfChanged(ref _receivesTemperature, value); }
 
     private bool _allowsNegativeStock;
 
@@ -34,18 +29,18 @@ public sealed class StoresState : SettingsFormState
     public bool AllowsNegativeStock { get => _allowsNegativeStock; set => RaiseAndSetIfChanged(ref _allowsNegativeStock, value); }
 
     protected override object Fields =>
-        (ReceivesSublocation, ReceivesTemperature, AllowsNegativeStock);
+        (ReceivesSublocation, AllowsNegativeStock);
 
     protected override async Task ReadAsync()
     {
         var stored = await _editor.GetAsync(CancellationToken.None);
-        (ReceivesSublocation, ReceivesTemperature) = (stored.Receiving.Sublocation, stored.Receiving.Temperature);
+        ReceivesSublocation = stored.Receiving.Sublocation;
         AllowsNegativeStock = stored.AllowsNegativeStock;
     }
 
     protected override async Task WriteAsync()
     {
-        var receiving = new ReceivingFields(ReceivesSublocation, ReceivesTemperature);
+        var receiving = new ReceivingFields(ReceivesSublocation);
         await _editor.SaveAsync(new StoresSettingsDetail(receiving, AllowsNegativeStock), CancellationToken.None);
         SuccessMessage = "Stock and purchasing settings saved.";
     }

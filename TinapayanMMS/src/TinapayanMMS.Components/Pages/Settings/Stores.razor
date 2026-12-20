@@ -7,12 +7,9 @@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">Receiving</h2>
-        <p class="caption">The columns a purchase order's Receive tab shows. A column turned off is left out, and each row takes what it would start with.</p>
+        <p class="caption">Whether a purchase order's Receive tab has a Sublocation column. Off as a new shop starts: each row then takes what it would start with.</p>
         <FormRow Label="Sublocation">
             <span data-title="Off: what's put away at its item's own location goes to the item's sublocation there; elsewhere, to none."><SfCheckBox @bind-Checked="State!.ReceivesSublocation" Label="The shelf or bin it's put on" /></span>
-        </FormRow>
-        <FormRow Label="Temperature">
-            <span data-title="Off: no temperature is taken on arrival."><SfCheckBox @bind-Checked="State!.ReceivesTemperature" Label="°C taken on arrival" /></span>
         </FormRow>
     </section>
 

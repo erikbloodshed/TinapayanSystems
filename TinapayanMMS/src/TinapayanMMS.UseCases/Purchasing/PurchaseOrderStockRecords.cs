@@ -2,14 +2,14 @@ namespace TinapayanMMS.UseCases.Purchasing;
 
 /// <summary>
 /// A line of what came in on the order, as its Receive tab holds it (docs/adr/0045): the order's line it brings in, what
-/// came in one of the item's units, where it was put away, the temperature taken, the day it came and the supplier's DR it
+/// came in one of the item's units, where it was put away, the day it came and the supplier's DR it
 /// came on. Its factor, standard quantity, price (its order line's after discount) and whether it brought stock in are the
 /// server's to work out as it's saved. A line with no id is new; one that brought no stock in is a non-stocked item's
 /// (docs/adr/0047).
 /// </summary>
 public sealed record ReceivedLineDetail(
     int Id, int PurchaseOrderLineId, int ItemId, int UnitId, decimal Quantity, int LocationId, string? Sublocation,
-    decimal? Temperature, DateOnly ReceivedOn, string? Reference, decimal UomFactor = 0m, decimal StandardQuantity = 0m, decimal? UnitPrice = null,
+    DateOnly ReceivedOn, string? Reference, decimal UomFactor = 0m, decimal StandardQuantity = 0m, decimal? UnitPrice = null,
     bool BringsStock = true);
 
 /// <summary>
