@@ -23,7 +23,7 @@
         </div>
     }
 
-    <div class="items-columns">
+    <div class="sheet-head items-columns">
         @ColumnHead(ItemsColumn.Name, "Item", "col-item")
         @ColumnHead(ItemsColumn.Category, "Category", "col-category")
         @ColumnHead(ItemsColumn.Stock, "Stock", "col-stock")
@@ -44,8 +44,8 @@
                 DoubleClick="List.KeepOpen">
         <RowTemplate Context="row">
             <span class="col-item">@RowContent(row, List, InactiveMark(row))</span>
-            <span class="col-category">@(row.IsNew ? null : row.Item.CategoryName ?? "—")</span>
-            <span class="col-stock">@StockOf(row)</span>
+            <span class="col-category" data-title="@(row.IsNew ? null : row.Item.CategoryName)">@(row.IsNew ? null : row.Item.CategoryName ?? "—")</span>
+            <span class="col-stock" data-title="@(StockOf(row) is { Length: > 0 } stock ? stock : null)">@StockOf(row)</span>
         </RowTemplate>
     </FolderTree>
 

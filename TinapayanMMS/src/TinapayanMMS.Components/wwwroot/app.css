@@ -81,6 +81,127 @@ textarea.e-input::placeholder,
     font-size: inherit;
 }
 
+/* ---- The list cards as sheets, as inFlow's lists are: a row a line, ruled to the card's foot. ----
+   The rows (FolderTree's, or a plain list's buttons) are a line high each, a line under each; the list's own background is
+   ruled the same, so the lines go on past the last row down the card, and scroll with the rows (local); its white is
+   drawn with the box (scroll), so the scroll bar's room is white too. A list in columns
+   has a heading row over it and a line between its columns, which the background draws on down the empty rows too: from the
+   list's right edge, at the last column's width (--sheet-v1) and the last two's (--sheet-v2), so its columns other than the
+   first are of a fixed width. The heading and the list keep a scroll bar's room alike (scrollbar-gutter), so the columns
+   meet. A card on a screen of cards (Suppliers, Settings → Users) stretches to the page's foot, the form beside it not. */
+:root {
+    --sheet-row: 28px;
+    --sheet-line: var(--card-border);
+}
+
+.list-card .folder-tree,
+.list-card .sheet-body {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    border: 1px solid var(--sheet-line);
+    border-radius: 0;
+    background-color: var(--list-background);
+    background-image:
+        linear-gradient(to bottom, transparent calc(var(--sheet-row) - 1px), var(--sheet-line) 0),
+        linear-gradient(var(--sheet-line), var(--sheet-line)),
+        linear-gradient(var(--sheet-line), var(--sheet-line)),
+        linear-gradient(var(--list-background), var(--list-background));
+    background-size: 100% var(--sheet-row), 1px 100%, 1px 100%, 100% 100%;
+    background-position: 0 0, right calc(var(--sheet-v1, -10px) - 1px) top, right calc(var(--sheet-v2, -10px) - 1px) top, 0 0;
+    background-repeat: repeat-y, no-repeat, no-repeat, no-repeat;
+    background-attachment: local, local, local, scroll;
+}
+
+/* The list that has the keys says so, as base.css's tree does: the sheet's border above would hide it. */
+.list-card .folder-tree:focus-visible {
+    border-color: var(--color-sf-primary);
+}
+
+.list-card .tree-row,
+.list-card .sheet-body > li {
+    height: var(--sheet-row);
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--sheet-line);
+}
+
+.list-card .sheet-head {
+    display: grid;
+    grid-template-columns: var(--sheet-columns);
+    height: var(--sheet-row);
+    box-sizing: border-box;
+    border: 1px solid var(--sheet-line);
+    border-bottom: none;
+    background: var(--card-background);
+    font-weight: 600;
+    color: var(--muted-foreground);
+    overflow: hidden;
+    scrollbar-gutter: stable;
+}
+
+.list-card .sheet-head > *,
+.list-card .sheet-cell {
+    padding: 0 6px;
+    line-height: calc(var(--sheet-row) - 1px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+}
+
+.list-card .sheet-head > * + *,
+.list-card .sheet-cell + .sheet-cell {
+    border-left: 1px solid var(--sheet-line);
+}
+
+.list-card .sheet-body .list-pick {
+    display: grid;
+    grid-template-columns: var(--sheet-columns);
+    height: 100%;
+    padding: 0;
+    border-radius: 0;
+}
+
+.list-card .sheet-body .inactive-row {
+    color: var(--muted-foreground);
+}
+
+.supplier-columns {
+    --sheet-columns: minmax(0, 1fr) 120px;
+    --sheet-v1: 120px;
+}
+
+.user-columns {
+    --sheet-columns: minmax(0, 1fr) 100px 100px;
+    --sheet-v1: 100px;
+    --sheet-v2: 200px;
+}
+
+.users-list:has(.user-columns) {
+    min-width: 380px;
+    max-width: 440px;
+}
+
+/* On one line (nowrap): cards that wrap are a line each as tall as its content, so the list would grow with its rows and
+   the page scroll, its heading with it, rather than the list within the card. */
+.card-wrap:has(> .list-card) {
+    flex: 1;
+    min-height: 0;
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+.card-wrap > .list-card {
+    height: auto;
+}
+
+.card-wrap:has(> .list-card) > .card:not(.list-card) {
+    align-self: flex-start;
+}
+
 :root {
     /* Syncfusion's components take their font from here (base.css sets it to Segoe UI). */
     --e-font-name: "Inter", "Segoe UI", system-ui, sans-serif;
@@ -292,11 +413,15 @@ textarea.e-input::placeholder,
 /* The Items list as a table (ItemsListCard): narrower than the form beside it, in the list cards' 13px, its three columns of a
    width each, the same for the headers and every row. The rows are FolderTree's, with no folders among them, so each row's
    expander is hidden and its three cells are the grid's; the row's own padding-left is inline (its depth, always 0 here),
-   which the header matches. */
+   which the header matches. A sheet (above): the Category and Stock columns are of a width in pixels, which the lines down
+   its empty rows are drawn at. */
 .items-card {
-    flex: 0 0 300px;
+    flex: 0 0 344px;
     min-width: 0;
-    --items-columns: minmax(0, 1fr) 5.5rem 4.75rem;
+    --items-columns: minmax(0, 1fr) 88px 92px;
+    --sheet-columns: var(--items-columns);
+    --sheet-v1: 92px;
+    --sheet-v2: 180px;
 }
 
 .items-card .list-search {
@@ -304,17 +429,18 @@ textarea.e-input::placeholder,
 }
 
 .items-card .items-columns {
-    display: grid;
-    grid-template-columns: var(--items-columns);
-    gap: 6px;
-    padding: 0 8px 4px;
+    padding-left: 8px;
+}
+
+.items-card .items-columns > .col-item {
+    padding-left: 0;
 }
 
 .items-card .col-head {
     background: none;
     border: 0;
-    padding: 0;
     font: inherit;
+    line-height: calc(var(--sheet-row) - 1px);
     font-weight: 600;
     color: var(--muted-foreground);
     text-align: left;
@@ -322,6 +448,10 @@ textarea.e-input::placeholder,
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.items-card .col-head + .col-head {
+    border-left: 1px solid var(--sheet-line);
 }
 
 .items-card .col-head:hover {
@@ -339,7 +469,16 @@ textarea.e-input::placeholder,
 .items-card .tree-row {
     display: grid;
     grid-template-columns: var(--items-columns);
-    align-items: center;
+    align-items: stretch;
+    gap: 0;
+    padding-right: 0;
+}
+
+.items-card .tree-row > .col-category,
+.items-card .tree-row > .col-stock {
+    padding: 0 6px;
+    line-height: calc(var(--sheet-row) - 1px);
+    border-left: 1px solid var(--sheet-line);
 }
 
 .items-card .tree-expander {
@@ -351,6 +490,7 @@ textarea.e-input::placeholder,
     align-items: center;
     gap: 6px;
     min-width: 0;
+    padding-right: 6px;
 }
 
 .items-card .tree-code {

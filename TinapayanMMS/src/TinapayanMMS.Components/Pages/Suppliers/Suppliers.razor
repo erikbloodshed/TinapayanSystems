@@ -17,13 +17,15 @@
             }
         </div>
         <SfCheckBox @bind-Checked="State!.ShowInactive" Label="Show inactive" />
-        <ul class="plain-list">
+        @* A sheet, as the Items list: a column a fact, ruled down to the card's foot. *@
+        <div class="sheet-head supplier-columns"><span>Supplier</span><span>Contact</span></div>
+        <ul class="plain-list sheet-body supplier-columns">
             @foreach (var supplier in State!.Listed)
             {
                 <li @key="supplier.Id">
-                    <button type="button" class="list-pick @(State.Picked?.Id == supplier.Id ? "active" : null)" @onclick="() => State.Pick(supplier)">
-                        <span>@supplier.Name</span>
-                        <span class="caption">@(supplier.ContactPerson ?? supplier.Phone)@(supplier.IsActive ? null : " · inactive")</span>
+                    <button type="button" class="list-pick @(State.Picked?.Id == supplier.Id ? "active" : null) @(supplier.IsActive ? null : "inactive-row")" @onclick="() => State.Pick(supplier)">
+                        <span class="sheet-cell">@supplier.Name@(supplier.IsActive ? null : " · inactive")</span>
+                        <span class="sheet-cell">@(supplier.ContactPerson ?? supplier.Phone)</span>
                     </button>
                 </li>
             }

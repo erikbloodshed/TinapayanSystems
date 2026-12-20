@@ -205,7 +205,8 @@ first time it connects; trust it there only if it's the same.
 
 ### Users (administrators only)
 
-Everyone who can sign in. Click **New User**, or a person in the list, then fill in:
+Everyone who can sign in, listed as a table: each person's **Name**, **User Name** and **Role** (Administrator or
+User), someone made inactive greyed. Click **New User**, or a person in the list, then fill in:
 
 - **User Name**: what they sign in with, with no spaces. **Full Name**: what forms show for what they did.
 - **Password** for a new user. For someone already there, **New Password** gives them a new one; leave it empty to keep
@@ -290,7 +291,8 @@ message when you ask for help: there's no password or key in it.
 
 ## 4. Items
 
-Click **Items** on the bar down the left. The items are listed down the left as a table, a row each, in three columns:
+Click **Items** on the bar down the left. The items are listed down the left as a table, ruled like a spreadsheet down to
+the foot of the list as every list is, a row each, in three columns:
 the item's **Name**, the **Category** it's filed in (a dash for none), and the **Stock** it has on hand in its standard
 unit (**Non-stocked** for an item whose stock isn't kept). Type part of a name into the search box to narrow the list.
 
@@ -387,8 +389,9 @@ see **Connected Apps** in [Settings](#3-settings). To bring many in at once, fil
 
 ## 5. Suppliers
 
-Click **Suppliers** on the bar down the left. The suppliers are listed down the left; click one to see it, or **New
-Supplier** to add one, then fill in what you know:
+Click **Suppliers** on the bar down the left. The suppliers are listed down the left as a table, each with its
+**Contact** (its contact person, or its phone); click one to see it, or **New Supplier** to add one, then fill in what you
+know:
 
 - **Name**, which no other supplier has. **Contact Person**, **Phone**, **Email**, **Address**.
 - **TIN**: the supplier's tax identification number, printed on purchase orders. **Terms**, as the supplier says them:

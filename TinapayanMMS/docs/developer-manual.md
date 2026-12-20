@@ -177,7 +177,12 @@ the one to copy.
 step); a table keeps a flat row per record, with a column each for what tells one from another. The Items list is a table
 (`ItemRows`, `ItemsListCard`): one `ItemRow : ListTreeNode` per item, drawn by `FolderTree` with `ChildrenOf` always null,
 so picking, the keys, the menus and naming in place are the same machinery, while the row's columns are the card's own
-(its CSS grid in `app.css`, the headers and the rows sharing `--items-columns`). A table sorts by the column its header
+(its CSS grid in `app.css`, the headers and the rows sharing `--items-columns`). Every list card is drawn as a sheet
+(`app.css`, "The list cards as sheets"): its rows a line high with a line under each, and the list's background ruled the
+same, so the lines run on down its empty rows; a table's columns after its first are of a width in pixels, which the
+background draws its column lines at (`--sheet-v1`, `--sheet-v2`), and its heading row (`sheet-head`) keeps the same room
+for a scroll bar as the list. Suppliers and Settings → Users are tables of the same kind over a plain list of buttons
+(`sheet-body`, `sheet-cell`, their columns in `--sheet-columns`). A table sorts by the column its header
 picks (`ItemsColumn`, `ItemsList.SortByCommand`, remembered in the `IViewStateStore` under `ItemsList.SortKey`), drags
 nothing and renames on no second click: `IListTreeScreen.CanDrag` is false, `RenamesOnSecondClick` goes unpassed so that a
 click in a row of columns only picks it, and a record is filed by Move to and named again from the row menu or F2. A column that shows a figure from another
