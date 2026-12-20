@@ -95,27 +95,24 @@ public sealed record PurchaseOrderLineSnapshot(
 /// <summary>A purchase order's form as one undo step holds it.</summary>
 public sealed record PurchaseOrderFormSnapshot(
     int EditingId, DateOnly OrderedOn, int? SupplierId, DateOnly? ExpectedOn, string Remarks, IReadOnlyList<PurchaseOrderLineSnapshot> Lines,
-    int? LocationId = null, string SupplierReference = "", PurchaseOrderReceiveSnapshot? Receive = null, PurchaseOrderReturnSnapshot? Return = null,
-    int? TaxingSchemeId = null)
+    int? LocationId = null, string SupplierReference = "", PurchaseOrderReceiveSnapshot? Receive = null, int? TaxingSchemeId = null)
     : IFormSnapshot<PurchaseOrderFormSnapshot>
 {
     private static readonly PurchaseOrderLineSnapshot[] NoLines = [];
 
     public bool ShowsSameAs(PurchaseOrderFormSnapshot other) =>
-        this with { Lines = NoLines, Receive = null, Return = null } == other with { Lines = NoLines, Receive = null, Return = null } && Lines.SequenceEqual(other.Lines)
-        && (Receive is null ? other.Receive is null : other.Receive is not null && Receive.ShowsSameAs(other.Receive))
-        && (Return is null ? other.Return is null : other.Return is not null && Return.ShowsSameAs(other.Return));
+        this with { Lines = NoLines, Receive = null } == other with { Lines = NoLines, Receive = null } && Lines.SequenceEqual(other.Lines)
+        && (Receive is null ? other.Receive is null : other.Receive is not null && Receive.ShowsSameAs(other.Receive));
 
     /// <summary>
     /// As <see cref="ShowsSameAs"/>, but for the blank rows at the bottom of each table (Insert Line with no row picked, a
     /// row typed and emptied again), which Save leaves out: they're an undo step, but no change to save, and no reason to
-    /// hold back a Receive or a Return.
+    /// hold back a Receive.
     /// </summary>
     public bool SavesSameAs(PurchaseOrderFormSnapshot other) =>
-        this with { Lines = NoLines, Receive = null, Return = null } == other with { Lines = NoLines, Receive = null, Return = null }
+        this with { Lines = NoLines, Receive = null } == other with { Lines = NoLines, Receive = null }
         && SavedRows.Same(Lines, other.Lines, static l => l is { ItemId: null, Quantity: null, UnitPrice: null, Discount: null })
-        && (Receive is null ? other.Receive is null : other.Receive is not null && Receive.SavesSameAs(other.Receive))
-        && (Return is null ? other.Return is null : other.Return is not null && Return.SavesSameAs(other.Return));
+        && (Receive is null ? other.Receive is null : other.Receive is not null && Receive.SavesSameAs(other.Receive));
 }
 
 /// <summary>A table's rows as Save takes them: all but the blank ones at the bottom, which it leaves out.</summary>
@@ -134,68 +131,6 @@ internal static class SavedRows
 
         return end;
     }
-}
-
-/// <summary>
-/// An order's Return tab as an undo step holds it (docs/adr/0045): the rows that went back, each on its own day and for its
-/// own reason; none until something has come against the order.
-/// </summary>
-public sealed record PurchaseOrderReturnSnapshot(IReadOnlyList<PurchaseOrderReturnLineSnapshot> Lines)
-{
-    public bool ShowsSameAs(PurchaseOrderReturnSnapshot other) => Lines.SequenceEqual(other.Lines);
-
-    /// <summary>As <see cref="ShowsSameAs"/>, but for the blank rows at the bottom, which Save leaves out.</summary>
-    public bool SavesSameAs(PurchaseOrderReturnSnapshot other) => SavedRows.Same(Lines, other.Lines, static l => l is { ReceivedLineId: null, Quantity: null });
-}
-
-/// <summary>
-/// A row that went back as an undo step holds it: the line as last saved (0 for one typed since), the received line whose
-/// goods go, the place they go from, how much, the day and why.
-/// </summary>
-public sealed record PurchaseOrderReturnLineSnapshot(
-    int Id, int? ReceivedLineId, int LocationId, string Sublocation, decimal? Quantity, DateOnly? ReturnedOn = null, string Reason = "");
-
-/// <summary>
-/// A line of an order's Return tab (docs/adr/0045), typed straight into its table: the received line whose goods go back, from
-/// a place its item is at, how much, in the item's standard unit, the day it goes back and why. <see cref="Id"/> is the line as
-/// last saved, 0 for one typed since.
-/// </summary>
-public sealed class PurchaseOrderReturnRow : ObservableRow
-{
-    /// <summary>The line as last saved; 0 for a row typed since.</summary>
-    public int Id { get; init; }
-
-    private int? _receivedLineId;
-
-    /// <summary>The received line whose goods go back.</summary>
-    public int? ReceivedLineId { get => _receivedLineId; set => RaiseAndSetIfChanged(ref _receivedLineId, value); }
-
-    private int _locationId;
-
-    public int LocationId { get => _locationId; set => RaiseAndSetIfChanged(ref _locationId, value); }
-
-    private string _sublocation = string.Empty;
-
-    public string Sublocation { get => _sublocation; set => RaiseAndSetIfChanged(ref _sublocation, value ?? string.Empty); }
-
-    private decimal? _quantity;
-
-    public decimal? Quantity { get => _quantity; set => RaiseAndSetIfChanged(ref _quantity, value); }
-
-    private DateOnly? _returnedOn;
-
-    /// <summary>The day it goes back.</summary>
-    public DateOnly? ReturnedOn { get => _returnedOn; set => RaiseAndSetIfChanged(ref _returnedOn, value); }
-
-    private string _reason = string.Empty;
-
-    /// <summary>Why it goes back, for the supplier.</summary>
-    public string Reason { get => _reason; set => RaiseAndSetIfChanged(ref _reason, value ?? string.Empty); }
-
-    /// <summary>Nothing picked or typed: a row left so is no line. Its day and reason alone, which it starts with, aren't typing.</summary>
-    public bool IsBlank => ReceivedLineId is null && Quantity is null;
-
-    public PurchaseOrderReturnLineSnapshot ToSnapshot() => new(Id, ReceivedLineId, LocationId, Sublocation, Quantity, ReturnedOn, Reason);
 }
 
 /// <summary>

@@ -13,34 +13,16 @@ public sealed record ReceivedLineDetail(
     bool BringsStock = true);
 
 /// <summary>
-/// A line of what went back to the supplier, as the order's Return tab holds it (docs/adr/0045): the received line whose
-/// goods go back, the place they go from, how much, in standard units, the day they went and why. Its item is the server's
-/// to take from the received line.
+/// What's come against a purchase order (docs/adr/0045): the lines of its Receive tab as they were last saved. What went back
+/// to the supplier is on returns (docs/adr/0050).
 /// </summary>
-public sealed record ReturnedLineDetail(
-    int Id, int ReceivedLineId, int LocationId, string? Sublocation, decimal Quantity, DateOnly ReturnedOn, string? Reason, int ItemId = 0);
+public sealed record PurchaseOrderStock(IReadOnlyList<ReceivedLineDetail> Received);
 
 /// <summary>
-/// Goods of the order that can go back, as a Return line picks them: a received line's item at a place it's at
-/// (docs/adr/0049), what's on hand of it there, and what came in on the line, in standard units; <see cref="At"/> is its row
-/// on the Receive tab.
-/// </summary>
-public sealed record ReturnableStock(
-    int ReceivedLineId, int At, int PurchaseOrderLineId, int ItemId, int LocationId, string Sublocation, decimal OnHand, decimal Came);
-
-/// <summary>
-/// What's come against a purchase order and gone back (docs/adr/0045): the lines of its Receive tab and its Return tab as
-/// they were last saved, and the goods that can go back, by place.
-/// </summary>
-public sealed record PurchaseOrderStock(
-    IReadOnlyList<ReceivedLineDetail> Received, IReadOnlyList<ReturnedLineDetail> Returned, IReadOnlyList<ReturnableStock> Returnable);
-
-/// <summary>
-/// The Receive and Return tabs' Save (docs/adr/0045): the order, its Receive tab's lines as typed and its Return tab's,
-/// either left as saved when it's null. <paramref name="OpenedSavedAt"/> is the order's, as SavedVersionRules has it: saving
-/// the tabs moves the order's saved version on. With <paramref name="Completes"/>, Receive Everything also completes the
-/// order once nothing of it is still to come, which takes the Purchase Orders right's Edit, as Complete Order does.
+/// The Receive tab's Save (docs/adr/0045): the order and its Receive tab's lines as typed, left as saved when it's null.
+/// <paramref name="OpenedSavedAt"/> is the order's, as SavedVersionRules has it: saving the tab moves the order's saved
+/// version on. With <paramref name="Completes"/>, Receive Everything also completes the order once nothing of it is still
+/// to come, which takes the Purchase Orders right's Edit, as Complete Order does.
 /// </summary>
 public sealed record PurchaseOrderStockRequest(
-    int OrderId, IReadOnlyList<ReceivedLineDetail>? Received, DateTime? OpenedSavedAt, IReadOnlyList<ReturnedLineDetail>? Returned = null,
-    bool Completes = false);
+    int OrderId, IReadOnlyList<ReceivedLineDetail>? Received, DateTime? OpenedSavedAt, bool Completes = false);

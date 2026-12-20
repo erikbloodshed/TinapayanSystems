@@ -8,6 +8,7 @@ using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.StockReturns;
 using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.Server.Tests.Purchasing;
@@ -53,11 +54,15 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
             id, [.. came.Received, oneSack with { Sublocation = "B2" }], afterFirst.UpdatedAt), Cancellation);
         var both = await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation);
         both.Received.Select(l => l.Sublocation).Should().Equal("", "B2");
-        var atB2 = both.Returnable.First(l => l.Sublocation == "B2");
-        var afterReceipt = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(
-            id, null, afterReceipt.UpdatedAt, [new ReturnedLineDetail(0, atB2.ReceivedLineId, atB2.LocationId, atB2.Sublocation, 10m, placed.OrderedOn, "Wet")]), Cancellation);
-        (await On<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation)).Returned.Single().Quantity.Should().Be(10m);
+        var atB2 = both.Received.Single(l => l.Sublocation == "B2");
+        var sources = await On<IStockReturnQueries>(buyer).SourcesAsync(ReturnDirection.ToSupplier, placed.SupplierId, Cancellation);
+        sources.Select(r => (r.FormNumber, r.Quantity)).Should().Equal(("PO-2026-0001", 25m), ("PO-2026-0001", 25m));
+        var returnId = await On<IStockReturnEditor>(buyer).ReturnAsync(new StockReturnSaveRequest(new StockReturnDetail(
+            0, string.Empty, ReturnDirection.ToSupplier, ReturnStatus.Draft, placed.OrderedOn, placed.SupplierId, null, "RS-1", null, 0, null, null,
+            [new StockReturnLineDetail(0, atB2.Id, null, 10m, atB2.LocationId, "B2", placed.OrderedOn, "Wet")]), null), Cancellation);
+        var back = await On<IStockReturnQueries>(buyer).GetAsync(returnId, Cancellation);
+        (back.Number, back.Status, back.Lines.Single().SettledStandardQuantity).Should().Be(("RTN-2026-0001", ReturnStatus.Returned, 10m));
+        (await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).Lines.Single().ReturnedStandardQuantity.Should().Be(10m);
         placed = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await On<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, placed.UpdatedAt, "Changed our mind"), Cancellation);
         var completed = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
@@ -100,7 +105,7 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         await SeedUserAsync("buyer", rights:
         [
             Right(AccessArea.Items, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true),
-            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true),
+            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.Returns, edit: true),
         ]);
         await SeedUserAsync("manager", rights: [Right(AccessArea.PurchaseOrders)]);
         var buyer = NewPc();

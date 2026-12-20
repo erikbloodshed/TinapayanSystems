@@ -10,6 +10,7 @@ public enum AccessArea
     Suppliers,
     PurchaseOrders,
     Receiving,
+    MaterialTransfers,
     Requisitions,
     Releases,
     Returns,

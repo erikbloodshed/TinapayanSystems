@@ -25,13 +25,14 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
         return await dbContext.StockMovements.AnyAsync(m => m.ItemId == itemId, cancellationToken)
             || await dbContext.Set<PurchaseOrderLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
             || await dbContext.ReceivedLines.AnyAsync(l => l.ItemId == itemId, cancellationToken)
-            || await dbContext.ReturnedLines.AnyAsync(l => l.ItemId == itemId, cancellationToken)
             || await dbContext.Set<RequisitionLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
             || await dbContext.Set<ReleaseLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
             || await dbContext.Set<StoresReturnLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
             || await dbContext.Set<StockAdjustmentLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
             || await dbContext.Set<CountSheetLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
-            || await dbContext.Set<StockTransferLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken);
+            || await dbContext.Set<StockTransferLine>().AnyAsync(l => l.ItemId == itemId, cancellationToken)
+            || await dbContext.Set<IssuedLine>().AnyAsync(l => l.ItemId == itemId || l.SettledItemId == itemId, cancellationToken)
+            || await dbContext.Set<StockReturnLine>().AnyAsync(l => l.ItemId == itemId || l.SettledItemId == itemId, cancellationToken);
     }
 
     public async Task ConvertAsync(StandardUnitChange change, CancellationToken cancellationToken)
@@ -44,6 +45,7 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
         UnitConversionRules.EnsureConverts(change, await PurchasingFiguresAsync(dbContext, change.ItemId, cancellationToken));
         UnitConversionRules.EnsureConverts(change, await IssuingFiguresAsync(dbContext, change.ItemId, cancellationToken));
         UnitConversionRules.EnsureConverts(change, await StockControlFiguresAsync(dbContext, change.ItemId, cancellationToken));
+        UnitConversionRules.EnsureConverts(change, await TransferFiguresAsync(dbContext, change.ItemId, cancellationToken));
         var catalog = await dbContext.Set<SupplierItem>().Where(s => s.ItemId == change.ItemId).ToListAsync(cancellationToken);
         UnitConversionRules.EnsureConverts(change, [.. catalog.Where(s => s.PackFactor is not null).Select(s => Factor(s.PackFactor!.Value, "as a supplier's pack"))]);
 
@@ -51,6 +53,7 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
         await ConvertPurchasingAsync(dbContext, change.ItemId, change.PerOld, now, cancellationToken);
         await ConvertIssuingAsync(dbContext, change.ItemId, change.PerOld, now, cancellationToken);
         await ConvertStockControlAsync(dbContext, change.ItemId, change.PerOld, now, cancellationToken);
+        await ConvertTransfersAsync(dbContext, change.ItemId, change.PerOld, now, cancellationToken);
         await TakeNewUnitOnDraftsAsync(dbContext, change, cancellationToken);
         await ConvertCatalogAsync(dbContext, catalog, change, cancellationToken);
         dbContext.ItemUnitChanges.Add(new ItemUnitChange
@@ -61,9 +64,17 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
         await transaction.CommitAsync(cancellationToken);
     }
 
-    // The drafts' lines in the old standard unit, converted above, in the new: what's typed is then what's counted.
+    // The drafts' lines in the old standard unit, converted above, in the new: what's typed is then what's counted. A
+    // material transfer's draft keeps what it moved, converted, so its next Transfer moves nothing for it.
     private static async Task TakeNewUnitOnDraftsAsync(TinapayanMMSDbContext dbContext, StandardUnitChange change, CancellationToken cancellationToken)
     {
+        await dbContext.Set<IssuedLine>()
+            .Where(l => l.ItemId == change.ItemId && l.UnitId == change.FromUnitId
+                && dbContext.MaterialTransfers.Any(t => t.Id == l.MaterialTransferId && t.Status == MaterialTransferStatus.Draft))
+            .ExecuteUpdateAsync(
+                set => set.SetProperty(l => l.UnitId, change.ToUnitId).SetProperty(l => l.Quantity, l => l.StandardQuantity).SetProperty(l => l.UomFactor, 1m),
+                cancellationToken);
+
         await dbContext.Set<RequisitionLine>()
             .Where(l => l.ItemId == change.ItemId && l.UnitId == change.FromUnitId
                 && dbContext.Requisitions.Any(r => r.Id == l.RequisitionId && r.Status == RequisitionStatus.Draft))
@@ -113,12 +124,6 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
                 join o in dbContext.PurchaseOrders on l.PurchaseOrderId equals o.Id
                 select new { l.UomFactor, l.StandardQuantity, o.Number })
             .ToListAsync(cancellationToken);
-        var returnedLines = await (
-                from l in dbContext.ReturnedLines.AsNoTracking()
-                where l.ItemId == itemId
-                join o in dbContext.PurchaseOrders on l.PurchaseOrderId equals o.Id
-                select new { l.Quantity, o.Number })
-            .ToListAsync(cancellationToken);
         return
         [
             .. orderLines.SelectMany(l => new[]
@@ -130,7 +135,6 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
             {
                 Factor(l.UomFactor, On(l.Number, "what came in")), Quantity(l.StandardQuantity, On(l.Number, "what came in")),
             }),
-            .. returnedLines.Select(l => Quantity(l.Quantity, On(l.Number, "what went back"))),
         ];
     }
 
@@ -212,8 +216,6 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
                 .SetProperty(l => l.UomFactor, l => l.UomFactor * perOld)
                 .SetProperty(l => l.StandardQuantity, l => l.StandardQuantity * perOld),
             cancellationToken);
-        await dbContext.ReturnedLines.Where(l => l.ItemId == itemId)
-            .ExecuteUpdateAsync(set => set.SetProperty(l => l.Quantity, l => l.Quantity * perOld), cancellationToken);
     }
 
     private static async Task ConvertIssuingAsync(TinapayanMMSDbContext dbContext, int itemId, decimal perOld, DateTime now, CancellationToken cancellationToken)
@@ -235,6 +237,54 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
             .ExecuteUpdateAsync(set => set.SetProperty(r => r.UpdatedAt, now), cancellationToken);
         await dbContext.Set<StoresReturnLine>().Where(l => l.ItemId == itemId)
             .ExecuteUpdateAsync(set => set.SetProperty(l => l.Quantity, l => l.Quantity * perOld), cancellationToken);
+    }
+
+    // A material transfer's and a return's lines (docs/adr/0050): what's typed of the item, and what was settled of it, each
+    // by the item it names, so a Transfer or Return after the change moves only what changed.
+    private static async Task<List<ConvertedFigure>> TransferFiguresAsync(TinapayanMMSDbContext dbContext, int itemId, CancellationToken cancellationToken)
+    {
+        var issued = await (
+                from l in dbContext.Set<IssuedLine>().AsNoTracking()
+                where l.ItemId == itemId || l.SettledItemId == itemId
+                join t in dbContext.MaterialTransfers on l.MaterialTransferId equals t.Id
+                select new { l.ItemId, l.UomFactor, l.StandardQuantity, l.SettledItemId, l.SettledStandardQuantity, t.Number })
+            .ToListAsync(cancellationToken);
+        var returned = await (
+                from l in dbContext.Set<StockReturnLine>().AsNoTracking()
+                where l.ItemId == itemId || l.SettledItemId == itemId
+                join r in dbContext.StockReturns on l.StockReturnId equals r.Id
+                select new { l.ItemId, l.StandardQuantity, l.SettledItemId, l.SettledStandardQuantity, r.Number })
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. issued.Where(l => l.ItemId == itemId)
+                .SelectMany(l => new[] { Factor(l.UomFactor, On(l.Number, "material transfer")), Quantity(l.StandardQuantity, On(l.Number, "material transfer")) }),
+            .. issued.Where(l => l.SettledItemId == itemId).Select(l => Quantity(l.SettledStandardQuantity, On(l.Number, "material transfer"))),
+            .. returned.Where(l => l.ItemId == itemId).Select(l => Quantity(l.StandardQuantity, On(l.Number, "return"))),
+            .. returned.Where(l => l.SettledItemId == itemId).Select(l => Quantity(l.SettledStandardQuantity, On(l.Number, "return"))),
+        ];
+    }
+
+    private static async Task ConvertTransfersAsync(TinapayanMMSDbContext dbContext, int itemId, decimal perOld, DateTime now, CancellationToken cancellationToken)
+    {
+        await dbContext.MaterialTransfers
+            .Where(t => dbContext.Set<IssuedLine>().Any(l => l.MaterialTransferId == t.Id && (l.ItemId == itemId || l.SettledItemId == itemId)))
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.UpdatedAt, now), cancellationToken);
+        await dbContext.Set<IssuedLine>().Where(l => l.ItemId == itemId).ExecuteUpdateAsync(
+            set => set
+                .SetProperty(l => l.UomFactor, l => l.UomFactor * perOld)
+                .SetProperty(l => l.StandardQuantity, l => l.StandardQuantity * perOld),
+            cancellationToken);
+        await dbContext.Set<IssuedLine>().Where(l => l.SettledItemId == itemId)
+            .ExecuteUpdateAsync(set => set.SetProperty(l => l.SettledStandardQuantity, l => l.SettledStandardQuantity * perOld), cancellationToken);
+
+        await dbContext.StockReturns
+            .Where(r => dbContext.Set<StockReturnLine>().Any(l => l.StockReturnId == r.Id && (l.ItemId == itemId || l.SettledItemId == itemId)))
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.UpdatedAt, now), cancellationToken);
+        await dbContext.Set<StockReturnLine>().Where(l => l.ItemId == itemId)
+            .ExecuteUpdateAsync(set => set.SetProperty(l => l.StandardQuantity, l => l.StandardQuantity * perOld), cancellationToken);
+        await dbContext.Set<StockReturnLine>().Where(l => l.SettledItemId == itemId)
+            .ExecuteUpdateAsync(set => set.SetProperty(l => l.SettledStandardQuantity, l => l.SettledStandardQuantity * perOld), cancellationToken);
     }
 
     private static async Task ConvertStockControlAsync(TinapayanMMSDbContext dbContext, int itemId, decimal perOld, DateTime now, CancellationToken cancellationToken)

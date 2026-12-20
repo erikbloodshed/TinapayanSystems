@@ -18,6 +18,7 @@ public static class AccessRules
         AccessArea.Suppliers => "Suppliers",
         AccessArea.PurchaseOrders => "Purchase Orders",
         AccessArea.Receiving => "Receiving",
+        AccessArea.MaterialTransfers => "Material Transfers",
         AccessArea.Requisitions => "Requisitions",
         AccessArea.Releases => "Releases",
         AccessArea.Returns => "Returns",

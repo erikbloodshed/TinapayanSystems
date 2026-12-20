@@ -24,7 +24,4 @@ public sealed partial class PurchaseOrderForm
         PurchaseOrderRules.IsCompleted(Status) ? TabLight.Green
         : ReceiveLines.Any(l => !l.IsBlank) ? TabLight.Yellow
         : TabLight.Red;
-
-    /// <summary>The Return tab's: green once something has gone back, else red.</summary>
-    public TabLight ReturnLight => ReturnLines.Any(l => !l.IsBlank) ? TabLight.Green : TabLight.Red;
 }

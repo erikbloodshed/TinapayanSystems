@@ -169,7 +169,7 @@ internal sealed class PurchaseOrderQueries(
 internal sealed class PurchaseOrderEditor(
     IUnitOfWork unitOfWork, IPurchaseOrderRepository orders, IPurchaseOrderStockRepository stockLines, IItemRepository items, ISupplierRepository suppliers,
     ILocationRepository locations, ITaxingSchemeRepository schemes, IFormNumberSource numbers, ICurrentUser current, IChangeFeed changes,
-    TimeProvider clock) : IPurchaseOrderEditor
+    TimeProvider clock, IStockReturnRepository returns) : IPurchaseOrderEditor
 {
     public async Task<int> SaveAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken)
     {
@@ -210,6 +210,21 @@ internal sealed class PurchaseOrderEditor(
     }
 
     // The lines of a save whose price is new: a new line, or another item, unit or price, or the order's supplier changed.
+    // A return to the supplier (docs/adr/0050) names the supplier the goods came from: the order keeps it while one does.
+    private async Task EnsureSupplierKeptAsync(PurchaseOrder stored, PurchaseOrder typed, IReadOnlyList<ReceivedLine> came, CancellationToken cancellationToken)
+    {
+        if (typed.SupplierId == stored.SupplierId || came.Count == 0)
+        {
+            return;
+        }
+
+        var against = await returns.AgainstAsync(ReturnDirection.ToSupplier, [.. came.Select(c => c.Id)], cancellationToken);
+        if (against.Count > 0)
+        {
+            throw new BusinessRuleException($"Some of what came on {stored.Number} is on {against[0].Number}, a return to its supplier, so its supplier stays.");
+        }
+    }
+
     private static List<PurchaseOrderLine> Repriced(IReadOnlyList<PurchaseOrderLine> saved, int savedSupplierId, PurchaseOrder typed) =>
         [.. typed.Lines.Where(l => typed.SupplierId != savedSupplierId || saved.FirstOrDefault(s => s.Id == l.Id) is not { } was
             || (was.ItemId, was.UnitId, was.UnitPrice) != (l.ItemId, l.UnitId, l.UnitPrice))];
@@ -447,6 +462,8 @@ internal sealed class PurchaseOrderEditor(
         // its item's old standard unit (docs/adr/0044), which keeps the factor it was converted to; a line in any other unit
         // its item no longer has is refused, as ever.
         var settled = came.Count > 0 || stored.Status != PurchaseOrderStatus.Placed;
+        await EnsureSupplierKeptAsync(stored, typed, came, cancellationToken);
+
         if (!settled || typed.TaxingSchemeId != stored.TaxingSchemeId)
         {
             await TakeSchemeAsync(typed, stored.TaxingSchemeId, cancellationToken);
@@ -575,7 +592,7 @@ internal static class PurchaseOrderMapping
         o.Id, o.Number, o.Status, o.OrderedOn, o.SupplierId, o.ExpectedOn, o.Remarks, o.Reason, o.CreatedByUserId, createdBy, o.UpdatedAt,
         [.. o.Lines.Select(l => new PurchaseOrderLineDetail(
             l.Id, l.ItemId, l.UnitId, l.Quantity, l.UnitPrice, l.UomFactor, l.StandardQuantity, l.ReceivedStandardQuantity,
-            l.Discount, l.IsDiscountPercent))],
+            l.Discount, l.IsDiscountPercent, l.ReturnedStandardQuantity))],
         o.LocationId, o.SupplierReference, o.TaxRate, o.TaxingSchemeId, o.TaxName);
 
     public static PurchaseOrder Entity(PurchaseOrderDetail d) => new()

@@ -57,7 +57,7 @@ public sealed partial class PurchaseOrderForm
     public bool ShowsReceiveTab => ShowsReceived && EditingId != 0 && Number is not null;
 
     /// <summary>
-    /// What the Receive and Return tabs say when they can't show anything yet (every order shows them, as inFlow does): a
+    /// What the Receive tab says when it can't show anything yet (every order shows it, as inFlow does): a
     /// new order's wait for it to be saved; a cancelled one takes no goods. Null once it's open.
     /// </summary>
     public string? ReceiveNotYetText => ShowsReceiveTab
@@ -370,7 +370,6 @@ public sealed partial class PurchaseOrderForm
 
     private void TakeReceiveLoad()
     {
-        TakeReturnChoices();
         foreach (var row in ReceiveLines)
         {
             row.Item = row.Item is { } i ? Choices.Items.FirstOrDefault(x => x.Id == i.Id) : null;

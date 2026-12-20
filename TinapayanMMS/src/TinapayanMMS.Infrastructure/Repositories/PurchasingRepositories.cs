@@ -174,13 +174,6 @@ public sealed class PurchaseOrderStockRepository(IDbContextFactory<TinapayanMMSD
             .OrderBy(l => l.SortOrder).ThenBy(l => l.Id).ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<ReturnedLine>> ReturnedOfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.ReturnedLines.AsNoTracking().Where(l => l.PurchaseOrderId == purchaseOrderId)
-            .OrderBy(l => l.SortOrder).ThenBy(l => l.Id).ToListAsync(cancellationToken);
-    }
-
     public async Task SaveReceivedAsync(int purchaseOrderId, IReadOnlyList<ReceivedLine> lines, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(lines);
@@ -198,30 +191,6 @@ public sealed class PurchaseOrderStockRepository(IDbContextFactory<TinapayanMMSD
             else
             {
                 dbContext.ReceivedLines.Update(line);
-            }
-        }
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-    }
-
-    public async Task SaveReturnedAsync(int purchaseOrderId, IReadOnlyList<ReturnedLine> lines, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(lines);
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
-        var kept = lines.Where(l => l.Id != 0).Select(l => l.Id).ToList();
-        await dbContext.ReturnedLines.Where(l => l.PurchaseOrderId == purchaseOrderId && !kept.Contains(l.Id)).ExecuteDeleteAsync(cancellationToken);
-        foreach (var line in lines)
-        {
-            line.PurchaseOrderId = purchaseOrderId;
-            if (line.Id == 0)
-            {
-                dbContext.ReturnedLines.Add(line);
-            }
-            else
-            {
-                dbContext.ReturnedLines.Update(line);
             }
         }
 

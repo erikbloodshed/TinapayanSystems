@@ -35,6 +35,27 @@ public enum ReceiptStatus
     Voided,
 }
 
+/// <summary>A material transfer's step (docs/adr/0050): a draft is typed and saved; Transferred is settled and locked, until Reopen.</summary>
+public enum MaterialTransferStatus
+{
+    Draft,
+    Transferred,
+}
+
+/// <summary>Which way a return goes (docs/adr/0050): back to the supplier, out of stock, or back to storage from a department, into it.</summary>
+public enum ReturnDirection
+{
+    ToSupplier,
+    ToStorage,
+}
+
+/// <summary>A return's step (docs/adr/0050): a draft is typed and saved; Returned is settled and locked, until Reopen.</summary>
+public enum ReturnStatus
+{
+    Draft,
+    Returned,
+}
+
 /// <summary>
 /// A purchase order's step (docs/adr/0024). <see cref="Placed"/> is Open to the user: an order is, from its first save
 /// (docs/adr/0041). <see cref="Received"/> and <see cref="ClosedShort"/> are one step to the user, Completed: everything

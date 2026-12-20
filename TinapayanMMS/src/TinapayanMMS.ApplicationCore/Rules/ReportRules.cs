@@ -77,15 +77,19 @@ public static class ReportRules
         return (opening ?? balance, lines);
     }
 
-    /// <summary>What each department took of each item: its releases, less what came back to stores.</summary>
+    /// <summary>
+    /// What each department took of each item: what its material transfers issued, less what came back to storage. A
+    /// transfer or a return corrected after a Reopen (docs/adr/0050) posts its reversal under the same type, the other way,
+    /// so it counts against what it corrects.
+    /// </summary>
     public static IReadOnlyList<DepartmentUse> Consumption(IEnumerable<ReportMovement> movements) =>
         [.. movements
             .Where(m => m.Department is { Length: > 0 } && m.Type is StockMovementType.Release or StockMovementType.StoresReturn)
             .GroupBy(m => (Department: m.Department!.ToUpperInvariant(), m.ItemId))
             .Select(g => new DepartmentUse(
                 g.First().Department!, g.Key.ItemId,
-                g.Where(m => m.Type == StockMovementType.Release).Sum(m => m.Quantity),
-                g.Where(m => m.Type == StockMovementType.StoresReturn).Sum(m => m.Quantity)))
+                g.Where(m => m.Type == StockMovementType.Release).Sum(m => m.To is null ? m.Quantity : -m.Quantity),
+                g.Where(m => m.Type == StockMovementType.StoresReturn).Sum(m => m.From is null ? m.Quantity : -m.Quantity)))
             .OrderBy(u => u.Department, StringComparer.OrdinalIgnoreCase).ThenBy(u => u.ItemId)];
 
     /// <summary>
@@ -97,11 +101,12 @@ public static class ReportRules
             ? Math.Max(ordered - received, 0m)
             : 0m;
 
-    /// <summary>What a movement was, as the Stock Card says it ("Return to stores").</summary>
+    /// <summary>What a movement was, as Movement History says it ("Return to storage").</summary>
     public static string Words(StockMovementType type) => type switch
     {
+        StockMovementType.Release => "Issue",
         StockMovementType.SupplierReturn => "Return to supplier",
-        StockMovementType.StoresReturn => "Return to stores",
+        StockMovementType.StoresReturn => "Return to storage",
         _ => type.ToString(),
     };
 

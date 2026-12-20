@@ -16,6 +16,8 @@ public static class FormNumbers
     public const string Adjustments = "ADJ";
     public const string CountSheets = "CS";
     public const string Transfers = "ST";
+    public const string MaterialTransfers = "MT";
+    public const string Returns = "RTN";
 
     public static string Of(string series, int year, int number) =>
         string.Create(CultureInfo.InvariantCulture, $"{series}-{year}-{number:0000}");

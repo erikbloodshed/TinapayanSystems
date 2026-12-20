@@ -30,8 +30,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     [
         nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(TabTitle),
         nameof(CanEditOrder), nameof(TaxRate), nameof(TaxText), nameof(Totals),
-        nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(ReceiveNotYetText), nameof(CanReceive), nameof(ShowsReturnTab), nameof(CanReturn),
-        nameof(ReturnStockChoices),
+        nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(ReceiveNotYetText), nameof(CanReceive),
     ];
 
     private readonly PurchaseOrdersState _view;
@@ -70,9 +69,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         LoadLatest(_picks, LoadDetailsAsync);
 
         InitReceive();
-        InitReturn();
         SaveCommand = new ScreenCommand(
-            () => RunSaveAsync(SaveAsync), () => (History.IsDirty || IsUnnumbered) && AreDetailsReady && (CanEditOrder || CanReceive || CanReturn));
+            () => RunSaveAsync(SaveAsync), () => (History.IsDirty || IsUnnumbered) && AreDetailsReady && (CanEditOrder || CanReceive));
         (CompleteCommand, ReopenCommand) = CompletionCommands();
         CancelOrderCommand = new ScreenCommand(
             () => AskedAsync("Cancel Order", "Why is it cancelled?", reason => StepAsync(_editor.CancelAsync, reason, "cancelled")),
@@ -187,8 +185,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     private bool IsUnnumbered => EditingId != 0 && _saved is { Number: null };
 
     // Whether the order's own part, its header and lines, differs from the one saved: a new order's always does, and one
-    // not yet numbered, which Save numbers typed into or not. Receive and Return post over the order as saved, so they wait.
-    private bool OrderChanged => _saved is not { } saved || saved.Number is null || !(CaptureSnapshot() with { Receive = null, Return = null }).SavesSameAs(ToSnapshot(saved));
+    // not yet numbered, which Save numbers typed into or not. Receive posts over the order as saved, so it waits.
+    private bool OrderChanged => _saved is not { } saved || saved.Number is null || !(CaptureSnapshot() with { Receive = null }).SavesSameAs(ToSnapshot(saved));
 
     private DateOnly _orderedOn;
 
@@ -308,7 +306,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         {
             EditingId = detail.Id;
             SavedVersion = detail.UpdatedAt;
-            Show(ToSnapshot(detail) with { Receive = ReceiveSnapshotOf(detail, stock), Return = ReturnSnapshotOf(stock) }, detail.Lines);
+            Show(ToSnapshot(detail) with { Receive = ReceiveSnapshotOf(detail, stock) }, detail.Lines);
         });
         AreDetailsReady = true;
         History.Clear();
@@ -355,7 +353,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
             copy with
             {
                 EditingId = 0, OrderedOn = _view.Today, ExpectedOn = null, SupplierReference = string.Empty, Lines = [.. copy.Lines.Select(l => l with { LineId = 0 })],
-                Receive = null, Return = null,
+                Receive = null,
             },
             []));
         History.RefreshDirty();
@@ -396,7 +394,6 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
         SelectedLine = null;
         ShowReceive(s.Receive);
-        ShowReturn(s.Return);
         RaiseTotalsChanged();
     }
 
@@ -483,7 +480,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     protected override PurchaseOrderFormSnapshot CaptureSnapshot() =>
         new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Select(l => l.ToSnapshot())], Location?.Id, SupplierReference,
-            CaptureReceive(), CaptureReturn(), TaxingScheme?.Id);
+            CaptureReceive(), TaxingScheme?.Id);
 
     protected override void RestoreSnapshot(PurchaseOrderFormSnapshot snapshot, PurchaseOrderFormSnapshot? settledThen)
     {
@@ -491,7 +488,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         ApplyRestore(() => Show(snapshot, _saved?.Lines ?? []));
     }
 
-    protected override bool CanRecordUndo => AreDetailsReady && !IsBusyApplying && (CanEditOrder || EditingId == 0 || CanReceive || CanReturn);
+    protected override bool CanRecordUndo => AreDetailsReady && !IsBusyApplying && (CanEditOrder || EditingId == 0 || CanReceive);
 
     protected override string UnsavedChangesName => _saved?.Number ?? "the new purchase order";
 
@@ -515,7 +512,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     }
 
     /// <summary>
-    /// A table's rows as Save takes them (the order's lines, the Receive and Return tabs' rows): all but the blank ones at
+    /// A table's rows as Save takes them (the order's lines, the Receive tab's rows): all but the blank ones at
     /// the bottom (Insert Line with no line picked, left as it is). One left blank between rows stays, so Save refuses it as
     /// "Line 2: pick the item." for the table's second row, rather than leave it out and number the rows under it one short.
     /// </summary>
@@ -554,11 +551,11 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
         // The order first; then what's typed on its tabs, over the order as it's now saved.
         var isNew = EditingId == 0;
-        var (receive, back) = (ReceiveChanged ? CaptureReceive() : null, ReturnChanged ? CaptureReturn() : null);
+        var receive = ReceiveChanged ? CaptureReceive() : null;
         await ShowSavedAsync(await _editor.SaveAsync(Request(), CancellationToken.None));
         receive = OnSavedLines(receive);
-        KeepTyped(receive, back);
-        if (receive is not null || back is not null)
+        KeepTyped(receive);
+        if (receive is not null)
         {
             await SaveStockAsync();
             return;

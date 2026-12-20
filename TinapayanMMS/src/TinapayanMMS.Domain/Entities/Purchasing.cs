@@ -143,34 +143,3 @@ public sealed class ReceivedLine
     /// <summary>The supplier's delivery receipt or invoice number it came on (docs/adr/0045).</summary>
     public string? Reference { get; set; }
 }
-
-/// <summary>
-/// A line of what went back to the supplier from a purchase order (docs/adr/0045): the received line whose goods it takes out
-/// of stock, how much, from where, the day it went and why. The Return tab's Save settles stock with it.
-/// </summary>
-public sealed class ReturnedLine
-{
-    public const int ReasonMaxLength = 300;
-
-    public int Id { get; set; }
-
-    public int PurchaseOrderId { get; set; }
-
-    public int SortOrder { get; set; }
-
-    /// <summary>The received line whose goods go back.</summary>
-    public int ReceivedLineId { get; set; }
-
-    public int ItemId { get; set; }
-
-    public int LocationId { get; set; }
-
-    public string Sublocation { get; set; } = string.Empty;
-
-    /// <summary>How much goes back, in standard units.</summary>
-    public decimal Quantity { get; set; }
-
-    public DateOnly ReturnedOn { get; set; }
-
-    public string? Reason { get; set; }
-}

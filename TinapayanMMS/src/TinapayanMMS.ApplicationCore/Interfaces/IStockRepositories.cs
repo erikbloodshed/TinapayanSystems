@@ -158,14 +158,8 @@ public interface IPurchaseOrderStockRepository
     /// <summary>What came in on the order, in the Receive tab's order.</summary>
     Task<IReadOnlyList<ReceivedLine>> ReceivedOfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken);
 
-    /// <summary>What went back from the order, in the Return tab's order.</summary>
-    Task<IReadOnlyList<ReturnedLine>> ReturnedOfOrderAsync(int purchaseOrderId, CancellationToken cancellationToken);
-
     /// <summary>Writes the order's received lines whole: those with an id updated, new ones added, the rest deleted.</summary>
     Task SaveReceivedAsync(int purchaseOrderId, IReadOnlyList<ReceivedLine> lines, CancellationToken cancellationToken);
-
-    /// <inheritdoc cref="SaveReceivedAsync"/>
-    Task SaveReturnedAsync(int purchaseOrderId, IReadOnlyList<ReturnedLine> lines, CancellationToken cancellationToken);
 
     /// <summary>
     /// The items' last supplier, set as goods come in on an order: each takes the supplier of its latest delivery, so one

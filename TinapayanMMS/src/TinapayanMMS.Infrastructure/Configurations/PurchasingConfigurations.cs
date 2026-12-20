@@ -66,18 +66,3 @@ public sealed class ReceivedLineConfiguration : IEntityTypeConfiguration<Receive
         });
     }
 }
-
-public sealed class ReturnedLineConfiguration : IEntityTypeConfiguration<ReturnedLine>
-{
-    public void Configure(EntityTypeBuilder<ReturnedLine> builder)
-    {
-        builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
-        builder.Property(l => l.Reason).HasMaxLength(ReturnedLine.ReasonMaxLength);
-        builder.HasIndex(l => l.PurchaseOrderId);
-        builder.HasOne<Item>().WithMany().HasForeignKey(l => l.ItemId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<Location>().WithMany().HasForeignKey(l => l.LocationId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne<PurchaseOrder>().WithMany().HasForeignKey(l => l.PurchaseOrderId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne<ReceivedLine>().WithMany().HasForeignKey(l => l.ReceivedLineId).OnDelete(DeleteBehavior.Restrict);
-        builder.ToTable("returned_lines", table => table.HasCheckConstraint("CK_ReturnedLines_Quantity", "quantity > 0"));
-    }
-}

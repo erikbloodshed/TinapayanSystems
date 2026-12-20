@@ -17,7 +17,7 @@ using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
-using TinapayanMMS.UseCases.StockControl;
+using TinapayanMMS.UseCases.StockReturns;
 using TinapayanMMS.UseCases.Suppliers;
 
 namespace TinapayanMMS.Presentation.Tests.Purchasing;
@@ -199,7 +199,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
-        form.SuccessMessage.Should().Be("What came in on PO-2026-0001 and what went back are saved.");
+        form.SuccessMessage.Should().Be("What came in on PO-2026-0001 is saved.");
         form.ReceiveLines.Select(l => (l.Quantity, l.ReceivedOn, l.Reference)).Should().Equal(
             [((decimal?)3m, (DateOnly?)new DateOnly(2026, 12, 8), "DR-88"), (2m, new DateOnly(2026, 12, 7), string.Empty)],
             "each row keeps its own day and the supplier's DR");
@@ -278,140 +278,20 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
-    public Task A_return_rows_goods_go_back_as_its_save_settles_them_and_a_new_row_takes_the_row_aboves_reason() => UiThread.RunAsync(async () =>
-    {
-        var w = await WorldAsync();
-        using var buyer = w.Buyer;
-        var form = await OpenTwoLinesAsync(w);
-        await form.AutoFillCommand.ExecuteAsync();
-        form.SelectedReceiveLine = form.ReceiveLines[1];
-        await form.RemoveReceiveLineCommand.ExecuteAsync();
-        await form.SaveCommand.ExecuteAsync();
-        form.ErrorMessage.Should().BeNull();
-        await form.ReturnAutoFillCommand.ExecuteAsync();
-        var wet = form.ReturnLines.Single();
-        (wet.Quantity, wet.Reason) = (10m, "Wet sacks");
-        var drawnBefore = form.NewReturnLine();
-        (drawnBefore.Reason, drawnBefore.ReturnedOn).Should().Be((string.Empty, (DateOnly?)null), "an empty row shows no day or reason");
-        drawnBefore.Quantity = 1m;
-        (drawnBefore.Reason, drawnBefore.ReturnedOn).Should().Be(("Wet sacks", (DateOnly?)new DateOnly(2026, 12, 9)),
-            "a new row starts as the row above is when it's typed into");
-
-        await form.SaveCommand.ExecuteAsync();
-
-        form.ErrorMessage.Should().BeNull();
-        form.ReturnLines[0].Should().Match<PurchaseOrderReturnRow>(l => l.Quantity == 10m && l.Reason == "Wet sacks" && l.Id != 0);
-        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(90m, "100 kg came in and 10 kg went back");
-    });
-
-    [Test]
-    public Task Auto_Fill_sends_back_each_delivery_from_the_shelf_it_came_into() => UiThread.RunAsync(async () =>
-    {
-        var w = await WorldAsync();
-        using var buyer = w.Buyer;
-        await AsksForSublocationAsync(w);
-        var form = await OpenTwoLinesAsync(w);
-
-        // 100 kg onto B2, 50 kg onto the warehouse's floor: a row of either could take from both, as stock is the item's
-        // at a place, but each starts where its own delivery went, not where the list of places starts.
-        await form.AutoFillCommand.ExecuteAsync();
-        form.ReceiveLines[0].Sublocation = "B2";
-        await form.SaveCommand.ExecuteAsync();
-        form.ErrorMessage.Should().BeNull();
-        var came = form.ReceiveLines.Where(l => !l.IsBlank).Select(l => l.Id).ToList();
-
-        await form.ReturnAutoFillCommand.ExecuteAsync();
-
-        form.ReturnLines.Where(l => !l.IsBlank).Select(l => (l.ReceivedLineId, l.Sublocation, l.Quantity))
-            .Should().Equal([((int?)came[0], "B2", (decimal?)100m), ((int?)came[1], "", (decimal?)50m)]);
-    });
-
-    [Test]
-    public Task Auto_Fill_sends_back_the_stock_of_a_place_two_rows_share_once_over() => UiThread.RunAsync(async () =>
-    {
-        var w = await WorldAsync();
-        using var buyer = w.Buyer;
-        var form = await OpenTwoLinesAsync(w);
-
-        // Two deliveries into the same place: one and the same stock, 150 kg of it.
-        await form.AutoFillCommand.ExecuteAsync();
-        await form.SaveCommand.ExecuteAsync();
-        form.ErrorMessage.Should().BeNull();
-
-        // 30 kg go back first, so what's left there (120) is less than what the two rows brought (100 + 50).
-        await form.ReturnAutoFillCommand.ExecuteAsync();
-        form.ReturnLines[0].Quantity = 30m;
-        form.ReturnLines[0].Reason = "Wet sacks";
-        form.SelectedReturnLine = form.ReturnLines[1];
-        await form.RemoveReturnLineCommand.ExecuteAsync();
-        await form.SaveCommand.ExecuteAsync();
-        form.ErrorMessage.Should().BeNull();
-
-        await form.ReturnAutoFillCommand.ExecuteAsync();
-
-        form.ReturnLines.Where(l => l is { IsBlank: false, Id: 0 }).Sum(l => l.Quantity ?? 0m).Should().Be(120m,
-            "what's left there goes back once: a row of either delivery takes from the one stock the place has, "
-            + "and the 30 already gone are out of it, not taken off twice");
-        await form.SaveCommand.ExecuteAsync();
-        form.ErrorMessage.Should().BeNull("every row sends back stock that's there");
-        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(0m);
-    });
-
-    [Test]
-    public Task Auto_Fill_counts_what_a_saved_return_row_raised_asks_for_over_what_it_sent() => UiThread.RunAsync(async () =>
-    {
-        var w = await WorldAsync();
-        using var buyer = w.Buyer;
-        var form = await OpenTwoLinesAsync(w);
-        await form.AutoFillCommand.ExecuteAsync();
-        form.SelectedReceiveLine = form.ReceiveLines[1];
-        await form.RemoveReceiveLineCommand.ExecuteAsync();
-        await form.SaveCommand.ExecuteAsync();
-        await form.ReturnAutoFillCommand.ExecuteAsync();
-        form.ReturnLines[0].Quantity = 20m;
-        form.ReturnLines[0].Reason = "Wet sacks";
-        await form.SaveCommand.ExecuteAsync();
-        form.ErrorMessage.Should().BeNull();
-
-        // 100 kg came in, 20 went back, and 50 of what's left are wasted: its place has 30, less than the 80 the row it
-        // came in on could still send back.
-        await UseCase<IStockAdjustmentEditor>(buyer).PostAsync(new StockAdjustmentSaveRequest(new StockAdjustmentDetail(
-            0, AdjustmentKind.Wastage, null, AdjustmentStatus.Draft, new DateOnly(2026, 12, 9), null, null, 0, null, null, null, null,
-            [new StockAdjustmentLineDetail(w.Flour, Location.WarehouseId, string.Empty, 0m, -50m, WastageReason.Spoiled)]), null), Cancellation);
-
-        using var view = await ViewAsync(buyer, w.BuyerUser);
-        view.OpenRecord(form.EditingId);
-        var reopened = view.Form!;
-        await Settle.UntilAsync(reopened, () => reopened.AreDetailsReady && reopened.ReturnLines.Count > 0);
-
-        // The saved row is raised to 50 before Auto Fill: the 30 it now asks for over what it sent are all the place has.
-        reopened.ReturnLines[0].Quantity = 50m;
-        await reopened.ReturnAutoFillCommand.ExecuteAsync();
-
-        reopened.ReturnLines.Where(l => !l.IsBlank).Sum(l => l.Quantity ?? 0m).Should().Be(50m, "there's nothing left at the place to fill a row with");
-        await reopened.SaveCommand.ExecuteAsync();
-        reopened.ErrorMessage.Should().BeNull("Auto Fill asks for no more than the place has left");
-        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(0m);
-    });
-
-    [Test]
     public Task The_tabs_lights_go_red_yellow_green_as_the_order_goes_and_what_came_keeps_its_light_once_its_reopened() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
         using var view = await ViewAsync(buyer, w.BuyerUser);
         await view.List.NewFormCommand.ExecuteAsync();
-        (view.Form!.OrderLight, view.Form.ReceiveLight, view.Form.ReturnLight).Should().Be((TabLight.Red, TabLight.Red, TabLight.Red), "nothing's ordered yet");
+        (view.Form!.OrderLight, view.Form.ReceiveLight).Should().Be((TabLight.Red, TabLight.Red), "nothing's ordered yet");
         var form = await OpenTwoLinesAsync(w);
-        (form.OrderLight, form.ReceiveLight, form.ReturnLight).Should().Be((TabLight.Green, TabLight.Red, TabLight.Red));
+        (form.OrderLight, form.ReceiveLight).Should().Be((TabLight.Green, TabLight.Red));
 
         await form.AutoFillCommand.ExecuteAsync();
         form.ReceiveLight.Should().Be(TabLight.Yellow, "goods are coming in on it");
         await form.SaveCommand.ExecuteAsync();
-        await form.ReturnAutoFillCommand.ExecuteAsync();
-        form.ReturnLines[0].Reason = "Wet sacks";
-        await form.SaveCommand.ExecuteAsync();
-        (form.ReceiveLight, form.ReturnLight).Should().Be((TabLight.Yellow, TabLight.Green), "something has gone back");
+        form.ReceiveLight.Should().Be(TabLight.Yellow, "goods came in on it");
         using (form.AskReason.RegisterHandler(q => q.SetOutput("Mill closed")))
         {
             await form.CompleteCommand.ExecuteAsync();
@@ -425,8 +305,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         }
 
         form.ErrorMessage.Should().BeNull();
-        (form.Status, form.ReceiveLight, form.ReturnLight).Should().Be((PurchaseOrderStatus.PartlyReceived, TabLight.Yellow, TabLight.Green),
-            "reopening leaves what came and what went back (docs/adr/0045)");
+        (form.Status, form.ReceiveLight).Should().Be((PurchaseOrderStatus.PartlyReceived, TabLight.Yellow), "reopening leaves what came (docs/adr/0045)");
         form.SelectedLine = form.Lines[0];
         (form.ReceiveLines.Count, form.Lines.All(form.HasCome), form.RemoveLineCommand.CanExecute()).Should().Be((2, true, false),
             "what came keeps its lines: each is taken off the Receive tab first");
@@ -587,7 +466,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
-    public Task Reorder_stock_makes_an_open_order_that_opens_and_its_Receive_tab_brings_part_in_and_its_Return_tab_sends_some_back() => UiThread.RunAsync(async () =>
+    public Task Reorder_stock_makes_an_open_order_that_opens_and_its_Receive_tab_brings_part_in_and_a_return_counts_on_its_line() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -617,7 +496,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
-        form.SuccessMessage.Should().Be("What came in on PO-2026-0001 and what went back are saved.");
+        form.SuccessMessage.Should().Be("What came in on PO-2026-0001 is saved.");
         (form.HasUnsavedChanges, form.Status, form.ReceivedOfOrderText, form.ReceiveLines.Single().Quantity)
             .Should().Be((false, PurchaseOrderStatus.PartlyReceived, "Received 75% of the order", (decimal?)3m));
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4");
@@ -630,39 +509,24 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
             adminView.Form!.DeleteCommand.CanExecute().Should().BeFalse("goods have come in on it, so even an administrator keeps it");
         }
 
+        // A return to the supplier (docs/adr/0050) counts on the order's line.
+        var day = new DateOnly(2026, 12, 9);
+        await UseCase<IStockReturnEditor>(buyer).ReturnAsync(new StockReturnSaveRequest(new StockReturnDetail(
+            0, string.Empty, ReturnDirection.ToSupplier, ReturnStatus.Draft, day, w.Mills, null, null, null, 0, null, null,
+            [new StockReturnLineDetail(0, form.ReceiveLines.Single().Id, null, 25m, Location.WarehouseId, string.Empty, day, "Wet sacks")]), null), Cancellation);
+
         await view.LoadCommand.ExecuteAsync();
         await Settle.UntilAsync(view, () => view.List.Tree.Folder(PurchaseOrdersState.OpenFolder).Children.Count == 1);
         ((FormLeafNode)view.List.Tree.Folder(PurchaseOrdersState.OpenFolder).Children.Single()).Entry.Caption.Should().EndWith("Mills Co · 75% received");
-        form = view.Form;
-        await Settle.UntilAsync(form, () => form.AreDetailsReady);
-        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(75m);
-
-        await form.ReturnAutoFillCommand.ExecuteAsync();
-        var back = form.ReturnLines.Single();
-        form.ReturnStockOf(back)!.Text.Should().Be("1 · Flour · Warehouse (75 kg)");
-        (back.Quantity, back.ReturnedOn).Should().Be(((decimal?)75m, (DateOnly?)new DateOnly(2026, 12, 9)), "Auto Fill sends back all that can go of each row, today");
-        back.Quantity = 25m;
-        back.Reason = "Wet sacks";
-
-        await form.SaveCommand.ExecuteAsync();
-
-        form.ErrorMessage.Should().BeNull();
-        (form.Status, form.ReturnLines.Single().Quantity, form.ReturnLines.Single().Reason)
-            .Should().Be((PurchaseOrderStatus.PartlyReceived, (decimal?)25m, "Wet sacks"));
+        // Opened again, as another PC would after the return: the live change that reads it again is the window's.
+        using var reopened = await ViewAsync(buyer, w.BuyerUser);
+        reopened.OpenRecord(id);
+        form = reopened.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.ReceiveLines.Count > 0);
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4, 1 back");
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(50m);
 
-        // A Return row typed in half holds back the whole save, the Receive tab's rows with it.
-        var halfTyped = form.NewReturnLine();
-        form.ReturnLines.Add(halfTyped);
-        halfTyped.Quantity = 5m;
         form.ReceiveLines.Single().Quantity = 5m;
-        await form.SaveCommand.ExecuteAsync();
-        form.ErrorMessage.Should().Be("Line 2: pick the received line whose goods go back.", "Save keeps both tabs as typed");
-        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(50m, "nothing of the save went in");
-
-        form.SelectedReturnLine = halfTyped;
-        await form.RemoveReturnLineCommand.ExecuteAsync();
         string? asked = null;
         using (form.ConfirmDelete.RegisterHandler(q =>
         {
@@ -822,7 +686,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var buyerUser = await SeedUserAsync("buyer", rights:
         [
             Right(AccessArea.Items, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true),
-            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.StockControl, edit: true),
+            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.StockControl, edit: true), Right(AccessArea.Returns, edit: true),
         ]);
         // The real clock: on a fixed one, a save on one PC stamps the time the other's form took, and nothing shows as saved since.
         var buyer = UseCasesAs(buyerUser);

@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220001919_RemoveTemperature";
+    public override string LastMigrationId => "20261220145136_RetireReturnedLines";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -269,6 +269,123 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("form_series", t =>
                     {
                         t.HasCheckConstraint("CK_FormSeries_Next", "next >= 1");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.IssuedLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("BringsStock")
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("brings_stock");
+
+                b.Property<DateOnly>("IssuedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("issued_on");
+
+                b.Property<int>("ItemId")
+                    .HasColumnType("integer")
+                    .HasColumnName("item_id");
+
+                b.Property<int>("LocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("location_id");
+
+                b.Property<int>("MaterialTransferId")
+                    .HasColumnType("integer")
+                    .HasColumnName("material_transfer_id");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("quantity");
+
+                b.Property<bool>("Removed")
+                    .HasColumnType("boolean")
+                    .HasColumnName("removed");
+
+                b.Property<bool>("SettledBringsStock")
+                    .HasColumnType("boolean")
+                    .HasColumnName("settled_brings_stock");
+
+                b.Property<int?>("SettledItemId")
+                    .HasColumnType("integer")
+                    .HasColumnName("settled_item_id");
+
+                b.Property<int?>("SettledLocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("settled_location_id");
+
+                b.Property<decimal>("SettledStandardQuantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("settled_standard_quantity");
+
+                b.Property<string>("SettledSublocation")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("settled_sublocation")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<decimal>("StandardQuantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("standard_quantity");
+
+                b.Property<string>("Sublocation")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("sublocation")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("UnitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("unit_id");
+
+                b.Property<decimal>("UomFactor")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("uom_factor");
+
+                b.HasKey("Id")
+                    .HasName("pk_issued_lines");
+
+                b.HasIndex("ItemId")
+                    .HasDatabaseName("ix_issued_lines_item_id");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_issued_lines_location_id");
+
+                b.HasIndex("MaterialTransferId")
+                    .HasDatabaseName("ix_issued_lines_material_transfer_id");
+
+                b.HasIndex("SettledItemId")
+                    .HasDatabaseName("ix_issued_lines_settled_item_id");
+
+                b.HasIndex("SettledLocationId")
+                    .HasDatabaseName("ix_issued_lines_settled_location_id");
+
+                b.HasIndex("UnitId")
+                    .HasDatabaseName("ix_issued_lines_unit_id");
+
+                b.ToTable("issued_lines", t =>
+                    {
+                        t.HasCheckConstraint("CK_IssuedLines_NoStock", "brings_stock OR sublocation = ''");
+
+                        t.HasCheckConstraint("CK_IssuedLines_Quantity", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0 AND settled_standard_quantity >= 0");
                     });
             });
 
@@ -589,6 +706,88 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                         IsDefault = true,
                         Name = "Warehouse"
                     });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.MaterialTransfer", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("CreatedByUserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("created_by_user_id");
+
+                b.Property<int>("DepartmentId")
+                    .HasColumnType("integer")
+                    .HasColumnName("department_id");
+
+                b.Property<int>("LocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Number")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("ReceivedBy")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("received_by")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Remarks")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("remarks")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("SlipNumber")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("slip_number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<DateOnly>("TransferredOn")
+                    .HasColumnType("date")
+                    .HasColumnName("transferred_on");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_material_transfers");
+
+                b.HasIndex("CreatedByUserId")
+                    .HasDatabaseName("ix_material_transfers_created_by_user_id");
+
+                b.HasIndex("DepartmentId")
+                    .HasDatabaseName("ix_material_transfers_department_id");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_material_transfers_location_id");
+
+                b.HasIndex("Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_material_transfers_number");
+
+                b.HasIndex("Status")
+                    .HasDatabaseName("ix_material_transfers_status");
+
+                b.ToTable("material_transfers");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.PrintSettings", b =>
@@ -1257,78 +1456,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
-        modelBuilder.Entity("TinapayanMMS.Domain.Entities.ReturnedLine", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer")
-                    .HasColumnName("id");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<int>("ItemId")
-                    .HasColumnType("integer")
-                    .HasColumnName("item_id");
-
-                b.Property<int>("LocationId")
-                    .HasColumnType("integer")
-                    .HasColumnName("location_id");
-
-                b.Property<int>("PurchaseOrderId")
-                    .HasColumnType("integer")
-                    .HasColumnName("purchase_order_id");
-
-                b.Property<decimal>("Quantity")
-                    .HasPrecision(18, 4)
-                    .HasColumnType("numeric(18,4)")
-                    .HasColumnName("quantity");
-
-                b.Property<string>("Reason")
-                    .HasMaxLength(300)
-                    .HasColumnType("character varying(300)")
-                    .HasColumnName("reason")
-                    .UseCollation("case_insensitive");
-
-                b.Property<int>("ReceivedLineId")
-                    .HasColumnType("integer")
-                    .HasColumnName("received_line_id");
-
-                b.Property<DateOnly>("ReturnedOn")
-                    .HasColumnType("date")
-                    .HasColumnName("returned_on");
-
-                b.Property<int>("SortOrder")
-                    .HasColumnType("integer")
-                    .HasColumnName("sort_order");
-
-                b.Property<string>("Sublocation")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("sublocation")
-                    .UseCollation("case_insensitive");
-
-                b.HasKey("Id")
-                    .HasName("pk_returned_lines");
-
-                b.HasIndex("ItemId")
-                    .HasDatabaseName("ix_returned_lines_item_id");
-
-                b.HasIndex("LocationId")
-                    .HasDatabaseName("ix_returned_lines_location_id");
-
-                b.HasIndex("PurchaseOrderId")
-                    .HasDatabaseName("ix_returned_lines_purchase_order_id");
-
-                b.HasIndex("ReceivedLineId")
-                    .HasDatabaseName("ix_returned_lines_received_line_id");
-
-                b.ToTable("returned_lines", t =>
-                    {
-                        t.HasCheckConstraint("CK_ReturnedLines_Quantity", "quantity > 0");
-                    });
-            });
-
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.SecuritySettings", b =>
             {
                 b.Property<int>("Id")
@@ -1642,6 +1769,213 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("CK_StockMovements_Places", "from_location_id IS NOT NULL OR to_location_id IS NOT NULL");
 
                         t.HasCheckConstraint("CK_StockMovements_Quantity", "quantity > 0");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockReturn", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("CreatedByUserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("created_by_user_id");
+
+                b.Property<int?>("DepartmentId")
+                    .HasColumnType("integer")
+                    .HasColumnName("department_id");
+
+                b.Property<string>("Direction")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("direction");
+
+                b.Property<string>("Number")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("number")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Reference")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("reference")
+                    .UseCollation("case_insensitive");
+
+                b.Property<string>("Remarks")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("remarks")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateOnly>("ReturnedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("returned_on");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<int?>("SupplierId")
+                    .HasColumnType("integer")
+                    .HasColumnName("supplier_id");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_stock_returns");
+
+                b.HasIndex("CreatedByUserId")
+                    .HasDatabaseName("ix_stock_returns_created_by_user_id");
+
+                b.HasIndex("DepartmentId")
+                    .HasDatabaseName("ix_stock_returns_department_id");
+
+                b.HasIndex("Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_stock_returns_number");
+
+                b.HasIndex("Status")
+                    .HasDatabaseName("ix_stock_returns_status");
+
+                b.HasIndex("SupplierId")
+                    .HasDatabaseName("ix_stock_returns_supplier_id");
+
+                b.ToTable("stock_returns", t =>
+                    {
+                        t.HasCheckConstraint("CK_StockReturns_Party", "(direction = 'ToSupplier' AND supplier_id IS NOT NULL AND department_id IS NULL) OR (direction = 'ToStorage' AND department_id IS NOT NULL AND supplier_id IS NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockReturnLine", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("BringsStock")
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("brings_stock");
+
+                b.Property<int?>("IssuedLineId")
+                    .HasColumnType("integer")
+                    .HasColumnName("issued_line_id");
+
+                b.Property<int>("ItemId")
+                    .HasColumnType("integer")
+                    .HasColumnName("item_id");
+
+                b.Property<int>("LocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("location_id");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("reason")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int?>("ReceivedLineId")
+                    .HasColumnType("integer")
+                    .HasColumnName("received_line_id");
+
+                b.Property<bool>("Removed")
+                    .HasColumnType("boolean")
+                    .HasColumnName("removed");
+
+                b.Property<DateOnly>("ReturnedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("returned_on");
+
+                b.Property<bool>("SettledBringsStock")
+                    .HasColumnType("boolean")
+                    .HasColumnName("settled_brings_stock");
+
+                b.Property<int?>("SettledItemId")
+                    .HasColumnType("integer")
+                    .HasColumnName("settled_item_id");
+
+                b.Property<int?>("SettledLocationId")
+                    .HasColumnType("integer")
+                    .HasColumnName("settled_location_id");
+
+                b.Property<decimal>("SettledStandardQuantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("settled_standard_quantity");
+
+                b.Property<string>("SettledSublocation")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("settled_sublocation")
+                    .UseCollation("case_insensitive");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<decimal>("StandardQuantity")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("standard_quantity");
+
+                b.Property<int>("StockReturnId")
+                    .HasColumnType("integer")
+                    .HasColumnName("stock_return_id");
+
+                b.Property<string>("Sublocation")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("sublocation")
+                    .UseCollation("case_insensitive");
+
+                b.HasKey("Id")
+                    .HasName("pk_stock_return_lines");
+
+                b.HasIndex("IssuedLineId")
+                    .HasDatabaseName("ix_stock_return_lines_issued_line_id");
+
+                b.HasIndex("ItemId")
+                    .HasDatabaseName("ix_stock_return_lines_item_id");
+
+                b.HasIndex("LocationId")
+                    .HasDatabaseName("ix_stock_return_lines_location_id");
+
+                b.HasIndex("ReceivedLineId")
+                    .HasDatabaseName("ix_stock_return_lines_received_line_id");
+
+                b.HasIndex("SettledItemId")
+                    .HasDatabaseName("ix_stock_return_lines_settled_item_id");
+
+                b.HasIndex("SettledLocationId")
+                    .HasDatabaseName("ix_stock_return_lines_settled_location_id");
+
+                b.HasIndex("StockReturnId")
+                    .HasDatabaseName("ix_stock_return_lines_stock_return_id");
+
+                b.ToTable("stock_return_lines", t =>
+                    {
+                        t.HasCheckConstraint("CK_StockReturnLines_NoStock", "brings_stock OR sublocation = ''");
+
+                        t.HasCheckConstraint("CK_StockReturnLines_Quantity", "standard_quantity > 0 AND settled_standard_quantity >= 0");
+
+                        t.HasCheckConstraint("CK_StockReturnLines_Source", "(received_line_id IS NULL) <> (issued_line_id IS NULL)");
                     });
             });
 
@@ -2443,6 +2777,49 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_count_sheet_lines_locations_location_id");
             });
 
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.IssuedLine", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
+                    .WithMany()
+                    .HasForeignKey("ItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_issued_lines_items_item_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_issued_lines_locations_location_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.MaterialTransfer", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("MaterialTransferId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_issued_lines_material_transfers_material_transfer_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
+                    .WithMany()
+                    .HasForeignKey("SettledItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_issued_lines_items_settled_item_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
+                    .WithMany()
+                    .HasForeignKey("SettledLocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_issued_lines_locations_settled_location_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.UnitOfMeasure", null)
+                    .WithMany()
+                    .HasForeignKey("UnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_issued_lines_units_of_measure_unit_id");
+            });
+
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.Item", b =>
             {
                 b.HasOne("TinapayanMMS.Domain.Entities.ItemCategory", null)
@@ -2518,6 +2895,30 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_item_unit_changes_units_of_measure_to_unit_id");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.MaterialTransfer", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_material_transfers_users_created_by_user_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Department", null)
+                    .WithMany()
+                    .HasForeignKey("DepartmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_material_transfers_departments_department_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_material_transfers_locations_location_id");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.PurchaseOrder", b =>
@@ -2714,37 +3115,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_requisition_lines_units_of_measure_unit_id");
             });
 
-        modelBuilder.Entity("TinapayanMMS.Domain.Entities.ReturnedLine", b =>
-            {
-                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
-                    .WithMany()
-                    .HasForeignKey("ItemId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_returned_lines_items_item_id");
-
-                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
-                    .WithMany()
-                    .HasForeignKey("LocationId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_returned_lines_locations_location_id");
-
-                b.HasOne("TinapayanMMS.Domain.Entities.PurchaseOrder", null)
-                    .WithMany()
-                    .HasForeignKey("PurchaseOrderId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_returned_lines_purchase_orders_purchase_order_id");
-
-                b.HasOne("TinapayanMMS.Domain.Entities.ReceivedLine", null)
-                    .WithMany()
-                    .HasForeignKey("ReceivedLineId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_returned_lines_received_lines_received_line_id");
-            });
-
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockAdjustment", b =>
             {
                 b.HasOne("TinapayanMMS.Domain.Entities.User", null)
@@ -2835,6 +3205,76 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_stock_movements_users_user_id");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockReturn", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("CreatedByUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_returns_users_created_by_user_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Department", null)
+                    .WithMany()
+                    .HasForeignKey("DepartmentId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_stock_returns_departments_department_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Supplier", null)
+                    .WithMany()
+                    .HasForeignKey("SupplierId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_stock_returns_suppliers_supplier_id");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockReturnLine", b =>
+            {
+                b.HasOne("TinapayanMMS.Domain.Entities.IssuedLine", null)
+                    .WithMany()
+                    .HasForeignKey("IssuedLineId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_stock_return_lines_issued_lines_issued_line_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
+                    .WithMany()
+                    .HasForeignKey("ItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_return_lines_items_item_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
+                    .WithMany()
+                    .HasForeignKey("LocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_return_lines_locations_location_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.ReceivedLine", null)
+                    .WithMany()
+                    .HasForeignKey("ReceivedLineId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_stock_return_lines_received_lines_received_line_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Item", null)
+                    .WithMany()
+                    .HasForeignKey("SettledItemId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_stock_return_lines_items_settled_item_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.Location", null)
+                    .WithMany()
+                    .HasForeignKey("SettledLocationId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_stock_return_lines_locations_settled_location_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.StockReturn", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("StockReturnId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_stock_return_lines_stock_returns_stock_return_id");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockTransfer", b =>
@@ -3026,6 +3466,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Sublocations");
             });
 
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.MaterialTransfer", b =>
+            {
+                b.Navigation("Lines");
+            });
+
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.PurchaseOrder", b =>
             {
                 b.Navigation("Lines");
@@ -3042,6 +3487,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockAdjustment", b =>
+            {
+                b.Navigation("Lines");
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.StockReturn", b =>
             {
                 b.Navigation("Lines");
             });

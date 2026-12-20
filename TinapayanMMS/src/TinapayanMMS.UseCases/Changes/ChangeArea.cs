@@ -24,4 +24,5 @@ public enum ChangeArea
     PrintSettings,
     Departments,
     TaxingSchemes,
+    MaterialTransfers,
 }

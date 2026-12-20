@@ -77,28 +77,6 @@ public static class FormPrintouts
             ["Received by", "Checked by"]);
     }
 
-    /// <summary>The slip of what went back on one day, from <paramref name="form"/>'s Return tab (docs/adr/0045).</summary>
-    public static Printout OfReturn(PurchaseOrderForm form, DateOnly day, DateTime printedAt)
-    {
-        ArgumentNullException.ThrowIfNull(form);
-        var lines = form.ReturnLines.Where(l => l.Id != 0 && l.ReturnedOn == day).ToList();
-        return Form(
-            $"Returned to Supplier on {form.Number}", form.Number ?? "", printedAt,
-            [
-                new("Supplier", form.Supplier?.Name ?? ""), new("Returned", Day(day)), new("Purchase order", form.Number ?? ""),
-                new("Why", string.Join(", ", lines.Select(l => l.Reason).Where(r => r.Length > 0).Distinct())),
-            ],
-            new PrintedTable(
-                null,
-                [new("Item"), new("Place"), new("Quantity", IsNumber: true)],
-                [.. lines.Select(l =>
-                {
-                    var (item, quantity, place) = form.ReturnedTextOf(l);
-                    return Row(item, place, quantity);
-                })]),
-            ["Released by", "Received for the supplier by"]);
-    }
-
     public static Printout Of(RequisitionForm form, DateTime printedAt)
     {
         ArgumentNullException.ThrowIfNull(form);

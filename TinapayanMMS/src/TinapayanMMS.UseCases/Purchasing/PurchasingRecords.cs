@@ -17,7 +17,7 @@ public sealed record PurchaseOrderSummary(
 public sealed record PurchaseOrderLineDetail(
     int Id, int ItemId, int UnitId, decimal Quantity, decimal UnitPrice,
     decimal UomFactor = 0m, decimal StandardQuantity = 0m, decimal ReceivedStandardQuantity = 0m,
-    decimal Discount = 0m, bool IsDiscountPercent = false);
+    decimal Discount = 0m, bool IsDiscountPercent = false, decimal ReturnedStandardQuantity = 0m);
 
 /// <summary>
 /// A purchase order as its form edits it: where it's received into, the supplier's reference, and its taxing scheme

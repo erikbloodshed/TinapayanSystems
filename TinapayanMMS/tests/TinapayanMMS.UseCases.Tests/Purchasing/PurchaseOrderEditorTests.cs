@@ -11,6 +11,7 @@ using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
+using TinapayanMMS.UseCases.StockReturns;
 using TinapayanMMS.UseCases.Suppliers;
 using TinapayanMMS.UseCases.Tests.Fixtures;
 
@@ -476,8 +477,6 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var stock = UseCase<IPurchaseOrderStockEditor>(buyer);
         var first = await PlacedAsync(w);
         await SettleAsync(buyer, first.Id, first.UpdatedAt, Receipt(w, first.Lines.Single().Id, 3m));
-        var came = (await stock.GetAsync(first.Id, Cancellation)).Returnable.Single();
-        await SettleAsync(buyer, first.Id, await SavedAtAsync(buyer, first.Id), null, Back(came, 25m));
         var received = await GetAsync(w, first.Id);
         await using (var db = CreateDbContext())
         {
@@ -496,7 +495,26 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         }
 
         changes.Published.Skip(publishedBefore).Should().Contain([(ChangeArea.PurchaseOrders, first.Id), (ChangeArea.Stock, 0), (ChangeArea.Items, w.Flour)])
-            .And.NotContain(c => c.Area == ChangeArea.Returns, "what went back shows on the order, never on Stores Returns");
+            .And.NotContain(c => c.Area == ChangeArea.Returns, "no return changed");
+    }
+
+    [Test]
+    public async Task An_orders_supplier_stays_while_some_of_what_came_on_it_is_on_a_return_to_that_supplier()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var bakers = await UseCase<ISupplierEditor>(buyer).SaveAsync(
+            new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        var placed = await PlacedAsync(w);
+        await SettleAsync(buyer, placed.Id, placed.UpdatedAt, Receipt(w, placed.Lines.Single().Id, 3m));
+        var came = (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(placed.Id, Cancellation)).Received.Single();
+        await ReturnToMillsAsync(buyer, w, came.Id, 25m);
+        var received = await GetAsync(w, placed.Id);
+
+        var moved = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(received with { SupplierId = bakers }, received.UpdatedAt), Cancellation);
+
+        await moved.Should().ThrowAsync<BusinessRuleException>()
+            .WithMessage("Some of what came on PO-2026-0001 is on RTN-2026-0001, a return to its supplier, so its supplier stays.");
     }
 
     [Test]
@@ -610,9 +628,11 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (order.Status, order.Remarks, order.Lines.Single().ReceivedStandardQuantity).Should().Be((PurchaseOrderStatus.PartlyReceived, "Wanted after all", 25m));
     }
 
-    // What goes back of a line the order received, from a place, as its Return tab sends it.
-    private static ReturnedLineDetail[] Back(ReturnableStock came, decimal quantity, string? reason = "Wet sacks") =>
-        [new ReturnedLineDetail(0, came.ReceivedLineId, came.LocationId, came.Sublocation, quantity, Today, reason)];
+    // A return to the supplier (docs/adr/0050) of what came on a received line, from the Warehouse, as Return moves it.
+    private static Task<int> ReturnToMillsAsync(ServiceProvider user, World w, int receivedLineId, decimal quantity) =>
+        UseCase<IStockReturnEditor>(user).ReturnAsync(new StockReturnSaveRequest(new StockReturnDetail(
+            0, string.Empty, ReturnDirection.ToSupplier, ReturnStatus.Draft, Today, w.Mills, null, null, null, 0, null, null,
+            [new StockReturnLineDetail(0, receivedLineId, null, quantity, Location.WarehouseId, string.Empty, Today, "Wet sacks")]), null), Cancellation);
 
     private static async Task<DateTime?> SavedAtAsync(ServiceProvider user, int orderId) =>
         (await UseCase<IPurchaseOrderQueries>(user).GetAsync(orderId, Cancellation)).UpdatedAt;
@@ -623,8 +643,8 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
     // The Receive tab saved as it stands, which settles stock with it (docs/adr/0045).
     private static Task SettleAsync(
-        ServiceProvider user, int orderId, DateTime? savedAt, IReadOnlyList<ReceivedLineDetail>? received, IReadOnlyList<ReturnedLineDetail>? returned = null) =>
-        UseCase<IPurchaseOrderStockEditor>(user).SaveAsync(new PurchaseOrderStockRequest(orderId, received, savedAt, returned), Cancellation);
+        ServiceProvider user, int orderId, DateTime? savedAt, IReadOnlyList<ReceivedLineDetail>? received) =>
+        UseCase<IPurchaseOrderStockEditor>(user).SaveAsync(new PurchaseOrderStockRequest(orderId, received, savedAt), Cancellation);
 
     private static async Task<int> OpenAsync(World w, PurchaseOrderLineDetail? line = null) =>
         await UseCase<IPurchaseOrderEditor>(w.Buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w, line), null), Cancellation);
@@ -664,7 +684,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var buyerUser = await SeedUserAsync("buyer", rights:
         [
             Right(AccessArea.Items, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true),
-            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.Reports),
+            Right(AccessArea.Receiving, edit: true), Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.Reports), Right(AccessArea.Returns, edit: true),
         ]);
         var buyer = UseCasesAs(buyerUser);
         await UseCase<IUnitOfMeasureEditor>(buyer).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);

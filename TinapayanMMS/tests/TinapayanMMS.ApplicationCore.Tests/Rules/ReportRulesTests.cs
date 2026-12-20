@@ -47,6 +47,21 @@ public class ReportRulesTests
     }
 
     [Test]
+    public async Task A_corrected_transfer_or_return_counts_against_what_it_corrects()
+    {
+        ReportMovement[] movements =
+        [
+            Move(Day1, StockMovementType.Release, item: 1, from: "Warehouse/A1", to: null, 30m, department: "Production"),
+            Move(Day1.AddHours(1), StockMovementType.Release, item: 1, from: null, to: "Warehouse/A1", 5m, department: "Production"),
+            Move(Day1.AddHours(2), StockMovementType.StoresReturn, item: 1, from: null, to: "Warehouse/A1", 4m, department: "Production"),
+            Move(Day1.AddHours(3), StockMovementType.StoresReturn, item: 1, from: "Warehouse/A1", to: null, 1m, department: "Production"),
+        ];
+
+        ReportRules.Consumption(movements).Single().Should().Match<DepartmentUse>(u => u.Released == 25m && u.Returned == 3m && u.Consumed == 22m);
+        await Task.CompletedTask;
+    }
+
+    [Test]
     public async Task What_is_still_to_come_and_what_is_low()
     {
         ReportRules.StillToCome(PurchaseOrderStatus.PartlyReceived, 100m, 75m).Should().Be(25m);
@@ -57,7 +72,8 @@ public class ReportRulesTests
         ReportRules.IsLow(0m, null).Should().BeFalse("an item with no reorder point is never low");
         ReportRules.InPurchasingUnits(35.5m, "sk", 25m).Should().Be("1.42 sk");
         ReportRules.InPurchasingUnits(35.5m, null, null).Should().BeEmpty();
-        ReportRules.Words(StockMovementType.StoresReturn).Should().Be("Return to stores");
+        ReportRules.Words(StockMovementType.StoresReturn).Should().Be("Return to storage");
+        ReportRules.Words(StockMovementType.Release).Should().Be("Issue");
         ReportRules.Words(PurchaseOrderStatus.ClosedShort).Should().Be("Completed");
         (ReportRules.Words(PurchaseOrderStatus.PartlyReceived), ReportRules.Words(PurchaseOrderStatus.PartlyReceived, allIn: true))
             .Should().Be(("Partly received", "All received"), "everything came, but it isn't completed yet");
