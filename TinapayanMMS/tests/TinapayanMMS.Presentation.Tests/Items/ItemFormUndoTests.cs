@@ -205,5 +205,7 @@ public class ItemFormUndoTests
         public Task<ItemStock> GetItemStockAsync(int itemId, CancellationToken cancellationToken) => Task.FromResult(new ItemStock([], 0m));
 
         public Task<IReadOnlyList<StockCardLine>> GetStockCardAsync(int itemId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StockCardLine>>([]);
+
+        public Task<IReadOnlyList<ItemOrderLine>> GetOrderHistoryAsync(int itemId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ItemOrderLine>>([]);
     }
 }

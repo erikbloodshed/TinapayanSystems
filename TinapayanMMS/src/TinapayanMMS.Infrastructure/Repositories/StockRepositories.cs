@@ -37,6 +37,43 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ItemOrderRow>> OrdersOfAsync(int itemId, bool purchaseOrders, bool requisitions, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        List<(ItemOrderRow Row, int SortOrder)> rows = [];
+        if (purchaseOrders)
+        {
+            var lines = await (
+                    from order in dbContext.PurchaseOrders.AsNoTracking()
+                    from line in order.Lines
+                    join supplier in dbContext.Suppliers on order.SupplierId equals supplier.Id
+                    join unit in dbContext.UnitsOfMeasure on line.UnitId equals unit.Id
+                    where line.ItemId == itemId
+                    select new { order.Id, LineId = line.Id, order.Number, order.OrderedOn, Supplier = supplier.Name, order.Status, line.Quantity, unit.Abbreviation, line.UnitPrice, line.SortOrder })
+                .ToListAsync(cancellationToken);
+            rows.AddRange(lines.Select(l => (new ItemOrderRow(
+                FormNumbers.PurchaseOrders, l.Id, l.LineId, l.Number, l.OrderedOn, l.Supplier, l.Status, null, l.Quantity, l.Abbreviation, l.UnitPrice), l.SortOrder)));
+        }
+
+        if (requisitions)
+        {
+            var lines = await (
+                    from requisition in dbContext.Requisitions.AsNoTracking()
+                    from line in requisition.Lines
+                    join department in dbContext.Departments on requisition.DepartmentId equals department.Id
+                    join unit in dbContext.UnitsOfMeasure on line.UnitId equals unit.Id
+                    where line.ItemId == itemId
+                    select new { requisition.Id, LineId = line.Id, requisition.Number, requisition.RequestedOn, Department = department.Name, requisition.Status, line.Quantity, unit.Abbreviation, line.SortOrder })
+                .ToListAsync(cancellationToken);
+            rows.AddRange(lines.Select(l => (new ItemOrderRow(
+                FormNumbers.Requisitions, l.Id, l.LineId, l.Number, l.RequestedOn, l.Department, null, l.Status, l.Quantity, l.Abbreviation, null), l.SortOrder)));
+        }
+
+        return [.. rows
+            .OrderBy(r => r.Row.On).ThenBy(r => r.Row.FormType == FormNumbers.PurchaseOrders ? 0 : 1).ThenBy(r => r.Row.FormId).ThenBy(r => r.SortOrder)
+            .Select(r => r.Row)];
+    }
+
     public async Task<IReadOnlyDictionary<int, decimal>> OnHandAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

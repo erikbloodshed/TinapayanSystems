@@ -336,7 +336,7 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
     takes back; a converted price keeps the day it was priced on; **Cancel** leaves the unit as it was. Picking the saved unit again puts the figures
     back without asking. If one of the item's figures would need more decimals in the new unit (a reorder point of 12.3456
     kg is 0.493824 sacks), the question says which in red and OK waits: pick a unit it converts to exactly. **Save** then
-    converts everything kept in the item's standard unit: its stock, its Stock Card, and every form's lines, each posted
+    converts everything kept in the item's standard unit: its stock, its Movement History, and every form's lines, each posted
     line still showing the unit and quantity typed (1 sack stays 1 sack, now 25,000 g). A draft's line in the old unit
     takes the new one (30 kg becomes 30,000 g); an order's keeps it, as the supplier has it, and what comes against it is
     received in the new unit. A form someone has open with the item on it is refused at its next Save, so it's opened
@@ -350,7 +350,7 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
     **Stock Quantity** there in its standard unit, and six empty rows under them. Type a new quantity over one, pick a
     place in an empty row and type how much is there (the next row opens once the one above has its location), or pick a
     row and **Remove Line** to take that place's stock off (or type 0: a box left empty keeps what's there). **Save** saves the item and posts the changes as one adjustment
-    (ADJ-2026-0001, "Changed on the item's Storage table"), which shows on the Stock Card and in Stock Control's
+    (ADJ-2026-0001, "Changed on the item's Storage table"), which shows on the Movement History and in Stock Control's
     Adjustments like any other:
     - Each place lowered or raised changes by the difference, and a new one starts with what's typed.
     - Only the difference from what the table showed is posted, so a release or a delivery made on another PC while you
@@ -371,12 +371,19 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
     - **Packaging counted by the piece needs none of them.** Make **piece** its standard unit, and the case, the ream or the tube its
       purchasing unit: 1 case = 600 pc.
   - **Active**: untick it for an item you don't keep any more. Items are never deleted.
-- **Stock**: how much is on hand at each place, and the total.
-- **Stock Card**: every movement of its stock, oldest first, with what came in, what went out and the balance after it.
-  A release or a return shows the department it went to or came back from. Click a form's number to open it.
 - **Suppliers**: who sells it. Type into the last row to add one: the supplier, their code for it, their own pack if it
   isn't the purchasing unit (and how many standard units one is), the last price and the lead time. **Remove Supplier**
   takes the picked row out.
+- **Movement History**, as inFlow's: a table of every movement of its stock, oldest first, with its date, what it was,
+  the form that made it, where it went from and to, what came in, what went out, the balance after it and who posted it.
+  A release or a return shows the department it went to or came back from. Click a purchase order's number to open it.
+  As an order's Receive tab, empty rows wait under the lines; nothing is typed here. How much is at each place is the
+  Details tab's **Storage** table.
+- **Order History**, as inFlow's: a row for each line naming the item on a purchase order or a requisition, oldest first,
+  with the order's date and number, whether it's a purchase order or a requisition, the supplier or department, its
+  status (Open, Completed, Cancelled, Draft, Released…), the quantity and unit, and a purchase order's unit price. Click
+  the number to open the order. Purchase orders show only to someone with the right to see them, and requisitions
+  likewise.
 
 A unit, category, supplier or location an item uses can't be deleted, and a location holding stock stays in use. An item's
 standard unit changes only on the Items screen once it has stock or is on a form, as that's where its conversion is asked:

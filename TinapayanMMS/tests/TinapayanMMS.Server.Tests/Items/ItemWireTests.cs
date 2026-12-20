@@ -5,6 +5,7 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Server.Tests.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Requisitions;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.Suppliers;
@@ -61,11 +62,32 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
             .Should().Equal((warehouse, "B2", "Warehouse/B2", 12.5m));
     }
 
+    [Test]
+    public async Task An_items_movement_and_order_history_come_over_the_wire()
+    {
+        using var pc = await SignedInPcAsync("keeper", isAdministrator: false);
+        await On<IUnitOfMeasureEditor>(pc).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg")], [], []), Cancellation);
+        var choices = await On<IItemQueries>(pc).GetChoicesAsync(Cancellation);
+        var (warehouse, kg) = (choices.Locations.Single().Id, choices.Units.Single().Id);
+        var item = new ItemDetail(0, "Sugar", null, null, kg, null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []);
+        var id = await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(item, null, Storage: [new StorageChange(warehouse, "B2", 0m, 12.5m)]), Cancellation);
+        var on = new DateOnly(2026, 12, 9);
+        var requisition = await On<IRequisitionEditor>(pc).SaveAsync(new RequisitionSaveRequest(new RequisitionDetail(
+            0, null, RequisitionStatus.Draft, on, on, await SeedDepartmentAsync("Production"), warehouse, null, null, 0, null, null,
+            [new RequisitionLineDetail(0, id, kg, 3m)]), null), Cancellation);
+
+        (await On<IStockQueries>(pc).GetStockCardAsync(id, Cancellation)).Select(l => (l.Type, l.To, l.In, l.Balance))
+            .Should().Equal((StockMovementType.Adjustment, "Warehouse/B2", 12.5m, 12.5m));
+        (await On<IStockQueries>(pc).GetOrderHistoryAsync(id, Cancellation)).Select(l => (l.FormType, l.FormId, l.On, l.Party, l.Status, l.Quantity, l.Unit, l.UnitPrice))
+            .Should().Equal(("MRS", requisition, on, "Production", "Draft", 3m, "kg", (decimal?)null));
+    }
+
     private async Task<ServiceProvider> SignedInPcAsync(string userName, bool isAdministrator)
     {
         await SeedUserAsync(userName, isAdministrator, rights:
         [
             Right(AccessArea.Settings, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Items, edit: true), Right(AccessArea.StockControl, edit: true),
+            Right(AccessArea.Requisitions, edit: true),
         ]);
         var pc = NewPc();
         await On<ISignIn>(pc).SignInAsync(new SignInRequest(userName, TestPassword, "PC"), Cancellation);

@@ -12,7 +12,8 @@
    Studio Code's editors are; under it, the form of the tab showing (ItemFormView), drawn afresh as another tab shows, each
    keeping what's typed into it. An item picked in the list opens in the preview tab, which the next one picked replaces
    while it holds nothing unsaved. The list is a table of the items, so stock posted elsewhere reloads it too
-   (ChangeArea.Stock). TinapayanRMS's Raw Materials view. *@
+   (ChangeArea.Stock), and an order or a requisition saved elsewhere reloads the open item's Order History
+   (ChangeArea.PurchaseOrders, ChangeArea.Requisitions). TinapayanRMS's Raw Materials view. *@
 <div class="record-screen">
     <ItemsListCard List="State!.List" CanEdit="_canEdit" />
 
@@ -45,7 +46,8 @@
 
     protected override string AddressRoot => "items";
 
-    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Items, ChangeArea.UnitsOfMeasure, ChangeArea.Categories, ChangeArea.Locations, ChangeArea.Suppliers, ChangeArea.Stock];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Items, ChangeArea.UnitsOfMeasure, ChangeArea.Categories, ChangeArea.Locations, ChangeArea.Suppliers, ChangeArea.Stock,
+        ChangeArea.PurchaseOrders, ChangeArea.Requisitions];
 
     protected override void OnInitialized()
     {

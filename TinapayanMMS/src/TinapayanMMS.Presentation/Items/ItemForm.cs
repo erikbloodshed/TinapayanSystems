@@ -228,7 +228,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
 
     private ItemStock _itemStock = new([], 0m);
 
-    /// <summary>The item's stock at each place, as last read: the Stock tab's.</summary>
+    /// <summary>The item's stock at each place, as last read: the Details tab's Storage table's.</summary>
     public ItemStock ItemStock
     {
         get => _itemStock;
@@ -239,15 +239,16 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         }
     }
 
-    private IReadOnlyList<StockCardLine> _stockCard = [];
+    /// <summary>The item's movements with the running balance, oldest first, as last read: the Movement History tab's.</summary>
+    public TableRows<StockCardLine> Movements { get; } = [];
 
-    /// <summary>The item's movements with the running balance, as last read: the Stock Card tab's.</summary>
-    public IReadOnlyList<StockCardLine> StockCard { get => _stockCard; private set => RaiseAndSetIfChanged(ref _stockCard, value); }
+    /// <summary>The purchase order and requisition lines naming the item, oldest first, as last read: the Order History tab's.</summary>
+    public TableRows<ItemOrderLine> Orders { get; } = [];
 
-    /// <summary>The standard unit's abbreviation, as the stock tabs show quantities in.</summary>
+    /// <summary>The standard unit's abbreviation, as Movement History shows quantities in.</summary>
     public string StockUnit => _saved is { } saved ? Choices.Units.FirstOrDefault(u => u.Id == saved.StandardUnitId)?.Abbreviation ?? string.Empty : string.Empty;
 
-    /// <summary>The tab showing along the bottom: Details, Suppliers, Stock, then Stock Card.</summary>
+    /// <summary>The tab showing along the bottom: Details, Suppliers, Movement History, then Order History.</summary>
     public int SelectedDetailsTab { get => _selectedDetailsTab; set => RaiseAndSetIfChanged(ref _selectedDetailsTab, value); }
 
     /// <summary>What one purchasing unit is worth, in words: "sack (= 25 kg)".</summary>
@@ -282,23 +283,33 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         var detail = await _queries.GetAsync(item.Id, cancellationToken);
         var stock = await _stock.GetItemStockAsync(item.Id, cancellationToken);
         var card = await _stock.GetStockCardAsync(item.Id, cancellationToken);
+        var orders = await _stock.GetOrderHistoryAsync(item.Id, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         LoadIntoForm(detail);
-        (ItemStock, StockCard) = (stock, card);
+        ShowStock(stock, card, orders);
     }
 
-    // The stock tabs follow every load: a receipt or a release on any PC moves them.
+    // The stock and the history tabs follow every load: a receipt, a release or an order on any PC moves them.
     private async Task ReadStockAsync()
     {
         if (EditingId != 0)
         {
-            ItemStock = await _stock.GetItemStockAsync(EditingId, CancellationToken.None);
-            StockCard = await _stock.GetStockCardAsync(EditingId, CancellationToken.None);
+            var stock = await _stock.GetItemStockAsync(EditingId, CancellationToken.None);
+            var card = await _stock.GetStockCardAsync(EditingId, CancellationToken.None);
+            var orders = await _stock.GetOrderHistoryAsync(EditingId, CancellationToken.None);
+            ShowStock(stock, card, orders);
         }
         else
         {
-            (ItemStock, StockCard) = (new ItemStock([], 0m), []);
+            ShowStock(new ItemStock([], 0m), [], []);
         }
+    }
+
+    private void ShowStock(ItemStock stock, IReadOnlyList<StockCardLine> card, IReadOnlyList<ItemOrderLine> orders)
+    {
+        ItemStock = stock;
+        Movements.ReplaceWith(card);
+        Orders.ReplaceWith(orders);
     }
 
     /// <summary>The saved item read into the form, as it's saved: its history starts again from it.</summary>
@@ -378,7 +389,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         History.MarkClean();
         RaisePropertyChanged(nameof(LastSupplier));
         RaisePropertyChanged(nameof(LastSavedText));
-        (ItemStock, StockCard) = (new ItemStock([], 0m), []);
+        ShowStock(new ItemStock([], 0m), [], []);
     }
 
     private static ItemFormSnapshot ToSnapshot(ItemDetail d) => new(

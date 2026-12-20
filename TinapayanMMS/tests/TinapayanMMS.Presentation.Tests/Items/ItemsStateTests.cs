@@ -256,6 +256,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         var form = view.Form!;
         var warehouse = view.Choices.Locations.Single(l => l.Id == Location.WarehouseId);
         form.Storage.Should().BeEmpty("nothing of it is anywhere yet");
+        (form.Movements.Count, form.Orders.Count).Should().Be((0, 0), "nothing has moved it or ordered it");
 
         Step(form, () =>
         {
@@ -285,6 +286,9 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         await form.SaveCommand.ExecuteAsync();
         form.ErrorMessage.Should().BeNull();
         (form.ItemStock.Total, form.Storage.Count).Should().Be((0m, 0));
+        form.Movements.Select(m => (m.Type, m.In, m.Out, m.Balance)).Should().Equal(
+            [(StockMovementType.Adjustment, 20m, 0m, 20m), (StockMovementType.Adjustment, 0m, 5m, 15m), (StockMovementType.Adjustment, 0m, 15m, 0m)],
+            "Movement History reads each save's adjustment, the balance after it");
     });
 
     [Test]

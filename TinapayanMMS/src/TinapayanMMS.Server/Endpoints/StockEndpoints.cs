@@ -10,6 +10,7 @@ internal static class StockEndpoints
         var stock = endpoints.MapGroup("/api/v1/stock").RequireAuthorization();
         stock.MapGet("/items/{id:int}", (int id, IStockQueries queries, CancellationToken ct) => queries.GetItemStockAsync(id, ct));
         stock.MapGet("/items/{id:int}/card", (int id, IStockQueries queries, CancellationToken ct) => queries.GetStockCardAsync(id, ct));
+        stock.MapGet("/items/{id:int}/orders", (int id, IStockQueries queries, CancellationToken ct) => queries.GetOrderHistoryAsync(id, ct));
         return endpoints;
     }
 }

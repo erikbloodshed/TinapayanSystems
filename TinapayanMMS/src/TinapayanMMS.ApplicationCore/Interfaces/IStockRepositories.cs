@@ -78,7 +78,17 @@ public sealed record ItemMovement(
     long Id, DateTime OccurredAt, StockMovementType Type, decimal Quantity, string? From, string? To,
     string FormType, int FormId, string FormNumber, string? Department, string UserName, int? PurchaseOrderId = null);
 
-/// <summary>Stock as the screens read it.</summary>
+/// <summary>
+/// A line naming an item on a purchase order or a requisition, as the item's Order History lists it: the form
+/// (<see cref="FormNumbers.PurchaseOrders"/> or <see cref="FormNumbers.Requisitions"/>), its number (none for a draft from
+/// before forms were numbered on their first save), its day, its supplier or department, its stored step (a purchase
+/// order's, or a requisition's), and the line's quantity in its unit, with a purchase order's price.
+/// </summary>
+public sealed record ItemOrderRow(
+    string FormType, int FormId, int LineId, string? Number, DateOnly On, string? Party,
+    PurchaseOrderStatus? OrderStatus, RequisitionStatus? RequisitionStatus, decimal Quantity, string Unit, decimal? UnitPrice);
+
+/// <summary>Stock, and an item's history, as the screens read it.</summary>
 public interface IStockReads
 {
     /// <summary>The item's stock at each place it has any, in the order of the places' names.</summary>
@@ -86,6 +96,13 @@ public interface IStockReads
 
     /// <summary>The item's movements, oldest first.</summary>
     Task<IReadOnlyList<ItemMovement>> MovementsOfAsync(int itemId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The lines naming the item on purchase orders (<paramref name="purchaseOrders"/>) and requisitions
+    /// (<paramref name="requisitions"/>), each kind only when asked for, oldest first: by day, then purchase orders before
+    /// requisitions, then the form saved first, then its lines in order.
+    /// </summary>
+    Task<IReadOnlyList<ItemOrderRow>> OrdersOfAsync(int itemId, bool purchaseOrders, bool requisitions, CancellationToken cancellationToken);
 
     /// <summary>Every item's stock at each place it has any: what the forms' place pickers offer.</summary>
     Task<IReadOnlyList<StockAtPlace>> AllStockAsync(CancellationToken cancellationToken);

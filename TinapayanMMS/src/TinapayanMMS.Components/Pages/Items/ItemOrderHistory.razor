@@ -1,0 +1,60 @@
+@using System.Globalization
+@using TinapayanMMS.ApplicationCore.Rules
+@* An item's Order History tab (ItemFormView), as inFlow's: a row for each line naming it on a purchase order or a
+   requisition, oldest first, with the order's day, its supplier or department, its step, and the line's quantity in its
+   unit and a purchase order's price. Each kind shows only to a user who may view it. As Movement History: a table that
+   takes no typing, ten empty rows drawn closed under its lines. An order's number opens it. *@
+<div class="tab-card">
+    <div class="table-card-lines history-lines order-history-lines">
+        <LineGrid TRow="ItemOrderLine" Items="State.Orders" NewItem="_blank" BlankRows="10" ReadOnly="true" ClosedRows="true">
+            <Header>
+                <th class="col-on">Date</th>
+                <th class="col-form" data-title="The purchase order or requisition: its number opens it.">Order</th>
+                <th class="col-kind">Type</th>
+                <th>Supplier / Department</th>
+                <th class="col-status">Status</th>
+                <th class="col-number">Quantity</th>
+                <th class="col-unit">Unit</th>
+                <th class="col-price" data-title="A purchase order's price of one of the line's unit.">Unit Price</th>
+            </Header>
+            <Row Context="line">
+                @if (line.LineId > 0)
+                {
+                    <td class="cell-text">@line.On.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)</td>
+                    <td class="cell-text"><a href="@AddressOf(line)">@(line.Number ?? "Draft")</a></td>
+                    <td class="cell-text">@(IsPurchase(line) ? "Purchase order" : "Requisition")</td>
+                    <td class="cell-text">@line.Party</td>
+                    <td class="cell-text">@line.Status</td>
+                    <td class="cell-number">@ItemMovementHistory.Quantity(line.Quantity)</td>
+                    <td class="cell-text muted">@line.Unit</td>
+                    <td class="cell-number">@line.UnitPrice?.ToString("N2", CultureInfo.CurrentCulture)</td>
+                }
+                else
+                {
+                    <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                }
+            </Row>
+        </LineGrid>
+    </div>
+    @if (State.Orders.Count == 0)
+    {
+        <div class="lines-footer"><p class="caption">No purchase order or requisition names this item yet.</p></div>
+    }
+</div>
+
+@code {
+    private int _blanks;
+    private readonly Func<ItemOrderLine> _blank;
+
+    public ItemOrderHistory() =>
+        // The closed rows' drafts: each its own row (a key apiece), never an order line's (their ids are above 0).
+        _blank = () => new(string.Empty, 0, --_blanks, null, default, null, string.Empty, 0m, string.Empty, null);
+
+    [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
+
+    private static bool IsPurchase(ItemOrderLine line) => line.FormType == FormNumbers.PurchaseOrders;
+
+    // The screen that shows the order: Purchase Orders' or Requisitions'.
+    private static string AddressOf(ItemOrderLine line) =>
+        FormattableString.Invariant($"{(IsPurchase(line) ? "purchase-orders" : "requisitions")}/{line.FormId}");
+}

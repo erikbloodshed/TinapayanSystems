@@ -1,0 +1,69 @@
+@using System.Globalization
+@using TinapayanMMS.ApplicationCore.Rules
+@* An item's Movement History tab (ItemFormView), as inFlow's: every movement of its stock, oldest first, what came in and
+   went out and the balance after each, in its standard unit. As an order's Receive tab: a table that takes no typing, ten
+   empty rows drawn closed under its lines (LineGrid's ClosedRows). A purchase order's number opens it. *@
+<div class="tab-card">
+    <div class="table-card-lines history-lines movement-lines">
+        <LineGrid TRow="StockCardLine" Items="State.Movements" NewItem="_blank" BlankRows="10" ReadOnly="true" ClosedRows="true">
+            <Header>
+                <th class="col-when">Date</th>
+                <th class="col-what">Type</th>
+                <th class="col-form" data-title="The form that moved it: a purchase order's number opens it.">Form</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Department</th>
+                <th class="col-number">In</th>
+                <th class="col-number">Out</th>
+                <th class="col-balance" data-title="What's on hand after it, in the item's standard unit.">Balance</th>
+                <th class="col-by">By</th>
+            </Header>
+            <Row Context="line">
+                @if (line.Id > 0)
+                {
+                    <td class="cell-text">@line.OccurredAt.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture)</td>
+                    <td class="cell-text">@ReportRules.Words(line.Type)</td>
+                    <td class="cell-text">
+                        @if (line.PurchaseOrderId is { } order)
+                        {
+                            <a href="@FormattableString.Invariant($"purchase-orders/{order}")">@line.FormNumber</a>
+                        }
+                        else
+                        {
+                            @line.FormNumber
+                        }
+                    </td>
+                    <td class="cell-text">@line.From</td>
+                    <td class="cell-text">@line.To</td>
+                    <td class="cell-text">@line.Department</td>
+                    <td class="cell-number">@(line.In == 0m ? null : Quantity(line.In))</td>
+                    <td class="cell-number">@(line.Out == 0m ? null : Quantity(line.Out))</td>
+                    <td class="cell-number">@Quantity(line.Balance) @State.StockUnit</td>
+                    <td class="cell-text">@line.User</td>
+                }
+                else
+                {
+                    <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                }
+            </Row>
+        </LineGrid>
+    </div>
+    @if (State.Movements.Count == 0)
+    {
+        <div class="lines-footer"><p class="caption">Nothing has moved this item's stock yet.</p></div>
+    }
+</div>
+
+@code {
+    private int _blanks;
+    private readonly Func<StockCardLine> _blank;
+
+    public ItemMovementHistory() =>
+        // The closed rows' drafts: each its own row (a key apiece), never a movement's (their ids are above 0).
+        _blank = () => new(--_blanks, default, default, string.Empty, 0, string.Empty, 0m, 0m, 0m, null, null, null, string.Empty);
+
+    [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
+
+    /// <summary>A quantity as the history tabs show it: to 4 decimals, as much as it has.</summary>
+    internal static string Quantity(decimal value) => value.ToString("#,0.####", CultureInfo.CurrentCulture);
+}

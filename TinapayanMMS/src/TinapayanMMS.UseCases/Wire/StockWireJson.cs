@@ -19,5 +19,6 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(IReadOnlyList<SupplierCatalogLine>))]
 [JsonSerializable(typeof(ItemStock))]
 [JsonSerializable(typeof(IReadOnlyList<StockCardLine>))]
+[JsonSerializable(typeof(IReadOnlyList<ItemOrderLine>))]
 [JsonSerializable(typeof(IdResult))]
 public sealed partial class StockWireJson : JsonSerializerContext;

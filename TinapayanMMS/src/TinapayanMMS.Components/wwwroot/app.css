@@ -819,6 +819,67 @@ textarea.e-input::placeholder,
     width: 130px;
 }
 
+/* An item's Movement History and Order History (ItemMovementHistory, ItemOrderHistory): tables that take no typing, as an
+   order's Receive tab, the places, the department and the supplier taking what the fixed columns leave (some 110px each),
+   the card scrolling sideways in a narrow window. A width leaves out the cell's padding and borders, 17px. */
+.movement-lines .line-grid {
+    min-width: 1150px;
+}
+
+.order-history-lines .line-grid {
+    min-width: 860px;
+}
+
+.history-lines .line-grid th.col-when {
+    width: 140px;
+}
+
+.history-lines .line-grid th.col-on {
+    width: 96px;
+}
+
+.history-lines .line-grid th.col-what,
+.history-lines .line-grid th.col-kind,
+.history-lines .line-grid th.col-status {
+    width: 110px;
+}
+
+.history-lines .line-grid th.col-form {
+    width: 100px;
+}
+
+.history-lines .line-grid th.col-number {
+    width: 64px;
+}
+
+.history-lines .line-grid th.col-price {
+    width: 80px;
+}
+
+.history-lines .line-grid th.col-balance {
+    width: 96px;
+}
+
+.history-lines .line-grid th.col-unit {
+    width: 60px;
+}
+
+.history-lines .line-grid th.col-by {
+    width: 110px;
+}
+
+.history-lines .line-grid th.col-balance,
+.history-lines .line-grid th.col-price {
+    text-align: right;
+}
+
+/* A user's name or a place too long for its column ends in an ellipsis, as a heading does, rather than wrap the row. */
+.history-lines .line-grid td.cell-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Under a tab's rows: how much of the order has come, the slips to print, and the tab's buttons. */
 .tab-footer {
     margin-top: 8px;
