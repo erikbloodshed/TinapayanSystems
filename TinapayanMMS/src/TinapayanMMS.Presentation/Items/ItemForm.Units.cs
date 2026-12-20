@@ -60,7 +60,6 @@ public sealed partial class ItemForm
                 }
 
                 RaisePropertyChanged(nameof(PurchasingText));
-                RaisePropertyChanged(nameof(IssuingText));
                 RaisePropertyChanged(nameof(IsKeptByWeight));
             }
         }
@@ -96,29 +95,9 @@ public sealed partial class ItemForm
 
     private UnitOfMeasureDetail? _issuingUnit;
 
-    public UnitOfMeasureDetail? IssuingUnit
-    {
-        get => _issuingUnit;
-        set
-        {
-            if (RaiseAndSetIfChanged(ref _issuingUnit, value))
-            {
-                RaisePropertyChanged(nameof(IssuingText));
-            }
-        }
-    }
+    public UnitOfMeasureDetail? IssuingUnit { get => _issuingUnit; set => RaiseAndSetIfChanged(ref _issuingUnit, value); }
 
     private decimal? _issuingFactor;
 
-    public decimal? IssuingFactor
-    {
-        get => _issuingFactor;
-        set
-        {
-            if (RaiseAndSetIfChanged(ref _issuingFactor, value))
-            {
-                RaisePropertyChanged(nameof(IssuingText));
-            }
-        }
-    }
+    public decimal? IssuingFactor { get => _issuingFactor; set => RaiseAndSetIfChanged(ref _issuingFactor, value); }
 }

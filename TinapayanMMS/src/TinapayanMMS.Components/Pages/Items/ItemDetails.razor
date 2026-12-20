@@ -30,7 +30,6 @@
                     <NumberField TValue="decimal?" Value="State.IssuingFactor" ValueChanged="v => State.IssuingFactor = v" Format="#,0.######" Min="0" ReadOnly="@(!CanEdit || State.IssuingUnit is null)"
                                  Suffix="@State.StandardUnit?.Abbreviation" Tooltip="How many standard units one is" />
                 </div>
-                <span class="caption">@State.IssuingText</span>
             </FormRow>
 
             <h3 class="form-subheader">Reordering</h3>

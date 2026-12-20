@@ -253,8 +253,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     /// <summary>What one purchasing unit is worth, in words: "sack (= 25 kg)".</summary>
     public string? PurchasingText => Worth(PurchasingUnit, PurchasingFactor);
 
-    public string? IssuingText => Worth(IssuingUnit, IssuingFactor);
-
     /// <summary>Who it last came from, as receiving set it.</summary>
     public string? LastSupplier => _saved?.LastSupplierId is { } id ? Choices.Suppliers.FirstOrDefault(s => s.Id == id)?.Name : null;
 
