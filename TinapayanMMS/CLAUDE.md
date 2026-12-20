@@ -36,6 +36,7 @@ pwsh -File scripts/Setup-Server.ps1                                             
 pwsh -File scripts/Reset-Password.ps1 -UserName <user>                          # a forgotten password, on the server's PC
 pwsh -File scripts/Test-Changed.ps1                                              # only the test projects your changes reach (-List, -Class, -Since, -Rerun)
 pwsh -File scripts/Watch-Tests.ps1 Presentation -Class "*X*"                    # rerun a class on each save, by hot reload
+pwsh -File scripts/Watch-App.ps1                                                # the window under dotnet watch, a saved screen shown at once: MMS Server on 5293, tinapayanmms_watch
 pwsh -File scripts/Test-Window.ps1                                               # the window's check before an install, on a scratch server
 pwsh -File scripts/Build-Installer.ps1                                           # TinapayanMMS-Setup-<v>.exe, the terminal setup, into artifacts/installer (-Offline: the offline one)
 pwsh -File scripts/Test-Setup.ps1                                                # as an administrator: a test copy installed, updated, repaired, uninstalled, each failed and cut, beside the shop's

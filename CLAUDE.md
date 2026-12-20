@@ -34,6 +34,10 @@ for work in its folder.** This file covers only what's above them.
   it there, not in the workflow.
 - **While developing**: `scripts/Test-Changed.ps1 <App>` and `scripts/Watch-Tests.ps1 <App> <Project>`, or the app's own
   `scripts/`, which call them for it.
+- **A screen's change, seen as it's saved**: `scripts/Watch-App.ps1 <App>` runs the app's window under `dotnet watch`; a
+  saved `.razor`, C# or CSS file shows in it within seconds, by hot reload. It runs on a working copy of the app's dev
+  database (`<database>_watch`, kept; `-Fresh` makes it again), as installing an app makes the dev one read-only
+  (docs/adr/0004), and TinapayanMMS's with its own MMS Server on port 5293, beside the installed one.
 - **Never run two suites of one app at once**: they reset the same test databases.
 - **An app's version counts its commits and the shared ones** (`scripts/AppCommits.ps1`), so a change to `Shared/` gives all
   four a new version to install.

@@ -43,7 +43,10 @@ dotnet run --project src/TinapayanMMS.Maui     # the app's window
 ```
 
 While developing, `pwsh -File scripts/Test-Changed.ps1` runs only the test projects a change reaches, and
-`pwsh -File scripts/Watch-Tests.ps1 <Project> -Class "*X*"` reruns a class on each save. Before every
+`pwsh -File scripts/Watch-Tests.ps1 <Project> -Class "*X*"` reruns a class on each save. `pwsh -File scripts/Watch-App.ps1`
+runs the window under `dotnet watch`, a saved screen (`.razor`, C#, CSS) shown in it within seconds, by hot reload: it
+starts MMS Server's Debug build on port 5293, beside the installed one, on `tinapayanmms_watch`, a working copy of the
+dev database (which installing the app makes read-only: the repository's ADR 0004), and stops it as the watch ends. Before every
 push, `../scripts/Check-BeforePush.ps1` runs the tests it can affect, in every app it reaches. After it, GitHub builds with
 warnings as errors, looks for a missing migration and runs every test: look at its answer (the repository's ADRs 0009 and 0010).
 

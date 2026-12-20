@@ -17,6 +17,7 @@ dotnet test --project tests/TinapayanRMS.ApplicationCore.Tests --treenode-filter
 dotnet test --project tests/TinapayanRMS.Presentation.Tests --treenode-filter "/*/*/*/*SomeTestName*"
 pwsh -ExecutionPolicy Bypass -File scripts/Test-Changed.ps1                     # only the test projects your changes reach, skipping those that passed on them (-Near: classes named after the files; -List, -Class, -Since, -Rerun)
 pwsh -ExecutionPolicy Bypass -File scripts/Watch-Tests.ps1 Presentation -Class "*X*"         # rerun a class on each save, by hot reload
+pwsh -ExecutionPolicy Bypass -File scripts/Watch-App.ps1                                     # the window under dotnet watch, a saved screen shown at once, on tinapayanrms_watch
 dotnet run --project src/TinapayanRMS.Maui                                        # the app's window
 dotnet run --project src/TinapayanRMS.RecipeApi                                   # the Recipe API, http://localhost:5290/api/v1
 powershell -ExecutionPolicy Bypass -File scripts/Install-TinapayanRMS.ps1         # install or update the app for this Windows user
