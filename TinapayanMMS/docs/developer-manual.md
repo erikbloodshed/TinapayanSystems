@@ -178,8 +178,8 @@ step); a table keeps a flat row per record, with a column each for what tells on
 (`ItemRows`, `ItemsListCard`): one `ItemRow : ListTreeNode` per item, drawn by `FolderTree` with `ChildrenOf` always null,
 so picking, the keys, the menus and naming in place are the same machinery, while the row's columns are the card's own
 (its CSS grid in `app.css`, the headers and the rows sharing `--items-columns`). Every list card is drawn as a sheet
-(`app.css`, "The list cards as sheets"): its rows and heading the line grid's height (`--control-height`, as a
-purchase order's lines), a line under each, and the list's background ruled the
+(`app.css`, "The list cards as sheets"): its rows and heading the line grid's height (`--line-row`, 22px in
+`app.css`, as a purchase order's lines; a button and a box keep `--control-height`'s 24px), a line under each, and the list's background ruled the
 same, so the lines run on down its empty rows; a table's columns after its first are of a width in pixels, which the
 background draws its column lines at (`--sheet-v1`, `--sheet-v2`), and its heading row (`sheet-head`) is in the same
 scrolling box as its rows (`sheet-scroll`), kept at its top (sticky), so a scroll bar narrows both alike and the lines reach

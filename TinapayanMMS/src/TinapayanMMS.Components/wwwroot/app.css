@@ -81,6 +81,37 @@ textarea.e-input::placeholder,
     font-size: inherit;
 }
 
+/* ---- The line grids' rows (LineGrid: a purchase order's lines, receiving's, a requisition's, an item's storage,
+   Settings' tables), heading and lines alike: 22px, where base.css has the controls' 24px (--control-height), which a
+   button and a box keep. A box, a picker or a date in a cell fills the row inside its line, its input and its buttons with it. ---- */
+:root {
+    --line-row: 22px;
+}
+
+.line-grid tr {
+    height: var(--line-row);
+}
+
+/* As specific as base.css's own (.line-grid .cell-field.e-input-group), which comes before. */
+.line-grid td .cell-field.e-input-group,
+.line-grid td .cell-field.e-control-wrapper,
+.line-grid td .date-field .e-input-group,
+.line-grid td .date-field .e-input-group.e-control-wrapper {
+    height: calc(var(--line-row) - 1px);
+    min-height: 0;
+}
+
+.line-grid td .e-input-group input.e-input,
+.line-grid td .e-input-group .e-input-group-icon {
+    height: 100%;
+    min-height: 0;
+}
+
+/* A date in a cell (a lot's received date) is a block: inline, the line it sat on made the row taller than the box. */
+.line-grid td .date-field {
+    display: block;
+}
+
 /* ---- The list cards as sheets, as inFlow's lists are: a row a line, ruled to the card's foot. ----
    The rows (FolderTree's, or a plain list's buttons) are a line high each, a line under each; the list's own background is
    ruled the same, so the lines go on past the last row down the card, to its edges, and scroll with the rows (local); its
@@ -89,10 +120,10 @@ textarea.e-input::placeholder,
    list's right edge, at the last column's width (--sheet-v1) and the last two's (--sheet-v2), so its columns other than the
    first are of a fixed width. Its heading is in the same scrolling box as its rows (sheet-scroll), kept at the top
    (sticky), so a scroll bar narrows both alike and the columns meet; a row scrolled to stops below it (scroll-padding). A card on a screen of cards (Suppliers, Settings → Users) stretches to the page's foot, the form beside it not. A
-   row and the heading are the line grid's height (LineGrid, a purchase order's lines: --control-height, 24px), the heading
-   in its colours and a cell padded as its headings are. */
+   row and the heading are the line grid's height (LineGrid, a purchase order's lines: --line-row, below), the heading in
+   its colours and a cell padded as its headings are. */
 :root {
-    --sheet-row: var(--control-height);
+    --sheet-row: var(--line-row);
     --sheet-line: var(--card-border);
 }
 
