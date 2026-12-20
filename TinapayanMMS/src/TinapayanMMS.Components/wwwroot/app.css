@@ -17,6 +17,48 @@ html, body {
     font-family: "Inter", "Segoe UI", system-ui, sans-serif;
 }
 
+/* The screens' text in 13px, where base.css has 14px: the page's (body's, not html's, so a size in rem stays as it was), which
+   the forms' labels and the app's own text take, and that of the Syncfusion components the screens use, which the theme
+   writes out at 14px each: buttons, boxes and pickers with what they hint, their drop-down lists, check boxes, menus, the date
+   picker's calendar, tables, tabs, a dialog's content and toasts. Headings, a dialog's title and the icons keep their sizes. */
+body {
+    font-size: 13px;
+}
+
+.e-btn,
+.e-css.e-btn,
+input.e-input,
+textarea.e-input,
+input.e-input::placeholder,
+textarea.e-input::placeholder,
+.e-input-group,
+.e-input-group.e-control-wrapper,
+.e-input-group.e-disabled,
+.e-input-group.e-control-wrapper.e-disabled,
+.e-ddl.e-input-group .e-input-value,
+.e-dropdownbase .e-list-item,
+.e-popup.e-ddl .e-dropdownbase.e-nodata,
+.e-checkbox-wrapper .e-label,
+.e-css.e-checkbox-wrapper .e-label,
+.e-radio + label .e-label,
+.e-dropdown-popup ul,
+.e-contextmenu-wrapper ul,
+.e-contextmenu-container ul,
+.e-calendar th,
+.e-calendar .e-content span.e-day,
+.e-grid,
+.e-grid .e-headercelldiv,
+.e-grid .e-headercell,
+.e-grid .e-rowcell,
+.e-grid .e-summarycell,
+.e-grid .e-row .e-input-group .e-input.e-field,
+.e-tab .e-tab-header .e-toolbar-item .e-tab-text,
+.e-tab .e-content .e-item,
+.e-dialog .e-dlg-content,
+.e-toast-container .e-toast {
+    font-size: 13px;
+}
+
 /* Every list card (Items, Suppliers, Settings → Users and the forms' lists, FormsListCard) in one size, 13px: its rows,
    their captions and codes, the search box and what it hints, a row named in place and the Suppliers' Show inactive. The
    theme sizes its boxes and labels itself, and a button doesn't take its parent's font, so each is told. The card's
