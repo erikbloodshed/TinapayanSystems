@@ -22,7 +22,7 @@
         <div class="figure-tiles">
             <div class="figure-tile tile-rosewater">
                 <div class="figure-label">Standard Unit</div>
-                <div class="figure-value">@(State!.StandardUnit is { } unit ? $"{unit.Name} ({unit.Abbreviation})" : "—")</div>
+                <div class="figure-value">@(State!.StandardUnit?.Abbreviation ?? "—")</div>
             </div>
             <div class="figure-tile tile-peach" data-title="What it's bought in, and how many standard units one is.">
                 <div class="figure-label">Bought In</div>

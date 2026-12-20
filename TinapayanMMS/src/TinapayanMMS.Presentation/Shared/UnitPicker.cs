@@ -42,7 +42,7 @@ public sealed class UnitPicker
     /// <param name="promptAsync">Asks whether to add a unit of the name typed: the unit to add (its Id 0), or null if cancelled.</param>
     /// <param name="addAsync">Saves that unit and reads it back; null, with the reason showing, if refused.</param>
     /// <param name="runSafely">The screen's RunSafelyAsync, which the save runs in.</param>
-    /// <param name="added">Tells the user a unit was added ("pail (pl) was added.").</param>
+    /// <param name="added">Tells the user a unit was added ("The unit pl was added.").</param>
     /// <param name="showFailure">Shows what went wrong, from the picker, which nothing awaits.</param>
     /// <param name="allowEmpty">Whether the picker may be left with no unit; where it may not, rubbing it out keeps it.</param>
     public UnitPicker(
@@ -71,11 +71,11 @@ public sealed class UnitPicker
         _allowEmpty = allowEmpty;
     }
 
-    /// <summary>A unit as its picker and the item's forms show it: "kilogram (kg)".</summary>
+    /// <summary>A unit as its picker and the item's forms show it: its abbreviation, "kg", as every screen's unit shows.</summary>
     public static string TextOf(UnitOfMeasureDetail unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        return $"{unit.Name} ({unit.Abbreviation})";
+        return unit.Abbreviation;
     }
 
     /// <summary>
@@ -185,7 +185,7 @@ public sealed class UnitPicker
         await _pickAsync(unit);
         if (_current()?.Id == unit.Id)
         {
-            _added($"{TextOf(unit)} was added.");
+            _added($"The unit {TextOf(unit)} was added.");
         }
     }
 
@@ -199,8 +199,7 @@ public sealed class UnitPicker
         }
     }
 
-    // The unit of that name, its abbreviation, or its whole text ("kilogram (kg)"), which is what a picker left by Tab
-    // holds.
+    // The unit of that name or abbreviation, the latter being what a picker left by Tab holds.
     private UnitOfMeasureDetail? Listed(string name) => _options().FirstOrDefault(u => Is(u, name));
 
     // The unit of that name, for a name the prompt came back with: a unit named it already is picked rather than added
@@ -211,6 +210,5 @@ public sealed class UnitPicker
     private static bool Is(UnitOfMeasureDetail? unit, string name) =>
         unit is not null
         && (string.Equals(unit.Name, name, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(unit.Abbreviation, name, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(TextOf(unit), name, StringComparison.OrdinalIgnoreCase));
+            || string.Equals(unit.Abbreviation, name, StringComparison.OrdinalIgnoreCase));
 }

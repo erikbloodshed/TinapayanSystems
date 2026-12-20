@@ -38,7 +38,7 @@ public class ItemFormUnitPickerTests(DatabaseFixture fixture) : PersistenceTestB
 
         asked.Should().Equal("pail");
         form.StandardUnit!.Should().BeEquivalentTo(new { Name = "pail", Abbreviation = "pl" });
-        form.SuccessMessage.Should().Be("pail (pl) was added.");
+        form.SuccessMessage.Should().Be("The unit pl was added.");
         (await UseCase<IUnitOfMeasureEditor>(services).GetAllAsync(Cancellation)).Select(u => u.Abbreviation).Should().Contain("pl");
         view.Choices.Units.Select(u => u.Abbreviation).Should().Contain("pl", "the view is read again, so every picker lists it");
     });
@@ -55,7 +55,7 @@ public class ItemFormUnitPickerTests(DatabaseFixture fixture) : PersistenceTestB
         await TypeAsync(form.StandardUnitPicker, text => form.StandardUnitSearchText = text, "pail");
 
         form.StandardUnit!.Abbreviation.Should().Be("kg");
-        form.StandardUnitSearchText.Should().Be("kilogram (kg)", "the picker shows the unit it holds again");
+        form.StandardUnitSearchText.Should().Be("kg", "the picker shows the unit it holds again");
         (await UseCase<IUnitOfMeasureEditor>(services).GetAllAsync(Cancellation)).Should().HaveCount(2, "nothing was added");
     });
 
