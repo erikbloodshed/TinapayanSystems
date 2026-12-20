@@ -16,7 +16,8 @@ the screen. Captures go to `%TEMP%\tinapayanmms-shots\<name>.png`: read each one
 ## Prerequisites
 
 The `maui-windows` workload, the `SYNCFUSION_LICENSE_KEY` user environment variable, Node.js, and PostgreSQL 19 running.
-Close any copy of the app the user has open first.
+Close any copy of the app the user has open first: every copy shares the view state and the log. The installed MMS
+Server service (`TinapayanMMSServer`, port 5292) stays as it is: never stop it for a check.
 
 ## Run (agent path)
 
@@ -47,6 +48,11 @@ Minimize, Maximize, Close.
 
 ## Gotchas
 
+- **A check's server runs on port 5293**, beside the installed MMS Server on 5292: `scripts/Test-Window.ps1` does it all
+  (scratch database, server, seed, app, smoke run). By hand, start the server with
+  `Kestrel__Endpoints__Https__Url=https://localhost:5293` and `ConnectionStrings__Default` set to a scratch database, and
+  the app with `Server__Address=https://localhost:5293` and `Server__Fingerprint` set to the scratch server's certificate
+  (Test-Window's `Get-ServerFingerprint`); otherwise the Debug app talks to the shop's server on 5292.
 - **It signs in as a test user** of the server it talks to when `TINAPAYANMMS_CHECK_USER` and `TINAPAYANMMS_CHECK_PASSWORD`
   are set (a Debug build only); otherwise it opens on the sign-in panel. Run MMS Server against a scratch database
   (`ConnectionStrings__Default`) for a check that writes.

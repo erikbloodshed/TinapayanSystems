@@ -7,13 +7,14 @@ and both logs.
 The window's checks no test makes (the suite never opens the app's window), run by hand before an install:
 
 1. A scratch database, tinapayanmms_window, made afresh (never the dev database), and MMS Server started on it (the
-   Debug build, as dotnet run --no-build runs it), which makes its tables as it starts.
+   Debug build, as dotnet run --no-build runs it) on port 5293, which makes its tables as it starts.
 2. The server seeded over its API, as the app would: the first administrator, a second user, units, a location, a
    supplier, an item, a purchase order saved with three lots come in on it (docs/adr/0045), and a draft wastage
    report, so each record screen has something to open.
-3. The Debug app started on it, signed in as the administrator (TINAPAYANMMS_CHECK_USER), through the run-tinapayanmms
-   driver, its window's web view driven without the mouse. With -Exe, that copy instead (a trial install, say), which
-   starts at the sign-in panel: the smoke run is left out then.
+3. The Debug app started on it (Server__Address, Server__Fingerprint), signed in as the administrator
+   (TINAPAYANMMS_CHECK_USER), through the run-tinapayanmms driver, its window's web view driven without the mouse.
+   With -Exe, that copy instead (a trial install, say), which starts at the sign-in panel: the smoke run is left out
+   then.
 4. The driver's smoke run: every screen and Settings' tabs, then a record of each record screen; a step fails on the
    page's error bar, a screen's error panel, a red toast or a page error.
 5. The close question: a new item named but not saved, then the title bar's Close, which has to ask about it and leave
@@ -21,8 +22,10 @@ The window's checks no test makes (the suite never opens the app's window), run 
 6. The logs: an error or a fatal line the app's log or the server's output gained during the run fails; the app's
    warnings are listed.
 
-Pass or fail is read from the page and the logs, never from shots. It refuses to start while a copy of the app or of
-MMS Server is running, as both use port 5292. The scratch database is dropped at the end. Exits 1 when anything failed.
+Pass or fail is read from the page and the logs, never from shots. It runs beside an installed MMS Server, which holds
+port 5292 and is never stopped, and stops only the server it started. It refuses to start while something answers on
+its port, or while any copy of the app is running, as every copy of one Windows user shares the view state (the
+certificates trusted among it) and the log. The scratch database is dropped at the end. Exits 1 when anything failed.
 
 Needs Node.js (the driver installs playwright-core on first use), the local PostgreSQL 19 server with this user's
 pgpass.conf for the tinapayanmms role, and a build of the solution (dotnet build TinapayanMMS.slnx).
@@ -32,11 +35,16 @@ A copy of the app to check in place of the Debug build (TINAPAYANMMS_EXE).
 
 .PARAMETER KeepDatabase
 Leave the scratch database there at the end, to look at.
+
+.PARAMETER Port
+The scratch server's HTTPS port: 5293, beside the installed MMS Server's 5292 (and setup's test copy's 5296).
 #>
 [CmdletBinding()]
 param(
     [string]$Exe,
-    [switch]$KeepDatabase
+    [switch]$KeepDatabase,
+    [ValidateRange(1024, 65535)]
+    [int]$Port = 5293
 )
 
 $ErrorActionPreference = 'Stop'
@@ -44,14 +52,34 @@ $repo = Split-Path -Parent $PSScriptRoot
 $driver = Join-Path $repo '.claude\skills\run-tinapayanmms\driver.ps1'
 $psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
 $database = 'tinapayanmms_window'
-$base = 'https://localhost:5292/api/v1'
+$address = "https://localhost:$Port"
+$base = "$address/api/v1"
 $adminPassword = 'check-password-1'
 $failures = [Collections.Generic.List[string]]::new()
 
-foreach ($name in 'TinapayanMMS.Maui', 'TinapayanMMS.Server') {
-    if (Get-Process -Name $name -ErrorAction SilentlyContinue) {
-        throw "$name is running. Close it first: this check starts its own, on port 5292."
-    }
+# The copies this check starts and stops, known by their files: an installed MMS Server has the same process name, and
+# is left alone.
+$serverExe = Join-Path $repo 'src\TinapayanMMS.Server\bin\Debug\net11.0\TinapayanMMS.Server.exe'
+$appExe = if ($Exe) { (Resolve-Path -LiteralPath $Exe).Path }
+          else { Join-Path $repo 'src\TinapayanMMS.Maui\bin\Debug\net11.0-windows10.0.19041.0\win-x64\TinapayanMMS.Maui.exe' }
+
+function Get-Copy([string]$Name, [string]$Path) {
+    @(Get-Process -Name $Name -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Path })
+}
+
+function Test-Answering {
+    $client = [Net.Sockets.TcpClient]::new()
+    try { $client.ConnectAsync('localhost', $Port).Wait(1000) -and $client.Connected } catch { $false } finally { $client.Dispose() }
+}
+
+foreach ($copy in @(Get-Process -Name 'TinapayanMMS.Maui' -ErrorAction SilentlyContinue)) {
+    throw "TinapayanMMS.Maui is running (process $($copy.Id), $($copy.Path)). Close it first, as every copy shares the view state and the log."
+}
+if (Get-Copy 'TinapayanMMS.Server' $serverExe) {
+    throw "The Debug MMS Server is running. Stop it first: this check starts its own, on port $Port."
+}
+if (Test-Answering) {
+    throw "Something answers on port $Port already. Stop it, or pass another -Port."
 }
 if (-not (Test-Path -LiteralPath $psql)) {
     throw "$psql isn't there: the check needs the local PostgreSQL 19 server."
@@ -67,9 +95,9 @@ function Invoke-Driver([string[]]$Arguments) {
     [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $output }
 }
 
-# The fingerprint of the certificate MMS Server answers with on port 5292, as the app's FingerprintRules.Of makes it.
+# The fingerprint of the certificate the scratch server answers with, as the app's FingerprintRules.Of makes it.
 function Get-ServerFingerprint {
-    $tcp = [Net.Sockets.TcpClient]::new('localhost', 5292)
+    $tcp = [Net.Sockets.TcpClient]::new('localhost', $Port)
     try {
         $tls = [Net.Security.SslStream]::new($tcp.GetStream(), $false, { $true })
         $tls.AuthenticateAsClient('localhost')
@@ -98,11 +126,12 @@ try {
     Write-Host "Making the scratch database $database..."
     Invoke-Sql "DROP DATABASE IF EXISTS $database WITH (FORCE)"
     Invoke-Sql "CREATE DATABASE $database"
-    Write-Host 'Starting MMS Server on it...'
+    Write-Host "Starting MMS Server on it, on port $Port..."
     $env:ConnectionStrings__Default = "Host=localhost;Database=$database;Username=tinapayanmms"
+    $env:Kestrel__Endpoints__Https__Url = $address
     $server = Start-Process dotnet -ArgumentList 'run', '--project', (Join-Path $repo 'src\TinapayanMMS.Server'), '--no-build' `
         -RedirectStandardOutput $serverLog -RedirectStandardError "$serverLog.err" -PassThru -WindowStyle Hidden
-    Remove-Item Env:\ConnectionStrings__Default
+    Remove-Item Env:\ConnectionStrings__Default, Env:\Kestrel__Endpoints__Https__Url
     $giveUpAt = (Get-Date).AddMinutes(2)
     while (-not (Select-String -LiteralPath $serverLog -Pattern 'Application started' -Quiet -ErrorAction SilentlyContinue)) {
         if ($server.HasExited -or (Get-Date) -gt $giveUpAt) {
@@ -152,15 +181,17 @@ try {
 
     # 3. The app, signed in.
     Write-Host 'Starting the app...'
+    # The scratch server's address over what the copy was built with or installed with (installation.ini).
+    $env:Server__Address = $address
+    # The scratch server's certificate, pinned for this run only, over installation.ini's (an installed MMS Server's):
+    # what the app remembers trusting is left as it is.
+    $env:Server__Fingerprint = Get-ServerFingerprint
     if ($Exe) {
-        $env:TINAPAYANMMS_EXE = (Resolve-Path -LiteralPath $Exe).Path
+        $env:TINAPAYANMMS_EXE = $appExe
     }
     else {
         $env:TINAPAYANMMS_CHECK_USER = 'checkadmin'
         $env:TINAPAYANMMS_CHECK_PASSWORD = $adminPassword
-        # The scratch server's certificate, pinned for this run only: what the app remembers trusting for localhost (an
-        # installed MMS Server's, say) is left as it is.
-        $env:Server__Fingerprint = Get-ServerFingerprint
     }
     $launch = Invoke-Driver @('launch')
     if ($launch.ExitCode -ne 0) {
@@ -194,7 +225,7 @@ try {
         else {
             Invoke-Driver @('click', ".e-dialog button:has-text('No')") | Out-Null
             Start-Sleep -Seconds 3
-            if (Get-Process -Name 'TinapayanMMS.Maui' -ErrorAction SilentlyContinue) {
+            if (Get-Copy 'TinapayanMMS.Maui' $appExe) {
                 $failures.Add('The window stayed open after No.')
             }
         }
@@ -204,16 +235,16 @@ catch {
     $failures.Add("The check stopped: $($_.Exception.Message)")
 }
 finally {
-    if (Get-Process -Name 'TinapayanMMS.Maui' -ErrorAction SilentlyContinue) {
+    if (Get-Copy 'TinapayanMMS.Maui' $appExe) {
         Invoke-Driver @('close') | Out-Null
         Start-Sleep -Seconds 2
-        Get-Process -Name 'TinapayanMMS.Maui' -ErrorAction SilentlyContinue | Stop-Process -Force
+        Get-Copy 'TinapayanMMS.Maui' $appExe | Stop-Process -Force
     }
-    foreach ($name in 'TINAPAYANMMS_EXE', 'TINAPAYANMMS_CHECK_USER', 'TINAPAYANMMS_CHECK_PASSWORD', 'Server__Fingerprint') {
+    foreach ($name in 'TINAPAYANMMS_EXE', 'TINAPAYANMMS_CHECK_USER', 'TINAPAYANMMS_CHECK_PASSWORD', 'Server__Address', 'Server__Fingerprint') {
         Remove-Item "Env:\$name" -ErrorAction SilentlyContinue
     }
     if ($server) {
-        Get-Process -Name 'TinapayanMMS.Server' -ErrorAction SilentlyContinue | Stop-Process -Force
+        Get-Copy 'TinapayanMMS.Server' $serverExe | Stop-Process -Force
         if (-not $server.HasExited) { $server | Stop-Process -Force -ErrorAction SilentlyContinue }
     }
 }

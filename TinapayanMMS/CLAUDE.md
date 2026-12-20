@@ -46,6 +46,10 @@ pwsh -File scripts/Test-Setup.ps1                                               
 - **A check that writes runs MMS Server on a scratch database**: `ConnectionStrings__Default="Host=localhost;Database=<scratch>;Username=tinapayanmms"`
   set for `dotnet run --project src/TinapayanMMS.Server` (the environment and the command line win over `server.json`). The
   first app to connect to an empty database makes its administrator.
+- **A check's server runs on port 5293, beside the installed MMS Server** (the service `TinapayanMMSServer`, holding
+  5292): `Kestrel__Endpoints__Https__Url=https://localhost:5293` for the server, `Server__Address` and `Server__Fingerprint`
+  for the Debug app, as `Test-Window.ps1` sets them. Never stop the service for a check; do close any open copy of the app,
+  as every copy shares the view state and the log.
 - **Migrations come only from `dotnet ef migrations add`.** Never write or edit one by hand. MMS Server applies pending
   migrations as it starts. After any model change, regenerate the compiled model (`dotnet ef dbcontext optimize`, above);
   `CompiledModelTests` fail while it's stale.

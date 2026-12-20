@@ -48,10 +48,12 @@ push, `../scripts/Check-BeforePush.ps1` runs the tests it can affect, in every a
 warnings as errors, looks for a missing migration and runs every test: look at its answer (the repository's ADRs 0009 and 0010).
 
 **Before an install**, `pwsh -File scripts/Test-Window.ps1` checks the window, which no test opens: it runs MMS
-Server on a scratch database (`tinapayanmms_window`), seeds it over the API, starts the Debug app signed in through the
+Server on a scratch database (`tinapayanmms_window`) on port 5293 (`-Port`), beside the installed MMS Server on 5292,
+which it never stops, seeds it over the API, starts the Debug app signed in through the
 run-tinapayanmms driver, runs the driver's smoke pass, checks the close question (Close asks about an unsaved item, and
 No closes), and fails on an error in the app's log or the server's output. `-Exe` checks another copy (a trial
-install), which starts at the sign-in panel.
+install), which starts at the sign-in panel. It refuses while any copy of the app is open, as every copy shares the
+view state and the log.
 
 **A file going out or coming in** (Export, Import, a logo's Choose…, Export to PDF) goes through Windows' own Save and
 Open dialogs, which an unpackaged app's picker shows from `PickerHost.exe`, not from the app. The run skill's driver
