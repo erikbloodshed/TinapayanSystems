@@ -19,7 +19,8 @@
    Insert Line doesn't count it. The table is marked typed-into: as a spreadsheet's, its rows show a picker's arrow and
    an empty tick only on the row in use (base.css), where a table with only the lines' look (a list to tick) shows them all.
    A table that takes no typing (ReadOnly) has no add rows, unless it keeps them (ClosedRows): then they're all drawn
-   closed, so a tab that can't be typed into yet keeps the look of the one beside it that can. *@
+   closed, so a tab that can't be typed into yet keeps the look of the one beside it that can. A table only to read
+   (RowHeaders false: an item's Movement History) leaves the row header out: it has no line to pick, move or remove. *@
 <table @ref="_table" id="@_id" class="line-grid typed-into @(InsertKey ? "inserts-lines" : "")" @onkeydown="OnKeyDownAsync">
     @if (Items.Count == 0 && (_drafts.Count == 0 || ReadOnly) && EmptyText is not null)
     {
@@ -27,7 +28,10 @@
     }
     <thead>
         <tr>
-            <th class="row-header"></th>
+            @if (RowHeaders)
+            {
+                <th class="row-header"></th>
+            }
             @Header
         </tr>
     </thead>
@@ -46,25 +50,28 @@
             var events = EventsOf(row);
             <tr @key="row" class="@(isDraft ? "add-row" : "") @(ReferenceEquals(row, next) ? "next-input" : "") @(ReferenceEquals(row, SelectedItem) ? "selected" : "")"
                 inert="@isClosed" @onfocusin="events.Select" @onclick="events.Select">
-                <td class="row-header" data-drag="@(Reorderable && !isDraft ? "true" : null)"
-                    data-title="@(isDraft ? (isClosed ? null : "Type here to add a line") : Reorderable ? "Drag to move the line" : null)">
-                    @* The add row is marked while it takes typing; the closed ones are plain empty rows. *@
-                    @if (isDraft)
-                    {
-                        if (!isClosed)
+                @if (RowHeaders)
+                {
+                    <td class="row-header" data-drag="@(Reorderable && !isDraft ? "true" : null)"
+                        data-title="@(isDraft ? (isClosed ? null : "Type here to add a line") : Reorderable ? "Drag to move the line" : null)">
+                        @* The add row is marked while it takes typing; the closed ones are plain empty rows. *@
+                        @if (isDraft)
                         {
-                            <Icon Of="AppIcon.Add" />
+                            if (!isClosed)
+                            {
+                                <Icon Of="AppIcon.Add" />
+                            }
                         }
-                    }
-                    else if (ReferenceEquals(row, SelectedItem))
-                    {
-                        <Icon Of="AppIcon.CurrentRow" />
-                    }
-                    else if (Reorderable)
-                    {
-                        <Icon Of="AppIcon.DragHandle" CssClass="drag-handle" />
-                    }
-                </td>
+                        else if (ReferenceEquals(row, SelectedItem))
+                        {
+                            <Icon Of="AppIcon.CurrentRow" />
+                        }
+                        else if (Reorderable)
+                        {
+                            <Icon Of="AppIcon.DragHandle" CssClass="drag-handle" />
+                        }
+                    </td>
+                }
                 @Row(row)
             </tr>
         }
@@ -159,6 +166,12 @@
     [Parameter] public bool Reorderable { get; set; }
 
     [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>
+    /// Whether each row starts with its row header, which marks the line picked and the add row and is what a line is
+    /// dragged by. A table only to read, with no line to pick, leaves it out (an item's Movement History).
+    /// </summary>
+    [Parameter] public bool RowHeaders { get; set; } = true;
 
     /// <summary>
     /// Whether the add rows are still drawn while the table takes no typing (ReadOnly), every one closed: a purchase

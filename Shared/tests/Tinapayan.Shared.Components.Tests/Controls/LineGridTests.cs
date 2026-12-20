@@ -393,6 +393,19 @@ public class LineGridTests
         grid.FindAll("tr.add-row").Should().HaveCount(3);
     }
 
+    /// <summary>A table only to read (an item's Movement History) leaves the row header out, its heading and every row's.</summary>
+    [Test]
+    public async Task A_table_without_row_headers_draws_none_on_its_lines_add_rows_or_heading()
+    {
+        await using var context = AppServices.NewContext();
+
+        var grid = Render(context, parameters => parameters.Add(g => g.ReadOnly, true).Add(g => g.ClosedRows, true).Add(g => g.BlankRows, 3).Add(g => g.RowHeaders, false));
+
+        grid.FindAll(".row-header").Should().BeEmpty();
+        grid.FindAll("tbody tr").Should().HaveCount(_lines.Count + 3, "the lines and the closed rows are drawn as before");
+        grid.FindAll("tbody tr").Select(row => row.ChildElementCount).Distinct().Should().Equal([grid.Find("thead tr").ChildElementCount], "every row has the heading's cells, no more");
+    }
+
     [Test]
     public async Task An_empty_read_only_table_is_blank()
     {

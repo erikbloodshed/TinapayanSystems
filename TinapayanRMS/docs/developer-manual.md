@@ -1204,6 +1204,8 @@ All of a table's `BlankRows` drafts are made at once, when it's first drawn, so 
 
 A table that takes no typing (`ReadOnly`) has no add rows, unless `ClosedRows` keeps them: then they're all drawn closed, with no **+** and nothing marked `next-input`, and a draft the screen changes doesn't join the lines. MMS's purchase order's Receive and Return tabs use it, so they show their ten empty rows, as the Purchase tab beside them does, before anything can be received or go back. It needs `NewItem`, whose drafts fill the rows.
 
+A table only to read, with no line to pick, move or remove, leaves the row header out (`RowHeaders="false"`): its heading's and every row's first cell. MMS's item Movement History and Order History tabs do. A parameter added to a component while the app runs under `dotnet watch` is unknown to it until it restarts (Blazor caches a component's parameter setters), so the screen fails until Ctrl+R.
+
 Where the screen itself changes the draft, pass `IsBlank`. A composite's Products table prices its add row when a product's costs arrive, and without `IsBlank` that put a blank line after every pick.
 
 ### Vim keys
