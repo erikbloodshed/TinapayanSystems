@@ -12,19 +12,21 @@
             <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New User" />
         </div>
         @* A sheet, as the Items list: a column a fact, ruled down to the card's foot. *@
-        <div class="sheet-head user-columns"><span>Name</span><span>User Name</span><span>Role</span></div>
-        <ul class="plain-list sheet-body user-columns">
-            @foreach (var user in State!.Users)
-            {
-                <li @key="user.Id">
-                    <button type="button" class="list-pick @(State.Picked?.Id == user.Id ? "active" : null) @(user.IsActive ? null : "inactive-row")" @onclick="() => State.PickAsync(user)">
-                        <span class="sheet-cell">@user.FullName@(user.IsActive ? null : " · inactive")</span>
-                        <span class="sheet-cell">@user.UserName</span>
-                        <span class="sheet-cell">@(user.IsAdministrator ? "Administrator" : "User")</span>
-                    </button>
-                </li>
-            }
-        </ul>
+        <div class="sheet-scroll user-columns">
+            <div class="sheet-head"><span>Name</span><span>User Name</span><span>Role</span></div>
+            <ul class="plain-list sheet-body">
+                @foreach (var user in State!.Users)
+                {
+                    <li @key="user.Id">
+                        <button type="button" class="list-pick @(State.Picked?.Id == user.Id ? "active" : null) @(user.IsActive ? null : "inactive-row")" @onclick="() => State.PickAsync(user)">
+                            <span class="sheet-cell">@user.FullName@(user.IsActive ? null : " · inactive")</span>
+                            <span class="sheet-cell">@user.UserName</span>
+                            <span class="sheet-cell">@(user.IsAdministrator ? "Administrator" : "User")</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+        </div>
     </section>
 
     <section class="card fixed-card users-form" @key="State!.Picked?.Id">

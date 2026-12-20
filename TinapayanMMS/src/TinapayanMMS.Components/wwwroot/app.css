@@ -83,25 +83,26 @@ textarea.e-input::placeholder,
 
 /* ---- The list cards as sheets, as inFlow's lists are: a row a line, ruled to the card's foot. ----
    The rows (FolderTree's, or a plain list's buttons) are a line high each, a line under each; the list's own background is
-   ruled the same, so the lines go on past the last row down the card, and scroll with the rows (local); its white is
-   drawn with the box (scroll), so the scroll bar's room is white too. A list in columns
+   ruled the same, so the lines go on past the last row down the card, to its edges, and scroll with the rows (local); its
+   white is drawn with the box (scroll), so a scroll bar's room is white too. A list in columns
    has a heading row over it and a line between its columns, which the background draws on down the empty rows too: from the
    list's right edge, at the last column's width (--sheet-v1) and the last two's (--sheet-v2), so its columns other than the
-   first are of a fixed width. The heading and the list keep a scroll bar's room alike (scrollbar-gutter), so the columns
-   meet. A card on a screen of cards (Suppliers, Settings → Users) stretches to the page's foot, the form beside it not. */
+   first are of a fixed width. Its heading is in the same scrolling box as its rows (sheet-scroll), kept at the top
+   (sticky), so a scroll bar narrows both alike and the columns meet; a row scrolled to stops below it (scroll-padding). A card on a screen of cards (Suppliers, Settings → Users) stretches to the page's foot, the form beside it not. A
+   row and the heading are the line grid's height (LineGrid, a purchase order's lines: --control-height, 24px), the heading
+   in its colours and a cell padded as its headings are. */
 :root {
-    --sheet-row: 28px;
+    --sheet-row: var(--control-height);
     --sheet-line: var(--card-border);
 }
 
 .list-card .folder-tree,
-.list-card .sheet-body {
+.list-card .sheet-scroll {
     flex: 1;
     min-height: 0;
     margin: 0;
     padding: 0;
     overflow: auto;
-    scrollbar-gutter: stable;
     border: 1px solid var(--sheet-line);
     border-radius: 0;
     background-color: var(--list-background);
@@ -114,6 +115,36 @@ textarea.e-input::placeholder,
     background-position: 0 0, right calc(var(--sheet-v1, -10px) - 1px) top, right calc(var(--sheet-v2, -10px) - 1px) top, 0 0;
     background-repeat: repeat-y, no-repeat, no-repeat, no-repeat;
     background-attachment: local, local, local, scroll;
+}
+
+.list-card .sheet-scroll {
+    display: flex;
+    flex-direction: column;
+    scroll-padding-top: var(--sheet-row);
+}
+
+/* The rows under the heading fill the rest of the box, so a click below the last one is still the list's. */
+.list-card .sheet-scroll > .folder-tree,
+.list-card .sheet-scroll > .sheet-body {
+    flex: 1 0 auto;
+    overflow: visible;
+    border: none;
+    background: none;
+}
+
+.list-card .sheet-scroll:has(> .folder-tree:focus-visible) {
+    border-color: var(--color-sf-primary);
+}
+
+/* A row named in place keeps inside the row's line, a pixel shorter than the box base.css gives it. */
+.list-card .tree-name-box .e-input-group.tree-name-field {
+    height: calc(var(--sheet-row) - 2px);
+    min-height: calc(var(--sheet-row) - 2px);
+}
+
+.list-card .tree-name-box .e-input-group.tree-name-field input.e-input {
+    height: calc(var(--sheet-row) - 4px);
+    min-height: calc(var(--sheet-row) - 4px);
 }
 
 /* The list that has the keys says so, as base.css's tree does: the sheet's border above would hide it. */
@@ -131,20 +162,21 @@ textarea.e-input::placeholder,
 .list-card .sheet-head {
     display: grid;
     grid-template-columns: var(--sheet-columns);
+    flex: none;
+    position: sticky;
+    top: 0;
+    z-index: 1;
     height: var(--sheet-row);
     box-sizing: border-box;
-    border: 1px solid var(--sheet-line);
-    border-bottom: none;
+    border-bottom: 1px solid var(--sheet-line);
     background: var(--card-background);
     font-weight: 600;
-    color: var(--muted-foreground);
-    overflow: hidden;
-    scrollbar-gutter: stable;
+    color: var(--heading-foreground);
 }
 
 .list-card .sheet-head > *,
 .list-card .sheet-cell {
-    padding: 0 6px;
+    padding: 0 8px;
     line-height: calc(var(--sheet-row) - 1px);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -416,12 +448,12 @@ textarea.e-input::placeholder,
    which the header matches. A sheet (above): the Category and Stock columns are of a width in pixels, which the lines down
    its empty rows are drawn at. */
 .items-card {
-    flex: 0 0 344px;
+    flex: 0 0 348px;
     min-width: 0;
-    --items-columns: minmax(0, 1fr) 88px 92px;
+    --items-columns: minmax(0, 1fr) 88px 96px;
     --sheet-columns: var(--items-columns);
-    --sheet-v1: 92px;
-    --sheet-v2: 180px;
+    --sheet-v1: 96px;
+    --sheet-v2: 184px;
 }
 
 .items-card .list-search {
@@ -442,7 +474,7 @@ textarea.e-input::placeholder,
     font: inherit;
     line-height: calc(var(--sheet-row) - 1px);
     font-weight: 600;
-    color: var(--muted-foreground);
+    color: var(--heading-foreground);
     text-align: left;
     cursor: pointer;
     overflow: hidden;
@@ -455,7 +487,7 @@ textarea.e-input::placeholder,
 }
 
 .items-card .col-head:hover {
-    color: var(--heading-foreground);
+    color: var(--accent-foreground);
 }
 
 .items-card .col-head.sorted {
@@ -476,7 +508,7 @@ textarea.e-input::placeholder,
 
 .items-card .tree-row > .col-category,
 .items-card .tree-row > .col-stock {
-    padding: 0 6px;
+    padding: 0 8px;
     line-height: calc(var(--sheet-row) - 1px);
     border-left: 1px solid var(--sheet-line);
 }
@@ -490,7 +522,7 @@ textarea.e-input::placeholder,
     align-items: center;
     gap: 6px;
     min-width: 0;
-    padding-right: 6px;
+    padding-right: 8px;
 }
 
 .items-card .tree-code {
