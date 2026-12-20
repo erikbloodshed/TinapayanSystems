@@ -108,7 +108,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         await editor.ReopenAsync(new PurchaseOrderStep(placed.Id, completed.UpdatedAt), Cancellation);
         var reopened = await GetAsync(w, placed.Id);
         var reopenAgain = () => editor.ReopenAsync(new PurchaseOrderStep(placed.Id, reopened.UpdatedAt), Cancellation);
-        await reopenAgain.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is *, not completed.");
+        await reopenAgain.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is partly received, not completed or cancelled.");
 
         (completed.Status, completed.Reason).Should().Be((PurchaseOrderStatus.ClosedShort, "Mill out of stock"));
         (reopened.Status, reopened.Reason, reopened.Lines.Single().ReceivedStandardQuantity).Should().Be(
@@ -585,6 +585,29 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var save = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(cancelled with { Remarks = "Again" }, cancelled.UpdatedAt), Cancellation);
 
         await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is cancelled, so it doesn't change.");
+    }
+
+    [Test]
+    public async Task A_cancelled_order_reopened_is_open_again_its_reason_gone_and_takes_changes_and_goods()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var editor = UseCase<IPurchaseOrderEditor>(buyer);
+        var placed = await PlacedAsync(w);
+        var notYet = () => editor.ReopenAsync(new PurchaseOrderStep(placed.Id, placed.UpdatedAt), Cancellation);
+        await notYet.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is open, not completed or cancelled.");
+        await editor.CancelAsync(new PurchaseOrderStep(placed.Id, placed.UpdatedAt, "Not needed"), Cancellation);
+        var cancelled = await GetAsync(w, placed.Id);
+
+        await editor.ReopenAsync(new PurchaseOrderStep(placed.Id, cancelled.UpdatedAt), Cancellation);
+
+        var reopened = await GetAsync(w, placed.Id);
+        (reopened.Number, reopened.Status, reopened.Reason).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, (string?)null), "it keeps its number");
+        buyer.GetRequiredService<RecordedChanges>().Published[^1].Should().Be((ChangeArea.PurchaseOrders, (long)placed.Id));
+        await editor.SaveAsync(new PurchaseOrderSaveRequest(reopened with { Remarks = "Wanted after all" }, reopened.UpdatedAt), Cancellation);
+        await SettleAsync(buyer, placed.Id, await SavedAtAsync(buyer, placed.Id), Receipt(w, placed.Lines.Single().Id, 1m));
+        var order = await GetAsync(w, placed.Id);
+        (order.Status, order.Remarks, order.Lines.Single().ReceivedStandardQuantity).Should().Be((PurchaseOrderStatus.PartlyReceived, "Wanted after all", 25m));
     }
 
     // What goes back of a line the order received, from a place, as its Return tab sends it.

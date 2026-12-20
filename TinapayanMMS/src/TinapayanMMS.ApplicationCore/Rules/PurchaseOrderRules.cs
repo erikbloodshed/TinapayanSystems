@@ -133,6 +133,12 @@ public static class PurchaseOrderRules
     public static bool CanCancel(PurchaseOrderStatus status) => status == PurchaseOrderStatus.Placed;
 
     /// <summary>
+    /// Whether Reopen opens it again: completed (docs/adr/0045), or cancelled, as inFlow reopens a cancelled order, a declined
+    /// one from before among them (docs/adr/0041).
+    /// </summary>
+    public static bool CanReopen(PurchaseOrderStatus status) => IsCompleted(status) || Now(status) == PurchaseOrderStatus.Cancelled;
+
+    /// <summary>
     /// How much of an order has come, as a whole percent of what was ordered across its lines (standard units), each line
     /// counted up to what it ordered: "40" of "Received 40% of the order", under the Receive tab's rows.
     /// </summary>

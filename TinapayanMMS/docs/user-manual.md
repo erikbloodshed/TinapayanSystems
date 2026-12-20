@@ -457,7 +457,7 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   (*VAT 12%*), and **Total**. **Save** numbers it
   (PO-2026-0001) and it's open: goods can come against it at once, and the supplier's catalog takes its prices before
   discount. **Copy** starts a new order with the order's supplier, place and lines, dated today.
-- **An order can be changed and saved again at every step but cancelled**: open, partly received or completed. Its
+- **An order can be changed and saved again at every step but cancelled** (reopen a cancelled one first): open, partly received or completed. Its
   supplier, dates, taxing scheme, prices, discounts and the rest change, and its lines too: add one, change a quantity,
   or change or **Remove** a line nothing has come against. A line goods have come in on
   keeps its item and unit, can't be removed, and can't be lowered below what came. A price or discount
@@ -528,6 +528,9 @@ ordered, Receive once the order's completed, Return once everything put on it ha
   order again, for Reorder Stock. The order reads **Partly received**, or open where nothing came, and its lines change
   again, those nothing came against **Remove**d among them. To take a delivery back out, take its row off the Receive
   tab and save.
+- **Reopen** a cancelled order too, the same way, as in inFlow: it asks first, then the order is open again as it was
+  before it was cancelled, with its number, its lines and the rest; why it was cancelled goes. It changes again, and goods
+  can come against it.
 - **An administrator can Delete any order nothing has come in on**, open or cancelled, with the rows typed on its tabs.
   Its number isn't used again. Once anything has come in on it, it's kept: complete it or cancel it instead.
 

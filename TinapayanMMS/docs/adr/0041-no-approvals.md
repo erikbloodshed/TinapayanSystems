@@ -105,3 +105,12 @@ taxing scheme, under the same rule: while its lines can change, then kept. A lin
 ADR 0043: where this record says an order's lines, supplier and dates change until a receipt is posted, then only its
 prices and header while it's open, an order is now edited at every step but cancelled, a line goods came against keeping
 its item and unit and ordering no less than came.
+
+## Amended 2026-12-20: a cancelled order is reopened
+
+The owner: "Inflow can reopen cancelled purchase order. I need that feature in TinapayanMMS." Where this record has a
+mistaken order cancelled, with why, cancelling no longer ends it: **Reopen**, which reopened a completed order (ADR 0045),
+reopens a cancelled one too, a declined one from before among them (it reads as cancelled). It's open again, as it was
+before it was cancelled, under its own number, and why it was cancelled goes: nothing came against it, or it couldn't have
+been cancelled. It's edited and received against again, as any open order is. Reopen takes the order's own Edit right, as
+Cancel Order does (`PurchaseOrderRules.CanReopen`).

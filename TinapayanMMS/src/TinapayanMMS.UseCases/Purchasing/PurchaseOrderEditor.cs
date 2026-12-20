@@ -44,7 +44,8 @@ public interface IPurchaseOrderEditor
 
     /// <summary>
     /// Reopens a completed order so more can come against it (docs/adr/0045): what came stays received and in stock, and the
-    /// rest is on order again. Undoing a delivery is taking its lines off the Receive tab and saving.
+    /// rest is on order again. Undoing a delivery is taking its lines off the Receive tab and saving. A cancelled order is
+    /// reopened too, as inFlow's is: open again, as it was before it was cancelled.
     /// </summary>
     Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken);
 
@@ -230,9 +231,10 @@ internal sealed class PurchaseOrderEditor(
         }, cancellationToken: cancellationToken);
 
     public async Task ReopenAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
-        await StepAsync(step, [PurchaseOrderStatus.Received, PurchaseOrderStatus.ClosedShort], "completed", order =>
+        await StepAsync(step, [.. Enum.GetValues<PurchaseOrderStatus>().Where(PurchaseOrderRules.CanReopen)], "completed or cancelled", order =>
         {
-            // What came stays received and in stock (docs/adr/0045): only the rest is on order again.
+            // What came stays received and in stock (docs/adr/0045): only the rest is on order again. A cancelled order had
+            // nothing come against it, so it's open as it was, and why it was cancelled goes.
             order.Status = PurchaseOrderRules.OpenStatus(order.Lines);
             order.Reason = null;
             return Task.CompletedTask;

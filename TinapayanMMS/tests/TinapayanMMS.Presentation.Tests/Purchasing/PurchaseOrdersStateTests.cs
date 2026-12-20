@@ -433,6 +433,36 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task A_cancelled_order_is_reopened_after_a_question_and_is_open_again() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var form = await OpenTwoLinesAsync(w);
+        (form.CanReopen, form.ReopenCommand.CanExecute()).Should().Be((false, false), "an open order isn't reopened");
+        using (form.AskReason.RegisterHandler(q => q.SetOutput("Bought elsewhere")))
+        {
+            await form.CancelOrderCommand.ExecuteAsync();
+        }
+
+        form.ErrorMessage.Should().BeNull();
+        (form.Status, form.CanEditOrder, form.CanReceive, form.CanReopen, form.ReopenCommand.CanExecute()).Should().Be(
+            (PurchaseOrderStatus.Cancelled, false, false, true, true));
+        string? asked = null;
+        using (form.ConfirmDelete.RegisterHandler(q =>
+        {
+            asked = q.Input;
+            q.SetOutput(true);
+        }))
+        {
+            await form.ReopenCommand.ExecuteAsync();
+        }
+
+        asked.Should().Be("Reopen PO-2026-0001? It's open again, as it was before it was cancelled, and goods can come against it.");
+        form.ErrorMessage.Should().BeNull();
+        (form.Status, form.CanEditOrder, form.CanReceive, form.CanCancel, form.CanReopen).Should().Be((PurchaseOrderStatus.Placed, true, true, true, false));
+    });
+
+    [Test]
     public Task Receive_Everything_brings_in_all_still_to_come_today_and_completes_the_order() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();

@@ -212,9 +212,9 @@
                     {
                         <CommandButton Command="State!.CancelOrderCommand" Icon="AppIcon.Delete" Label="Cancel Order" Tooltip="Cancel Order: nothing has come against it, and nothing will (asks why)." />
                     }
-                    @if (State!.CanEdit && State!.Status is Domain.Enums.PurchaseOrderStatus.Received or Domain.Enums.PurchaseOrderStatus.ClosedShort)
+                    @if (State!.CanReopen)
                     {
-                        <CommandButton Command="State!.ReopenCommand" Icon="AppIcon.Restore" Label="Reopen" Tooltip="Reopen: goods can come against it again, what came on it undone (asks first)." />
+                        <CommandButton Command="State!.ReopenCommand" Icon="AppIcon.Restore" Label="Reopen" Tooltip="Reopen: open again, so goods can come against it; what came on it stays received (asks first)." />
                     }
                 </div>
             </div>

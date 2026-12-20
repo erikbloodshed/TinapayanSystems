@@ -170,6 +170,14 @@ public class PurchaseOrderRulesTests
         await Task.CompletedTask;
     }
 
+    [Test]
+    public async Task An_order_is_reopened_once_completed_or_cancelled_a_declined_one_from_before_among_them()
+    {
+        Enum.GetValues<PurchaseOrderStatus>().Where(PurchaseOrderRules.CanReopen).Should().Equal(
+            PurchaseOrderStatus.Declined, PurchaseOrderStatus.Received, PurchaseOrderStatus.ClosedShort, PurchaseOrderStatus.Cancelled);
+        await Task.CompletedTask;
+    }
+
     private static string? Refusal(PurchaseOrderLine line)
     {
         try

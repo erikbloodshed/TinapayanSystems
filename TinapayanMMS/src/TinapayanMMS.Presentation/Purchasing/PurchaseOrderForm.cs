@@ -95,7 +95,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     /// <summary>Complete Order: ends a placed order, asking why while some of it is still to come.</summary>
     public ScreenCommand CompleteCommand { get; }
 
-    /// <summary>Reopen: a completed order takes goods again.</summary>
+    /// <summary>Reopen: a completed order takes goods again, and a cancelled one is open again.</summary>
     public ScreenCommand ReopenCommand { get; }
 
     public ScreenCommand CancelOrderCommand { get; }
@@ -179,6 +179,9 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     /// <summary>It can be cancelled: open, nothing come against it, for someone with Edit.</summary>
     public bool CanCancel => CanEdit && EditingId != 0 && PurchaseOrderRules.CanCancel(Status) && Lines.All(l => l.Received == 0m);
+
+    /// <summary>It can be reopened: completed or cancelled, for someone with Edit.</summary>
+    public bool CanReopen => CanEdit && EditingId != 0 && PurchaseOrderRules.CanReopen(Status);
 
     // An order saved as a draft before orders were numbered on their first save: it reads as open, with no number yet.
     private bool IsUnnumbered => EditingId != 0 && _saved is { Number: null };
@@ -577,11 +580,12 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         new ScreenCommand(CompleteAsync, () => !History.IsDirty && AreDetailsReady && CanEdit && PurchaseOrderRules.IsOpen(Status)),
         new ScreenCommand(
             () => RunWithConfirmationAsync(ReopenQuestion(), () => StepAsync(_editor.ReopenAsync, null, "reopened")),
-            () => !History.IsDirty && AreDetailsReady && CanEdit && PurchaseOrderRules.IsCompleted(Status)));
+            () => !History.IsDirty && AreDetailsReady && CanReopen));
 
-    // Reopen's question: it only reopens (docs/adr/0045), so it says what stays.
-    private string ReopenQuestion() => (_savedStock?.Received ?? []).Count == 0
-        ? $"Reopen {Number}? Goods can come against it again."
+    // Reopen's question: it only reopens (docs/adr/0045), so it says what stays; a cancelled order is simply open again.
+    private string ReopenQuestion() =>
+        PurchaseOrderRules.Now(Status) == PurchaseOrderStatus.Cancelled ? $"Reopen {Number}? It's open again, as it was before it was cancelled, and goods can come against it."
+        : (_savedStock?.Received ?? []).Count == 0 ? $"Reopen {Number}? Goods can come against it again."
         : $"Reopen {Number}? What came in on it stays received and in stock, and the rest is on order again.";
 
     // Complete Order: a question when everything has come, else why the rest won't.
