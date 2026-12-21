@@ -4,15 +4,14 @@
    back out. There's no Receive button and no receiving report: the order's own number carries every movement, and Print
    gives a slip for each day goods came. Auto Fill adds a row for each order line with some still to come; Complete Order
    ends the order.
-   Typed into as the Purchase tab's table is: ten empty rows from the first, the next opening once the row above names its
-   order line; Insert Line (or the Insert key) and Remove Line right under it; a row dragged by its row header. The table
-   always shows: while nothing can be received (a new order, a cancelled one) its empty rows are drawn closed
-   (LineGrid's ClosedRows), with why under them, and what came (a completed order's) is text, sorted by a click on a
-   heading. Sublocation shows only while Settings → Stock and Purchasing asks for
-   it (ReceivingFields). *@
-<div class="tab-card">
+   As the Purchase tab's table: empty rows to the foot of the tab, typed into from the first, the next opening once the
+   row above names its order line; Insert Line (or the Insert key) and Remove Line right under it; a row dragged by its
+   row header. The table always shows: while nothing can be received (a new order, a cancelled one) its empty rows are
+   drawn closed (LineGrid's ClosedRows), with why under them, and what came (a completed order's) is text, sorted by a
+   click on a heading. Sublocation shows only while Settings → Stock and Purchasing asks for it (ReceivingFields). *@
+<div class="tab-card tab-card-fill">
     <div class="table-card-lines receipt-lines" style="@WidthStyle">
-        <LineGrid @ref="_lines" TRow="ReceivedLineRow" Items="State.ReceiveLines" Columns="Columns" NewItem="State.NewReceiveLine" BlankRows="10" ReadOnly="@(!State.CanReceive)" ClosedRows="true"
+        <LineGrid @ref="_lines" TRow="ReceivedLineRow" Items="State.ReceiveLines" Columns="Columns" NewItem="State.NewReceiveLine" Fills="true" ReadOnly="@(!State.CanReceive)" ClosedRows="true"
                   Reorderable="State.CanReceive" InsertKey="State.CanReceive" OpensAddRow="@(static (ReceivedLineRow row) => row.OrderLineId is not null)"
                   @bind-SelectedItem="State.SelectedReceiveLine" />
     </div>

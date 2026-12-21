@@ -435,7 +435,7 @@ Nothing waits for an approval.
 An order is laid out as inFlow's: its buttons along the top; under them its header, the supplier and where and when it's
 received on the left, and on the right its **Order #**, **Date**, **Status** and who raised it; then two tabs along its
 foot, **Purchase** and **Receive**, from the moment it's opened. Purchase holds its lines, with the remarks and the
-totals under them. Receive shows its table from the start, much as Purchase's, with ten empty rows under the rows
+totals under them. Receive shows its table from the start, as Purchase's, with empty rows under the rows
 typed: while nothing can be typed in them (a new order's, until it's saved; a cancelled order's) the empty rows are
 greyed, and a line under the table says why. Each tab has a light: red while there's nothing on it, yellow while it's
 under way (something received, or rows waiting), green when it's done (the Purchase tab once anything's ordered,
@@ -498,7 +498,7 @@ Receive once the order's completed).
   and the rows typed on its tabs are saved together by **Save**, the order's own changes first.
 - **Receive** an open order's goods on its **Receive** tab. There's no receiving report of its own: what came in is
   rows on the order, under the order's number, and **Save** settles them into stock. It needs Receiving's Edit right.
-  - The rows are typed as the Purchase tab's lines are, but ten empty rows wait under them, the next opening once the row above
+  - The rows are typed as the Purchase tab's lines: empty rows wait under them, the next opening once the row above
     names its order line; **Insert Line** (or **Insert**) puts a blank row in above the row picked, **Remove Line**
     takes the row picked away, both right under the table, and a row is dragged by its row header to another place.
     Undo takes each back. A row inserted and left blank between two others isn't passed by: Save asks for its order line

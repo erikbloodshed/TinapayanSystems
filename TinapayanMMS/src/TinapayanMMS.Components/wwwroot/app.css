@@ -701,9 +701,11 @@ textarea.e-input::placeholder,
     min-width: 900px;
 }
 
-/* The Purchase tab shows whole: its lines take what the taxing scheme, remarks and totals under them leave, five rows at the
-   least, and scroll by themselves past that. A window too low for those scrolls the tab. */
-.order-lines {
+/* The Purchase and Receive tabs show whole: their rows take what's under them leaves (the taxing scheme, remarks and totals;
+   what has come and the slips), five rows at the least, and scroll by themselves past that. A window too low for those
+   scrolls the tab. */
+.order-lines,
+.receipt-lines {
     flex: 1 0 0px;
     min-height: calc(6 * var(--line-row));
     margin-bottom: 0;
