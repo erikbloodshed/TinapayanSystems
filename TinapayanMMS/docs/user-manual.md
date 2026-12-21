@@ -347,8 +347,8 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
   - **Reordering.** At or below the **Reorder Point** the item is due for reordering, and the **Reorder Quantity** is how
     much to order, both in the standard unit. **Preferred Supplier** is who to order from; the Last Supplier figure shows
     who it last came from.
-  - **Storage**, under Reordering, as inFlow has it: a table of each **Location** and **Sublocation** it's at, with its
-    **Stock Quantity** there in its standard unit, and six empty rows under them. Type a new quantity over one, pick a
+  - **Storage**, under the units: a table of each **Location** and **Sublocation** it's at, with its
+    **Stock Quantity** there in its standard unit, and empty rows under them to the table's foot (with more places than fit, the table scrolls by itself). Type a new quantity over one, pick a
     place in an empty row and type how much is there (the next row opens once the one above has its location), or pick a
     row and **Remove Line** to take that place's stock off (or type 0: a box left empty keeps what's there). **Save** saves the item and posts the changes as one adjustment
     (ADJ-2026-0001, "Changed on the item's Storage table"), which shows on the Movement History and in Stock Control's

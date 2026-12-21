@@ -2,8 +2,10 @@
 @using TinapayanMMS.Domain.Entities
 @using TinapayanMMS.Domain.Enums
 
-@* An item's Details tab (ItemFormView): what it is, its units (each with how many standard units one is), its reorder
-   figures, where it's kept (how much is at each place, and its default location), and what one measures. *@
+@* An item's Details tab (ItemFormView): its units (each with how many standard units one is) and where it's kept (how much
+   is at each place, and its default location) on the left; its reorder figures, what one measures and the rest on the
+   right. The two sides are of a height, so the tab shows whole without scrolling: Storage takes what the left has over, and
+   scrolls by itself once it has more places than that (app.css's item-details). *@
 <div class="tab-card item-details">
     <div class="detail-columns">
         <div>
@@ -32,27 +34,13 @@
                 </div>
             </FormRow>
 
-            <h3 class="form-subheader">Reordering</h3>
-            <FormRow Label="Reorder Point" For="item-reorder-point">
-                <NumberField ID="item-reorder-point" TValue="decimal?" Value="State.ReorderPoint" ValueChanged="v => State.ReorderPoint = v" Format="#,0.####" Min="0" ReadOnly="!CanEdit"
-                             Suffix="@State.StandardUnit?.Abbreviation" Tooltip="At or below this it's due for reordering" />
-            </FormRow>
-            <FormRow Label="Reorder Quantity" For="item-reorder-quantity">
-                <NumberField ID="item-reorder-quantity" TValue="decimal?" Value="State.ReorderQuantity" ValueChanged="v => State.ReorderQuantity = v" Format="#,0.####" Min="0" ReadOnly="!CanEdit"
-                             Suffix="@State.StandardUnit?.Abbreviation" Tooltip="How much to order: Reorder Stock rounds it up to purchasing units" />
-            </FormRow>
-            <FormRow Label="Preferred Supplier" For="item-preferred-supplier">
-                <PickField TItem="Choice" ID="item-preferred-supplier" Items="State.Choices.Suppliers.Where(s => s.IsActive || s == State.PreferredSupplier)" Value="State.PreferredSupplier"
-                           ValueChanged="v => State.PreferredSupplier = v" TextOf="c => c.Name" AllowEmpty="true" Disabled="!CanEdit" />
-            </FormRow>
-
             <h3 class="form-subheader">Storage</h3>
-            @* How much is at each place, typed into as a purchase order's lines are (docs/adr/0048): six empty rows under the
-               places it's at, the next opening once the row above has its location. Save posts each change as an adjustment.
+            @* How much is at each place, typed into as a purchase order's lines are (docs/adr/0048): empty rows under the
+               places it's at to the table's foot, the next opening once the row above has its location. Save posts each change as an adjustment.
                Sublocation shows only while Settings → Stock and Purchasing asks for it; without it, a place's shelf is its
                location's tooltip. Where it takes no typing the table is one to read, sorted by a click on a heading. *@
             <div class="table-card-lines storage-lines">
-                <LineGrid TRow="StorageRow" Items="State.Storage" Columns="StorageColumns" NewItem="State.NewStorageRow" BlankRows="6" ReadOnly="!TakesTyping" ClosedRows="true"
+                <LineGrid TRow="StorageRow" Items="State.Storage" Columns="StorageColumns" NewItem="State.NewStorageRow" Fills="true" ReadOnly="!TakesTyping" ClosedRows="true"
                           OpensAddRow="@(static (StorageRow row) => row.Location is not null)" @bind-SelectedItem="State.SelectedStorageRow" />
             </div>
             <div class="lines-footer storage-footer">
@@ -73,6 +61,20 @@
             </FormRow>
         </div>
         <div>
+            <h3 class="form-subheader">Reordering</h3>
+            <FormRow Label="Reorder Point" For="item-reorder-point">
+                <NumberField ID="item-reorder-point" TValue="decimal?" Value="State.ReorderPoint" ValueChanged="v => State.ReorderPoint = v" Format="#,0.####" Min="0" ReadOnly="!CanEdit"
+                             Suffix="@State.StandardUnit?.Abbreviation" Tooltip="At or below this it's due for reordering" />
+            </FormRow>
+            <FormRow Label="Reorder Quantity" For="item-reorder-quantity">
+                <NumberField ID="item-reorder-quantity" TValue="decimal?" Value="State.ReorderQuantity" ValueChanged="v => State.ReorderQuantity = v" Format="#,0.####" Min="0" ReadOnly="!CanEdit"
+                             Suffix="@State.StandardUnit?.Abbreviation" Tooltip="How much to order: Reorder Stock rounds it up to purchasing units" />
+            </FormRow>
+            <FormRow Label="Preferred Supplier" For="item-preferred-supplier">
+                <PickField TItem="Choice" ID="item-preferred-supplier" Items="State.Choices.Suppliers.Where(s => s.IsActive || s == State.PreferredSupplier)" Value="State.PreferredSupplier"
+                           ValueChanged="v => State.PreferredSupplier = v" TextOf="c => c.Name" AllowEmpty="true" Disabled="!CanEdit" />
+            </FormRow>
+
             <h3 class="form-subheader">@(State.StandardUnit is { } one ? $"Measurements of one {one.Name}" : "Measurements")</h3>
             <FormRow Label="Net Weight" For="item-net-weight">
                 <div class="unit-pair">

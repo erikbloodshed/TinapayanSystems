@@ -467,6 +467,44 @@ textarea.e-input::placeholder,
     gap: 0 32px;
 }
 
+/* An item's Details tab shows whole, without scrolling, in a window 770px high or more: its columns are the tab's height, and
+   the left one's Storage table takes what its fields leave, five rows at the least, scrolling by itself past that. A lower
+   window, or one too narrow for two columns, scrolls the tab. */
+.item-details {
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.item-details > .detail-columns {
+    height: 100%;
+    grid-auto-rows: minmax(min-content, 1fr);
+}
+
+.item-details > .detail-columns > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.item-details .form-subheader:first-child {
+    margin-top: 0;
+}
+
+.item-details .form-row {
+    margin-bottom: 8px;
+}
+
+.item-details .form-row:last-child {
+    margin-bottom: 0;
+}
+
+/* 0px, not 0: as a percentage it would count as the whole table's height where the column's isn't set yet. */
+.item-details .storage-lines {
+    flex: 1 1 0px;
+    min-height: calc(6 * var(--line-row));
+    margin-bottom: 0;
+}
+
 .tree-code {
     margin-left: 8px;
     font-size: 0.8rem;
