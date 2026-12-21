@@ -2387,6 +2387,46 @@ input.e-input {
     padding: 0 8px;
 }
 
+.line-grid th.figure {
+    text-align: right;
+}
+
+/* A heading that sorts (LineGrid's Columns, while it takes no typing): the whole of it is the button, in the heading's own
+   look, with an arrow once the lines are in its order. */
+.line-grid .sort-heading {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.line-grid .sort-heading:hover {
+    color: var(--accent-foreground);
+}
+
+.line-grid .sort-arrow {
+    margin-left: 2px;
+}
+
+/* A table with empty rows down to the foot of its box, however tall (LineGrid's Fills): its last row takes the height the
+   rows above leave, ruled a line a row, its cells' own borders carrying the columns down. With more rows than the box holds
+   it's squeezed to nothing, and the box scrolls. An app whose rows are of another height says so in --line-row. */
+.line-grid.fills,
+.line-grid.fills tr.fill-row {
+    height: 100%;
+}
+
+.line-grid tr.fill-row td {
+    background: linear-gradient(to bottom, transparent calc(var(--line-row, var(--control-height)) - 1px), var(--card-border) 0) 0 0 / 100% var(--line-row, var(--control-height)), #fafbfc;
+}
+
 .line-grid .cell-number {
     text-align: right;
 }

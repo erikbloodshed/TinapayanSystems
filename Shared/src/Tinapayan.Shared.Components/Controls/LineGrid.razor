@@ -20,8 +20,13 @@
    an empty tick only on the row in use (base.css), where a table with only the lines' look (a list to tick) shows them all.
    A table that takes no typing (ReadOnly) has no add rows, unless it keeps them (ClosedRows): then they're all drawn
    closed, so a tab that can't be typed into yet keeps the look of the one beside it that can. A table only to read
-   (RowHeaders false: an item's Movement History) leaves the row header out: it has no line to pick, move or remove. *@
-<table @ref="_table" id="@_id" class="line-grid typed-into @(InsertKey ? "inserts-lines" : "")" @onkeydown="OnKeyDownAsync">
+   (RowHeaders false: an item's Movement History) leaves the row header out: it has no line to pick, move or remove.
+   A table given its Columns (LineColumn) in place of Header and Row draws them itself, one way to type into and one to
+   read: a column's box while it takes typing, its value as text while it doesn't (ReadOnly). Taking none, it also sorts
+   by a click on a heading: up, down, then back to the lines' own order. Only what's drawn is sorted, never Items, whose
+   order is saved; a table that takes typing is always in it. It can fill its box with empty rows to the foot (Fills), and
+   gives its lines as an Excel workbook, in the order shown (Workbook). *@
+<table @ref="_table" id="@_id" class="line-grid typed-into @(InsertKey ? "inserts-lines" : "") @(Fills ? "fills" : "")" @onkeydown="OnKeyDownAsync">
     @if (Items.Count == 0 && (_drafts.Count == 0 || ReadOnly) && EmptyText is not null)
     {
         <caption class="empty-row">@EmptyText</caption>
@@ -32,7 +37,26 @@
             {
                 <th class="row-header"></th>
             }
-            @Header
+            @if (Columns is null)
+            {
+                @Header
+            }
+            else
+            {
+                @foreach (var column in Columns)
+                {
+                    <th @key="column.Title" class="@HeadingClass(column)" data-title="@column.Tooltip" aria-sort="@SortOf(column)">
+                        @if (IsSortable)
+                        {
+                            <button type="button" class="sort-heading" @onclick="() => SortBy(column)">@column.Title<span class="sort-arrow">@(IsSortedBy(column) ? _isReversed ? "▾" : "▴" : null)</span></button>
+                        }
+                        else
+                        {
+                            @column.Title
+                        }
+                    </th>
+                }
+            }
         </tr>
     </thead>
     <tbody>
@@ -72,7 +96,31 @@
                         }
                     </td>
                 }
-                @Row(row)
+                @if (Columns is null)
+                {
+                    @Row?.Invoke(row)
+                }
+                else
+                {
+                    @foreach (var column in Columns)
+                    {
+                        @CellOf(column, row)
+                    }
+                }
+            </tr>
+        }
+        @if (Fills && Columns is not null)
+        {
+            @* The rest of the box: one row as tall as what's left, ruled a line a row (base.css). *@
+            <tr class="fill-row" inert aria-hidden="true">
+                @if (RowHeaders)
+                {
+                    <td class="row-header"></td>
+                }
+                @foreach (var column in Columns)
+                {
+                    <td @key="column.Title"></td>
+                }
             </tr>
         }
     </tbody>
@@ -159,9 +207,22 @@
 
     [Parameter] public EventCallback<TRow?> SelectedItemChanged { get; set; }
 
-    [Parameter, EditorRequired] public RenderFragment Header { get; set; } = null!;
+    /// <summary>The headings' cells, for a table that draws its own (with Row); one given its Columns has none.</summary>
+    [Parameter] public RenderFragment? Header { get; set; }
 
-    [Parameter, EditorRequired] public RenderFragment<TRow> Row { get; set; } = null!;
+    /// <summary>A line's cells, for a table that draws its own (with Header); one given its Columns has none.</summary>
+    [Parameter] public RenderFragment<TRow>? Row { get; set; }
+
+    /// <summary>
+    /// The columns, for the table to draw, sort and export by, each titled apart from the others; in place of Header and Row.
+    /// </summary>
+    [Parameter] public IReadOnlyList<LineColumn<TRow>>? Columns { get; set; }
+
+    /// <summary>
+    /// Whether empty rows go on down to the foot of the box the table is in, whatever its height, which has to be one of its
+    /// own (table-card-lines in a tab-card-fill). It needs Columns.
+    /// </summary>
+    [Parameter] public bool Fills { get; set; }
 
     [Parameter] public bool Reorderable { get; set; }
 
@@ -200,6 +261,11 @@
 
     protected override void OnParametersSet()
     {
+        if (Columns is null ? Header is null || Row is null || Fills : Header is not null || Row is not null)
+        {
+            throw new InvalidOperationException("A LineGrid takes its Columns, or both a Header and a Row; Fills needs its Columns.");
+        }
+
         if (NewItem is null)
         {
             UnwatchAll();
@@ -287,12 +353,60 @@
         }
     }
 
+    // The heading the lines are drawn in the order of, by its title, as a screen may make its columns anew; none for the
+    // lines' own order. Kept while the table takes typing, when it isn't used.
+    private string? _sortedBy;
+    private bool _isReversed;
+
+    private bool IsSortable => ReadOnly && Columns is not null;
+
+    private bool IsSortedBy(LineColumn<TRow> column) => IsSortable && column.Title == _sortedBy;
+
+    private string? SortOf(LineColumn<TRow> column) => !IsSortedBy(column) ? null : _isReversed ? "descending" : "ascending";
+
+    // A heading clicked: its column's order, then that turned about, then the lines' own.
+    private void SortBy(LineColumn<TRow> column) => (_sortedBy, _isReversed) =
+        !IsSortedBy(column) ? (column.Title, false)
+        : _isReversed ? (null, false)
+        : (column.Title, true);
+
+    // The lines in the order they're drawn in; lines alike in the column keep their own.
+    private IEnumerable<TRow> LinesShown() =>
+        IsSortable && Columns!.FirstOrDefault(IsSortedBy) is { } column ? Items.OrderBy(column.Value, new LineValueComparer(_isReversed)) : Items;
+
+    private static string? HeadingClass(LineColumn<TRow> column) => column.IsNumber ? $"{column.CssClass} figure" : column.CssClass;
+
+    // A line's cell: the column's box while the table takes typing, else its value to read. An add row has none to read.
+    private RenderFragment CellOf(LineColumn<TRow> column, TRow row) =>
+        !ReadOnly && column.Edit is { } edit ? @<td @key="column.Title">@edit(row)</td>
+        : @<td @key="column.Title" class="@(column.IsNumber ? "cell-number" : "cell-text")">@if (!IsDraft(row))
+        {
+            @if (column.Show is { } show)
+            {
+                @show(row)
+            }
+            else
+            {
+                @column.TextOf(row)
+            }
+        }</td>;
+
+    /// <summary>
+    /// The lines as an Excel workbook of one sheet, <paramref name="name"/>: every column, in the order shown, numbers as
+    /// numbers and days as dates. A table given its Columns only.
+    /// </summary>
+    public byte[] Workbook(string name)
+    {
+        var columns = Columns ?? throw new InvalidOperationException("A LineGrid needs its Columns to make a workbook.");
+        return ExcelWorkbook.Build(ExcelSheet.Of(name, LinesShown(), [.. columns.Select(c => new ExcelColumn<TRow>(c.Title, c.ExcelOf, c.ExcelFormat))]));
+    }
+
     private bool IsDraft(TRow row) => _drafts.Exists(d => ReferenceEquals(d, row));
 
     // Each row drawn, with its place among the add rows: -1 for a line.
     private IEnumerable<(TRow Row, int DraftAt)> RowsAndDrafts()
     {
-        foreach (var item in Items)
+        foreach (var item in LinesShown())
         {
             yield return (item, -1);
         }

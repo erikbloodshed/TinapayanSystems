@@ -1,69 +1,49 @@
 @using System.Globalization
 @using TinapayanMMS.ApplicationCore.Rules
 @* An item's Movement History tab (ItemFormView), as inFlow's: every movement of its stock, oldest first, what came in and
-   went out and the balance after each, in its standard unit. A table that takes no typing, with empty rows under its lines
-   to the card's foot: one row drawn closed (LineGrid's ClosedRows), which app.css stretches and rules (fills-card). A
-   purchase order's, a material transfer's or a return's number opens it. *@
+   went out and the balance after each, in its standard unit. A table that takes no typing (LineGrid's Columns), with empty
+   rows under its lines to the card's foot: a heading clicked sorts it, and Excel saves it in the order shown. A purchase
+   order's, a material transfer's or a return's number opens it. *@
 <div class="tab-card tab-card-fill">
-    <div class="table-card-lines fills-card history-lines movement-lines">
-        <LineGrid TRow="StockCardLine" Items="State.Movements" NewItem="_blank" ReadOnly="true" ClosedRows="true" RowHeaders="false">
-            <Header>
-                <th class="col-when">Date</th>
-                <th class="col-what">Type</th>
-                <th class="col-form" data-title="The form that moved it: a purchase order's, a material transfer's or a return's number opens it.">Form</th>
-                <th>From</th>
-                <th>To</th>
-                <th>Department</th>
-                <th class="col-number">In</th>
-                <th class="col-number">Out</th>
-                <th class="col-balance" data-title="What's on hand after it, in the item's standard unit.">Balance</th>
-                <th class="col-by">By</th>
-            </Header>
-            <Row Context="line">
-                @if (line.Id > 0)
-                {
-                    <td class="cell-text">@line.OccurredAt.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture)</td>
-                    <td class="cell-text">@ReportRules.Words(line.Type)</td>
-                    <td class="cell-text">
-                        @if (AddressOf(line) is { } address)
-                        {
-                            <a href="@address">@line.FormNumber</a>
-                        }
-                        else
-                        {
-                            @line.FormNumber
-                        }
-                    </td>
-                    <td class="cell-text">@line.From</td>
-                    <td class="cell-text">@line.To</td>
-                    <td class="cell-text">@line.Department</td>
-                    <td class="cell-number">@(line.In == 0m ? null : Quantity(line.In))</td>
-                    <td class="cell-number">@(line.Out == 0m ? null : Quantity(line.Out))</td>
-                    <td class="cell-number">@Quantity(line.Balance) @State.StockUnit</td>
-                    <td class="cell-text">@line.User</td>
-                }
-                else
-                {
-                    <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
-                }
-            </Row>
-        </LineGrid>
+    <div class="table-card-lines history-lines movement-lines">
+        <LineGrid @ref="_grid" TRow="StockCardLine" Items="State.Movements" Columns="_columns" ReadOnly="true" RowHeaders="false" Fills="true" />
     </div>
-    @if (State.Movements.Count == 0)
-    {
-        <div class="lines-footer"><p class="caption">Nothing has moved this item's stock yet.</p></div>
-    }
+    <div class="lines-footer">
+        <p class="caption">@(State.Movements.Count == 0 ? "Nothing has moved this item's stock yet." : null)</p>
+        <ExportTableButton Title="Movement History" Of="@State.TabTitle" Workbook="name => _grid!.Workbook(name)" Disabled="State.Movements.Count == 0" />
+    </div>
 </div>
 
 @code {
-    private int _blanks;
-    private readonly Func<StockCardLine> _blank;
+    private const string QuantityFormat = "#,0.####";
 
-    public ItemMovementHistory() =>
-        // The closed row's draft: its own row (a key of its own), never a movement's (their ids are above 0).
-        _blank = () => new(--_blanks, default, default, string.Empty, 0, string.Empty, 0m, 0m, 0m, null, null, null, string.Empty);
+    private readonly IReadOnlyList<LineColumn<StockCardLine>> _columns;
+
+    private LineGrid<StockCardLine>? _grid;
+
+    public ItemMovementHistory() => _columns =
+    [
+        new("Date", l => l.OccurredAt) { CssClass = "col-when", Format = "MMM d, yyyy h:mm tt", ExcelFormat = "mmm d, yyyy h:mm AM/PM" },
+        new("Type", l => ReportRules.Words(l.Type)) { CssClass = "col-what" },
+        new("Form", l => l.FormNumber) { CssClass = "col-form", Tooltip = "The form that moved it: a purchase order's, a material transfer's or a return's number opens it.", Show = FormLink },
+        new("From", l => l.From),
+        new("To", l => l.To),
+        new("Department", l => l.Department),
+        new("In", l => l.In == 0m ? null : l.In) { CssClass = "col-number", IsNumber = true, Format = QuantityFormat, Excel = l => l.In == 0m ? null : ExportTableButton.QuantityCell(l.In) },
+        new("Out", l => l.Out == 0m ? null : l.Out) { CssClass = "col-number", IsNumber = true, Format = QuantityFormat, Excel = l => l.Out == 0m ? null : ExportTableButton.QuantityCell(l.Out) },
+        new("Balance", l => l.Balance)
+        {
+            CssClass = "col-balance", Tooltip = "What's on hand after it, in the item's standard unit.", IsNumber = true,
+            Show = line => @<text>@Quantity(line.Balance) @State!.StockUnit</text>, Excel = l => ExportTableButton.QuantityCell(l.Balance, State!.StockUnit),
+        },
+        new("By", l => l.User) { CssClass = "col-by" },
+    ];
 
     [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
+
+    private static RenderFragment FormLink(StockCardLine line) => AddressOf(line) is { } address
+        ? @<a href="@address">@line.FormNumber</a>
+        : @<text>@line.FormNumber</text>;
 
     // The screen that shows the form that moved it: an order's, a material transfer's or a return's; none for another form.
     private static string? AddressOf(StockCardLine line) => line switch
@@ -74,6 +54,6 @@
         _ => null,
     };
 
-    /// <summary>A quantity as the history tabs show it: to 4 decimals, as much as it has.</summary>
-    internal static string Quantity(decimal value) => value.ToString("#,0.####", CultureInfo.CurrentCulture);
+    /// <summary>A quantity as the item's tables show it: to 4 decimals, as much as it has.</summary>
+    internal static string Quantity(decimal value) => value.ToString(QuantityFormat, CultureInfo.CurrentCulture);
 }

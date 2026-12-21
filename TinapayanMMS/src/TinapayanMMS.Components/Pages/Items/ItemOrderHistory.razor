@@ -1,56 +1,37 @@
-@using System.Globalization
 @using TinapayanMMS.ApplicationCore.Rules
 @* An item's Order History tab (ItemFormView), as inFlow's: a row for each line naming it on a purchase order or a
    material transfer, oldest first, with the order's day, its supplier or department, its step, and the line's quantity in its
    unit and a purchase order's price. Each kind shows only to a user who may view it. As Movement History: a table that
-   takes no typing, with empty rows under its lines to the card's foot. An order's number opens it. *@
+   takes no typing, sorted by a click on a heading, with empty rows to the card's foot and saved to Excel. An order's number
+   opens it. *@
 <div class="tab-card tab-card-fill">
-    <div class="table-card-lines fills-card history-lines order-history-lines">
-        <LineGrid TRow="ItemOrderLine" Items="State.Orders" NewItem="_blank" ReadOnly="true" ClosedRows="true" RowHeaders="false">
-            <Header>
-                <th class="col-on">Date</th>
-                <th class="col-form" data-title="The purchase order or material transfer: its number opens it.">Order</th>
-                <th class="col-kind">Type</th>
-                <th>Supplier / Department</th>
-                <th class="col-status">Status</th>
-                <th class="col-number">Quantity</th>
-                <th class="col-unit">Unit</th>
-                <th class="col-price" data-title="A purchase order's price of one of the line's unit.">Unit Price</th>
-            </Header>
-            <Row Context="line">
-                @if (line.LineId > 0)
-                {
-                    <td class="cell-text">@line.On.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)</td>
-                    <td class="cell-text"><a href="@AddressOf(line)">@(line.Number ?? "Draft")</a></td>
-                    <td class="cell-text">@(IsPurchase(line) ? "Purchase order" : "Material transfer")</td>
-                    <td class="cell-text">@line.Party</td>
-                    <td class="cell-text">@line.Status</td>
-                    <td class="cell-number">@ItemMovementHistory.Quantity(line.Quantity)</td>
-                    <td class="cell-text muted">@line.Unit</td>
-                    <td class="cell-number">@line.UnitPrice?.ToString("N2", CultureInfo.CurrentCulture)</td>
-                }
-                else
-                {
-                    <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
-                }
-            </Row>
-        </LineGrid>
+    <div class="table-card-lines history-lines order-history-lines">
+        <LineGrid @ref="_grid" TRow="ItemOrderLine" Items="State.Orders" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" />
     </div>
-    @if (State.Orders.Count == 0)
-    {
-        <div class="lines-footer"><p class="caption">No purchase order or material transfer names this item yet.</p></div>
-    }
+    <div class="lines-footer">
+        <p class="caption">@(State.Orders.Count == 0 ? "No purchase order or material transfer names this item yet." : null)</p>
+        <ExportTableButton Title="Order History" Of="@State.TabTitle" Workbook="name => _grid!.Workbook(name)" Disabled="State.Orders.Count == 0" />
+    </div>
 </div>
 
 @code {
-    private int _blanks;
-    private readonly Func<ItemOrderLine> _blank;
+    private static readonly IReadOnlyList<LineColumn<ItemOrderLine>> Columns =
+    [
+        new("Date", l => l.On) { CssClass = "col-on", Format = "MMM d, yyyy" },
+        new("Order", NumberOf) { CssClass = "col-form", Tooltip = "The purchase order or material transfer: its number opens it.", Show = line => @<a href="@AddressOf(line)">@NumberOf(line)</a> },
+        new("Type", l => IsPurchase(l) ? "Purchase order" : "Material transfer") { CssClass = "col-kind" },
+        new("Supplier / Department", l => l.Party),
+        new("Status", l => l.Status) { CssClass = "col-status" },
+        new("Quantity", l => l.Quantity) { CssClass = "col-number", IsNumber = true, Format = "#,0.####", Excel = l => ExportTableButton.QuantityCell(l.Quantity) },
+        new("Unit", l => l.Unit) { CssClass = "col-unit", Show = line => @<span class="muted">@line.Unit</span> },
+        new("Unit Price", l => l.UnitPrice) { CssClass = "col-price", Tooltip = "A purchase order's price of one of the line's unit.", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money },
+    ];
 
-    public ItemOrderHistory() =>
-        // The closed row's draft: its own row (a key of its own), never an order line's (their ids are above 0).
-        _blank = () => new(string.Empty, 0, --_blanks, null, default, null, string.Empty, 0m, string.Empty, null);
+    private LineGrid<ItemOrderLine>? _grid;
 
     [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
+
+    private static string NumberOf(ItemOrderLine line) => line.Number ?? "Draft";
 
     private static bool IsPurchase(ItemOrderLine line) => line.FormType == FormNumbers.PurchaseOrders;
 

@@ -384,13 +384,15 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
   the form that made it, where it went from and to, what came in, what went out, the balance after it and who posted it.
   A material transfer or a return to storage shows the department it went to or came back from. Click a purchase
   order's, a material transfer's or a return's number to open it.
-  Empty rows fill the tab under the lines; nothing is typed here. How much is at each place is the
+  Empty rows fill the tab under the lines; nothing is typed here. Click a heading to sort by it, again to turn the order
+  about, and once more for the order the movements came in; what's empty stays at the bottom. **Excel**, under the table,
+  saves it as a workbook in the order shown, where the Save dialog says. How much is at each place is the
   Details tab's **Storage** table.
 - **Order History**, as inFlow's: a row for each line naming the item on a purchase order or a material transfer, oldest
   first, with the order's date and number, whether it's a purchase order or a material transfer, the supplier or
   department, its status (Open, Completed, Cancelled, Draft, Transferred…), the quantity and unit, and a purchase order's
   unit price. Click the number to open it. Purchase orders show only to someone with the right to see them, and material
-  transfers likewise.
+  transfers likewise. It sorts and saves to **Excel** as Movement History does.
 
 A unit, category, supplier or location an item uses can't be deleted, and a location holding stock stays in use. An item's
 standard unit changes only on the Items screen once it has stock or is on a form, as that's where its conversion is asked:

@@ -1204,6 +1204,15 @@ All of a table's `BlankRows` drafts are made at once, when it's first drawn, so 
 
 A table that takes no typing (`ReadOnly`) has no add rows, unless `ClosedRows` keeps them: then they're all drawn closed, with no **+** and nothing marked `next-input`, and a draft the screen changes doesn't join the lines. MMS's purchase order's Receive and Return tabs use it, so they show their ten empty rows, as the Purchase tab beside them does, before anything can be received or go back. It needs `NewItem`, whose drafts fill the rows.
 
+**A table given its `Columns`** draws its own headings and cells, in place of `Header` and `Row` (one or the other: it throws at both, or neither). Each is a [LineColumn](../../Shared/src/Tinapayan.Shared.Components/Controls/LineColumn.cs): a title no other column has, the row's value, and how it shows (`CssClass`, `IsNumber`, `Format`, or a cell of its own, `Show`). From them:
+
+- **One table to type into or to read.** A column's `Edit` is its box while the table takes typing; with `ReadOnly` every cell is its value as text. The boxes need no `ReadOnly` of their own.
+- **Sorting**, only while it's `ReadOnly`: a click on a heading sorts by its value, another turns that about, a third puts the lines back. `Items` is never sorted, since a form saves its lines in their order, and a table that takes typing is always drawn in it. The empty values stay last (`LineValueComparer`).
+- **Empty rows to the foot of its box**, with `Fills`: one row stretched over what's left and ruled in `base.css`, so its box needs a height of its own (`table-card-lines` in a `tab-card-fill`). It needs no `NewItem`. An app whose rows aren't `--control-height` sets `--line-row`.
+- **Excel**: `Workbook(name)` gives the lines, in the order shown, as a workbook's bytes; the screen asks where to save it. `Excel` and `ExcelFormat` say what a column has there, where that isn't its value.
+
+Make the list once, not on every drawing (a field, or a few to choose among), and give a box's handlers through `RowHandlers` as before. MMS's item uses it in Movement History, Order History and Storage.
+
 A table only to read, with no line to pick, move or remove, leaves the row header out (`RowHeaders="false"`): its heading's and every row's first cell. MMS's item Movement History and Order History tabs do. A parameter added to a component while the app runs under `dotnet watch` is unknown to it until it restarts (Blazor caches a component's parameter setters), so the screen fails until Ctrl+R.
 
 Where the screen itself changes the draft, pass `IsBlank`. A composite's Products table prices its add row when a product's costs arrive, and without `IsBlank` that put a blank line after every pick.

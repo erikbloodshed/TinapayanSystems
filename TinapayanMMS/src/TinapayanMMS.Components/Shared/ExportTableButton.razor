@@ -1,0 +1,61 @@
+@using ExcelCell = Tinapayan.Shared.Components.Controls.ExcelCell
+@inject IFileDialogs Dialogs
+@inject Notices Notices
+@inject Serilog.ILogger Logger
+
+@* Excel, under a table (a LineGrid given its columns): saves it as it's shown, in its order, where Windows' Save dialog says,
+   suggesting "First Class Flour Movement History 2026-12-21.xlsx". A file that can't be written (open in Excel) says so. *@
+<ActionButton Icon="AppIcon.ExportToExcel" Label="Excel" Tooltip="Saves this table to Excel as shown, in its order." Disabled="Disabled || _isSaving" OnClick="SaveAsync" />
+
+@code {
+    /// <summary>The table's name: its sheet's, and the file's after <see cref="Of"/>.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = null!;
+
+    /// <summary>What the table is of: an item's name.</summary>
+    [Parameter, EditorRequired] public string Of { get; set; } = null!;
+
+    /// <summary>The table's workbook, its sheet of the name given (LineGrid.Workbook).</summary>
+    [Parameter, EditorRequired] public Func<string, byte[]> Workbook { get; set; } = null!;
+
+    [Parameter] public bool Disabled { get; set; }
+
+    // From the click until the file's saved or the dialog's cancelled: a double-click's second would ask again.
+    private bool _isSaving;
+
+    /// <summary>The file suggested: what Windows won't have in a name, such as an item's "1/2 Tin", as a dash.</summary>
+    internal static string FileNameOf(string of, string title, DateTime today) =>
+        string.Concat($"{of} {title} {today:yyyy-MM-dd}".Trim().Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c)) + ".xlsx";
+
+    /// <summary>A quantity in a workbook: a number, to 4 decimals where it has any, with its unit shown after it if given.</summary>
+    public static ExcelCell QuantityCell(decimal quantity, string? unit = null)
+    {
+        var figures = quantity == decimal.Truncate(quantity) ? ExcelWorkbook.Whole : "#,##0.####";
+        return new(quantity, string.IsNullOrEmpty(unit) ? figures : $"{figures} \"{unit.Replace("\"", string.Empty, StringComparison.Ordinal)}\"");
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        try
+        {
+            if (await Dialogs.SaveAsync(FileNameOf(Of, Title, DateTime.Today), ExcelWorkbook.Kind, Workbook(Title)) is { } path)
+            {
+                Notices.ShowSuccess($"Saved {Path.GetFileName(path)} in {Path.GetDirectoryName(path)}.");
+            }
+        }
+        catch (Exception exception)
+        {
+            Logger.Warning(exception, "Exporting {Table} failed", Title);
+            Notices.ShowError($"{Title} couldn't be saved: {exception.Message}");
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+}

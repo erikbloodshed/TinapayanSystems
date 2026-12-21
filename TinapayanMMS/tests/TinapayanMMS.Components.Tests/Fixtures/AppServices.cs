@@ -12,8 +12,8 @@ namespace TinapayanMMS.Components.Tests.Fixtures;
 
 /// <summary>
 /// The app's own registrations (ServiceRegistration.AddTinapayanMMS) in a bUnit context, which stands in for what the
-/// web view and the MAUI app give a page: navigation, JavaScript, and the window (<see cref="FakeAppWindow"/>). Nothing
-/// here opens a connection; the connection string only has to be one.
+/// web view and the MAUI app give a page: navigation, JavaScript, the window (<see cref="FakeAppWindow"/>) and its file
+/// dialogs (<see cref="FakeFileDialogs"/>). Nothing here opens a connection; the connection string only has to be one.
 /// </summary>
 public static class AppServices
 {
@@ -37,6 +37,7 @@ public static class AppServices
         context.Services.AddSingleton(SignedIn(Administrator));
         context.Services.AddSingleton<FakeAppWindow>();
         context.Services.AddSingleton<IAppWindow>(provider => provider.GetRequiredService<FakeAppWindow>());
+        context.Services.AddSingleton<IFileDialogs>(new FakeFileDialogs());
         return context;
     }
 

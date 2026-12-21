@@ -50,33 +50,10 @@
             @* How much is at each place, typed into as a purchase order's lines are (docs/adr/0048): six empty rows under the
                places it's at, the next opening once the row above has its location. Save posts each change as an adjustment.
                Sublocation shows only while Settings → Stock and Purchasing asks for it; without it, a place's shelf is its
-               location's tooltip. *@
+               location's tooltip. Where it takes no typing the table is one to read, sorted by a click on a heading. *@
             <div class="table-card-lines storage-lines">
-                <LineGrid TRow="StorageRow" Items="State.Storage" NewItem="State.NewStorageRow" BlankRows="6" ReadOnly="!TakesTyping" ClosedRows="true"
-                          OpensAddRow="@(static (StorageRow row) => row.Location is not null)" @bind-SelectedItem="State.SelectedStorageRow">
-                    <Header>
-                        <th>Location</th>
-                        @if (State.ShowsSublocation)
-                        {
-                            <th class="col-sublocation" data-title="A shelf or a bin at the location; none for the location itself.">Sublocation</th>
-                        }
-                        <th class="col-number" data-title="How much of it is there, in its standard unit. Save posts the difference as an adjustment.">Stock Quantity</th>
-                    </Header>
-                    <Row Context="row">
-                        <td>
-                            <PickField TItem="LocationDetail" Items="State.StorageLocationsFor(row)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="!TakesTyping"
-                                       Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(StorageRow.Location), static (StorageRow r, LocationDetail? v) => r.Location = v))"
-                                       Tooltip="@(!State.ShowsSublocation && State.StorageSublocationOf(row) is { Length: > 0 } shelf ? $"On {shelf}" : null)" />
-                        </td>
-                        @if (State.ShowsSublocation)
-                        {
-                            <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(StorageRow.Sublocation), static (StorageRow r, string v) => r.Sublocation = v))" ReadOnly="!TakesTyping" CssClass="cell-field"
-                                           Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
-                        }
-                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(StorageRow.Quantity), static (StorageRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0"
-                                         Suffix="@(State.IsBlankStorage(row) ? null : State.StandardUnit?.Abbreviation)" ReadOnly="!TakesTyping" CssClass="cell-field" /></td>
-                    </Row>
-                </LineGrid>
+                <LineGrid TRow="StorageRow" Items="State.Storage" Columns="StorageColumns" NewItem="State.NewStorageRow" BlankRows="6" ReadOnly="!TakesTyping" ClosedRows="true"
+                          OpensAddRow="@(static (StorageRow row) => row.Location is not null)" @bind-SelectedItem="State.SelectedStorageRow" />
             </div>
             <div class="lines-footer storage-footer">
                 <p class="caption">@StorageCaption</p>
@@ -153,6 +130,44 @@
     private ItemMeasurements Measured => State.Measurements;
 
     private bool TakesTyping => CanEdit && CanEditStock && State.StorageTakesTyping;
+
+    // The Storage table's columns: each a box while the table takes typing, and text to read while it doesn't.
+    private IReadOnlyList<LineColumn<StorageRow>> StorageColumns => State.ShowsSublocation
+        ? [_locationColumn, _sublocationColumn, _quantityColumn]
+        : [_locationColumn, _quantityColumn];
+
+    private readonly LineColumn<StorageRow> _locationColumn;
+    private readonly LineColumn<StorageRow> _sublocationColumn;
+    private readonly LineColumn<StorageRow> _quantityColumn;
+
+    public ItemDetails()
+    {
+        _locationColumn = new("Location", r => r.Location?.Name)
+        {
+            Show = row => @<span data-title="@ShelfTooltip(row)">@row.Location?.Name</span>,
+            Edit = row => @<PickField TItem="LocationDetail" Items="State!.StorageLocationsFor(row)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Tooltip="@ShelfTooltip(row)"
+                                      Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(StorageRow.Location), static (StorageRow r, LocationDetail? v) => r.Location = v))" />,
+        };
+        _sublocationColumn = new("Sublocation", r => r.Sublocation)
+        {
+            CssClass = "col-sublocation",
+            Tooltip = "A shelf or a bin at the location; none for the location itself.",
+            Edit = row => @<TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(StorageRow.Sublocation), static (StorageRow r, string v) => r.Sublocation = v))" CssClass="cell-field"
+                                      Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" />,
+        };
+        _quantityColumn = new("Stock Quantity", r => r.Quantity)
+        {
+            CssClass = "col-number",
+            Tooltip = "How much of it is there, in its standard unit. Save posts the difference as an adjustment.",
+            IsNumber = true,
+            Show = row => @<text>@(row.Quantity is { } quantity ? $"{ItemMovementHistory.Quantity(quantity)} {State!.StandardUnit?.Abbreviation}" : null)</text>,
+            Edit = row => @<NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(StorageRow.Quantity), static (StorageRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0"
+                                        Suffix="@(State!.IsBlankStorage(row) ? null : State.StandardUnit?.Abbreviation)" CssClass="cell-field" />,
+        };
+    }
+
+    // The shelf a row is on while there's no column to show it (ItemForm.StorageSublocationOf).
+    private string? ShelfTooltip(StorageRow row) => !State.ShowsSublocation && State.StorageSublocationOf(row) is { Length: > 0 } shelf ? $"On {shelf}" : null;
 
     private string StorageCaption =>
         State.InventoryType == InventoryType.NonStocked ? "Non-stocked: none of it is kept, so no place has any."
