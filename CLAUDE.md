@@ -14,6 +14,9 @@ for work in its folder.** This file covers only what's above them.
 - **Build settings**: `Directory.Build.props`, `Directory.Packages.props` (every package's version), `global.json`,
   `.editorconfig`, `.globalconfig` and `BannedSymbols.txt` are here, for every project. No app has a copy.
 - **Decisions about more than one app** are records in `docs/adr/`; an app's own stay in its `docs/adr/`.
+- **What the apps' screens share is described once**, in `docs/developer-manual.md` (docs/adr/0014-one-manual-for-what-the-apps-share.md):
+  the screens' state, the shared components, `LineGrid`, the Vim keys, the theme, Syncfusion and their tests. A change to
+  what it describes updates it in the same change; an app's own developer manual keeps what's the app's.
 - **Settings is one dialog** (docs/adr/0013-settings-in-groups.md), but for TinapayanBMS's: five groups in one order, a page a subject, one
   Save at its foot. An app lists its own pages in `Pages/Settings/SettingsPages.cs`.
 - **The apps' setup is one program**, `Tinapayan.Shared.Setup` (docs/adr/0003-one-setup.md): an app's `installer/` only says

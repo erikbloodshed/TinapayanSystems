@@ -49,7 +49,7 @@ dotnet ef dbcontext optimize --output-dir CompiledModels --namespace TinapayanSM
 
 ## UI work
 
-The screens are built as TinapayanRMS's are: its CLAUDE.md "UI work", its `../TinapayanRMS/docs/plan/maui-app.md` ("How it's built") and its developer manual's "The UI layer" say why each rule below exists.
+The screens are built as TinapayanRMS's are: its CLAUDE.md "UI work", its `../TinapayanRMS/docs/plan/maui-app.md` ("How it's built") and its developer manual's "The UI layer", with the repository's `../docs/developer-manual.md` for what the apps' screens share, say why each rule below exists.
 
 - **Prefer a Syncfusion Blazor component over a plain HTML control where one fits.** All Syncfusion packages share one version, `SyncfusionVersion` in `../Directory.Packages.props`. The theme is Tailwind 3.4 light (`tailwind3-lite.css`), recoloured to Catppuccin Latte Teal in the shared `base.css` (`../Shared/src/Tinapayan.Shared.Components/wwwroot`) and, for the accent, `Components/wwwroot/app.css`, which also keeps Fluent 2's measures (a control's padding, a checkbox's, a dialog's) the screens were laid out on; icons are Syncfusion's own, drawn by `SfIcon` through `AppIcons`. **The page loads the scripts of only the Syncfusion components named in `Components/wwwroot/syncfusion.js`**: a component new to the screens goes there too, or it fails in the window (`SyncfusionScriptsTests` checks the list).
 - **To learn how a Syncfusion Blazor component is meant to be used**, the `syncfusion-blazor-*` skills in `.claude/skills/` and the `syncfusion-blazor` MCP server come first, then how RMS uses it, then `ilspycmd` on `~/.nuget/packages/syncfusion.blazor.*/<version>/lib/net10.0/`.

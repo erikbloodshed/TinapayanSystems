@@ -106,7 +106,8 @@ pwsh -File scripts/Test-Setup.ps1                                               
 ## UI work
 
 - **The screens and their shared components are TinapayanRMS's** (`../TinapayanRMS`), copied and renamed: when a
-  screen's machinery is in doubt, read RMS's CLAUDE.md "UI work" section and its developer manual. The same rules hold:
+  screen's machinery is in doubt, read RMS's CLAUDE.md "UI work" section and the repository's developer manual,
+  `../docs/developer-manual.md`, which describes what the apps' screens share. The same rules hold:
   prefer a Syncfusion component, use `TextField`, `NumberField`, `PickField` and `LineGrid` for what's typed, never write
   into a box that has the cursor, key a table's rows, tooltips are `data-title`, a component lets go in `Dispose` of what
   it hooked into, and a new Syncfusion component goes into `syncfusion.js`.

@@ -144,8 +144,9 @@ older setup (`-Msi`: an older MSI, for a version from before setup).
 | `installer/TinapayanMMS.Setup` | `TinapayanMMS-Setup.exe` (NativeAOT): what it asks and plans, MMS Server's search, check and set-up, over the shared setup |
 
 The layers are checked by `LayerTests` (`tests/TinapayanMMS.Components.Tests/Architecture`): a new project needs an ADR
-and a row in its `MayReference` table. The screens' machinery is TinapayanRMS's: its developer manual's "Screen state"
-and "The UI layer" sections describe it as it is here.
+and a row in its `MayReference` table. The screens' machinery is the shop's apps' own, in `../Shared`: the repository's
+[developer manual](../../docs/developer-manual.md) describes it (the screens' state, the shared components, `LineGrid`,
+the Vim keys, the theme, Syncfusion, and how they're tested).
 
 ## 5. Client and server
 
@@ -221,7 +222,11 @@ one posting at a time.
 `FormTree` (a folder per step, newest first, a draft deletable): its view maps its summaries to `FormListEntry`s and
 implements `IFormsListHost`; `Shared/FormsListCard.razor` draws it. A form's lines are a `LineGrid` typed straight into,
 as TinapayanRMS's are: a wide one gets a class with a minimum width and its narrow columns' widths, and scrolls in its
-card. A day is a `DateField` (`SfDatePicker`, one undo step a change).
+card. A day is a `DateField` (`SfDatePicker`, one undo step a change). A table's **Excel** button is
+`Shared/ExportTableButton.razor`, under a `LineGrid` given its columns: it saves the grid's `Workbook` as shown, in its
+order, suggesting "<of> <title> yyyy-MM-dd.xlsx" (`FileNameOf`, with what Windows won't take in a name as a dash), and its
+`QuantityCell` writes a quantity as a number with its unit shown after it. An item's Suppliers, Movement History and
+Order History, a purchase order's Purchase and Receive tabs, and a material transfer's and a return's lines have one.
 
 **The wire's JSON is source-generated contexts by area**: `WireJson` (accounts, settings, server), `StockWireJson`
 (items, stock), `PurchasingWireJson` (purchase orders, what came in on them, Reorder Stock), `TransfersWireJson` (material transfers and returns), `StockControlWireJson` (wastage,
