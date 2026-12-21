@@ -931,8 +931,9 @@ textarea.e-input::placeholder,
 }
 
 /* A user's name or a place too long for its column ends in an ellipsis, as a heading does, rather than wrap the row; so
-   does an order's or a return's line while it's text to read. */
+   does an order's or a return's line, or an item's supplier, while it's text to read. */
 .history-lines .line-grid td.cell-text,
+.supplier-lines .line-grid td.cell-text,
 .order-lines .line-grid td.cell-text,
 .receipt-lines .line-grid td.cell-text,
 .return-lines .line-grid td.cell-text {

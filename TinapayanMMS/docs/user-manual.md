@@ -378,8 +378,9 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
       purchasing unit: 1 case = 600 pc.
   - **Active**: untick it for an item you don't keep any more. Items are never deleted.
 - **Suppliers**: who sells it. Type into the last row to add one: the supplier, their code for it, their own pack if it
-  isn't the purchasing unit (and how many standard units one is), the last price and the lead time. **Remove Supplier**
-  takes the picked row out.
+  isn't the purchasing unit (and how many standard units one is), the last price and the lead time. **Remove**
+  takes the picked row out, and **Excel** saves the table as a workbook. Without the right to change items it's a table to
+  read, sorted by a click on a heading as Movement History is.
 - **Movement History**, as inFlow's: a table of every movement of its stock, oldest first, with its date, what it was,
   the form that made it, where it went from and to, what came in, what went out, the balance after it and who posted it.
   A material transfer or a return to storage shows the department it went to or came back from. Click a purchase

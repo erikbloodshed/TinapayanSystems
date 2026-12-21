@@ -1,52 +1,108 @@
 @* An item's Suppliers tab (ItemFormView): who sells it, typed straight into, as TinapayanRMS's brand prices are: a row per
-   supplier and an add row under them, each cell its own undo step. The Suppliers screen lists them, read only. *@
-<div class="tab-card">
-    <h2 class="section-header">Suppliers</h2>
-    <p class="caption">Who sells it: their code for it, their own pack when it isn't the purchasing unit, the last price and the lead time.</p>
-    <div class="table-card-lines">
-        <LineGrid TRow="CatalogRow" Items="State.Suppliers" NewItem="@(CanEdit ? State.NewSupplierRow : null)" ReadOnly="!CanEdit" @bind-SelectedItem="State.SelectedSupplier">
-            <Header>
-                <th>Supplier</th>
-                <th data-title="What the supplier calls it, for their delivery receipts and your purchase orders.">Their Code</th>
-                <th class="col-pack" data-title="The supplier's own pack, when it isn't the item's purchasing unit.">Their Pack</th>
-                <th class="col-number" data-title="How many standard units one of their packs is.">@(State.StandardUnit?.Abbreviation ?? "Standard") per Pack</th>
-                <th class="col-number" data-title="What one of their packs last cost, from the last purchase order.">Last Price</th>
-                <th class="col-number" data-title="Days from their purchase order to their delivery, as a rule.">Lead Time</th>
-            </Header>
-            <Row Context="row">
-                <td>
-                    <PickField TItem="Choice" Items="ActiveSuppliers" TextOf="c => c.Name" CssClass="cell-field" Deferred="true" PopupWidth="300px"
-                               Value="row.Supplier" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.Supplier), static (CatalogRow r, Choice? v) => r.Supplier = v))" />
-                </td>
-                <td><TextField Value="@row.SupplierCode" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.SupplierCode), static (CatalogRow r, string v) => r.SupplierCode = v))" CssClass="cell-field" /></td>
-                <td>
-                    <PickField TItem="UnitOfMeasureDetail" Items="State.Choices.Units" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" AllowEmpty="true" PopupWidth="220px"
-                               Placeholder="Purchasing unit" Value="row.PackUnit" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.PackUnit), static (CatalogRow r, UnitOfMeasureDetail? v) => r.PackUnit = v))">
-                        <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
-                    </PickField>
-                </td>
-                <td><NumberField TValue="decimal?" Value="row.PackFactor" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.PackFactor), static (CatalogRow r, decimal? v) => r.PackFactor = v))" Format="#,0.######" Min="0" ReadOnly="row.PackUnit is null" CssClass="cell-field" /></td>
-                <td><NumberField TValue="decimal?" Value="row.LastPrice" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.LastPrice), static (CatalogRow r, decimal? v) => r.LastPrice = v))" Format="#,0.00##" Min="0" CssClass="cell-field" /></td>
-                <td><NumberField TValue="decimal?" Value="row.LeadTimeDays" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.LeadTimeDays), static (CatalogRow r, decimal? v) => r.LeadTimeDays = v))" Format="N0" Min="0" Max="365" Suffix="days" CssClass="cell-field" /></td>
-            </Row>
-        </LineGrid>
+   supplier and an add row under them, each cell its own undo step, with empty rows to the card's foot. To someone who may
+   not change the item it's a table to read, sorted by a click on a heading; Excel saves it. The Suppliers screen lists
+   them, read only. *@
+<div class="tab-card tab-card-fill">
+    <div class="table-card-lines supplier-lines">
+        <LineGrid @ref="_grid" TRow="CatalogRow" Items="State.Suppliers" Columns="Columns" NewItem="@(CanEdit ? State.NewSupplierRow : null)" ReadOnly="!CanEdit" Fills="true"
+                  @bind-SelectedItem="State.SelectedSupplier" />
     </div>
-    @if (CanEdit)
-    {
-        <div class="button-row form-extra">
-            <CommandButton Command="State.RemoveSupplierCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+    <div class="lines-footer">
+        <p class="caption">Who sells it: their code for it, their own pack when it isn't the purchasing unit, the last price and the lead time.</p>
+        <div class="button-row">
+            @if (CanEdit)
+            {
+                <CommandButton Command="State.RemoveSupplierCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove"
+                               Tooltip="Remove: takes the supplier picked off the item." />
+            }
+            <ExportTableButton Title="Suppliers" Of="@State.TabTitle" Workbook="name => _grid!.Workbook(name, r => r.IsBlank)" Disabled="State.Suppliers.All(r => r.IsBlank)" />
         </div>
-    }
+    </div>
 </div>
 
 @code {
+    private const string PurchasingUnit = "Purchasing unit";
+
     // Each row's cell handlers, made once and kept with the row (RowHandlers).
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);
+
+    private LineGrid<CatalogRow>? _grid;
 
     [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
 
     [Parameter] public bool CanEdit { get; set; }
 
     private IEnumerable<Choice> ActiveSuppliers => State.Choices.Suppliers.Where(s => s.IsActive);
+
+    // The table's columns: each a box to someone who may change the item, and text to read to anyone else. How many standard
+    // units a pack is has the unit in its heading ("kg per Pack"), so it's made again when the item's unit is another.
+    private IReadOnlyList<LineColumn<CatalogRow>> Columns
+    {
+        get
+        {
+            var perPack = $"{State.StandardUnit?.Abbreviation ?? "Standard"} per Pack";
+            if (_perPack?.Title != perPack)
+            {
+                _perPack = PerPackColumn(perPack);
+            }
+
+            return [_supplier, _code, _pack, _perPack, _price, _leadTime];
+        }
+    }
+
+    private readonly LineColumn<CatalogRow> _supplier;
+    private readonly LineColumn<CatalogRow> _code;
+    private readonly LineColumn<CatalogRow> _pack;
+    private LineColumn<CatalogRow>? _perPack;
+    private readonly LineColumn<CatalogRow> _price;
+    private readonly LineColumn<CatalogRow> _leadTime;
+
+    public ItemSuppliers()
+    {
+        _supplier = new("Supplier", r => r.Supplier?.Name)
+        {
+            Edit = row => @<PickField TItem="Choice" Items="ActiveSuppliers" TextOf="c => c.Name" CssClass="cell-field" Deferred="true" PopupWidth="300px"
+                                      Value="row.Supplier" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.Supplier), static (CatalogRow r, Choice? v) => r.Supplier = v))" />,
+        };
+        _code = new("Their Code", r => r.SupplierCode)
+        {
+            Tooltip = "What the supplier calls it, for their delivery receipts and your purchase orders.",
+            Edit = row => @<TextField Value="@row.SupplierCode" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.SupplierCode), static (CatalogRow r, string v) => r.SupplierCode = v))" CssClass="cell-field" />,
+        };
+        _pack = new("Their Pack", r => r.PackUnit?.Abbreviation ?? PurchasingUnit)
+        {
+            CssClass = "col-pack",
+            Tooltip = "The supplier's own pack, when it isn't the item's purchasing unit.",
+            Show = row => @<span class="@(row.PackUnit is null ? "muted" : null)">@(row.PackUnit?.Abbreviation ?? PurchasingUnit)</span>,
+            Edit = row =>
+                @<PickField TItem="UnitOfMeasureDetail" Items="State!.Choices.Units" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" AllowEmpty="true" PopupWidth="220px"
+                            Placeholder="@PurchasingUnit" Value="row.PackUnit" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.PackUnit), static (CatalogRow r, UnitOfMeasureDetail? v) => r.PackUnit = v))">
+                    <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
+                </PickField>,
+        };
+        _price = new("Last Price", r => r.LastPrice)
+        {
+            CssClass = "col-number", IsNumber = true, Format = "#,0.00##", ExcelFormat = "#,##0.00##",
+            Tooltip = "What one of their packs last cost, from the last purchase order.",
+            Edit = row => @<NumberField TValue="decimal?" Value="row.LastPrice" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.LastPrice), static (CatalogRow r, decimal? v) => r.LastPrice = v))"
+                                        Format="#,0.00##" Min="0" CssClass="cell-field" />,
+        };
+        _leadTime = new("Lead Time", r => r.LeadTimeDays)
+        {
+            CssClass = "col-number", IsNumber = true, Tooltip = "Days from their purchase order to their delivery, as a rule.",
+            Show = row => @<text>@(row.LeadTimeDays is { } days ? $"{days:N0} days" : null)</text>,
+            Excel = r => r.LeadTimeDays is { } days ? ExportTableButton.QuantityCell(days, "days") : null,
+            Edit = row => @<NumberField TValue="decimal?" Value="row.LeadTimeDays" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.LeadTimeDays), static (CatalogRow r, decimal? v) => r.LeadTimeDays = v))"
+                                        Format="N0" Min="0" Max="365" Suffix="days" CssClass="cell-field" />,
+        };
+    }
+
+    private LineColumn<CatalogRow> PerPackColumn(string title) => new(title, r => r.PackFactor)
+    {
+        CssClass = "col-number", IsNumber = true, Format = "#,0.######", ExcelFormat = "#,##0.######",
+        Tooltip = "How many standard units one of their packs is.",
+        Edit = row => @<NumberField TValue="decimal?" Value="row.PackFactor" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.PackFactor), static (CatalogRow r, decimal? v) => r.PackFactor = v))"
+                                    Format="#,0.######" Min="0" ReadOnly="row.PackUnit is null" CssClass="cell-field" />,
+    };
 }
