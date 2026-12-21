@@ -1,12 +1,12 @@
 @using System.Globalization
 @using TinapayanMMS.ApplicationCore.Rules
 @* An item's Movement History tab (ItemFormView), as inFlow's: every movement of its stock, oldest first, what came in and
-   went out and the balance after each, in its standard unit. As an order's Receive tab: a table that takes no typing, ten
-   empty rows drawn closed under its lines (LineGrid's ClosedRows). A purchase order's, a material transfer's or a return's
-   number opens it. *@
-<div class="tab-card">
-    <div class="table-card-lines history-lines movement-lines">
-        <LineGrid TRow="StockCardLine" Items="State.Movements" NewItem="_blank" BlankRows="10" ReadOnly="true" ClosedRows="true" RowHeaders="false">
+   went out and the balance after each, in its standard unit. A table that takes no typing, with empty rows under its lines
+   to the card's foot: one row drawn closed (LineGrid's ClosedRows), which app.css stretches and rules (fills-card). A
+   purchase order's, a material transfer's or a return's number opens it. *@
+<div class="tab-card tab-card-fill">
+    <div class="table-card-lines fills-card history-lines movement-lines">
+        <LineGrid TRow="StockCardLine" Items="State.Movements" NewItem="_blank" ReadOnly="true" ClosedRows="true" RowHeaders="false">
             <Header>
                 <th class="col-when">Date</th>
                 <th class="col-what">Type</th>
@@ -60,7 +60,7 @@
     private readonly Func<StockCardLine> _blank;
 
     public ItemMovementHistory() =>
-        // The closed rows' drafts: each its own row (a key apiece), never a movement's (their ids are above 0).
+        // The closed row's draft: its own row (a key of its own), never a movement's (their ids are above 0).
         _blank = () => new(--_blanks, default, default, string.Empty, 0, string.Empty, 0m, 0m, 0m, null, null, null, string.Empty);
 
     [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;

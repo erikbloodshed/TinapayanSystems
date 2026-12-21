@@ -384,7 +384,7 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
   the form that made it, where it went from and to, what came in, what went out, the balance after it and who posted it.
   A material transfer or a return to storage shows the department it went to or came back from. Click a purchase
   order's, a material transfer's or a return's number to open it.
-  As an order's Receive tab, empty rows wait under the lines; nothing is typed here. How much is at each place is the
+  Empty rows fill the tab under the lines; nothing is typed here. How much is at each place is the
   Details tab's **Storage** table.
 - **Order History**, as inFlow's: a row for each line naming the item on a purchase order or a material transfer, oldest
   first, with the order's date and number, whether it's a purchase order or a material transfer, the supplier or

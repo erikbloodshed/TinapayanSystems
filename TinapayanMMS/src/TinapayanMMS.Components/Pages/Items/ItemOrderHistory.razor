@@ -3,10 +3,10 @@
 @* An item's Order History tab (ItemFormView), as inFlow's: a row for each line naming it on a purchase order or a
    material transfer, oldest first, with the order's day, its supplier or department, its step, and the line's quantity in its
    unit and a purchase order's price. Each kind shows only to a user who may view it. As Movement History: a table that
-   takes no typing, ten empty rows drawn closed under its lines. An order's number opens it. *@
-<div class="tab-card">
-    <div class="table-card-lines history-lines order-history-lines">
-        <LineGrid TRow="ItemOrderLine" Items="State.Orders" NewItem="_blank" BlankRows="10" ReadOnly="true" ClosedRows="true" RowHeaders="false">
+   takes no typing, with empty rows under its lines to the card's foot. An order's number opens it. *@
+<div class="tab-card tab-card-fill">
+    <div class="table-card-lines fills-card history-lines order-history-lines">
+        <LineGrid TRow="ItemOrderLine" Items="State.Orders" NewItem="_blank" ReadOnly="true" ClosedRows="true" RowHeaders="false">
             <Header>
                 <th class="col-on">Date</th>
                 <th class="col-form" data-title="The purchase order or material transfer: its number opens it.">Order</th>
@@ -47,7 +47,7 @@
     private readonly Func<ItemOrderLine> _blank;
 
     public ItemOrderHistory() =>
-        // The closed rows' drafts: each its own row (a key apiece), never an order line's (their ids are above 0).
+        // The closed row's draft: its own row (a key of its own), never an order line's (their ids are above 0).
         _blank = () => new(string.Empty, 0, --_blanks, null, default, null, string.Empty, 0m, string.Empty, null);
 
     [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;

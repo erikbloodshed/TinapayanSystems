@@ -843,6 +843,22 @@ textarea.e-input::placeholder,
     width: 130px;
 }
 
+/* A table with empty rows down to its card's foot, however tall the window: its last row, a closed one, takes the height
+   the rows above leave, ruled a line a row, its cells' own borders carrying the columns down. With more rows than the card
+   holds it's squeezed to nothing, and the card scrolls. */
+.fills-card .line-grid {
+    height: 100%;
+}
+
+.fills-card .line-grid tr.add-row:last-child {
+    height: 100%;
+}
+
+.fills-card .line-grid tr.add-row:last-child td {
+    background-image: linear-gradient(to bottom, transparent calc(var(--line-row) - 1px), var(--card-border) 0);
+    background-size: 100% var(--line-row);
+}
+
 /* An item's Movement History and Order History (ItemMovementHistory, ItemOrderHistory): tables that take no typing, as an
    order's Receive tab, the places, the department and the supplier taking what the fixed columns leave (some 110px each),
    the card scrolling sideways in a narrow window. A width leaves out the cell's padding and borders, 17px. */
