@@ -105,6 +105,10 @@ public sealed partial class PurchaseOrderForm
 
     public OrderLineChoice? OrderLineOf(ReceivedLineRow row) => OrderLineChoices.FirstOrDefault(c => c.LineId == row.OrderLineId);
 
+    /// <summary>The place on the order of the line a row brings in, 1 for its first, for its column to be sorted by; none until it's picked.</summary>
+    public int? OrderLinePlaceOf(ReceivedLineRow row) =>
+        row?.OrderLineId is { } id && Lines.FirstOrDefault(l => l.LineId == id && l.Item is not null) is { } line ? Lines.IndexOf(line) + 1 : null;
+
     /// <summary>How much of the order has come, under the Receive tab's rows: "Received 77% of the order".</summary>
     public string ReceivedOfOrderText => _saved is { Lines.Count: > 0 } saved ? $"Received {ReceivedPercent(saved).ToString(CultureInfo.CurrentCulture)}% of the order" : string.Empty;
 

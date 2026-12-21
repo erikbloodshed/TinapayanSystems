@@ -111,62 +111,25 @@
                     @* Ten empty rows as inFlow's, typed into from the first: the next opens once the line above it has its
                        item, so no row is passed by and Save's "Line 2" is the table's second row. A line is dragged by its
                        row header to another place, as TinapayanRMS's recipe lines are, and saved in that order; Insert Line,
-                       or the Insert key, puts a blank one in above the line picked. *@
-                    <LineGrid @ref="_lines" TRow="PurchaseOrderLineRow" Items="State!.Lines" NewItem="@(State!.CanEditOrder ? State!.NewLine : null)" BlankRows="10" ReadOnly="@(!State!.CanEditOrder)"
-                              Reorderable="State!.CanEditOrder" InsertKey="State!.CanEditOrder" OpensAddRow="@(static (PurchaseOrderLineRow line) => line.Item is not null)" @bind-SelectedItem="State!.SelectedLine">
-                        <Header>
-                            <th>Item</th>
-                            <th class="col-code" data-title="The supplier's own code for the item, from its catalog.">Supplier's Code</th>
-                            <th class="col-number">Quantity</th>
-                            <th class="col-unit" data-title="One of the item's units: its purchasing unit to start with.">Unit</th>
-                            <th class="col-number" data-title="The price of one of the line's unit, without tax: the supplier's last to start with.">Unit Price</th>
-                            <th class="col-number col-discount" data-title="As it's typed, pick 3 % (a percentage of the price) or 3.00 (an amount off each unit) from the list under it.">Discount</th>
-                            <th class="col-number" data-title="Its quantity times its price, less its discount; without tax.">Amount</th>
-                            @if (State!.ShowsReceived)
-                            {
-                                <th class="col-number col-received" data-title="What's come in against it, in the line's unit, and what of it went back.">Received</th>
-                            }
-                        </Header>
-                        <Row Context="row">
-                            <td>
-                                <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px" Disabled="@(!State!.CanEditOrder || State!.HasCome(row))"
-                                           Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Item), static (PurchaseOrderLineRow r, ReceivingItemChoice? v) => r.Item = v))">
-                                </PickField>
-                            </td>
-                            <td class="cell-text muted">@State!.SupplierCodeOf(row)</td>
-                            <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Quantity), static (PurchaseOrderLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" ReadOnly="!State!.CanEditOrder" CssClass="cell-field" /></td>
-                            <td>
-                                <PickField TItem="UnitOfMeasureDetail" Items="State!.UnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px" Disabled="@(!State!.CanEditOrder || State!.HasCome(row))"
-                                           Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Unit), static (PurchaseOrderLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
-                                    <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
-                                </PickField>
-                            </td>
-                            <td><NumberField TValue="decimal?" Value="row.UnitPrice" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.UnitPrice), static (PurchaseOrderLineRow r, decimal? v) => r.UnitPrice = v))" Format="#,0.00##" Min="0"
-                                             ReadOnly="@(!State!.CanEditOrder)" CssClass="cell-field" /></td>
-                            <td><DiscountField Value="row.Discount" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Discount), static (PurchaseOrderLineRow r, decimal? v) => r.Discount = v))"
-                                               IsPercent="row.IsDiscountPercent" KindChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsDiscountPercent), static (PurchaseOrderLineRow r, bool v) => r.IsDiscountPercent = v))"
-                                               ReadOnly="@(!State!.CanEditOrder)" /></td>
-                            <td class="cell-text col-number">@row.Amount?.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</td>
-                            @if (State!.ShowsReceived)
-                            {
-                                <td class="cell-text muted col-number col-received">@State!.ReceivedTextOf(row)</td>
-                            }
-                        </Row>
-                    </LineGrid>
+                       or the Insert key, puts a blank one in above the line picked. An order that can't be typed into (a
+                       cancelled one) shows its lines as text, sorted by a click on a heading. *@
+                    <LineGrid @ref="_lines" TRow="PurchaseOrderLineRow" Items="State!.Lines" Columns="Columns" NewItem="@(State!.CanEditOrder ? State!.NewLine : null)" BlankRows="10" ReadOnly="@(!State!.CanEditOrder)"
+                              Reorderable="State!.CanEditOrder" InsertKey="State!.CanEditOrder" OpensAddRow="@(static (PurchaseOrderLineRow line) => line.Item is not null)" @bind-SelectedItem="State!.SelectedLine" />
                 </div>
-                @if (State!.CanEditOrder)
-                {
-                    @* Under the lines, as TinapayanRMS's recipe tables have it: the Vim keys' Delete clicks it too. *@
-                    <div class="lines-footer">
-                        <p class="caption">Drag a line by its row header to move it.</p>
-                        <div class="button-row">
+                @* Under the lines, as TinapayanRMS's recipe tables have it: the Vim keys' Delete clicks Remove Line too. *@
+                <div class="lines-footer">
+                    <p class="caption">@(State!.CanEditOrder ? "Drag a line by its row header to move it." : null)</p>
+                    <div class="button-row">
+                        @if (State!.CanEditOrder)
+                        {
                             <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync"
                                           Tooltip="Insert Line: a blank line above the one picked, or at the bottom. Insert." />
                             <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line"
                                            Tooltip="Remove Line: takes the line picked off the order. Not one goods have come against." />
-                        </div>
+                        }
+                        <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                     </div>
-                }
+                </div>
                 @{ var totals = State!.Totals; }
                 <div class="order-footer">
                     <div class="order-remarks">
@@ -220,6 +183,77 @@
     private RowHandlers Cells => _cells ??= new(this);
 
     private LineGrid<PurchaseOrderLineRow>? _lines;
+
+    // The Purchase tab's columns: each a box while the order takes typing, and text to read while it doesn't. Received shows
+    // once the order's saved.
+    private IReadOnlyList<LineColumn<PurchaseOrderLineRow>> Columns => State!.ShowsReceived ? _columnsWithReceived : _columns;
+
+    private readonly IReadOnlyList<LineColumn<PurchaseOrderLineRow>> _columns;
+    private readonly IReadOnlyList<LineColumn<PurchaseOrderLineRow>> _columnsWithReceived;
+
+    public PurchaseOrderFormView()
+    {
+        _columns =
+        [
+            new("Item", l => l.Item?.Name)
+            {
+                Edit = row => @<PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px" Disabled="State!.HasCome(row)"
+                                          Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Item), static (PurchaseOrderLineRow r, ReceivingItemChoice? v) => r.Item = v))" />,
+            },
+            new("Supplier's Code", l => State!.SupplierCodeOf(l))
+            {
+                CssClass = "col-code",
+                Tooltip = "The supplier's own code for the item, from its catalog.",
+                Show = row => @<span class="muted">@State!.SupplierCodeOf(row)</span>,
+            },
+            new("Quantity", l => l.Quantity)
+            {
+                CssClass = "col-number", IsNumber = true, Format = "#,0.####", Excel = l => l.Quantity is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+                Edit = row => @<NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Quantity), static (PurchaseOrderLineRow r, decimal? v) => r.Quantity = v))"
+                                            Format="#,0.####" Min="0" CssClass="cell-field" />,
+            },
+            new("Unit", l => l.Unit?.Abbreviation)
+            {
+                CssClass = "col-unit",
+                Tooltip = "One of the item's units: its purchasing unit to start with.",
+                Edit = row =>
+                    @<PickField TItem="UnitOfMeasureDetail" Items="State!.UnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px" Disabled="State!.HasCome(row)"
+                                Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Unit), static (PurchaseOrderLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
+                        <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
+                    </PickField>,
+            },
+            new("Unit Price", l => l.UnitPrice)
+            {
+                CssClass = "col-number", IsNumber = true, Format = "#,0.00##", ExcelFormat = "#,##0.00##",
+                Tooltip = "The price of one of the line's unit, without tax: the supplier's last to start with.",
+                Edit = row => @<NumberField TValue="decimal?" Value="row.UnitPrice" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.UnitPrice), static (PurchaseOrderLineRow r, decimal? v) => r.UnitPrice = v))"
+                                            Format="#,0.00##" Min="0" CssClass="cell-field" />,
+            },
+            // Sorted by what it takes off each unit, as 3 % and 3.00 aren't the same.
+            new("Discount", l => l.IsDiscountPercent ? l.Discount * (l.UnitPrice ?? 0m) / 100m : l.Discount)
+            {
+                CssClass = "col-number col-discount", IsNumber = true, ExcelFormat = "#,##0.00##",
+                Tooltip = "As it's typed, pick 3 % (a percentage of the price) or 3.00 (an amount off each unit) from the list under it.",
+                Show = row => @<text>@(row.Discount is { } discount ? DiscountField.TextOf(discount, row.IsDiscountPercent) : null)</text>,
+                Excel = l => l is { Discount: { } discount, IsDiscountPercent: true } ? ExportTableButton.QuantityCell(discount, "%") : l.Discount,
+                Edit = row => @<DiscountField Value="row.Discount" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Discount), static (PurchaseOrderLineRow r, decimal? v) => r.Discount = v))"
+                                              IsPercent="row.IsDiscountPercent" KindChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.IsDiscountPercent), static (PurchaseOrderLineRow r, bool v) => r.IsDiscountPercent = v))" />,
+            },
+            new("Amount", l => l.Amount)
+            {
+                CssClass = "col-number", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money, Tooltip = "Its quantity times its price, less its discount; without tax.",
+            },
+        ];
+        _columnsWithReceived =
+        [
+            .. _columns,
+            new("Received", l => State!.ReceivedOf(l))
+            {
+                CssClass = "col-number col-received", IsNumber = true, Tooltip = "What's come in against it, in the line's unit, and what of it went back.",
+                Show = row => @<span class="muted">@State!.ReceivedTextOf(row)</span>, Excel = l => State!.ReceivedTextOf(l),
+            },
+        ];
+    }
 
     // Insert Line: a blank line above the one picked, or at the bottom, its Item taking the cursor; one undo step.
     private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;

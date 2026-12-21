@@ -154,6 +154,20 @@ public class LineGridColumnsTests
     }
 
     [Test]
+    public async Task The_workbook_leaves_out_the_lines_said_to_be_blank()
+    {
+        await using var context = AppServices.NewContext();
+        _lines.Insert(1, new Line());
+        var grid = Render(context, readOnly: false);
+
+        using var engine = new ExcelEngine();
+        using var file = new MemoryStream(grid.Instance.Workbook("Costs", l => l.Name is null));
+        var sheet = engine.Excel.Workbooks.Open(file).Worksheets[0];
+
+        Enumerable.Range(2, 4).Select(r => sheet.Range[r, 1].Text).Should().Equal("flour", "Eggs", "Water", "Sugar");
+    }
+
+    [Test]
     public async Task A_table_takes_its_columns_or_a_header_and_a_row()
     {
         await using var context = AppServices.NewContext();

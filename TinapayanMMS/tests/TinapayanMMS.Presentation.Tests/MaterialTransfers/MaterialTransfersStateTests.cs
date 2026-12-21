@@ -110,6 +110,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
 
         back.ErrorMessage.Should().BeNull();
         (back.Status, back.CanEditLines, back.ReturnedTextOf(back.Lines.Single())).Should().Be((ReturnStatus.Returned, false, "5"));
+        (back.ReturnedOf(back.Lines.Single()), back.ReturnedOf(new ReturnLineRow())).Should().Be((5m, (decimal?)null), "its column is sorted by the figure");
         (await OnHandAsync(w)).Should().Be(125m, "5 kg back in stock");
 
         await returns.List.NewFormCommand.ExecuteAsync();

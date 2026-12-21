@@ -62,10 +62,13 @@
     private string ChoiceText(bool percent)
     {
         var number = (_typedSince ? _typed : Value) ?? 0m;
-        return percent
-            ? $"{number.ToString(PercentFormat, CultureInfo.CurrentCulture)} %"
-            : number.ToString(AmountFormat, CultureInfo.CurrentCulture);
+        return TextOf(number, percent);
     }
+
+    /// <summary>A discount as the cell shows it at rest, for a table only to read: "3 %" or "3.00".</summary>
+    internal static string TextOf(decimal discount, bool isPercent) => isPercent
+        ? $"{discount.ToString(PercentFormat, CultureInfo.CurrentCulture)} %"
+        : discount.ToString(AmountFormat, CultureInfo.CurrentCulture);
 
     private void Open()
     {

@@ -500,6 +500,8 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         (form.HasUnsavedChanges, form.Status, form.ReceivedOfOrderText, form.ReceiveLines.Single().Quantity)
             .Should().Be((false, PurchaseOrderStatus.PartlyReceived, "Received 75% of the order", (decimal?)3m));
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4");
+        (form.ReceivedOf(form.Lines.Single()), form.ReceivedOf(new PurchaseOrderLineRow()), form.OrderLinePlaceOf(form.ReceiveLines.Single()), form.OrderLinePlaceOf(new ReceivedLineRow()))
+            .Should().Be((3m, (decimal?)null, (int?)1, (int?)null), "their columns are sorted by the figure");
         var adminUser = await SeedUserAsync("admin", isAdministrator: true);
         using (var admin = UseCasesAs(adminUser))
         using (var adminView = await ViewAsync(admin, Signed(adminUser)))

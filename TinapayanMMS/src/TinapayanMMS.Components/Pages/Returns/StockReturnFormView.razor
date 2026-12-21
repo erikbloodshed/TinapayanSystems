@@ -7,7 +7,7 @@
    figures, its header (which way it goes, the supplier or the department, the day, the reference), then its lines typed
    straight into, each what it takes back: a received line of the supplier's orders, or a transferred line of the
    department's transfers. Save keeps it as a draft and moves no stock; Return moves its lines and locks it, its empty rows
-   drawn closed (LineGrid's ClosedRows); Reopen unlocks it, and the next Return moves only what changed. Who it's for is
+   drawn closed (LineGrid's ClosedRows) and its lines as text, sorted by a click on a heading; Reopen unlocks it, and the next Return moves only what changed. Who it's for is
    picked before its lines, and stays once it has moved stock. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
@@ -89,64 +89,20 @@
         <div class="tab-card">
             <h2 class="section-header">Lines</h2>
             <div class="table-card-lines return-lines">
-                <LineGrid TRow="ReturnLineRow" Items="State!.Lines" NewItem="State!.NewLine" BlankRows="10" ReadOnly="@(!State!.CanEditLines)" ClosedRows="true"
+                <LineGrid @ref="_lines" TRow="ReturnLineRow" Items="State!.Lines" Columns="Columns" NewItem="State!.NewLine" BlankRows="10" ReadOnly="@(!State!.CanEditLines)" ClosedRows="true"
                           Reorderable="State!.CanEditLines" InsertKey="State!.CanEditLines" OpensAddRow="@(static (ReturnLineRow row) => row.SourceLineId is not null)"
-                          @bind-SelectedItem="State!.SelectedLine">
-                    <Header>
-                        <th data-title="@(State!.Direction == ReturnDirection.ToSupplier ? "What came on the supplier's purchase orders, with what's left of it to send back." : "What the department's transfers took, with what's left of it to bring back.")">
-                            @(State!.Direction == ReturnDirection.ToSupplier ? "Received" : "Transferred")
-                        </th>
-                        <th class="col-number">Quantity</th>
-                        <th class="col-unit" data-title="The item's standard unit, which returns count in.">Unit</th>
-                        <th class="col-place" data-title="@(State!.Direction == ReturnDirection.ToSupplier ? "Where it goes from: where it came in, to start with." : "Where it comes back to: where it left, to start with.")">Location</th>
-                        @if (Fields.Sublocation)
-                        {
-                            <th class="col-sublocation">Sublocation</th>
-                        }
-                        <th class="col-date" data-title="The day it goes back: the row above's, or the return's date, to start with.">Date</th>
-                        <th class="col-reason" data-title="Why it goes back: the row above's to start with.">Reason</th>
-                        @if (State!.ShowsReturned)
-                        {
-                            <th class="col-number col-moved" data-title="What has moved on the line; * while the line says otherwise, until Return.">Returned</th>
-                        }
-                    </Header>
-                    <Row Context="row">
-                        <td>
-                            <PickField TItem="ReturnSourceChoice" Items="State!.SourceChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="460px" Disabled="!State!.CanEditLines"
-                                       Value="State!.SourceOf(row)" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.SourceLineId), static (ReturnLineRow r, ReturnSourceChoice? v) => r.SourceLineId = v?.Source.SourceLineId))" />
-                        </td>
-                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.Quantity), static (ReturnLineRow r, decimal? v) => r.Quantity = v))"
-                                         Format="#,0.####" Min="0" ReadOnly="!State!.CanEditLines" CssClass="cell-field" /></td>
-                        <td class="cell-text muted">@State!.UnitOf(row)</td>
-                        <td>
-                            <PickField TItem="LocationDetail" Items="State!.Choices.Locations.Where(l => l.IsActive || l == row.Location)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="!State!.CanEditLines"
-                                       Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.Location), static (ReturnLineRow r, LocationDetail? v) => r.Location = v))" />
-                        </td>
-                        @if (Fields.Sublocation)
-                        {
-                            <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.Sublocation), static (ReturnLineRow r, string v) => r.Sublocation = v))"
-                                           ReadOnly="!State!.CanEditLines" CssClass="cell-field" Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
-                        }
-                        <td><DateField Value="row.ReturnedOn" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.ReturnedOn), static (ReturnLineRow r, DateOnly? v) => r.ReturnedOn = v))"
-                                       ReadOnly="!State!.CanEditLines" CssClass="cell-field" /></td>
-                        <td><TextField Value="@row.Reason" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.Reason), static (ReturnLineRow r, string v) => r.Reason = v))" ReadOnly="!State!.CanEditLines" CssClass="cell-field" /></td>
-                        @if (State!.ShowsReturned)
-                        {
-                            <td class="cell-text muted col-number">@State!.ReturnedTextOf(row)</td>
-                        }
-                    </Row>
-                </LineGrid>
+                          @bind-SelectedItem="State!.SelectedLine" />
             </div>
-            @if (State!.TakenOffText is { } takenOff)
-            {
-                <div class="lines-footer"><p class="caption">@takenOff</p></div>
-            }
-            @if (State!.CanEditLines)
-            {
-                <div class="button-row form-extra">
-                    <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+            <div class="lines-footer storage-footer">
+                <p class="caption">@State!.TakenOffText</p>
+                <div class="button-row">
+                    @if (State!.CanEditLines)
+                    {
+                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                    }
+                    <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                 </div>
-            }
+            </div>
             <FormRow Label="Remarks" For="rtn-remarks">
                 <TextField ID="rtn-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="!State!.CanEditLines" />
             </FormRow>
@@ -159,6 +115,93 @@
     private RowHandlers Cells => _cells ??= new(this);
 
     private ReceivingFields Fields => State!.Choices.Fields;
+
+    private LineGrid<ReturnLineRow>? _lines;
+
+    // The lines' columns: each a box while the return takes typing, and text to read once it's returned. What it takes back,
+    // and where, is headed by the way it goes.
+    private IReadOnlyList<LineColumn<ReturnLineRow>> Columns
+    {
+        get
+        {
+            var toSupplier = State!.Direction == ReturnDirection.ToSupplier;
+            IEnumerable<LineColumn<ReturnLineRow>> columns = [toSupplier ? _received : _transferred, _quantity, _unit, toSupplier ? _from : _backTo];
+            if (Fields.Sublocation)
+            {
+                columns = columns.Append(_sublocation);
+            }
+
+            columns = [.. columns, _date, _reason];
+            return [.. State!.ShowsReturned ? columns.Append(_returned) : columns];
+        }
+    }
+
+    private readonly LineColumn<ReturnLineRow> _received;
+    private readonly LineColumn<ReturnLineRow> _transferred;
+    private readonly LineColumn<ReturnLineRow> _quantity;
+    private readonly LineColumn<ReturnLineRow> _unit;
+    private readonly LineColumn<ReturnLineRow> _from;
+    private readonly LineColumn<ReturnLineRow> _backTo;
+    private readonly LineColumn<ReturnLineRow> _sublocation;
+    private readonly LineColumn<ReturnLineRow> _date;
+    private readonly LineColumn<ReturnLineRow> _reason;
+    private readonly LineColumn<ReturnLineRow> _returned;
+
+    public StockReturnFormView()
+    {
+        _received = SourceColumn("Received", "What came on the supplier's purchase orders, with what's left of it to send back.");
+        _transferred = SourceColumn("Transferred", "What the department's transfers took, with what's left of it to bring back.");
+        _quantity = new("Quantity", l => l.Quantity)
+        {
+            CssClass = "col-number", IsNumber = true, Format = "#,0.####", Excel = l => l.Quantity is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+            Edit = row => @<NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.Quantity), static (ReturnLineRow r, decimal? v) => r.Quantity = v))"
+                                        Format="#,0.####" Min="0" CssClass="cell-field" />,
+        };
+        _unit = new("Unit", l => State!.UnitOf(l))
+        {
+            CssClass = "col-unit", Tooltip = "The item's standard unit, which returns count in.",
+            Show = row => @<span class="muted">@State!.UnitOf(row)</span>,
+        };
+        _from = PlaceColumn("Where it goes from: where it came in, to start with.");
+        _backTo = PlaceColumn("Where it comes back to: where it left, to start with.");
+        _sublocation = new("Sublocation", l => l.Sublocation)
+        {
+            CssClass = "col-sublocation",
+            Edit = row => @<TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.Sublocation), static (ReturnLineRow r, string v) => r.Sublocation = v))"
+                                      CssClass="cell-field" Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" />,
+        };
+        _date = new("Date", l => l.ReturnedOn)
+        {
+            CssClass = "col-date", Format = DateField.Format, Tooltip = "The day it goes back: the row above's, or the return's date, to start with.",
+            Edit = row => @<DateField Value="row.ReturnedOn" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.ReturnedOn), static (ReturnLineRow r, DateOnly? v) => r.ReturnedOn = v))" CssClass="cell-field" />,
+        };
+        _reason = new("Reason", l => l.Reason)
+        {
+            CssClass = "col-reason", Tooltip = "Why it goes back: the row above's to start with.",
+            Edit = row => @<TextField Value="@row.Reason" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.Reason), static (ReturnLineRow r, string v) => r.Reason = v))" CssClass="cell-field" />,
+        };
+        _returned = new("Returned", l => State!.ReturnedOf(l))
+        {
+            CssClass = "col-number col-moved", IsNumber = true, Tooltip = "What has moved on the line; * while the line says otherwise, until Return.",
+            Show = row => @<span class="muted">@State!.ReturnedTextOf(row)</span>,
+            Excel = l => State!.ReturnedOf(l) is { } returned ? ExportTableButton.QuantityCell(returned) : null,
+        };
+    }
+
+    private LineColumn<ReturnLineRow> SourceColumn(string title, string tooltip) => new(title, l => State!.SourceOf(l)?.Text)
+    {
+        Tooltip = tooltip,
+        Show = row => @<span data-title="@State!.SourceOf(row)?.Text">@State!.SourceOf(row)?.Text</span>,
+        Edit = row => @<PickField TItem="ReturnSourceChoice" Items="State!.SourceChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="460px"
+                                  Value="State!.SourceOf(row)" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.SourceLineId), static (ReturnLineRow r, ReturnSourceChoice? v) => r.SourceLineId = v?.Source.SourceLineId))" />,
+    };
+
+    private LineColumn<ReturnLineRow> PlaceColumn(string tooltip) => new("Location", l => l.Location?.Name)
+    {
+        CssClass = "col-place", Tooltip = tooltip,
+        Edit = row => @<PickField TItem="LocationDetail" Items="State!.Choices.Locations.Where(l => l.IsActive || l == row.Location)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true"
+                                  Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.Location), static (ReturnLineRow r, LocationDetail? v) => r.Location = v))" />,
+    };
 
     // Print: the return's slip as it shows now.
     private void Print() => Previews.Show(FormPrints.Of(State, DateTime.Now));

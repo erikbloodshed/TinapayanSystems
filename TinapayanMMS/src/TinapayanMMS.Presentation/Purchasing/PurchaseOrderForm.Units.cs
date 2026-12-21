@@ -23,11 +23,19 @@ public sealed partial class PurchaseOrderForm
     /// it was saved at, which its item may no longer have.
     /// </summary>
     public string ReceivedTextOf(PurchaseOrderLineRow row) =>
+        ReceivedFactorOf(row) is { } factor
+            ? $"{(row.Received / factor).ToString("#,0.####", CultureInfo.CurrentCulture)} of {row.Quantity?.ToString("#,0.####", CultureInfo.CurrentCulture)}{BackTextOf(row, factor)}"
+            : string.Empty;
+
+    /// <summary>The figure <see cref="ReceivedTextOf(PurchaseOrderLineRow)"/> starts with, for its column to be sorted by; none where it says nothing.</summary>
+    public decimal? ReceivedOf(PurchaseOrderLineRow row) => ReceivedFactorOf(row) is { } factor ? row.Received / factor : null;
+
+    private decimal? ReceivedFactorOf(PurchaseOrderLineRow row) =>
         ShowsReceived
         && row is { Item: { } item, Unit: { } unit }
         && (SavedFactorOf(row, item, unit.Id) ?? ReceivedLineRow.FactorOf(item, unit.Id)) is > 0m and var factor
-            ? $"{(row.Received / factor).ToString("#,0.####", CultureInfo.CurrentCulture)} of {row.Quantity?.ToString("#,0.####", CultureInfo.CurrentCulture)}{BackTextOf(row, factor)}"
-            : string.Empty;
+            ? factor
+            : null;
 
     // The line as saved, while the row is still of its item.
     private PurchaseOrderLineDetail? SavedLineOf(PurchaseOrderLineRow row, ReceivingItemChoice item) =>

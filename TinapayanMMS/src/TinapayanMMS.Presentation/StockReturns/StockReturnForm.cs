@@ -239,7 +239,7 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
     public string ReturnedTextOf(ReturnLineRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        if (row.Id == 0 || _saved?.Lines.FirstOrDefault(l => l.Id == row.Id) is not { SettledItemId: not null } saved)
+        if (SettledLineOf(row) is not { } saved)
         {
             return string.Empty;
         }
@@ -248,6 +248,13 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
             || !string.Equals(saved.SettledSublocation.Trim(), row.Sublocation.Trim(), StringComparison.OrdinalIgnoreCase);
         return differs ? $"{Amount(saved.SettledStandardQuantity)} *" : Amount(saved.SettledStandardQuantity);
     }
+
+    /// <summary>The figure <see cref="ReturnedTextOf"/> shows, for its column to be sorted by; none for a line that hasn't moved.</summary>
+    public decimal? ReturnedOf(ReturnLineRow row) => SettledLineOf(row)?.SettledStandardQuantity;
+
+    // The line as saved, once it has moved stock.
+    private StockReturnLineDetail? SettledLineOf(ReturnLineRow row) =>
+        row.Id == 0 ? null : _saved?.Lines.FirstOrDefault(l => l.Id == row.Id && l.SettledItemId is not null);
 
     /// <summary>A received or transferred line as a row picks it, with what's left of it to take back.</summary>
     private string SourceText(ReturnSourceLine s)

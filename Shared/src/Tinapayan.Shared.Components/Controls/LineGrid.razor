@@ -393,12 +393,13 @@
 
     /// <summary>
     /// The lines as an Excel workbook of one sheet, <paramref name="name"/>: every column, in the order shown, numbers as
-    /// numbers and days as dates. A table given its Columns only.
+    /// numbers and days as dates. A table given its Columns only. Lines <paramref name="isBlank"/> says are left empty stay
+    /// out, as they do of a form's Save.
     /// </summary>
-    public byte[] Workbook(string name)
+    public byte[] Workbook(string name, Func<TRow, bool>? isBlank = null)
     {
         var columns = Columns ?? throw new InvalidOperationException("A LineGrid needs its Columns to make a workbook.");
-        return ExcelWorkbook.Build(ExcelSheet.Of(name, LinesShown(), [.. columns.Select(c => new ExcelColumn<TRow>(c.Title, c.ExcelOf, c.ExcelFormat))]));
+        return ExcelWorkbook.Build(ExcelSheet.Of(name, LinesShown().Where(line => isBlank?.Invoke(line) != true), [.. columns.Select(c => new ExcelColumn<TRow>(c.Title, c.ExcelOf, c.ExcelFormat))]));
     }
 
     private bool IsDraft(TRow row) => _drafts.Exists(d => ReferenceEquals(d, row));

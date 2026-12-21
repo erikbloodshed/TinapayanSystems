@@ -7,71 +7,28 @@
    As the Purchase tab's table: ten empty rows typed into from the first, the next opening once the row above names its
    order line; Insert Line (or the Insert key) and Remove Line right under it; a row dragged by its row header. The table
    always shows: while nothing can be received (a new order, a cancelled one) its empty rows are drawn closed
-   (LineGrid's ClosedRows), with why under them. Sublocation shows only while Settings → Stock and Purchasing asks for
+   (LineGrid's ClosedRows), with why under them, and what came (a completed order's) is text, sorted by a click on a
+   heading. Sublocation shows only while Settings → Stock and Purchasing asks for
    it (ReceivingFields). *@
 <div class="tab-card">
     <div class="table-card-lines receipt-lines" style="@WidthStyle">
-        <LineGrid @ref="_lines" TRow="ReceivedLineRow" Items="State.ReceiveLines" NewItem="State.NewReceiveLine" BlankRows="10" ReadOnly="@(!State.CanReceive)" ClosedRows="true"
+        <LineGrid @ref="_lines" TRow="ReceivedLineRow" Items="State.ReceiveLines" Columns="Columns" NewItem="State.NewReceiveLine" BlankRows="10" ReadOnly="@(!State.CanReceive)" ClosedRows="true"
                   Reorderable="State.CanReceive" InsertKey="State.CanReceive" OpensAddRow="@(static (ReceivedLineRow row) => row.OrderLineId is not null)"
-                  @bind-SelectedItem="State.SelectedReceiveLine">
-            <Header>
-                <th data-title="The order's line it brings in.">Item</th>
-                <th class="col-number">Quantity</th>
-                <th class="col-unit" data-title="One of the item's units: the order line's to start with.">Unit</th>
-                <th class="col-location">Location</th>
-                @if (Fields.Sublocation)
-                {
-                    <th class="col-sublocation">Sublocation</th>
-                }
-                <th class="col-date" data-title="The day it came: the row above's, or today, to start with.">Received</th>
-                <th class="col-reference" data-title="The supplier's delivery receipt or invoice number it came on: the row above's to start with.">Supplier's DR</th>
-            </Header>
-            <Row Context="row">
-                <td>
-                    <PickField TItem="OrderLineChoice" Items="State.OrderLineChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="340px" Disabled="!State.CanReceive"
-                               Value="State.OrderLineOf(row)" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.OrderLineId), static (ReceivedLineRow r, OrderLineChoice? v) => r.OrderLineId = v?.LineId))" />
-                </td>
-                <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Quantity), static (ReceivedLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0"
-                                 ReadOnly="!State.CanReceive" Tooltip="@State.ReceiveStandardTextOf(row)" CssClass="cell-field" /></td>
-                <td>
-                    <PickField TItem="UnitOfMeasureDetail" Items="State.ReceiveUnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px" Disabled="!State.CanReceive"
-                               Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Unit), static (ReceivedLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
-                        <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
-                    </PickField>
-                </td>
-                <td>
-                    <PickField TItem="LocationDetail" Items="State.Choices.Locations.Where(l => l.IsActive || l == row.Location)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="!State.CanReceive"
-                               Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Location), static (ReceivedLineRow r, LocationDetail? v) => r.Location = v))" />
-                </td>
-                @if (Fields.Sublocation)
-                {
-                    <td><TextField Value="@(State.BringsStock(row) ? row.Sublocation : string.Empty)" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Sublocation), static (ReceivedLineRow r, string v) => r.Sublocation = v))"
-                                   ReadOnly="@(!State.CanReceive || !State.BringsStock(row))" Placeholder="@(State.BringsStock(row) ? null : "Non-stocked")" CssClass="cell-field"
-                                   Tooltip="@(!State.BringsStock(row) ? "A non-stocked item comes in for the record: nothing of it is kept in stock."
-                                       : row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
-                }
-                <td><DateField Value="row.ReceivedOn" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.ReceivedOn), static (ReceivedLineRow r, DateOnly? v) => r.ReceivedOn = v))"
-                               ReadOnly="!State.CanReceive" CssClass="cell-field" /></td>
-                <td><TextField Value="@row.Reference" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Reference), static (ReceivedLineRow r, string v) => r.Reference = v))" ReadOnly="!State.CanReceive" CssClass="cell-field" /></td>
-            </Row>
-        </LineGrid>
+                  @bind-SelectedItem="State.SelectedReceiveLine" />
     </div>
-    @if (State.CanReceive)
-    {
-        <div class="lines-footer">
-            <p class="caption">Drag a row by its row header to move it. Save brings what's typed into stock.</p>
-            <div class="button-row">
+    <div class="lines-footer">
+        <p class="caption">@(State.CanReceive ? "Drag a row by its row header to move it. Save brings what's typed into stock." : NotYetText)</p>
+        <div class="button-row">
+            @if (State.CanReceive)
+            {
                 <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync"
                               Tooltip="Insert Line: a blank row above the one picked, or at the bottom. Insert." />
                 <CommandButton Command="State.RemoveReceiveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line"
                                Tooltip="Remove Line: takes the row picked off the tab. Save then takes its goods back out of stock." />
-            </div>
+            }
+            <ExportTableButton Title="Received" Of="@State.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State.ReceiveLines.All(l => l.IsBlank)" />
         </div>
-    }
-    else if (NotYetText is { } notYet)
-    {
-        <div class="lines-footer"><p class="caption">@notYet</p></div>
-    }
+    </div>
     <div class="header-fields tab-footer">
         @if (State.ReceivedOfOrderText.Length > 0)
         {
@@ -118,6 +75,77 @@
         $"--receipt-lines-width: {889 - (Fields.Sublocation ? 0 : 97)}px";
 
     private LineGrid<ReceivedLineRow>? _lines;
+
+    // The tab's columns: each a box while goods can come in, and text to read while they can't.
+    private IReadOnlyList<LineColumn<ReceivedLineRow>> Columns => Fields.Sublocation ? _columnsWithSublocation : _columns;
+
+    private readonly IReadOnlyList<LineColumn<ReceivedLineRow>> _columns;
+    private readonly IReadOnlyList<LineColumn<ReceivedLineRow>> _columnsWithSublocation;
+
+    public PurchaseOrderReceiveTab()
+    {
+        IReadOnlyList<LineColumn<ReceivedLineRow>> toLocation =
+        [
+            // Sorted by the order line's place on the order, which its text starts with ("10 · Yeast" after "2 · Salt").
+            new("Item", l => State!.OrderLinePlaceOf(l))
+            {
+                Tooltip = "The order's line it brings in.",
+                Show = row => @<text>@State!.OrderLineOf(row)?.Text</text>,
+                Excel = l => State!.OrderLineOf(l)?.Text,
+                Edit = row => @<PickField TItem="OrderLineChoice" Items="State!.OrderLineChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="340px"
+                                          Value="State!.OrderLineOf(row)" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.OrderLineId), static (ReceivedLineRow r, OrderLineChoice? v) => r.OrderLineId = v?.LineId))" />,
+            },
+            new("Quantity", l => l.Quantity)
+            {
+                CssClass = "col-number", IsNumber = true, Excel = l => l.Quantity is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+                Show = row => @<span data-title="@State!.ReceiveStandardTextOf(row)">@row.Quantity?.ToString("#,0.####", System.Globalization.CultureInfo.CurrentCulture)</span>,
+                Edit = row => @<NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Quantity), static (ReceivedLineRow r, decimal? v) => r.Quantity = v))"
+                                            Format="#,0.####" Min="0" Tooltip="@State!.ReceiveStandardTextOf(row)" CssClass="cell-field" />,
+            },
+            new("Unit", l => l.Unit?.Abbreviation)
+            {
+                CssClass = "col-unit",
+                Tooltip = "One of the item's units: the order line's to start with.",
+                Edit = row =>
+                    @<PickField TItem="UnitOfMeasureDetail" Items="State!.ReceiveUnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px"
+                                Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Unit), static (ReceivedLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
+                        <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
+                    </PickField>,
+            },
+            new("Location", l => l.Location?.Name)
+            {
+                CssClass = "col-location",
+                Edit = row => @<PickField TItem="LocationDetail" Items="State!.Choices.Locations.Where(l => l.IsActive || l == row.Location)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true"
+                                          Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Location), static (ReceivedLineRow r, LocationDetail? v) => r.Location = v))" />,
+            },
+        ];
+        LineColumn<ReceivedLineRow> sublocation = new("Sublocation", l => State!.BringsStock(l) ? l.Sublocation : "Non-stocked")
+        {
+            CssClass = "col-sublocation",
+            Show = row => @<span class="@(State!.BringsStock(row) ? null : "muted")" data-title="@SublocationTooltip(row)">@(State!.BringsStock(row) ? row.Sublocation : "Non-stocked")</span>,
+            Edit = row => @<TextField Value="@(State!.BringsStock(row) ? row.Sublocation : string.Empty)" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Sublocation), static (ReceivedLineRow r, string v) => r.Sublocation = v))"
+                                      ReadOnly="!State!.BringsStock(row)" Placeholder="@(State!.BringsStock(row) ? null : "Non-stocked")" CssClass="cell-field" Tooltip="@SublocationTooltip(row)" />,
+        };
+        IReadOnlyList<LineColumn<ReceivedLineRow>> fromReceived =
+        [
+            new("Received", l => l.ReceivedOn)
+            {
+                CssClass = "col-date", Format = DateField.Format, Tooltip = "The day it came: the row above's, or today, to start with.",
+                Edit = row => @<DateField Value="row.ReceivedOn" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.ReceivedOn), static (ReceivedLineRow r, DateOnly? v) => r.ReceivedOn = v))" CssClass="cell-field" />,
+            },
+            new("Supplier's DR", l => l.Reference)
+            {
+                CssClass = "col-reference", Tooltip = "The supplier's delivery receipt or invoice number it came on: the row above's to start with.",
+                Edit = row => @<TextField Value="@row.Reference" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Reference), static (ReceivedLineRow r, string v) => r.Reference = v))" CssClass="cell-field" />,
+            },
+        ];
+        _columns = [.. toLocation, .. fromReceived];
+        _columnsWithSublocation = [.. toLocation, sublocation, .. fromReceived];
+    }
+
+    private string? SublocationTooltip(ReceivedLineRow row) =>
+        !State.BringsStock(row) ? "A non-stocked item comes in for the record: nothing of it is kept in stock."
+        : row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null;
 
     // Insert Line: a blank row above the one picked, or at the bottom, its order line taking the cursor; one undo step.
     private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;

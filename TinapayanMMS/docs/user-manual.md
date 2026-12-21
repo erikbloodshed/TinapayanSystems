@@ -466,6 +466,12 @@ Receive once the order's completed).
     given free.
   - **Amount**: the quantity times the price, less the discount.
 
+  **Excel**, under the table, saves the lines as a workbook, as they're typed, where the Save dialog says. The Receive
+  tab and a return's lines have it too. Where one of these tables can't be typed into (a cancelled order's lines, a
+  completed order's Receive tab, a returned return's lines, or without the right to change them), it's text to read:
+  click a heading to sort by it, again to turn the order about, and once more for the lines' own order, and Excel saves
+  the order shown. A table you can type into keeps the order its lines are saved in.
+
   Under the lines, beside the **Remarks**, pick its **Taxing Scheme**: picking the supplier puts it on theirs, if they
   have one. Left blank, the order is saved on the supplier's, else with no tax. **✎** beside it opens Settings → Taxing
   Schemes, to add one or change a rate, and what you've typed on the order stays. The totals add it up: **Subtotal**
@@ -598,6 +604,8 @@ department.
   what other returns took, is refused, and so is more than a place has to send back.
 - **Reopen** (asks first) unlocks a returned one; change it and **Return** again, and only the difference moves, as a
   transfer's does.
+- **Excel**, under the lines, saves them as a workbook; once it's returned, a click on a heading sorts them, as on a
+  purchase order.
 - **Print** previews its slip.
 
 ## 9. Stock Control
