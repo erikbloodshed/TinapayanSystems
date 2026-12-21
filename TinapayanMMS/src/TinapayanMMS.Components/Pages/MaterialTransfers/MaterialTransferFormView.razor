@@ -6,7 +6,7 @@
 
 @* One tab of the Material Transfers view (docs/adr/0050): the transfer's buttons (those its status and the user's rights
    allow), its figures, its header (the department it goes to, its slip's number, the day, where it's taken from, who took
-   it), then its lines typed straight into, as the department's slip has them. Save keeps it as a draft and moves no stock;
+   it), then its lines typed straight into, as the department's slip has them, with empty rows to the card's foot. Save keeps it as a draft and moves no stock;
    Transfer takes its lines out of stock and locks it, its empty rows drawn closed (LineGrid's ClosedRows); Reopen
    unlocks it, and the next Transfer moves only what changed. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
@@ -81,59 +81,22 @@
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
-        <div class="tab-card">
-            <h2 class="section-header">Lines</h2>
+        <div class="tab-card tab-card-fill">
             <div class="table-card-lines material-lines">
-                <LineGrid TRow="TransferLineRow" Items="State!.Lines" NewItem="State!.NewLine" BlankRows="10" ReadOnly="@(!State!.CanEditLines)" ClosedRows="true"
+                <LineGrid @ref="_lines" TRow="TransferLineRow" Items="State!.Lines" Columns="Columns" NewItem="State!.NewLine" Fills="true" ReadOnly="@(!State!.CanEditLines)" ClosedRows="true"
                           Reorderable="State!.CanEditLines" InsertKey="State!.CanEditLines" OpensAddRow="@(static (TransferLineRow row) => row.Item is not null)"
-                          @bind-SelectedItem="State!.SelectedLine">
-                    <Header>
-                        <th>Item</th>
-                        <th class="col-number">Quantity</th>
-                        <th class="col-unit" data-title="One of the item's units: its issuing unit to start with.">Unit</th>
-                        <th class="col-place" data-title="Where it's taken from, with what's there now.">Place</th>
-                        <th class="col-date" data-title="The day it goes: the row above's, or the transfer's date, to start with.">Date</th>
-                        @if (State!.ShowsTransferred)
-                        {
-                            <th class="col-number col-moved" data-title="What has left stock on the line, in its unit; * while the line says otherwise, until Transfer.">Transferred</th>
-                        }
-                    </Header>
-                    <Row Context="row">
-                        <td>
-                            <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px" Disabled="!State!.CanEditLines"
-                                       Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.Item), static (TransferLineRow r, ReceivingItemChoice? v) => r.Item = v))" />
-                        </td>
-                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.Quantity), static (TransferLineRow r, decimal? v) => r.Quantity = v))"
-                                         Format="#,0.####" Min="0" ReadOnly="!State!.CanEditLines" CssClass="cell-field" /></td>
-                        <td>
-                            <PickField TItem="UnitOfMeasureDetail" Items="State!.UnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px" Disabled="!State!.CanEditLines"
-                                       Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.Unit), static (TransferLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
-                                <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
-                            </PickField>
-                        </td>
-                        <td>
-                            <PickField TItem="TransferPlace" Items="State!.PlacesFor(row)" TextOf="p => p.Text" CssClass="cell-field" Deferred="true" PopupWidth="300px" Disabled="!State!.CanEditLines"
-                                       Value="PlaceOf(row)" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.Place), static (TransferLineRow r, TransferPlace? v) => r.Place = v))" />
-                        </td>
-                        <td><DateField Value="row.IssuedOn" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.IssuedOn), static (TransferLineRow r, DateOnly? v) => r.IssuedOn = v))"
-                                       ReadOnly="!State!.CanEditLines" CssClass="cell-field" /></td>
-                        @if (State!.ShowsTransferred)
-                        {
-                            <td class="cell-text muted col-number">@State!.TransferredTextOf(row)</td>
-                        }
-                    </Row>
-                </LineGrid>
+                          @bind-SelectedItem="State!.SelectedLine" />
             </div>
-            @if (State!.TakenOffText is { } takenOff)
-            {
-                <div class="lines-footer"><p class="caption">@takenOff</p></div>
-            }
-            @if (State!.CanEditLines)
-            {
-                <div class="button-row form-extra">
-                    <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+            <div class="lines-footer storage-footer">
+                <p class="caption">@State!.TakenOffText</p>
+                <div class="button-row">
+                    @if (State!.CanEditLines)
+                    {
+                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                    }
+                    <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                 </div>
-            }
+            </div>
             <FormRow Label="Remarks" For="mt-remarks">
                 <TextField ID="mt-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="!State!.CanEditLines" />
             </FormRow>
@@ -144,6 +107,63 @@
 @code {
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);
+
+    private LineGrid<TransferLineRow>? _lines;
+
+    // The lines' columns: each a box while the transfer takes typing, and text to read once it's transferred. Transferred
+    // shows once something has been.
+    private IReadOnlyList<LineColumn<TransferLineRow>> Columns => State!.ShowsTransferred ? _columnsWithTransferred : _columns;
+
+    private readonly IReadOnlyList<LineColumn<TransferLineRow>> _columns;
+    private readonly IReadOnlyList<LineColumn<TransferLineRow>> _columnsWithTransferred;
+
+    public MaterialTransferFormView()
+    {
+        _columns =
+        [
+            new("Item", l => l.Item?.Name)
+            {
+                Edit = row => @<PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px"
+                                          Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.Item), static (TransferLineRow r, ReceivingItemChoice? v) => r.Item = v))" />,
+            },
+            new("Quantity", l => l.Quantity)
+            {
+                CssClass = "col-number", IsNumber = true, Format = "#,0.####", Excel = l => l.Quantity is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+                Edit = row => @<NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.Quantity), static (TransferLineRow r, decimal? v) => r.Quantity = v))"
+                                            Format="#,0.####" Min="0" CssClass="cell-field" />,
+            },
+            new("Unit", l => l.Unit?.Abbreviation)
+            {
+                CssClass = "col-unit", Tooltip = "One of the item's units: its issuing unit to start with.",
+                Edit = row =>
+                    @<PickField TItem="UnitOfMeasureDetail" Items="State!.UnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px"
+                                Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.Unit), static (TransferLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
+                        <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
+                    </PickField>,
+            },
+            new("Place", l => PlaceOf(l)?.Text)
+            {
+                CssClass = "col-place", Tooltip = "Where it's taken from, with what's there now.",
+                Edit = row => @<PickField TItem="TransferPlace" Items="State!.PlacesFor(row)" TextOf="p => p.Text" CssClass="cell-field" Deferred="true" PopupWidth="300px"
+                                          Value="PlaceOf(row)" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.Place), static (TransferLineRow r, TransferPlace? v) => r.Place = v))" />,
+            },
+            new("Date", l => l.IssuedOn)
+            {
+                CssClass = "col-date", Format = DateField.Format, Tooltip = "The day it goes: the row above's, or the transfer's date, to start with.",
+                Edit = row => @<DateField Value="row.IssuedOn" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.IssuedOn), static (TransferLineRow r, DateOnly? v) => r.IssuedOn = v))" CssClass="cell-field" />,
+            },
+        ];
+        _columnsWithTransferred =
+        [
+            .. _columns,
+            new("Transferred", l => State!.TransferredOf(l))
+            {
+                CssClass = "col-number col-moved", IsNumber = true, Tooltip = "What has left stock on the line, in its unit; * while the line says otherwise, until Transfer.",
+                Show = row => @<span class="muted">@State!.TransferredTextOf(row)</span>,
+                Excel = l => State!.TransferredOf(l) is { } transferred ? ExportTableButton.QuantityCell(transferred) : State!.TransferredTextOf(l),
+            },
+        ];
+    }
 
     // The row's place as its picker lists it, with what's there now.
     private TransferPlace? PlaceOf(TransferLineRow row) =>

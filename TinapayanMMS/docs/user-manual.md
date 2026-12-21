@@ -560,8 +560,10 @@ transferred, or reopened) and **Transferred**. Search by number, department or s
   leave the box to be asked whether to add it, with the right to change Settings), the slip's number (**Slip No.**), the
   **Date** on the slip, the **Location** its lines are taken from (your own default location to start with, else the
   shop's) and who took the materials (**Received By**). Then its lines, typed straight into the table as an order's
-  Receive tab is: ten empty rows wait under them, the next opening once the row above has its item, with **Insert
-  Line** (or **Insert**), **Remove** and dragging a row by its row header.
+  Receive tab is: empty rows wait under them to the foot of the table, the next opening once the row above has its
+  item. The **Insert** key puts a blank row in above the one picked, **Remove** takes the row picked away, and a row is
+  dragged by its row header. With more lines than fit, the table scrolls by itself. **Excel**, under it, saves the lines
+  as a workbook.
   - **Item**: pick it, and the line starts in its issuing unit (a bag, say); switch the **Unit** to another of its units
     if you like, and type the **Quantity**.
   - **Place**: where it's taken from, each place listed with what's there now (*Warehouse/A1 · 80 kg*). It starts at the
@@ -571,7 +573,7 @@ transferred, or reopened) and **Transferred**. Search by number, department or s
 - **Save** keeps it as a draft and numbers it (MT-2026-0001), by its date's year. Nothing leaves stock until Transfer.
   **Delete** deletes a draft never transferred.
 - **Transfer** saves it, takes every line out of stock at its place for the department, and locks it: every field and
-  row is read-only, its empty rows greyed. More than a place has is refused, saying which item and where (unless the
+  row is read-only, its empty rows greyed; click a heading to sort the lines by it. More than a place has is refused, saying which item and where (unless the
   shop allows negative stock). A **Transferred** column shows what has left stock of each line.
 - **Reopen** (asks first) unlocks a transferred one to correct it: its stock stays as it is. Change a quantity, a place or
   a unit, add a line or take one off, then **Transfer** again: only the difference moves. A line lowered or taken off

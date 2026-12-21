@@ -65,6 +65,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         (form.Status, form.CanEditLines, form.SuccessMessage).Should().Be(
             (MaterialTransferStatus.Transferred, false, "MT-2026-0001 is transferred: what it took is out of stock."));
         form.TransferredTextOf(form.Lines.Single()).Should().Be("2");
+        form.TransferredOf(form.Lines.Single()).Should().Be(2m);
         (await OnHandAsync(w)).Should().Be(90m, "2 bags of 25 kg");
         await view.LoadCommand.ExecuteAsync();
         view.List.Tree.Folder(MaterialTransfersState.TransferredFolder).Children.Should().ContainSingle();
@@ -75,6 +76,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         (await OnHandAsync(w)).Should().Be(90m, "Reopen moves no stock");
         form.Lines.Single().Quantity = 1m;
         form.TransferredTextOf(form.Lines.Single()).Should().Be("2 *", "the row differs from what it moved");
+        form.TransferredOf(form.Lines.Single()).Should().Be(2m);
         await form.TransferCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();

@@ -701,13 +701,18 @@ textarea.e-input::placeholder,
     min-width: 900px;
 }
 
-/* The Purchase and Receive tabs show whole: their rows take what's under them leaves (the taxing scheme, remarks and totals;
-   what has come and the slips), five rows at the least, and scroll by themselves past that. A window too low for those
-   scrolls the tab. */
+/* An order's Purchase and Receive tabs and a material transfer show whole: their rows take what's under them leaves (the
+   taxing scheme, remarks and totals; what has come and the slips; the remarks), five rows at the least, and scroll by
+   themselves past that. A window too low for those scrolls the card. */
 .order-lines,
-.receipt-lines {
+.receipt-lines,
+.material-lines {
     flex: 1 0 0px;
     min-height: calc(6 * var(--line-row));
+    margin-bottom: 0;
+}
+
+.material-lines ~ .form-row:last-child {
     margin-bottom: 0;
 }
 
@@ -941,11 +946,12 @@ textarea.e-input::placeholder,
 }
 
 /* A user's name or a place too long for its column ends in an ellipsis, as a heading does, rather than wrap the row; so
-   does an order's or a return's line, or an item's supplier, while it's text to read. */
+   does an order's, a material transfer's or a return's line, or an item's supplier, while it's text to read. */
 .history-lines .line-grid td.cell-text,
 .supplier-lines .line-grid td.cell-text,
 .order-lines .line-grid td.cell-text,
 .receipt-lines .line-grid td.cell-text,
+.material-lines .line-grid td.cell-text,
 .return-lines .line-grid td.cell-text {
     white-space: nowrap;
     overflow: hidden;

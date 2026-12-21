@@ -284,15 +284,31 @@ public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFor
     public string TransferredTextOf(TransferLineRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        if (row.LineId == 0 || _saved?.Lines.FirstOrDefault(l => l.Id == row.LineId) is not { SettledItemId: { } settledItem } saved)
+        if (SettledLineOf(row) is not { SettledItemId: { } settledItem } saved)
         {
             return string.Empty;
         }
 
-        var factor = saved.UnitId == row.Unit?.Id && saved.UomFactor > 0m ? saved.UomFactor : (row.Item is { } i && row.Unit is { } u ? ReceivedLineRow.FactorOf(i, u.Id) : null) ?? 1m;
-        var text = settledItem == row.Item?.Id ? Amount(saved.SettledStandardQuantity / factor) : $"{Amount(saved.SettledStandardQuantity)} {StandardUnitOf(settledItem)} of {ItemName(settledItem)}";
+        var text = TransferredOf(row) is { } transferred ? Amount(transferred) : $"{Amount(saved.SettledStandardQuantity)} {StandardUnitOf(settledItem)} of {ItemName(settledItem)}";
         return Waits(row, saved) ? $"{text} *" : text;
     }
+
+    /// <summary>The figure <see cref="TransferredTextOf"/> shows, for its column to be sorted by; none for a line that has moved nothing, or moved another item.</summary>
+    public decimal? TransferredOf(TransferLineRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (SettledLineOf(row) is not { } saved || saved.SettledItemId != row.Item?.Id)
+        {
+            return null;
+        }
+
+        var factor = saved.UnitId == row.Unit?.Id && saved.UomFactor > 0m ? saved.UomFactor : (row.Item is { } i && row.Unit is { } u ? ReceivedLineRow.FactorOf(i, u.Id) : null) ?? 1m;
+        return saved.SettledStandardQuantity / factor;
+    }
+
+    // The line as saved, once it has moved stock.
+    private IssuedLineDetail? SettledLineOf(TransferLineRow row) =>
+        row.LineId == 0 ? null : _saved?.Lines.FirstOrDefault(l => l.Id == row.LineId && l.SettledItemId is not null);
 
     // Whether a saved line differs from what it last transferred, as Transfer would move it.
     private static bool Waits(TransferLineRow row, IssuedLineDetail saved) =>
