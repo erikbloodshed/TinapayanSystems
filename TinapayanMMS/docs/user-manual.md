@@ -525,15 +525,15 @@ Receive once the order's completed).
     names the return (RTN-2026-0001); reopen it and lower its line first. Once anything has gone back, the order keeps its
     supplier. Stock that has been transferred, used or moved on can't be taken back either: Save says which item is short,
     and where.
-  - **Receive Everything**, on the **Purchase** tab, is for a delivery that came just as ordered: it asks first, then
+  - **Receive Everything**, under the **Purchase** tab's totals, is for a delivery that came just as ordered: it asks first, then
     fills in everything still to come, into the order's place, today, saves it into stock and completes the order.
 - **The order's own lines and the Receive tab are saved together by Save**, the order's changes first, then what came
   in. The Purchase Order Status report shows what went back of each order on returns to its supplier.
 - **An order stays open until it's completed**, even once everything ordered has come (it reads **All received**), so
   more can still come on it. **Complete Order**, under the Receive tab's rows, completes it: it asks first, or, when some
-  of it is still to come, asks why the rest won't come. **Cancel Order**, under the Purchase tab's lines, one nothing has come against. Either lets go of
+  of it is still to come, asks why the rest won't come. **Cancel Order**, under the Purchase tab's totals, cancels one nothing has come against. Either lets go of
   the rows typed and not yet saved; goods that came can still go back to the supplier on a return.
-- **Reopen** a completed order, under the Purchase tab's lines, so goods can come against it again (it asks first, saying
+- **Reopen** a completed order, in the Purchase tab's bottom right corner, so goods can come against it again (it asks first, saying
   what stays). What came in stays received and in stock, and what went back stays gone: only the rest of the order is on
   order again, for Reorder Stock. The order reads **Partly received**, or open where nothing came, and its lines change
   again, those nothing came against **Remove**d among them. To take a delivery back out, take its row off the Receive

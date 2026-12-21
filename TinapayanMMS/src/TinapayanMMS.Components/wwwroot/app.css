@@ -760,10 +760,11 @@ textarea.e-input::placeholder,
     font-weight: 600;
 }
 
-/* Under an order's lines: its remarks, and its totals beside them on the right, the total in bold under a rule. */
+/* Under an order's lines: its remarks, and beside them on the right its totals, the total in bold under a rule, with its
+   buttons (Receive Everything and Cancel Order, or Reopen) in the corner under them, level with the remarks' foot. */
 .order-footer {
     display: flex;
-    align-items: flex-start;
+    align-items: stretch;
     gap: 24px;
     margin-top: 12px;
 }
@@ -785,8 +786,16 @@ textarea.e-input::placeholder,
     margin-bottom: 8px;
 }
 
-.order-totals {
+.order-side {
     flex: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.order-totals {
     display: grid;
     grid-template-columns: auto 140px;
     gap: 4px 16px;
