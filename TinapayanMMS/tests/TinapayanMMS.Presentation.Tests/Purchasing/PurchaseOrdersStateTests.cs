@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -183,6 +184,13 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var form = await OpenTwoLinesAsync(w);
         await form.AutoFillCommand.ExecuteAsync();
         var (first, second) = (form.ReceiveLines[0], form.ReceiveLines[1]);
+        string Price(decimal price) => price.ToString("#,0.00", CultureInfo.CurrentCulture);
+        form.OrderLineChoices.Select(c => c.Text).Should().Equal([$"Flour · 4 sk at {Price(1250m)}", $"Flour · 2 sk at {Price(1250m)}"], "an item on two lines says which is which");
+        form.Lines[1].Discount = 5m;
+        form.OrderLineOf(second)!.Text.Should().Be($"Flour · 2 sk at {Price(1250m)} less {Price(5m)}");
+        form.Lines[1].IsDiscountPercent = true;
+        form.OrderLineOf(second)!.Text.Should().Be($"Flour · 2 sk at {Price(1250m)} less 5 %");
+        (form.Lines[1].Discount, form.Lines[1].IsDiscountPercent) = (null, false);
         (first.Quantity, first.OrderLineId, first.ReceivedOn, second.Quantity).Should().Be(
             ((decimal?)4m, (int?)form.Lines[0].LineId, (DateOnly?)new DateOnly(2026, 12, 9), (decimal?)2m), "Auto Fill dates each row today");
         // An empty row is drawn before the rows above it are typed (the table's ten are made at once), and dated as it's typed into.
@@ -500,8 +508,8 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         (form.HasUnsavedChanges, form.Status, form.ReceivedOfOrderText, form.ReceiveLines.Single().Quantity)
             .Should().Be((false, PurchaseOrderStatus.PartlyReceived, "Received 75% of the order", (decimal?)3m));
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4");
-        (form.ReceivedOf(form.Lines.Single()), form.ReceivedOf(new PurchaseOrderLineRow()), form.OrderLinePlaceOf(form.ReceiveLines.Single()), form.OrderLinePlaceOf(new ReceivedLineRow()))
-            .Should().Be((3m, (decimal?)null, (int?)1, (int?)null), "their columns are sorted by the figure");
+        (form.ReceivedOf(form.Lines.Single()), form.ReceivedOf(new PurchaseOrderLineRow())).Should().Be((3m, (decimal?)null), "its column is sorted by the figure");
+        form.OrderLineOf(form.ReceiveLines.Single())!.Text.Should().Be("Flour", "with no number of its line on the order");
         var adminUser = await SeedUserAsync("admin", isAdministrator: true);
         using (var admin = UseCasesAs(adminUser))
         using (var adminView = await ViewAsync(admin, Signed(adminUser)))

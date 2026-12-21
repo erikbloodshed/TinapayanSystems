@@ -503,7 +503,8 @@ Receive once the order's completed).
     takes the row picked away, both right under the table, and a row is dragged by its row header to another place.
     Undo takes each back. A row inserted and left blank between two others isn't passed by: Save asks for its order line
     (*Line 2: pick the line of PO-2026-0001 it brings in.*); one left blank at the bottom is left out.
-  - Each row is what came: the order's line it brings in (**Item**), the **Quantity** and **Unit** (point at the
+  - Each row is what came: the order's line it brings in, by its **Item** (one on several lines has each line's
+    quantity and price after it, *Flour · 10 sack at 970.00*, to tell them apart), the **Quantity** and **Unit** (point at the
     quantity to see it in the item's standard unit), the **Location** and **Sublocation** it's put away in, the day it was **Received** and the
     **Supplier's DR**, their delivery receipt or invoice number.
     The Sublocation column shows only while Settings → Stock and Purchasing asks for it. A non-stocked item's row

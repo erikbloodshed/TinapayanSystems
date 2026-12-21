@@ -85,12 +85,10 @@
     {
         IReadOnlyList<LineColumn<ReceivedLineRow>> toLocation =
         [
-            // Sorted by the order line's place on the order, which its text starts with ("10 · Yeast" after "2 · Salt").
-            new("Item", l => State!.OrderLinePlaceOf(l))
+            new("Item", l => State!.OrderLineOf(l)?.Text)
             {
-                Tooltip = "The order's line it brings in.",
-                Show = row => @<text>@State!.OrderLineOf(row)?.Text</text>,
-                Excel = l => State!.OrderLineOf(l)?.Text,
+                Tooltip = "The order's line it brings in, by its item.",
+                Show = row => @<span data-title="@State!.OrderLineOf(row)?.Text">@State!.OrderLineOf(row)?.Text</span>,
                 Edit = row => @<PickField TItem="OrderLineChoice" Items="State!.OrderLineChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="340px"
                                           Value="State!.OrderLineOf(row)" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.OrderLineId), static (ReceivedLineRow r, OrderLineChoice? v) => r.OrderLineId = v?.LineId))" />,
             },

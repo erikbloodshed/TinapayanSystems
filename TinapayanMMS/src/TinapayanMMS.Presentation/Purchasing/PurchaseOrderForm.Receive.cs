@@ -9,7 +9,7 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.Presentation.Purchasing;
 
-/// <summary>An order line a Receive row brings in, as its pick shows it: "1 · Bread Flour".</summary>
+/// <summary>An order line a Receive row brings in, as its pick shows it: "Bread Flour".</summary>
 public sealed record OrderLineChoice(int LineId, string Text);
 
 /// <summary>
@@ -98,16 +98,31 @@ public sealed partial class PurchaseOrderForm
         : StoredReceived(row.Id) is { } saved && saved.ItemId == row.Item?.Id && saved.LocationId == row.Location?.Id ? saved.Sublocation ?? string.Empty
         : SublocationAt(row);
 
-    /// <summary>The order's lines a row can bring in: "1 · Bread Flour".</summary>
-    public IReadOnlyList<OrderLineChoice> OrderLineChoices =>
-        [.. Lines.Select((l, i) => (Line: l, At: i + 1)).Where(l => l.Line.LineId != 0 && l.Line.Item is not null)
-            .Select(l => new OrderLineChoice(l.Line.LineId, $"{l.At} · {l.Line.Item!.Name}"))];
+    /// <summary>
+    /// The order's lines a row can bring in, each by its item: "Bread Flour". Only an item on several of them (a free line, or
+    /// two prices) has the line's quantity and price after it, to tell them apart: "Bread Flour · 10 sack at 970.00".
+    /// </summary>
+    public IReadOnlyList<OrderLineChoice> OrderLineChoices
+    {
+        get
+        {
+            var lines = Lines.Where(l => l.LineId != 0 && l.Item is not null).ToList();
+            var onSeveral = lines.GroupBy(l => l.Item!.Id).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+            return [.. lines.Select(l => new OrderLineChoice(l.LineId, onSeveral.Contains(l.Item!.Id) ? $"{l.Item.Name} · {OrderedText(l)}" : l.Item.Name))];
+        }
+    }
+
+    // What a line orders: "10 sack at 970.00", and "less 100 %" or "less 5.00" where it's discounted.
+    private static string OrderedText(PurchaseOrderLineRow line)
+    {
+        static string Price(decimal amount) => amount.ToString("#,0.00##", CultureInfo.CurrentCulture);
+        static string Figure(decimal amount) => amount.ToString("#,0.####", CultureInfo.CurrentCulture);
+        var text = $"{Figure(line.Quantity ?? 0m)} {line.Unit?.Abbreviation} at {Price(line.UnitPrice ?? 0m)}";
+        return line.Discount is not { } discount || discount == 0m ? text
+            : line.IsDiscountPercent ? $"{text} less {Figure(discount)} %" : $"{text} less {Price(discount)}";
+    }
 
     public OrderLineChoice? OrderLineOf(ReceivedLineRow row) => OrderLineChoices.FirstOrDefault(c => c.LineId == row.OrderLineId);
-
-    /// <summary>The place on the order of the line a row brings in, 1 for its first, for its column to be sorted by; none until it's picked.</summary>
-    public int? OrderLinePlaceOf(ReceivedLineRow row) =>
-        row?.OrderLineId is { } id && Lines.FirstOrDefault(l => l.LineId == id && l.Item is not null) is { } line ? Lines.IndexOf(line) + 1 : null;
 
     /// <summary>How much of the order has come, under the Receive tab's rows: "Received 77% of the order".</summary>
     public string ReceivedOfOrderText => _saved is { Lines.Count: > 0 } saved ? $"Received {ReceivedPercent(saved).ToString(CultureInfo.CurrentCulture)}% of the order" : string.Empty;

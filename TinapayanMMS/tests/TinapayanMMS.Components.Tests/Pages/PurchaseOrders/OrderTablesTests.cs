@@ -88,7 +88,7 @@ public class OrderTablesTests
     }
 
     [Test]
-    public async Task What_came_is_read_and_sorted_by_its_place_on_the_order_while_nothing_can_be_received()
+    public async Task What_came_is_read_by_its_items_name_and_sorted_while_nothing_can_be_received()
     {
         await using var context = AppServices.NewContext();
         var form = await NewOrderAsync(context, [.. Enumerable.Range(1, 10).Select(i => Line(i, $"Item {i}", 1m, 1m))]);
@@ -107,7 +107,7 @@ public class OrderTablesTests
         tab.FindAll(".receipt-lines tr.add-row").Should().ContainSingle().Which.HasAttribute("inert").Should().BeTrue();
         tab.FindAll(".receipt-lines tr.fill-row").Should().ContainSingle("empty rows go on to the tab's foot");
         await tab.FindAll(".receipt-lines .sort-heading")[0].ClickAsync(new());
-        Column(tab, ".receipt-lines", 1).Should().Equal("1 · Item 1", "2 · Item 2", "10 · Item 10");
+        Column(tab, ".receipt-lines", 1).Should().Equal(["Item 1", "Item 10", "Item 2"], "by its name, with no number of its line on the order");
         await tab.FindAll(".receipt-lines .sort-heading")[4].ClickAsync(new());
         Column(tab, ".receipt-lines", 6).Should().Equal(["DR-10", "DR-1", "DR-2"], "by the day it came");
     }
