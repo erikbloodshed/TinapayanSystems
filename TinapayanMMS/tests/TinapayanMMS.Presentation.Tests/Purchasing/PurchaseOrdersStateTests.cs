@@ -717,6 +717,93 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
             "the item's own place, though a shelf was typed while the column showed");
     });
 
+    [Test]
+    public Task A_lines_item_list_tells_whats_on_hand_and_on_order_and_adds_an_item_onto_the_line() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]), null), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        await view.List.NewFormCommand.ExecuteAsync();
+        var form = view.Form!;
+        form.Supplier = form.Choices.Suppliers.Single();
+        var flour = form.Choices.Items.Single();
+        form.FiguresOf(flour).Should().Be(new ItemFigures(w.Flour, null, 0m, 100m, 50m), "4 sacks of 25 kg are to come");
+        (form.StandardUnitOf(flour), form.OrderUnitOf(flour)?.Abbreviation, form.LastPriceOf(flour)).Should().Be(("kg", "sk", (decimal?)1250m));
+
+        NewOrderItem? answer = null;
+        List<string> asked = [];
+        using var _ = form.PromptForNewItem.RegisterHandler(question =>
+        {
+            asked.Add(question.Input);
+            question.SetOutput(answer);
+        });
+        var line = form.NewLine();
+        form.Lines.Add(line);
+        await form.AddItemAsync(line, "Yeast");
+        line.Item.Should().BeNull("it was thought better of");
+
+        var kilogram = form.Choices.Units.Single(u => u.Abbreviation == "kg").Id;
+        answer = new NewOrderItem(" Yeast ", kilogram);
+        await form.AddItemAsync(line, "Yeast");
+        form.ErrorMessage.Should().BeNull();
+        asked.Should().Equal("Yeast", "Yeast");
+        (line.Item?.Name, line.Unit?.Abbreviation).Should().Be(("Yeast", "kg"));
+        form.Choices.Items.Should().HaveCount(2);
+
+        // A name that's listed after all, in any case, is picked rather than added.
+        answer = new NewOrderItem("flour", kilogram);
+        await form.AddItemAsync(line, "flour");
+        line.Item?.Id.Should().Be(w.Flour);
+        form.Choices.Items.Should().HaveCount(2);
+
+        form.TryUndo().Should().BeTrue();
+        form.Lines.Single().Item?.Name.Should().Be("Yeast", "each is an undo step");
+    });
+
+    [Test]
+    public Task An_item_added_onto_a_filled_line_takes_no_price_and_finds_a_line_read_again_meanwhile() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var form = await OpenTwoLinesAsync(w);
+        var row = form.Lines[1];
+        using var _ = form.PromptForNewItem.RegisterHandler(async question =>
+        {
+            // The order saved on another PC while this one asks.
+            var stored = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(form.EditingId, Cancellation);
+            await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(stored with { Remarks = "Rush" }, stored.UpdatedAt), Cancellation);
+            await form.LoadCommand.ExecuteAsync();
+            question.SetOutput(new NewOrderItem("Yeast", form.Choices.Units.Single(u => u.Abbreviation == "kg").Id));
+        });
+
+        await form.AddItemAsync(row, "Yeast");
+
+        form.ErrorMessage.Should().BeNull();
+        form.Lines.Should().NotContain(row, "the order was read again");
+        form.Lines.Select(l => (l.Item?.Name, l.UnitPrice)).Should().Equal([("Flour", (decimal?)1250m), ("Yeast", null)], "flour's price isn't yeast's");
+    });
+
+    [Test]
+    public Task Someone_who_cant_edit_items_adds_none_from_an_order() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        var clerkUser = await SeedUserAsync("clerk", rights: [Right(AccessArea.PurchaseOrders, edit: true)]);
+        using var clerk = UseCasesAs(clerkUser);
+        using var view = await ViewAsync(clerk, Signed(clerkUser));
+        await view.List.NewFormCommand.ExecuteAsync();
+        var form = view.Form!;
+        using var _ = form.PromptForNewItem.RegisterHandler(question => throw new InvalidOperationException("It isn't asked."));
+
+        (form.CanEditOrder, form.CanAddItem, form.CanViewItems).Should().Be((true, false, false));
+        await form.AddItemAsync(form.NewLine(), "Yeast");
+
+        form.Choices.Items.Should().ContainSingle();
+        w.Buyer.Dispose();
+    });
+
     // An open order of 4 and 2 sacks of flour, its form opened and ready to receive; the view stays open with it.
     private static async Task<PurchaseOrderForm> OpenTwoLinesAsync(World w)
     {
@@ -735,7 +822,8 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var current = new CurrentUserState();
         current.Set(user);
         var view = new PurchaseOrdersState(
-            UseCase<IPurchaseOrderQueries>(services), UseCase<IPurchaseOrderEditor>(services), UseCase<IPurchaseOrderStockEditor>(services), current, Clock, Logger);
+            UseCase<IPurchaseOrderQueries>(services),
+            new PurchaseOrderEditors(UseCase<IPurchaseOrderEditor>(services), UseCase<IPurchaseOrderStockEditor>(services), UseCase<IItemEditor>(services)), current, Clock, Logger);
         view.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
         await view.LoadCommand.ExecuteAsync();
         await view.WhenIdleAsync();

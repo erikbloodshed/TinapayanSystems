@@ -413,7 +413,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
                     _pickingItem = false;
                 }
 
-                row.UnitPrice = PriceFor(item, row.Unit) ?? row.UnitPrice;
+                // With no price known, one typed before the item was picked stays; another item's doesn't.
+                row.UnitPrice = PriceFor(item, row.Unit) ?? (row.ItemBefore is null ? row.UnitPrice : null);
             }
             else if (!_pickingItem && e.PropertyName == nameof(PurchaseOrderLineRow.Unit) && row.Item is { } picked && row.Unit is { } unit)
             {

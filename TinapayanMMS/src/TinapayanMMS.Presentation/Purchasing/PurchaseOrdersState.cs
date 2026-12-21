@@ -7,7 +7,9 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Shared;
+using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
+using TinapayanMMS.UseCases.Receiving;
 using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Presentation.Purchasing;
@@ -25,17 +27,20 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
     private readonly IPurchaseOrderQueries _queries;
     private readonly IPurchaseOrderEditor _editor;
     private readonly IPurchaseOrderStockEditor _stock;
+    private readonly IItemEditor _items;
     private readonly CurrentUserState _user;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
 
     public PurchaseOrdersState(
-        IPurchaseOrderQueries queries, IPurchaseOrderEditor editor, IPurchaseOrderStockEditor stock, CurrentUserState user, TimeProvider clock, ILogger logger)
+        IPurchaseOrderQueries queries, PurchaseOrderEditors editors, CurrentUserState user, TimeProvider clock, ILogger logger)
         : base(logger)
     {
+        ArgumentNullException.ThrowIfNull(editors);
         _queries = queries;
-        _editor = editor;
-        _stock = stock;
+        _editor = editors.Orders;
+        _stock = editors.Stock;
+        _items = editors.Items;
         _user = user;
         _clock = clock;
         _logger = logger;
@@ -44,7 +49,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
             new FormTree([OpenFolder, CompletedFolder, CancelledFolder], new HashSet<string> { OpenFolder }),
             "New order",
             OpenFolder);
-        Reorder = new ReorderState(queries, editor, this, logger);
+        Reorder = new ReorderState(queries, _editor, this, logger);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
     }
@@ -56,6 +61,9 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
     public IReadOnlyList<PurchaseOrderSummary> Summaries { get; private set; } = [];
 
     public PurchasingChoices Choices { get; private set; } = PurchasingChoices.Empty;
+
+    // What the item list tells of each item, by its id: looked up for every line of the list as it's drawn.
+    internal IReadOnlyDictionary<int, ItemFigures> Figures { get; private set; } = new Dictionary<int, ItemFigures>();
 
     public IReadOnlyList<FormListEntry> Entries { get; private set; } = [];
 
@@ -118,6 +126,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
             ApplyRefresh(() =>
             {
                 Choices = choices;
+                Figures = (choices.Figures ?? []).ToDictionary(f => f.ItemId);
                 Summaries = summaries;
                 Entries = [.. summaries.Select(EntryOf)];
                 RaisePropertyChanged(nameof(Summaries));
@@ -184,6 +193,23 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
                 asker is { EditingId: var opened } && opened == id ? asker.DeleteStep : new PurchaseOrderStep(id, SavedVersionRules.OpenedAs(Summaries.FirstOrDefault(o => o.Id == id)?.UpdatedAt)),
                 CancellationToken.None));
 
+    /// <summary>
+    /// Adds an item of that name kept in that unit (Items' Edit right), as a line's item list offers to, and reads the view
+    /// again, so it lists it. The item as saved when that read fails: it's there, and the next read lists it.
+    /// </summary>
+    internal async Task<ReceivingItemChoice> AddItemAsync(NewOrderItem item)
+    {
+        var id = await _items.SaveAsync(
+            new ItemSaveRequest(
+                new ItemDetail(
+                    0, item.Name, null, null, item.StandardUnitId, null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []),
+                null),
+            CancellationToken.None);
+        await LoadCommand.ExecuteAsync();
+        return Choices.Items.FirstOrDefault(i => i.Id == id)
+            ?? new ReceivingItemChoice(id, item.Name, true, null, string.Empty, item.StandardUnitId, null, null, null, null);
+    }
+
     private PurchaseOrderFormSnapshot? _copying;
 
     /// <summary>Copy: a new order like <paramref name="copy"/>, in the list as New does.</summary>
@@ -230,6 +256,15 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     Task IFormsListHost.DeleteAsync(int id) => DeleteAsync(id, Form);
 }
+
+/// <summary>
+/// What the Purchase Orders view saves through: the orders, what comes in on them, and the items a line's item list adds.
+/// One thing the view takes, as ItemLookupEditors is.
+/// </summary>
+public sealed record PurchaseOrderEditors(IPurchaseOrderEditor Orders, IPurchaseOrderStockEditor Stock, IItemEditor Items);
+
+/// <summary>An item to add from an order's line: its name, and the unit its stock is kept in; the Items screen has the rest.</summary>
+public sealed record NewOrderItem(string Name, int StandardUnitId);
 
 /// <summary>
 /// Reorder Stock: the items at or below their reorder point, counting what's on order, each with a suggestion in its

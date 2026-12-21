@@ -1,5 +1,6 @@
 @typeparam TItem
 @inject IJSRuntime JS
+@inject Serilog.ILogger Logger
 
 @* A picker bound to a screen state's choice: every picker filters as it's typed
    into, and picks only what it lists. The choice is
@@ -17,7 +18,9 @@
    with the cursor in the box is passed on: the combo box also hands back values of its own as it settles on a list it
    was given (OnValueChanged). A picker that shows in answer to a button (OpenOnShow) takes the cursor and opens its list
    as it shows, so the next key filters it. A picker on every line of a table (Deferred) is the combo box only while it
-   has the cursor: until then, a look-alike of it, a box with the item's name and the arrow, takes its place. *@
+   has the cursor: until then, a look-alike of it, a box with the item's name and the arrow, takes its place. A list can
+   be a table (Columns), with what's known of one of its items beside it (Info) and a foot that adds an item it hasn't
+   (OnAddNew): inFlow's item list. A press in the open list never takes the cursor from the box (Syncfusion's script). *@
 @if (Deferred)
 {
     @* The look-alike keeps its place, and the cursor, while the combo box is made beside it, unseen (handing-over); once
@@ -46,10 +49,58 @@ else
     private RenderFragment ComboBox =>
         @<PickComboBox @ref="_box" TItem="TItem" ID="@ID" DataSource="_choices" Value="ShownIndex" ValueChanged="OnValueChanged" DebounceDelay="0"
                      AllowFiltering="true" FilterType="FilterType.Contains" AllowCustom="false" Autofill="false" Placeholder="@Placeholder"
-                     Enabled="!Disabled" CssClass="@($"field {CssClass}")" ShowClearButton="false" data-title="@Tooltip" PopupWidth="@PopupWidth">
+                     Enabled="!Disabled" CssClass="@($"field {CssClass}{ListClass}")" ShowClearButton="false" data-title="@Tooltip" PopupWidth="@PopupWidth" PopupHeight="@PopupHeight"
+                     EnterOnTyped="OnEnter">
             <ComboBoxFieldSettings Text="Text" Value="Index" />
             <ComboBoxEvents TValue="int?" TItem="Choice" Created="OnCreated" Focus="OnFocus" Blur="OnBlur" Filtering="OnFiltering" OnValueSelect="OnSelect" />
-            @if (ItemTemplate is not null)
+            @if (HasListParts)
+            {
+                <ComboBoxTemplates TItem="Choice">
+                    <HeaderTemplate>
+                        @if (Columns is not null)
+                        {
+                            <div class="pick-row pick-headings" style="@ColumnWidths">
+                                @foreach (var column in Columns)
+                                {
+                                    <span class="@(column.IsNumber ? "number" : null)">@column.Title</span>
+                                }
+                            </div>
+                        }
+                        @if (Info is not null)
+                        {
+                            <PickInfo @ref="_info" TItem="TItem" Initial="ItemTold" ChildContent="Info" OnOpen="@(OnOpenItem.HasDelegate ? EventCallback.Factory.Create<TItem>(this, OpenItemAsync) : default)" OpenLabel="@($"Open {Noun}")" />
+                        }
+                    </HeaderTemplate>
+                    <ItemTemplate Context="choice">
+                        @if (Columns is not null)
+                        {
+                            <div class="pick-row" style="@ColumnWidths" @onpointerenter="TellOf(choice)">
+                                @foreach (var column in Columns)
+                                {
+                                    <span class="@(column.IsNumber ? "number" : null)">@column.Text(choice.Item)</span>
+                                }
+                            </div>
+                        }
+                        else if (ItemTemplate is not null)
+                        {
+                            @ItemTemplate(choice.Item)
+                        }
+                        else
+                        {
+                            @choice.Text
+                        }
+                    </ItemTemplate>
+                    <FooterTemplate>
+                        @if (OnAddNew.HasDelegate)
+                        {
+                            <div class="pick-add">
+                                <ActionButton Icon="AppIcon.Add" Label="@AddNewText" Flat="true" OnClick="AddNewAsync" />
+                            </div>
+                        }
+                    </FooterTemplate>
+                </ComboBoxTemplates>
+            }
+            else if (ItemTemplate is not null)
             {
                 <ComboBoxTemplates TItem="Choice">
                     <ItemTemplate Context="choice">@ItemTemplate(choice.Item)</ItemTemplate>
@@ -107,6 +158,29 @@ else
     [Parameter] public string? CssClass { get; set; }
 
     [Parameter] public string PopupWidth { get; set; } = "100%";
+
+    /// <summary>The most the open list is tall, its headings and foot with it.</summary>
+    [Parameter] public string PopupHeight { get; set; } = "300px";
+
+    /// <summary>The list as a table under headings, in place of the names alone (or ItemTemplate): the first column the name.</summary>
+    [Parameter] public IReadOnlyList<PickColumn<TItem>>? Columns { get; set; }
+
+    /// <summary>What's shown beside the open list of the item Enter takes, or the one the pointer is over.</summary>
+    [Parameter] public RenderFragment<TItem>? Info { get; set; }
+
+    /// <summary>
+    /// Adds an item the list hasn't: a button at the list's foot, or Enter on text that matches nothing. It's given what's
+    /// typed ("" with nothing typed), once the list has closed; the screen asks for the rest and sets the pick itself.
+    /// </summary>
+    [Parameter] public EventCallback<string> OnAddNew { get; set; }
+
+    /// <summary>
+    /// Opens the item Info tells of on its own screen: a button under it. The list has closed by then, and nothing is picked.
+    /// </summary>
+    [Parameter] public EventCallback<TItem> OnOpenItem { get; set; }
+
+    /// <summary>What the list's items are, one of them, as the buttons of OnAddNew and OnOpenItem name it ("item").</summary>
+    [Parameter] public string Noun { get; set; } = "item";
 
     /// <summary>
     /// Whether the picker takes the cursor and opens its list as it shows: one that appears in answer to a button (the
@@ -178,6 +252,30 @@ else
     private bool _handingOver;
     private bool _openWhenLive;
     private ElementReference _cell;
+
+    private PickInfo<TItem>? _info;
+
+    // The list was closed for a new item, or to open one (CloseWithNoPickAsync): what the combo box still hands back as it's
+    // left, an item the arrow keys moved to or one named exactly what's typed, is no pick. Until it's typed into, moved in
+    // or given the cursor again.
+    private bool _letGo;
+
+    private bool HasListParts => Columns is not null || Info is not null || OnAddNew.HasDelegate;
+
+    // The classes the open list's parts are laid out by (base.css): the combo box gives its list its own.
+    private string ListClass => (Columns is null ? "" : " pick-table") + (Info is null ? "" : " pick-with-info");
+
+    private string ColumnWidths => $"grid-template-columns: {string.Join(' ', Columns!.Select(c => c.Width))}";
+
+    private string AddNewText => string.IsNullOrWhiteSpace(_lastTyped) ? $"Add a new {Noun}" : $"Add “{_lastTyped.Trim()}” as a new {Noun}";
+
+    // What the info beside the list tells of: what Enter would take, else what the box holds, else the first line, which an
+    // empty box's list opens on.
+    private TItem? ItemTold =>
+        (_highlighted ?? (_lastTyped is null ? _typed : null) ?? (string.IsNullOrEmpty(_lastTyped) ? _choices.FirstOrDefault() : null)) is { } choice ? choice.Item : default;
+
+    // The pointer over a line: the info alone is drawn again, not the picker with its whole list (no receiver).
+    private EventCallback TellOf(Choice choice) => Info is null ? default : new(null, (Action)(() => _info?.Show(choice.Item)));
 
     private string NameShown => Value is { } item ? Text(item) : "";
 
@@ -267,6 +365,7 @@ else
 
     private async Task OnFocus(object args)
     {
+        _letGo = false;
         _typed = SelectedIndex is { } i ? _choices[i] : null;
         _lastTyped = null;
         _highlighted = null;
@@ -324,6 +423,7 @@ else
     {
         var text = args.Text ?? "";
         _lastTyped = text;
+        _letGo = false;
         _highlighted = null;
         _highlightTaken = false;
         foreach (var choice in _choices)
@@ -342,7 +442,46 @@ else
                 && _choices.Any(c => string.Equals(c.Text, text.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
+        _info?.Show(ItemTold);
         await OnTyped.InvokeAsync(text);
+    }
+
+    // Enter on text that matches nothing asks to add it, as the list's foot does. Not awaited: the combo box closes its list
+    // and takes the cursor back once this returns, which has to come before the screen's question, not after its answer.
+    private void OnEnter()
+    {
+        if (OnAddNew.HasDelegate && _hasCursor && _highlighted is null && !_highlightTaken && !string.IsNullOrWhiteSpace(_lastTyped))
+        {
+            AddNewAsync().Forget(Logger);
+        }
+    }
+
+    private async Task AddNewAsync()
+    {
+        var typed = _lastTyped?.Trim() ?? "";
+        await CloseWithNoPickAsync();
+        await OnAddNew.InvokeAsync(typed);
+    }
+
+    private async Task OpenItemAsync(TItem item)
+    {
+        await CloseWithNoPickAsync();
+        await OnOpenItem.InvokeAsync(item);
+    }
+
+    // The list closes, and what's highlighted in it is let go: the box is left as the screen asks about a new item, or opens
+    // one, which would otherwise pick the best match for what's typed.
+    private async Task CloseWithNoPickAsync()
+    {
+        _letGo = true;
+        _lastTyped = null;
+        _highlighted = null;
+        _highlightTaken = true;
+        if (_box is not null)
+        {
+            _box.BestMatch = null;
+            await _box.HidePopup();
+        }
     }
 
     // An item the arrow keys moved to, or clicked: what Enter or Tab takes now.
@@ -350,7 +489,9 @@ else
     {
         if (_hasCursor && args.ItemData is not null)
         {
+            _letGo = false;
             _highlighted = args.ItemData;
+            _info?.Show(ItemTold);
         }
     }
 
@@ -366,7 +507,7 @@ else
         // put its purchase unit there, and the combo box's late answer put the base unit back under a form already
         // settled, which then had changes to save. It's no pick: left out, the box is drawn again (as after any of its
         // events) with the screen state's pick.
-        if (!_hasCursor)
+        if (!_hasCursor || _letGo)
         {
             return;
         }

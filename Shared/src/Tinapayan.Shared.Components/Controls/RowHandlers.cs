@@ -67,6 +67,24 @@ public sealed class RowHandlers(IHandleEvent receiver)
         };
     }
 
+    /// <summary>The same, for a handler that needs the component and has work to await (an item added from a line's picker).</summary>
+    public EventCallback<T> OfAsync<TReceiver, TRow, T>(TRow row, string cell, Func<TReceiver, TRow, T, Task> handle)
+        where TReceiver : class, IHandleEvent
+        where TRow : class
+    {
+        var made = _made.GetOrCreateValue(row);
+        if (!made.TryGetValue(cell, out var handler))
+        {
+            handler = Bind(_receiver, row, handle);
+            made[cell] = handler;
+        }
+
+        return new(receiver, handler);
+
+        static Func<T, Task> Bind(WeakReference<IHandleEvent> self, TRow row, Func<TReceiver, TRow, T, Task> handle) => value =>
+            self.TryGetTarget(out var shown) ? handle((TReceiver)shown, row, value) : Task.CompletedTask;
+    }
+
     /// <summary>
     /// The callback that runs <paramref name="handle"/> on <paramref name="row"/> for its <paramref name="cell"/>'s event that
     /// carries nothing (the cell took the cursor), made the first time it's asked for, as <see cref="Of{TRow,T}"/>.

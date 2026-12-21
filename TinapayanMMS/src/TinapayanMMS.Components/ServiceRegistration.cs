@@ -62,6 +62,7 @@ public static class ServiceRegistration
         services.AddScoped<ItemLookupEditors>();
         services.AddScoped<ItemsState>();
         services.AddScoped<DataState>();
+        services.AddScoped<PurchaseOrderEditors>();
         services.AddScoped<PurchaseOrdersState>();
         services.AddScoped<Transferring>();
         services.AddScoped<MaterialTransfersState>();

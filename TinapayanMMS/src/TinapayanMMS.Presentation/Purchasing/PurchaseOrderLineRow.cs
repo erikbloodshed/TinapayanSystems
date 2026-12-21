@@ -20,7 +20,22 @@ public sealed class PurchaseOrderLineRow : ObservableRow
 
     private ReceivingItemChoice? _item;
 
-    public ReceivingItemChoice? Item { get => _item; set => RaiseAndSetIfChanged(ref _item, value); }
+    public ReceivingItemChoice? Item
+    {
+        get => _item;
+        set
+        {
+            if (_item?.Id != value?.Id)
+            {
+                ItemBefore = _item;
+            }
+
+            RaiseAndSetIfChanged(ref _item, value);
+        }
+    }
+
+    /// <summary>The item it had before the one picked last, whose price isn't the new one's.</summary>
+    internal ReceivingItemChoice? ItemBefore { get; private set; }
 
     private UnitOfMeasureDetail? _unit;
 

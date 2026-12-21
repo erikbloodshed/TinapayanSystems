@@ -40,18 +40,25 @@ public sealed record CatalogPrice(int SupplierId, int ItemId, decimal? LastPrice
 /// <summary>The price last ordered at for an item, from any supplier, per one standard unit, before discount.</summary>
 public sealed record LastOrderedPrice(int ItemId, decimal StandardUnitPrice);
 
+/// <summary>
+/// What an order's item list tells of an item besides its name: the category it's filed in, what's on hand and still to come
+/// on open orders, and the point it's reordered at, in standard units.
+/// </summary>
+public sealed record ItemFigures(int ItemId, string? Category, decimal OnHand, decimal OnOrder, decimal? ReorderPoint);
+
 /// <summary>The taxing scheme a supplier's orders start with (docs/adr/0042).</summary>
 public sealed record SupplierTaxingScheme(int SupplierId, int TaxingSchemeId);
 
 /// <summary>
 /// What a purchase order's form picks from: the items, units, suppliers and locations; the catalogs and the prices last
 /// ordered at; the taxing schemes, with the one each supplier's orders start with (docs/adr/0042); and which fields the
-/// Receive tab asks for (Settings → Stock and Purchasing).
+/// Receive tab asks for (Settings → Stock and Purchasing); and what the item list tells of each item.
 /// </summary>
 public sealed record PurchasingChoices(
     IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<Choice> Suppliers, IReadOnlyList<CatalogPrice> Prices,
     IReadOnlyList<LocationDetail> Locations, IReadOnlyList<LastOrderedPrice> LastPrices, IReadOnlyList<TaxingSchemeDetail> TaxingSchemes,
-    IReadOnlyList<SupplierTaxingScheme> SupplierSchemes, ReceivingFields Receiving, bool AllowsNegativeStock)
+    IReadOnlyList<SupplierTaxingScheme> SupplierSchemes, ReceivingFields Receiving, bool AllowsNegativeStock,
+    IReadOnlyList<ItemFigures>? Figures = null)
 {
     /// <summary>Nothing picked from yet, as the view stands before its first load.</summary>
     public static PurchasingChoices Empty { get; } = new([], [], [], [], [], [], [], [], ReceivingFields.Default, false);

@@ -1285,6 +1285,95 @@ input.e-input {
     box-shadow: inset 3px 0 0 var(--color-sf-primary-bg-color-selected);
 }
 
+/* A picker's list as a table (PickField's Columns): its headings over the lines, each line's cells in the headings' columns
+   with a grid line under it, and what can be added at its foot (OnAddNew). The list always has its scroll bar's room, and
+   the headings leave the same, so the two stay in line. */
+.e-ddl.e-popup.pick-table .e-dropdownbase {
+    scrollbar-gutter: stable;
+}
+
+.e-ddl.e-popup.pick-table .e-ddl-header {
+    overflow-y: hidden;
+    scrollbar-gutter: stable;
+    background: var(--card-background);
+    border-bottom: 1px solid var(--card-border);
+}
+
+.e-ddl.e-popup.pick-table .e-dropdownbase .e-list-item {
+    min-height: 0;
+    padding: 0;
+    border-bottom: 1px solid var(--card-border);
+    line-height: var(--control-height);
+    text-indent: 0;
+}
+
+.pick-row {
+    display: grid;
+    min-height: var(--control-height);
+    align-items: center;
+}
+
+.pick-row > span {
+    padding: 0 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pick-row > .number {
+    text-align: right;
+}
+
+.pick-headings {
+    font-weight: 600;
+}
+
+.pick-add {
+    padding: 4px;
+    border-top: 1px solid var(--card-border);
+}
+
+/* What's known of one of the list's items (PickField's Info), down the open list's right side: inside the list's own box,
+   so the two are kept in the window together. Few lines listed still leave it its height. */
+.e-ddl.e-popup.pick-with-info {
+    box-sizing: border-box;
+    min-height: 220px;
+    padding-right: 240px;
+}
+
+.pick-info {
+    position: absolute;
+    inset: 0 0 0 auto;
+    box-sizing: border-box;
+    width: 240px;
+    padding: 8px 12px;
+    overflow: auto;
+    background: var(--card-background);
+    border-left: 1px solid var(--card-border);
+}
+
+.pick-info h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.pick-info dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 12px;
+    margin: 0 0 8px;
+}
+
+.pick-info dt {
+    color: var(--muted-foreground);
+}
+
+.pick-info dd {
+    margin: 0;
+    text-align: right;
+}
+
 /* A picker shown by a look-alike until it has the cursor (PickField's Deferred): the look-alike wears the combo box's own
    classes, so it's drawn the same. While the combo box is made, the look-alike keeps its place and the cursor, and the
    combo box waits over it unseen, taking no clicks, until the cursor is handed to it. */

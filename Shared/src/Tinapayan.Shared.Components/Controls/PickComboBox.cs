@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Syncfusion.Blazor.Data;
 using Syncfusion.Blazor.DropDowns;
@@ -20,6 +21,12 @@ public sealed class PickComboBox<TItem> : SfComboBox<int?, PickField<TItem>.Choi
     /// for. Escape puts the name back first, so after it the item stays. PickField clears it as the box takes the cursor.
     /// </summary>
     public bool LeftWithTypedText { get; set; }
+
+    /// <summary>Whether its list is open.</summary>
+    public bool IsOpen => IsListRendering;
+
+    /// <summary>Enter pressed on typed text that isn't an item's name, once the combo box has settled it (PickField.OnEnter).</summary>
+    [Parameter] public Action? EnterOnTyped { get; set; }
 
     // Every list it shows is sorted best match first; among equals, in the order the items came in. Given as its Query
     // parameter instead, the sort was taken in on the box's first redraw, as the first letter was typed into it, and
@@ -63,5 +70,9 @@ public sealed class PickComboBox<TItem> : SfComboBox<int?, PickField<TItem>.Choi
         }
 
         await base.CustomValueAsync(isValidateInput, arguments);
+        if (arguments?.Action == "enter")
+        {
+            EnterOnTyped?.Invoke();
+        }
     }
 }

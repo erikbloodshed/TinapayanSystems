@@ -67,7 +67,7 @@ public interface IPurchaseOrderEditor
 internal sealed class PurchaseOrderQueries(
     IPurchaseOrderRepository orders, IItemRepository items, IUnitOfMeasureRepository units, ISupplierRepository suppliers,
     ILocationRepository locations, ITaxingSchemeRepository schemes, IStockReads stock, IUserRepository users, IStoresSettingsRepository settings,
-    ICurrentUser current) : IPurchaseOrderQueries
+    ICategoryRepository categories, ICurrentUser current) : IPurchaseOrderQueries
 {
     public const string GoneText = "That purchase order isn't there any more. It may have been deleted on another PC.";
 
@@ -103,12 +103,28 @@ internal sealed class PurchaseOrderQueries(
             [.. allSuppliers.Select(s => new Choice(s.Id, s.Name, s.IsActive))],
             prices,
             [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)],
-            [.. (await orders.LastOrderedLinesAsync(cancellationToken))
-                .Select(l => new LastOrderedPrice(l.ItemId, UnitConversionRules.Rescale(l.UnitPrice, l.UomFactor, 1m)))],
+            await LastPricesAsync(cancellationToken),
             [.. (await schemes.GetAllAsync(cancellationToken)).Select(TaxingSchemeDetail.Of)],
             [.. allSuppliers.Where(s => s.TaxingSchemeId is not null).Select(s => new SupplierTaxingScheme(s.Id, s.TaxingSchemeId!.Value))],
             ReceivingFields.Of(stores),
-            stores.AllowsNegativeStock);
+            stores.AllowsNegativeStock,
+            await FiguresAsync(all, cancellationToken));
+    }
+
+    private async Task<IReadOnlyList<LastOrderedPrice>> LastPricesAsync(CancellationToken cancellationToken) =>
+        [.. (await orders.LastOrderedLinesAsync(cancellationToken)).Select(l => new LastOrderedPrice(l.ItemId, UnitConversionRules.Rescale(l.UnitPrice, l.UomFactor, 1m)))];
+
+    private async Task<IReadOnlyList<ItemFigures>> FiguresAsync(IReadOnlyList<Item> all, CancellationToken cancellationToken)
+    {
+        var categoryNames = (await categories.GetAllAsync(cancellationToken)).ToDictionary(c => c.Id, c => c.Name);
+        var onHand = await stock.OnHandAsync(cancellationToken);
+        var onOrder = await orders.OnOrderAsync(cancellationToken);
+        return
+        [
+            .. all.Select(i => new ItemFigures(
+                i.Id, i.CategoryId is { } category ? categoryNames.GetValueOrDefault(category) : null,
+                onHand.GetValueOrDefault(i.Id), onOrder.GetValueOrDefault(i.Id), i.ReorderPoint)),
+        ];
     }
 
     // Every supplier's catalog prices, each per its pack.

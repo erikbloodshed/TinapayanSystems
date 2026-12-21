@@ -25,7 +25,9 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         using var _ = buyer;
         using var __ = manager;
 
-        (await On<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation)).Prices.Single().LastPrice.Should().Be(1250m);
+        var choices = await On<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation);
+        choices.Prices.Single().LastPrice.Should().Be(1250m);
+        choices.Figures!.Single().ItemId.Should().Be(flour, "what the item list tells of it goes over the wire too");
         var due = (await On<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Single();
         var made = await On<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(new MakeOrdersRequest([new MakeOrderLine(flour, mills, sack, due.Suggested, 1250m)]), Cancellation);
         var draft = await On<IPurchaseOrderQueries>(buyer).GetAsync(made.Single(), Cancellation);

@@ -124,7 +124,7 @@ public class PurchaseOrderFormUndoTests
         var orders = new InMemoryOrders();
         var user = new CurrentUserState();
         user.Set(new SignedInUser(1, "buyer", "Buyer", false, [new AreaRight(AccessArea.PurchaseOrders, true, true)]));
-        var view = new PurchaseOrdersState(orders, orders, orders, user, new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
+        var view = new PurchaseOrdersState(orders, new PurchaseOrderEditors(orders, orders, null!), user, new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
         view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
         view.List.NewInList();
         return view;

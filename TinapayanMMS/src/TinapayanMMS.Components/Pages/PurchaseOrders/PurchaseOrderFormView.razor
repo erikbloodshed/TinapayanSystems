@@ -3,6 +3,7 @@
 @inject PrintPreviews Previews
 @using TinapayanMMS.Components.Pages.Settings
 @inject SettingsSections Settings
+@inject NavigationManager Navigation
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
@@ -184,13 +185,68 @@
     private readonly IReadOnlyList<LineColumn<PurchaseOrderLineRow>> _columns;
     private readonly IReadOnlyList<LineColumn<PurchaseOrderLineRow>> _columnsWithReceived;
 
+    // A line's item list, as inFlow's: a table of the items, with what's known of one of them beside it.
+    private readonly IReadOnlyList<PickColumn<ReceivingItemChoice>> _itemColumns;
+
+    private readonly RenderFragment<ReceivingItemChoice> _itemInfo;
+
+    private RenderFragment<ReceivingItemChoice> ItemInfo => item =>
+        @<text>
+            <h3>@item.Name</h3>
+            <dl>
+                @if (!item.IsStocked)
+                {
+                    <dt>Stock</dt>
+                    <dd>Not kept</dd>
+                }
+                else if (State!.FiguresOf(item) is { } figures)
+                {
+                    var unit = State!.StandardUnitOf(item);
+                    <dt>On Hand</dt>
+                    <dd>@InUnit(figures.OnHand, unit)</dd>
+                    <dt>On Order</dt>
+                    <dd>@InUnit(figures.OnOrder, unit)</dd>
+                    @if (figures.ReorderPoint is { } point)
+                    {
+                        <dt>Reorder At</dt>
+                        <dd>@InUnit(point, unit)</dd>
+                    }
+                }
+                @if (State!.LastPriceOf(item) is { } price)
+                {
+                    <dt>Last Price</dt>
+                    <dd>@price.ToString("#,0.00##", System.Globalization.CultureInfo.CurrentCulture) / @State!.OrderUnitOf(item)?.Abbreviation</dd>
+                }
+            </dl>
+        </text>;
+
+    private static string InUnit(decimal quantity, string unit) => $"{quantity.ToString("#,0.####", System.Globalization.CultureInfo.CurrentCulture)} {unit}";
+
+    // On the Items screen; the order stays as it's typed. Made once, so a line's cell isn't drawn again for a new one.
+    private readonly EventCallback<ReceivingItemChoice> _openItem;
+
+    private void OpenItem(ReceivingItemChoice item) => Navigation.NavigateTo(FormattableString.Invariant($"items/{item.Id}"));
+
+    private EventCallback<string> AddItemTo(PurchaseOrderLineRow row) =>
+        Cells.OfAsync(row, "AddItem", static (PurchaseOrderFormView view, PurchaseOrderLineRow r, string typed) => view.State!.AddItemAsync(r, typed));
+
     public PurchaseOrderFormView()
     {
+        _openItem = EventCallback.Factory.Create<ReceivingItemChoice>(this, OpenItem);
+        _itemInfo = ItemInfo;
+        _itemColumns =
+        [
+            new("Item", i => i.Name),
+            new("Category", i => State!.FiguresOf(i)?.Category) { Width = "120px" },
+            new("On Hand", i => i.IsStocked && State!.FiguresOf(i) is { } figures ? InUnit(figures.OnHand, State!.StandardUnitOf(i)) : null) { Width = "100px", IsNumber = true },
+            new("Last Price", i => State!.LastPriceOf(i)?.ToString("#,0.00##", System.Globalization.CultureInfo.CurrentCulture)) { Width = "90px", IsNumber = true },
+        ];
         _columns =
         [
             new("Item", l => l.Item?.Name)
             {
-                Edit = row => @<PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px" Disabled="State!.HasCome(row)"
+                Edit = row => @<PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="780px" PopupHeight="380px" Disabled="State!.HasCome(row)"
+                                          Columns="_itemColumns" Info="_itemInfo" OnAddNew="@(State!.CanAddItem ? AddItemTo(row) : default)" OnOpenItem="@(State!.CanViewItems ? _openItem : default)"
                                           Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Item), static (PurchaseOrderLineRow r, ReceivingItemChoice? v) => r.Item = v))" />,
             },
             new("Supplier's Code", l => State!.SupplierCodeOf(l))
@@ -251,9 +307,20 @@
     // Insert Line: a blank line above the one picked, or at the bottom, its Item taking the cursor; one undo step.
     private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;
 
+    // A new item's name and standard unit; no unit is picked to start with, as changing it later converts its records.
+    private async Task<NewOrderItem?> AskNewItemAsync(string typed)
+    {
+        var units = State!.Choices.Units;
+        var answer = await Prompts.AskChoiceAsync(new ChoicePromptRequest(
+            "New Item", "Name", typed, "Standard Unit", [.. units.Select(u => $"{u.Name} ({u.Abbreviation})")], -1,
+            "Its stock is counted in the standard unit. The rest of it is on the Items screen."));
+        return answer is { } given ? new NewOrderItem(given.Text, units[given.Choice].Id) : null;
+    }
+
     protected override void OnInitialized()
     {
         base.OnInitialized();
+        AddSubscription(State!.PromptForNewItem.RegisterHandler(async question => question.SetOutput(await AskNewItemAsync(question.Input))));
         AddSubscription(State!.AskReason.RegisterHandler(async question => question.SetOutput(await Prompts.AskAsync(question.Input))));
     }
 }
