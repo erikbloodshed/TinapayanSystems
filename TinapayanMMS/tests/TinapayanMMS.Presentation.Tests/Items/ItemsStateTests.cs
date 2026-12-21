@@ -250,6 +250,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     public Task The_storage_table_posts_each_place_typed_and_reads_back_what_stock_has() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync(stock: true);
+        await AsksForSublocationAsync(services, asks: true);
         var sugar = await SaveAsync(services, "Sugar");
         using var view = await LoadedAsync(services);
         await OpenAsync(view, sugar);
@@ -336,6 +337,116 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         form.StorageChanges().Should().Equal(new StorageChange(Location.WarehouseId, string.Empty, 25m, 15m));
     });
 
+    [Test]
+    public Task With_no_sublocation_column_rows_moved_leave_their_shelves_and_each_is_on_its_own_again_moved_back() => UiThread.RunAsync(async () =>
+    {
+        using var services = await KeeperAsync(stock: true);
+        await UseCase<ILocationEditor>(services).SaveAsync(new([new LocationDetail(0, "Chiller", true, []), new LocationDetail(0, "Freezer", true, [])], [], []), Cancellation);
+        var sugar = await SaveAsync(services, "Sugar");
+        await StockAsync(services, sugar, 20m, sublocation: "A1");
+        await StockAsync(services, sugar, 5m, sublocation: "A2");
+        using var view = await LoadedAsync(services);
+        await OpenAsync(view, sugar);
+        var form = view.Form!;
+        LocationDetail At(string name) => view.Choices.Locations.Single(l => l.Name == name);
+        form.ShowsSublocation.Should().BeFalse("it's off as a new shop starts");
+        var (first, second) = (form.Storage[0], form.Storage[1]);
+
+        Step(form, () => first.Location = At("Chiller"));
+        Step(form, () => second.Location = At("Freezer"));
+        form.StorageChanges().Should().BeEquivalentTo(
+        [
+            new StorageChange(At("Chiller").Id, string.Empty, 0m, 20m), new StorageChange(At("Freezer").Id, string.Empty, 0m, 5m),
+            new StorageChange(Location.WarehouseId, "A1", 20m, 0m), new StorageChange(Location.WarehouseId, "A2", 5m, 0m),
+        ]);
+
+        // Back at the warehouse it's on its own shelf, not the first one free there.
+        Step(form, () => second.Location = At("Warehouse"));
+        form.StorageSublocationOf(second).Should().Be("A2");
+        Step(form, () => first.Location = At("Warehouse"));
+        form.StorageChanges().Should().BeEmpty();
+        form.HasUnsavedChanges.Should().BeFalse();
+
+        Step(form, () => second.Quantity = 4m);
+        form.StorageChanges().Should().Equal(new StorageChange(Location.WarehouseId, "A1", 20m, 20m), new StorageChange(Location.WarehouseId, "A2", 5m, 4m));
+    });
+
+    [Test]
+    public Task With_no_sublocation_column_only_a_rows_own_place_keeps_its_shelf() => UiThread.RunAsync(async () =>
+    {
+        using var services = await KeeperAsync(stock: true);
+        await AsksForSublocationAsync(services, asks: true);
+        await UseCase<ILocationEditor>(services).SaveAsync(new([new LocationDetail(0, "Chiller", true, [])], [], []), Cancellation);
+        var sugar = await SaveAsync(services, "Sugar");
+        await StockAsync(services, sugar, 5m);
+        await StockAsync(services, sugar, 20m, sublocation: "B1");
+        using var view = await LoadedAsync(services);
+        await OpenAsync(view, sugar);
+        var form = view.Form!;
+        LocationDetail At(string name) => view.Choices.Locations.Single(l => l.Name == name);
+        var (loose, shelved) = (form.Storage[0], form.Storage[1]);
+
+        // Its shelf typed over and not saved as the column goes: it's still on the one it was read on.
+        Step(form, () => shelved.Sublocation = "B2");
+        await AsksForSublocationAsync(services, asks: false);
+        await view.LoadCommand.ExecuteAsync();
+        await form.WhenIdleAsync();
+        form.StorageChanges().Should().BeEmpty();
+
+        // A new row where some stock is on no shelf takes the item's own shelf, not that stock's place.
+        Step(form, () => (form.DefaultLocation, form.DefaultSublocation) = (At("Warehouse"), "A1"));
+        var added = form.NewStorageRow();
+        Step(form, () =>
+        {
+            (added.Location, added.Quantity) = (At("Warehouse"), 10m);
+            form.Storage.Add(added);
+        });
+        new[] { loose, shelved, added }.Select(form.StorageSublocationOf).Should().Equal(string.Empty, "B1", "A1");
+
+        // Moved, a row takes none of its shelf along, and undone it's on its own again.
+        Step(form, () => shelved.Location = At("Chiller"));
+        form.StorageSublocationOf(shelved).Should().BeEmpty();
+        form.TryUndo().Should().BeTrue();
+        form.Storage.Select(form.StorageSublocationOf).Should().Equal(string.Empty, "B1", "A1");
+    });
+
+    [Test]
+    public Task With_the_sublocation_column_turned_off_a_shelf_typed_is_not_used_and_the_default_location_takes_the_items_own() => UiThread.RunAsync(async () =>
+    {
+        using var services = await KeeperAsync(stock: true);
+        await AsksForSublocationAsync(services, asks: true);
+        var sugar = await SaveAsync(services, "Sugar");
+        using var view = await LoadedAsync(services);
+        await OpenAsync(view, sugar);
+        var form = view.Form!;
+        var warehouse = view.Choices.Locations.Single(l => l.Id == Location.WarehouseId);
+        Step(form, () =>
+        {
+            var (typed, shelfOnly) = (form.NewStorageRow(), form.NewStorageRow());
+            (typed.Location, typed.Sublocation, typed.Quantity) = (warehouse, "Z9", 10m);
+            shelfOnly.Sublocation = "Z9";
+            form.Storage.Add(typed);
+            form.Storage.Add(shelfOnly);
+        });
+        form.StorageChanges().Should().Equal(new StorageChange(Location.WarehouseId, "Z9", 0m, 10m), new StorageChange(0, "Z9", 0m, 0m));
+
+        await AsksForSublocationAsync(services, asks: false);
+        await view.LoadCommand.ExecuteAsync();
+        await form.WhenIdleAsync();
+        form.ShowsSublocation.Should().BeFalse("the open form takes the setting with the view's load");
+        form.StorageChanges().Should().Equal([new StorageChange(Location.WarehouseId, string.Empty, 0m, 10m)], "a row with only a shelf nobody sees is empty");
+
+        // At the item's own location, the shelf a delivery would go to.
+        Step(form, () => (form.DefaultLocation, form.DefaultSublocation) = (warehouse, "A1"));
+        form.StorageChanges().Should().Equal(new StorageChange(Location.WarehouseId, "A1", 0m, 10m));
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        form.Storage.Select(r => (r.Location?.Name, r.Sublocation, r.Quantity)).Should().Equal(("Warehouse", "A1", (decimal?)10m));
+    });
+
+    private static Task AsksForSublocationAsync(ServiceProvider services, bool asks) =>
+        UseCase<IStoresSettingsEditor>(services).SaveAsync(new StoresSettingsDetail(new ReceivingFields(asks), AllowsNegativeStock: false), Cancellation);
+
     // 5 more of the item at the warehouse, posted on another PC's Adjustments: the item isn't saved.
     private static Task<int> MoreAsync(ServiceProvider services, int itemId) => UseCase<IStockAdjustmentEditor>(services).PostAsync(
         new StockAdjustmentSaveRequest(new StockAdjustmentDetail(0, AdjustmentKind.Adjustment, null, AdjustmentStatus.Draft, new DateOnly(2026, 12, 9), null, null, 0, null, null, null, null,
@@ -343,11 +454,11 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         Cancellation);
 
     // The item's stock at the warehouse set through its Storage, before the screen opens.
-    private static async Task StockAsync(ServiceProvider services, int itemId, decimal quantity, decimal onHand = 0m)
+    private static async Task StockAsync(ServiceProvider services, int itemId, decimal quantity, decimal onHand = 0m, string sublocation = "")
     {
         var item = await UseCase<IItemQueries>(services).GetAsync(itemId, Cancellation);
         await UseCase<IItemEditor>(services).SaveAsync(
-            new ItemSaveRequest(item, item.UpdatedAt, Storage: [new StorageChange(Location.WarehouseId, string.Empty, onHand, quantity)]), Cancellation);
+            new ItemSaveRequest(item, item.UpdatedAt, Storage: [new StorageChange(Location.WarehouseId, sublocation, onHand, quantity)]), Cancellation);
     }
 
     private static void Step(ItemForm form, Action change)

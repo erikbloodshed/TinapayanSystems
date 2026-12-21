@@ -173,7 +173,8 @@ public class ItemFormUndoTests
             [],
             [new UnitOfMeasureDetail(1, "kilogram", "kg"), new UnitOfMeasureDetail(2, "sack", "sk"), new UnitOfMeasureDetail(3, "tray", "tr")],
             [new LocationDetail(1, "Warehouse", true, [])],
-            [new Choice(1, "Mills Co", true), new Choice(2, "Dairy Farms", true)]);
+            [new Choice(1, "Mills Co", true), new Choice(2, "Dairy Farms", true)],
+            ReceivingFields.Default);
 
         public Task<IReadOnlyList<ItemSummary>> ListAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ItemSummary>>([new ItemSummary(1, "Flour", null, null, "kg", 0m, true, null, Flour.UpdatedAt)]);

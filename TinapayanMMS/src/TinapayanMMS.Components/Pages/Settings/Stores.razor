@@ -1,13 +1,13 @@
 @inherits ScreenBase<StoresState>
 @implements IReloadsOnChanges
 
-@* Settings → Stock and Purchasing: the warehouse's own settings, which of a place's fields a purchase order's Receive tab
-   asks for (docs/adr/0049), and whether a posting may take stock below 0 (docs/adr/0022). What a purchase order is
-   taxed at is Settings → Taxing Schemes' (docs/adr/0042). *@
+@* Settings → Stock and Purchasing: the warehouse's own settings, whether a purchase order's Receive tab, a return's lines
+   and an item's Storage ask for a sublocation (docs/adr/0049), and whether a posting may take stock below 0
+   (docs/adr/0022). What a purchase order is taxed at is Settings → Taxing Schemes' (docs/adr/0042). *@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">Receiving</h2>
-        <p class="caption">Whether a purchase order's Receive tab has a Sublocation column. Off as a new shop starts: each row then takes what it would start with.</p>
+        <p class="caption">Whether a purchase order's Receive tab, a return's lines and an item's Storage have a Sublocation column. Off as a new shop starts: each row then takes what it would start with.</p>
         <FormRow Label="Sublocation">
             <span data-title="Off: what's put away at its item's own location goes to the item's sublocation there; elsewhere, to none."><SfCheckBox @bind-Checked="State!.ReceivesSublocation" Label="The shelf or bin it's put on" /></span>
         </FormRow>

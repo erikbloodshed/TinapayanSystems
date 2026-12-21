@@ -35,13 +35,13 @@ public sealed record TaxingSchemeDetail(int Id, string Name, string TaxName, dec
 }
 
 /// <summary>Settings → Stock and Purchasing.</summary>
-/// <param name="Receiving">Which fields a purchase order's Receive tab asks for.</param>
+/// <param name="Receiving">Which fields a purchase order's Receive tab, a return's lines and an item's Storage table ask for.</param>
 /// <param name="AllowsNegativeStock">A posting may take an item's level below 0 at a place (docs/adr/0022); off as a new shop starts.</param>
 public sealed record StoresSettingsDetail(ReceivingFields Receiving, bool AllowsNegativeStock);
 
 /// <summary>
-/// Which fields a purchase order's Receive tab asks for (Settings → Stock and Purchasing): each one off is a column it doesn't
-/// show, and takes what it would start with.
+/// Which fields a purchase order's Receive tab, a return's lines and an item's Storage table ask for (Settings → Stock and
+/// Purchasing): each one off is a column they don't show, and takes what it would start with.
 /// </summary>
 public sealed record ReceivingFields(bool Sublocation)
 {

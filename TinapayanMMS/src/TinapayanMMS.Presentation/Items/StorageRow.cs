@@ -3,8 +3,14 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.Presentation.Items;
 
-/// <summary>A row of an item's Storage table as an undo step holds it: the place by id, and the quantity typed.</summary>
-public sealed record StorageRowSnapshot(int? LocationId, string Sublocation, decimal? Quantity);
+/// <summary>A place stock was read at: a location and its sublocation.</summary>
+public sealed record StoragePlace(int LocationId, string Sublocation);
+
+/// <summary>
+/// A row of an item's Storage table as an undo step holds it: the place by id, the quantity typed, and the place it was
+/// read at (none for one typed in).
+/// </summary>
+public sealed record StorageRowSnapshot(int? LocationId, string Sublocation, decimal? Quantity, StoragePlace? ReadAt = null);
 
 /// <summary>
 /// A row of an item's Storage table (docs/adr/0048): a place, a location and its sublocation, and how much of the item is
@@ -36,8 +42,11 @@ public sealed class StorageRow : ObservableRow
         set => RaiseAndSetIfChanged(ref _quantity, value);
     }
 
+    /// <summary>The place stock had it at when the table was read, whatever is picked or typed since; null for a row typed in.</summary>
+    public StoragePlace? ReadAt { get; init; }
+
     /// <summary>Nothing picked or typed: a row left so is no place.</summary>
     public bool IsBlank => Location is null && Sublocation.Length == 0 && Quantity is null;
 
-    public StorageRowSnapshot ToSnapshot() => new(Location?.Id, Sublocation, Quantity);
+    public StorageRowSnapshot ToSnapshot() => new(Location?.Id, Sublocation, Quantity, ReadAt);
 }

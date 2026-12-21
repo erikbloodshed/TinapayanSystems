@@ -45,6 +45,31 @@ public sealed partial class ItemForm
     public IEnumerable<LocationDetail> StorageLocationsFor(StorageRow row) =>
         Choices.Locations.Where(l => l.IsActive || l.Id == row.Location?.Id);
 
+    /// <summary>Whether the table has a Sublocation column (Settings → Stock and Purchasing).</summary>
+    public bool ShowsSublocation => Choices.Fields.Sublocation;
+
+    /// <summary>
+    /// The sublocation a row is saved at: as typed, or, with no Sublocation column, the shelf it was itself read on while it's
+    /// at that location, and else what a delivery there would take (the item's own at its default location, none anywhere
+    /// else). Worked out as it's asked for, so a row moved and moved back is on its own shelf, and one typed before the column
+    /// went isn't used.
+    /// </summary>
+    public string StorageSublocationOf(StorageRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return ShowsSublocation ? row.Sublocation.Trim()
+            : row.ReadAt is { } place && place.LocationId == row.Location?.Id ? place.Sublocation
+            : row.Location is { } at && at.Id == DefaultLocation?.Id ? DefaultSublocation.Trim()
+            : string.Empty;
+    }
+
+    /// <summary>Whether a row shows nothing picked or typed: a sublocation left in it with no column to show it is nothing.</summary>
+    public bool IsBlankStorage(StorageRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.IsBlank || (!ShowsSublocation && row is { Location: null, Quantity: null });
+    }
+
     /// <summary>
     /// Each place on the table and each the table read and no longer has, with what was on hand there when it was read and
     /// what's typed (0 for a place taken off); none when nothing differs from what was read. A row whose quantity is
@@ -53,16 +78,16 @@ public sealed partial class ItemForm
     public IReadOnlyList<StorageChange> StorageChanges()
     {
         var read = _storageRead.GroupBy(r => PlaceKey(r.LocationId, r.Sublocation)).ToDictionary(g => g.Key, g => g.Sum(r => r.Quantity ?? 0m));
-        var rows = Storage.Where(r => !r.IsBlank).ToList();
+        var rows = Storage.Where(r => !IsBlankStorage(r)).Select(r => (LocationId: r.Location?.Id, Sublocation: StorageSublocationOf(r), r.Quantity)).ToList();
         List<StorageChange> changes =
         [
             .. rows.Select(r =>
             {
-                var onHand = read.GetValueOrDefault(PlaceKey(r.Location?.Id, r.Sublocation));
-                return new StorageChange(r.Location?.Id ?? 0, r.Sublocation.Trim(), onHand, r.Quantity ?? onHand);
+                var onHand = read.GetValueOrDefault(PlaceKey(r.LocationId, r.Sublocation));
+                return new StorageChange(r.LocationId ?? 0, r.Sublocation, onHand, r.Quantity ?? onHand);
             }),
         ];
-        var kept = rows.Select(r => PlaceKey(r.Location?.Id, r.Sublocation)).ToHashSet(StringComparer.Ordinal);
+        var kept = rows.Select(r => PlaceKey(r.LocationId, r.Sublocation)).ToHashSet(StringComparer.Ordinal);
         changes.AddRange(_storageRead
             .Where(r => !kept.Contains(PlaceKey(r.LocationId, r.Sublocation)))
             .Select(r => new StorageChange(r.LocationId ?? 0, r.Sublocation, r.Quantity ?? 0m, 0m)));
@@ -83,7 +108,7 @@ public sealed partial class ItemForm
         [
             .. stock.Places.Where(p => p.LocationId > 0)
                 .GroupBy(p => PlaceKey(p.LocationId, p.Sublocation))
-                .Select(g => new StorageRowSnapshot(g.First().LocationId, g.First().Sublocation, g.Sum(p => p.Quantity)))
+                .Select(g => new StorageRowSnapshot(g.First().LocationId, g.First().Sublocation, g.Sum(p => p.Quantity), new StoragePlace(g.First().LocationId, g.First().Sublocation)))
                 .OrderBy(r => names.GetValueOrDefault(r.LocationId ?? 0, string.Empty), StringComparer.CurrentCulture)
                 .ThenBy(r => r.Sublocation, StringComparer.CurrentCulture),
         ];
@@ -140,6 +165,7 @@ public sealed partial class ItemForm
         Location = Choices.Locations.FirstOrDefault(l => l.Id == row.LocationId),
         Sublocation = row.Sublocation,
         Quantity = row.Quantity,
+        ReadAt = row.ReadAt,
     });
 
     private StorageRow WatchedStorage(StorageRow row)

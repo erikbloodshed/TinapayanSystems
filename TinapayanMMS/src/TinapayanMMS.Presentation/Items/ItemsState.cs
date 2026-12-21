@@ -51,7 +51,7 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
 
     public IReadOnlyList<ItemSummary> Items { get; private set; } = [];
 
-    public ItemChoices Choices { get; private set; } = new([], [], [], []);
+    public ItemChoices Choices { get; private set; } = new([], [], [], [], ReceivingFields.Default);
 
     public IReadOnlyList<Choice> Categories => Choices.Categories;
 

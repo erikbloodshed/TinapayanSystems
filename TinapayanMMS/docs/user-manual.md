@@ -103,12 +103,12 @@ A count sheet warns too. It takes out the difference from what was expected when
 emptied while the count is going on, Complete can take it below 0; the warning names what's on hand now, which is the
 sign the sheet's figures are stale. Start the sheet again to count against what's there.
 
-**Receiving**: whether a purchase order's Receive tab has a **Sublocation** column, off to start with. Off, the tab leaves
-it out, for the rows waiting and the rows received alike: goods put away at their item's own location go to the item's
+**Receiving**: whether a purchase order's Receive tab, a return's lines and an item's Storage table have a **Sublocation**
+column, off to start with. Off, the Receive tab leaves it out, for the rows waiting and the rows received alike: goods put away at their item's own location go to the item's
 sublocation there, and anywhere else to none, even where a shelf was typed before the column was turned off. A row
 already in stock keeps the shelf it came in on. Tick it if your shop says which shelf or bin each delivery goes on.
 
-A purchase order already open shows the change at once. The delivery's slip is printed as before.
+A purchase order, a return or an item already open shows the change at once. The delivery's slip is printed as before.
 
 ### Printing
 
@@ -359,6 +359,11 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
       you save, revert or open the item again.
     - It takes Stock Control's Edit right besides Items'; without it the table only shows. A non-stocked item has none, and
       a change of the standard unit is saved before its quantities are.
+
+    The table's Sublocation column shows only while Settings → Stock and Purchasing asks for it. Without it, stock already on
+    a shelf stays there as its quantity changes, and pointing at the row's location names the shelf (two rows of one location
+    are two shelves of it); what's put at another place goes where a delivery
+    would: to the item's own sublocation at its default location, and to none anywhere else.
 
     The **Default Location** and its sublocation (a shelf, a bin) are where a delivery puts it away.
   - **Measurements** are of **one standard unit**: one tin, one tray, one roll. All are optional, and nothing in TinapayanMMS is

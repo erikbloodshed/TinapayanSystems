@@ -40,7 +40,7 @@ public interface IItemEditor
 /// <inheritdoc cref="IItemQueries"/>
 internal sealed class ItemQueries(
     IItemRepository items, ICategoryRepository categories, IUnitOfMeasureRepository units, ILocationRepository locations, ISupplierRepository suppliers,
-    IStockReads stock, ICurrentUser current) : IItemQueries
+    IStockReads stock, IStoresSettingsRepository settings, ICurrentUser current) : IItemQueries
 {
     public const string GoneText = "That item isn't there any more.";
 
@@ -80,7 +80,8 @@ internal sealed class ItemQueries(
             [.. (await categories.GetAllAsync(cancellationToken)).Select(c => new Choice(c.Id, c.Name, true))],
             [.. (await units.GetAllAsync(cancellationToken)).Select(u => new UnitOfMeasureDetail(u.Id, u.Name, u.Abbreviation))],
             [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)],
-            [.. (await suppliers.ListAsync(cancellationToken)).Select(s => new Choice(s.Id, s.Name, s.IsActive))]);
+            [.. (await suppliers.ListAsync(cancellationToken)).Select(s => new Choice(s.Id, s.Name, s.IsActive))],
+            ReceivingFields.Of(await settings.GetAsync(cancellationToken)));
     }
 
     public async Task<IReadOnlyList<SupplierCatalogLine>> GetCatalogAsync(int supplierId, CancellationToken cancellationToken)

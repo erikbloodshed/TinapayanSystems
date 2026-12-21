@@ -73,8 +73,13 @@ public sealed record UnitConversionAnswer(int FromUnitId, decimal PerOld);
 /// <summary>One of what an item's form picks from.</summary>
 public sealed record Choice(int Id, string Name, bool IsActive);
 
-/// <summary>What an item's form picks from: categories, units, locations with their sublocations, suppliers.</summary>
-public sealed record ItemChoices(IReadOnlyList<Choice> Categories, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<LocationDetail> Locations, IReadOnlyList<Choice> Suppliers);
+/// <summary>
+/// What an item's form picks from: categories, units, locations with their sublocations, suppliers; and whether its Storage
+/// table has a Sublocation column, as Settings → Stock and Purchasing says.
+/// </summary>
+public sealed record ItemChoices(
+    IReadOnlyList<Choice> Categories, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<LocationDetail> Locations, IReadOnlyList<Choice> Suppliers,
+    ReceivingFields Fields);
 
 /// <summary>An item a supplier sells, as the Suppliers screen's catalog shows it.</summary>
 public sealed record SupplierCatalogLine(int ItemId, string ItemName, string? SupplierCode, decimal? LastPrice);

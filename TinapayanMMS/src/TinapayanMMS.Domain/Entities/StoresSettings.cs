@@ -1,8 +1,9 @@
 namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
-/// The warehouse's own settings (Settings → Stock and Purchasing): which of a place's fields a purchase order's Receive tab
-/// asks for (docs/adr/0049), and whether a posting may take stock below 0 (docs/adr/0022).
+/// The warehouse's own settings (Settings → Stock and Purchasing): whether a purchase order's Receive tab, a return's
+/// lines and an item's Storage table ask for a sublocation (docs/adr/0049), and whether a posting may take stock below 0
+/// (docs/adr/0022).
 /// One row at most (<see cref="SingletonId"/>); none reads as the defaults.
 /// </summary>
 public sealed class StoresSettings
@@ -12,8 +13,8 @@ public sealed class StoresSettings
     public int Id { get; set; } = SingletonId;
 
     /// <summary>
-    /// The Receive tab shows a Sublocation column: off, what comes goes to its item's own sublocation at its location, or
-    /// none. Off as a new shop starts.
+    /// The Receive tab, a return's lines and an item's Storage table show a Sublocation column: off, what comes goes to its
+    /// item's own sublocation at its location, or none. Off as a new shop starts.
     /// </summary>
     public bool ReceivesSublocation { get; set; }
 
