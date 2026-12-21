@@ -506,7 +506,7 @@ Receive once the order's completed).
   - Each row is what came: the order's line it brings in, by its **Item** (one on several lines has each line's
     quantity and price after it, *Flour · 10 sack at 970.00*, to tell them apart), the **Quantity** and **Unit** (point at the
     quantity to see it in the item's standard unit), the **Location** and **Sublocation** it's put away in, the day it was **Received** and the
-    **Supplier's DR**, their delivery receipt or invoice number.
+    **DR/SI**, the number of the supplier's delivery receipt or sales invoice.
     The Sublocation column shows only while Settings → Stock and Purchasing asks for it. A non-stocked item's row
     reads **Non-stocked** in its Sublocation, which can't be typed in: it counts against the order and its price, but puts
     nothing into stock, so nothing of it goes back on a return either.
