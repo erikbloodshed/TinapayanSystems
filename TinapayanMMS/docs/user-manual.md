@@ -435,7 +435,7 @@ Nothing waits for an approval.
 An order is laid out as inFlow's: its buttons along the top; under them its header, the supplier and where and when it's
 received on the left, and on the right its **Order #**, **Date**, **Status** and who raised it; then two tabs along its
 foot, **Purchase** and **Receive**, from the moment it's opened. Purchase holds its lines, with the remarks and the
-totals under them. Receive shows its table from the start, laid out as Purchase's, with ten empty rows under the rows
+totals under them. Receive shows its table from the start, much as Purchase's, with ten empty rows under the rows
 typed: while nothing can be typed in them (a new order's, until it's saved; a cancelled order's) the empty rows are
 greyed, and a line under the table says why. Each tab has a light: red while there's nothing on it, yellow while it's
 under way (something received, or rows waiting), green when it's done (the Purchase tab once anything's ordered,
@@ -443,11 +443,12 @@ Receive once the order's completed).
 
 - **A new order**: the **Supplier**, the day the delivery is **Expected**, where it's received into
   (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order
-  number), and on the right the **Date** it's ordered, then its lines, typed straight into the table. Ten empty rows
-  wait under the lines, filled one after another as in inFlow: the row marked **+** takes the next line, and the row
+  number), and on the right the **Date** it's ordered, then its lines, typed straight into the table. Empty rows
+  wait under the lines to the foot of the table, filled one after another as in inFlow: the row marked **+** takes the next line, and the row
   under it opens once that line has its **Item**, so no row is passed by. Clicking a row further down puts the cursor
-  where the next line goes: in the marked row, or in the Item of a line still without one. However many lines you type,
-  ten empty rows are still there under them, and Save leaves them out. As in a spreadsheet, a row's list arrows show
+  where the next line goes: in the marked row, or in the Item of a line still without one. With more
+  lines than fit, the table scrolls by itself, an empty row always under the last line, and the totals stay in view.
+  Save leaves the empty rows out. As in a spreadsheet, a row's list arrows show
   only on the row the pointer is over or you're typing in. Under the table, **Insert Line** (or the **Insert** key)
   puts a blank line in above the line picked, or at the bottom with none picked, ready to type its item; **Remove
   Line** takes the line picked off the order. Drag a line by its row header (the grip at its left) to another place,
@@ -497,7 +498,7 @@ Receive once the order's completed).
   and the rows typed on its tabs are saved together by **Save**, the order's own changes first.
 - **Receive** an open order's goods on its **Receive** tab. There's no receiving report of its own: what came in is
   rows on the order, under the order's number, and **Save** settles them into stock. It needs Receiving's Edit right.
-  - The rows are typed as the Purchase tab's lines: ten empty rows wait under them, the next opening once the row above
+  - The rows are typed as the Purchase tab's lines are, but ten empty rows wait under them, the next opening once the row above
     names its order line; **Insert Line** (or **Insert**) puts a blank row in above the row picked, **Remove Line**
     takes the row picked away, both right under the table, and a row is dragged by its row header to another place.
     Undo takes each back. A row inserted and left blank between two others isn't passed by: Save asks for its order line

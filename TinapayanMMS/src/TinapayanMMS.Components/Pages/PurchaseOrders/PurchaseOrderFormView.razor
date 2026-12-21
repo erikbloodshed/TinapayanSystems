@@ -105,15 +105,14 @@
     // Everything brings in all that's still to come at once (docs/adr/0027).
     private RenderFragment OrderLines => __builder =>
     {
-            <div class="tab-card">
-                <h2 class="section-header">Lines</h2>
+            <div class="tab-card tab-card-fill">
                 <div class="table-card-lines order-lines">
-                    @* Ten empty rows as inFlow's, typed into from the first: the next opens once the line above it has its
-                       item, so no row is passed by and Save's "Line 2" is the table's second row. A line is dragged by its
+                    @* Empty rows to the foot of the tab, typed into from the first: the next opens once the line above it has
+                       its item, so no row is passed by and Save's "Line 2" is the table's second row. A line is dragged by its
                        row header to another place, as TinapayanRMS's recipe lines are, and saved in that order; Insert Line,
                        or the Insert key, puts a blank one in above the line picked. An order that can't be typed into (a
                        cancelled one) shows its lines as text, sorted by a click on a heading. *@
-                    <LineGrid @ref="_lines" TRow="PurchaseOrderLineRow" Items="State!.Lines" Columns="Columns" NewItem="@(State!.CanEditOrder ? State!.NewLine : null)" BlankRows="10" ReadOnly="@(!State!.CanEditOrder)"
+                    <LineGrid @ref="_lines" TRow="PurchaseOrderLineRow" Items="State!.Lines" Columns="Columns" NewItem="@(State!.CanEditOrder ? State!.NewLine : null)" Fills="true" ReadOnly="@(!State!.CanEditOrder)"
                               Reorderable="State!.CanEditOrder" InsertKey="State!.CanEditOrder" OpensAddRow="@(static (PurchaseOrderLineRow line) => line.Item is not null)" @bind-SelectedItem="State!.SelectedLine" />
                 </div>
                 @* Under the lines, as TinapayanRMS's recipe tables have it: the Vim keys' Delete clicks Remove Line too. *@

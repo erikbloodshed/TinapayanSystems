@@ -50,7 +50,7 @@ public class OrderTablesTests
         context.Render(context.Render<PurchaseOrderFormView>(p => p.Add(v => v.Form, form)).FindComponents<TabItem>()[0].Instance.ContentTemplate);
 
     private static string[] Column(IRenderedComponent<Microsoft.AspNetCore.Components.IComponent> view, string table, int at) =>
-        [.. view.FindAll($"{table} tbody tr:not(.add-row)").Select(row => row.Children[at].TextContent.Trim())];
+        [.. view.FindAll($"{table} tbody tr:not(.add-row, .fill-row)").Select(row => row.Children[at].TextContent.Trim())];
 
     private static string Shown(decimal value, string format) => value.ToString(format, CultureInfo.CurrentCulture);
 
@@ -65,7 +65,8 @@ public class OrderTablesTests
             var typed = PurchaseTabOf(context, form);
             typed.FindAll(".order-lines .sort-heading").Should().BeEmpty("its lines are saved in their order");
             typed.FindAll(".order-lines tbody tr")[0].QuerySelectorAll("input").Length.Should().BeGreaterThanOrEqualTo(3);
-            typed.FindAll(".order-lines tr.add-row").Should().HaveCount(10);
+            typed.FindAll(".order-lines tr.add-row").Should().ContainSingle();
+            typed.FindAll(".order-lines tr.fill-row").Should().ContainSingle("empty rows go on to the tab's foot");
             typed.FindAll(".remove-line").Should().NotBeEmpty();
         }
 

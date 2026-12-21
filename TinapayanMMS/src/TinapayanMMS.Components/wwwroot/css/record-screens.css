@@ -42,8 +42,9 @@
 }
 
 .discount-field {
-    position: relative;
     display: flex;
+    anchor-name: --discount-field;
+    anchor-scope: --discount-field;
 }
 
 /* The box gives up the arrow's room: a field is otherwise its cell's whole width, and pushed the arrow out of the cell. */
@@ -75,12 +76,16 @@
     font-size: 11px;
 }
 
+/* Fixed, and hung from its own box: the order's table scrolls by itself, and cut off a list opened on the line at its foot.
+   With no room under it in the window, it opens upwards. */
 .discount-choices {
-    position: absolute;
-    top: 100%;
-    right: -1px;
+    position: fixed;
+    position-anchor: --discount-field;
+    position-try-fallbacks: flip-block;
+    top: anchor(bottom);
+    right: calc(anchor(right) - 1px);
     z-index: 5;
-    min-width: calc(100% + 2px);
+    min-width: calc(anchor-size(width) + 2px);
     display: flex;
     flex-direction: column;
     border: 1px solid var(--card-border);
