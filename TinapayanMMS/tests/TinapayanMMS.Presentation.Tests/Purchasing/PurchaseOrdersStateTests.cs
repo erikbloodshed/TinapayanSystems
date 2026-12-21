@@ -114,7 +114,6 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         await view.List.NewFormCommand.ExecuteAsync();
         var form = view.Form!;
-        form.Location!.Id.Should().Be(Location.WarehouseId, "a new order is received into the shop's default place");
         var line = form.NewLine();
         line.Item = form.Choices.Items.Single();
         form.Lines.Add(line);
@@ -136,7 +135,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         form.ErrorMessage.Should().BeNull();
         var saved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(form.EditingId, Cancellation);
         (saved.TaxingSchemeId, saved.TaxName, saved.TaxRate, saved.LocationId, saved.Lines.Single().Discount)
-            .Should().Be(((int?)TaxingScheme.VatId, "VAT", 12m, (int?)Location.WarehouseId, 10m));
+            .Should().Be(((int?)TaxingScheme.VatId, "VAT", 12m, (int?)null, 10m));
 
         await form.CopyCommand.ExecuteAsync();
         var copy = view.Form!;
@@ -373,6 +372,61 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
             [((decimal?)4m, (DateOnly?)new DateOnly(2026, 12, 9)), (2m, new DateOnly(2026, 12, 9))]);
         form.ReceiveEverythingCommand.CanExecute().Should().BeFalse("everything has come");
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(150m);
+    });
+
+    [Test]
+    public Task A_row_starts_where_its_item_is_kept_and_an_older_orders_place_and_reference_stay_as_saved() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await UseCase<ILocationEditor>(buyer).SaveAsync(new([new LocationDetail(0, "Chiller", true, ["C1"])], [], []), Cancellation);
+        var chiller = (await UseCase<ILocationEditor>(buyer).GetAllAsync(Cancellation)).Single(l => l.Name == "Chiller").Id;
+        var yeast = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
+            0, "Yeast", null, null, w.Sack, null, null, null, null, null, null, null, null, chiller, "C1", null, true, null, null, []), null), Cancellation);
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, yeast, w.Sack, 4m, 50m), new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 2m, 1250m)],
+            Location.WarehouseId, "Q-77"), null), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
+
+        await form.AutoFillCommand.ExecuteAsync();
+
+        form.ReceiveLines.Select(l => (l.Location!.Id, l.Sublocation)).Should().Equal([(chiller, "C1"), (Location.WarehouseId, string.Empty)]);
+
+        form.Remarks = "Rush";
+        await form.SaveCommand.ExecuteAsync();
+
+        form.ErrorMessage.Should().BeNull();
+        var saved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        (saved!.Remarks, saved.LocationId, saved.SupplierReference).Should().Be(("Rush", (int?)Location.WarehouseId, "Q-77"));
+    });
+
+    [Test]
+    public Task Goods_dont_go_into_an_items_place_no_longer_in_use() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var locations = UseCase<ILocationEditor>(buyer);
+        await locations.SaveAsync(new([new LocationDetail(0, "Chiller", true, ["C1"])], [], []), Cancellation);
+        var chiller = (await locations.GetAllAsync(Cancellation)).Single(l => l.Name == "Chiller");
+        var yeast = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
+            0, "Yeast", null, null, w.Sack, null, null, null, null, null, null, null, null, chiller.Id, "C1", null, true, null, null, []), null), Cancellation);
+        await locations.SaveAsync(new([], [chiller with { IsActive = false }], []), Cancellation);
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, yeast, w.Sack, 4m, 50m)]), null), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
+
+        await form.AutoFillCommand.ExecuteAsync();
+
+        var row = form.ReceiveLines.Single();
+        (row.Location!.Id, row.Sublocation).Should().Be((Location.WarehouseId, string.Empty), "the shop's default place, with no shelf of the other's");
     });
 
     [Test]

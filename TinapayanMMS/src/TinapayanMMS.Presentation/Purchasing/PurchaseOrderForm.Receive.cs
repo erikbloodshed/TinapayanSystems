@@ -34,7 +34,7 @@ public sealed partial class PurchaseOrderForm
     public ScreenCommand RemoveReceiveLineCommand { get; private set; } = null!;
 
     /// <summary>
-    /// The Purchase tab's Receive Everything: all that's still to come, as ordered, into the order's place, today, saved and
+    /// The Purchase tab's Receive Everything: all that's still to come, as ordered, each item into its own place, today, saved and
     /// the order completed.
     /// </summary>
     public ScreenCommand ReceiveEverythingCommand { get; private set; } = null!;
@@ -340,8 +340,8 @@ public sealed partial class PurchaseOrderForm
                 row.Quantity = quantity > 0m ? quantity : null;
             }
 
-            row.Location = Location
-                ?? (item.DefaultLocationId is { } home ? Choices.Locations.FirstOrDefault(l => l.Id == home) : null)
+            // Where the item's kept, while that place is in use, else where the user works: the order itself names no place.
+            row.Location = (item.DefaultLocationId is { } home ? Choices.Locations.FirstOrDefault(l => l.Id == home && l.IsActive) : null)
                 ?? _user.StartingLocation(Choices.Locations);
             row.Sublocation = BringsStock(row) ? SublocationAt(row) : string.Empty;
         }

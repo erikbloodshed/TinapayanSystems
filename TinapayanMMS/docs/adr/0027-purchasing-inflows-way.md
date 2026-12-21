@@ -261,3 +261,12 @@ order has come staying under its rows ("Received 40% of the order").
 inFlow's order has a fourth tab, Unstock, where what the Return tab only records takes the goods out of stock. Asked,
 the owner chose to leave it out: "it is redundant because there is a return tab already". A row's Return still posts
 its RTV and takes the goods out of stock at once.
+
+## Amended 2026-12-21: no place or supplier's reference on the order
+
+The owner: "the Receive into field and Supplier's Ref Field is redudant since in the Receive tab the user can enter the
+Location as well as the suppliers Ref which is the SI/DR". The order's header and its slip have neither now: where goods
+go and the supplier's number (the column is **Supplier's SI/DR**) are each received row's. A row starts at its item's
+default location while that's active, else the user's, else the shop's, where it started at the order's. The order's `LocationId` and
+`SupplierReference` columns stay, with what was saved in them, sent back as they were on a save; a new order leaves both
+empty.

@@ -731,16 +731,17 @@ textarea.e-input::placeholder,
     width: 100px;
 }
 
-/* A purchase order's header, as inFlow's: its supplier, where and when it's received on the left; on the right its
-   number, date, status and who raised it, each label beside its value. */
+/* A purchase order's header, as inFlow's: its supplier and when it's expected on the left; on the right its number, date,
+   status and who raised it, two to a row, each label beside its value. In a narrow window they go under the supplier. */
 .order-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
-    gap: 24px;
+    gap: 8px 24px;
 }
 
 .order-header-fields {
-    flex: 1;
+    flex: 1 1 380px;
     min-width: 0;
 }
 
@@ -751,7 +752,7 @@ textarea.e-input::placeholder,
 .order-facts {
     flex: none;
     display: grid;
-    grid-template-columns: auto 170px;
+    grid-template-columns: auto 124px auto 150px;
     align-items: center;
     gap: 6px 12px;
 }

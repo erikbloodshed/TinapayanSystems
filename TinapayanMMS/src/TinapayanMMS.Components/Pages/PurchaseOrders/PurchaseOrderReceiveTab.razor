@@ -130,9 +130,9 @@
                 CssClass = "col-date", Format = DateField.Format, Tooltip = "The day it came: the row above's, or today, to start with.",
                 Edit = row => @<DateField Value="row.ReceivedOn" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.ReceivedOn), static (ReceivedLineRow r, DateOnly? v) => r.ReceivedOn = v))" CssClass="cell-field" />,
             },
-            new("DR/SI", l => l.Reference)
+            new("Supplier's SI/DR", l => l.Reference)
             {
-                CssClass = "col-reference", Tooltip = "The number of the supplier's delivery receipt (DR) or sales invoice (SI) it came on: the row above's to start with.",
+                CssClass = "col-reference", Tooltip = "The number of the supplier's sales invoice (SI) or delivery receipt (DR) it came on: the row above's to start with.",
                 Edit = row => @<TextField Value="@row.Reference" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Reference), static (ReceivedLineRow r, string v) => r.Reference = v))" CssClass="cell-field" />,
             },
         ];

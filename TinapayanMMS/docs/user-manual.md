@@ -432,8 +432,8 @@ Everything bought from a supplier goes through an order: goods come in on its **
 supplier on a return (section 8). What's bought without one, at the market say, needs an order made for it first.
 Nothing waits for an approval.
 
-An order is laid out as inFlow's: its buttons along the top; under them its header, the supplier and where and when it's
-received on the left, and on the right its **Order #**, **Date**, **Status** and who raised it; then two tabs along its
+An order is laid out as inFlow's: its buttons along the top; under them its header, the supplier and when it's
+expected on the left, and on the right its **Order #**, **Date**, **Status** and who raised it; then two tabs along its
 foot, **Purchase** and **Receive**, from the moment it's opened. Purchase holds its lines, with the remarks and the
 totals under them. Receive shows its table from the start, as Purchase's, with empty rows under the rows
 typed: while nothing can be typed in them (a new order's, until it's saved; a cancelled order's) the empty rows are
@@ -441,9 +441,7 @@ greyed, and a line under the table says why. Each tab has a light: red while the
 under way (something received, or rows waiting), green when it's done (the Purchase tab once anything's ordered,
 Receive once the order's completed).
 
-- **A new order**: the **Supplier**, the day the delivery is **Expected**, where it's received into
-  (**Receive Into**: your own default location to start with) and the **Supplier's Ref.** (their quotation or order
-  number), and on the right the **Date** it's ordered, then its lines, typed straight into the table. Empty rows
+- **A new order**: the **Supplier**, the day the delivery is **Expected**, and on the right the **Date** it's ordered, then its lines, typed straight into the table. Empty rows
   wait under the lines to the foot of the table, filled one after another as in inFlow: the row marked **+** takes the next line, and the row
   under it opens once that line has its **Item**, so no row is passed by. Clicking a row further down puts the cursor
   where the next line goes: in the marked row, or in the Item of a line still without one. With more
@@ -480,7 +478,7 @@ Receive once the order's completed).
   (every line before discount), **Discount** (when there is one), the tax at the scheme's rate on every line's amount
   (*VAT 12%*), and **Total**. **Save** numbers it
   (PO-2026-0001) and it's open: goods can come against it at once, and the supplier's catalog takes its prices before
-  discount. **Copy** starts a new order with the order's supplier, place and lines, dated today.
+  discount. **Copy** starts a new order with the order's supplier and lines, dated today.
 - **An order can be changed and saved again at every step but cancelled** (reopen a cancelled one first): open, partly received or completed. Its
   supplier, dates, taxing scheme, prices, discounts and the rest change, and its lines too: add one, change a quantity,
   or change or **Remove** a line nothing has come against. A line goods have come in on
@@ -506,12 +504,12 @@ Receive once the order's completed).
   - Each row is what came: the order's line it brings in, by its **Item** (one on several lines has each line's
     quantity and price after it, *Flour · 10 sack at 970.00*, to tell them apart), the **Quantity** and **Unit** (point at the
     quantity to see it in the item's standard unit), the **Location** and **Sublocation** it's put away in, the day it was **Received** and the
-    **DR/SI**, the number of the supplier's delivery receipt or sales invoice.
+    **Supplier's SI/DR**, the number of their sales invoice or delivery receipt.
     The Sublocation column shows only while Settings → Stock and Purchasing asks for it. A non-stocked item's row
     reads **Non-stocked** in its Sublocation, which can't be typed in: it counts against the order and its price, but puts
     nothing into stock, so nothing of it goes back on a return either.
-    **Auto Fill** adds a row for each of the order's lines with some still to come, all of what's left of it, into the
-    order's place (else the item's). A new row starts on the day and DR of
+    **Auto Fill** adds a row for each of the order's lines with some still to come, all of what's left of it. A row
+    starts at its item's **Default Location** (else yours, else the shop's), and you can change it. A new row starts on the day and DR of
     the row above it, or today; picking a row's order line fills in the rest.
   - **Save** puts what the rows say into stock, each row priced at its order line's price after discount, each on its own
     day: a row added brings its goods in, a row raised or lowered posts the difference, and **a row taken off takes its
@@ -527,7 +525,7 @@ Receive once the order's completed).
     supplier. Stock that has been transferred, used or moved on can't be taken back either: Save says which item is short,
     and where.
   - **Receive Everything**, under the **Purchase** tab's totals, is for a delivery that came just as ordered: it asks first, then
-    fills in everything still to come, into the order's place, today, saves it into stock and completes the order.
+    fills in everything still to come, each item into its **Default Location** (else yours, else the shop's), today, saves it into stock and completes the order.
 - **The order's own lines and the Receive tab are saved together by Save**, the order's changes first, then what came
   in. The Purchase Order Status report shows what went back of each order on returns to its supplier.
 - **An order stays open until it's completed**, even once everything ordered has come (it reads **All received**), so

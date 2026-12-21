@@ -7,12 +7,12 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Purchase Orders view, laid out as inFlow's purchase order: its buttons (those its step and the user's
-   rights allow), its header (the supplier, where it's received into and when on the left; its number, date, status and
-   who raised it on the right), then its tabs along the foot, each with its light: its lines typed straight into, as
+   rights allow), its header (the supplier and when it's expected on the left; its number, date, status and who raised it
+   on the right), then its tabs along the foot, each with its light: its lines typed straight into, as
    TinapayanRMS's tables are, with the taxing scheme, remarks and totals under them; what came, received a row at a time;
    what went back.
-   An open order is typed into until a receipt is posted against it, then its prices and discounts, expected day, place
-   and remarks; the rest only show (docs/adr/0027, 0041). *@
+   An open order is typed into until a receipt is posted against it, then its prices and discounts, expected day and
+   remarks; the rest only show (docs/adr/0027, 0041). *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
@@ -20,7 +20,7 @@
                 <ActionButton Icon="AppIcon.Print" Tooltip="Print: previews its slip as it shows now, to print or save as a PDF." OnClick="Print" />
                 @if (State!.CanEdit)
                 {
-                    <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy: a new order with this one's supplier, place and lines, dated today." />
+                    <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy: a new order with this one's supplier and lines, dated today." />
                 }
                 @if (State!.CanEditOrder || State!.CanReceive)
                 {
@@ -49,15 +49,6 @@
                     <label class="form-label" for="po-expected">Expected</label>
                     <DateField ID="po-expected" Value="State!.ExpectedOn" ValueChanged="d => State!.ExpectedOn = d" AllowEmpty="true"
                                ReadOnly="@(!State!.CanEditOrder)" Tooltip="When the delivery is expected" />
-                </div>
-
-                <div class="header-fields">
-                    <label class="form-label" for="po-location">Receive Into</label>
-                    <PickField TItem="LocationDetail" ID="po-location" Items="State!.LocationChoices" Value="State!.Location" ValueChanged="v => State!.Location = v"
-                               TextOf="l => l.Name" Disabled="!State!.CanEditOrder" CssClass="field" Tooltip="Where its goods are received into: each row's place to start with" />
-
-                    <label class="form-label" for="po-reference">Supplier's Ref.</label>
-                    <TextField ID="po-reference" @bind-Value="State!.SupplierReference" ReadOnly="!State!.CanEditOrder" Tooltip="The supplier's own number for it: their quotation or order number" />
                 </div>
             </div>
 
@@ -165,7 +156,7 @@
                             @if (State!.CanReceive && State!.CanEdit)
                             {
                                 <CommandButton Command="State!.ReceiveEverythingCommand" Icon="AppIcon.Download" Label="Receive Everything"
-                                               Tooltip="Receive Everything: all that's still to come, as ordered, into the order's place, today, saved into stock and the order completed (asks first)." />
+                                               Tooltip="Receive Everything: all that's still to come, as ordered, each item into its own place, today, saved into stock and the order completed (asks first)." />
                             }
                             @if (State!.CanCancel)
                             {

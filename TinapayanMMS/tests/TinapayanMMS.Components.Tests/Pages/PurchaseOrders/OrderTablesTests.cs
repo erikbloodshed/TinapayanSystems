@@ -104,7 +104,7 @@ public class OrderTablesTests
         var tab = context.Render<PurchaseOrderReceiveTab>(p => p.Add(t => t.State, form));
 
         tab.FindAll(".receipt-lines input").Should().BeEmpty();
-        tab.FindAll(".receipt-lines th")[^1].TextContent.Trim().Should().Be("DR/SI");
+        tab.FindAll(".receipt-lines th")[^1].TextContent.Trim().Should().Be("Supplier's SI/DR");
         tab.FindAll(".receipt-lines tr.add-row").Should().ContainSingle().Which.HasAttribute("inert").Should().BeTrue();
         tab.FindAll(".receipt-lines tr.fill-row").Should().ContainSingle("empty rows go on to the tab's foot");
         await tab.FindAll(".receipt-lines .sort-heading")[0].ClickAsync(new());

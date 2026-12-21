@@ -98,7 +98,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     public ScreenCommand CancelOrderCommand { get; }
 
-    /// <summary>Copy: a new order with this one's supplier, place and lines, dated today.</summary>
+    /// <summary>Copy: a new order with this one's supplier and lines, dated today.</summary>
     public ScreenCommand CopyCommand { get; }
 
     public ScreenCommand DeleteCommand { get; }
@@ -222,20 +222,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         }
     }
 
-    private LocationDetail? _location;
-
     // An item being picked sets its line's unit: that's not a switch of units to rescale the price by.
     private bool _pickingItem;
-
-    /// <summary>Where its goods are received into: the user's own location to start with.</summary>
-    public LocationDetail? Location { get => _location; set => RaiseAndSetIfChanged(ref _location, value); }
-
-    public IEnumerable<LocationDetail> LocationChoices => Choices.Locations.Where(l => l.IsActive || l.Id == Location?.Id);
-
-    private string _supplierReference = string.Empty;
-
-    /// <summary>The supplier's own number for it: their quotation or order number.</summary>
-    public string SupplierReference { get => _supplierReference; set => RaiseAndSetIfChanged(ref _supplierReference, value ?? string.Empty); }
 
     private DateOnly? _expectedOn;
 
@@ -338,21 +326,21 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
             EditingId = 0;
             SavedVersion = null;
             SelectedId = null;
-            Show(new PurchaseOrderFormSnapshot(0, _view.Today, null, null, string.Empty, [], _user.StartingLocation(Choices.Locations)?.Id), []);
+            Show(new PurchaseOrderFormSnapshot(0, _view.Today, null, null, string.Empty, []), []);
         });
         AreDetailsReady = true;
         History.MarkClean();
         RaiseSavedChanged();
     }
 
-    /// <summary>Copy: a new draft like <paramref name="copy"/>, dated today with no expected day or reference; unsaved.</summary>
+    /// <summary>Copy: a new draft like <paramref name="copy"/>, dated today with no expected day; unsaved.</summary>
     internal void StartCopyOf(PurchaseOrderFormSnapshot copy)
     {
         StartNew();
         ApplyRestore(() => Show(
             copy with
             {
-                EditingId = 0, OrderedOn = _view.Today, ExpectedOn = null, SupplierReference = string.Empty, Lines = [.. copy.Lines.Select(l => l with { LineId = 0 })],
+                EditingId = 0, OrderedOn = _view.Today, ExpectedOn = null, Lines = [.. copy.Lines.Select(l => l with { LineId = 0 })],
                 Receive = null,
             },
             []));
@@ -363,7 +351,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         d.Id, d.OrderedOn, d.SupplierId, d.ExpectedOn, d.Remarks ?? string.Empty,
         [.. d.Lines.Select(l => new PurchaseOrderLineSnapshot(
             l.Id, l.ItemId, l.UnitId, l.Quantity, l.UnitPrice, l.Discount == 0m ? null : l.Discount, l.IsDiscountPercent))],
-        d.LocationId, d.SupplierReference ?? string.Empty, TaxingSchemeId: d.TaxingSchemeId);
+        TaxingSchemeId: d.TaxingSchemeId);
 
     private void Show(PurchaseOrderFormSnapshot s, IReadOnlyList<PurchaseOrderLineDetail> saved)
     {
@@ -373,8 +361,6 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         Supplier = Choices.Suppliers.FirstOrDefault(c => c.Id == s.SupplierId);
         TaxingScheme = Choices.TaxingSchemes.FirstOrDefault(t => t.Id == s.TaxingSchemeId);
         ExpectedOn = s.ExpectedOn;
-        Location = Choices.Locations.FirstOrDefault(l => l.Id == s.LocationId);
-        SupplierReference = s.SupplierReference;
         Remarks = s.Remarks;
         Lines.Clear();
         foreach (var line in s.Lines)
@@ -479,8 +465,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     public PurchaseOrderFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override PurchaseOrderFormSnapshot CaptureSnapshot() =>
-        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Select(l => l.ToSnapshot())], Location?.Id, SupplierReference,
-            CaptureReceive(), TaxingScheme?.Id);
+        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Select(l => l.ToSnapshot())], CaptureReceive(), TaxingScheme?.Id);
 
     protected override void RestoreSnapshot(PurchaseOrderFormSnapshot snapshot, PurchaseOrderFormSnapshot? settledThen)
     {
@@ -533,7 +518,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
             [.. ToSave(Lines, static l => l.IsBlank).Select(l => new PurchaseOrderLineDetail(
                 l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.UnitPrice ?? 0m,
                 Discount: l.Discount ?? 0m, IsDiscountPercent: l.IsDiscountPercent))],
-            Location?.Id, string.IsNullOrWhiteSpace(SupplierReference) ? null : SupplierReference.Trim(), TaxingSchemeId: TaxingScheme?.Id),
+            // The place and the supplier's reference an order had before its form lost them (docs/adr/0027), kept as saved.
+            _saved?.LocationId, _saved?.SupplierReference, TaxingSchemeId: TaxingScheme?.Id),
         SavedVersionToSend);
 
     private async Task SaveAsync()
@@ -629,7 +615,6 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     internal void TakeLoad(Load load)
     {
         Supplier = Supplier is { } s ? Choices.Suppliers.FirstOrDefault(x => x.Id == s.Id) : null;
-        Location = Location is { } l ? Choices.Locations.FirstOrDefault(x => x.Id == l.Id) : null;
         TaxingScheme = TaxingScheme is { } t ? Choices.TaxingSchemes.FirstOrDefault(x => x.Id == t.Id) : null;
         foreach (var row in Lines)
         {

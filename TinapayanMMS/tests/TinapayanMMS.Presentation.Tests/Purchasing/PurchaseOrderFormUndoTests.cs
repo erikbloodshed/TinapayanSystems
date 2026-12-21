@@ -33,8 +33,6 @@ public class PurchaseOrderFormUndoTests
         Gen.Select(Gen.Int[0, 3], Gen.Int[0, 3]).Select((r, d) => (Step)new TypeDiscount(r, d)),
         Gen.Int[0, 3].Select(r => (Step)new FlipPercent(r)),
         Gen.Int[0, 2].Select(t => (Step)new PickScheme(t)),
-        Gen.Int[0, 1].Select(l => (Step)new PickLocation(l)),
-        Gen.Int[0, 2].Select(t => (Step)new TypeReference(t)),
         Gen.Const<Step>(new Undo()),
         Gen.Const<Step>(new Redo()));
 
@@ -118,12 +116,6 @@ public class PurchaseOrderFormUndoTests
             case PickScheme(var t):
                 form.TaxingScheme = t < form.Choices.TaxingSchemes.Count ? form.Choices.TaxingSchemes[t] : null;
                 break;
-            case PickLocation(var l):
-                form.Location = form.Choices.Locations[l];
-                break;
-            case TypeReference(var t):
-                form.SupplierReference = t == 0 ? string.Empty : $"Q-{t}";
-                break;
         }
     }
 
@@ -157,10 +149,6 @@ public class PurchaseOrderFormUndoTests
     private sealed record FlipPercent(int Row) : Step;
 
     private sealed record PickScheme(int Scheme) : Step;
-
-    private sealed record PickLocation(int Location) : Step;
-
-    private sealed record TypeReference(int Text) : Step;
 
     private sealed record Undo : Step;
 
