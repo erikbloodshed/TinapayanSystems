@@ -813,38 +813,6 @@ textarea.e-input::placeholder,
     padding-top: 4px;
 }
 
-/* The tabs at a form's foot (an item's, a purchase order's), as tall as the open records' at its top, where the shared
-   strip's 44px (base.css) took the room from what's on them. */
-.details-tabs.e-tab .e-tab-header.e-horizontal-bottom,
-.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-items,
-.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-item:not(.e-separator) {
-    height: 28px;
-    min-height: 28px;
-}
-
-.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-item .e-tab-wrap,
-.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-item .e-text-wrap,
-.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-item.e-active .e-text-wrap,
-.details-tabs.e-tab.e-focused .e-tab-header.e-horizontal-bottom .e-toolbar-item .e-tab-wrap:focus .e-text-wrap {
-    height: 28px;
-}
-
-/* The arrows it scrolls by when its tabs don't fit the form. */
-.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-scroll-nav {
-    height: 28px;
-    min-height: 28px;
-}
-
-.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-scroll-nav .e-nav-arrow {
-    width: 28px;
-    height: 28px;
-    line-height: 28px;
-}
-
-.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-scroll-nav .e-nav-arrow::before {
-    line-height: 28px;
-}
-
 /* A purchase order's tab's light (TabHeader's icon), as inFlow's: red while there's nothing on it, yellow while it's under
    way, green when it's done. Over the theme's own icon size, which is more particular. */
 .details-tabs.e-tab .e-tab-header .e-toolbar-item .e-tab-icon.tab-light {
