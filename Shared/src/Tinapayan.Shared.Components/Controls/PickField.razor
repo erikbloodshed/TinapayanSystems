@@ -49,7 +49,7 @@ else
     private RenderFragment ComboBox =>
         @<PickComboBox @ref="_box" TItem="TItem" ID="@ID" DataSource="_choices" Value="ShownIndex" ValueChanged="OnValueChanged" DebounceDelay="0"
                      AllowFiltering="true" FilterType="FilterType.Contains" AllowCustom="false" Autofill="false" Placeholder="@Placeholder"
-                     Enabled="!Disabled" CssClass="@($"field {CssClass}{ListClass}")" ShowClearButton="false" data-title="@Tooltip" PopupWidth="@PopupWidth" PopupHeight="@PopupHeight"
+                     Enabled="!Disabled" CssClass="@($"field {CssClass}{ListClass}")" ShowClearButton="false" data-title="@Tooltip" PopupWidth="@PopupWidth" PopupHeight="300px"
                      EnterOnTyped="OnEnter">
             <ComboBoxFieldSettings Text="Text" Value="Index" />
             <ComboBoxEvents TValue="int?" TItem="Choice" Created="OnCreated" Focus="OnFocus" Blur="OnBlur" Filtering="OnFiltering" OnValueSelect="OnSelect" />
@@ -64,6 +64,15 @@ else
                                 {
                                     <span class="@(column.IsNumber ? "number" : null)">@column.Title</span>
                                 }
+                            </div>
+                            @* The columns' lines, from the headings to the foot, over the lines listed and the empty rows under them. *@
+                            <div class="pick-lines" aria-hidden="true">
+                                <div style="@ColumnWidths">
+                                    @foreach (var _ in Columns)
+                                    {
+                                        <span></span>
+                                    }
+                                </div>
                             </div>
                         }
                         @if (Info is not null)
@@ -158,9 +167,6 @@ else
     [Parameter] public string? CssClass { get; set; }
 
     [Parameter] public string PopupWidth { get; set; } = "100%";
-
-    /// <summary>The most the open list is tall, its headings and foot with it.</summary>
-    [Parameter] public string PopupHeight { get; set; } = "300px";
 
     /// <summary>The list as a table under headings, in place of the names alone (or ItemTemplate): the first column the name.</summary>
     [Parameter] public IReadOnlyList<PickColumn<TItem>>? Columns { get; set; }

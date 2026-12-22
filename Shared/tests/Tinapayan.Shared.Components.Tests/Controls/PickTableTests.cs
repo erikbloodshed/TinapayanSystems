@@ -59,6 +59,7 @@ public class PickTableTests
         field.FindAll(".pick-headings span").Select(s => s.TextContent).Should().Equal("Item", "Category", "On Hand");
         field.FindAll("li.e-list-item")[1].QuerySelectorAll(".pick-row span").Select(s => s.TextContent).Should().Equal("Sea Salt", "Dry", "7");
         field.FindAll(".pick-row").Select(r => r.GetAttribute("style")).Distinct().Should().ContainSingle();
+        field.Find(".pick-lines > div").GetAttribute("style").Should().Be(field.Find(".pick-headings").GetAttribute("style"), "the lines go down between the same columns");
         field.FindAll(".pick-add").Should().BeEmpty("nothing can be added to it");
     }
 
