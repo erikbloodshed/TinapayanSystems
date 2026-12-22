@@ -445,7 +445,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     });
 
     [Test]
-    public Task An_orders_price_shows_on_an_item_being_typed_into_and_its_save_leaves_it() => UiThread.RunAsync(async () =>
+    public Task A_delivered_price_shows_on_an_item_being_typed_into_and_its_save_leaves_it() => UiThread.RunAsync(async () =>
     {
         using var services = await KeeperAsync();
         var flour = await SaveAsync(services, "Flour");
@@ -455,16 +455,16 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         form.Suppliers.Should().BeEmpty();
         Step(form, () => form.Remarks = "For breads");
 
-        // Another PC's order, which saves no item.
-        await SeedSupplierPriceAsync(flour, view.Choices.Suppliers.Single().Id, 52.75m, VatType.Inclusive);
+        // Another PC's delivery, which saves no item.
+        await SeedSupplierPriceAsync(flour, view.Choices.Suppliers.Single().Id, 52.75m);
         await view.LoadCommand.ExecuteAsync();
         await view.WhenIdleAsync();
 
         (form.Remarks, form.HasUnsavedChanges, form.SupplierPriceUnit).Should().Be(("For breads", true, "kg"));
-        form.Suppliers.Should().Equal(new CatalogRow("Mills Co", 52.75m, VatType.Inclusive));
+        form.Suppliers.Should().Equal(new CatalogRow("Mills Co", 52.75m));
         await form.SaveCommand.ExecuteAsync();
         form.ErrorMessage.Should().BeNull();
-        form.Suppliers.Should().Equal(new CatalogRow("Mills Co", 52.75m, VatType.Inclusive));
+        form.Suppliers.Should().Equal(new CatalogRow("Mills Co", 52.75m));
     });
 
     private static Task AsksForSublocationAsync(ServiceProvider services, bool asks) =>

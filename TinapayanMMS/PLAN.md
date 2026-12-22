@@ -102,10 +102,10 @@ and last changed them and when.
   the conversion asked, who made it and when (ADR 0044).
 - **`Supplier`**: name (unique), contact person, phone, email, address, TIN, terms, lead time in days, the taxing scheme
   its orders start with (ADR 0042), remarks, active.
-  **`SupplierItem`**: a supplier's catalog entry for an item, unique per pair: their last price, of one of the item's purchasing unit (its standard unit with none), how it
-  stands to VAT (none, in it, or on top; empty by the supplier's scheme, ADR 0051) and the day it was set.
-  Saving a purchase order adds its items that aren't there and reprices those that are (ADR 0041), with the order's VAT. Nothing else
-  writes it but the Supplier Catalogs import, and an item's save only rescales the prices to another purchasing unit (ADR 0052).
+  **`SupplierItem`**: a supplier's catalog entry for an item, unique per pair: their last price, what was
+  paid for one of the item's purchasing unit (its standard unit with none), any VAT in it, before discount, and the day it came at it.
+  Goods coming in on a purchase order write it, from the supplier's latest delivery, and it follows their corrections (ADR 0053). Nothing
+  else writes it but the Supplier Catalogs import, and an item's save only rescales the prices to another purchasing unit (ADR 0052).
 - **`Location`** ("Warehouse" seeded, as the default, and put back by a master reset, ADR 0028) with its address, and
   **`Sublocation`** (suggestions per location; one typed on a line is added). Exactly one location is the shop's
   default, and active. A location that holds stock can't be taken out of use; one nothing refers to can be deleted. A

@@ -330,6 +330,157 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
         await UseCase<IItemEditor>(w.Buyer).SaveAsync(new ItemSaveRequest(item with { InventoryType = type }, item.UpdatedAt), Cancellation);
     }
 
+    [Test]
+    public async Task What_came_prices_its_item_at_what_is_paid_with_any_VAT_in_it_on_the_day_it_came()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        foreach (var (vat, price, paid) in new[] { (VatType.Exclusive, 1300m, 1456m), (VatType.Inclusive, 1500m, 1500m), (VatType.NoVat, 1350m, 1350m) })
+        {
+            var order = await PlacedAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, price, Discount: 10m, IsDiscountPercent: true), vat: vat);
+            await ReceiveAsync(w, order.Id, Sacks(w, order.Lines.Single().Id, 1m));
+
+            (await PriceAsync(w, w.Mills)).Should().Be((paid, Today), $"{vat}, a part of it come, before discount");
+        }
+    }
+
+    [Test]
+    public async Task An_item_given_free_joins_its_supplier_with_no_price_and_leaves_the_one_there()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var other = await OtherSupplierAsync(buyer);
+        var priced = await PlacedAsync(w);
+        await ReceiveAsync(w, priced.Id, Sacks(w, priced.Lines.Single().Id, 1m));
+        foreach (var supplier in new[] { w.Mills, other })
+        {
+            var free = await PlacedAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 1m, 1500m, Discount: 100m, IsDiscountPercent: true), supplier);
+            await ReceiveAsync(w, free.Id, Sacks(w, free.Lines.Single().Id, 1m));
+        }
+
+        (await PriceAsync(w, w.Mills)).Should().Be((1250m, Today));
+        (await PriceAsync(w, other)).Should().Be((null, null));
+    }
+
+    [Test]
+    public async Task A_price_follows_the_latest_delivery_and_goes_back_as_one_is_taken_off()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var newer = await PlacedAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1400m));
+        await ReceiveAsync(w, newer.Id, Sacks(w, newer.Lines.Single().Id, 1m));
+        var older = await PlacedAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1200m));
+        await ReceiveAsync(w, older.Id, [Sacks(w, older.Lines.Single().Id, 1m)[0] with { ReceivedOn = Today.AddDays(1) }]);
+        (await PriceAsync(w, w.Mills)).Should().Be((1200m, Today.AddDays(1)));
+
+        var came = (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(older.Id, Cancellation)).Received.Single();
+        await ReceiveAsync(w, older.Id, [came with { ReceivedOn = Today }]);
+        (await PriceAsync(w, w.Mills)).Should().Be((1200m, Today), "the last typed of a day's");
+        await ReceiveAsync(w, older.Id, []);
+        (await PriceAsync(w, w.Mills)).Should().Be((1400m, Today));
+
+        await ReceiveAsync(w, newer.Id, []);
+        (await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation)).Suppliers.Should().BeEmpty("nothing of it came from them after all");
+    }
+
+    [Test]
+    public async Task Correcting_an_order_goods_came_on_corrects_the_price_even_once_its_completed()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var other = await OtherSupplierAsync(buyer);
+        var editor = UseCase<IPurchaseOrderEditor>(buyer);
+        var order = await PlacedAsync(w, vat: VatType.Exclusive);
+        await UseCase<IPurchaseOrderStockEditor>(buyer).SaveAsync(
+            new PurchaseOrderStockRequest(order.Id, Sacks(w, order.Lines.Single().Id, 4m), order.UpdatedAt, Completes: true), Cancellation);
+        async Task CorrectAsync(Func<PurchaseOrderDetail, PurchaseOrderDetail> change)
+        {
+            var opened = await OrderAsync(w, order.Id);
+            await editor.SaveAsync(new PurchaseOrderSaveRequest(change(opened), opened.UpdatedAt), Cancellation);
+        }
+
+        await CorrectAsync(o => o with { Lines = [o.Lines.Single() with { UnitPrice = 1300m }] });
+        (await PriceAsync(w, w.Mills)).Should().Be((1456m, Today));
+        await CorrectAsync(o => o with { VatType = VatType.Inclusive });
+        (await PriceAsync(w, w.Mills)).Should().Be((1300m, Today), "the VAT was in it");
+        await CorrectAsync(o => o with { SupplierId = other });
+
+        (await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation)).Suppliers.Should().Equal([new CatalogEntry(other, 1300m)], "it never came from the first");
+    }
+
+    [Test]
+    public async Task An_imported_price_gives_way_to_a_later_delivery_and_comes_back_as_its_taken_off()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await ImportedAsync(1500m, Today);
+        var order = await PlacedAsync(w);
+
+        await ReceiveAsync(w, order.Id, [Sacks(w, order.Lines.Single().Id, 1m)[0] with { ReceivedOn = Today.AddDays(-3) }]);
+        (await PriceAsync(w, w.Mills)).Should().Be((1500m, Today), "it came before the list did");
+        var came = (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(order.Id, Cancellation)).Received.Single();
+        await ReceiveAsync(w, order.Id, [came with { ReceivedOn = Today }]);
+        (await PriceAsync(w, w.Mills)).Should().Be((1250m, Today));
+        await ReceiveAsync(w, order.Id, []);
+        (await PriceAsync(w, w.Mills)).Should().Be((1500m, Today));
+    }
+
+    [Test]
+    public async Task A_price_corrected_away_goes()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var order = await PlacedAsync(w);
+        await ReceiveAsync(w, order.Id, Sacks(w, order.Lines.Single().Id, 1m));
+        var opened = await OrderAsync(w, order.Id);
+
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(opened with { Lines = [opened.Lines.Single() with { Discount = 100m, IsDiscountPercent = true }] }, opened.UpdatedAt), Cancellation);
+
+        (await PriceAsync(w, w.Mills)).Should().Be((null, null), "it was free after all");
+    }
+
+    [Test]
+    public async Task Deliveries_saved_at_once_that_price_each_others_items_wait_and_are_all_saved()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var sugar = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
+            0, "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
+        List<(int Order, List<ReceivedLineDetail> Then)> saves = [];
+        foreach (var (posted, dated) in new[] { (w.Flour, sugar), (sugar, w.Flour), (w.Flour, sugar), (sugar, w.Flour) })
+        {
+            var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new(
+                0, null, PurchaseOrderStatus.Placed, Today, w.Mills, null, null, null, 0, null, null,
+                [new PurchaseOrderLineDetail(0, posted, w.Sack, 9m, 100m), new PurchaseOrderLineDetail(0, dated, w.Sack, 9m, 100m)]), null), Cancellation);
+            var lines = (await OrderAsync(w, id)).Lines;
+            ReceivedLineDetail Of(int item) => Came(item, w.Sack, 1m) with { PurchaseOrderLineId = lines.Single(l => l.ItemId == item).Id, ReceivedOn = Today };
+            await ReceiveAsync(w, id, [Of(dated)]);
+            var came = (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation)).Received.Single();
+            saves.Add((id, [came with { ReceivedOn = Today.AddDays(1) }, Of(posted)]));
+        }
+
+        await Task.WhenAll(saves.Select(s => Task.Run(() => ReceiveAsync(w, s.Order, [.. s.Then]))));
+
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(100m, "four sacks");
+    }
+
+    private async Task ImportedAsync(decimal price, DateOnly on)
+    {
+        await using var db = CreateDbContext();
+        await db.Set<SupplierItem>().ExecuteUpdateAsync(set => set
+            .SetProperty(s => s.LastPrice, price).SetProperty(s => s.PricedOn, on).SetProperty(s => s.ImportedPrice, price).SetProperty(s => s.ImportedOn, on), Cancellation);
+    }
+
+    private static async Task ReceiveAsync(World w, int orderId, ReceivedLineDetail[] lines) =>
+        await UseCase<IPurchaseOrderStockEditor>(w.Buyer).SaveAsync(new PurchaseOrderStockRequest(orderId, lines, await SavedAtAsync(w.Buyer, orderId)), Cancellation);
+
+    private static async Task<(decimal?, DateOnly?)> PriceAsync(World w, int supplier) =>
+        (await UseCase<IItemQueries>(w.Buyer).GetCatalogAsync(supplier, Cancellation)).Where(p => p.ItemId == w.Flour).Select(p => (p.LastPrice, p.PricedOn)).Single();
+
+    private static Task<int> OtherSupplierAsync(ServiceProvider user) => UseCase<ISupplierEditor>(user).SaveAsync(
+        new SupplierSaveRequest(new(0, "Other Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+
     private static ReceivedLineDetail[] Sacks(World w, int orderLine, decimal sacks) =>
         [Came(w.Flour, w.Sack, sacks) with { PurchaseOrderLineId = orderLine, ReceivedOn = Today }];
 
@@ -344,11 +495,14 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
 
     private static Task<PurchaseOrderDetail> OrderAsync(World w, int id) => UseCase<IPurchaseOrderQueries>(w.Buyer).GetAsync(id, Cancellation);
 
-    private static async Task<PurchaseOrderDetail> PlacedAsync(World w, PurchaseOrderLineDetail? line = null, int? supplier = null)
+    private static async Task<PurchaseOrderDetail> PlacedAsync(World w, PurchaseOrderLineDetail? line = null, int? supplier = null, VatType vat = VatType.NoVat)
     {
         var id = await UseCase<IPurchaseOrderEditor>(w.Buyer).SaveAsync(new PurchaseOrderSaveRequest(
             new(0, null, PurchaseOrderStatus.Placed, Today, supplier ?? w.Mills, null, null, null, 0, null, null,
-                [line ?? new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]),
+                [line ?? new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)])
+            {
+                VatType = vat, TaxingSchemeId = vat == VatType.NoVat ? null : TaxingScheme.VatId,
+            },
             null), Cancellation);
         return await OrderAsync(w, id);
     }

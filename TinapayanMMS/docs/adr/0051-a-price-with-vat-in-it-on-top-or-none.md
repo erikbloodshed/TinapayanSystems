@@ -5,6 +5,7 @@ Inclusive VAT, and Exclusive VAT." Asked, they chose: one type for a whole order
 scheme; it's picked on the order, which gives it to the supplier's products with their prices, and changed on the item's
 Suppliers tab. Amends ADR 0039 and 0042.
 Its change by hand on the item's Suppliers tab superseded by ADR 0052, 2026-12-22: the orders alone write it.
+What it says of a product's price superseded by ADR 0053, 2026-12-23: that is what was paid, any VAT in it, and has no type.
 
 ## Context
 

@@ -216,11 +216,9 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         set
         {
             var another = value?.Id != _supplier?.Id;
-            var before = VatType;
-            var filled = another && !IsBusyApplying && !IsSettled ? FilledLines() : [];
             if (RaiseAndSetIfChanged(ref _supplier, value) && another && !IsBusyApplying && !IsSettled && value is not null && Choices.SchemeOfSupplier(value.Id) is { } scheme)
             {
-                TakeSupplierTax(value.Id, scheme, before, filled);
+                TakeSupplierTax(value.Id, scheme);
             }
         }
     }
@@ -337,7 +335,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         ApplyRestore(() => Show(
             copy with
             {
-                EditingId = 0, OrderedOn = _view.Today, ExpectedOn = null, Lines = [.. copy.Lines.Select(l => l with { LineId = 0 })],
+                EditingId = 0, OrderedOn = _view.Today, ExpectedOn = null, Lines = [.. copy.Lines.Select(l => l with { LineId = 0, IsFilled = false })],
                 Receive = null,
             },
             []));
@@ -363,7 +361,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         Lines.Clear();
         foreach (var line in s.Lines)
         {
-            Lines.Add(Watched(new PurchaseOrderLineRow
+            var row = new PurchaseOrderLineRow
             {
                 LineId = line.LineId,
                 Received = line.LineId == 0 ? 0m : saved.FirstOrDefault(l => l.Id == line.LineId)?.ReceivedStandardQuantity ?? 0m,
@@ -373,7 +371,13 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
                 UnitPrice = line.UnitPrice,
                 Discount = line.Discount,
                 IsDiscountPercent = line.IsDiscountPercent,
-            }));
+            };
+            if (line.IsFilled)
+            {
+                row.Fill(line.UnitPrice);
+            }
+
+            Lines.Add(Watched(row));
         }
 
         SelectedLine = null;
@@ -412,7 +416,14 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
                 }
 
                 // With no price known, one typed before the item was picked stays; another item's doesn't.
-                row.UnitPrice = PriceFor(item, row.Unit) ?? (row.ItemBefore is null ? row.UnitPrice : null);
+                if (PriceFor(item, row.Unit) is { } known)
+                {
+                    row.Fill(known);
+                }
+                else if (row.ItemBefore is not null)
+                {
+                    row.UnitPrice = null;
+                }
             }
             else if (!_pickingItem && e.PropertyName == nameof(PurchaseOrderLineRow.Unit) && row.Item is { } picked && row.Unit is { } unit)
             {
@@ -428,20 +439,30 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     {
         var from = row.UnitBefore is { } before ? ReceivedLineRow.FactorOf(item, before.Id) ?? SavedFactorOf(row, item, before.Id) : null;
         var to = ReceivedLineRow.FactorOf(item, unit.Id) ?? SavedFactorOf(row, item, unit.Id);
-        if (CatalogPriceFor(item, unit) is { } catalog)
+        // The supplier's price is the new unit's while the line is at it; one typed is the same price, of the other unit.
+        var typed = row.UnitPrice is not null && from is not null && to is not null && row.UnitPrice != CatalogPriceFor(item, row.UnitBefore);
+        if (!typed && CatalogPriceFor(item, unit) is { } catalog)
         {
-            row.UnitPrice = catalog;
+            row.Fill(catalog);
         }
         else if (from is { } f && to is { } t && row.UnitPrice is { } price)
         {
-            row.UnitPrice = UnitConversionRules.Rescale(price, f, t);
+            var rescaled = UnitConversionRules.Rescale(price, f, t);
+            if (row.IsFilled)
+            {
+                row.Fill(rescaled);
+            }
+            else
+            {
+                row.UnitPrice = rescaled;
+            }
         }
 
         if (from is { } fromFactor && to is { } toFactor && !row.IsDiscountPercent && row.Discount is { } off)
         {
             // Never more off than the price the catalog gave the new unit.
-            var rescaled = UnitConversionRules.Rescale(off, fromFactor, toFactor);
-            row.Discount = row.UnitPrice is { } newPrice && rescaled > newPrice ? newPrice : rescaled;
+            var newOff = UnitConversionRules.Rescale(off, fromFactor, toFactor);
+            row.Discount = row.UnitPrice is { } newPrice && newOff > newPrice ? newPrice : newOff;
         }
     }
 
@@ -458,7 +479,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) =>
         Supplier is { } supplier && unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
         && Choices.Prices.FirstOrDefault(p => p.SupplierId == supplier.Id && p.ItemId == item.Id) is { LastPrice: { } price } entry
-            ? VatRules.Convert(UnitConversionRules.Rescale(price, entry.UnitFactor, factor), entry.VatType, VatType, TaxRate)
+            ? VatRules.Convert(UnitConversionRules.Rescale(price, entry.UnitFactor, factor), VatType.Inclusive, VatType, TaxRate)
             : null;
 
     public PurchaseOrderFormSnapshot Snapshot() => CaptureSnapshot();

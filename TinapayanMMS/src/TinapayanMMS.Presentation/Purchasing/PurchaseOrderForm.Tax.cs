@@ -20,12 +20,13 @@ public sealed partial class PurchaseOrderForm
         {
             // The same one read again, at another rate, is no pick.
             var another = value?.Id != _taxingScheme?.Id;
-            var hadVat = VatType != VatType.NoVat;
+            var before = (VatType, TaxRate);
             if (RaiseAndSetIfChanged(ref _taxingScheme, value))
             {
                 if (another && !IsBusyApplying)
                 {
-                    _pricesIncludeTax = VatType != VatType.NoVat && (hadVat ? _pricesIncludeTax : IncludesTaxFrom(Supplier?.Id));
+                    _pricesIncludeTax = VatType != VatType.NoVat && (before.VatType != VatType.NoVat ? _pricesIncludeTax : IncludesTaxFrom(Supplier?.Id));
+                    RefillPrices(before);
                 }
 
                 RaiseTaxChanged();
@@ -39,8 +40,8 @@ public sealed partial class PurchaseOrderForm
 
     /// <summary>
     /// How its prices stand to VAT (docs/adr/0051), one for the whole order. No VAT lets go of its scheme; either of the
-    /// others picks one, the supplier's or else the first with a rate, when it's charged none. What's on the lines stays:
-    /// this says what those prices are.
+    /// others picks one, the supplier's or else the first with a rate, when it's charged none. What's typed on the lines stays:
+    /// this says what those prices are. One the form filled in is worked out again, so its VAT isn't charged twice.
     /// </summary>
     public VatType VatType
     {
@@ -77,7 +78,13 @@ public sealed partial class PurchaseOrderForm
 
     private void SetPricesIncludeTax(bool value)
     {
+        var before = (VatType, TaxRate);
         _pricesIncludeTax = value;
+        if (!IsBusyApplying)
+        {
+            RefillPrices(before);
+        }
+
         RaiseTaxChanged();
     }
 
@@ -86,25 +93,25 @@ public sealed partial class PurchaseOrderForm
         (Supplier is { } supplier && Choices.SchemeOfSupplier(supplier.Id) is { Rate: > 0m } theirs && theirs.Id != TaxingScheme?.Id ? theirs : null)
         ?? Choices.TaxingSchemes.Where(t => t.IsActive && t.Rate > 0m && t.Id != TaxingScheme?.Id).MinBy(t => t.Id);
 
-    // The new lines whose price the form filled in and nobody has changed since.
-    private List<PurchaseOrderLineRow> FilledLines() =>
-        [.. Lines.Where(l => l is { LineId: 0, Item: not null, UnitPrice: not null } && l.UnitPrice == PriceFor(l.Item, l.Unit))];
-
-    // Another supplier puts the order on their scheme, its prices standing to VAT as their last did. The prices filled in are
-    // worked out again when that changes what they are; what was typed stays.
-    private void TakeSupplierTax(int supplierId, TaxingSchemeDetail scheme, VatType before, List<PurchaseOrderLineRow> filled)
+    // The prices the form filled in, worked out again when the order's VAT isn't what it was: what was typed stays.
+    private void RefillPrices((VatType VatType, decimal TaxRate) before)
     {
-        TaxingScheme = scheme;
-        SetPricesIncludeTax(VatType != VatType.NoVat && IncludesTaxFrom(supplierId));
-        if (VatType == before)
+        if ((VatType, TaxRate) == before)
         {
             return;
         }
 
-        foreach (var line in filled)
+        foreach (var line in Lines.Where(l => l is { Item: not null, IsFilled: true }).ToList())
         {
-            line.UnitPrice = PriceFor(line.Item!, line.Unit);
+            line.Fill(PriceFor(line.Item!, line.Unit) ?? line.UnitPrice);
         }
+    }
+
+    // Another supplier puts the order on their scheme, its prices standing to VAT as their last did.
+    private void TakeSupplierTax(int supplierId, TaxingSchemeDetail scheme)
+    {
+        TaxingScheme = scheme;
+        SetPricesIncludeTax(VatType != VatType.NoVat && IncludesTaxFrom(supplierId));
     }
 
     // How a supplier's prices stand to VAT where there is any: as their last were, on top to start with.

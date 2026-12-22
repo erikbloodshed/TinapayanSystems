@@ -65,6 +65,16 @@ public sealed class PurchaseOrderLineRow : ObservableRow
 
     public decimal? UnitPrice { get => _unitPrice; set => SetFigure(ref _unitPrice, value); }
 
+    private decimal? _filled;
+
+    /// <summary>
+    /// Whether its price is the one the form filled in, which follows the order's supplier and VAT; one typed, copied or saved stays.
+    /// </summary>
+    internal bool IsFilled => UnitPrice is not null && UnitPrice == _filled;
+
+    /// <summary>Gives it a price the form worked out.</summary>
+    internal void Fill(decimal? price) => UnitPrice = _filled = price;
+
     private decimal? _discount;
 
     /// <summary>A percentage of the price when <see cref="IsDiscountPercent"/>, else an amount off each unit; none for no discount.</summary>
@@ -92,7 +102,7 @@ public sealed class PurchaseOrderLineRow : ObservableRow
 
     public bool IsBlank => Item is null && Quantity is null && UnitPrice is null && Discount is null;
 
-    public PurchaseOrderLineSnapshot ToSnapshot() => new(LineId, Item?.Id, Unit?.Id, Quantity, UnitPrice, Discount, IsDiscountPercent);
+    public PurchaseOrderLineSnapshot ToSnapshot() => new(LineId, Item?.Id, Unit?.Id, Quantity, UnitPrice, Discount, IsDiscountPercent, IsFilled);
 
     private void SetFigure(ref decimal? field, decimal? value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
     {
@@ -103,9 +113,10 @@ public sealed class PurchaseOrderLineRow : ObservableRow
     }
 }
 
-/// <summary>A purchase order's line as an undo step holds it.</summary>
+/// <summary>A purchase order's line as an undo step holds it, with whether its price is one the form filled in.</summary>
 public sealed record PurchaseOrderLineSnapshot(
-    int LineId, int? ItemId, int? UnitId, decimal? Quantity, decimal? UnitPrice, decimal? Discount = null, bool IsDiscountPercent = false);
+    int LineId, int? ItemId, int? UnitId, decimal? Quantity, decimal? UnitPrice, decimal? Discount = null, bool IsDiscountPercent = false,
+    bool IsFilled = false);
 
 /// <summary>A purchase order's form as one undo step holds it.</summary>
 public sealed record PurchaseOrderFormSnapshot(

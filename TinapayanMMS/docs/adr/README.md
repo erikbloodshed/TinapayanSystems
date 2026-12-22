@@ -60,8 +60,9 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0048](0048-an-items-storage-table-posts-an-adjustment.md) | An item's Storage table, typed into, posts an adjustment with its save | Accepted 2026-12-19; to a place, with no lot, by 0049 |
 | [0049](0049-stock-is-kept-by-place.md) | Stock is kept by place, with no lots or expiry | Accepted 2026-12-19 |
 | [0050](0050-material-transfers-and-one-returns-view.md) | Material transfers and one Returns view: drafts settled by Transfer and Return, locked until Reopen | Accepted 2026-12-20 |
-| [0051](0051-a-price-with-vat-in-it-on-top-or-none.md) | A price has no VAT, has it in it, or has it added on top | Accepted 2026-12-22; changed by hand no more by 0052 |
-| [0052](0052-the-orders-keep-an-items-suppliers.md) | The orders keep an item's suppliers and their last prices | Accepted 2026-12-22 |
+| [0051](0051-a-price-with-vat-in-it-on-top-or-none.md) | A price has no VAT, has it in it, or has it added on top | Accepted 2026-12-22; changed by hand no more by 0052; a product's price has no type by 0053 |
+| [0052](0052-the-orders-keep-an-items-suppliers.md) | The orders keep an item's suppliers and their last prices | Accepted 2026-12-22; its VAT column, and prices at the order's save, by 0053 |
+| [0053](0053-a-suppliers-price-is-what-was-paid.md) | A supplier's last price is what was paid, written as goods come in | Accepted 2026-12-23 |
 
 ## Writing one
 

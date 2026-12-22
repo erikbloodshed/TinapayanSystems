@@ -1,13 +1,12 @@
-@using TinapayanMMS.ApplicationCore.Rules
-@* A supplier's Supplier's Products tab (Suppliers): the items they sell, as each item's Suppliers table lists them. A purchase
-   order placed to them adds an item that isn't here and gives one that is its new price. A table that takes no typing, sorted
+@* A supplier's Supplier's Products tab (Suppliers): the items they sell, as each item's Suppliers table lists them. Goods
+   received from them add an item that isn't here and give one that is its new price (docs/adr/0053). A table that takes no typing, sorted
    by a click on a heading, with empty rows to the card's foot and saved to Excel. An item's name opens it. *@
 <div class="tab-card tab-card-fill">
     <div class="table-card-lines history-lines">
         <LineGrid @ref="_grid" TRow="SupplierCatalogLine" Items="State.Products" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" />
     </div>
     <div class="lines-footer">
-        <p class="caption">@(State.Products.Count == 0 ? "Nothing yet: an order placed to the supplier adds its items here." : "An order placed to the supplier adds its items here and updates their prices.")</p>
+        <p class="caption">@(State.Products.Count == 0 ? "Nothing yet: receiving an order from the supplier adds its items here." : "Receiving an order from the supplier adds its items here and updates their prices.")</p>
         <ExportTableButton Title="Products" Of="@(State.Picked?.Name ?? string.Empty)" Workbook="name => _grid!.Workbook(name)" Disabled="State.Products.Count == 0" />
     </div>
 </div>
@@ -18,11 +17,10 @@
         new("Item", l => l.ItemName) { Tooltip = "Its name opens the item.", Show = line => @<a href="@FormattableString.Invariant($"items/{line.ItemId}")">@line.ItemName</a> },
         new("Last Price", l => l.LastPrice)
         {
-            CssClass = "col-price", IsNumber = true, Format = "#,0.00##", ExcelFormat = "#,##0.00##", Tooltip = "The price of one unit on their last purchase order, before discount.",
+            CssClass = "col-price", IsNumber = true, Format = "#,0.00##", ExcelFormat = "#,##0.00##", Tooltip = "What one unit cost when it last came from them, before discount. Any VAT is in it.",
         },
         new("Unit", l => l.Unit) { CssClass = "col-unit", Tooltip = "What the price is for one of.", Show = line => @<span class="muted">@line.Unit</span> },
-        new("VAT", l => l.LastPrice is null ? null : VatRules.Words(l.VatType)) { CssClass = "col-status", Tooltip = "Whether VAT is in the price, added on top of it, or not charged." },
-        new("Priced On", l => l.PricedOn) { CssClass = "col-on", Format = "MMM d, yyyy", Tooltip = "The day the price was set, by an order or an import." },
+        new("Priced On", l => l.PricedOn) { CssClass = "col-on", Format = "MMM d, yyyy", Tooltip = "The day it came at that price, or the price was imported." },
     ];
 
     private LineGrid<SupplierCatalogLine>? _grid;

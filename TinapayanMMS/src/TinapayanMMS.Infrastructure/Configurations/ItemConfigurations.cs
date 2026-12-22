@@ -61,7 +61,6 @@ public sealed class SupplierItemConfiguration : IEntityTypeConfiguration<Supplie
     {
         builder.ToTable("supplier_items");
         builder.HasIndex(s => new { s.SupplierId, s.ItemId }).IsUnique();
-        builder.Property(s => s.VatType).HasConversion<string>().HasMaxLength(20);
         builder.HasOne<Supplier>().WithMany().HasForeignKey(s => s.SupplierId).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -1,25 +1,18 @@
-@using TinapayanMMS.ApplicationCore.Rules
-@* An item's Suppliers tab (ItemFormView): who it was ordered from and their last price, as their last purchase order had it
-   (docs/adr/0052). A table that takes no typing, sorted by a click on a heading, with empty rows to the card's foot and
+@* An item's Suppliers tab (ItemFormView): who it came from and what they were last paid for one, any VAT in it, written as goods
+   are received (docs/adr/0053). A table that takes no typing, sorted by a click on a heading, with empty rows to the card's foot and
    saved to Excel. The Suppliers screen lists the same by supplier. *@
 <div class="tab-card tab-card-fill">
     <div class="table-card-lines supplier-lines">
         <LineGrid @ref="_grid" TRow="CatalogRow" Items="State.Suppliers" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" />
     </div>
     <div class="lines-footer">
-        <p class="caption">@(State.Suppliers.Count == 0 ? "Nothing yet: a purchase order for the item adds its supplier here." : "A purchase order for the item adds its supplier here, or updates their price.")</p>
+        <p class="caption">@(State.Suppliers.Count == 0 ? "Nothing yet: receiving the item on a purchase order adds its supplier here." : "Receiving the item on a purchase order adds its supplier here, or updates their price.")</p>
         <ExportTableButton Title="Suppliers" Of="@State.TabTitle" Workbook="name => _grid!.Workbook(name)" Disabled="State.Suppliers.Count == 0" />
     </div>
 </div>
 
 @code {
     private static readonly LineColumn<CatalogRow> Supplier = new("Supplier", r => r.Supplier);
-
-    private static readonly LineColumn<CatalogRow> Vat = new("VAT", r => r.Vat is { } vat ? VatRules.Words(vat) : null)
-    {
-        CssClass = "col-status",
-        Tooltip = "Whether VAT is in the price, added on top of it, or not charged: as their last order had it, else as the supplier's Taxing Scheme says.",
-    };
 
     private LineGrid<CatalogRow>? _grid;
 
@@ -33,7 +26,7 @@
             var title = State.SupplierPriceUnit is { } unit ? $"Last Price per {unit}" : "Last Price";
             if (field is null || field[1].Title != title)
             {
-                field = [Supplier, PriceColumn(title), Vat];
+                field = [Supplier, PriceColumn(title)];
             }
 
             return field;
@@ -43,6 +36,6 @@
     private static LineColumn<CatalogRow> PriceColumn(string title) => new(title, r => r.LastPrice)
     {
         CssClass = "col-price", IsNumber = true, Format = "#,0.00##", ExcelFormat = "#,##0.00##",
-        Tooltip = "What one last cost, on their last purchase order, before discount.",
+        Tooltip = "What one cost when it last came from them, before discount. Any VAT is in it.",
     };
 }

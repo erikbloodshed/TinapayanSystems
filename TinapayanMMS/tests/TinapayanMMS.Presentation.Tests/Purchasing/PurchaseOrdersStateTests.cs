@@ -110,6 +110,12 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         using var buyer = w.Buyer;
         var mills = (await UseCase<ISupplierEditor>(buyer).ListAsync(Cancellation)).Single();
         await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(mills with { TaxingSchemeId = TaxingScheme.VatId }, mills.UpdatedAt), Cancellation);
+        await using (var db = CreateDbContext())
+        {
+            // What a sack last cost, the VAT in it (docs/adr/0053): 1,250 on this supplier's orders, which add it on top.
+            await db.Set<SupplierItem>().ExecuteUpdateAsync(set => set.SetProperty(s => s.LastPrice, 1400m), Cancellation);
+        }
+
         using var view = await ViewAsync(buyer, w.BuyerUser);
 
         await view.List.NewFormCommand.ExecuteAsync();
@@ -127,6 +133,15 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         line.Item = form.Choices.Items.Single();
         (line.Unit!.Abbreviation, line.UnitPrice, line.Discount).Should().Be(("sk", (decimal?)1250m, (decimal?)null),
             "an item picked again starts at its own unit and price, and the amount off the last one doesn't carry over");
+        line.UnitPrice = 1300m;
+        line.Unit = form.Choices.Units.Single(u => u.Abbreviation == "kg");
+        line.UnitPrice.Should().Be(52m, "a price typed is the same one, of another unit");
+        line.Item = null;
+        line.Item = form.Choices.Items.Single();
+        form.VatType = VatType.NoVat;
+        line.UnitPrice.Should().Be(1400m, "filled in, it's what was paid, on an order that adds none");
+        form.VatType = VatType.Exclusive;
+        line.UnitPrice.Should().Be(1250m, "the VAT isn't charged twice");
         line.Unit = form.Choices.Units.Single(u => u.Abbreviation == "sk");
         line.Discount = 10m;
         line.IsDiscountPercent = true;
@@ -149,7 +164,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         copy.VatType = VatType.Inclusive;
         (copy.TaxingScheme?.Name, copy.TaxText, copy.Totals).Should().Be(("VAT", "Includes VAT 12%", new OrderTotals(5000m, 500m, 482.14m, 4500m)),
             "the supplier's scheme says the rate, and VAT is in the prices");
-        copy.PriceFor(copy.Choices.Items.Single(), copy.Lines.Single().Unit).Should().Be(1400m, "their 1,250 without VAT, as this order's prices are");
+        copy.PriceFor(copy.Choices.Items.Single(), copy.Lines.Single().Unit).Should().Be(1400m, "what they were paid, as this order's prices have VAT in them");
         await copy.SaveCommand.ExecuteAsync();
         copy.ErrorMessage.Should().BeNull();
         (await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(copy.EditingId, Cancellation)).VatType.Should().Be(VatType.Inclusive);

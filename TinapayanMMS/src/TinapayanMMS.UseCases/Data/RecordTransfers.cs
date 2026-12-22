@@ -21,7 +21,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     ];
 
     private static readonly string[] CatalogColumns =
-        ["Supplier", "Item", "Last Price", "VAT"];
+        ["Supplier", "Item", "Last Price"];
 
     private static readonly string[] SupplierColumns = ["Name", "Contact Person", "Phone", "Email", "Address", "TIN", "Terms", "Lead Time Days", "Taxing Scheme", "Remarks", "Active"];
 
@@ -71,7 +71,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             var item = await itemQueries.GetAsync(summary.Id, cancellationToken);
             rows.AddRange(item.Suppliers.Select(e => (NameOf(choices.Suppliers, e.SupplierId), (string[])
             [
-                NameOf(choices.Suppliers, e.SupplierId), item.Name, CsvLines.Number(e.LastPrice), e.VatType is { } vat ? VatRules.Words(vat) : string.Empty,
+                NameOf(choices.Suppliers, e.SupplierId), item.Name, CsvLines.Number(e.LastPrice),
             ])));
         }
 
@@ -106,7 +106,13 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             line.Apply("Pack Factor", v => entry = CsvLine.OptionalFigure("Pack Factor", v) is not { } pack || entry.LastPrice is not { } perPack || line.Value("Last Price") is null ? entry
                 : pack > 0m ? entry with { LastPrice = UnitConversionRules.Rescale(perPack, pack, item.PurchasingFactor ?? 1m) }
                 : throw new BusinessRuleException("Pack Factor must be above 0."));
-            line.Apply("VAT", v => entry = entry with { VatType = VatRules.TypeOf("VAT", v) });
+            // The price is what's paid. A file that says how its prices stand to VAT has it put in where it's added on top; one
+            // with a pack is from before the prices were what's paid, and says nothing where it has no VAT column.
+            if ((line.Value("VAT") ?? (line.Value("Pack Factor") is null ? null : string.Empty)) is { } vat && VatRules.TypeOf("VAT", vat) is var said && line.Value("Last Price") is not null && entry.LastPrice is { } price)
+            {
+                entry = entry with { LastPrice = await supplierPrices.PaidAsync(supplierId, price, said, cancellationToken) };
+            }
+
             await supplierPrices.SaveAsync(item.Id, entry, cancellationToken);
             return was is null;
         });

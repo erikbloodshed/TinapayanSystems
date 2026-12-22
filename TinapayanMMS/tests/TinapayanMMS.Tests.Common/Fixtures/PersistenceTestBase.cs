@@ -61,13 +61,13 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         return user;
     }
 
-    /// <summary>A supplier's last price for an item, as an order would have left it (docs/adr/0052), saved straight to the database, dated today.</summary>
-    protected async Task SeedSupplierPriceAsync(int itemId, int supplierId, decimal? price, VatType? vat = null)
+    /// <summary>A supplier's last price for an item, as a delivery would have left it (docs/adr/0053), saved straight to the database, dated today.</summary>
+    protected async Task SeedSupplierPriceAsync(int itemId, int supplierId, decimal? price)
     {
         await using var dbContext = CreateDbContext();
         dbContext.Set<SupplierItem>().Add(new SupplierItem
         {
-            ItemId = itemId, SupplierId = supplierId, LastPrice = price, VatType = vat, PricedOn = price is null ? null : DateOnly.FromDateTime(DateTime.Now),
+            ItemId = itemId, SupplierId = supplierId, LastPrice = price, PricedOn = price is null ? null : DateOnly.FromDateTime(DateTime.Now),
         });
         await dbContext.SaveChangesAsync(Cancellation);
     }

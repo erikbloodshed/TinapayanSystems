@@ -138,6 +138,9 @@ public interface IPurchaseOrderRepository
     /// </summary>
     Task<IReadOnlyList<LastOrderedLine>> LastOrderedLinesAsync(CancellationToken cancellationToken);
 
+    /// <summary>The suppliers whose latest order charged a tax had it in its prices already (docs/adr/0051): their next starts so.</summary>
+    Task<IReadOnlySet<int>> SuppliersIncludingTaxAsync(CancellationToken cancellationToken);
+
     /// <summary>
     /// Locks the order's row until the transaction ends (FOR UPDATE): its steps and receiving on it take it first, so two
     /// deliveries typed at once can't both count against what's still to come (docs/adr/0027).

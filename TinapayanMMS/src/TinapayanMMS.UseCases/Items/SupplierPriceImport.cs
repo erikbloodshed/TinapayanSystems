@@ -8,16 +8,30 @@ using TinapayanMMS.UseCases.Changes;
 namespace TinapayanMMS.UseCases.Items;
 
 /// <summary>
-/// A supplier's price for an item from a Supplier Catalogs file, with Items' Edit right: the one way but a purchase order
-/// it's written (docs/adr/0052).
+/// A supplier's price for an item from a Supplier Catalogs file, with Items' Edit right: the one way but goods coming in it's
+/// written (docs/adr/0053).
 /// </summary>
-internal sealed class SupplierPriceImport(IItemRepository items, ICurrentUser current, IChangeFeed changes)
+internal sealed class SupplierPriceImport(
+    IItemRepository items, ISupplierRepository suppliers, ITaxingSchemeRepository schemes, ICurrentUser current, IChangeFeed changes)
 {
+    /// <summary>Saves the price, what is paid with any VAT in it.</summary>
     public async Task SaveAsync(int itemId, CatalogEntry entry, CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanEdit(current.User, AccessArea.Items);
         await items.ImportCatalogEntryAsync(
-            new SupplierItem { ItemId = itemId, SupplierId = entry.SupplierId, LastPrice = ItemRules.StoredPrice(entry.LastPrice), VatType = entry.VatType }, cancellationToken);
+            new SupplierItem { ItemId = itemId, SupplierId = entry.SupplierId, LastPrice = ItemRules.StoredPrice(entry.LastPrice) }, cancellationToken);
         changes.Published(ChangeArea.Items, itemId);
+    }
+
+    /// <summary>
+    /// What is paid for a price a file says stands to VAT as <paramref name="said"/>; nothing said goes by the supplier's taxing
+    /// scheme, as it did in the files that had the column.
+    /// </summary>
+    public async Task<decimal> PaidAsync(int supplierId, decimal price, VatType? said, CancellationToken cancellationToken)
+    {
+        var schemeId = (await suppliers.FindAsync(supplierId, cancellationToken))?.TaxingSchemeId;
+        var all = await schemes.GetAllAsync(cancellationToken);
+        var theirs = all.FirstOrDefault(t => t.Id == schemeId && t.IsActive)?.Rate ?? 0m;
+        return VatRules.Paid(price, VatRules.Of(said, theirs), VatRules.AddedRate(schemeId, all));
     }
 }

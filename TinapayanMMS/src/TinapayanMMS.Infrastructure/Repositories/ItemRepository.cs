@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
-using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Infrastructure.Services;
 
 namespace TinapayanMMS.Infrastructure.Repositories;
@@ -72,30 +72,75 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         return former.Select(c => (c.ItemId, c.FromUnitId)).ToHashSet();
     }
 
-    public async Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, VatType vatType, CancellationToken cancellationToken)
+    public async Task LockAsync(IEnumerable<int> itemIds, CancellationToken cancellationToken)
     {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await LockAsync(dbContext, [.. itemIds.Distinct()], cancellationToken);
+    }
+
+    // NO KEY: two orders of an item both hold its key already, by their lines, and would wait for each other.
+    private static Task<int> LockAsync(TinapayanMMSDbContext dbContext, int[] ids, CancellationToken cancellationToken) =>
+        dbContext.Database.ExecuteSqlAsync($"SELECT id FROM items WHERE id = ANY({ids}) ORDER BY id FOR NO KEY UPDATE", cancellationToken);
+
+    public async Task PriceFromDeliveriesAsync(int supplierId, IEnumerable<int> itemIds, CancellationToken cancellationToken)
+    {
+        int[] ids = [.. itemIds.Distinct().Order()];
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
 
-        // Locked before its units are read, so an item's save giving it another purchasing unit rescales this price or is waited
-        // for. NO KEY: two orders of the item both hold its key already, by their lines, and would wait for each other.
-        await dbContext.Database.ExecuteSqlAsync($"SELECT id FROM items WHERE id = {itemId} FOR NO KEY UPDATE", cancellationToken);
-        var item = await dbContext.Items.AsNoTracking().SingleAsync(i => i.Id == itemId, cancellationToken);
-        await AddToCatalogAsync(dbContext, itemId, supplierId, cancellationToken);
-        var entry = await dbContext.Set<SupplierItem>().SingleAsync(s => s.ItemId == itemId && s.SupplierId == supplierId, cancellationToken);
-        entry.LastPrice = ApplicationCore.Rules.UnitConversionRules.Rescale(unitPrice, unitFactor, item.PurchasingFactor ?? 1m);
-        entry.VatType = vatType;
-        entry.PricedOn = DateOnly.FromDateTime(dbContext.LocalNow());
+        // Before their units are read, so an item's save giving it another purchasing unit rescales the price or is waited for.
+        await LockAsync(dbContext, ids, cancellationToken);
+        foreach (var itemId in ids)
+        {
+            await PriceFromDeliveriesAsync(dbContext, supplierId, itemId, cancellationToken);
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
-    public async Task AddToCatalogAsync(int itemId, int supplierId, CancellationToken cancellationToken)
+    private static async Task PriceFromDeliveriesAsync(TinapayanMMSDbContext dbContext, int supplierId, int itemId, CancellationToken cancellationToken)
     {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
-        await AddToCatalogAsync(dbContext, itemId, supplierId, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        var deliveries =
+            from came in dbContext.ReceivedLines
+            where came.ItemId == itemId
+            join line in dbContext.Set<PurchaseOrderLine>() on came.PurchaseOrderLineId equals line.Id
+            join order in dbContext.PurchaseOrders on came.PurchaseOrderId equals order.Id
+            where order.SupplierId == supplierId
+            select new { came.ReceivedOn, came.Id, Line = line, order.TaxRate, order.PricesIncludeTax };
+        if (await deliveries.AnyAsync(cancellationToken))
+        {
+            await AddToCatalogAsync(dbContext, itemId, supplierId, cancellationToken);
+        }
+        else
+        {
+            await dbContext.Set<SupplierItem>()
+                .Where(s => s.ItemId == itemId && s.SupplierId == supplierId && s.ImportedPrice == null && s.ImportedOn == null)
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+
+        if (await dbContext.Set<SupplierItem>().SingleOrDefaultAsync(s => s.ItemId == itemId && s.SupplierId == supplierId, cancellationToken) is not { } entry)
+        {
+            return;
+        }
+
+        var latest = await deliveries
+            .Where(d => d.Line.UomFactor > 0m && d.Line.UnitPrice > 0m
+                && (d.Line.IsDiscountPercent ? d.Line.Discount < 100m : d.Line.Discount < d.Line.UnitPrice))
+            .OrderByDescending(d => d.ReceivedOn).ThenByDescending(d => d.Id)
+            .AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+        if (latest is null || (entry.ImportedPrice is not null && entry.ImportedOn > latest.ReceivedOn))
+        {
+            (entry.LastPrice, entry.PricedOn) = (entry.ImportedPrice, entry.ImportedPrice is null ? null : entry.ImportedOn);
+            return;
+        }
+
+        // A price of the unit the item is bought in stays the price of one, whatever it holds now, as an item's save has it.
+        var item = await dbContext.Items.AsNoTracking().SingleAsync(i => i.Id == itemId, cancellationToken);
+        var price = latest.Line.UnitId == (item.PurchasingUnitId ?? item.StandardUnitId) ? latest.Line.UnitPrice
+            : UnitConversionRules.Rescale(latest.Line.UnitPrice, latest.Line.UomFactor, item.PurchasingFactor ?? 1m);
+        var vat = new LastOrderedLine(latest.Line, latest.TaxRate, latest.PricesIncludeTax).VatType;
+        (entry.LastPrice, entry.PricedOn) = (VatRules.Paid(price, vat, latest.TaxRate), latest.ReceivedOn);
     }
 
     public async Task ImportCatalogEntryAsync(SupplierItem entry, CancellationToken cancellationToken)
@@ -105,10 +150,16 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
         await AddToCatalogAsync(dbContext, entry.ItemId, entry.SupplierId, cancellationToken);
         var kept = await dbContext.Set<SupplierItem>().SingleAsync(s => s.ItemId == entry.ItemId && s.SupplierId == entry.SupplierId, cancellationToken);
-        if (kept.LastPrice != entry.LastPrice || kept.VatType != entry.VatType)
+        var today = DateOnly.FromDateTime(dbContext.LocalNow());
+        if (kept.LastPrice != entry.LastPrice)
         {
-            (kept.LastPrice, kept.VatType) = (entry.LastPrice, entry.VatType);
-            kept.PricedOn = entry.LastPrice is null ? null : DateOnly.FromDateTime(dbContext.LocalNow());
+            (kept.LastPrice, kept.PricedOn) = (entry.LastPrice, entry.LastPrice is null ? null : today);
+            (kept.ImportedPrice, kept.ImportedOn) = (entry.LastPrice, today);
+        }
+        else if (kept.LastPrice is null)
+        {
+            // Said to sell it, at no price yet: theirs whatever comes, or is taken back.
+            kept.ImportedOn ??= today;
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -119,13 +170,16 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
-        foreach (var entry in await dbContext.Set<SupplierItem>().Where(s => s.ItemId == itemId && s.LastPrice != null).ToListAsync(cancellationToken))
+        foreach (var entry in await dbContext.Set<SupplierItem>().Where(s => s.ItemId == itemId).ToListAsync(cancellationToken))
         {
-            entry.LastPrice = ApplicationCore.Rules.UnitConversionRules.Rescale(entry.LastPrice!.Value, fromFactor, toFactor);
+            entry.LastPrice = Rescaled(entry.LastPrice);
+            entry.ImportedPrice = Rescaled(entry.ImportedPrice);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        decimal? Rescaled(decimal? price) => price is { } one ? UnitConversionRules.Rescale(one, fromFactor, toFactor) : null;
     }
 
     // In one statement, not a look and then an insert: two orders saved at once can add the same item to one supplier, and
@@ -140,7 +194,7 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
         item.UpdatedAt = dbContext.LocalNow();
 
-        // The orders' to write (docs/adr/0052), never an item's save.
+        // The deliveries' to write (docs/adr/0052), never an item's save.
         item.Suppliers = [];
         if (item.Id == 0)
         {

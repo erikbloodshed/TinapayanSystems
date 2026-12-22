@@ -31,10 +31,10 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
             new ItemMeasurements { NetWeight = 1m, NetWeightUnit = WeightUnit.Kilogram, Length = 50m, LengthUnit = LengthUnit.Meter, Width = 12m, WidthUnit = LengthUnit.Millimeter, Height = 3.5m, HeightUnit = LengthUnit.Inch },
             InventoryType.NonStocked);
         var id = await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(item, null), Cancellation);
-        await SeedSupplierPriceAsync(id, mills, 1250.5m, VatType.Inclusive);
+        await SeedSupplierPriceAsync(id, mills, 1250.5m);
 
         var saved = await On<IItemQueries>(pc).GetAsync(id, Cancellation);
-        saved.Should().BeEquivalentTo(item with { Id = id, Suppliers = [new CatalogEntry(mills, 1250.5m, VatType.Inclusive)] }, o => o.Excluding(i => i.UpdatedAt));
+        saved.Should().BeEquivalentTo(item with { Id = id, Suppliers = [new CatalogEntry(mills, 1250.5m)] }, o => o.Excluding(i => i.UpdatedAt));
         await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(saved with { Measurements = null }, saved.UpdatedAt), Cancellation);
         (await On<IItemQueries>(pc).GetAsync(id, Cancellation)).Measurements.Should().Be(item.Measurements, "a window from before they were kept says nothing of them");
         var now = await On<IItemQueries>(pc).GetAsync(id, Cancellation);

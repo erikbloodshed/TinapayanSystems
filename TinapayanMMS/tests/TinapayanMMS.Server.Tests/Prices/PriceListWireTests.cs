@@ -43,7 +43,7 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     }
 
     [Test]
-    public async Task Each_item_in_use_is_told_with_its_suppliers_prices_and_VAT()
+    public async Task Each_item_in_use_is_told_with_its_suppliers_prices_as_paid_with_nothing_to_add()
     {
         var shop = await ShopAsync();
         var kg = await UnitAsync(shop, "kilogram", "kg");
@@ -60,7 +60,7 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         items.Select(i => (i.Name, i.Unit)).Should().Equal(("Flour, Swan", "kg"), ("Salt", "kg"));
         var today = DateOnly.FromDateTime(DateTime.Now);
         items[0].Suppliers.Select(s => s with { PricedOn = null }).Should().Equal(
-            new SupplierPrice(mill, "Mill", "bag", 25m, 1180m, 12m, null), new SupplierPrice(market, "Market", "bag", 25m, 1250m, 0m, null));
+            new SupplierPrice(mill, "Mill", "bag", 25m, 1180m, 0m, null), new SupplierPrice(market, "Market", "bag", 25m, 1250m, 0m, null));
         items[0].Suppliers.Should().OnlyContain(s => s.PricedOn != null && s.PricedOn.Value.DayNumber >= today.DayNumber - 1);
         items[1].Suppliers.Single().Should().Be(new SupplierPrice(market, "Market", "kg", 1m, null, 0m, null), "it has no price yet");
     }
@@ -108,41 +108,6 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         (await ItemsAsync(shop)).Single().Suppliers.Single().PricedOn.Should().NotBe(new DateOnly(2026, 1, 5));
     }
 
-    [Test]
-    public async Task A_suppliers_price_is_told_with_the_rate_of_their_taxing_scheme()
-    {
-        var shop = await ShopAsync();
-        var tray = await UnitAsync(shop, "tray", "tray");
-        var farm = await SupplierAsync(shop, "Farm", vat: true);
-        var stall = await SupplierAsync(shop, "Stall", vat: false);
-        await ItemAsync(shop, "Eggs", tray, null, null, [new(farm, 230m), new(stall, 220m)]);
-        (await ItemsAsync(shop)).Single().Suppliers.Select(s => (s.Supplier, s.VatRate)).Should().BeEquivalentTo([("Farm", 12m), ("Stall", 0m)]);
-
-        var schemes = On<ITaxingSchemeEditor>(shop.Office);
-        var vat = (await schemes.GetAllAsync(Cancellation)).Single(t => t.Id == TaxingScheme.VatId);
-        await schemes.SaveAsync(new([], [vat with { Rate = 10m }], []), Cancellation);
-
-        (await ItemsAsync(shop)).Single().Suppliers.Single(s => s.Supplier == "Farm").VatRate.Should().Be(10m, "the scheme's rate as it is now");
-    }
-
-    [Test]
-    public async Task VAT_is_told_only_where_it_comes_on_top_of_the_price()
-    {
-        var shop = await ShopAsync();
-        var tray = await UnitAsync(shop, "tray", "tray");
-        var farm = await SupplierAsync(shop, "Farm", vat: true);
-        var coop = await SupplierAsync(shop, "Coop", vat: true);
-        var stall = await SupplierAsync(shop, "Stall", vat: false);
-        await ItemAsync(shop, "Eggs", tray, null, null,
-        [
-            new(farm, 224m, VatType.Inclusive), new(coop, 210m, VatType.NoVat),
-            new(stall, 200m, VatType.Exclusive),
-        ]);
-
-        (await ItemsAsync(shop)).Single().Suppliers.Select(s => (s.Supplier, s.Price, s.VatRate)).Should().BeEquivalentTo(
-            [("Farm", (decimal?)224m, 0m), ("Coop", 210m, 0m), ("Stall", 200m, 12m)], "TinapayanRMS adds the rate to the price");
-    }
-
     private sealed record Shop(Microsoft.Extensions.DependencyInjection.ServiceProvider Office, string Key);
 
     private async Task<Shop> ShopAsync()
@@ -174,7 +139,7 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
             0, name, null, null, unit, buyUnit, buyFactor, null, null, null, null, null, null, null, string.Empty, null, active, null, null, []), null), Cancellation);
         foreach (var entry in suppliers)
         {
-            await SeedSupplierPriceAsync(id, entry.SupplierId, entry.LastPrice, entry.VatType);
+            await SeedSupplierPriceAsync(id, entry.SupplierId, entry.LastPrice);
         }
 
         return id;

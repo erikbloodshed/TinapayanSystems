@@ -182,7 +182,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task A_save_keeps_in_the_suppliers_catalog_only_a_price_it_typed_and_a_line_goods_came_on_keeps_its_item()
+    public async Task A_save_leaves_the_suppliers_price_as_it_came_and_a_line_goods_came_on_keeps_its_item()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -192,7 +192,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var received = await GetAsync(w, older.Id);
         await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(received with { Remarks = "Call first" }, received.UpdatedAt), Cancellation);
 
-        (await LastPriceAsync()).Should().Be(1300m, "saving the older order's remarks leaves the newer order's price");
+        (await LastPriceAsync()).Should().Be(1250m, "the newer order, at 1,300, hasn't come");
 
         var sugar = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
             0, "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, null, null, w.Mills, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
@@ -202,7 +202,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
         await toSugar.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: goods have come against it, so it stays Flour in its unit.");
         (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(older.Id, Cancellation)).Received.Single().ItemId.Should().Be(w.Flour);
-        (await LastPriceAsync()).Should().Be(1300m);
+        (await LastPriceAsync()).Should().Be(1250m);
         (await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation)).Prices.Should().NotContain(p => p.ItemId == sugar, "the save was refused whole");
 
         async Task<decimal?> LastPriceAsync() =>
@@ -210,7 +210,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task An_orders_tax_is_its_schemes_until_goods_come_then_the_one_it_kept_and_the_catalog_keeps_the_price_before_discount()
+    public async Task An_orders_tax_is_its_schemes_until_goods_come_then_the_one_it_kept_and_the_suppliers_price_is_before_discount_with_VAT()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -231,7 +231,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         await onAnother.Should().ThrowAsync<BusinessRuleException>("goods have come, so its taxing scheme stays");
         var choices = await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation);
         choices.TaxingSchemes.Single(t => t.Id == TaxingScheme.VatId).Rate.Should().Be(10m);
-        choices.Prices.Single(p => p.SupplierId == w.Mills && p.ItemId == w.Flour).LastPrice.Should().Be(1300m, "the catalog keeps the price before discount");
+        choices.Prices.Single(p => p.SupplierId == w.Mills && p.ItemId == w.Flour).LastPrice.Should().Be(1456m, "1,300 before discount, and the 12% it came at");
         choices.LastPrices.Single(p => p.ItemId == w.Flour).StandardUnitPrice.Should().Be(52m, "1,300 a sack of 25 kg");
     }
 
@@ -408,7 +408,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task A_completed_order_more_came_on_is_corrected_leaving_the_catalog_and_the_prices_it_didnt_change()
+    public async Task A_completed_order_more_came_on_is_corrected_leaving_the_prices_it_didnt_change()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -434,7 +434,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         await editor.SaveAsync(new PurchaseOrderSaveRequest(remarked with { Lines = [remarked.Lines.Single() with { UnitPrice = 1300m }] }, remarked.UpdatedAt), Cancellation);
         (await ReceiptPriceAsync()).Should().Be(1300m);
         (await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation)).Prices.Single(p => p.SupplierId == w.Mills && p.ItemId == w.Flour).LastPrice
-            .Should().Be(1250m, "a completed order corrected leaves the catalog to the orders since");
+            .Should().Be(1300m, "the latest that came of it, a sack costing what it did whatever it holds now");
 
         async Task<decimal?> ReceiptPriceAsync()
         {
@@ -662,33 +662,20 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task An_order_placed_adds_an_item_new_to_its_supplier_and_reprices_one_they_sell()
+    public async Task An_order_saved_prices_nothing_until_its_goods_come()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
         var sugar = await PlainItemAsync(w, "Sugar");
-        var sample = await PlainItemAsync(w, "Yeast");
 
-        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w) with
-        {
-            Lines =
-            [
-                new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1300m), new PurchaseOrderLineDetail(0, sugar, w.Kg, 10m, 48m), new PurchaseOrderLineDetail(0, sample, w.Kg, 1m, 0m),
-            ],
-        }, null), Cancellation);
+        await OpenAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1300m));
+        await OpenAsync(w, new PurchaseOrderLineDetail(0, sugar, w.Kg, 10m, 48m));
 
-        (await ProductsAsync()).Should().Equal(
-            [("Flour", 1300m, "sk", true), ("Sugar", 48m, "kg", true), ("Yeast", null, "kg", false)], "one with no price yet is added without one");
-
-        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w, new PurchaseOrderLineDetail(0, sugar, w.Kg, 1m, 0m)), null), Cancellation);
-        (await ProductsAsync())[1].Should().Be(("Sugar", 48m, "kg", true), "given free, it keeps the price it has");
-
-        async Task<List<(string, decimal?, string, bool)>> ProductsAsync() =>
-            [.. (await UseCase<IItemQueries>(buyer).GetCatalogAsync(w.Mills, Cancellation)).Select(p => (p.ItemName, p.LastPrice, p.Unit, p.PricedOn is not null))];
+        (await UseCase<IItemQueries>(buyer).GetCatalogAsync(w.Mills, Cancellation)).Select(p => (p.ItemName, p.LastPrice)).Should().Equal(("Flour", (decimal?)1250m));
     }
 
     [Test]
-    public async Task An_order_with_VAT_in_its_prices_totals_them_as_they_are_and_its_suppliers_products_and_next_orders_take_that()
+    public async Task An_order_with_VAT_in_its_prices_totals_them_as_they_are_and_its_suppliers_next_orders_start_so()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -702,7 +689,6 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (order.TaxingSchemeId, order.TaxRate, order.VatType).Should().Be(((int?)TaxingScheme.VatId, 12m, (VatType?)VatType.Inclusive));
         (await queries.ListAsync(Cancellation)).Single().Total.Should().Be(4480m, "VAT isn't added again");
         (await UseCase<ISupplierEditor>(buyer).GetOrdersAsync(w.Mills, Cancellation)).Single().Total.Should().Be(4480m);
-        (await ProductVatAsync(w)).Should().Be(VatType.Inclusive);
         (await queries.GetChoicesAsync(Cancellation)).SupplierSchemes.Should().Equal(new SupplierTaxingScheme(w.Mills, TaxingScheme.VatId, VatType.Inclusive));
         var made = (await UseCase<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(
             new MakeOrdersRequest([new MakeOrderLine(w.Flour, w.Mills, w.Sack, 1m, 1120m)]), Cancellation)).Single();
@@ -712,22 +698,20 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (await GetAsync(w, shownWithout)).Lines.Single().UnitPrice.Should().Be(1120m, "it was shown without VAT, before their last order said otherwise");
 
         await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(order with { VatType = VatType.Exclusive }, order.UpdatedAt), Cancellation);
-        (await ProductVatAsync(w)).Should().Be(VatType.Exclusive, "the price is the same, and what it is changed");
+        (await queries.GetChoicesAsync(Cancellation)).SupplierSchemes.Single().VatType.Should().Be(VatType.Inclusive, "a later order says otherwise");
     }
 
     [Test]
-    public async Task An_order_with_no_VAT_names_no_scheme_with_a_rate_and_its_suppliers_products_have_none()
+    public async Task An_order_with_no_VAT_names_no_scheme_with_a_rate()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
         await PutOnVatAsync(buyer);
-        (await ProductVatAsync(w)).Should().Be(VatType.Exclusive, "a product nothing was said of is as its supplier's scheme");
 
         var order = await GetAsync(w, await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
             new PurchaseOrderSaveRequest(New(w) with { VatType = VatType.NoVat }, null), Cancellation));
 
         (order.TaxingSchemeId, order.TaxRate, order.VatType).Should().Be(((int?)null, 0m, (VatType?)VatType.NoVat));
-        (await ProductVatAsync(w)).Should().Be(VatType.NoVat);
     }
 
     [Test]
@@ -748,24 +732,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task A_scheme_given_no_rate_leaves_the_suppliers_newer_price_when_an_older_order_is_saved_again()
-    {
-        var w = await WorldAsync();
-        using var buyer = w.Buyer;
-        await PutOnVatAsync(buyer);
-        var older = await OpenAsync(w);
-        await OpenAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 1m, 1300m));
-        await RateVatAsync(buyer, 0m);
-        var opened = await GetAsync(w, older);
-
-        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(opened with { Remarks = "Rush", VatType = VatType.NoVat }, opened.UpdatedAt), Cancellation);
-
-        (await GetAsync(w, older)).TaxRate.Should().Be(0m);
-        (await UseCase<IItemQueries>(buyer).GetCatalogAsync(w.Mills, Cancellation)).Single(p => p.ItemId == w.Flour).LastPrice.Should().Be(1300m);
-    }
-
-    [Test]
-    public async Task A_supplier_with_no_scheme_is_told_with_how_their_last_prices_stood_to_VAT()
+    public async Task A_supplier_with_no_scheme_is_told_with_how_their_last_orders_prices_stood_to_VAT()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -794,41 +761,26 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         await UseCase<ISupplierEditor>(services).SaveAsync(new SupplierSaveRequest(mills with { TaxingSchemeId = TaxingScheme.VatId }, mills.UpdatedAt), Cancellation);
     }
 
-    private static async Task<VatType> ProductVatAsync(World w) =>
-        (await UseCase<IItemQueries>(w.Buyer).GetCatalogAsync(w.Mills, Cancellation)).Single(p => p.ItemId == w.Flour).VatType;
-
     [Test]
-    public async Task An_item_added_to_a_completed_order_joins_the_suppliers_products_and_leaves_the_prices_there()
+    public async Task Two_deliveries_at_once_of_an_item_new_to_their_supplier_are_both_saved()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        var sugar = await PlainItemAsync(w, "Sugar");
-        var id = await OpenAsync(w);
-        var editor = UseCase<IPurchaseOrderEditor>(buyer);
-        await editor.CompleteAsync(new PurchaseOrderStep(id, await SavedAtAsync(buyer, id), "Mill out of stock"), Cancellation);
-        var completed = await GetAsync(w, id);
-
-        await editor.SaveAsync(new PurchaseOrderSaveRequest(
-            completed with { Lines = [completed.Lines.Single() with { UnitPrice = 900m }, new PurchaseOrderLineDetail(0, sugar, w.Kg, 10m, 48m)] }, completed.UpdatedAt), Cancellation);
-
-        (await UseCase<IItemQueries>(buyer).GetCatalogAsync(w.Mills, Cancellation)).Select(p => (p.ItemName, p.LastPrice))
-            .Should().Equal(("Flour", (decimal?)1250m), ("Sugar", (decimal?)48m));
-    }
-
-    [Test]
-    public async Task Two_orders_saved_at_once_with_an_item_new_to_their_supplier_are_both_saved()
-    {
-        var w = await WorldAsync();
-        using var buyer = w.Buyer;
-        foreach (var price in new[] { 0m, 48m })
+        var (one, two) = (await PlainItemAsync(w, "Sugar"), await PlainItemAsync(w, "Yeast"));
+        List<PurchaseOrderDetail> placed = [];
+        foreach (var items in new[] { (one, two), (two, one), (one, two), (two, one) })
         {
-            var item = await PlainItemAsync(w, $"Item at {price}");
-
-            await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
-                new PurchaseOrderSaveRequest(New(w, new PurchaseOrderLineDetail(0, item, w.Kg, 1m, price)), null), Cancellation))));
-
-            (await UseCase<IItemQueries>(buyer).GetCatalogAsync(w.Mills, Cancellation)).Should().ContainSingle(p => p.ItemId == item);
+            placed.Add(await GetAsync(w, await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w) with
+            {
+                Lines = [new PurchaseOrderLineDetail(0, items.Item1, w.Kg, 1m, 48m), new PurchaseOrderLineDetail(0, items.Item2, w.Kg, 1m, 0m)],
+            }, null), Cancellation)));
         }
+
+        await Task.WhenAll(placed.Select(o => Task.Run(() => SettleAsync(
+            buyer, o.Id, o.UpdatedAt, [.. o.Lines.Select(l => Came(l.ItemId, w.Kg, 1m) with { PurchaseOrderLineId = l.Id, ReceivedOn = Today })]))));
+
+        (await UseCase<IItemQueries>(buyer).GetCatalogAsync(w.Mills, Cancellation)).Where(p => p.ItemId != w.Flour).Select(p => (p.ItemName, p.LastPrice))
+            .Should().Equal(("Sugar", (decimal?)48m), ("Yeast", (decimal?)48m));
     }
 
     [Test]

@@ -9,6 +9,7 @@ using TinapayanMMS.Infrastructure.Repositories;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Items;
+using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Suppliers;
 using TinapayanMMS.UseCases.Tests.Fixtures;
@@ -29,13 +30,13 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         var id = await UseCase<IItemEditor>(services).SaveAsync(
             new ItemSaveRequest(New("Flour", kg) with { CategoryId = flourCategory, PurchasingUnitId = sack, PurchasingFactor = 25m }, null),
             Cancellation);
-        await SeedSupplierPriceAsync(id, mills, 1250m, VatType.Inclusive);
+        await SeedSupplierPriceAsync(id, mills, 1250m);
         var opened = await UseCase<IItemQueries>(services).GetAsync(id, Cancellation);
         await UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(opened with { Suppliers = [] }, opened.UpdatedAt), Cancellation);
 
         var saved = await UseCase<IItemQueries>(services).GetAsync(id, Cancellation);
         (saved.CategoryId, saved.PurchasingFactor).Should().Be(((int?)flourCategory, (decimal?)25m));
-        saved.Suppliers.Should().Equal(new CatalogEntry(mills, 1250m, VatType.Inclusive));
+        saved.Suppliers.Should().Equal(new CatalogEntry(mills, 1250m));
         (await UseCase<IItemQueries>(services).GetCatalogAsync(mills, Cancellation)).Single().ItemName.Should().Be("Flour");
         services.GetRequiredService<RecordedChanges>().Published[^1].Should().Be((ChangeArea.Items, (long)id));
     }
@@ -76,45 +77,29 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     }
 
     [Test]
-    public async Task A_price_with_no_VAT_said_follows_the_suppliers_scheme_while_its_in_use()
-    {
-        using var services = await KeeperAsync();
-        var (kg, _, _, _) = await SeedReferenceAsync(services);
-        var taxed = await UseCase<ISupplierEditor>(services).SaveAsync(
-            new SupplierSaveRequest(new(0, "Taxed Co", null, null, null, null, null, null, null, null, true, null, TaxingScheme.VatId), null), Cancellation);
-        var id = await UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(New("Sugar", kg), null), Cancellation);
-        await SeedSupplierPriceAsync(id, taxed, 52.75m);
-        async Task<(VatType, VatType)> ShownAsync() => (
-            (await UseCase<IItemQueries>(services).GetAsync(id, Cancellation)).Suppliers.Single().SupplierVat,
-            (await UseCase<IItemQueries>(services).GetCatalogAsync(taxed, Cancellation)).Single().VatType);
-
-        (await ShownAsync()).Should().Be((VatType.Exclusive, VatType.Exclusive));
-        await using (var dbContext = CreateDbContext())
-        {
-            await dbContext.Set<TaxingScheme>().Where(t => t.Id == TaxingScheme.VatId).ExecuteUpdateAsync(set => set.SetProperty(t => t.IsActive, false), Cancellation);
-        }
-
-        (await ShownAsync()).Should().Be((VatType.NoVat, VatType.NoVat));
-    }
-
-    [Test]
-    public async Task An_orders_price_waits_for_an_items_save_and_is_of_its_new_purchasing_unit()
+    public async Task A_delivered_price_waits_for_an_items_save_and_is_of_its_new_purchasing_unit()
     {
         using var services = await KeeperAsync();
         var (kg, sack, _, mills) = await SeedReferenceAsync(services);
         var id = await UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(New("Flour", kg) with { PurchasingUnitId = sack, PurchasingFactor = 25m }, null), Cancellation);
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(services), mills, new DateOnly(2026, 12, 9), Came(id, sack, 1m));
+        await using (var dbContext = CreateDbContext())
+        {
+            await dbContext.Set<PurchaseOrderLine>().ExecuteUpdateAsync(set => set.SetProperty(l => l.UnitPrice, 1300m), Cancellation);
+        }
+
         await using var saving = CreateDbContext();
         await using var transaction = await saving.Database.BeginTransactionAsync(Cancellation);
-        await saving.Items.Where(i => i.Id == id).ExecuteUpdateAsync(set => set.SetProperty(i => i.PurchasingFactor, 10m), Cancellation);
+        await saving.Items.Where(i => i.Id == id).ExecuteUpdateAsync(set => set.SetProperty(i => i.PurchasingUnitId, (int?)null).SetProperty(i => i.PurchasingFactor, (decimal?)null), Cancellation);
 
-        var pricing = Task.Run(() => new ItemRepository(CreateDbContextFactory()).SetLastPriceAsync(id, mills, 1300m, 25m, VatType.NoVat, Cancellation), Cancellation);
+        var pricing = Task.Run(() => new ItemRepository(CreateDbContextFactory()).PriceFromDeliveriesAsync(mills, [id], Cancellation), Cancellation);
         await Task.WhenAny(pricing, Task.Delay(500, Cancellation));
         var waited = !pricing.IsCompleted;
         await transaction.CommitAsync(Cancellation);
         await pricing;
 
         waited.Should().BeTrue();
-        (await UseCase<IItemQueries>(services).GetAsync(id, Cancellation)).Suppliers.Single().LastPrice.Should().Be(520m);
+        (await UseCase<IItemQueries>(services).GetAsync(id, Cancellation)).Suppliers.Single().LastPrice.Should().Be(52m);
     }
 
     [Test]
@@ -192,7 +177,7 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     }
 
     private async Task<ServiceProvider> KeeperAsync() =>
-        UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Items, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true)]));
+        UseCasesAs(await SeedUserAsync("keeper", rights: [Right(AccessArea.Items, edit: true), Right(AccessArea.Receiving, edit: true), Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Settings, edit: true)]));
 
     private static async Task<(int Kg, int Sack, int FlourCategory, int Mills)> SeedReferenceAsync(ServiceProvider services)
     {

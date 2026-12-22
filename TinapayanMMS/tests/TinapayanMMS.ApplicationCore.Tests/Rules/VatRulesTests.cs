@@ -43,19 +43,37 @@ public class VatRulesTests
     }
 
     [Test]
-    public async Task A_suppliers_order_starts_as_most_of_what_they_last_priced_is()
+    public async Task A_suppliers_order_starts_as_their_last_one_with_any_VAT()
     {
-        var (before, last) = (new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 9));
-        SupplierItem[] catalog =
-        [
-            new() { VatType = VatType.Exclusive, PricedOn = before }, new() { VatType = VatType.Exclusive, PricedOn = before },
-            new() { VatType = VatType.Inclusive, PricedOn = last }, new() { VatType = null, PricedOn = last },
-        ];
+        VatRules.StartOf(12m, true).Should().Be(VatType.Inclusive);
+        VatRules.StartOf(12m, false).Should().Be(VatType.Exclusive);
+        VatRules.StartOf(0m, true).Should().Be(VatType.NoVat, "they charge none");
+        await Task.CompletedTask;
+    }
 
-        VatRules.StartOf(12m, catalog).Should().Be(VatType.Inclusive);
-        VatRules.StartOf(12m, catalog[..2]).Should().Be(VatType.Exclusive);
-        VatRules.StartOf(12m, []).Should().Be(VatType.Exclusive, "nothing says");
-        VatRules.StartOf(0m, catalog).Should().Be(VatType.NoVat, "they charge none");
+    [Test]
+    public async Task What_is_paid_has_the_VAT_in_it_and_the_order_gets_back_the_price_it_was_typed_at()
+    {
+        VatRules.Paid(1250m, VatType.Exclusive, 12m).Should().Be(1400m);
+        VatRules.Paid(1400m, VatType.Inclusive, 12m).Should().Be(1400m);
+        VatRules.Paid(1250m, VatType.NoVat, 0m).Should().Be(1250m);
+        foreach (var typed in new[] { 52.75m, 33.33m, 0.05m, 1235.41m })
+        {
+            VatRules.Convert(VatRules.Paid(typed, VatType.Exclusive, 12m), VatType.Inclusive, VatType.Exclusive, 12m).Should().Be(typed);
+        }
+
+        await Task.CompletedTask;
+    }
+
+    [Test]
+    public async Task VAT_is_added_at_the_suppliers_rate_else_at_the_first_in_use()
+    {
+        TaxingScheme[] all = [new() { Id = 1, Rate = 0m, IsActive = true }, new() { Id = 2, Rate = 12m, IsActive = true }, new() { Id = 3, Rate = 5m, IsActive = true }, new() { Id = 4, Rate = 8m, IsActive = false }];
+
+        VatRules.AddedRate(3, all).Should().Be(5m);
+        VatRules.AddedRate(1, all).Should().Be(12m, "theirs has none");
+        VatRules.AddedRate(4, all).Should().Be(12m, "theirs is out of use");
+        VatRules.AddedRate(null, all[..1]).Should().Be(0m);
         await Task.CompletedTask;
     }
 }

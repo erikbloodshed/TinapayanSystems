@@ -168,6 +168,17 @@ public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbCont
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlySet<int>> SuppliersIncludingTaxAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var latest = await dbContext.PurchaseOrders
+            .Where(o => o.Status != PurchaseOrderStatus.Cancelled && o.Status != PurchaseOrderStatus.Declined && o.TaxRate > 0m)
+            .GroupBy(o => o.SupplierId)
+            .Select(g => g.OrderByDescending(o => o.OrderedOn).ThenByDescending(o => o.Id).Select(o => new { o.SupplierId, o.PricesIncludeTax }).First())
+            .ToListAsync(cancellationToken);
+        return latest.Where(o => o.PricesIncludeTax).Select(o => o.SupplierId).ToHashSet();
+    }
 }
 
 /// <summary>

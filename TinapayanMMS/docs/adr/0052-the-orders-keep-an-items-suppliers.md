@@ -3,6 +3,7 @@
 **Status:** Accepted, 2026-12-22, the owner: "the Suppliers tab should only record the Supplier where the item is purchased and the
 latest price provided by the supplier. If the supplier does exist it only updates the item's price", and "the table shall become
 readonly since it will reflect the VAT from the users Purchase Order or When set by supplier." Amends ADR 0021, 0039, 0044 and 0051.
+Its VAT column, and the order's save writing the price, superseded by ADR 0053, 2026-12-23: goods coming in write what was paid.
 
 ## Context
 

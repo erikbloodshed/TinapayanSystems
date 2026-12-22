@@ -40,22 +40,22 @@ public static class VatRules
         };
     }
 
-    /// <summary>A product's type: its own, else its supplier's by the rate of their taxing scheme, added on top where there's one.</summary>
+    /// <summary>A price's type: as it was said, else its supplier's by the rate of their taxing scheme, added on top where there's one.</summary>
     public static VatType Of(VatType? own, decimal supplierRate) => own ?? (supplierRate > 0m ? VatType.Exclusive : VatType.NoVat);
 
-    /// <summary>What a supplier's order starts as: No VAT without a rate; else as <see cref="LastOf"/>.</summary>
-    public static VatType StartOf(decimal supplierRate, IEnumerable<SupplierItem> catalog)
-    {
-        ArgumentNullException.ThrowIfNull(catalog);
-        return supplierRate <= 0m ? VatType.NoVat : LastOf(catalog);
-    }
+    /// <summary>What a supplier's order starts as: No VAT without a rate; else as their last order with any had it, on top when none did.</summary>
+    public static VatType StartOf(decimal supplierRate, bool lastIncluded) =>
+        supplierRate <= 0m ? VatType.NoVat : lastIncluded ? VatType.Inclusive : VatType.Exclusive;
 
-    /// <summary>How a supplier's prices stand to VAT where there is any: as most of what was last priced in their catalog, and on top when nothing says.</summary>
-    public static VatType LastOf(IEnumerable<SupplierItem> catalog)
+    /// <summary>What is paid for a price of a type, any VAT in it: what a supplier's last price is kept as (docs/adr/0053).</summary>
+    public static decimal Paid(decimal price, VatType type, decimal rate) => Convert(price, type, VatType.Inclusive, rate);
+
+    /// <summary>The rate VAT is added at to a supplier's price that's without it: their scheme's, else the shop's first in use that has one.</summary>
+    public static decimal AddedRate(int? supplierSchemeId, IReadOnlyList<TaxingScheme> schemes)
     {
-        ArgumentNullException.ThrowIfNull(catalog);
-        var latest = catalog.Where(s => s is { PricedOn: not null, VatType: VatType.Inclusive or VatType.Exclusive }).GroupBy(s => s.PricedOn).MaxBy(g => g.Key);
-        return latest is not null && latest.Count(s => s.VatType == VatType.Inclusive) * 2 > latest.Count() ? VatType.Inclusive : VatType.Exclusive;
+        ArgumentNullException.ThrowIfNull(schemes);
+        var rated = schemes.Where(t => t.IsActive && t.Rate > 0m).OrderBy(t => t.Id).ToList();
+        return (rated.Find(t => t.Id == supplierSchemeId) ?? rated.FirstOrDefault())?.Rate ?? 0m;
     }
 
     /// <summary>

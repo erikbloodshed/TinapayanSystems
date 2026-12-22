@@ -27,7 +27,7 @@ public interface IItemQueries
 /// <summary>An item's Save, with Items' Edit right.</summary>
 public interface IItemEditor
 {
-    /// <summary>Adds or saves an item, its suppliers left as the orders keep them (docs/adr/0052); its id.</summary>
+    /// <summary>Adds or saves an item, its suppliers left as the deliveries keep them (docs/adr/0053); its id.</summary>
     Task<int> SaveAsync(ItemSaveRequest request, CancellationToken cancellationToken);
 
     /// <summary>The list's Rename, saved at once: refused over a save made since a form holding it took it.</summary>
@@ -40,7 +40,7 @@ public interface IItemEditor
 /// <inheritdoc cref="IItemQueries"/>
 internal sealed class ItemQueries(
     IItemRepository items, ICategoryRepository categories, IUnitOfMeasureRepository units, ILocationRepository locations, ISupplierRepository suppliers,
-    IStockReads stock, IStoresSettingsRepository settings, ITaxingSchemeRepository schemes, ICurrentUser current) : IItemQueries
+    IStockReads stock, IStoresSettingsRepository settings, ICurrentUser current) : IItemQueries
 {
     public const string GoneText = "That item isn't there any more.";
 
@@ -70,16 +70,7 @@ internal sealed class ItemQueries(
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Items);
         var item = await items.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(GoneText);
-        if (item.Suppliers.Count == 0)
-        {
-            return ItemMapping.Detail(item, []);
-        }
-
-        // A scheme out of use taxes no new order, so it says nothing of a price either.
-        var rates = (await schemes.GetAllAsync(cancellationToken)).Where(t => t.IsActive).ToDictionary(t => t.Id, t => t.Rate);
-        var supplierRates = (await suppliers.ListAsync(cancellationToken))
-            .ToDictionary(s => s.Id, s => s.TaxingSchemeId is { } scheme ? rates.GetValueOrDefault(scheme) : 0m);
-        return ItemMapping.Detail(item, supplierRates);
+        return ItemMapping.Detail(item);
     }
 
     public async Task<ItemChoices> GetChoicesAsync(CancellationToken cancellationToken)
@@ -97,12 +88,9 @@ internal sealed class ItemQueries(
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Suppliers);
         var unitNames = (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
-        var schemeId = (await suppliers.FindAsync(supplierId, cancellationToken))?.TaxingSchemeId;
-        var rate = (await schemes.GetAllAsync(cancellationToken)).FirstOrDefault(t => t.Id == schemeId && t.IsActive)?.Rate ?? 0m;
         return [.. (await items.CatalogOfAsync(supplierId, cancellationToken)).Select(row => new SupplierCatalogLine(
             row.Item.Id, row.Item.Name, row.Entry.LastPrice,
-            unitNames.GetValueOrDefault(row.Item.PurchasingUnitId ?? row.Item.StandardUnitId, string.Empty), row.Entry.PricedOn,
-            VatRules.Of(row.Entry.VatType, rate)))];
+            unitNames.GetValueOrDefault(row.Item.PurchasingUnitId ?? row.Item.StandardUnitId, string.Empty), row.Entry.PricedOn))];
     }
 }
 
@@ -280,13 +268,11 @@ internal sealed class ItemEditor(
 /// <summary>An item to and from what crosses the wire.</summary>
 internal static class ItemMapping
 {
-    /// <param name="supplierRates">The rate of each supplier's taxing scheme, by the supplier's id.</param>
-    public static ItemDetail Detail(Item i, Dictionary<int, decimal> supplierRates) => new(
+    public static ItemDetail Detail(Item i) => new(
         i.Id, i.Name, i.Description, i.CategoryId, i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor,
         i.ReorderPoint, i.ReorderQuantity, i.PreferredSupplierId, i.LastSupplierId, i.DefaultLocationId, i.DefaultSublocation,
         i.Remarks, i.IsActive, i.RmsMaterialId, i.UpdatedAt,
-        [.. i.Suppliers.Select(s => new CatalogEntry(
-            s.SupplierId, s.LastPrice, s.VatType, VatRules.Of(null, supplierRates.GetValueOrDefault(s.SupplierId))))], i.Measurements,
+        [.. i.Suppliers.Select(s => new CatalogEntry(s.SupplierId, s.LastPrice))], i.Measurements,
         i.InventoryType);
 
     public static Item Entity(ItemDetail d) => new()

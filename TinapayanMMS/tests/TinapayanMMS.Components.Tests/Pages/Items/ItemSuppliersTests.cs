@@ -6,19 +6,18 @@ using Tinapayan.Shared.Components.App;
 using Tinapayan.Shared.Testing.Components;
 using TinapayanMMS.Components.Pages.Items;
 using TinapayanMMS.Components.Tests.Fixtures;
-using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Items;
 
 namespace TinapayanMMS.Components.Tests.Pages.Items;
 
-/// <summary>An item's Suppliers tab: a table to read, whoever opens it (docs/adr/0052), saved to Excel.</summary>
+/// <summary>An item's Suppliers tab: a table to read, whoever opens it (docs/adr/0053), saved to Excel.</summary>
 public class ItemSuppliersTests
 {
     private static ItemForm NewForm(BunitContext context)
     {
         var form = context.Services.GetRequiredService<ItemsState>().Form!;
         form.Name = "Flour";
-        form.Suppliers.ReplaceWith([new CatalogRow("Mills Co", 1250.5m, VatType.Inclusive), new CatalogRow("Bakers Depot", 990m, VatType.Exclusive), new CatalogRow("Farm", null, null)]);
+        form.Suppliers.ReplaceWith([new CatalogRow("Mills Co", 1250.5m), new CatalogRow("Bakers Depot", 990m), new CatalogRow("Farm", null)]);
         return form;
     }
 
@@ -36,11 +35,11 @@ public class ItemSuppliersTests
         tab.FindAll("tbody input").Should().BeEmpty();
         tab.FindAll("tr.add-row").Should().BeEmpty();
         tab.FindAll(".remove-line").Should().BeEmpty();
-        tab.FindAll("th").Select(h => h.TextContent.Trim()).Should().Equal("Supplier", "Last Price", "VAT");
+        tab.FindAll("th").Select(h => h.TextContent.Trim()).Should().Equal("Supplier", "Last Price");
         string Price(decimal price) => price.ToString("#,0.00##", CultureInfo.CurrentCulture);
-        Cells(tab)[0].Should().Equal("Mills Co", Price(1250.5m), "VAT Inclusive");
-        Cells(tab)[1].Should().Equal("Bakers Depot", Price(990m), "VAT Exclusive");
-        Cells(tab)[2].Should().Equal("Farm", "", "");
+        Cells(tab)[0].Should().Equal("Mills Co", Price(1250.5m));
+        Cells(tab)[1].Should().Equal("Bakers Depot", Price(990m));
+        Cells(tab)[2].Should().Equal("Farm", "");
 
         await tab.FindAll(".sort-heading")[0].ClickAsync(new());
         Cells(tab).Select(c => c[0]).Should().Equal("Bakers Depot", "Farm", "Mills Co");
@@ -64,7 +63,7 @@ public class ItemSuppliersTests
             using var file = File.OpenRead(dialogs.SaveAnswer);
             var sheet = engine.Excel.Workbooks.Open(file).Worksheets[0];
             (sheet.Range[2, 1].Text, sheet.Range[3, 1].Text).Should().Be(("Mills Co", "Bakers Depot"));
-            (sheet.Range[2, 2].Number, sheet.Range[2, 3].Text).Should().Be((1250.5d, "VAT Inclusive"));
+            sheet.Range[2, 2].Number.Should().Be(1250.5d);
         }
         finally
         {

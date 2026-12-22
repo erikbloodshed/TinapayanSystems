@@ -25,7 +25,7 @@ internal static class Columns
         [typeof(PrintSettings)] = ["id", "paper_size", "orientation", "margins", "shop_name", "shop_address", "logo", "logo_content_type", "footer_note", "type_size"],
         [typeof(Item)] = ["id", "name", "description", "category_id", "standard_unit_id", "purchasing_unit_id", "purchasing_factor", "issuing_unit_id", "issuing_factor", "reorder_point", "reorder_quantity", "preferred_supplier_id", "last_supplier_id", "default_location_id", "default_sublocation", "remarks", "is_active", "rms_material_id", "updated_at", "inventory_type"],
         [typeof(ItemUnitChange)] = ["id", "item_id", "from_unit_id", "to_unit_id", "per_old", "changed_at", "changed_by_user_id"],
-        [typeof(SupplierItem)] = ["id", "item_id", "supplier_id", "last_price", "priced_on", "vat_type"],
+        [typeof(SupplierItem)] = ["id", "item_id", "supplier_id", "last_price", "priced_on", "imported_price", "imported_on"],
         [typeof(StockLevel)] = ["id", "item_id", "location_id", "sublocation", "quantity"],
         [typeof(StockMovement)] = ["id", "occurred_at", "type", "item_id", "quantity", "from_location_id", "from_sublocation", "to_location_id", "to_sublocation", "department_id", "form_type", "form_id", "form_number", "user_id", "remarks"],
         [typeof(PurchaseOrder)] = ["id", "number", "status", "ordered_on", "supplier_id", "expected_on", "remarks", "created_by_user_id", "reason", "updated_at", "location_id", "supplier_reference", "tax_rate", "taxing_scheme_id", "tax_name", "prices_include_tax"],

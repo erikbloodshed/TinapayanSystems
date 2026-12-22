@@ -1,4 +1,3 @@
-using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.Domain.Entities;
 
@@ -76,7 +75,7 @@ public sealed class Item
     /// <summary>When it was last saved, local time (SavedVersionRules).</summary>
     public DateTime? UpdatedAt { get; set; }
 
-    /// <summary>The suppliers it was ordered from, each with their last price (docs/adr/0052).</summary>
+    /// <summary>The suppliers it came from, each with their last price (docs/adr/0052).</summary>
     public List<SupplierItem> Suppliers { get; set; } = [];
 }
 
@@ -89,14 +88,17 @@ public sealed class SupplierItem
 
     public int SupplierId { get; set; }
 
-    /// <summary>The last price, from the last purchase order: of one of the item's purchasing unit, or of its standard unit where it has none (docs/adr/0052).</summary>
+    /// <summary>What one last cost, any VAT in it (docs/adr/0053), as goods came in: of one of the item's purchasing unit, or of its standard unit where it has none (docs/adr/0052).</summary>
     public decimal? LastPrice { get; set; }
 
-    /// <summary>How <see cref="LastPrice"/> stands to VAT (docs/adr/0051); null follows the supplier's taxing scheme.</summary>
-    public VatType? VatType { get; set; }
-
-    /// <summary>The day <see cref="LastPrice"/> was set, by an order placed or an import; null with none, or from before it was kept.</summary>
+    /// <summary>The day <see cref="LastPrice"/> was set, the delivery's or an import's; null with none, or from before it was kept.</summary>
     public DateOnly? PricedOn { get; set; }
+
+    /// <summary>The price an import last gave, of the same unit: what <see cref="LastPrice"/> is while no later delivery says otherwise.</summary>
+    public decimal? ImportedPrice { get; set; }
+
+    /// <summary>The day it was imported; null when none was, or from before that was kept.</summary>
+    public DateOnly? ImportedOn { get; set; }
 }
 
 /// <summary>

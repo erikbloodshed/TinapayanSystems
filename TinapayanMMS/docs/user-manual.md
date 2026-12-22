@@ -239,8 +239,8 @@ a column it leaves out changes nothing.
 - **Suppliers**: found by **Name**. **Taxing Scheme** is a scheme's name, as in Settings → Taxing Schemes (add it there
   first), or blank for none.
 - **Supplier Catalogs**: what each supplier sells, a row per supplier and item: **Supplier**, the **Item** by name,
-  **Last Price** (of one of the item's purchasing unit, or its standard unit if it has none) and **VAT** (*No VAT*, *VAT Inclusive*,
-  *VAT Exclusive*, or empty to go by the supplier's Taxing Scheme). A row adds the supplier to the item's Suppliers tab, or changes what's there.
+  and **Last Price**: what one of the item's purchasing unit costs (its standard unit if it has none), with any VAT in it. If the file
+  also has a **VAT** column, a price it calls *VAT Exclusive* has the VAT added as it's imported. A row adds the supplier to the item's Suppliers tab, or changes what's there.
 - **Stock**: Export saves what's on hand at each place. Import brings in **opening stock**: a line for each item at a
   place (**Item** by name, **Location**, **Sublocation**, **Quantity**, and the **Unit** if it isn't the item's standard
   one). A file saved before lots were taken out still goes in: its Lot and Expiry columns are passed over. It's posted as one adjustment (ADJ-2026-0001), and only once every line reads right.
@@ -377,13 +377,14 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
     - **Packaging counted by the piece needs none of them.** Make **piece** its standard unit, and the case, the ream or the tube its
       purchasing unit: 1 case = 600 pc.
   - **Active**: untick it for an item you don't keep any more. Items are never deleted.
-- **Suppliers**: who it was ordered from, each with their **Last Price** and its **VAT**. It's a table to read, and it fills itself:
-  saving a purchase order for the item adds its supplier if they aren't there yet, and otherwise only updates their price. The
-  heading names the unit the price is for, *Last Price per sk*: the item's purchasing unit, or its standard unit if it has none.
-  An order in another unit is worked out to it, and so are the prices here when you save the item with another purchasing unit. VAT is as the
-  order had it: *VAT Inclusive* when it's in the price already, *VAT Exclusive* when it's added on top, and *No VAT* when none is
-  charged; a price brought in with no VAT said goes by the supplier's Taxing Scheme. To put a price right, correct it on the order, or
-  import it (Settings → Import and Export, Supplier Catalogs). Click a heading to sort, and **Excel** saves the table as a workbook.
+- **Suppliers**: who it came from, each with their **Last Price**: what you paid for one, with any VAT in it. It's a table to read, and it
+  fills itself: when the item is received on a purchase order (the order's Receive tab), its supplier is added if they aren't there yet,
+  and otherwise only their price is updated. If the order was *VAT Exclusive*, the VAT is added to the price here; if it was *VAT
+  Inclusive* or *No VAT*, the price is as you typed it. It's before discount. The heading names the unit the price is for, *Last Price
+  per sk*: the item's purchasing unit, or its standard unit if it has none. An order in another unit is worked out to it, and so are the
+  prices here when you save the item with another purchasing unit. To put a price right, correct it on the order it came on, or import it
+  (Settings → Import and Export, Supplier Catalogs). Taking a delivery off the Receive tab gives the price back to the delivery before
+  it, or to the price you imported; with neither left, the supplier goes. Click a heading to sort, and **Excel** saves the table as a workbook.
 - **Movement History**, as inFlow's: a table of every movement of its stock, oldest first, with its date, what it was,
   the form that made it, where it went from and to, what came in, what went out, the balance after it and who posted it.
   A material transfer or a return to storage shows the department it went to or came back from. Click a purchase
@@ -427,10 +428,10 @@ On **Information**, fill in what you know:
 Click **Save**. If someone else saved the same supplier while you were typing, Save says so: click the supplier again
 to see what they saved. Seeing suppliers needs the Suppliers right's View, and changing them its Edit.
 
-**Supplier's Products** lists the items the supplier sells, each with its **Last Price**, the **Unit** the
-price is for, its **VAT** (*No VAT*, *VAT Inclusive* or *VAT Exclusive*) and the day it was priced. It fills itself: saving a purchase order adds any of its items the supplier didn't
-have yet, and gives the others their new price, before discount, and the order's VAT. An item ordered with no price, or free, is added without
-one, and one that's there keeps its price. Correcting a completed order adds what's missing, and changes no price here. Click an item's name to open it.
+**Supplier's Products** lists the items the supplier sells, each with its **Last Price**, the **Unit** the price is for, and the day it
+came at that price. The price is what you paid, with any VAT in it, before discount. It fills itself: receiving an order from the supplier
+adds any of its items they didn't have yet, and updates the price of the others. An item received free, or with no price, is added
+without one, and one that's there keeps its price. Correcting the price on an order that has come corrects it here. Click an item's name to open it.
 
 **Order History** lists every purchase order placed to the supplier, oldest first: its date and number, its status, the day
 the delivery was expected, how much of it has come and its total with discounts and tax. Click a number to open the order.
@@ -499,16 +500,16 @@ Receive once the order's completed).
   - **VAT Inclusive**: VAT is in the prices already. The totals show how much of them it is, and don't add it.
   - **No VAT**: the supplier charges none.
 
-  It's one for the whole order. Changing it leaves the prices you typed as they are. A price the order fills in by itself is
-  worked out for it: a product last priced at 1,120 with VAT in it comes as 1,000 on a VAT Exclusive order.
+  It's one for the whole order. Changing it leaves the prices you typed as they are. A price the order filled in by itself is
+  worked out again for it: the supplier's last price has any VAT in it, so one of 1,120 comes as 1,000 on a VAT Exclusive order at 12%.
 
   **Taxing Scheme**, beside it, says the rate. Picking the supplier puts the order on theirs, if they have one, with the VAT
-  their last prices had. No VAT leaves it blank, and either of the others picks one when it's blank. **✎** beside it opens Settings → Taxing
+  their last order had. No VAT leaves it blank, and either of the others picks one when it's blank. **✎** beside it opens Settings → Taxing
   Schemes, to add one or change a rate, and what you've typed on the order stays. The totals add it up: **Subtotal**
   (every line before discount), **Discount** (when there is one), the tax at the scheme's rate on every line's amount
   (*VAT 12%*, or *Includes VAT 12%* when it's in the prices), and **Total**. **Save** numbers it
-  (PO-2026-0001) and it's open: goods can come against it at once, and the supplier's products (section 5) take its items and
-  their prices before discount, with the order's VAT. **Copy** starts a new order with the order's supplier and lines, dated today.
+  (PO-2026-0001) and it's open: goods can come against it at once. The supplier's products (section 5) take its items and
+  their prices as they're received. **Copy** starts a new order with the order's supplier and lines, dated today.
 - **An order can be changed and saved again at every step but cancelled** (reopen a cancelled one first): open, partly received or completed. Its
   supplier, dates, taxing scheme, prices, discounts and the rest change, and its lines too: add one, change a quantity,
   or change or **Remove** a line nothing has come against. A line goods have come in on

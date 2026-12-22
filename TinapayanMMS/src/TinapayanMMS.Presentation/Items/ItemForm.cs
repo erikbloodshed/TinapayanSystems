@@ -303,12 +303,12 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         Orders.ReplaceWith(orders);
     }
 
-    // The Suppliers tab: what the orders have written, no part of what's typed or undone (docs/adr/0052).
+    // The Suppliers tab: what the deliveries have written, no part of what's typed or undone (docs/adr/0052).
     private void ShowSuppliers(ItemDetail? detail)
     {
         SupplierPriceUnit = UnitOf(detail?.PurchasingUnitId ?? detail?.StandardUnitId)?.Abbreviation;
         Suppliers.ReplaceWith((detail?.Suppliers ?? []).Select(s => new CatalogRow(
-            Choices.Suppliers.FirstOrDefault(c => c.Id == s.SupplierId)?.Name ?? string.Empty, s.LastPrice, s.LastPrice is null ? null : s.VatType ?? s.SupplierVat)));
+            Choices.Suppliers.FirstOrDefault(c => c.Id == s.SupplierId)?.Name ?? string.Empty, s.LastPrice)));
         RaisePropertyChanged(nameof(SupplierPriceUnit));
     }
 

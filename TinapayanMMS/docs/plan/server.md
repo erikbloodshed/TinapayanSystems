@@ -68,7 +68,7 @@ nothing else, as production's doesn't open this.
 
 - **`GET /api/v1/prices/status`**: the server's name and version.
 - **`GET /api/v1/prices/items`**: each item in use with its standard unit, what one weighs and how long it is (ADR 0040), and each supplier's last price before discount, the unit it's of (the item's purchasing unit, ADR 0052),
-  the VAT rate added on top of it (0 where VAT is in it already, ADR 0051), and the day the price was set.
+  any VAT in it (its `VatRate` is always 0, ADR 0053), and the day the price was set.
 
 ## Sessions
 

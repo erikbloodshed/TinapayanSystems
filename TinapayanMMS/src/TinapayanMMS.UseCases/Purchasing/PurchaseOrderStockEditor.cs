@@ -53,22 +53,23 @@ internal sealed class PurchaseOrderStockEditor(
             AccessRules.EnsureCanEdit(user, AccessArea.PurchaseOrders);
         }
 
-        var moved = await unitOfWork.RunAsync(async () => await SettleAsync(request, user.Id, cancellationToken), cancellationToken);
+        var (moved, priced) = await unitOfWork.RunAsync(async () => await SettleAsync(request, user.Id, cancellationToken), cancellationToken);
         changes.Published(ChangeArea.PurchaseOrders, request.OrderId);
         if (moved.Count > 0)
         {
             changes.Published(ChangeArea.Stock, 0);
-            foreach (var itemId in moved)
-            {
-                changes.Published(ChangeArea.Items, itemId);
-            }
+        }
+
+        foreach (var itemId in moved.Union(priced))
+        {
+            changes.Published(ChangeArea.Items, itemId);
         }
     }
 
     // The order taken and checked, then its Receive tab settled, never under what a return took back of it, and what it asks
     // of stock posted, what comes in before what goes out; then the order's lines count what came, and its step follows.
-    // The items whose stock moved.
-    private async Task<IReadOnlyList<int>> SettleAsync(PurchaseOrderStockRequest request, int userId, CancellationToken cancellationToken)
+    // The items whose stock moved, and those whose supplier's last price follows what came (docs/adr/0053).
+    private async Task<(IReadOnlyList<int> Moved, IReadOnlyList<int> Priced)> SettleAsync(PurchaseOrderStockRequest request, int userId, CancellationToken cancellationToken)
     {
         await orders.LockAsync(request.OrderId, cancellationToken);
         var order = await orders.FindAsync(request.OrderId, cancellationToken) ?? throw new BusinessRuleException(PurchaseOrderQueries.GoneText);
@@ -76,15 +77,18 @@ internal sealed class PurchaseOrderStockEditor(
         var storedReceived = await lines.ReceivedOfOrderAsync(order.Id, cancellationToken);
         var received = storedReceived;
         List<StockPosting> postings = [];
+        List<int> priced = [];
         if (request.Received is { } typedReceived)
         {
             received = Entities(typedReceived, storedReceived);
             var changed = Changed(storedReceived, received);
             EnsureCanChange(order, changed);
+            await items.LockAsync(storedReceived.Concat(received).Select(l => l.ItemId), cancellationToken);
             var known = await ReceivingItems.OfAsync(items, received.Select(l => l.ItemId), cancellationToken);
             PurchaseOrderReceivingRules.Normalize(order, received, known, storedReceived.ToDictionary(l => l.Id));
             StockReturnRules.EnsureReceivedKept(
                 storedReceived, received, await returns.AgainstAsync(ReturnDirection.ToSupplier, [.. storedReceived.Select(l => l.Id)], cancellationToken));
+            priced = DeliveriesChanged(storedReceived, received);
             postings.AddRange(await settling.SettleReceivedAsync(order, storedReceived, received, cancellationToken));
 
             // What brought no stock in still came from the order's supplier (docs/adr/0047): PostAsync names the supplier
@@ -103,8 +107,20 @@ internal sealed class PurchaseOrderStockEditor(
         }
 
         await orders.SaveAsync(order, cancellationToken);
-        return [.. moved.Distinct()];
+        await items.PriceFromDeliveriesAsync(order.SupplierId, priced, cancellationToken);
+        return ([.. moved.Distinct()], priced);
     }
+
+    // The items a delivery was added, taken off or dated otherwise of: a line whose quantity, place or reference alone was
+    // corrected says nothing new of what its item cost.
+    private static List<int> DeliveriesChanged(IReadOnlyList<ReceivedLine> stored, IReadOnlyList<ReceivedLine> typed)
+    {
+        HashSet<(int, int, int, DateOnly)> was = [.. stored.Select(DeliveryOf)];
+        was.SymmetricExceptWith(typed.Select(DeliveryOf));
+        return [.. was.Select(d => d.Item2).Distinct()];
+    }
+
+    private static (int, int, int, DateOnly) DeliveryOf(ReceivedLine l) => (l.Id, l.ItemId, l.PurchaseOrderLineId, l.ReceivedOn);
 
     // What came, counted on the order's lines (standard units), and its step as what's come leaves it: an open
     // order is partly received once anything has come, and open again once nothing has. Only Complete Order and Receive

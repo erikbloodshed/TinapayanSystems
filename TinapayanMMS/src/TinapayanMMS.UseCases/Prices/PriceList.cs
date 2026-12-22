@@ -1,7 +1,6 @@
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
-using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.UseCases.Prices;
 
@@ -20,11 +19,11 @@ public sealed record PricedItem(
 /// <summary>A measurement, as it was typed: 360 and "g", 50 and "m".</summary>
 public sealed record PricedMeasure(decimal Value, string Unit);
 
-/// <summary>A supplier's price for an item: the last one ordered at or typed, before discount.</summary>
+/// <summary>A supplier's price for an item: what was paid on their last delivery or an import said, any VAT in it, before discount (docs/adr/0053).</summary>
 /// <param name="Pack">What it's sold in: the item's purchasing unit, or its standard unit.</param>
 /// <param name="PackFactor">How many of the item's standard unit one pack holds.</param>
 /// <param name="Price">Per pack; null with none yet.</param>
-/// <param name="VatRate">What tax adds to it, in percent: the rate of the supplier's taxing scheme where VAT is added on top of the price, 0 where it's in it already or there's none (docs/adr/0051).</param>
+/// <param name="VatRate">What tax adds to it, in percent: always 0, as the price has any VAT in it. Kept for the TinapayanRMS that reads it.</param>
 /// <param name="PricedOn">The day the price was set; null for one from before that was kept.</param>
 public sealed record SupplierPrice(int SupplierId, string Supplier, string Pack, decimal PackFactor, decimal? Price, decimal VatRate, DateOnly? PricedOn);
 
@@ -42,7 +41,7 @@ public interface IPriceList
 
 /// <inheritdoc cref="IPriceList"/>
 internal sealed class PriceList(
-    IItemRepository items, ISupplierRepository suppliers, IUnitOfMeasureRepository units, ICategoryRepository categories, ITaxingSchemeRepository schemes) : IPriceList
+    IItemRepository items, ISupplierRepository suppliers, IUnitOfMeasureRepository units, ICategoryRepository categories) : IPriceList
 {
     public PriceListStatus GetStatus(string version) => new(Status.ServerStatus.AppName, version);
 
@@ -51,12 +50,11 @@ internal sealed class PriceList(
         var unitOf = (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
         var categoryOf = (await categories.GetAllAsync(cancellationToken)).ToDictionary(c => c.Id, c => c.Name);
         var supplierOf = (await suppliers.ListAsync(cancellationToken)).Where(s => s.IsActive).ToDictionary(s => s.Id);
-        var taxing = await schemes.GetAllAsync(cancellationToken);
         return
         [
             .. (await items.ListWithCatalogsAsync(cancellationToken)).Where(i => i.IsActive).Select(i => new PricedItem(
                 i.Id, i.Name, i.CategoryId is { } category ? categoryOf.GetValueOrDefault(category) : null, unitOf[i.StandardUnitId],
-                [.. i.Suppliers.Where(s => supplierOf.ContainsKey(s.SupplierId)).Select(s => PriceOf(i, s, supplierOf[s.SupplierId], unitOf, taxing))],
+                [.. i.Suppliers.Where(s => supplierOf.ContainsKey(s.SupplierId)).Select(s => PriceOf(i, s, supplierOf[s.SupplierId], unitOf))],
                 MeasureOf(i.Measurements.NetWeight, MeasurementRules.TextOf(i.Measurements.NetWeightUnit)),
                 MeasureOf(i.Measurements.Length, MeasurementRules.TextOf(i.Measurements.LengthUnit)))),
         ];
@@ -64,20 +62,10 @@ internal sealed class PriceList(
 
     private static PricedMeasure? MeasureOf(decimal? value, string unit) => value is { } typed ? new(typed, unit) : null;
 
-    private static SupplierPrice PriceOf(Item item, SupplierItem entry, Supplier supplier, Dictionary<int, string> unitOf, IReadOnlyList<TaxingScheme> taxing)
+    private static SupplierPrice PriceOf(Item item, SupplierItem entry, Supplier supplier, Dictionary<int, string> unitOf)
     {
-        // The unit SetLastPriceAsync keeps the price per: the item's purchasing unit, else its standard unit.
+        // The unit PriceFromDeliveriesAsync keeps the price per: the item's purchasing unit, else its standard unit.
         return new(supplier.Id, supplier.Name, unitOf[item.PurchasingUnitId ?? item.StandardUnitId], item.PurchasingFactor ?? 1m, entry.LastPrice,
-            AddedRate(entry, supplier, taxing), entry.PricedOn);
-    }
-
-    // What VAT adds to the price: nothing to one with it in already. One said to have it on top, of a supplier whose own
-    // scheme has no rate, takes the shop's first scheme that has.
-    private static decimal AddedRate(SupplierItem entry, Supplier supplier, IReadOnlyList<TaxingScheme> taxing)
-    {
-        var theirs = taxing.FirstOrDefault(t => t.Id == supplier.TaxingSchemeId)?.Rate ?? 0m;
-        return VatRules.Of(entry.VatType, theirs) != VatType.Exclusive ? 0m
-            : theirs > 0m ? theirs
-            : taxing.Where(t => t.IsActive && t.Rate > 0m).MinBy(t => t.Id)?.Rate ?? 0m;
+            0m, entry.PricedOn);
     }
 }

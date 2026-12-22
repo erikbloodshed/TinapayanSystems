@@ -1,5 +1,4 @@
 using TinapayanMMS.Domain.Entities;
-using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Interfaces;
 
@@ -25,15 +24,20 @@ public interface IItemRepository
     Task UpdateNameAndCategoryAsync(int id, string name, int? categoryId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The supplier's last price for the item, as a placed purchase order confirms it: per the item's purchasing
-    /// unit (its standard unit with none), with how the order's prices stand to VAT, dated today, its catalog entry made when there's none.
+    /// The supplier's last price for each of the items, as their deliveries now say (docs/adr/0053): what was paid on the latest
+    /// one with a price, any VAT in it, before discount, per the item's purchasing unit (its standard unit with none), dated the
+    /// day it came; or an import's, where that's later or none has a price. With neither, the item is the supplier's with no
+    /// price while something of it came from them, and else isn't theirs.
     /// </summary>
-    Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, VatType vatType, CancellationToken cancellationToken);
+    Task PriceFromDeliveriesAsync(int supplierId, IEnumerable<int> itemIds, CancellationToken cancellationToken);
 
-    /// <summary>Puts the item in the supplier's catalog with no price, when it isn't there; an entry it has stays as it is.</summary>
-    Task AddToCatalogAsync(int itemId, int supplierId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Locks the items until the transaction ends, by id, against another save that would price them or post their stock: taken
+    /// for all of them before either is written, so two saves of the same items wait and never lock each other out.
+    /// </summary>
+    Task LockAsync(IEnumerable<int> itemIds, CancellationToken cancellationToken);
 
-    /// <summary>An import's entry: made, or its price and VAT written over, dated today where either is another.</summary>
+    /// <summary>An import's entry: made, or its price written over, dated today where it's another.</summary>
     Task ImportCatalogEntryAsync(SupplierItem entry, CancellationToken cancellationToken);
 
     /// <summary>

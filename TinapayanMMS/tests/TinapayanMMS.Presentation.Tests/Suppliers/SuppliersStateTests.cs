@@ -76,11 +76,11 @@ public class SuppliersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     });
 
     [Test]
-    public Task The_picked_suppliers_tables_follow_an_order_placed_while_the_form_is_typed_into() => UiThread.RunAsync(async () =>
+    public Task The_picked_suppliers_tables_follow_an_order_received_while_the_form_is_typed_into() => UiThread.RunAsync(async () =>
     {
         using var services = UseCasesAs(await SeedUserAsync("buyer", rights:
         [
-            Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Items, edit: true), Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.Settings, edit: true),
+            Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Items, edit: true), Right(AccessArea.PurchaseOrders, edit: true), Right(AccessArea.Receiving, edit: true), Right(AccessArea.Settings, edit: true),
         ]));
         var editor = UseCase<ISupplierEditor>(services);
         var mills = await editor.SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
@@ -94,8 +94,11 @@ public class SuppliersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         state.PickById(mills);
         state.Terms = "COD";
 
-        await UseCase<IPurchaseOrderEditor>(services).SaveAsync(new PurchaseOrderSaveRequest(new(
+        var id = await UseCase<IPurchaseOrderEditor>(services).SaveAsync(new PurchaseOrderSaveRequest(new(
             0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 22), mills, null, null, null, 0, null, null, [new PurchaseOrderLineDetail(0, sugar, kg, 10m, 48m)]), null), Cancellation);
+        var placed = await UseCase<IPurchaseOrderQueries>(services).GetAsync(id, Cancellation);
+        await UseCase<IPurchaseOrderStockEditor>(services).SaveAsync(new PurchaseOrderStockRequest(
+            id, [Came(sugar, kg, 10m) with { PurchaseOrderLineId = placed.Lines.Single().Id, ReceivedOn = new DateOnly(2026, 12, 23) }], placed.UpdatedAt), Cancellation);
         await state.LoadCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
