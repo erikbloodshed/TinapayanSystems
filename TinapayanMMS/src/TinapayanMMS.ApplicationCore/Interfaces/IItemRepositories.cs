@@ -29,6 +29,9 @@ public interface IItemRepository
     /// </summary>
     Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, CancellationToken cancellationToken);
 
+    /// <summary>Puts the item in the supplier's catalog with no price, when it isn't there; an entry it has stays as it is.</summary>
+    Task AddToCatalogAsync(int itemId, int supplierId, CancellationToken cancellationToken);
+
     /// <summary>The changes of the item's standard unit made after <paramref name="after"/>, the first first.</summary>
     Task<IReadOnlyList<ItemUnitChange>> UnitChangesAfterAsync(int itemId, DateTime after, CancellationToken cancellationToken);
 

@@ -226,7 +226,7 @@ card. A day is a `DateField` (`SfDatePicker`, one undo step a change). A table's
 `Shared/ExportTableButton.razor`, under a `LineGrid` given its columns: it saves the grid's `Workbook` as shown, in its
 order, suggesting "<of> <title> yyyy-MM-dd.xlsx" (`FileNameOf`, with what Windows won't take in a name as a dash), and its
 `QuantityCell` writes a quantity as a number with its unit shown after it. An item's Suppliers, Movement History and
-Order History, a purchase order's Purchase and Receive tabs, and a material transfer's and a return's lines have one.
+Order History, a supplier's Supplier's Products and Order History, a purchase order's Purchase and Receive tabs, and a material transfer's and a return's lines have one.
 
 **The wire's JSON is source-generated contexts by area**: `WireJson` (accounts, settings, server), `StockWireJson`
 (items, stock), `PurchasingWireJson` (purchase orders, what came in on them, Reorder Stock), `TransfersWireJson` (material transfers and returns), `StockControlWireJson` (wastage,

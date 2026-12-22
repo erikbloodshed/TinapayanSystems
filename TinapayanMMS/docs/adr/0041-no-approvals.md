@@ -26,7 +26,9 @@ takes goods straight away.
   it's open; a save that changes anything else is refused, never let go of. Each save takes Settings → Stock and Purchasing'
   VAT rate while its lines can change, then the order keeps it; the list totals every order at the rate it was saved at.
 - **The supplier's catalog takes a line's price before discount when a save types it**: a new line, or a new item, unit,
-  price or VAT. A save that changes only the remarks leaves the catalog to the orders since.
+  price or VAT. A save that changes only the remarks leaves the catalog to the orders since. (Since 2026-12-22 an item
+  given free or with no price joins the catalog too, without a price; one that's there keeps its price. An item added to a
+  completed order joins it as well, and no price there changes.)
 - **A Receive-tab line goes with its order line**: taken away, or changed to another item, the line waiting on the Receive
   tab goes too.
 - **The order and its tabs save together.** Save keeps the order first, then what's typed on its Receive and Return tabs over

@@ -1,0 +1,52 @@
+@* A supplier's Information tab (Suppliers): who they are, how they're bought from, and Save. *@
+<div class="tab-card supplier-information">
+    <FormRow Label="Name" For="supplier-name">
+        <TextField ID="supplier-name" Value="@State.Name" ValueChanged="v => State.Name = v" ReadOnly="!CanEdit" />
+    </FormRow>
+    <FormRow Label="Contact Person" For="supplier-contact">
+        <TextField ID="supplier-contact" Value="@State.ContactPerson" ValueChanged="v => State.ContactPerson = v" ReadOnly="!CanEdit" />
+    </FormRow>
+    <FormRow Label="Phone" For="supplier-phone">
+        <TextField ID="supplier-phone" Value="@State.Phone" ValueChanged="v => State.Phone = v" ReadOnly="!CanEdit" />
+    </FormRow>
+    <FormRow Label="Email" For="supplier-email">
+        <TextField ID="supplier-email" Value="@State.Email" ValueChanged="v => State.Email = v" ReadOnly="!CanEdit" />
+    </FormRow>
+    <FormRow Label="Address" For="supplier-address">
+        <TextField ID="supplier-address" Rows="2" Value="@State.Address" ValueChanged="v => State.Address = v" ReadOnly="!CanEdit" />
+    </FormRow>
+    <FormRow Label="TIN" For="supplier-tin">
+        <TextField ID="supplier-tin" Value="@State.Tin" ValueChanged="v => State.Tin = v" ReadOnly="!CanEdit" Tooltip="The supplier's tax identification number, for the purchase orders" />
+    </FormRow>
+    <FormRow Label="Terms" For="supplier-terms">
+        <TextField ID="supplier-terms" Value="@State.Terms" ValueChanged="v => State.Terms = v" ReadOnly="!CanEdit" Placeholder="30 days, COD" />
+    </FormRow>
+    <FormRow Label="Lead Time" For="supplier-lead-time">
+        <NumberField ID="supplier-lead-time" TValue="decimal?" Value="State.LeadTimeDays" ValueChanged="v => State.LeadTimeDays = v" Format="N0" Min="0" Max="365" Suffix="days"
+                     ReadOnly="!CanEdit" Tooltip="Days from a purchase order to its delivery, as a rule: Reorder Stock counts with it" />
+    </FormRow>
+    <FormRow Label="Taxing Scheme" For="supplier-taxing-scheme">
+        <PickField TItem="TaxingSchemeDetail" ID="supplier-taxing-scheme" Items="State.TaxingSchemeChoices" Value="State.TaxingScheme" ValueChanged="v => State.TaxingScheme = v"
+                   TextOf="t => t.Name" AllowEmpty="true" Placeholder="Picked on each order" Disabled="!CanEdit"
+                   Tooltip="What their purchase orders are taxed at to start with: VAT for a supplier registered for it (Settings → Taxing Schemes)" />
+    </FormRow>
+    <FormRow Label="Remarks" For="supplier-remarks">
+        <TextField ID="supplier-remarks" Rows="3" Value="@State.Remarks" ValueChanged="v => State.Remarks = v" ReadOnly="!CanEdit" />
+    </FormRow>
+    <FormRow Label="Active">
+        <SfCheckBox @bind-Checked="State.IsActive" Disabled="!CanEdit" Label="Offered on purchase orders and receipts" />
+    </FormRow>
+
+    @if (CanEdit)
+    {
+        <div class="button-row form-extra">
+            <CommandButton Command="State.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SuppliersState State { get; set; } = null!;
+
+    [Parameter] public bool CanEdit { get; set; }
+}

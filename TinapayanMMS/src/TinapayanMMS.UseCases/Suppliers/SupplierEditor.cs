@@ -17,10 +17,19 @@ public sealed record SupplierDetail(
 /// <summary>A supplier's Save: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
 public sealed record SupplierSaveRequest(SupplierDetail Supplier, DateTime? OpenedSavedAt);
 
+/// <summary>
+/// A purchase order as its supplier's Order History lists it: its step in words, how much of it has come, and its total
+/// with its discounts and tax. One from before orders were numbered on their first save may have no number.
+/// </summary>
+public sealed record SupplierOrder(int Id, string? Number, DateOnly OrderedOn, DateOnly? ExpectedOn, string Status, decimal ReceivedPercent, decimal Total);
+
 /// <summary>The Suppliers screen (docs/plan/PLAN.md, Reference data): the suppliers, read by anyone with Suppliers' View, saved with Edit.</summary>
 public interface ISupplierEditor
 {
     Task<IReadOnlyList<SupplierDetail>> ListAsync(CancellationToken cancellationToken);
+
+    /// <summary>The purchase orders placed to a supplier, the oldest first; none to someone who may not view Purchase Orders.</summary>
+    Task<IReadOnlyList<SupplierOrder>> GetOrdersAsync(int supplierId, CancellationToken cancellationToken);
 
     /// <summary>Adds or saves a supplier; its id.</summary>
     Task<int> SaveAsync(SupplierSaveRequest request, CancellationToken cancellationToken);
@@ -28,12 +37,27 @@ public interface ISupplierEditor
 
 /// <inheritdoc cref="ISupplierEditor"/>
 internal sealed class SupplierEditor(
-    IUnitOfWork unitOfWork, ISupplierRepository suppliers, ITaxingSchemeRepository schemes, ICurrentUser current, IChangeFeed changes) : ISupplierEditor
+    IUnitOfWork unitOfWork, ISupplierRepository suppliers, ITaxingSchemeRepository schemes, IPurchaseOrderRepository orders, ICurrentUser current,
+    IChangeFeed changes) : ISupplierEditor
 {
     public async Task<IReadOnlyList<SupplierDetail>> ListAsync(CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Suppliers);
         return [.. (await suppliers.ListAsync(cancellationToken)).Select(Detail)];
+    }
+
+    public async Task<IReadOnlyList<SupplierOrder>> GetOrdersAsync(int supplierId, CancellationToken cancellationToken)
+    {
+        AccessRules.EnsureCanView(current.User, AccessArea.Suppliers);
+        if (!AccessRules.CanView(current.User, AccessArea.PurchaseOrders))
+        {
+            return [];
+        }
+
+        return [.. (await orders.OfSupplierAsync(supplierId, cancellationToken)).Select(o => new SupplierOrder(
+            o.Id, o.Number, o.OrderedOn, o.ExpectedOn, ReportRules.Words(o.Status, allIn: !PurchaseOrderRules.EndsShort(o.Lines)),
+            PurchaseOrderRules.ReceivedPercent(o.Lines.Select(l => (l.StandardQuantity, l.ReceivedStandardQuantity))),
+            PurchaseOrderTotals.Of(o.Lines.Select(PricedLine.Of), o.TaxRate).Total))];
     }
 
     public async Task<int> SaveAsync(SupplierSaveRequest request, CancellationToken cancellationToken)

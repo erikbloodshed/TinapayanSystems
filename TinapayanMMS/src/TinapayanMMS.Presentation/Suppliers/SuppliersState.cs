@@ -54,13 +54,22 @@ public sealed class SuppliersState : ScreenState
 
     public IEnumerable<SupplierDetail> Listed => Suppliers.Where(s => ShowInactive || s.IsActive || s.Id == Picked?.Id);
 
-    private IReadOnlyList<SupplierCatalogLine> _catalog = [];
+    /// <summary>The Supplier's Products tab: what the picked supplier sells, which a purchase order placed to them adds to and reprices.</summary>
+    public TableRows<SupplierCatalogLine> Products { get; } = [];
 
-    /// <summary>The items the picked supplier sells, as each item's Suppliers table lists it.</summary>
-    public IReadOnlyList<SupplierCatalogLine> Catalog
+    /// <summary>The Order History tab: the purchase orders placed to the picked supplier, oldest first.</summary>
+    public TableRows<SupplierOrder> Orders { get; } = [];
+
+    /// <summary>The tab with Information, which is what Save writes.</summary>
+    public const int InformationTab = 0;
+
+    private int _selectedTab;
+
+    /// <summary>The tab shown, kept from one supplier picked to the next.</summary>
+    public int SelectedTab
     {
-        get => _catalog;
-        private set => RaiseAndSetIfChanged(ref _catalog, value);
+        get => _selectedTab;
+        set => RaiseAndSetIfChanged(ref _selectedTab, value);
     }
 
     private SupplierDetail? _picked;
@@ -187,6 +196,22 @@ public sealed class SuppliersState : ScreenState
 
     public void Pick(SupplierDetail supplier)
     {
+        Show(supplier);
+        if (supplier.Id != 0)
+        {
+            _ = RunSafelyAsync(() => ReadTablesAsync(supplier.Id));
+        }
+    }
+
+    private void Show(SupplierDetail supplier)
+    {
+        if (supplier.Id != Picked?.Id)
+        {
+            // Another supplier's never show under this one's name while its own are read.
+            Products.ReplaceWith([]);
+            Orders.ReplaceWith([]);
+        }
+
         Picked = supplier;
         Name = supplier.Name;
         ContactPerson = supplier.ContactPerson ?? string.Empty;
@@ -199,17 +224,29 @@ public sealed class SuppliersState : ScreenState
         Remarks = supplier.Remarks ?? string.Empty;
         TaxingScheme = TaxingSchemes.FirstOrDefault(t => t.Id == supplier.TaxingSchemeId);
         IsActive = supplier.IsActive;
-        Catalog = [];
-        if (supplier.Id != 0)
+    }
+
+    private int _reads;
+
+    // What the supplier sells and was ordered from them; let go of when another was picked, or a newer read began, while
+    // it was read: the answer that comes last isn't always the latest.
+    private async Task ReadTablesAsync(int supplierId)
+    {
+        var read = ++_reads;
+        var products = await _items.GetCatalogAsync(supplierId, CancellationToken.None);
+        var orders = await _editor.GetOrdersAsync(supplierId, CancellationToken.None);
+        if (read == _reads && Picked?.Id == supplierId)
         {
-            _ = RunSafelyAsync(async () => Catalog = await _items.GetCatalogAsync(supplier.Id, CancellationToken.None));
+            Products.ReplaceWith(products);
+            Orders.ReplaceWith(orders);
         }
     }
 
     private void StartNew()
     {
-        Pick(Blank);
+        Show(Blank);
         Picked = null;
+        SelectedTab = InformationTab;
     }
 
     // The form as typed, each field as it's kept: trimmed, an empty one as none.
@@ -225,10 +262,18 @@ public sealed class SuppliersState : ScreenState
         TaxingSchemes = await _schemes.GetAllAsync(CancellationToken.None);
         TaxingScheme = TaxingScheme is { } scheme ? TaxingSchemes.FirstOrDefault(t => t.Id == scheme.Id) : null;
         Suppliers = await _editor.ListAsync(CancellationToken.None);
-        if (Picked is { } picked && !HasEdits && Suppliers.FirstOrDefault(s => s.Id == picked.Id) is { } fresh)
+        if (Picked is not { } picked)
         {
-            Pick(fresh);
+            return;
         }
+
+        if (!HasEdits && Suppliers.FirstOrDefault(s => s.Id == picked.Id) is { } fresh)
+        {
+            Show(fresh);
+        }
+
+        // Whatever is typed on Information: the tables take no typing, and follow an order placed on any PC.
+        await ReadTablesAsync(picked.Id);
     }
 
     private async Task SaveAsync()

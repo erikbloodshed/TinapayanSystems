@@ -30,6 +30,7 @@ internal static class ReferenceEndpoints
 
         var suppliers = endpoints.MapGroup("/api/v1/suppliers").RequireAuthorization();
         suppliers.MapGet("/", (ISupplierEditor editor, CancellationToken ct) => editor.ListAsync(ct));
+        suppliers.MapGet("/{id:int}/orders", (int id, ISupplierEditor editor, CancellationToken ct) => editor.GetOrdersAsync(id, ct));
         suppliers.MapPost("/", async (SupplierSaveRequest request, ISupplierEditor editor, CancellationToken ct) => new IdResult(await editor.SaveAsync(request, ct)));
         return endpoints;
     }

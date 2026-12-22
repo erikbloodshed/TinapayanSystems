@@ -265,6 +265,30 @@ textarea.e-input::placeholder,
     align-self: flex-start;
 }
 
+/* The supplier beside the list (Suppliers) is the exception: as tall as the list and as wide as what's left, its tabs
+   along its foot, each scrolling within it. */
+.card-wrap:has(> .list-card) > .card.supplier-form {
+    align-self: stretch;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.supplier-form > .details-tabs {
+    flex: 1;
+    min-height: 0;
+}
+
+.supplier-information {
+    max-width: 440px;
+}
+
+/* Its two tables scroll sideways in a narrow window rather than squeeze the item's name out. */
+.supplier-form .history-lines .line-grid {
+    min-width: 640px;
+}
+
 :root {
     /* Syncfusion's components take their font from here (base.css sets it to Segoe UI). */
     --e-font-name: "Inter", "Segoe UI", system-ui, sans-serif;

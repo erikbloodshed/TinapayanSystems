@@ -40,7 +40,7 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         var now = await On<IItemQueries>(pc).GetAsync(id, Cancellation);
         await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(now with { InventoryType = null }, now.UpdatedAt), Cancellation);
         (await On<IItemQueries>(pc).GetAsync(id, Cancellation)).InventoryType.Should().Be(InventoryType.NonStocked, "a window from before it was kept says nothing of it");
-        (await On<IItemQueries>(pc).GetCatalogAsync(mills, Cancellation)).Single().LastPrice.Should().Be(1250.5m);
+        (await On<IItemQueries>(pc).GetCatalogAsync(mills, Cancellation)).Single().Should().Match<SupplierCatalogLine>(l => l.LastPrice == 1250.5m && l.Unit == "sk" && l.PricedOn != null);
 
         await On<IItemEditor>(pc).RenameAsync(new ItemRename(id, "Bread Flour", []), Cancellation);
         await On<IItemEditor>(pc).MoveAsync(new ItemMoves([new ItemMove(id, null)], []), Cancellation);

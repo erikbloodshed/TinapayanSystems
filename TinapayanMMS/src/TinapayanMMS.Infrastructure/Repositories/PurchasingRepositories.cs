@@ -47,6 +47,15 @@ public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbCont
         return orders;
     }
 
+    public async Task<IReadOnlyList<PurchaseOrder>> OfSupplierAsync(int supplierId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var orders = await dbContext.PurchaseOrders.AsNoTracking().Include(o => o.Lines).Where(o => o.SupplierId == supplierId)
+            .OrderBy(o => o.OrderedOn).ThenBy(o => o.Id).ToListAsync(cancellationToken);
+        orders.ForEach(o => o.Status = PurchaseOrderRules.Now(o.Status));
+        return orders;
+    }
+
     public async Task<PurchaseOrder?> FindAsync(int id, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

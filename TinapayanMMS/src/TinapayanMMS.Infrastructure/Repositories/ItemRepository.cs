@@ -76,19 +76,28 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
         var item = await dbContext.Items.AsNoTracking().SingleAsync(i => i.Id == itemId, cancellationToken);
-        var entry = await dbContext.Set<SupplierItem>().SingleOrDefaultAsync(s => s.ItemId == itemId && s.SupplierId == supplierId, cancellationToken);
-        if (entry is null)
-        {
-            entry = new SupplierItem { ItemId = itemId, SupplierId = supplierId };
-            dbContext.Add(entry);
-        }
-
+        await AddToCatalogAsync(dbContext, itemId, supplierId, cancellationToken);
+        var entry = await dbContext.Set<SupplierItem>().SingleAsync(s => s.ItemId == itemId && s.SupplierId == supplierId, cancellationToken);
         var packFactor = entry.PackFactor ?? item.PurchasingFactor ?? 1m;
         entry.LastPrice = ApplicationCore.Rules.UnitConversionRules.Rescale(unitPrice, unitFactor, packFactor);
         entry.PricedOn = DateOnly.FromDateTime(dbContext.LocalNow());
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
+
+    public async Task AddToCatalogAsync(int itemId, int supplierId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
+        await AddToCatalogAsync(dbContext, itemId, supplierId, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    // In one statement, not a look and then an insert: two orders saved at once can add the same item to one supplier, and
+    // the second waits for the first and finds its entry there, where its own would be refused and its order with it.
+    private static Task<int> AddToCatalogAsync(TinapayanMMSDbContext dbContext, int itemId, int supplierId, CancellationToken cancellationToken) =>
+        dbContext.Database.ExecuteSqlAsync(
+            $"INSERT INTO supplier_items (item_id, supplier_id) VALUES ({itemId}, {supplierId}) ON CONFLICT (supplier_id, item_id) DO NOTHING", cancellationToken);
 
     public async Task<int> SaveAsync(Item item, CancellationToken cancellationToken)
     {

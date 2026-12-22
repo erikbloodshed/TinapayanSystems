@@ -87,7 +87,10 @@ internal sealed class ItemQueries(
     public async Task<IReadOnlyList<SupplierCatalogLine>> GetCatalogAsync(int supplierId, CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Suppliers);
-        return [.. (await items.CatalogOfAsync(supplierId, cancellationToken)).Select(row => new SupplierCatalogLine(row.Item.Id, row.Item.Name, row.Entry.SupplierCode, row.Entry.LastPrice))];
+        var unitNames = (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
+        return [.. (await items.CatalogOfAsync(supplierId, cancellationToken)).Select(row => new SupplierCatalogLine(
+            row.Item.Id, row.Item.Name, row.Entry.SupplierCode, row.Entry.LastPrice,
+            unitNames.GetValueOrDefault(row.Entry.PackUnitId ?? row.Item.PurchasingUnitId ?? row.Item.StandardUnitId, string.Empty), row.Entry.PricedOn))];
     }
 }
 

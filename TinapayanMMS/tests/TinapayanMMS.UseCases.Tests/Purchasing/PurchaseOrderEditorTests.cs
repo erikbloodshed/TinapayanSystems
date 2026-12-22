@@ -661,6 +661,90 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         await schemes.SaveAsync(new([], [vat with { Rate = rate }], []), Cancellation);
     }
 
+    [Test]
+    public async Task An_order_placed_adds_an_item_new_to_its_supplier_and_reprices_one_they_sell()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var sugar = await PlainItemAsync(w, "Sugar");
+        var sample = await PlainItemAsync(w, "Yeast");
+
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w) with
+        {
+            Lines =
+            [
+                new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1300m), new PurchaseOrderLineDetail(0, sugar, w.Kg, 10m, 48m), new PurchaseOrderLineDetail(0, sample, w.Kg, 1m, 0m),
+            ],
+        }, null), Cancellation);
+
+        (await ProductsAsync()).Should().Equal(
+            [("Flour", 1300m, "sk", true), ("Sugar", 48m, "kg", true), ("Yeast", null, "kg", false)], "one with no price yet is added without one");
+
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w, new PurchaseOrderLineDetail(0, sugar, w.Kg, 1m, 0m)), null), Cancellation);
+        (await ProductsAsync())[1].Should().Be(("Sugar", 48m, "kg", true), "given free, it keeps the price it has");
+
+        async Task<List<(string, decimal?, string, bool)>> ProductsAsync() =>
+            [.. (await UseCase<IItemQueries>(buyer).GetCatalogAsync(w.Mills, Cancellation)).Select(p => (p.ItemName, p.LastPrice, p.Unit, p.PricedOn is not null))];
+    }
+
+    [Test]
+    public async Task An_item_added_to_a_completed_order_joins_the_suppliers_products_and_leaves_the_prices_there()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var sugar = await PlainItemAsync(w, "Sugar");
+        var id = await OpenAsync(w);
+        var editor = UseCase<IPurchaseOrderEditor>(buyer);
+        await editor.CompleteAsync(new PurchaseOrderStep(id, await SavedAtAsync(buyer, id), "Mill out of stock"), Cancellation);
+        var completed = await GetAsync(w, id);
+
+        await editor.SaveAsync(new PurchaseOrderSaveRequest(
+            completed with { Lines = [completed.Lines.Single() with { UnitPrice = 900m }, new PurchaseOrderLineDetail(0, sugar, w.Kg, 10m, 48m)] }, completed.UpdatedAt), Cancellation);
+
+        (await UseCase<IItemQueries>(buyer).GetCatalogAsync(w.Mills, Cancellation)).Select(p => (p.ItemName, p.LastPrice))
+            .Should().Equal(("Flour", (decimal?)1250m), ("Sugar", (decimal?)48m));
+    }
+
+    [Test]
+    public async Task Two_orders_saved_at_once_with_an_item_new_to_their_supplier_are_both_saved()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        foreach (var price in new[] { 0m, 48m })
+        {
+            var item = await PlainItemAsync(w, $"Item at {price}");
+
+            await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+                new PurchaseOrderSaveRequest(New(w, new PurchaseOrderLineDetail(0, item, w.Kg, 1m, price)), null), Cancellation))));
+
+            (await UseCase<IItemQueries>(buyer).GetCatalogAsync(w.Mills, Cancellation)).Should().ContainSingle(p => p.ItemId == item);
+        }
+    }
+
+    [Test]
+    public async Task A_suppliers_order_history_lists_its_orders_alone_oldest_first_to_who_may_view_orders()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var editor = UseCase<ISupplierEditor>(buyer);
+        var other = await editor.SaveAsync(new SupplierSaveRequest(new(0, "Other Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        var later = await OpenAsync(w);
+        var earlier = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w) with { OrderedOn = Today.AddDays(-3), ExpectedOn = Today }, null), Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w) with { SupplierId = other }, null), Cancellation);
+        var open = await GetAsync(w, later);
+        await SettleAsync(buyer, later, open.UpdatedAt, Receipt(w, open.Lines.Single().Id, 1m));
+
+        (await editor.GetOrdersAsync(w.Mills, Cancellation)).Select(o => (o.Id, o.OrderedOn, o.ExpectedOn, o.Status, o.ReceivedPercent, o.Total)).Should().Equal(
+            (earlier, Today.AddDays(-3), (DateOnly?)Today, "Open", 0m, 5000m), (later, Today, (DateOnly?)null, "Partly received", 25m, 5000m));
+
+        using var clerk = UseCasesAs(await SeedUserAsync("clerk", rights: [Right(AccessArea.Suppliers)]));
+        (await UseCase<ISupplierEditor>(clerk).GetOrdersAsync(w.Mills, Cancellation)).Should().BeEmpty("a clerk may not view purchase orders");
+    }
+
+    private static async Task<int> PlainItemAsync(World w, string name) =>
+        await UseCase<IItemEditor>(w.Buyer).SaveAsync(new ItemSaveRequest(new(
+            0, name, null, null, w.Kg, null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
+
     private static PurchaseOrderDetail New(World w, PurchaseOrderLineDetail? line = null) =>
         new(0, null, PurchaseOrderStatus.Placed, Today, w.Mills, null, null, null, 0, null, null,
             [line ?? new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]);

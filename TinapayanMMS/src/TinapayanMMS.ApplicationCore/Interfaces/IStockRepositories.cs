@@ -119,6 +119,9 @@ public interface IPurchaseOrderRepository
 {
     Task<IReadOnlyList<PurchaseOrder>> ListAsync(CancellationToken cancellationToken);
 
+    /// <summary>A supplier's orders with their lines, the oldest first.</summary>
+    Task<IReadOnlyList<PurchaseOrder>> OfSupplierAsync(int supplierId, CancellationToken cancellationToken);
+
     Task<PurchaseOrder?> FindAsync(int id, CancellationToken cancellationToken);
 
     /// <summary>Adds the order, or writes over the saved one: lines with an id updated, new ones added, the rest deleted. Its id.</summary>

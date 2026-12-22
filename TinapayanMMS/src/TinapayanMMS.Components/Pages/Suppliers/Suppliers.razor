@@ -5,7 +5,8 @@
 @inject CurrentUserState CurrentUser
 
 @* The Suppliers screen: the suppliers down the left, the one picked in a form beside them. A supplier who isn't used any
-   more is made inactive, never deleted, so its receipts keep its name. Its catalog comes with the items (Phase 5). *@
+   more is made inactive, never deleted, so its receipts keep its name. The form's tabs, along its foot as an item's:
+   Information, which Save writes, and two tables to read, Supplier's Products and Order History. *@
 <div class="card-wrap">
     <section class="card list-card users-list">
         <div class="button-row">
@@ -34,88 +35,44 @@
         </div>
     </section>
 
-    <section class="card fixed-card users-form" @key="State!.Picked?.Id">
+    <section class="card supplier-form">
         <h2 class="section-header">@(State!.Picked is null ? "New Supplier" : State.Picked.Name)</h2>
-        <FormRow Label="Name" For="supplier-name">
-            <TextField ID="supplier-name" Value="@State!.Name" ValueChanged="v => State!.Name = v" ReadOnly="!_canEdit" />
-        </FormRow>
-        <FormRow Label="Contact Person" For="supplier-contact">
-            <TextField ID="supplier-contact" Value="@State!.ContactPerson" ValueChanged="v => State!.ContactPerson = v" ReadOnly="!_canEdit" />
-        </FormRow>
-        <FormRow Label="Phone" For="supplier-phone">
-            <TextField ID="supplier-phone" Value="@State!.Phone" ValueChanged="v => State!.Phone = v" ReadOnly="!_canEdit" />
-        </FormRow>
-        <FormRow Label="Email" For="supplier-email">
-            <TextField ID="supplier-email" Value="@State!.Email" ValueChanged="v => State!.Email = v" ReadOnly="!_canEdit" />
-        </FormRow>
-        <FormRow Label="Address" For="supplier-address">
-            <TextField ID="supplier-address" Rows="2" Value="@State!.Address" ValueChanged="v => State!.Address = v" ReadOnly="!_canEdit" />
-        </FormRow>
-        <FormRow Label="TIN" For="supplier-tin">
-            <TextField ID="supplier-tin" Value="@State!.Tin" ValueChanged="v => State!.Tin = v" ReadOnly="!_canEdit" Tooltip="The supplier's tax identification number, for the purchase orders" />
-        </FormRow>
-        <FormRow Label="Terms" For="supplier-terms">
-            <TextField ID="supplier-terms" Value="@State!.Terms" ValueChanged="v => State!.Terms = v" ReadOnly="!_canEdit" Placeholder="30 days, COD" />
-        </FormRow>
-        <FormRow Label="Lead Time" For="supplier-lead-time">
-            <NumberField ID="supplier-lead-time" TValue="decimal?" Value="State!.LeadTimeDays" ValueChanged="v => State!.LeadTimeDays = v" Format="N0" Min="0" Max="365" Suffix="days"
-                         ReadOnly="!_canEdit" Tooltip="Days from a purchase order to its delivery, as a rule: Reorder Stock counts with it" />
-        </FormRow>
-        <FormRow Label="Taxing Scheme" For="supplier-taxing-scheme">
-            <PickField TItem="TaxingSchemeDetail" ID="supplier-taxing-scheme" Items="State!.TaxingSchemeChoices" Value="State!.TaxingScheme" ValueChanged="v => State!.TaxingScheme = v"
-                       TextOf="t => t.Name" AllowEmpty="true" Placeholder="Picked on each order" Disabled="!_canEdit"
-                       Tooltip="What their purchase orders are taxed at to start with: VAT for a supplier registered for it (Settings → Taxing Schemes)" />
-        </FormRow>
-        <FormRow Label="Remarks" For="supplier-remarks">
-            <TextField ID="supplier-remarks" Rows="3" Value="@State!.Remarks" ValueChanged="v => State!.Remarks = v" ReadOnly="!_canEdit" />
-        </FormRow>
-        <FormRow Label="Active">
-            <SfCheckBox @bind-Checked="State!.IsActive" Disabled="!_canEdit" Label="Offered on purchase orders and receipts" />
-        </FormRow>
-
-        @if (_canEdit)
-        {
-            <div class="button-row form-extra">
-                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
-            </div>
-        }
-
-        @if (State!.Picked is not null)
-        {
-            <h3 class="form-subheader">Catalog</h3>
-            <p class="caption">The items this supplier sells, as each item's Suppliers table lists them. Change them on the item.</p>
-            <table class="sheet-table">
-                <thead>
-                    <tr><th>Item</th><th>Their Code</th><th class="number-column">Last Price</th></tr>
-                </thead>
-                <tbody>
-                    @foreach (var line in State.Catalog)
-                    {
-                        <tr @key="line.ItemId">
-                            <td><a href="items/@line.ItemId">@line.ItemName</a></td>
-                            <td>@line.SupplierCode</td>
-                            <td class="number-column">@line.LastPrice?.ToString("#,0.00##", System.Globalization.CultureInfo.CurrentCulture)</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        }
+        <SfTab @bind-SelectedItem="State!.SelectedTab" HeaderPlacement="HeaderPosition.Bottom" LoadOn="ContentLoad.Init" CssClass="details-tabs">
+            <TabItems>
+                <TabItem>
+                    <ChildContent><TabHeader Text="Information" /></ChildContent>
+                    <ContentTemplate><SupplierInformation @key="State!.Picked?.Id" State="State!" CanEdit="_canEdit" /></ContentTemplate>
+                </TabItem>
+                <TabItem>
+                    <ChildContent><TabHeader Text="Supplier's Products" /></ChildContent>
+                    <ContentTemplate><SupplierProducts State="State!" /></ContentTemplate>
+                </TabItem>
+                <TabItem>
+                    <ChildContent><TabHeader Text="Order History" /></ChildContent>
+                    <ContentTemplate><SupplierOrderHistory State="State!" CanViewOrders="_canViewOrders" /></ContentTemplate>
+                </TabItem>
+            </TabItems>
+        </SfTab>
     </section>
 </div>
 
 @code {
     private bool _canEdit;
 
+    private bool _canViewOrders;
+
     [Parameter] public int? Id { get; set; }
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
-    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Suppliers, ChangeArea.Items, ChangeArea.TaxingSchemes];
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
+        [ChangeArea.Suppliers, ChangeArea.Items, ChangeArea.TaxingSchemes, ChangeArea.PurchaseOrders, ChangeArea.Receiving, ChangeArea.UnitsOfMeasure];
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
         _canEdit = CurrentUser.CanEdit(AccessArea.Suppliers);
+        _canViewOrders = CurrentUser.CanView(AccessArea.PurchaseOrders);
     }
 
     protected override async Task OnParametersSetAsync()

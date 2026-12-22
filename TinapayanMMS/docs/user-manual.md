@@ -407,8 +407,10 @@ see **Connected Apps** in [Settings](#3-settings). To bring many in at once, fil
 ## 5. Suppliers
 
 Click **Suppliers** on the bar down the left. The suppliers are listed down the left as a table, each with its
-**Contact** (its contact person, or its phone); click one to see it, or **New Supplier** to add one, then fill in what you
-know:
+**Contact** (its contact person, or its phone); click one to see it, or **New Supplier** to add one. A supplier has three
+tabs along its foot: **Information**, **Supplier's Products** and **Order History**.
+
+On **Information**, fill in what you know:
 
 - **Name**, which no other supplier has. **Contact Person**, **Phone**, **Email**, **Address**.
 - **TIN**: the supplier's tax identification number, printed on purchase orders. **Terms**, as the supplier says them:
@@ -420,8 +422,18 @@ know:
   tick **Show inactive** to see it in the list again.
 
 Click **Save**. If someone else saved the same supplier while you were typing, Save says so: click the supplier again
-to see what they saved. Under the form, **Catalog** lists the items the supplier sells, as each item's Suppliers table
-has them: change them on the item. Seeing suppliers needs the Suppliers right's View, and changing them its Edit.
+to see what they saved. Seeing suppliers needs the Suppliers right's View, and changing them its Edit.
+
+**Supplier's Products** lists the items the supplier sells, each with their code for it, its **Last Price**, the **Unit** the
+price is for, and the day it was priced. It fills itself: saving a purchase order adds any of its items the supplier didn't
+have yet, and gives the others their new price, before discount. An item ordered with no price, or free, is added without
+one, and one that's there keeps its price. Correcting a completed order adds what's missing, and changes no price here. Click an item's name to open it and change the rest on its Suppliers tab.
+
+**Order History** lists every purchase order placed to the supplier, oldest first: its date and number, its status, the day
+the delivery was expected, how much of it has come and its total with discounts and tax. Click a number to open the order.
+It needs the Purchase Orders right's View.
+
+Click a heading in either to sort by it, and **Excel** to save the table.
 
 ## 6. Purchase Orders
 
@@ -484,8 +496,8 @@ Receive once the order's completed).
   Schemes, to add one or change a rate, and what you've typed on the order stays. The totals add it up: **Subtotal**
   (every line before discount), **Discount** (when there is one), the tax at the scheme's rate on every line's amount
   (*VAT 12%*), and **Total**. **Save** numbers it
-  (PO-2026-0001) and it's open: goods can come against it at once, and the supplier's catalog takes its prices before
-  discount. **Copy** starts a new order with the order's supplier and lines, dated today.
+  (PO-2026-0001) and it's open: goods can come against it at once, and the supplier's products (section 5) take its items and
+  their prices before discount. **Copy** starts a new order with the order's supplier and lines, dated today.
 - **An order can be changed and saved again at every step but cancelled** (reopen a cancelled one first): open, partly received or completed. Its
   supplier, dates, taxing scheme, prices, discounts and the rest change, and its lines too: add one, change a quantity,
   or change or **Remove** a line nothing has come against. A line goods have come in on

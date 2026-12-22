@@ -46,6 +46,7 @@ namespace TinapayanMMS.UseCases.Wire;
 [JsonSerializable(typeof(PrintSettingsDetail))]
 [JsonSerializable(typeof(IReadOnlyList<SupplierDetail>))]
 [JsonSerializable(typeof(SupplierSaveRequest))]
+[JsonSerializable(typeof(IReadOnlyList<SupplierOrder>))]
 [JsonSerializable(typeof(IdResult))]
 [JsonSerializable(typeof(TextResult))]
 public sealed partial class WireJson : JsonSerializerContext;

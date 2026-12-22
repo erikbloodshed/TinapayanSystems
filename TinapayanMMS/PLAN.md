@@ -104,6 +104,7 @@ and last changed them and when.
   its orders start with (ADR 0042), remarks, active.
   **`SupplierItem`**: a supplier's catalog entry for an item, unique per pair: their item code, their own pack (a unit
   and factor, the item's purchasing unit when blank), their last price per pack, lead time.
+  Saving a purchase order adds its items that aren't there and reprices those that are (ADR 0041).
 - **`Location`** ("Warehouse" seeded, as the default, and put back by a master reset, ADR 0028) with its address, and
   **`Sublocation`** (suggestions per location; one typed on a line is added). Exactly one location is the shop's
   default, and active. A location that holds stock can't be taken out of use; one nothing refers to can be deleted. A

@@ -215,12 +215,21 @@ internal sealed class PurchaseOrderEditor(
     }
 
     // The supplier's catalog keeps each item's price before discount, from the last of the lines typed or repriced on this
-    // save, not given free: a save that changes nothing of a line's price leaves the catalog to the orders since.
+    // save, not given free: a save that changes nothing of a line's price leaves the catalog to the orders since. An item
+    // only given free, or with no price yet, joins the catalog without one, and leaves the price of one that's there.
     private async Task KeepCatalogPricesAsync(int supplierId, IEnumerable<PurchaseOrderLine> repriced, CancellationToken cancellationToken)
     {
-        foreach (var line in repriced.Where(l => PurchaseOrderTotals.NetUnitPrice(l) > 0m).GroupBy(l => l.ItemId).Select(g => g.MaxBy(l => l.SortOrder)!))
+        // By item, so two orders saved at once take the entries in one order and neither waits for the other in turn.
+        foreach (var lines in repriced.GroupBy(l => l.ItemId).OrderBy(g => g.Key))
         {
-            await items.SetLastPriceAsync(line.ItemId, supplierId, line.UnitPrice, line.UomFactor, cancellationToken);
+            if (lines.Where(l => PurchaseOrderTotals.NetUnitPrice(l) > 0m).MaxBy(l => l.SortOrder) is { } line)
+            {
+                await items.SetLastPriceAsync(line.ItemId, supplierId, line.UnitPrice, line.UomFactor, cancellationToken);
+            }
+            else
+            {
+                await items.AddToCatalogAsync(lines.Key, supplierId, cancellationToken);
+            }
         }
     }
 
@@ -494,8 +503,15 @@ internal sealed class PurchaseOrderEditor(
         typed.Status = PurchaseOrderRules.AfterEdit(stored.Status, stored.Lines, typed.Lines);
         typed.Reason = typed.Status == PurchaseOrderStatus.ClosedShort ? stored.Reason : null;
         typed.Number ??= await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, typed.OrderedOn.Year, cancellationToken);
-        // A completed order is history: correcting it leaves the supplier's catalog to the orders since.
-        List<PurchaseOrderLine> repriced = PurchaseOrderRules.IsCompleted(stored.Status) ? [] : Repriced(stored.Lines, stored.SupplierId, typed);
+        // A completed order is history: correcting it leaves the catalog's prices to the orders since, and only adds what the
+        // supplier didn't have.
+        var repriced = Repriced(stored.Lines, stored.SupplierId, typed);
+        if (PurchaseOrderRules.IsCompleted(stored.Status) && repriced.Count > 0)
+        {
+            var sold = (await items.CatalogOfAsync(typed.SupplierId, cancellationToken)).Select(c => c.Item.Id).ToHashSet();
+            repriced = [.. repriced.Where(l => !sold.Contains(l.ItemId))];
+        }
+
         await orders.SaveAsync(typed, cancellationToken);
         var itemsMoved = await KeepUpWhatCameAsync(stored.SupplierId, typed, keepUp, cancellationToken);
         return new(typed, repriced, itemsMoved, keepUp.MovesSupplier);

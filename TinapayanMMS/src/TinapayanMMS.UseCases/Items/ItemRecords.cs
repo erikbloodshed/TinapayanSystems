@@ -81,5 +81,9 @@ public sealed record ItemChoices(
     IReadOnlyList<Choice> Categories, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<LocationDetail> Locations, IReadOnlyList<Choice> Suppliers,
     ReceivingFields Fields);
 
-/// <summary>An item a supplier sells, as the Suppliers screen's catalog shows it.</summary>
-public sealed record SupplierCatalogLine(int ItemId, string ItemName, string? SupplierCode, decimal? LastPrice);
+/// <summary>
+/// An item a supplier sells, as the Suppliers screen's Supplier's Products tab shows it: the last price is of one
+/// <paramref name="Unit"/> (their own pack, else the item's purchasing unit, else its standard unit), set on
+/// <paramref name="PricedOn"/>.
+/// </summary>
+public sealed record SupplierCatalogLine(int ItemId, string ItemName, string? SupplierCode, decimal? LastPrice, string Unit = "", DateOnly? PricedOn = null);

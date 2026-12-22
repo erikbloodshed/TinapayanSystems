@@ -1,0 +1,38 @@
+@* A supplier's Order History tab (Suppliers): a row for each purchase order placed to them, oldest first as an item's Order
+   History is, with its step, how much of it has come and its total. Only for a user who may view purchase orders. A table
+   that takes no typing, sorted by a click on a heading, with empty rows to the card's foot and saved to Excel. An order's
+   number opens it. *@
+<div class="tab-card tab-card-fill">
+    <div class="table-card-lines history-lines">
+        <LineGrid @ref="_grid" TRow="SupplierOrder" Items="State.Orders" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" />
+    </div>
+    <div class="lines-footer">
+        <p class="caption">@Caption</p>
+        <ExportTableButton Title="Order History" Of="@(State.Picked?.Name ?? string.Empty)" Workbook="name => _grid!.Workbook(name)" Disabled="State.Orders.Count == 0" />
+    </div>
+</div>
+
+@code {
+    private static readonly IReadOnlyList<LineColumn<SupplierOrder>> Columns =
+    [
+        new("Date", o => o.OrderedOn) { CssClass = "col-on", Format = "MMM d, yyyy" },
+        new("Order", NumberOf) { Tooltip = "The purchase order: its number opens it.", Show = order => @<a href="@FormattableString.Invariant($"purchase-orders/{order.Id}")">@NumberOf(order)</a> },
+        new("Status", o => o.Status) { CssClass = "col-status" },
+        new("Expected", o => o.ExpectedOn) { CssClass = "col-on", Format = "MMM d, yyyy", Tooltip = "The day the delivery was expected." },
+        new("Received %", o => o.ReceivedPercent) { CssClass = "col-price", IsNumber = true, Format = "N0", Tooltip = "How much of what was ordered has come." },
+        new("Total", o => o.Total) { CssClass = "col-balance", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money, Tooltip = "With its discounts and tax." },
+    ];
+
+    private LineGrid<SupplierOrder>? _grid;
+
+    [Parameter, EditorRequired] public SuppliersState State { get; set; } = null!;
+
+    /// <summary>Whether the user may view purchase orders; to anyone else the table is empty.</summary>
+    [Parameter] public bool CanViewOrders { get; set; }
+
+    private string? Caption => !CanViewOrders ? "Seeing a supplier's orders needs the Purchase Orders right's View."
+        : State.Orders.Count == 0 ? "No purchase order has been placed to this supplier yet."
+        : null;
+
+    private static string NumberOf(SupplierOrder order) => order.Number ?? "Draft";
+}

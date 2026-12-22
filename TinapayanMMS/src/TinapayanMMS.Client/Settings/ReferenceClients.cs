@@ -68,6 +68,9 @@ public sealed class SupplierEditorClient(ServerConnection server) : ISupplierEdi
     public Task<IReadOnlyList<SupplierDetail>> ListAsync(CancellationToken cancellationToken) =>
         server.GetAsync("/api/v1/suppliers", WireJson.Default.IReadOnlyListSupplierDetail, cancellationToken);
 
+    public Task<IReadOnlyList<SupplierOrder>> GetOrdersAsync(int supplierId, CancellationToken cancellationToken) =>
+        server.GetAsync(FormattableString.Invariant($"/api/v1/suppliers/{supplierId}/orders"), WireJson.Default.IReadOnlyListSupplierOrder, cancellationToken);
+
     public async Task<int> SaveAsync(SupplierSaveRequest request, CancellationToken cancellationToken) =>
         (int)(await server.PostAsync("/api/v1/suppliers", request, WireJson.Default.SupplierSaveRequest, WireJson.Default.IdResult, cancellationToken)).Id;
 }
