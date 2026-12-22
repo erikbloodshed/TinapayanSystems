@@ -1367,7 +1367,7 @@ input.e-input {
 }
 
 .pick-with-info .pick-lines {
-    right: 240px;
+    right: 180px;
 }
 
 .pick-lines > div {
@@ -1392,14 +1392,16 @@ input.e-input {
    so the two are kept in the window together. */
 .e-ddl.e-popup.pick-with-info {
     box-sizing: border-box;
-    padding-right: 240px;
+    padding-right: 180px;
 }
 
 .pick-info {
     position: absolute;
     inset: 0 0 0 auto;
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
-    width: 240px;
+    width: 180px;
     padding: 8px 12px;
     overflow: auto;
     background: var(--card-background);
@@ -1426,6 +1428,13 @@ input.e-input {
 .pick-info dd {
     margin: 0;
     text-align: right;
+}
+
+/* What opens the item, at the foot however little is told of it. */
+.pick-info > button {
+    flex: none;
+    align-self: center;
+    margin-top: auto;
 }
 
 /* A picker shown by a look-alike until it has the cursor (PickField's Deferred): the look-alike wears the combo box's own

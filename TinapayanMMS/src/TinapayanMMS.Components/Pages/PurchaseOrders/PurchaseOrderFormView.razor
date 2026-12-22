@@ -238,14 +238,12 @@
         [
             new("Item", i => i.Name),
             new("Category", i => State!.FiguresOf(i)?.Category) { Width = "120px" },
-            new("On Hand", i => i.IsStocked && State!.FiguresOf(i) is { } figures ? InUnit(figures.OnHand, State!.StandardUnitOf(i)) : null) { Width = "100px", IsNumber = true },
-            new("Last Price", i => State!.LastPriceOf(i)?.ToString("#,0.00##", System.Globalization.CultureInfo.CurrentCulture)) { Width = "90px", IsNumber = true },
         ];
         _columns =
         [
             new("Item", l => l.Item?.Name)
             {
-                Edit = row => @<PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="780px" Disabled="State!.HasCome(row)"
+                Edit = row => @<PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="720px" Disabled="State!.HasCome(row)"
                                           Columns="_itemColumns" Info="_itemInfo" OnAddNew="@(State!.CanAddItem ? AddItemTo(row) : default)" OnOpenItem="@(State!.CanViewItems ? _openItem : default)"
                                           Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Item), static (PurchaseOrderLineRow r, ReceivingItemChoice? v) => r.Item = v))" />,
             },

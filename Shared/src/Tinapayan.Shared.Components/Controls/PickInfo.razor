@@ -9,7 +9,7 @@
         @ChildContent(item)
         @if (OnOpen.HasDelegate)
         {
-            <ActionButton Label="@OpenLabel" Flat="true" OnClick="() => OnOpen.InvokeAsync(item)" />
+            <ActionButton Label="@OpenLabel" OnClick="() => OnOpen.InvokeAsync(item)" />
         }
     }
 </div>

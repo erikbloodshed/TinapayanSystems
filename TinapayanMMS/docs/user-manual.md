@@ -455,10 +455,10 @@ Receive once the order's completed).
   left out.
   - **Item**: pick it, and the line starts in its purchasing unit at the supplier's last price, or else the price it was
     last ordered at. An item can be on more than one line: a free one, or the same item at two prices.
-    Its list is a table, as inFlow's: each item with its **Category**, what's **On Hand** and its **Last Price** (for one
-    of its purchasing unit, from the order's supplier, or else as last ordered). Beside the list is more about the item
-    **Enter** would take, or the one the pointer is over: what's on hand and on order, where it's reordered, its last
-    price and its unit. **Open item**, under that, opens it on the Items screen; the order stays as it's typed.
+    Its list is a table, as inFlow's: each item with its **Category**. Beside the list is more about the item
+    **Enter** would take, or the one the pointer is over: what's on hand and on order, where it's reordered, and its
+    last price (for one of its purchasing unit, from the order's supplier, or else as last ordered). **Open item**,
+    at the foot of that, opens it on the Items screen; the order stays as it's typed.
     An item that isn't there yet is added from the list's foot, **Add “…” as a new item**, or by pressing **Enter** on a
     name nothing matches: give its name and standard unit, and it's put on the line. Fill in the rest of it on the
     Items screen. Adding one takes the right to edit Items.
