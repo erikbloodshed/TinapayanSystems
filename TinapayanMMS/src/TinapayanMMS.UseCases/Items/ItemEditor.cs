@@ -27,7 +27,7 @@ public interface IItemQueries
 /// <summary>An item's Save, with Items' Edit right.</summary>
 public interface IItemEditor
 {
-    /// <summary>Adds or saves an item and its catalog; its id.</summary>
+    /// <summary>Adds or saves an item, its suppliers left as the orders keep them (docs/adr/0052); its id.</summary>
     Task<int> SaveAsync(ItemSaveRequest request, CancellationToken cancellationToken);
 
     /// <summary>The list's Rename, saved at once: refused over a save made since a form holding it took it.</summary>
@@ -70,7 +70,16 @@ internal sealed class ItemQueries(
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Items);
         var item = await items.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(GoneText);
-        return ItemMapping.Detail(item);
+        if (item.Suppliers.Count == 0)
+        {
+            return ItemMapping.Detail(item, []);
+        }
+
+        // A scheme out of use taxes no new order, so it says nothing of a price either.
+        var rates = (await schemes.GetAllAsync(cancellationToken)).Where(t => t.IsActive).ToDictionary(t => t.Id, t => t.Rate);
+        var supplierRates = (await suppliers.ListAsync(cancellationToken))
+            .ToDictionary(s => s.Id, s => s.TaxingSchemeId is { } scheme ? rates.GetValueOrDefault(scheme) : 0m);
+        return ItemMapping.Detail(item, supplierRates);
     }
 
     public async Task<ItemChoices> GetChoicesAsync(CancellationToken cancellationToken)
@@ -89,10 +98,10 @@ internal sealed class ItemQueries(
         AccessRules.EnsureCanView(current.User, AccessArea.Suppliers);
         var unitNames = (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
         var schemeId = (await suppliers.FindAsync(supplierId, cancellationToken))?.TaxingSchemeId;
-        var rate = (await schemes.GetAllAsync(cancellationToken)).FirstOrDefault(t => t.Id == schemeId)?.Rate ?? 0m;
+        var rate = (await schemes.GetAllAsync(cancellationToken)).FirstOrDefault(t => t.Id == schemeId && t.IsActive)?.Rate ?? 0m;
         return [.. (await items.CatalogOfAsync(supplierId, cancellationToken)).Select(row => new SupplierCatalogLine(
-            row.Item.Id, row.Item.Name, row.Entry.SupplierCode, row.Entry.LastPrice,
-            unitNames.GetValueOrDefault(row.Entry.PackUnitId ?? row.Item.PurchasingUnitId ?? row.Item.StandardUnitId, string.Empty), row.Entry.PricedOn,
+            row.Item.Id, row.Item.Name, row.Entry.LastPrice,
+            unitNames.GetValueOrDefault(row.Item.PurchasingUnitId ?? row.Item.StandardUnitId, string.Empty), row.Entry.PricedOn,
             VatRules.Of(row.Entry.VatType, rate)))];
     }
 }
@@ -110,11 +119,12 @@ internal sealed class ItemEditor(
     {
         AccessRules.EnsureCanEdit(current.User, AccessArea.Items);
         var item = ItemMapping.Entity(request.Item);
-        var converted = false;
+        decimal? perOld = null;
         int? adjusted = null;
         var id = await unitOfWork.RunAsync(
             async () =>
             {
+                Item? was = null;
                 if (item.Id != 0)
                 {
                     var stored = await items.FindAsync(item.Id, cancellationToken) ?? throw new BusinessRuleException(ItemQueries.GoneText);
@@ -122,7 +132,7 @@ internal sealed class ItemEditor(
 
                     if (item.StandardUnitId != stored.StandardUnitId)
                     {
-                        converted = await ChangeStandardUnitAsync(stored, item.StandardUnitId, request.StandardUnitConversion, cancellationToken);
+                        perOld = await ChangeStandardUnitAsync(stored, item, request.StandardUnitConversion, cancellationToken);
                     }
 
                     // Set by the app itself, never by the form.
@@ -132,17 +142,22 @@ internal sealed class ItemEditor(
 
                     // It changes at any time (docs/adr/0047): what its forms' lines brought in or took out stays as it was.
                     item.InventoryType = request.Item.InventoryType ?? stored.InventoryType;
+                    was = stored;
                 }
 
                 ItemRules.Normalize(item);
                 await ItemMapping.EnsureApartAsync(items, item, cancellationToken);
                 var saved = await items.SaveAsync(item, cancellationToken);
+                if (was is not null && ItemRules.PriceRescale(was, item, perOld) is { } rescale)
+                {
+                    await items.RescaleLastPricesAsync(saved, rescale.From, rescale.To, cancellationToken);
+                }
 
                 // The Storage table's changes (docs/adr/0048), posted in the same transaction: in the unit the item was
                 // read in, so not with a change of it.
                 if (request.Storage is { Count: > 0 } places)
                 {
-                    if (converted)
+                    if (perOld is not null)
                     {
                         throw new BusinessRuleException(StorageWithNewUnitText(item.Name));
                     }
@@ -160,7 +175,7 @@ internal sealed class ItemEditor(
             StockAdjustmentEditor.Published(changes, adjustment, []);
         }
 
-        if (converted)
+        if (perOld is not null)
         {
             foreach (var area in ConvertedAreas)
             {
@@ -179,17 +194,20 @@ internal sealed class ItemEditor(
         $"{name}'s standard unit was changed on another PC while yours was being picked. Open it again without saving, and pick the unit again.";
 
     public static string StandardUnitFixedText(string name) =>
-        $"{name} has stock or forms in its standard unit, so it changes only on the Items screen, which asks how many of the new unit one of the old is.";
+        $"{name} has stock, forms or prices in its standard unit, so it changes only on the Items screen, which asks how many of the new unit one of the old is.";
 
     // A saved item's standard unit changed: its records converted by how many of the new unit one of the old is, or, with
-    // no conversion, refused while it has any. Whether its records were converted.
-    private async Task<bool> ChangeStandardUnitAsync(Item stored, int newUnitId, UnitConversionAnswer? answer, CancellationToken cancellationToken)
+    // no conversion, refused while it has any. The conversion as it was made; null with none.
+    private async Task<decimal?> ChangeStandardUnitAsync(Item stored, Item typed, UnitConversionAnswer? answer, CancellationToken cancellationToken)
     {
         if (answer is null)
         {
-            return await conversion.HasRecordsAsync(stored.Id, cancellationToken)
+            // A supplier's price of a unit it would be of no more is one too: nothing says what it would be (docs/adr/0052).
+            var losesPrices = (stored.PurchasingUnitId ?? stored.StandardUnitId) != (typed.PurchasingUnitId ?? typed.StandardUnitId)
+                && stored.Suppliers.Any(s => s.LastPrice is not null);
+            return losesPrices || await conversion.HasRecordsAsync(stored.Id, cancellationToken)
                 ? throw new BusinessRuleException(StandardUnitFixedText(stored.Name))
-                : false;
+                : null;
         }
 
         if (answer.FromUnitId != stored.StandardUnitId)
@@ -197,6 +215,7 @@ internal sealed class ItemEditor(
             throw new BusinessRuleException(ConvertedSinceText(stored.Name));
         }
 
+        var newUnitId = typed.StandardUnitId;
         var all = await units.GetAllAsync(cancellationToken);
         var from = all.FirstOrDefault(u => u.Id == stored.StandardUnitId)?.Abbreviation ?? string.Empty;
         var to = all.FirstOrDefault(u => u.Id == newUnitId)?.Abbreviation ?? throw new BusinessRuleException("That unit isn't there any more.");
@@ -204,7 +223,7 @@ internal sealed class ItemEditor(
             stored.Id, stored.Name, stored.StandardUnitId, from, newUnitId, to, UnitConversionRules.StoredConversion(answer.PerOld, from, to), current.User.Id);
         await conversion.ConvertAsync(change, cancellationToken);
         await stock.RescaleAsync(stored.Id, change.PerOld, cancellationToken);
-        return true;
+        return change.PerOld;
     }
 
     public async Task RenameAsync(ItemRename rename, CancellationToken cancellationToken)
@@ -261,11 +280,13 @@ internal sealed class ItemEditor(
 /// <summary>An item to and from what crosses the wire.</summary>
 internal static class ItemMapping
 {
-    public static ItemDetail Detail(Item i) => new(
+    /// <param name="supplierRates">The rate of each supplier's taxing scheme, by the supplier's id.</param>
+    public static ItemDetail Detail(Item i, Dictionary<int, decimal> supplierRates) => new(
         i.Id, i.Name, i.Description, i.CategoryId, i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor,
         i.ReorderPoint, i.ReorderQuantity, i.PreferredSupplierId, i.LastSupplierId, i.DefaultLocationId, i.DefaultSublocation,
         i.Remarks, i.IsActive, i.RmsMaterialId, i.UpdatedAt,
-        [.. i.Suppliers.Select(s => new CatalogEntry(s.SupplierId, s.SupplierCode, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays, s.VatType))], i.Measurements,
+        [.. i.Suppliers.Select(s => new CatalogEntry(
+            s.SupplierId, s.LastPrice, s.VatType, VatRules.Of(null, supplierRates.GetValueOrDefault(s.SupplierId))))], i.Measurements,
         i.InventoryType);
 
     public static Item Entity(ItemDetail d) => new()
@@ -288,16 +309,6 @@ internal static class ItemMapping
         InventoryType = d.InventoryType ?? InventoryType.Stocked,
         Remarks = d.Remarks,
         IsActive = d.IsActive,
-        Suppliers = [.. d.Suppliers.Select(s => new SupplierItem
-        {
-            SupplierId = s.SupplierId,
-            SupplierCode = s.SupplierCode,
-            PackUnitId = s.PackUnitId,
-            PackFactor = s.PackFactor,
-            LastPrice = s.LastPrice,
-            VatType = s.VatType,
-            LeadTimeDays = s.LeadTimeDays,
-        })],
     };
 
     /// <summary>Refuses an item whose name another has, ignoring case.</summary>

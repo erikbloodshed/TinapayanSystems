@@ -77,12 +77,12 @@ public class OrderTablesTests
             var read = PurchaseTabOf(context, form);
             read.FindAll(".order-lines input").Should().BeEmpty();
             read.FindAll(".remove-line").Should().BeEmpty();
-            Column(read, ".order-lines", 6).Should().Equal($"{3} %", Shown(3m, "0.00"), "");
-            Column(read, ".order-lines", 5).Should().Equal(Shown(9m, "0.00"), Shown(1250.5m, "#,0.00"), Shown(0.0528m, "0.0000"));
+            Column(read, ".order-lines", 5).Should().Equal($"{3} %", Shown(3m, "0.00"), "");
+            Column(read, ".order-lines", 4).Should().Equal(Shown(9m, "0.00"), Shown(1250.5m, "#,0.00"), Shown(0.0528m, "0.0000"));
 
-            await read.Find(".order-lines th:nth-child(4) .sort-heading").ClickAsync(new());
+            await read.Find(".order-lines th:nth-child(3) .sort-heading").ClickAsync(new());
             Column(read, ".order-lines", 1).Should().Equal(["Flour", "Yeast", "Salt"], "by the quantity: 2, 12, 100");
-            await read.Find(".order-lines th:nth-child(7) .sort-heading").ClickAsync(new());
+            await read.Find(".order-lines th:nth-child(6) .sort-heading").ClickAsync(new());
             Column(read, ".order-lines", 1).Should().Equal(["Yeast", "Flour", "Salt"], "3 % off a price of 9 is less than 3.00 off");
         }
     }
@@ -155,7 +155,7 @@ public class OrderTablesTests
             using var file = File.OpenRead(dialogs.SaveAnswer);
             var sheet = engine.Excel.Workbooks.Open(file).Worksheets[0];
             (sheet.Range[2, 1].Text, sheet.Range[3, 1].Text).Should().Be(("Flour", "Salt"), "the blank line between them stays out, as it does of Save");
-            (sheet.Range[2, 6].Number, sheet.Range[2, 6].NumberFormat, sheet.Range[2, 7].Number).Should().Be((3d, "#,##0 \"%\"", 2425d));
+            (sheet.Range[2, 5].Number, sheet.Range[2, 5].NumberFormat, sheet.Range[2, 6].Number).Should().Be((3d, "#,##0 \"%\"", 2425d));
         }
         finally
         {

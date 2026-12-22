@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("57ce237f-6cd7-4433-aeaf-b1f197b78b03"), entityTypeCount: 33)
+        : base(skipDetectChanges: false, modelId: new Guid("3f83810d-df77-4f99-a60a-29e4a63f0db2"), entityTypeCount: 33)
     {
     }
 
@@ -122,8 +122,7 @@ public partial class TinapayanMMSDbContextModel
         SublocationEntityType.CreateForeignKey1(sublocation, location);
         SupplierEntityType.CreateForeignKey1(supplier, taxingScheme);
         SupplierItemEntityType.CreateForeignKey1(supplierItem, item);
-        SupplierItemEntityType.CreateForeignKey2(supplierItem, unitOfMeasure);
-        SupplierItemEntityType.CreateForeignKey3(supplierItem, supplier);
+        SupplierItemEntityType.CreateForeignKey2(supplierItem, supplier);
         UserEntityType.CreateForeignKey1(user, location);
         UserAccessRightEntityType.CreateForeignKey1(userAccessRight, user);
         UserSessionEntityType.CreateForeignKey1(userSession, user);

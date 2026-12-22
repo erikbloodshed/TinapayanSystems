@@ -59,6 +59,7 @@ public static class UseCaseRegistration
         services.AddScoped<IStockControlQueries, StockControlQueries>();
         services.AddScoped<IReportQueries, ReportQueries>();
         services.AddScoped<IQuickFindQueries, QuickFindQueries>();
+        services.AddScoped<SupplierPriceImport>();
         services.AddScoped<RecordTransfers>();
         services.AddScoped<OpeningStock>();
         services.AddScoped<IDataTransfer, DataTransfer>();

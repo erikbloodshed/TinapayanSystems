@@ -100,8 +100,8 @@ public sealed partial class ItemForm
 
     /// <summary>
     /// The user picks a standard unit. On a saved item, any unit but the saved one asks how many of it one of the saved unit
-    /// is; the saved one again asks nothing. The pick is then taken, the factors, the reorder figures, the packs, the
-    /// prices per standard unit and the net weight converted with it, its dimensions cleared (the saved unit's own back for
+    /// is; the saved one again asks nothing. The pick is then taken, the factors, the reorder figures
+    /// and the net weight converted with it, its dimensions cleared (the saved unit's own back for
     /// the saved unit), as one undo step, unless one of the figures wouldn't convert exactly. Cancel
     /// leaves the unit as it was, and so does the item being read again while the question is open. A new item takes the
     /// pick as it is, as does the box rubbed out.
@@ -160,7 +160,7 @@ public sealed partial class ItemForm
         {
             StandardUnit = unit;
             Measurements = measured;
-            ConvertFigures(savedItem, was, now);
+            ConvertFigures(was, now);
             StandardUnitConversion = unit.Id == saved.Id ? null : now;
         });
     });
@@ -188,10 +188,13 @@ public sealed partial class ItemForm
             rows.Add(new("On hand", ItemStock.Total));
         }
 
-        rows.AddRange(Figures().Select(f => new ConversionPreview(f.Label, f.Kind == ConvertedKind.Price ? f.Value : f.Value / was, f.Kind)));
-        foreach (var row in Suppliers.Where(r => PricedPerStandardUnit(savedItem, r)))
+        rows.AddRange(Figures().Select(f => new ConversionPreview(f.Label, f.Value / was, f.Kind)));
+
+        // Of an item bought in no unit of its own, the last prices are per the standard unit: the save rescales them (docs/adr/0052).
+        if (savedItem.PurchasingUnitId is null && PurchasingUnit is null)
         {
-            rows.Add(new($"{SupplierName(row)}'s last price, per {saved.Abbreviation}", PriceInSavedUnit(savedItem, row, was), ConvertedKind.Price));
+            rows.AddRange(Suppliers.Where(r => r.LastPrice is not null)
+                .Select(r => new ConversionPreview($"{r.Supplier}'s last price, per {saved.Abbreviation}", r.LastPrice!.Value, ConvertedKind.Price)));
         }
 
         return new(UnsavedChangesName, saved, to, SuggestedFor(to, was), rows, OneSavedWeighs(saved, was), Measurements is { Length: not null } or { Width: not null } or { Height: not null });
@@ -208,7 +211,7 @@ public sealed partial class ItemForm
         : Measurements.NetWeight is { } net ? (net * was, Measurements.NetWeightUnit)
         : null;
 
-    // The figures the form keeps in the standard unit, as it shows them: each unit's factor, the reorder figures, each pack.
+    // The figures the form keeps in the standard unit, as it shows them: each unit's factor and the reorder figures.
     private IEnumerable<(string Label, decimal Value, ConvertedKind Kind)> Figures()
     {
         if (PurchasingUnit is { } bought && PurchasingFactor is { } boughtFactor)
@@ -230,55 +233,25 @@ public sealed partial class ItemForm
         {
             yield return ("Reorder quantity", quantity, ConvertedKind.Quantity);
         }
-
-        foreach (var row in Suppliers.Where(r => r.PackUnit is not null && r.PackFactor is not null))
-        {
-            yield return ($"One {row.PackUnit!.Name} from {SupplierName(row)}", row.PackFactor!.Value, ConvertedKind.Factor);
-        }
     }
-
-    private static string SupplierName(CatalogRow row) => row.Supplier?.Name ?? "a supplier";
-
-    // A supplier's last price is per their pack, else per the unit the item's bought in, else per its standard unit
-    // (ItemRepository.SetLastPriceAsync): only the last changes with the standard unit. As it was saved, as the save converts
-    // it (StandardUnitConversion): a purchasing unit picked since doesn't make a price saved per kg one per sack.
-    private static bool PricedPerStandardUnit(ItemDetail savedItem, CatalogRow row) =>
-        row is { PackUnit: null, LastPrice: not null } && savedItem.PurchasingUnitId is null;
-
-    // A price per the unit the form shows, per the saved unit: the saved price itself while the form still shows it as it
-    // was converted, so going back to the saved unit gives back what was saved, not that rounded twice.
-    private static decimal PriceInSavedUnit(ItemDetail savedItem, CatalogRow row, decimal was) =>
-        savedItem.Suppliers.FirstOrDefault(s => s.SupplierId == row.Supplier?.Id && s.PackUnitId is null)?.LastPrice is { } savedPrice
-        && Math.Round(savedPrice / was, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero) == row.LastPrice
-            ? savedPrice
-            : row.LastPrice!.Value * was;
 
     // One of the saved unit in the new, when the new is one of the item's units and says so exactly: 0.04 for a sack of 25 kg.
     private decimal? SuggestedFor(UnitOfMeasureDetail to, decimal was)
     {
         var factor = to.Id == PurchasingUnit?.Id ? PurchasingFactor
             : to.Id == IssuingUnit?.Id ? IssuingFactor
-            : Suppliers.FirstOrDefault(r => r.PackUnit?.Id == to.Id)?.PackFactor;
+            : null;
         return factor is > 0m && was / factor.Value is var suggested && decimal.Round(suggested, 6, MidpointRounding.AwayFromZero) == suggested ? suggested : null;
     }
 
     // The figures kept in the standard unit, from one conversion of the saved unit to another: each exact, as the pick
-    // checked, but the prices per standard unit, rounded as every price rescaled is.
-    private void ConvertFigures(ItemDetail savedItem, decimal was, decimal now)
+    // checked.
+    private void ConvertFigures(decimal was, decimal now)
     {
-        foreach (var row in Suppliers.Where(r => PricedPerStandardUnit(savedItem, r)))
-        {
-            row.LastPrice = Math.Round(PriceInSavedUnit(savedItem, row, was) / now, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
-        }
-
         PurchasingFactor = Converted(PurchasingFactor, was, now, 6);
         IssuingFactor = Converted(IssuingFactor, was, now, 6);
         ReorderPoint = Converted(ReorderPoint, was, now, UnitConversionRules.Decimals);
         ReorderQuantity = Converted(ReorderQuantity, was, now, UnitConversionRules.Decimals);
-        foreach (var row in Suppliers)
-        {
-            row.PackFactor = Converted(row.PackFactor, was, now, 6);
-        }
     }
 
     private static decimal? Converted(decimal? value, decimal was, decimal now, int decimals) =>

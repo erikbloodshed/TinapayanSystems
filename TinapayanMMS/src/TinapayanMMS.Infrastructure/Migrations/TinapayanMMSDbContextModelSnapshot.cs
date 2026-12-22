@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222083131_VatTypes";
+    public override string LastMigrationId => "20261222150148_SupplierPricesOnly";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1983,28 +1983,9 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(18,4)")
                     .HasColumnName("last_price");
 
-                b.Property<int?>("LeadTimeDays")
-                    .HasColumnType("integer")
-                    .HasColumnName("lead_time_days");
-
-                b.Property<decimal?>("PackFactor")
-                    .HasPrecision(18, 6)
-                    .HasColumnType("numeric(18,6)")
-                    .HasColumnName("pack_factor");
-
-                b.Property<int?>("PackUnitId")
-                    .HasColumnType("integer")
-                    .HasColumnName("pack_unit_id");
-
                 b.Property<DateOnly?>("PricedOn")
                     .HasColumnType("date")
                     .HasColumnName("priced_on");
-
-                b.Property<string>("SupplierCode")
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("supplier_code")
-                    .UseCollation("case_insensitive");
 
                 b.Property<int>("SupplierId")
                     .HasColumnType("integer")
@@ -2021,17 +2002,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ItemId")
                     .HasDatabaseName("ix_supplier_items_item_id");
 
-                b.HasIndex("PackUnitId")
-                    .HasDatabaseName("ix_supplier_items_pack_unit_id");
-
                 b.HasIndex("SupplierId", "ItemId")
                     .IsUnique()
                     .HasDatabaseName("ix_supplier_items_supplier_id_item_id");
 
-                b.ToTable("supplier_items", t =>
-                    {
-                        t.HasCheckConstraint("CK_SupplierItems_Pack", "(pack_unit_id IS NULL) = (pack_factor IS NULL) AND (pack_factor IS NULL OR pack_factor > 0)");
-                    });
+                b.ToTable("supplier_items");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.TaxingScheme", b =>
@@ -2826,12 +2801,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_supplier_items_items_item_id");
-
-                b.HasOne("TinapayanMMS.Domain.Entities.UnitOfMeasure", null)
-                    .WithMany()
-                    .HasForeignKey("PackUnitId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .HasConstraintName("fk_supplier_items_units_of_measure_pack_unit_id");
 
                 b.HasOne("TinapayanMMS.Domain.Entities.Supplier", null)
                     .WithMany()

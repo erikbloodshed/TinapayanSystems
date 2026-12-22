@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Reactive.Subjects;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
@@ -34,7 +33,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         _queries = queries;
         _editor = editor;
         _stock = stock;
-        NewSupplierRow = () => Watched(new CatalogRow());
         CategoryPicker = new CategoryPicker<Choice>(
             () => Category, category => AsUndoStep(() => Category = category), () => Choices.Categories, c => c.Name,
             () => CategorySearchText, text => CategorySearchText = text, async typed => await PromptForNewCategory.Handle(typed),
@@ -56,7 +54,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
                 History.RefreshDirty();
             }
         };
-        WatchForSave(Suppliers);
         WatchForSave(Storage);
         Storage.CollectionChanged += (_, _) => StorageRowsChanged();
         History.PropertyChanged += (_, e) =>
@@ -73,7 +70,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady);
         DeleteCommand = ScreenCommand.Of(() => { }, () => false);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
-        RemoveSupplierCommand = ScreenCommand.Of(() => Suppliers.Remove(SelectedSupplier!), () => SelectedSupplier is not null);
         RemoveStorageRowCommand = ScreenCommand.Of(() => Storage.Remove(SelectedStorageRow!), () => SelectedStorageRow is not null && StorageTakesTyping);
     }
 
@@ -92,8 +88,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
 
     /// <summary>Don't keep what's typed: the item as last saved, read again.</summary>
     public ScreenCommand RevertCommand { get; }
-
-    public ScreenCommand RemoveSupplierCommand { get; }
 
     public int RecordId => SelectedItem?.Id ?? EditingId;
 
@@ -215,14 +209,11 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
 
     public bool IsActive { get => _isActive; set => RaiseAndSetIfChanged(ref _isActive, value); }
 
-    /// <summary>The suppliers who sell it, typed straight into.</summary>
-    public ObservableCollection<CatalogRow> Suppliers { get; } = [];
+    /// <summary>The suppliers it was ordered from and their last prices, as last read: the Suppliers tab's.</summary>
+    public TableRows<CatalogRow> Suppliers { get; } = [];
 
-    public Func<CatalogRow> NewSupplierRow { get; }
-
-    private CatalogRow? _selectedSupplier;
-
-    public CatalogRow? SelectedSupplier { get => _selectedSupplier; set => RaiseAndSetIfChanged(ref _selectedSupplier, value); }
+    /// <summary>The unit <see cref="Suppliers"/>' prices are of one of: the saved item's purchasing unit, else its standard unit; null for a new item.</summary>
+    public string? SupplierPriceUnit { get; private set; }
 
     private int _selectedDetailsTab;
 
@@ -312,6 +303,15 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         Orders.ReplaceWith(orders);
     }
 
+    // The Suppliers tab: what the orders have written, no part of what's typed or undone (docs/adr/0052).
+    private void ShowSuppliers(ItemDetail? detail)
+    {
+        SupplierPriceUnit = UnitOf(detail?.PurchasingUnitId ?? detail?.StandardUnitId)?.Abbreviation;
+        Suppliers.ReplaceWith((detail?.Suppliers ?? []).Select(s => new CatalogRow(
+            Choices.Suppliers.FirstOrDefault(c => c.Id == s.SupplierId)?.Name ?? string.Empty, s.LastPrice, s.LastPrice is null ? null : s.VatType ?? s.SupplierVat)));
+        RaisePropertyChanged(nameof(SupplierPriceUnit));
+    }
+
     /// <summary>The saved item read into the form, as it's saved: its history starts again from it.</summary>
     private void LoadIntoForm(ItemDetail detail)
     {
@@ -321,6 +321,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         }
 
         _saved = detail;
+        ShowSuppliers(detail);
         ForgetStorage();
         ApplyRestore(() =>
         {
@@ -375,6 +376,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         History.Clear();
         FormVersion++;
         _saved = null;
+        ShowSuppliers(null);
         ForgetStorage();
         ApplyRestore(() =>
         {
@@ -383,7 +385,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
             SelectedItem = null;
             Show(new ItemFormSnapshot(
                 0, string.Empty, string.Empty, categoryId, null, null, null, null, null, null, null, null, null, string.Empty,
-                string.Empty, true, ItemMeasurements.None, []));
+                string.Empty, true, ItemMeasurements.None));
         });
         AreDetailsReady = true;
         History.MarkClean();
@@ -395,7 +397,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     private static ItemFormSnapshot ToSnapshot(ItemDetail d) => new(
         d.Id, d.Name, d.Description ?? string.Empty, d.CategoryId, d.StandardUnitId, d.PurchasingUnitId, d.PurchasingFactor, d.IssuingUnitId, d.IssuingFactor,
         d.ReorderPoint, d.ReorderQuantity, d.PreferredSupplierId, d.DefaultLocationId, d.DefaultSublocation, d.Remarks ?? string.Empty,
-        d.IsActive, d.Measurements ?? ItemMeasurements.None, [.. d.Suppliers.Select(s => new CatalogRowSnapshot(s.SupplierId, s.SupplierCode ?? string.Empty, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays, s.VatType))],
+        d.IsActive, d.Measurements ?? ItemMeasurements.None,
         InventoryType: d.InventoryType ?? InventoryType.Stocked);
 
     // Every field as the snapshot has it, its picks found in the view's lists by id.
@@ -421,29 +423,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         Remarks = s.Remarks;
         IsActive = s.IsActive;
         StandardUnitConversion = s.StandardUnitConversion;
-        Suppliers.Clear();
-        foreach (var row in s.Suppliers)
-        {
-            Suppliers.Add(Watched(new CatalogRow
-            {
-                Supplier = Choices.Suppliers.FirstOrDefault(c => c.Id == row.SupplierId),
-                SupplierCode = row.SupplierCode,
-                PackUnit = UnitOf(row.PackUnitId),
-                PackFactor = row.PackFactor,
-                LastPrice = row.LastPrice,
-                Vat = VatRules.Choices.FirstOrDefault(v => v.Type == row.VatType),
-                LeadTimeDays = row.LeadTimeDays,
-            }));
-        }
-
-        SelectedSupplier = null;
         ShowStorage(s.Storage ?? []);
-    }
-
-    private CatalogRow Watched(CatalogRow row)
-    {
-        row.PropertyChanged += (_, _) => History.RefreshDirty();
-        return row;
     }
 
     private UnitOfMeasureDetail? UnitOf(int? id) => id is null ? null : Choices.Units.FirstOrDefault(u => u.Id == id);
@@ -454,7 +434,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     protected override ItemFormSnapshot CaptureSnapshot() => new(
         EditingId, Name, Description, Category?.Id, StandardUnit?.Id, PurchasingUnit?.Id, PurchasingFactor, IssuingUnit?.Id, IssuingFactor,
         ReorderPoint, ReorderQuantity, PreferredSupplier?.Id, DefaultLocation?.Id, DefaultSublocation, Remarks, IsActive, Measurements,
-        [.. Suppliers.Where(r => !r.IsBlank).Select(r => new CatalogRowSnapshot(r.Supplier?.Id, r.SupplierCode, r.PackUnit?.Id, r.PackFactor, r.LastPrice, r.LeadTimeDays, r.Vat?.Type))],
         StandardUnitConversion, InventoryType, [.. Storage.Where(r => !r.IsBlank).Select(r => r.ToSnapshot())]);
 
     protected override void RestoreSnapshot(ItemFormSnapshot snapshot, ItemFormSnapshot? settledThen)
@@ -496,7 +475,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
             s.PurchasingUnitId, s.PurchasingUnitId is null ? null : s.PurchasingFactor, s.IssuingUnitId, s.IssuingUnitId is null ? null : s.IssuingFactor,
             s.ReorderPoint, s.ReorderQuantity, s.PreferredSupplierId, _saved?.LastSupplierId, s.DefaultLocationId, s.DefaultLocationId is null ? string.Empty : s.DefaultSublocation.Trim(),
             Kept(s.Remarks), s.IsActive, _saved?.RmsMaterialId, _saved?.UpdatedAt,
-            [.. Suppliers.Where(r => !r.IsBlank).Select(r => r.ToEntry())], s.Measurements, s.InventoryType);
+            [], s.Measurements, s.InventoryType);
     }
 
     private static string? Kept(string typed) => string.IsNullOrWhiteSpace(typed) ? null : typed.Trim();
@@ -544,12 +523,6 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         IssuingUnit = UnitOf(IssuingUnit?.Id);
         PreferredSupplier = PreferredSupplier is { } p ? Choices.Suppliers.FirstOrDefault(x => x.Id == p.Id) : null;
         DefaultLocation = DefaultLocation is { } l ? Choices.Locations.FirstOrDefault(x => x.Id == l.Id) : null;
-        foreach (var row in Suppliers)
-        {
-            row.Supplier = row.Supplier is { } s ? Choices.Suppliers.FirstOrDefault(x => x.Id == s.Id) : null;
-            row.PackUnit = UnitOf(row.PackUnit?.Id);
-        }
-
         TakeStorageLoad();
 
         load.SavedSince = SelectedItem is { } showing && showing.Id == EditingId && FollowSavedVersion(showing.UpdatedAt);
@@ -561,6 +534,16 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         if (load.SavedSince && SelectedItem is { } item)
         {
             LoadIntoForm(await _queries.GetAsync(item.Id, CancellationToken.None));
+        }
+        else if (EditingId != 0 && _saved?.Id == EditingId)
+        {
+            // An order on any PC prices them, with no save of the item: they follow every load, whatever is typed in the form.
+            var id = EditingId;
+            var detail = await _queries.GetAsync(id, CancellationToken.None);
+            if (EditingId == id)
+            {
+                ShowSuppliers(detail);
+            }
         }
 
         await ReadStockAsync();

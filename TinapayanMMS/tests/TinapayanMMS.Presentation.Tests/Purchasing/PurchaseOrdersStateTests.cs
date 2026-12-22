@@ -945,8 +945,8 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var (kg, sack) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "sk").Id);
         var mills = await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, Location.WarehouseId, string.Empty, null, true, null, null,
-            [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
+            0, "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, Location.WarehouseId, string.Empty, null, true, null, null, []), null), Cancellation);
+        await SeedSupplierPriceAsync(flour, mills, 1250m);
         return new World(buyer, Signed(buyerUser), flour, sack, mills);
     }
 

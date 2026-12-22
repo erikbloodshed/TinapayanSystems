@@ -30,8 +30,6 @@ public class ItemFormUndoTests
         Gen.Int[0, 2].Select(n => (Step)new PickPurchasingUnit(n)),
         Gen.Int[0, 2].Select(n => (Step)new PickStandardUnit(n)),
         Gen.Select(Gen.Int[0, 2], Gen.Int[0, 2]).Select((u, a) => (Step)new ConvertStandardUnit(u, a)),
-        Gen.Select(Gen.Int[0, 1], Gen.Int[0, 3]).Select((s, p) => (Step)new AddSupplier(s, p)),
-        Gen.Int[0, 2].Select(n => (Step)new RemoveSupplier(n)),
         Gen.Const<Step>(new Undo()),
         Gen.Const<Step>(new Redo()));
 
@@ -102,14 +100,6 @@ public class ItemFormUndoTests
                 }
 
                 break;
-            case AddSupplier(var s, var p):
-                var row = form.NewSupplierRow();
-                (row.Supplier, row.LastPrice) = (form.Choices.Suppliers[s], p == 0 ? null : p * 100m);
-                form.Suppliers.Add(row);
-                break;
-            case RemoveSupplier(var n) when n < form.Suppliers.Count:
-                form.Suppliers.RemoveAt(n);
-                break;
         }
     }
 
@@ -154,10 +144,6 @@ public class ItemFormUndoTests
     private sealed record ConvertStandardUnit(int Unit, int Answer) : Step;
 
     private sealed record PickPurchasingUnit(int Unit) : Step;
-
-    private sealed record AddSupplier(int Supplier, int Hundreds) : Step;
-
-    private sealed record RemoveSupplier(int Row) : Step;
 
     private sealed record Undo : Step;
 

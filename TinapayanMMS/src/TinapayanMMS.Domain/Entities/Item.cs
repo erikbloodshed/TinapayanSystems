@@ -76,40 +76,27 @@ public sealed class Item
     /// <summary>When it was last saved, local time (SavedVersionRules).</summary>
     public DateTime? UpdatedAt { get; set; }
 
-    /// <summary>The suppliers who sell it, each with their own code, pack and last price.</summary>
+    /// <summary>The suppliers it was ordered from, each with their last price (docs/adr/0052).</summary>
     public List<SupplierItem> Suppliers { get; set; } = [];
 }
 
 /// <summary>A supplier's catalog entry for an item: unique per supplier and item.</summary>
 public sealed class SupplierItem
 {
-    public const int SupplierCodeMaxLength = 50;
-
     public int Id { get; set; }
 
     public int ItemId { get; set; }
 
     public int SupplierId { get; set; }
 
-    /// <summary>What the supplier calls it.</summary>
-    public string? SupplierCode { get; set; }
-
-    /// <summary>The supplier's own pack; null for the item's purchasing unit.</summary>
-    public int? PackUnitId { get; set; }
-
-    /// <summary>Standard units in one pack; null with no pack of its own.</summary>
-    public decimal? PackFactor { get; set; }
-
-    /// <summary>The last price per pack, from the last purchase order (Phase 7).</summary>
+    /// <summary>The last price, from the last purchase order: of one of the item's purchasing unit, or of its standard unit where it has none (docs/adr/0052).</summary>
     public decimal? LastPrice { get; set; }
 
     /// <summary>How <see cref="LastPrice"/> stands to VAT (docs/adr/0051); null follows the supplier's taxing scheme.</summary>
     public VatType? VatType { get; set; }
 
-    /// <summary>The day <see cref="LastPrice"/> was set, by an order placed or by hand; null with none, or from before it was kept.</summary>
+    /// <summary>The day <see cref="LastPrice"/> was set, by an order placed or an import; null with none, or from before it was kept.</summary>
     public DateOnly? PricedOn { get; set; }
-
-    public int? LeadTimeDays { get; set; }
 }
 
 /// <summary>

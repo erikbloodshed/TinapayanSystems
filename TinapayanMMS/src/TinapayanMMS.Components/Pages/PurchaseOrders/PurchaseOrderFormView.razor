@@ -252,12 +252,6 @@
                                           Columns="_itemColumns" Info="_itemInfo" OnAddNew="@(State!.CanAddItem ? AddItemTo(row) : default)" OnOpenItem="@(State!.CanViewItems ? _openItem : default)"
                                           Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Item), static (PurchaseOrderLineRow r, ReceivingItemChoice? v) => r.Item = v))" />,
             },
-            new("Supplier's Code", l => State!.SupplierCodeOf(l))
-            {
-                CssClass = "col-code",
-                Tooltip = "The supplier's own code for the item, from its catalog.",
-                Show = row => @<span class="muted">@State!.SupplierCodeOf(row)</span>,
-            },
             new("Quantity", l => l.Quantity)
             {
                 CssClass = "col-number", IsNumber = true, Format = "#,0.####", Excel = l => l.Quantity is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,

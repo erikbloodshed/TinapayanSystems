@@ -34,13 +34,13 @@ public static class FormPrintouts
             new PrintedTable(
                 null,
                 [
-                    new("Item"), new("Supplier's code"), new("Quantity", IsNumber: true), new("Unit"), new("Unit Price", IsNumber: true),
+                    new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Unit Price", IsNumber: true),
                     new("Discount", IsNumber: true), new("Amount", IsNumber: true),
                 ],
                 [.. lines.Select(l => Row(
-                    l.Item!.Name, form.SupplierCodeOf(l), Quantity(l.Quantity), l.Unit?.Abbreviation, Money(l.UnitPrice), DiscountText(l), Money(l.Amount)))])
+                    l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation, Money(l.UnitPrice), DiscountText(l), Money(l.Amount)))])
             {
-                Total = ["Total", "", "", "", "", "", Money(totals.Total)],
+                Total = ["Total", "", "", "", "", Money(totals.Total)],
                 Note = (discounted ? $"Subtotal {Money(totals.Subtotal)} · Discount {Money(totals.Discount)} · " : $"Subtotal {Money(totals.Subtotal)} · ")
                     + $"{form.TaxText} {Money(totals.Tax)}. {PricesNote(form)}",
             },

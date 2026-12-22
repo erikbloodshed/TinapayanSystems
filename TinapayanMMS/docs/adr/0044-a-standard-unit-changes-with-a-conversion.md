@@ -8,6 +8,7 @@ convert exactly refuses the change, saying which; the Items right's Edit is enou
 changed, once the item has a movement" and its "a factor changed later never rewrites an old line" for this change, and
 amends ADR 0022's "nothing changes a movement" and ADR 0024's "a posted form never changes" for it, and ADR 0043's "an
 open order nothing has come against takes the item's units as they are" for a line in the item's old standard unit.
+The suppliers' packs are gone, and the item's save converts their prices, ADR 0052, 2026-12-22.
 
 ## Context
 

@@ -55,28 +55,29 @@ public static class ItemRules
         item.ReorderPoint = Quantity(item.ReorderPoint, "The reorder point");
         item.ReorderQuantity = Quantity(item.ReorderQuantity, "The reorder quantity");
         item.Measurements = MeasurementRules.Normalize(item.Measurements);
-
-        var seen = new HashSet<int>();
-        foreach (var entry in item.Suppliers)
-        {
-            if (!seen.Add(entry.SupplierId))
-            {
-                throw new BusinessRuleException("A supplier is listed once on an item.");
-            }
-
-            entry.SupplierCode = TextRules.Optional(entry.SupplierCode, SupplierItem.SupplierCodeMaxLength, "the supplier's code");
-            entry.PackFactor = entry.PackUnitId is null ? null : UnitConversionRules.StoredFactor(entry.PackFactor ?? 0m, "pack");
-            if (entry.LastPrice is < 0m)
-            {
-                throw new BusinessRuleException("A price can't be below 0.");
-            }
-
-            if (entry.LeadTimeDays is < 0 or > SupplierRules.MaxLeadTimeDays)
-            {
-                throw new BusinessRuleException($"A lead time is from 0 to {SupplierRules.MaxLeadTimeDays} days.");
-            }
-        }
     }
+
+    /// <summary>
+    /// How a save rescales the item's supplier prices (docs/adr/0052): each is of one purchasing unit, or one standard unit
+    /// where there's none, so another unit there makes it a price of that one. The standard units in the unit it was of and
+    /// in the one it's of now; null where that unit is the same one, or nothing says what one is of the other.
+    /// </summary>
+    /// <param name="perOld">How many of the new standard unit one of the old is; null for a change made without a conversion.</param>
+    public static (decimal From, decimal To)? PriceRescale(Item was, Item now, decimal? perOld)
+    {
+        ArgumentNullException.ThrowIfNull(was);
+        ArgumentNullException.ThrowIfNull(now);
+        if ((was.PurchasingUnitId ?? was.StandardUnitId) == (now.PurchasingUnitId ?? now.StandardUnitId)
+            || (perOld is null && was.StandardUnitId != now.StandardUnitId))
+        {
+            return null;
+        }
+
+        return ((was.PurchasingFactor ?? 1m) * (perOld ?? 1m), now.PurchasingFactor ?? 1m);
+    }
+
+    /// <summary>A supplier's last price as it's kept: to 4 decimals, refused below 0.</summary>
+    public static decimal? StoredPrice(decimal? price) => Quantity(price, "A price");
 
     // A unit other than the standard one keeps its factor; the standard one, or none, is no unit of its own.
     private static (int? UnitId, decimal? Factor) Unit(int standardUnitId, int? unitId, decimal? factor, string what) =>

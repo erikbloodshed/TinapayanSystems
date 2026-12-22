@@ -131,8 +131,8 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var w = await WorldAsync();
         using var buyer = w.Buyer;
         var sugar = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, 50m, 100m, w.Mills, null, null, string.Empty, null, true, null, null,
-            [new CatalogEntry(w.Mills, null, null, null, 2400m, null)]), null), Cancellation);
+            0, "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, 50m, 100m, w.Mills, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
+        await SeedSupplierPriceAsync(sugar, w.Mills, 2400m);
         var editor = UseCase<IPurchaseOrderEditor>(buyer);
         var placed = await GetAsync(w, await editor.SaveAsync(new PurchaseOrderSaveRequest(
             New(w) with { Lines = [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m), new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 2m, 1250m)] }, null), Cancellation));
@@ -886,8 +886,8 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var (kg, sack) = (units.Single(u => u.Abbreviation == "kg").Id, units.Single(u => u.Abbreviation == "sk").Id);
         var mills = await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, null, true, null, null,
-            [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
+            0, "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
+        await SeedSupplierPriceAsync(flour, mills, 1250m);
         return new World(buyer, kg, sack, flour, mills);
     }
 }

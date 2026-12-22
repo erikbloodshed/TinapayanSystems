@@ -23,9 +23,9 @@ public partial class SupplierItemEntityType
             "TinapayanMMS.Domain.Entities.SupplierItem",
             typeof(SupplierItem),
             baseEntityType,
-            propertyCount: 10,
-            foreignKeyCount: 3,
-            unnamedIndexCount: 3,
+            propertyCount: 6,
+            foreignKeyCount: 2,
+            unnamedIndexCount: 2,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -59,35 +59,6 @@ public partial class SupplierItemEntityType
         lastPrice.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         lastPrice.AddAnnotation("Relational:ColumnName", "last_price");
 
-        var leadTimeDays = runtimeEntityType.AddProperty(
-            "LeadTimeDays",
-            typeof(int?),
-            propertyInfo: typeof(SupplierItem).GetProperty("LeadTimeDays", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(SupplierItem).GetField("<LeadTimeDays>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        leadTimeDays.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        leadTimeDays.AddAnnotation("Relational:ColumnName", "lead_time_days");
-
-        var packFactor = runtimeEntityType.AddProperty(
-            "PackFactor",
-            typeof(decimal?),
-            propertyInfo: typeof(SupplierItem).GetProperty("PackFactor", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(SupplierItem).GetField("<PackFactor>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            precision: 18,
-            scale: 6);
-        packFactor.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        packFactor.AddAnnotation("Relational:ColumnName", "pack_factor");
-
-        var packUnitId = runtimeEntityType.AddProperty(
-            "PackUnitId",
-            typeof(int?),
-            propertyInfo: typeof(SupplierItem).GetProperty("PackUnitId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(SupplierItem).GetField("<PackUnitId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true);
-        packUnitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        packUnitId.AddAnnotation("Relational:ColumnName", "pack_unit_id");
-
         var pricedOn = runtimeEntityType.AddProperty(
             "PricedOn",
             typeof(DateOnly?),
@@ -96,16 +67,6 @@ public partial class SupplierItemEntityType
             nullable: true);
         pricedOn.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         pricedOn.AddAnnotation("Relational:ColumnName", "priced_on");
-
-        var supplierCode = runtimeEntityType.AddProperty(
-            "SupplierCode",
-            typeof(string),
-            propertyInfo: typeof(SupplierItem).GetProperty("SupplierCode", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(SupplierItem).GetField("<SupplierCode>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            maxLength: 50);
-        supplierCode.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        supplierCode.AddAnnotation("Relational:ColumnName", "supplier_code");
 
         var supplierId = runtimeEntityType.AddProperty(
             "SupplierId",
@@ -137,13 +98,9 @@ public partial class SupplierItemEntityType
         index.AddAnnotation("Relational:Name", "ix_supplier_items_item_id");
 
         var index0 = runtimeEntityType.AddIndex(
-            new[] { packUnitId });
-        index0.AddAnnotation("Relational:Name", "ix_supplier_items_pack_unit_id");
-
-        var index1 = runtimeEntityType.AddIndex(
             new[] { supplierId, itemId },
             unique: true);
-        index1.AddAnnotation("Relational:Name", "ix_supplier_items_supplier_id_item_id");
+        index0.AddAnnotation("Relational:Name", "ix_supplier_items_supplier_id_item_id");
 
         return runtimeEntityType;
     }
@@ -168,17 +125,6 @@ public partial class SupplierItemEntityType
     }
 
     public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-    {
-        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PackUnitId") },
-            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-            principalEntityType,
-            deleteBehavior: DeleteBehavior.Restrict);
-
-        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_supplier_items_units_of_measure_pack_unit_id");
-        return runtimeForeignKey;
-    }
-
-    public static RuntimeForeignKey CreateForeignKey3(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
     {
         var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("SupplierId") },
             principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),

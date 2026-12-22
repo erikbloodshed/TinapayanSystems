@@ -973,6 +973,12 @@ textarea.e-input::placeholder,
     width: 80px;
 }
 
+/* "Last Price per sk", and a VAT type in words. */
+.supplier-lines .line-grid th.col-price,
+.supplier-lines .line-grid th.col-status {
+    width: 160px;
+}
+
 .history-lines .line-grid th.col-balance {
     width: 96px;
 }

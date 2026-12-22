@@ -27,14 +27,14 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         var choices = await On<IItemQueries>(pc).GetChoicesAsync(Cancellation);
         var (kg, sack, category) = (choices.Units.Single(u => u.Abbreviation == "kg").Id, choices.Units.Single(u => u.Abbreviation == "sk").Id, choices.Categories.Single().Id);
 
-        var item = new ItemDetail(0, "Flour", "Bread flour", category, kg, sack, 25m, null, null, 80m, 100m, mills, null, choices.Locations.Single().Id, "A1", null, true, null, null,
-            [new CatalogEntry(mills, "MC-1", null, null, 1250.5m, 2)],
+        var item = new ItemDetail(0, "Flour", "Bread flour", category, kg, sack, 25m, null, null, 80m, 100m, mills, null, choices.Locations.Single().Id, "A1", null, true, null, null, [],
             new ItemMeasurements { NetWeight = 1m, NetWeightUnit = WeightUnit.Kilogram, Length = 50m, LengthUnit = LengthUnit.Meter, Width = 12m, WidthUnit = LengthUnit.Millimeter, Height = 3.5m, HeightUnit = LengthUnit.Inch },
             InventoryType.NonStocked);
         var id = await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(item, null), Cancellation);
+        await SeedSupplierPriceAsync(id, mills, 1250.5m, VatType.Inclusive);
 
         var saved = await On<IItemQueries>(pc).GetAsync(id, Cancellation);
-        saved.Should().BeEquivalentTo(item with { Id = id }, o => o.Excluding(i => i.UpdatedAt));
+        saved.Should().BeEquivalentTo(item with { Id = id, Suppliers = [new CatalogEntry(mills, 1250.5m, VatType.Inclusive)] }, o => o.Excluding(i => i.UpdatedAt));
         await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(saved with { Measurements = null }, saved.UpdatedAt), Cancellation);
         (await On<IItemQueries>(pc).GetAsync(id, Cancellation)).Measurements.Should().Be(item.Measurements, "a window from before they were kept says nothing of them");
         var now = await On<IItemQueries>(pc).GetAsync(id, Cancellation);

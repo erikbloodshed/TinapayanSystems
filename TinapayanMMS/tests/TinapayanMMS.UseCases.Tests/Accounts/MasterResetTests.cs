@@ -31,7 +31,7 @@ public class MasterResetTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         var transfer = UseCase<IDataTransfer>(services);
         await transfer.ImportAsync(new(DataKind.Suppliers, "Name\r\nMills Co\r\n"), Cancellation);
         await transfer.ImportAsync(new(DataKind.Items, "Name,Standard Unit,Purchasing Unit,Purchasing Factor\r\nFlour,kg,sk,25\r\n"), Cancellation);
-        await transfer.ImportAsync(new(DataKind.Catalog, "Supplier,Item,Supplier's Code,Pack Unit,Pack Factor,Last Price\r\nMills Co,Flour,MF-25,sk,25,1250\r\n"), Cancellation);
+        await transfer.ImportAsync(new(DataKind.Catalog, "Supplier,Item,Last Price\r\nMills Co,Flour,1250\r\n"), Cancellation);
         (await transfer.ImportAsync(new(DataKind.Stock, "Item,Lot,Expiry,Location,Sublocation,Quantity,Unit\r\nFlour,L1,2027-03-01,Warehouse,A1,3,sk\r\n"), Cancellation))
             .Problems.Should().BeEmpty();
         await UseCase<ISignIn>(anyone).SignInAsync(new SignInRequest("ben", TestPassword, "LINE-PC"), Cancellation);

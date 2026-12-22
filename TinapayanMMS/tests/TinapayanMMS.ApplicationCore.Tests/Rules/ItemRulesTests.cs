@@ -66,14 +66,35 @@ public class ItemRulesTests
     }
 
     [Test]
-    public void A_supplier_is_listed_once_on_an_item()
+    [MethodDataSource(nameof(PriceUnits))]
+    public void A_price_is_rescaled_when_the_unit_it_is_of_is_another(
+        (int Standard, int? Bought, decimal? Factor) was, (int Standard, int? Bought, decimal? Factor) now, decimal? perOld, (decimal, decimal)? expected)
     {
-        var item = Flour();
-        item.Suppliers = [new SupplierItem { SupplierId = 3 }, new SupplierItem { SupplierId = 3 }];
+        static Item Of((int Standard, int? Bought, decimal? Factor) u) => new() { Name = "Flour", StandardUnitId = u.Standard, PurchasingUnitId = u.Bought, PurchasingFactor = u.Factor };
 
-        var normalizing = () => ItemRules.Normalize(item);
+        ItemRules.PriceRescale(Of(was), Of(now), perOld).Should().Be(expected);
+    }
 
-        normalizing.Should().Throw<BusinessRuleException>().WithMessage("A supplier is listed once on an item.");
+    public static IEnumerable<Func<((int, int?, decimal?), (int, int?, decimal?), decimal?, (decimal, decimal)?)>> PriceUnits()
+    {
+        // Units: 1 kg, 2 g, 3 sack, 4 box.
+        yield return () => ((1, 3, 25m), (1, 3, 50m), null, null);
+        yield return () => ((1, 3, 25m), (1, 4, 10m), null, (25m, 10m));
+        yield return () => ((1, null, null), (1, 3, 25m), null, (1m, 25m));
+        yield return () => ((1, 3, 25m), (1, null, null), null, (25m, 1m));
+        yield return () => ((1, null, null), (2, null, null), 1000m, (1000m, 1m));
+        yield return () => ((1, 3, 25m), (2, 3, 25_000m), 1000m, null);
+        yield return () => ((1, null, null), (2, 1, 1000m), 1000m, null);
+        yield return () => ((1, null, null), (2, null, null), null, null);
+    }
+
+    [Test]
+    public void A_price_is_kept_to_four_decimals_and_never_below_zero()
+    {
+        var below = () => ItemRules.StoredPrice(-1m);
+
+        below.Should().Throw<BusinessRuleException>().WithMessage("A price can't be below 0.");
+        (ItemRules.StoredPrice(1.23456m), ItemRules.StoredPrice(null)).Should().Be(((decimal?)1.2346m, (decimal?)null));
     }
 
     [Test]

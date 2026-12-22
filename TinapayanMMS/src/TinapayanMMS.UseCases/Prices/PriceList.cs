@@ -21,12 +21,12 @@ public sealed record PricedItem(
 public sealed record PricedMeasure(decimal Value, string Unit);
 
 /// <summary>A supplier's price for an item: the last one ordered at or typed, before discount.</summary>
-/// <param name="Pack">What it's sold in: the supplier's own pack, the item's purchasing unit, or its standard unit.</param>
+/// <param name="Pack">What it's sold in: the item's purchasing unit, or its standard unit.</param>
 /// <param name="PackFactor">How many of the item's standard unit one pack holds.</param>
 /// <param name="Price">Per pack; null with none yet.</param>
 /// <param name="VatRate">What tax adds to it, in percent: the rate of the supplier's taxing scheme where VAT is added on top of the price, 0 where it's in it already or there's none (docs/adr/0051).</param>
 /// <param name="PricedOn">The day the price was set; null for one from before that was kept.</param>
-public sealed record SupplierPrice(int SupplierId, string Supplier, string? SupplierCode, string Pack, decimal PackFactor, decimal? Price, decimal VatRate, DateOnly? PricedOn);
+public sealed record SupplierPrice(int SupplierId, string Supplier, string Pack, decimal PackFactor, decimal? Price, decimal VatRate, DateOnly? PricedOn);
 
 /// <summary>
 /// The price list another of the shop's apps may read with its key (docs/adr/0039), and nothing else of MMS's: what
@@ -66,9 +66,8 @@ internal sealed class PriceList(
 
     private static SupplierPrice PriceOf(Item item, SupplierItem entry, Supplier supplier, Dictionary<int, string> unitOf, IReadOnlyList<TaxingScheme> taxing)
     {
-        // The pack SetLastPriceAsync keeps the price per: the supplier's own, else the item's purchasing unit, else its standard unit.
-        var (unit, factor) = entry.PackFactor is { } own ? (entry.PackUnitId ?? item.PurchasingUnitId, own) : (item.PurchasingUnitId, item.PurchasingFactor ?? 1m);
-        return new(supplier.Id, supplier.Name, entry.SupplierCode, unitOf[unit ?? item.StandardUnitId], factor, entry.LastPrice,
+        // The unit SetLastPriceAsync keeps the price per: the item's purchasing unit, else its standard unit.
+        return new(supplier.Id, supplier.Name, unitOf[item.PurchasingUnitId ?? item.StandardUnitId], item.PurchasingFactor ?? 1m, entry.LastPrice,
             AddedRate(entry, supplier, taxing), entry.PricedOn);
     }
 

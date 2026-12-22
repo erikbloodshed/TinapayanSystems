@@ -32,10 +32,16 @@ public sealed record ItemRename(int ItemId, string Name, IReadOnlyList<Applicati
 /// <summary>The list's moves, saved together, with the saved-version checks of the forms holding them with changes.</summary>
 public sealed record ItemMoves(IReadOnlyList<ItemMove> Moves, IReadOnlyList<ApplicationCore.Rules.SavedVersionCheck> Checks);
 
-/// <summary>A supplier's catalog entry for an item: their code, their own pack (a unit and how many standard units), their last price.</summary>
-public sealed record CatalogEntry(int SupplierId, string? SupplierCode, int? PackUnitId, decimal? PackFactor, decimal? LastPrice, int? LeadTimeDays, VatType? VatType = null);
+/// <summary>
+/// A supplier an item was ordered from (docs/adr/0052): their last price, of one of its purchasing unit (its standard unit with
+/// none), and how it stands to VAT (docs/adr/0051).
+/// </summary>
+/// <param name="VatType">As their last order had it; null follows <paramref name="SupplierVat"/>.</param>
+/// <param name="SupplierVat">What their taxing scheme says of a price nothing else does.</param>
+public sealed record CatalogEntry(int SupplierId, decimal? LastPrice, VatType? VatType = null, VatType SupplierVat = Domain.Enums.VatType.NoVat);
 
 /// <summary>An item as the Items screen edits it (docs/adr/0021): its units, reorder figures, default place and catalog.</summary>
+/// <param name="Suppliers">As the orders keep it: read here, and left as it is by the item's save.</param>
 /// <param name="Measurements">Its weight and dimensions; null from a window from before they were kept, which leaves them as they are.</param>
 /// <param name="InventoryType">
 /// Whether its stock is kept (docs/adr/0047); null from a window from before it was kept, which leaves it as it is (a new
@@ -83,7 +89,7 @@ public sealed record ItemChoices(
 
 /// <summary>
 /// An item a supplier sells, as the Suppliers screen's Supplier's Products tab shows it: the last price is of one
-/// <paramref name="Unit"/> (their own pack, else the item's purchasing unit, else its standard unit), set on
+/// <paramref name="Unit"/> (the item's purchasing unit, else its standard unit), set on
 /// <paramref name="PricedOn"/>, and stands to VAT as <paramref name="VatType"/> says (docs/adr/0051).
 /// </summary>
-public sealed record SupplierCatalogLine(int ItemId, string ItemName, string? SupplierCode, decimal? LastPrice, string Unit = "", DateOnly? PricedOn = null, VatType VatType = VatType.NoVat);
+public sealed record SupplierCatalogLine(int ItemId, string ItemName, decimal? LastPrice, string Unit = "", DateOnly? PricedOn = null, VatType VatType = VatType.NoVat);

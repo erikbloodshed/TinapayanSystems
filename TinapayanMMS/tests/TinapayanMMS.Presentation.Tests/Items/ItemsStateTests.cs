@@ -444,6 +444,29 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         form.Storage.Select(r => (r.Location?.Name, r.Sublocation, r.Quantity)).Should().Equal(("Warehouse", "A1", (decimal?)10m));
     });
 
+    [Test]
+    public Task An_orders_price_shows_on_an_item_being_typed_into_and_its_save_leaves_it() => UiThread.RunAsync(async () =>
+    {
+        using var services = await KeeperAsync();
+        var flour = await SaveAsync(services, "Flour");
+        using var view = await LoadedAsync(services);
+        await OpenAsync(view, flour);
+        var form = view.Form!;
+        form.Suppliers.Should().BeEmpty();
+        Step(form, () => form.Remarks = "For breads");
+
+        // Another PC's order, which saves no item.
+        await SeedSupplierPriceAsync(flour, view.Choices.Suppliers.Single().Id, 52.75m, VatType.Inclusive);
+        await view.LoadCommand.ExecuteAsync();
+        await view.WhenIdleAsync();
+
+        (form.Remarks, form.HasUnsavedChanges, form.SupplierPriceUnit).Should().Be(("For breads", true, "kg"));
+        form.Suppliers.Should().Equal(new CatalogRow("Mills Co", 52.75m, VatType.Inclusive));
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        form.Suppliers.Should().Equal(new CatalogRow("Mills Co", 52.75m, VatType.Inclusive));
+    });
+
     private static Task AsksForSublocationAsync(ServiceProvider services, bool asks) =>
         UseCase<IStoresSettingsEditor>(services).SaveAsync(new StoresSettingsDetail(new ReceivingFields(asks), AllowsNegativeStock: false), Cancellation);
 

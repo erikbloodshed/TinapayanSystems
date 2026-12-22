@@ -174,7 +174,7 @@ public class PurchaseOrderFormUndoTests
             ],
             [new UnitOfMeasureDetail(1, "kilogram", "kg"), new UnitOfMeasureDetail(2, "sack", "sk")],
             [new Choice(1, "Mills Co", true), new Choice(2, "Sweet Co", true)],
-            [new CatalogPrice(1, 1, 1250m, 25m, "MF-25")],
+            [new CatalogPrice(1, 1, 1250m, 25m)],
             [new LocationDetail(1, "Warehouse", true, ["A1"]), new LocationDetail(2, "Bakery store", true, [])],
             [new LastOrderedPrice(2, 68m)],
             [new TaxingSchemeDetail(1, "VAT", "VAT", 12m, true), new TaxingSchemeDetail(2, "No Tax", "Tax", 0m, true)],

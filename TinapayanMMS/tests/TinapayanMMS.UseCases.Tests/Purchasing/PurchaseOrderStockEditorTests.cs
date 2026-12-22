@@ -371,8 +371,8 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
         var chiller = (await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation)).Locations.Single(l => l.Name == "Chiller").Id;
         var mills = await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, null, true, null, null,
-            [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
+            0, "Flour", null, null, kg, sack, 25m, null, null, 50m, 100m, mills, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
+        await SeedSupplierPriceAsync(flour, mills, 1250m);
         return new World(buyer, kg, sack, flour, mills, chiller);
     }
 }

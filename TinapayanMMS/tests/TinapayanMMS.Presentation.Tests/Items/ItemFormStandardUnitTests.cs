@@ -162,13 +162,13 @@ public class ItemFormStandardUnitTests(DatabaseFixture fixture) : PersistenceTes
     });
 
     [Test]
-    public Task A_price_saved_per_kg_is_converted_with_a_purchasing_unit_picked_alongside_and_keeps_its_day() => UiThread.RunAsync(async () =>
+    public Task A_price_saved_per_kg_is_one_of_a_purchasing_unit_picked_alongside_and_keeps_its_day() => UiThread.RunAsync(async () =>
     {
         var (services, _) = await WorldAsync();
         using var __ = services;
         var sugar = await UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(new(
-            0, "Sugar", null, null, await UnitAsync(services, "kg"), null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null,
-            [new CatalogEntry(await MillsAsync(services), null, null, null, 52.75m, null)]), null), Cancellation);
+            0, "Sugar", null, null, await UnitAsync(services, "kg"), null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
+        await SeedSupplierPriceAsync(sugar, await MillsAsync(services), 52.75m);
         var pricedOn = new DateOnly(2026, 6, 1);
         await using (var db = CreateDbContext())
         {
@@ -187,18 +187,18 @@ public class ItemFormStandardUnitTests(DatabaseFixture fixture) : PersistenceTes
         (form.ErrorMessage, form.PurchasingFactor).Should().Be(((string?)null, (decimal?)25_000m));
         await using var read = CreateDbContext();
         (await read.Set<SupplierItem>().AsNoTracking().Select(s => new { s.LastPrice, s.PricedOn }).SingleAsync(Cancellation))
-            .Should().Be(new { LastPrice = (decimal?)0.0528m, PricedOn = (DateOnly?)pricedOn }, "saved per kg, it's converted as the save converts it, not priced anew");
+            .Should().Be(new { LastPrice = (decimal?)1318.75m, PricedOn = (DateOnly?)pricedOn }, "a sack of 25 kg at 52.75 each, not priced anew");
     });
 
     [Test]
-    public Task A_price_per_the_standard_unit_is_converted_and_comes_back_as_saved() => UiThread.RunAsync(async () =>
+    public Task A_price_per_the_standard_unit_is_asked_about_and_converted_by_the_save_alone() => UiThread.RunAsync(async () =>
     {
         var (services, _) = await WorldAsync();
         using var __ = services;
         var mills = await MillsAsync(services);
         var sugar = await UseCase<IItemEditor>(services).SaveAsync(new ItemSaveRequest(new(
-            0, "Sugar", null, null, await UnitAsync(services, "kg"), null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null,
-            [new CatalogEntry(mills, null, null, null, 52.75m, null)]), null), Cancellation);
+            0, "Sugar", null, null, await UnitAsync(services, "kg"), null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
+        await SeedSupplierPriceAsync(sugar, mills, 52.75m);
         using var view = await OpenedAsync(services, sugar);
         var form = view.Form!;
         StandardUnitQuestion? asked = null;
@@ -209,13 +209,13 @@ public class ItemFormStandardUnitTests(DatabaseFixture fixture) : PersistenceTes
         });
 
         await form.PickStandardUnitAsync(UnitIn(view, "g"));
-        var inGrams = form.Suppliers.Single(r => !r.IsBlank).LastPrice;
-        await form.PickStandardUnitAsync(UnitIn(view, "kg"));
+        var beforeSave = (form.Suppliers.Single().LastPrice, form.SupplierPriceUnit);
+        await form.SaveCommand.ExecuteAsync();
 
         asked!.Rows.Should().Equal(new ConversionPreview("Mills Co's last price, per kg", 52.75m, ConvertedKind.Price));
         asked.Rows.Single().After(1000m).Should().Be(0.0528m);
-        inGrams.Should().Be(0.0528m, "a price per g, rounded as every price rescaled is");
-        (form.Suppliers.Single(r => !r.IsBlank).LastPrice, form.HasUnsavedChanges).Should().Be(((decimal?)52.75m, false), "not 52.8: the saved price back");
+        beforeSave.Should().Be(((decimal?)52.75m, "kg"), "the tab shows what's saved");
+        (form.Suppliers.Single().LastPrice, form.SupplierPriceUnit, form.HasUnsavedChanges).Should().Be(((decimal?)0.0528m, "g", false), "a price per g, rounded as every price rescaled is");
     });
 
     [Test]

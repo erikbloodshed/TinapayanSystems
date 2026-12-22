@@ -115,8 +115,8 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var chiller = (await UseCase<ILocationEditor>(keeper).GetAllAsync(Cancellation)).Single(l => l.Name == "Chiller").Id;
         var mills = await UseCase<ISupplierEditor>(keeper).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, sack, 25m, null, null, 80m, 100m, mills, null, Location.WarehouseId, "A1", null, true, null, null,
-            [new CatalogEntry(mills, null, null, null, 1250m, null)]), null), Cancellation);
+            0, "Flour", null, null, kg, sack, 25m, null, null, 80m, 100m, mills, null, Location.WarehouseId, "A1", null, true, null, null, []), null), Cancellation);
+        await SeedSupplierPriceAsync(flour, mills, 1250m);
         return new World(keeper, manager, kg, sack, flour, mills, chiller, await SeedDepartmentAsync("Production"));
     }
 }

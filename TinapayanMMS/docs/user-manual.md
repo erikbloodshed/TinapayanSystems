@@ -239,8 +239,8 @@ a column it leaves out changes nothing.
 - **Suppliers**: found by **Name**. **Taxing Scheme** is a scheme's name, as in Settings → Taxing Schemes (add it there
   first), or blank for none.
 - **Supplier Catalogs**: what each supplier sells, a row per supplier and item: **Supplier**, the **Item** by name,
-  **Supplier's Code** (the supplier's own code for it), **Pack Unit**, **Pack Factor**, **Last Price**, **VAT** (*No VAT*, *VAT Inclusive*,
-  *VAT Exclusive*, or empty to go by the supplier's Taxing Scheme) and **Lead Time Days**. A row adds the supplier to the item's Suppliers tab, or changes what's there.
+  **Last Price** (of one of the item's purchasing unit, or its standard unit if it has none) and **VAT** (*No VAT*, *VAT Inclusive*,
+  *VAT Exclusive*, or empty to go by the supplier's Taxing Scheme). A row adds the supplier to the item's Suppliers tab, or changes what's there.
 - **Stock**: Export saves what's on hand at each place. Import brings in **opening stock**: a line for each item at a
   place (**Item** by name, **Location**, **Sublocation**, **Quantity**, and the **Unit** if it isn't the item's standard
   one). A file saved before lots were taken out still goes in: its Lot and Expiry columns are passed over. It's posted as one adjustment (ADJ-2026-0001), and only once every line reads right.
@@ -377,12 +377,13 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
     - **Packaging counted by the piece needs none of them.** Make **piece** its standard unit, and the case, the ream or the tube its
       purchasing unit: 1 case = 600 pc.
   - **Active**: untick it for an item you don't keep any more. Items are never deleted.
-- **Suppliers**: who sells it. Type into the last row to add one: the supplier, their code for it, their own pack if it
-  isn't the purchasing unit (and how many standard units one is), the last price, its **VAT** and the lead time. VAT is *VAT
-  Inclusive* when it's in the price already, *VAT Exclusive* when it's added on top, and *No VAT* when the supplier charges
-  none; left empty (*By supplier*), it's as the supplier's Taxing Scheme says. **Remove**
-  takes the picked row out, and **Excel** saves the table as a workbook. Without the right to change items it's a table to
-  read, sorted by a click on a heading as Movement History is.
+- **Suppliers**: who it was ordered from, each with their **Last Price** and its **VAT**. It's a table to read, and it fills itself:
+  saving a purchase order for the item adds its supplier if they aren't there yet, and otherwise only updates their price. The
+  heading names the unit the price is for, *Last Price per sk*: the item's purchasing unit, or its standard unit if it has none.
+  An order in another unit is worked out to it, and so are the prices here when you save the item with another purchasing unit. VAT is as the
+  order had it: *VAT Inclusive* when it's in the price already, *VAT Exclusive* when it's added on top, and *No VAT* when none is
+  charged; a price brought in with no VAT said goes by the supplier's Taxing Scheme. To put a price right, correct it on the order, or
+  import it (Settings → Import and Export, Supplier Catalogs). Click a heading to sort, and **Excel** saves the table as a workbook.
 - **Movement History**, as inFlow's: a table of every movement of its stock, oldest first, with its date, what it was,
   the form that made it, where it went from and to, what came in, what went out, the balance after it and who posted it.
   A material transfer or a return to storage shows the department it went to or came back from. Click a purchase
@@ -426,10 +427,10 @@ On **Information**, fill in what you know:
 Click **Save**. If someone else saved the same supplier while you were typing, Save says so: click the supplier again
 to see what they saved. Seeing suppliers needs the Suppliers right's View, and changing them its Edit.
 
-**Supplier's Products** lists the items the supplier sells, each with their code for it, its **Last Price**, the **Unit** the
+**Supplier's Products** lists the items the supplier sells, each with its **Last Price**, the **Unit** the
 price is for, its **VAT** (*No VAT*, *VAT Inclusive* or *VAT Exclusive*) and the day it was priced. It fills itself: saving a purchase order adds any of its items the supplier didn't
 have yet, and gives the others their new price, before discount, and the order's VAT. An item ordered with no price, or free, is added without
-one, and one that's there keeps its price. Correcting a completed order adds what's missing, and changes no price here. Click an item's name to open it and change the rest on its Suppliers tab.
+one, and one that's there keeps its price. Correcting a completed order adds what's missing, and changes no price here. Click an item's name to open it.
 
 **Order History** lists every purchase order placed to the supplier, oldest first: its date and number, its status, the day
 the delivery was expected, how much of it has come and its total with discounts and tax. Click a number to open the order.
@@ -476,7 +477,6 @@ Receive once the order's completed).
     An item that isn't there yet is added from the list's foot, **Add “…” as a new item**, or by pressing **Enter** on a
     name nothing matches: give its name and standard unit, and it's put on the line. Fill in the rest of it on the
     Items screen. Adding one takes the right to edit Items.
-  - **Supplier's Code** shows the supplier's own code for the item, from its catalog.
   - **Quantity**, **Unit** and **Unit Price**, as the supplier gives it: **VAT**, under the lines, says whether VAT is
     in it. Switching the unit works the price out for the new
     one (a sack at 1,250 is 50 a kilogram). A price shows the decimals it has, up to four (0.0528 a gram), as the

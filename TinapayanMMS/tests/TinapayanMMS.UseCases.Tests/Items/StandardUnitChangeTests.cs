@@ -109,16 +109,12 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
     }
 
     [Test]
-    public async Task A_supplier_s_pack_and_price_converted_keep_the_day_they_were_priced_on()
+    public async Task A_supplier_s_price_converted_keeps_the_day_it_was_priced_on()
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;
-        var bakers = await UseCase<ISupplierEditor>(keeper).SaveAsync(
-            new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
-        var sugarId = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(Item("Sugar", w.Kg) with
-        {
-            Suppliers = [new CatalogEntry(w.Mills, null, null, null, 52.75m, null), new CatalogEntry(bakers, null, w.Sack, 25m, 1300m, null)],
-        }, null), Cancellation);
+        var sugarId = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(Item("Sugar", w.Kg), null), Cancellation);
+        await SeedSupplierPriceAsync(sugarId, w.Mills, 52.75m);
         var pricedOn = new DateOnly(2026, 6, 1);
         await using (var db = CreateDbContext())
         {
@@ -129,12 +125,11 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(sugar with
         {
             StandardUnitId = w.Gram,
-            Suppliers = [new CatalogEntry(w.Mills, null, null, null, 0.0528m, null), new CatalogEntry(bakers, null, w.Sack, 25_000m, 1300m, null)],
         }, sugar.UpdatedAt, new UnitConversionAnswer(w.Kg, 1000m)), Cancellation);
 
         await using var read = CreateDbContext();
-        (await read.Set<SupplierItem>().AsNoTracking().OrderBy(s => s.SupplierId).Select(s => new { s.PackFactor, s.LastPrice, s.PricedOn }).ToListAsync(Cancellation))
-            .Should().Equal(new { PackFactor = (decimal?)null, LastPrice = (decimal?)0.0528m, PricedOn = (DateOnly?)pricedOn }, new { PackFactor = (decimal?)25_000m, LastPrice = (decimal?)1300m, PricedOn = (DateOnly?)pricedOn });
+        (await read.Set<SupplierItem>().AsNoTracking().OrderBy(s => s.SupplierId).Where(s => s.ItemId == sugarId).Select(s => new { s.LastPrice, s.PricedOn }).ToListAsync(Cancellation))
+            .Should().Equal(new { LastPrice = (decimal?)0.0528m, PricedOn = (DateOnly?)pricedOn });
     }
 
     [Test]
@@ -215,7 +210,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         var changing = () => editor.SaveAsync(new ItemSaveRequest(flour with { StandardUnitId = w.Gram }, flour.UpdatedAt), Cancellation);
 
         (await UseCase<IItemQueries>(keeper).GetAsync(bare, Cancellation)).StandardUnitId.Should().Be(w.Gram);
-        await changing.Should().ThrowAsync<BusinessRuleException>().WithMessage("Flour has stock or forms in its standard unit*");
+        await changing.Should().ThrowAsync<BusinessRuleException>().WithMessage("Flour has stock, forms or prices in its standard unit*");
     }
 
     private sealed record World(ServiceProvider Keeper, int Kg, int Gram, int Tonne, int Sack, int Flour, int Mills, int Production);

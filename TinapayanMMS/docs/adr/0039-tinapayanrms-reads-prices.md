@@ -3,6 +3,7 @@
 **Status:** Accepted, 2026-12-13, the owner: "there are raw materials which can be selected from MMS that can be mapped to raw
 materials on RMS that can be synced for the price optionally. As you can see there are raw materials having different brand or
 suppliers."
+A supplier's code and own pack no longer told, ADR 0052, 2026-12-22: the pack is the item's purchasing unit.
 
 ## Context
 

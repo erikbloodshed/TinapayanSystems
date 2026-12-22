@@ -71,16 +71,32 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var transfer = UseCase<IDataTransfer>(admin);
         await transfer.ImportAsync(new(DataKind.Suppliers, "Name\r\nMills Co\r\nSugar Hub\r\n"), Cancellation);
         await transfer.ImportAsync(new(DataKind.Items, "Name,Standard Unit\r\nFlour,kg\r\nSugar,kg\r\n"), Cancellation);
-        const string Header = "Supplier,Item,Supplier's Code,Pack Unit,Pack Factor,Last Price,VAT,Lead Time Days\r\n";
+        const string Header = "Supplier,Item,Last Price,VAT\r\n";
 
-        var first = await transfer.ImportAsync(new(DataKind.Catalog, Header + "Mills Co,Flour,MF-25,sk,25,1250,Inclusive,3\r\nSugar Hub,Sugar,SH-1,kg,1,80,,\r\nNobody,Flour,,,,,,\r\n,Sugar,,,,,,\r\n"), Cancellation);
+        var first = await transfer.ImportAsync(new(DataKind.Catalog, Header + "Mills Co,Flour,1250,Inclusive\r\nSugar Hub,Sugar,80,\r\nNobody,Flour,,\r\n,Sugar,,\r\nMills Co,Sugar,-5,\r\n"), Cancellation);
         var changed = await transfer.ImportAsync(new(DataKind.Catalog, "Supplier,Item,Last Price\r\nMills Co,Flour,1300\r\nSugar Hub,Flour,1290\r\n"), Cancellation);
         var exported = await transfer.ExportAsync(DataKind.Catalog, Cancellation);
 
         (first.Added, first.Updated).Should().Be((2, 0));
-        first.Problems.Should().Equal("Line 4: There's no supplier Nobody.", "Line 5: Supplier is empty, or the file has no Supplier column.");
+        first.Problems.Should().Equal("Line 4: There's no supplier Nobody.", "Line 5: Supplier is empty, or the file has no Supplier column.", "Line 6: A price can't be below 0.");
         (changed.Added, changed.Updated, changed.Problems.Count).Should().Be((1, 1, 0));
-        exported.Text.Should().Be(Header + "Mills Co,Flour,MF-25,sk,25,1300,VAT Inclusive,3\r\nSugar Hub,Flour,,,,1290,,\r\nSugar Hub,Sugar,SH-1,kg,1,80,,\r\n");
+        exported.Text.Should().Be(Header + "Mills Co,Flour,1300,VAT Inclusive\r\nSugar Hub,Flour,1290,\r\nSugar Hub,Sugar,80,\r\n");
+    }
+
+    [Test]
+    public async Task A_catalog_file_from_before_its_packs_were_gone_has_its_prices_made_ones_of_the_purchasing_unit()
+    {
+        using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        await UseCase<IUnitOfMeasureEditor>(admin).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
+        var transfer = UseCase<IDataTransfer>(admin);
+        await transfer.ImportAsync(new(DataKind.Suppliers, "Name\r\nMarket\r\nMills Co\r\n"), Cancellation);
+        await transfer.ImportAsync(new(DataKind.Items, "Name,Standard Unit,Purchasing Unit,Purchasing Factor\r\nFlour,kg,sk,25\r\n"), Cancellation);
+
+        var imported = await transfer.ImportAsync(new(DataKind.Catalog,
+            "Supplier,Item,Supplier's Code,Pack Unit,Pack Factor,Last Price,VAT,Lead Time Days\r\nMarket,Flour,,kg,1,50,,\r\nMills Co,Flour,MF-25,,,1250,,3\r\n"), Cancellation);
+
+        imported.Problems.Should().BeEmpty();
+        (await transfer.ExportAsync(DataKind.Catalog, Cancellation)).Text.Should().Be("Supplier,Item,Last Price,VAT\r\nMarket,Flour,1250,\r\nMills Co,Flour,1250,\r\n");
     }
 
     [Test]

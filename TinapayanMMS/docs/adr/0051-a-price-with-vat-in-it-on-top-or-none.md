@@ -4,6 +4,7 @@
 Inclusive VAT, and Exclusive VAT." Asked, they chose: one type for a whole order; a product starts by its supplier's taxing
 scheme; it's picked on the order, which gives it to the supplier's products with their prices, and changed on the item's
 Suppliers tab. Amends ADR 0039 and 0042.
+Its change by hand on the item's Suppliers tab superseded by ADR 0052, 2026-12-22: the orders alone write it.
 
 ## Context
 

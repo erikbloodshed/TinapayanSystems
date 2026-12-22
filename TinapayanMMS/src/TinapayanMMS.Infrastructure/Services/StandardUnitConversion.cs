@@ -13,9 +13,8 @@ namespace TinapayanMMS.Infrastructure.Services;
 /// standard unit, which takes the new one, its quantity its standard quantity: the old one is none of the item's units now,
 /// and a draft takes its units as they are. An order's line keeps it, and the factor it's converted to (PurchaseOrderRules:
 /// its price is per that unit, and the order went to the supplier as it is). Its stock is StockPoster's
-/// (docs/adr/0022); its own fields come converted with the item's save. Its suppliers' packs and prices per the standard
-/// unit are converted here, as the form converted them, so the item's save finds them as they were and keeps the day each
-/// was priced on (ItemRepository.SaveAsync): a price converted isn't a new price.
+/// (docs/adr/0022); its own fields come converted with the item's save,
+/// which rescales its suppliers' prices too (ItemRules.PriceRescale).
 /// </summary>
 public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory) : IStandardUnitConversion
 {
@@ -42,15 +41,12 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
         UnitConversionRules.EnsureConverts(change, await PurchasingFiguresAsync(dbContext, change.ItemId, cancellationToken));
         UnitConversionRules.EnsureConverts(change, await StockControlFiguresAsync(dbContext, change.ItemId, cancellationToken));
         UnitConversionRules.EnsureConverts(change, await TransferFiguresAsync(dbContext, change.ItemId, cancellationToken));
-        var catalog = await dbContext.Set<SupplierItem>().Where(s => s.ItemId == change.ItemId).ToListAsync(cancellationToken);
-        UnitConversionRules.EnsureConverts(change, [.. catalog.Where(s => s.PackFactor is not null).Select(s => Factor(s.PackFactor!.Value, "as a supplier's pack"))]);
 
         var now = dbContext.LocalNow();
         await ConvertPurchasingAsync(dbContext, change.ItemId, change.PerOld, now, cancellationToken);
         await ConvertStockControlAsync(dbContext, change.ItemId, change.PerOld, now, cancellationToken);
         await ConvertTransfersAsync(dbContext, change.ItemId, change.PerOld, now, cancellationToken);
         await TakeNewUnitOnDraftsAsync(dbContext, change, cancellationToken);
-        await ConvertCatalogAsync(dbContext, catalog, change, cancellationToken);
         dbContext.ItemUnitChanges.Add(new ItemUnitChange
         {
             ItemId = change.ItemId, FromUnitId = change.FromUnitId, ToUnitId = change.ToUnitId, PerOld = change.PerOld, ChangedAt = now, ChangedByUserId = change.ByUserId,
@@ -69,25 +65,6 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
             .ExecuteUpdateAsync(
                 set => set.SetProperty(l => l.UnitId, change.ToUnitId).SetProperty(l => l.Quantity, l => l.StandardQuantity).SetProperty(l => l.UomFactor, 1m),
                 cancellationToken);
-    }
-
-    // Each pack multiplied; a price per the standard unit (no pack, and the item bought in no unit of its own:
-    // ItemRepository.SetLastPriceAsync) divided, rounded as every price rescaled is.
-    private static async Task ConvertCatalogAsync(TinapayanMMSDbContext dbContext, List<SupplierItem> catalog, StandardUnitChange change, CancellationToken cancellationToken)
-    {
-        var boughtInItsOwn = await dbContext.Items.Where(i => i.Id == change.ItemId).Select(i => i.PurchasingUnitId != null).SingleAsync(cancellationToken);
-        foreach (var entry in catalog)
-        {
-            if (entry.PackFactor is { } pack)
-            {
-                entry.PackFactor = pack * change.PerOld;
-            }
-
-            if (entry.PackUnitId is null && !boughtInItsOwn && entry.LastPrice is { } price)
-            {
-                entry.LastPrice = Math.Round(price / change.PerOld, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
-            }
-        }
     }
 
     private static async Task<List<ConvertedFigure>> StockFiguresAsync(TinapayanMMSDbContext dbContext, int itemId, CancellationToken cancellationToken)

@@ -129,7 +129,7 @@ internal sealed class PurchaseOrderQueries(
         ];
     }
 
-    // Every supplier's catalog prices, each per its pack, and the taxing scheme and VAT the orders of each start with.
+    // Every supplier's catalog prices, each per its item's purchasing unit, and the taxing scheme and VAT the orders of each start with.
     private async Task<(List<CatalogPrice> Prices, List<SupplierTaxingScheme> Starts)> CatalogPricesAsync(
         IReadOnlyList<Supplier> all, IReadOnlyList<TaxingScheme> taxing, CancellationToken cancellationToken)
     {
@@ -140,7 +140,7 @@ internal sealed class PurchaseOrderQueries(
             var catalog = await items.CatalogOfAsync(supplier.Id, cancellationToken);
             var rate = taxing.FirstOrDefault(t => t.Id == supplier.TaxingSchemeId)?.Rate ?? 0m;
             prices.AddRange(catalog.Select(c => new CatalogPrice(
-                supplier.Id, c.Item.Id, c.Entry.LastPrice, c.Entry.PackFactor ?? c.Item.PurchasingFactor ?? 1m, c.Entry.SupplierCode, VatRules.Of(c.Entry.VatType, rate))));
+                supplier.Id, c.Item.Id, c.Entry.LastPrice, c.Item.PurchasingFactor ?? 1m, VatRules.Of(c.Entry.VatType, rate))));
             starts.Add(new SupplierTaxingScheme(supplier.Id, supplier.TaxingSchemeId, VatRules.LastOf(catalog.Select(c => c.Entry))));
         }
 
@@ -180,8 +180,7 @@ internal sealed class PurchaseOrderQueries(
                     var schemeId = inUse.First(s => s.Id == supplier).TaxingSchemeId;
                     var rate = taxing.FirstOrDefault(t => t.Id == schemeId && t.IsActive)?.Rate ?? 0m;
                     vat = VatRules.StartOf(rate, catalog.Select(c => c.Entry));
-                    price = VatRules.Convert(
-                        UnitConversionRules.Rescale(last, entry.PackFactor ?? factor, factor), VatRules.Of(entry.VatType, rate), vat, rate);
+                    price = VatRules.Convert(last, VatRules.Of(entry.VatType, rate), vat, rate);
                 }
             }
 

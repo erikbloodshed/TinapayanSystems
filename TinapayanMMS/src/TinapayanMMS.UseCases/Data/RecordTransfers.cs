@@ -9,9 +9,9 @@ namespace TinapayanMMS.UseCases.Data;
 
 /// <summary>
 /// Items and suppliers as CSV, out and in. An import goes through the Items and Suppliers screens' own saves, so their
-/// rules hold: an item is found by its name, and a supplier by its name; a column the file leaves out changes nothing.
+/// rules hold (what each supplier sells, which orders write, goes through SupplierPriceImport): an item is found by its name, and a supplier by its name; a column the file leaves out changes nothing.
 /// </summary>
-internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor items, ISupplierEditor suppliers, ITaxingSchemeEditor schemes)
+internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor items, SupplierPriceImport supplierPrices, ISupplierEditor suppliers, ITaxingSchemeEditor schemes)
 {
     private static readonly string[] ItemColumns =
     [
@@ -21,7 +21,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     ];
 
     private static readonly string[] CatalogColumns =
-        ["Supplier", "Item", "Supplier's Code", "Pack Unit", "Pack Factor", "Last Price", "VAT", "Lead Time Days"];
+        ["Supplier", "Item", "Last Price", "VAT"];
 
     private static readonly string[] SupplierColumns = ["Name", "Contact Person", "Phone", "Email", "Address", "TIN", "Terms", "Lead Time Days", "Taxing Scheme", "Remarks", "Active"];
 
@@ -71,8 +71,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             var item = await itemQueries.GetAsync(summary.Id, cancellationToken);
             rows.AddRange(item.Suppliers.Select(e => (NameOf(choices.Suppliers, e.SupplierId), (string[])
             [
-                NameOf(choices.Suppliers, e.SupplierId), item.Name, e.SupplierCode ?? string.Empty, UnitOf(choices.Units, e.PackUnitId),
-                CsvLines.Number(e.PackFactor), CsvLines.Number(e.LastPrice), e.VatType is { } vat ? VatRules.Words(vat) : string.Empty, CsvLines.Number(e.LeadTimeDays),
+                NameOf(choices.Suppliers, e.SupplierId), item.Name, CsvLines.Number(e.LastPrice), e.VatType is { } vat ? VatRules.Words(vat) : string.Empty,
             ])));
         }
 
@@ -99,15 +98,16 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
                 ?? throw new BusinessRuleException($"There's no item {name}.");
             var item = await itemQueries.GetAsync(found.Id, cancellationToken);
             var was = item.Suppliers.FirstOrDefault(e => e.SupplierId == supplierId);
-            var entry = was ?? new CatalogEntry(supplierId, null, null, null, null, null);
-            line.Apply("Supplier's Code", v => entry = entry with { SupplierCode = Text(v) });
-            line.Apply("Pack Unit", v => entry = entry with { PackUnitId = UnitIdOf(choices.Units, v) });
-            line.Apply("Pack Factor", v => entry = entry with { PackFactor = CsvLine.OptionalFigure("Pack Factor", v) });
+            var entry = was ?? new CatalogEntry(supplierId, null);
             line.Apply("Last Price", v => entry = entry with { LastPrice = CsvLine.OptionalFigure("Last Price", v) });
+
+            // A file exported before docs/adr/0052 has its price per the supplier's own pack, where they had one: made one of the
+            // purchasing unit, as the update made those it found.
+            line.Apply("Pack Factor", v => entry = CsvLine.OptionalFigure("Pack Factor", v) is not { } pack || entry.LastPrice is not { } perPack || line.Value("Last Price") is null ? entry
+                : pack > 0m ? entry with { LastPrice = UnitConversionRules.Rescale(perPack, pack, item.PurchasingFactor ?? 1m) }
+                : throw new BusinessRuleException("Pack Factor must be above 0."));
             line.Apply("VAT", v => entry = entry with { VatType = VatRules.TypeOf("VAT", v) });
-            line.Apply("Lead Time Days", v => entry = entry with { LeadTimeDays = CsvLine.OptionalFigure("Lead Time Days", v) is { } d ? (int)d : null });
-            await items.SaveAsync(
-                new ItemSaveRequest(item with { Suppliers = [.. item.Suppliers.Where(e => e.SupplierId != supplierId), entry] }, item.UpdatedAt), cancellationToken);
+            await supplierPrices.SaveAsync(item.Id, entry, cancellationToken);
             return was is null;
         });
     }

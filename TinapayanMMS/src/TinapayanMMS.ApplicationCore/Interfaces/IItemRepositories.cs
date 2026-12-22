@@ -3,7 +3,7 @@ using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Interfaces;
 
-/// <summary>The items, each read and written with its suppliers' catalog entries.</summary>
+/// <summary>The items, each read with its suppliers' catalog entries, which the orders write (docs/adr/0052).</summary>
 public interface IItemRepository
 {
     /// <summary>Every item, active or not, by name, without their catalogs.</summary>
@@ -25,13 +25,22 @@ public interface IItemRepository
     Task UpdateNameAndCategoryAsync(int id, string name, int? categoryId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The supplier's last price for the item, as a placed purchase order confirms it: per their pack (their own, or the
-    /// item's purchasing unit), with how the order's prices stand to VAT, dated today, its catalog entry made when there's none.
+    /// The supplier's last price for the item, as a placed purchase order confirms it: per the item's purchasing
+    /// unit (its standard unit with none), with how the order's prices stand to VAT, dated today, its catalog entry made when there's none.
     /// </summary>
     Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, VatType vatType, CancellationToken cancellationToken);
 
     /// <summary>Puts the item in the supplier's catalog with no price, when it isn't there; an entry it has stays as it is.</summary>
     Task AddToCatalogAsync(int itemId, int supplierId, CancellationToken cancellationToken);
+
+    /// <summary>An import's entry: made, or its price and VAT written over, dated today where either is another.</summary>
+    Task ImportCatalogEntryAsync(SupplierItem entry, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The item's last prices, each of a unit of <paramref name="fromFactor"/> standard units, made prices of one of
+    /// <paramref name="toFactor"/> (ItemRules.PriceRescale): the same prices, so each keeps its day.
+    /// </summary>
+    Task RescaleLastPricesAsync(int itemId, decimal fromFactor, decimal toFactor, CancellationToken cancellationToken);
 
     /// <summary>The changes of the item's standard unit made after <paramref name="after"/>, the first first.</summary>
     Task<IReadOnlyList<ItemUnitChange>> UnitChangesAfterAsync(int itemId, DateTime after, CancellationToken cancellationToken);
@@ -39,6 +48,6 @@ public interface IItemRepository
     /// <summary>Each unit one of the items was kept in before its standard unit changed (docs/adr/0044), with the item.</summary>
     Task<IReadOnlySet<(int ItemId, int UnitId)>> FormerStandardUnitsAsync(IEnumerable<int> itemIds, CancellationToken cancellationToken);
 
-    /// <summary>Adds the item, or writes over the saved one with its id, its catalog whole, a price changed there dated today; its id.</summary>
+    /// <summary>Adds the item, or writes over the saved one with its id; its id. Its catalog is left as it is.</summary>
     Task<int> SaveAsync(Item item, CancellationToken cancellationToken);
 }

@@ -24,7 +24,7 @@ public sealed record MmsMeasure(decimal Value, string Unit);
 /// <param name="Price">Per pack; null with none yet.</param>
 /// <param name="VatRate">What VAT adds to it, in percent: 0 where the price has it in already, and for a supplier who isn't registered for VAT.</param>
 /// <param name="PricedOn">The day it was set; null when MMS doesn't know.</param>
-public sealed record MmsSupplierPrice(int SupplierId, string Supplier, string? SupplierCode, string Pack, decimal PackFactor, decimal? Price, decimal VatRate, DateOnly? PricedOn);
+public sealed record MmsSupplierPrice(int SupplierId, string Supplier, string Pack, decimal PackFactor, decimal? Price, decimal VatRate, DateOnly? PricedOn);
 
 /// <summary>What MMS answers with a failure.</summary>
 public sealed record MmsError(string Error, string Kind);

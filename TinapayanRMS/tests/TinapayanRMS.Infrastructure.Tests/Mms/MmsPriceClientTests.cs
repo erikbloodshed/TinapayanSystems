@@ -33,7 +33,7 @@ public sealed class MmsPriceClientTests : IDisposable
     {
         var items = await Client(HttpStatusCode.OK, """
             [{"id":5,"name":"Flour, Swan","category":"Flour","unit":"kg",
-              "suppliers":[{"supplierId":7,"supplier":"Mill","supplierCode":null,"pack":"bag","packFactor":25.0,"price":1180.0,"vatRate":12.0,"pricedOn":"2026-12-12"}],
+              "suppliers":[{"supplierId":7,"supplier":"Mill","pack":"bag","packFactor":25.0,"price":1180.0,"vatRate":12.0,"pricedOn":"2026-12-12"}],
               "netWeight":{"value":360.0000,"unit":"g"},"length":null}]
             """).GetItemsAsync(Cancellation);
 
@@ -41,7 +41,7 @@ public sealed class MmsPriceClientTests : IDisposable
         (method, address, key).Should().Be((HttpMethod.Get, new Uri("https://office-pc:5292/api/v1/prices/items"), "s3cret"));
         (items.Single().Name, items.Single().Unit).Should().Be(("Flour, Swan", "kg"));
         (items.Single().NetWeight, items.Single().Length).Should().Be((new MmsMeasure(360m, "g"), null));
-        items.Single().Suppliers.Should().Equal(new MmsSupplierPrice(7, "Mill", null, "bag", 25m, 1180m, 12m, new DateOnly(2026, 12, 12)));
+        items.Single().Suppliers.Should().Equal(new MmsSupplierPrice(7, "Mill", "bag", 25m, 1180m, 12m, new DateOnly(2026, 12, 12)));
     }
 
     [Test]

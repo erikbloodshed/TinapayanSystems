@@ -244,12 +244,6 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     public PurchaseOrderLineRow? SelectedLine { get => _selectedLine; set => RaiseAndSetIfChanged(ref _selectedLine, value); }
 
-    /// <summary>The supplier's own code for a line's item, from their catalog.</summary>
-    public string SupplierCodeOf(PurchaseOrderLineRow row) =>
-        Supplier is { } supplier && row.Item is { } item
-            ? Choices.Prices.FirstOrDefault(p => p.SupplierId == supplier.Id && p.ItemId == item.Id)?.SupplierCode ?? string.Empty
-            : string.Empty;
-
     public IEnumerable<ReceivingItemChoice> ItemsFor(PurchaseOrderLineRow row) => Choices.Items.Where(i => i.IsActive || i.Id == row.Item?.Id);
 
     /// <summary>Goods can have come against it: placed, or since.</summary>
@@ -464,7 +458,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) =>
         Supplier is { } supplier && unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
         && Choices.Prices.FirstOrDefault(p => p.SupplierId == supplier.Id && p.ItemId == item.Id) is { LastPrice: { } price } entry
-            ? VatRules.Convert(UnitConversionRules.Rescale(price, entry.PackFactor, factor), entry.VatType, VatType, TaxRate)
+            ? VatRules.Convert(UnitConversionRules.Rescale(price, entry.UnitFactor, factor), entry.VatType, VatType, TaxRate)
             : null;
 
     public PurchaseOrderFormSnapshot Snapshot() => CaptureSnapshot();

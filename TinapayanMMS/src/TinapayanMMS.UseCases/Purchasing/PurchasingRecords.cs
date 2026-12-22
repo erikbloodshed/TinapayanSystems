@@ -36,8 +36,8 @@ public sealed record PurchaseOrderSaveRequest(PurchaseOrderDetail Order, DateTim
 /// <summary>A step taken on a saved order (Approve, Decline, Place, Complete, Reopen, Cancel), with why where it needs one.</summary>
 public sealed record PurchaseOrderStep(int Id, DateTime? OpenedSavedAt, string? Reason = null);
 
-/// <summary>A supplier's catalog entry for an item: their code, and their last price per their pack, as a new line starts from.</summary>
-public sealed record CatalogPrice(int SupplierId, int ItemId, decimal? LastPrice, decimal PackFactor, string? SupplierCode = null, VatType VatType = VatType.NoVat);
+/// <summary>A supplier's last price for an item, of a unit of <paramref name="UnitFactor"/> standard units (docs/adr/0052), as a new line starts from.</summary>
+public sealed record CatalogPrice(int SupplierId, int ItemId, decimal? LastPrice, decimal UnitFactor, VatType VatType = VatType.NoVat);
 
 /// <summary>The price last ordered at for an item, from any supplier, per one standard unit, before discount.</summary>
 public sealed record LastOrderedPrice(int ItemId, decimal StandardUnitPrice, VatType VatType = VatType.NoVat);

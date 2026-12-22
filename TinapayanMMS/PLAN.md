@@ -102,10 +102,10 @@ and last changed them and when.
   the conversion asked, who made it and when (ADR 0044).
 - **`Supplier`**: name (unique), contact person, phone, email, address, TIN, terms, lead time in days, the taxing scheme
   its orders start with (ADR 0042), remarks, active.
-  **`SupplierItem`**: a supplier's catalog entry for an item, unique per pair: their item code, their own pack (a unit
-  and factor, the item's purchasing unit when blank), their last price per pack and how it stands to VAT (none, in it, or on top; empty by
-  the supplier's scheme, ADR 0051), lead time.
-  Saving a purchase order adds its items that aren't there and reprices those that are (ADR 0041), with the order's VAT.
+  **`SupplierItem`**: a supplier's catalog entry for an item, unique per pair: their last price, of one of the item's purchasing unit (its standard unit with none), how it
+  stands to VAT (none, in it, or on top; empty by the supplier's scheme, ADR 0051) and the day it was set.
+  Saving a purchase order adds its items that aren't there and reprices those that are (ADR 0041), with the order's VAT. Nothing else
+  writes it but the Supplier Catalogs import, and an item's save only rescales the prices to another purchasing unit (ADR 0052).
 - **`Location`** ("Warehouse" seeded, as the default, and put back by a master reset, ADR 0028) with its address, and
   **`Sublocation`** (suggestions per location; one typed on a line is added). Exactly one location is the shop's
   default, and active. A location that holds stock can't be taken out of use; one nothing refers to can be deleted. A
@@ -128,7 +128,7 @@ and last changed them and when.
   draft's line in the old unit takes the new one; an order's keeps it at the factor it was converted to; a stock form being typed in standard units as it's made is refused until typed again.
 - A **purchasing unit** and an **issuing unit**, each optional with its factor (how many standard units one is:
   1 sack = 25 kg). Blank is the standard unit, factor 1.
-- A form's line starts in its kind's unit (purchasing for purchase orders and what comes in on them, or the supplier's pack;
+- A form's line starts in its kind's unit (purchasing for purchase orders and what comes in on them;
   issuing for material transfers; standard for returns and the rest) and can switch to any of the item's units.
   It keeps its unit, its factor as it was, the quantity typed, and its standard quantity, rounded to 4 decimals
   `AwayFromZero`.
