@@ -103,11 +103,7 @@ public class PurchaseOrderFormUndoTests
                 break;
             case PickSupplier(var s) when form.Supplier != form.Choices.Suppliers[s]:
                 form.Supplier = form.Choices.Suppliers[s];
-                if (form.Choices.SchemeOfSupplier(form.Supplier!.Id) is { } theirs)
-                {
-                    form.TaxingScheme.Should().Be(theirs, "another supplier picked puts the order on their taxing scheme");
-                }
-
+                form.TaxingScheme.Should().Be(form.Choices.SchemeOfSupplier(form.Supplier!.Id), "another supplier picked puts the order on their taxing scheme");
                 break;
             case TypeDiscount(var r, var discount) when r < form.Lines.Count:
                 form.Lines[r].Discount = discount == 0 ? null : discount * 5m;

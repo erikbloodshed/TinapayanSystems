@@ -340,9 +340,45 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         (form.CanEditOrder, form.HasCome(form.Lines[0]), form.HasCome(form.Lines[1])).Should().Be((true, true, false));
         form.SelectedLine = form.Lines[0];
         form.RemoveLineCommand.CanExecute().Should().BeFalse("goods came in on it");
-        var scheme = form.TaxingScheme?.Id;
-        form.Supplier = form.Choices.Suppliers.Single(c => c.Name == "Bakers Supply");
-        (form.TaxingScheme?.Id).Should().Be(scheme, "correcting the supplier once goods came leaves the order's tax as it is, though Bakers Supply charges none");
+    });
+
+    [Test]
+    public Task Until_its_completed_another_supplier_puts_an_order_on_their_VAT_or_on_none_even_once_goods_came() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var suppliers = UseCase<ISupplierEditor>(buyer);
+        var mills = (await suppliers.ListAsync(Cancellation)).Single();
+        await suppliers.SaveAsync(new SupplierSaveRequest(mills with { TaxingSchemeId = TaxingScheme.VatId }, mills.UpdatedAt), Cancellation);
+        var farm = await suppliers.SaveAsync(new SupplierSaveRequest(new(0, "Farm", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        var orders = UseCase<IPurchaseOrderQueries>(buyer);
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]) { TaxingSchemeId = TaxingScheme.VatId }, null), Cancellation);
+        var placed = await orders.GetAsync(id, Cancellation);
+        await UseCase<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(
+            id, [Came(w.Flour, w.Sack, 1m) with { PurchaseOrderLineId = placed.Lines.Single().Id, ReceivedOn = new DateOnly(2026, 12, 9) }], placed.UpdatedAt), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Status == PurchaseOrderStatus.PartlyReceived);
+        async Task<decimal?> PriceAsync(int supplier) =>
+            (await UseCase<IItemQueries>(buyer).GetCatalogAsync(supplier, Cancellation)).SingleOrDefault(p => p.ItemId == w.Flour)?.LastPrice;
+
+        form.Supplier = form.Choices.Suppliers.Single(c => c.Id == farm);
+        (form.TaxingScheme, form.VatType, form.Total).Should().Be(((TaxingSchemeDetail?)null, VatType.NoVat, 5000m));
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        var switched = await orders.GetAsync(id, Cancellation);
+        (switched.TaxingSchemeId, switched.TaxRate, switched.Lines.Single().UnitPrice).Should().Be(((int?)null, 0m, 1250m));
+        (await PriceAsync(farm)).Should().Be(1250m, "Farm charges no VAT");
+
+        form.Supplier = form.Choices.Suppliers.Single(c => c.Id == w.Mills);
+        (form.TaxingScheme?.Id, form.VatType, form.Total).Should().Be(((int?)TaxingScheme.VatId, VatType.Exclusive, 5600m));
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        (await PriceAsync(w.Mills)).Should().Be(1400m);
+        (await PriceAsync(farm)).Should().BeNull();
     });
 
     [Test]

@@ -54,9 +54,10 @@ completed order couldn't be corrected without undoing the stock that came, and R
   order's own right, and one that would change it without Receiving's is refused whole, before anything is written.
 - **The tax is kept once goods have come or the order is completed** unless another taxing scheme is picked, which takes
   that scheme's name and rate.
-  Correcting the supplier then leaves the scheme as it is: it isn't swapped for the new supplier's.
-- **The supplier's catalog** takes the prices a save of an open order types, as before; a save of a completed order
-  leaves it to the orders since, as a correction of history.
+  Correcting a completed order's supplier leaves the scheme as it is. Until it's completed, goods come or not, another supplier
+  puts it on theirs, or on No VAT with none (2026-12-23, the owner: "as long as the order is not yet complete switching supplier
+  will switch the vat to the one set to the supplier").
+- **The supplier's catalog** followed the save of an open order, and not of a completed one; since ADR 0053 it follows what came.
 - **Reopen stays** for undoing what came.
 
 ## Consequences

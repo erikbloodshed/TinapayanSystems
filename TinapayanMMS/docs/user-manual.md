@@ -187,7 +187,7 @@ The keys the shop's other apps ask MMS for things with. Each opens only what it 
 
 **TinapayanRMS** reads the price list: the items, and what each supplier sells them at. To connect it, pick **The price list, to
 read** under **Opens**, click **Make a Key**, and copy the key into TinapayanRMS's Settings → TinapayanMMS on each PC that uses it.
-**It shows only once.** It's told each price with the rate of the supplier's Taxing Scheme, 0% for a supplier with none.
+**It shows only once.** It's told each price as you paid it, with any VAT in it.
 
 **TinapayanBMS** sees what the warehouse has. To connect it:
 1. In **Users**, add a user for it alone, such as *TinapayanBMS*: not an administrator, with no right. Nobody signs in
@@ -421,7 +421,7 @@ On **Information**, fill in what you know:
   30 days, COD.
 - **Lead Time**: how many days a delivery usually takes after the order. Reorder Stock counts with it.
 - **Taxing Scheme**: what their purchase orders are taxed at to start with, *VAT* for a supplier registered for it. Leave
-  it blank to pick one on each order.
+  it blank if they charge none: their orders start with No VAT, and you can still pick one on an order.
 - **Active**: untick it for a supplier you don't buy from any more. It's never deleted, so its orders keep its name;
   tick **Show inactive** to see it in the list again.
 
@@ -503,8 +503,8 @@ Receive once the order's completed).
   It's one for the whole order. Changing it leaves the prices you typed as they are. A price the order filled in by itself is
   worked out again for it: the supplier's last price has any VAT in it, so one of 1,120 comes as 1,000 on a VAT Exclusive order at 12%.
 
-  **Taxing Scheme**, beside it, says the rate. Picking the supplier puts the order on theirs, if they have one, with the VAT
-  their last order had. No VAT leaves it blank, and either of the others picks one when it's blank. **✎** beside it opens Settings → Taxing
+  **Taxing Scheme**, beside it, says the rate. Picking the supplier puts the order on theirs, with the VAT
+  their last order had, or on No VAT if they have none. Switching the supplier does the same until the order is completed. No VAT leaves it blank, and either of the others picks one when it's blank. **✎** beside it opens Settings → Taxing
   Schemes, to add one or change a rate, and what you've typed on the order stays. The totals add it up: **Subtotal**
   (every line before discount), **Discount** (when there is one), the tax at the scheme's rate on every line's amount
   (*VAT 12%*, or *Includes VAT 12%* when it's in the prices), and **Total**. **Save** numbers it
@@ -516,14 +516,15 @@ Receive once the order's completed).
   keeps its item and unit, can't be removed, and can't be lowered below what came. A price or discount
   changed after goods came reprices what came on that line, at the new price after discount.
   Another supplier takes what this order brought in, and its items' last supplier when this
-  order brought them in last, and leaves the order's taxing scheme as it is. Its date can't be moved after the day its
+  order brought them in last. Until the order is completed it's also put on that supplier's Taxing Scheme, or on No VAT if they
+  have none; a completed order keeps its own. Its date can't be moved after the day its
   goods first came. Another supplier or a new price for what came changes what came in, so it takes the Receiving Edit
-  right as well as Purchase Orders'. Correcting a completed order leaves the supplier's catalog prices to the orders since. A
+  right as well as Purchase Orders'. The supplier's last prices follow, on a completed order too, unless a later delivery has priced the item since. A
   completed order whose change leaves more to come (a line added, a
   quantity raised) is open again, **Partly received**, to receive the rest; one completed short whose change leaves
   nothing short reads completed. An open order is still completed only by Complete Order. Its tax is at its scheme's rate
   each time it's saved, until something is received or it's completed; then it keeps its rate until another scheme is
-  picked. Changed lines
+  picked, or comes with another supplier. Changed lines
   and the rows typed on its tabs are saved together by **Save**, the order's own changes first.
 - **Receive** an open order's goods on its **Receive** tab. There's no receiving report of its own: what came in is
   rows on the order, under the order's number, and **Save** settles them into stock. It needs Receiving's Edit right.

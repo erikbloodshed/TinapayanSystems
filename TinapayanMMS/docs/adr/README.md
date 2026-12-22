@@ -52,7 +52,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0040](0040-an-items-weight-and-dimensions.md) | An item says what one of it weighs and measures | Accepted 2026-12-13; its net weight worked out for a new standard unit by 0044 |
 | [0041](0041-no-approvals.md) | Nothing waits for an approval: a purchase order is open once it's saved | Accepted 2026-12-15; what changes once goods come by 0043; requisitions by 0050 |
 | [0042](0042-taxing-schemes.md) | Taxing schemes: the order's tax picked under its lines, as inFlow's | Accepted 2026-12-16, amended 2026-12-22 |
-| [0043](0043-editing-an-order-goods-came-against.md) | An order goods have come against is still edited, partly received or completed | Accepted 2026-12-16; an open order's line in an old standard unit by 0044 |
+| [0043](0043-editing-an-order-goods-came-against.md) | An order goods have come against is still edited, partly received or completed | Accepted 2026-12-16, amended 2026-12-23; an open order's line in an old standard unit by 0044 |
 | [0044](0044-a-standard-unit-changes-with-a-conversion.md) | An item's standard unit changes with a conversion | Accepted 2026-12-17; the suppliers' packs and prices by 0052 |
 | [0045](0045-receiving-on-the-order-with-no-number.md) | Receiving and returns are lines on the purchase order, settled by Save, with no number of their own | Accepted 2026-12-18; a non-stocked item's lines by 0047; a return from a place, not a lot, by 0049; the Return tab by 0050 |
 | [0046](0046-items-are-named-not-coded.md) | An item is named, not coded | Accepted 2026-12-19 |

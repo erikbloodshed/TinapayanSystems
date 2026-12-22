@@ -207,8 +207,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     private Choice? _supplier;
 
     /// <summary>
-    /// The supplier; another picked starts the order on their taxing scheme, when they have one in use, until it's settled
-    /// (goods have come, or it's completed): then correcting the supplier leaves the order's tax as it is (docs/adr/0043).
+    /// The supplier; another picked puts the order on their taxing scheme, or on No VAT when they have none in use, until
+    /// it's completed: then correcting the supplier leaves the order's tax as it is (docs/adr/0043).
     /// </summary>
     public Choice? Supplier
     {
@@ -216,9 +216,9 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         set
         {
             var another = value?.Id != _supplier?.Id;
-            if (RaiseAndSetIfChanged(ref _supplier, value) && another && !IsBusyApplying && !IsSettled && value is not null && Choices.SchemeOfSupplier(value.Id) is { } scheme)
+            if (RaiseAndSetIfChanged(ref _supplier, value) && another && !IsBusyApplying && !IsCompleted && value is not null)
             {
-                TakeSupplierTax(value.Id, scheme);
+                TakeSupplierTax(value.Id, Choices.SchemeOfSupplier(value.Id));
             }
         }
     }

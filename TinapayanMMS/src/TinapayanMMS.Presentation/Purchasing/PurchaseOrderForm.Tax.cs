@@ -107,8 +107,8 @@ public sealed partial class PurchaseOrderForm
         }
     }
 
-    // Another supplier puts the order on their scheme, its prices standing to VAT as their last did.
-    private void TakeSupplierTax(int supplierId, TaxingSchemeDetail scheme)
+    // Another supplier puts the order on their scheme, its prices standing to VAT as their last did; one with none, on No VAT.
+    private void TakeSupplierTax(int supplierId, TaxingSchemeDetail? scheme)
     {
         TaxingScheme = scheme;
         SetPricesIncludeTax(VatType != VatType.NoVat && IncludesTaxFrom(supplierId));
@@ -143,8 +143,10 @@ public sealed partial class PurchaseOrderForm
         && (!PurchaseOrderRules.CanEdit(saved.Status) || (IsSettled && TaxingScheme?.Id == saved.TaxingSchemeId));
 
     // Settled, as MMS Server has it: a saved order goods have come against, or completed. It keeps its tax until another scheme
-    // is picked, and a supplier corrected leaves its scheme as it is.
+    // is picked, or comes with another supplier.
     private bool IsSettled => _saved is { } saved && (_savedStock is { Received.Count: > 0 } || saved.Status != PurchaseOrderStatus.Placed);
+
+    private bool IsCompleted => _saved is { } saved && PurchaseOrderRules.IsCompleted(saved.Status);
 
     private void RaiseTaxChanged()
     {

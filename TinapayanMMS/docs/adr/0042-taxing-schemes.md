@@ -22,7 +22,7 @@ price list told TinapayanRMS. inFlow has no tax column on the lines: the order p
 - **The order's scheme taxes every line**, on its amount after discount, rounded once (`PurchaseOrderTotals`). The lines
   lose their VAT column; an exempt item is bought on an order of its own, on No Tax.
 - **The order's Taxing Scheme is picked under its lines**, beside the remarks, while its lines can change. Picking a
-  supplier puts the order on the supplier's scheme when they have one in use. Beside the picker, a button opens Settings
+  supplier puts the order on the supplier's scheme, or on none when they have none in use (2026-12-23). Beside the picker, a button opens Settings
   on Taxing Schemes over the order, its typing kept; the picker reads the schemes again as Settings closes.
 - **The order keeps the tax's name and rate** it was saved at (`purchase_orders.tax_name`, `tax_rate`), taken from its
   scheme at each save while its lines can change, kept once a receipt is posted, as the rate was. Its scheme can't change
