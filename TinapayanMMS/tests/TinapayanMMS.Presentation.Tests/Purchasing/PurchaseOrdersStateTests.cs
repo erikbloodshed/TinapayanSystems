@@ -727,6 +727,34 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task Reorder_stock_names_the_items_with_no_price_and_makes_no_order_until_theyre_unticked() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var flour = await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation);
+        foreach (var name in (string[])["Yeast", "Salt"])
+        {
+            await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(flour with { Id = 0, Name = name, Suppliers = [] }, null), Cancellation);
+        }
+
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        await view.Reorder.LoadCommand.ExecuteAsync();
+        await view.Reorder.MakeCommand.ExecuteAsync();
+
+        view.Reorder.ErrorMessage.Should().Be("No price is known for: Salt, Yeast. Untick what has none, and order it on a new purchase order, where you can type its price.");
+        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Should().BeEmpty("Flour's isn't made either");
+
+        foreach (var row in view.Reorder.Rows.Where(r => r.Line.UnitPrice is null))
+        {
+            row.IsPicked = false;
+        }
+
+        await view.Reorder.MakeCommand.ExecuteAsync();
+        view.Reorder.ErrorMessage.Should().BeNull();
+        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Should().ContainSingle();
+    });
+
+    [Test]
     public Task Reorder_stock_makes_an_open_order_that_opens_and_its_Receive_tab_brings_part_in_and_a_return_counts_on_its_line() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();

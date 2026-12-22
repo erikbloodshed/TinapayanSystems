@@ -331,10 +331,22 @@ internal sealed class PurchaseOrderEditor(
         }
     }
 
+    // Reorder Stock has nowhere to type a price, so an item with none known isn't ordered as if it were free (docs/adr/0053).
+    private async Task EnsurePricedAsync(MakeOrdersRequest request, CancellationToken cancellationToken)
+    {
+        var unpriced = request.Lines.Where(l => l.UnitPrice <= 0m).Select(l => l.ItemId).ToHashSet();
+        if (unpriced.Count > 0)
+        {
+            var names = (await items.ListAsync(cancellationToken)).Where(i => unpriced.Contains(i.Id)).Select(i => i.Name).Order(StringComparer.CurrentCultureIgnoreCase);
+            throw new BusinessRuleException($"No price is known for: {string.Join(", ", names)}. Untick what has none, and order it on a new purchase order, where you can type its price.");
+        }
+    }
+
     public async Task<IReadOnlyList<int>> MakeOrdersAsync(MakeOrdersRequest request, CancellationToken cancellationToken)
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.PurchaseOrders);
+        await EnsurePricedAsync(request, cancellationToken);
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
         var ids = await unitOfWork.RunAsync(
             async () =>
