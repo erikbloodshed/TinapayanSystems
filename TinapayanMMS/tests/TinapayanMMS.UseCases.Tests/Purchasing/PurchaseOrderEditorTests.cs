@@ -823,6 +823,23 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Should().BeEmpty("nothing of it is kept to run low");
     }
 
+    [Test]
+    public async Task Reorder_stock_starts_at_the_price_last_ordered_at_while_the_supplier_has_none_of_their_own()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var other = await UseCase<ISupplierEditor>(buyer).SaveAsync(
+            new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null) { TaxingSchemeId = TaxingScheme.VatId }, null), Cancellation);
+        var flour = await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(flour with { PreferredSupplierId = other }, flour.UpdatedAt), Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(
+            New(w, new PurchaseOrderLineDetail(0, w.Flour, w.Kg, 1m, 56m)) with { SupplierId = other, TaxingSchemeId = TaxingScheme.VatId, VatType = VatType.Inclusive }, null), Cancellation);
+
+        var due = (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Single();
+
+        (due.Supplier, due.Unit, due.UnitPrice, due.VatType).Should().Be(("Bakers Supply", "sk", (decimal?)1400m, VatType.Inclusive), "25 kg at 56, though none has come yet");
+    }
+
     private sealed record World(ServiceProvider Buyer, int Kg, int Sack, int Flour, int Mills);
 
     private async Task<World> WorldAsync()

@@ -65,15 +65,22 @@ public sealed class PurchaseOrderLineRow : ObservableRow
 
     public decimal? UnitPrice { get => _unitPrice; set => SetFigure(ref _unitPrice, value); }
 
+    private bool _isFilled;
+
     private decimal? _filled;
 
     /// <summary>
-    /// Whether its price is the one the form filled in, which follows the order's supplier and VAT; one typed, copied or saved stays.
+    /// Whether its price is the one the form filled in, or left blank with none known, which follows the order's supplier and VAT;
+    /// one typed, copied or saved stays.
     /// </summary>
-    internal bool IsFilled => UnitPrice is not null && UnitPrice == _filled;
+    internal bool IsFilled => _isFilled && UnitPrice == _filled;
 
-    /// <summary>Gives it a price the form worked out.</summary>
-    internal void Fill(decimal? price) => UnitPrice = _filled = price;
+    /// <summary>Gives it a price the form worked out; none known leaves it blank.</summary>
+    internal void Fill(decimal? price)
+    {
+        _isFilled = true;
+        UnitPrice = _filled = price;
+    }
 
     private decimal? _discount;
 

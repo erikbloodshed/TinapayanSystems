@@ -113,7 +113,12 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
                 entry = entry with { LastPrice = await supplierPrices.PaidAsync(supplierId, price, said, cancellationToken) };
             }
 
-            await supplierPrices.SaveAsync(item.Id, entry, cancellationToken);
+            // A file with no price in it changes none, nor says the one there is was imported.
+            if (was?.LastPrice is null || line.Value("Last Price") is not null)
+            {
+                await supplierPrices.SaveAsync(item.Id, entry, cancellationToken);
+            }
+
             return was is null;
         });
     }

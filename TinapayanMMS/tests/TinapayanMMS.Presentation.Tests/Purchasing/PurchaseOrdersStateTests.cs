@@ -261,6 +261,56 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task Another_supplier_on_the_same_VAT_brings_their_prices_and_what_was_typed_or_saved_stays() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var suppliers = UseCase<ISupplierEditor>(buyer);
+        async Task<int> SupplierAsync(string name) =>
+            await suppliers.SaveAsync(new SupplierSaveRequest(new(0, name, null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        var bakers = await SupplierAsync("Bakers Supply");
+        var farm = await SupplierAsync("Farm");
+        foreach (var (supplier, price) in new[] { (w.Mills, 1250m), (bakers, 1300m) })
+        {
+            var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new(
+                0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), supplier, null, null, null, 0, null, null,
+                [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 1m, price)]), null), Cancellation);
+            var placed = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+            await UseCase<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(
+                id, [Came(w.Flour, w.Sack, 1m) with { PurchaseOrderLineId = placed.Lines.Single().Id, ReceivedOn = new DateOnly(2026, 12, 9) }], placed.UpdatedAt), Cancellation);
+        }
+
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        await view.List.NewFormCommand.ExecuteAsync();
+        var form = view.Form!;
+        void Pick(int supplier) => form.Supplier = form.Choices.Suppliers.Single(c => c.Id == supplier);
+        IEnumerable<decimal?> Prices() => form.Lines.Where(l => !l.IsBlank).Select(l => l.UnitPrice);
+        Pick(w.Mills);
+        foreach (var typed in new decimal?[] { null, 1200m })
+        {
+            var line = form.NewLine();
+            line.Item = form.Choices.Items.Single(i => i.Id == w.Flour);
+            line.Quantity = 1m;
+            form.Lines.Add(line);
+            line.UnitPrice = typed ?? line.UnitPrice;
+        }
+
+        Prices().Should().Equal(1250m, 1200m);
+        Pick(bakers);
+        Prices().Should().Equal([1300m, 1200m], "the one filled in is Bakers Supply's now");
+        Pick(w.Mills);
+        Prices().Should().Equal(1250m, 1200m);
+        Pick(farm);
+        Prices().Should().Equal([1300m, 1200m], "Farm has no price, so it's as last ordered from anyone");
+
+        Pick(w.Mills);
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        Pick(bakers);
+        Prices().Should().Equal([1250m, 1200m], "a saved line keeps its price");
+    });
+
+    [Test]
     public Task An_order_saved_as_a_draft_before_is_numbered_by_Save_with_nothing_typed() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();

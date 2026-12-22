@@ -208,7 +208,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     /// <summary>
     /// The supplier; another picked puts the order on their taxing scheme, or on No VAT when they have none in use, until
-    /// it's completed: then correcting the supplier leaves the order's tax as it is (docs/adr/0043).
+    /// it's completed: then correcting the supplier leaves the order's tax as it is (docs/adr/0043). The prices the form
+    /// filled in become theirs (docs/adr/0053).
     /// </summary>
     public Choice? Supplier
     {
@@ -216,9 +217,14 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         set
         {
             var another = value?.Id != _supplier?.Id;
-            if (RaiseAndSetIfChanged(ref _supplier, value) && another && !IsBusyApplying && !IsCompleted && value is not null)
+            if (RaiseAndSetIfChanged(ref _supplier, value) && another && !IsBusyApplying && value is not null)
             {
-                TakeSupplierTax(value.Id, Choices.SchemeOfSupplier(value.Id));
+                if (!IsCompleted)
+                {
+                    TakeSupplierTax(value.Id, Choices.SchemeOfSupplier(value.Id));
+                }
+
+                TakeSupplierPrices();
             }
         }
     }
@@ -422,7 +428,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
                 }
                 else if (row.ItemBefore is not null)
                 {
-                    row.UnitPrice = null;
+                    row.Fill(null);
                 }
             }
             else if (!_pickingItem && e.PropertyName == nameof(PurchaseOrderLineRow.Unit) && row.Item is { } picked && row.Unit is { } unit)
@@ -470,16 +476,20 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     /// A new line's price, per one of <paramref name="unit"/>: the supplier's last price for the item, else the price it was
     /// last ordered at from anyone; none without either. VAT is taken out of it or put in, as the order's prices stand to it.
     /// </summary>
-    internal decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) =>
-        CatalogPriceFor(item, unit) ?? (unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
+    internal decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) => PriceFor(item, unit, (VatType, TaxRate));
+
+    private decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit, (VatType Type, decimal Rate) vat) =>
+        CatalogPriceFor(item, unit, vat) ?? (unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
             && Choices.LastPrices.FirstOrDefault(p => p.ItemId == item.Id) is { } last
-                ? VatRules.Convert(UnitConversionRules.Rescale(last.StandardUnitPrice, 1m, factor), last.VatType, VatType, TaxRate)
+                ? VatRules.Convert(UnitConversionRules.Rescale(last.StandardUnitPrice, 1m, factor), last.VatType, vat.Type, vat.Rate)
                 : null);
 
-    private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) =>
+    private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) => CatalogPriceFor(item, unit, (VatType, TaxRate));
+
+    private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit, (VatType Type, decimal Rate) vat) =>
         Supplier is { } supplier && unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
         && Choices.Prices.FirstOrDefault(p => p.SupplierId == supplier.Id && p.ItemId == item.Id) is { LastPrice: { } price } entry
-            ? VatRules.Convert(UnitConversionRules.Rescale(price, entry.UnitFactor, factor), VatType.Inclusive, VatType, TaxRate)
+            ? VatRules.Convert(UnitConversionRules.Rescale(price, entry.UnitFactor, factor), VatType.Inclusive, vat.Type, vat.Rate)
             : null;
 
     public PurchaseOrderFormSnapshot Snapshot() => CaptureSnapshot();
@@ -554,6 +564,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
             await SaveStockAsync();
             return;
         }
+
+        EnsurePricesKnown();
 
         // The order first; then what's typed on its tabs, over the order as it's now saved.
         var isNew = EditingId == 0;

@@ -7,6 +7,7 @@ using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Changes;
+using TinapayanMMS.UseCases.Data;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Settings;
@@ -423,6 +424,33 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
         (await PriceAsync(w, w.Mills)).Should().Be((1250m, Today));
         await ReceiveAsync(w, order.Id, []);
         (await PriceAsync(w, w.Mills)).Should().Be((1500m, Today));
+    }
+
+    [Test]
+    [Arguments("Supplier,Item,Last Price\r\nMills Co,Flour,1250\r\n", 1250)]
+    [Arguments("Supplier,Item\r\nMills Co,Flour\r\n", 1000)]
+    public async Task An_import_of_the_price_there_is_keeps_it_as_its_delivery_is_taken_off(string file, int kept)
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        await ImportedAsync(1000m, Today.AddDays(-30));
+        var order = await PlacedAsync(w);
+        await ReceiveAsync(w, order.Id, Sacks(w, order.Lines.Single().Id, 1m));
+
+        (await UseCase<IDataTransfer>(admin).ImportAsync(new(DataKind.Catalog, file), Cancellation)).Problems.Should().BeEmpty();
+        (await PriceAsync(w, w.Mills)).Should().Be((1250m, Today));
+        foreach (var price in new[] { 1400m, 1250m })
+        {
+            var opened = await OrderAsync(w, order.Id);
+            await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+                new PurchaseOrderSaveRequest(opened with { Lines = [opened.Lines.Single() with { UnitPrice = price }] }, opened.UpdatedAt), Cancellation);
+            (await PriceAsync(w, w.Mills)).Should().Be((price, Today), "the delivery put right still says it");
+        }
+
+        await ReceiveAsync(w, order.Id, []);
+
+        (await PriceAsync(w, w.Mills)).Item1.Should().Be(kept);
     }
 
     [Test]

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Settings;
@@ -59,6 +60,7 @@ public sealed partial class PurchaseOrderForm
                 return;
             }
 
+            var before = (VatType, TaxRate);
             if (TaxRate <= 0m)
             {
                 if (RatedScheme is not { } rated)
@@ -69,10 +71,11 @@ public sealed partial class PurchaseOrderForm
                     return;
                 }
 
-                TaxingScheme = rated;
+                HoldingPrices(() => TaxingScheme = rated);
             }
 
-            SetPricesIncludeTax(value == VatType.Inclusive);
+            HoldingPrices(() => SetPricesIncludeTax(value == VatType.Inclusive));
+            RefillPrices(before);
         }
     }
 
@@ -93,26 +96,77 @@ public sealed partial class PurchaseOrderForm
         (Supplier is { } supplier && Choices.SchemeOfSupplier(supplier.Id) is { Rate: > 0m } theirs && theirs.Id != TaxingScheme?.Id ? theirs : null)
         ?? Choices.TaxingSchemes.Where(t => t.IsActive && t.Rate > 0m && t.Id != TaxingScheme?.Id).MinBy(t => t.Id);
 
-    // The prices the form filled in, worked out again when the order's VAT isn't what it was: what was typed stays.
+    // The order's scheme and VAT being set together: its prices are worked out once, for both.
+    private bool _holdsPrices;
+
+    private void HoldingPrices(Action set)
+    {
+        _holdsPrices = true;
+        try
+        {
+            set();
+        }
+        finally
+        {
+            _holdsPrices = false;
+        }
+    }
+
+    // The prices the form filled in, worked out again when the order's VAT isn't what it was, an amount off each unit in step
+    // with its price, so it's worth what it was: what was typed on a line whose price was typed stays.
     private void RefillPrices((VatType VatType, decimal TaxRate) before)
     {
-        if ((VatType, TaxRate) == before)
+        if (_holdsPrices || (VatType, TaxRate) == before)
         {
             return;
         }
 
         foreach (var line in Lines.Where(l => l is { Item: not null, IsFilled: true }).ToList())
         {
-            line.Fill(PriceFor(line.Item!, line.Unit) ?? line.UnitPrice);
+            if (PriceFor(line.Item!, line.Unit) is not { } now)
+            {
+                continue;
+            }
+
+            line.Fill(now);
+
+            // By the VAT alone: the price known may be another since the line was filled in.
+            if (!line.IsDiscountPercent && line.Discount is { } off && PriceFor(line.Item!, line.Unit, before) is { } then)
+            {
+                line.Discount = UnitConversionRules.Rescale(off, then, now);
+            }
+        }
+    }
+
+    // Another supplier's prices, where the form filled one in or none is typed: none known leaves it blank, never the last
+    // supplier's. What was typed, copied or saved stays, a discount too: Save refuses an amount off that's above the new price.
+    private void TakeSupplierPrices()
+    {
+        foreach (var line in Lines.Where(l => l.Item is not null && (l.IsFilled || l is { UnitPrice: null, LineId: 0 })).ToList())
+        {
+            // One no price was known for stays a blank nobody took a price from, which Save takes as free.
+            if (PriceFor(line.Item!, line.Unit) is var theirs && (theirs ?? line.UnitPrice) is not null)
+            {
+                line.Fill(theirs);
+            }
+        }
+    }
+
+    // A price the form took off a line, with none known in its place, isn't one given free: that's a 0 typed.
+    private void EnsurePricesKnown()
+    {
+        if (ToSave(Lines, static l => l.IsBlank).Select((line, i) => (Line: line, At: i + 1)).FirstOrDefault(l => l.Line is { IsFilled: true, UnitPrice: null }) is { Line: { } none } found)
+        {
+            throw new BusinessRuleException($"Line {found.At}: no price is known for {none.Item?.Name}. Type its price, or 0 if it's free.");
         }
     }
 
     // Another supplier puts the order on their scheme, its prices standing to VAT as their last did; one with none, on No VAT.
-    private void TakeSupplierTax(int supplierId, TaxingSchemeDetail? scheme)
+    private void TakeSupplierTax(int supplierId, TaxingSchemeDetail? scheme) => HoldingPrices(() =>
     {
         TaxingScheme = scheme;
         SetPricesIncludeTax(VatType != VatType.NoVat && IncludesTaxFrom(supplierId));
-    }
+    });
 
     // How a supplier's prices stand to VAT where there is any: as their last were, on top to start with.
     private bool IncludesTaxFrom(int? supplierId) =>

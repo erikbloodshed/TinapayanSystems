@@ -154,6 +154,7 @@ internal sealed class PurchaseOrderQueries(
         var supplierNames = inUse.ToDictionary(s => s.Id, s => s.Name);
         var taxing = await schemes.GetAllAsync(cancellationToken);
         var including = await orders.SuppliersIncludingTaxAsync(cancellationToken);
+        var lastOrdered = (await orders.LastOrderedLinesAsync(cancellationToken)).ToDictionary(l => l.Line.ItemId);
         List<ReorderLine> due = [];
         // A non-stocked item (docs/adr/0047) has no stock to run low.
         foreach (var item in (await items.ListAsync(cancellationToken)).Where(i => i.IsActive && i.ReorderPoint is not null && ReceivingItems.IsStocked(i)))
@@ -171,14 +172,19 @@ internal sealed class PurchaseOrderQueries(
             var vat = VatType.NoVat;
             if (supplierId is { } supplier)
             {
+                // As the order made of it will have its prices stand to VAT.
+                var schemeId = inUse.First(s => s.Id == supplier).TaxingSchemeId;
+                var rate = taxing.FirstOrDefault(t => t.Id == schemeId && t.IsActive)?.Rate ?? 0m;
+                vat = VatRules.StartOf(rate, including.Contains(supplier));
                 var catalog = await items.CatalogOfAsync(supplier, cancellationToken);
                 if (catalog.FirstOrDefault(c => c.Item.Id == item.Id) is { Entry.LastPrice: { } last })
                 {
-                    // As the order made of it will have its prices stand to VAT.
-                    var schemeId = inUse.First(s => s.Id == supplier).TaxingSchemeId;
-                    var rate = taxing.FirstOrDefault(t => t.Id == schemeId && t.IsActive)?.Rate ?? 0m;
-                    vat = VatRules.StartOf(rate, including.Contains(supplier));
                     price = VatRules.Convert(last, VatType.Inclusive, vat, rate);
+                }
+                else if (lastOrdered.GetValueOrDefault(item.Id) is { } ordered)
+                {
+                    // None of theirs yet: as last ordered from anyone, as an order's line starts.
+                    price = VatRules.Convert(UnitConversionRules.Rescale(ordered.Line.UnitPrice, ordered.Line.UomFactor, factor), ordered.VatType, vat, rate);
                 }
             }
 

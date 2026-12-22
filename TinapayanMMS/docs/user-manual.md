@@ -501,7 +501,11 @@ Receive once the order's completed).
   - **No VAT**: the supplier charges none.
 
   It's one for the whole order. Changing it leaves the prices you typed as they are. A price the order filled in by itself is
-  worked out again for it: the supplier's last price has any VAT in it, so one of 1,120 comes as 1,000 on a VAT Exclusive order at 12%.
+  worked out again for it, with any amount off it: the supplier's last price has any VAT in it, so one of 1,120 comes as 1,000 on a VAT Exclusive order at 12%.
+
+  Picking or switching the supplier brings their last prices to the lines the order filled in, and to those with no price. An item
+  they have none for takes the price it was last ordered at, or is left blank: type its price before you save, or 0 if it's free. Prices you typed, and lines already saved, stay as they are, and
+  so do discounts: **Save** asks you to lower an amount off that's above the new price.
 
   **Taxing Scheme**, beside it, says the rate. Picking the supplier puts the order on theirs, with the VAT
   their last order had, or on No VAT if they have none. Switching the supplier does the same until the order is completed. No VAT leaves it blank, and either of the others picks one when it's blank. **✎** beside it opens Settings → Taxing
@@ -576,7 +580,7 @@ Receive once the order's completed).
   Its number isn't used again. Once anything has come in on it, it's kept: complete it or cancel it instead.
 
 **Reorder Stock** (the calculator above the list) lists the items due: what's on hand plus what's on order is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
-one it came from) at their last price. Change a quantity, untick what to leave, and click **Make Purchase Orders**: an
+one it came from) at their last price, or else the price it was last ordered at. Change a quantity, untick what to leave, and click **Make Purchase Orders**: an
 order for each supplier is saved, numbered and open, and opens in a tab.
 
 ## 7. Material Transfers

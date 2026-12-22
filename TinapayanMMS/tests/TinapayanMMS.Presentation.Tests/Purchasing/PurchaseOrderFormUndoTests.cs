@@ -78,6 +78,60 @@ public class PurchaseOrderFormUndoTests
         return Task.CompletedTask;
     });
 
+    [Test]
+    public Task A_price_only_one_supplier_has_goes_as_another_is_picked_and_comes_back_with_them() => UiThread.RunAsync(() =>
+    {
+        var form = Opened().Form!;
+        var line = form.NewLine();
+        line.Item = form.Choices.Items[0];
+        form.Lines.Add(line);
+        line.UnitPrice.Should().BeNull("no supplier is picked, and it was never ordered");
+        line.Discount = 20m;
+
+        foreach (var (supplier, price) in new (int, decimal?)[] { (0, 1250m), (1, null), (0, 1250m) })
+        {
+            form.Supplier = form.Choices.Suppliers[supplier];
+            line.UnitPrice.Should().Be(price);
+            line.Discount.Should().Be(20m, "what was typed stays, a price known or not");
+            line.IsFilled.Should().BeTrue();
+        }
+
+        // One given another item keeps to the same: none known for it with Sweet Co, theirs again with Mills Co.
+        line.Item = form.Choices.Items[1];
+        form.Supplier = form.Choices.Suppliers[1];
+        line.Item = form.Choices.Items[0];
+        line.UnitPrice.Should().BeNull();
+        form.SaveCommand.ExecuteAsync().IsCompleted.Should().BeTrue("nothing is sent");
+        form.ErrorMessage.Should().Be("Line 1: no price is known for Flour. Type its price, or 0 if it's free.");
+        form.Supplier = form.Choices.Suppliers[0];
+        line.UnitPrice.Should().Be(1250m);
+        return Task.CompletedTask;
+    });
+
+    [Test]
+    public Task An_amount_off_a_filled_in_price_goes_with_it_as_the_VAT_changes() => UiThread.RunAsync(() =>
+    {
+        var form = Opened().Form!;
+        form.Supplier = form.Choices.Suppliers[0];
+        var line = form.NewLine();
+        line.Item = form.Choices.Items[0];
+        line.Quantity = 1m;
+        line.Discount = 125m;
+        form.Lines.Add(line);
+        var typed = form.NewLine();
+        typed.Item = form.Choices.Items[0];
+        typed.UnitPrice = 100m;
+        typed.Discount = 10m;
+        form.Lines.Add(typed);
+
+        form.VatType = VatType.Exclusive;
+        (line.UnitPrice, line.Discount, form.Total).Should().Be((1116.0714m, 111.6071m, 1125m), "it's worth what it was");
+        form.VatType = VatType.Inclusive;
+        (line.UnitPrice, decimal.Round(line.Discount!.Value, 2), form.Total).Should().Be((1250m, 125m, 1125m));
+        (typed.UnitPrice, typed.Discount).Should().Be((100m, 10m));
+        return Task.CompletedTask;
+    });
+
     private static void Apply(PurchaseOrderForm form, Step step)
     {
         switch (step)

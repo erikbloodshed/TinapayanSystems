@@ -156,6 +156,12 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
             (kept.LastPrice, kept.PricedOn) = (entry.LastPrice, entry.LastPrice is null ? null : today);
             (kept.ImportedPrice, kept.ImportedOn) = (entry.LastPrice, today);
         }
+        else if (entry.LastPrice is not null)
+        {
+            // The one a delivery left it at, said by the file too: it stays should the delivery be taken off. As of the delivery's
+            // day, so putting the delivery right still changes it.
+            (kept.ImportedPrice, kept.ImportedOn) = (entry.LastPrice, kept.PricedOn ?? today);
+        }
         else if (kept.LastPrice is null)
         {
             // Said to sell it, at no price yet: theirs whatever comes, or is taken back.
