@@ -34,6 +34,9 @@ public enum AppIcon
 
     /// <summary>Goes back to an earlier version, or to a backup.</summary>
     Restore,
+
+    /// <summary>Opens a closed record again: an open padlock, apart from Restore, which puts a record back as last saved.</summary>
+    Reopen,
     Folder,
     FolderOpen,
     NewFolder,

@@ -36,6 +36,7 @@ public static class AppIcons
         AppIcon.Columns => IconName.Columns,
         AppIcon.Print => IconName.Print,
         AppIcon.Restore => IconName.History,
+        AppIcon.Reopen => IconName.Unlock,
         AppIcon.Folder => IconName.Folder,
         AppIcon.FolderOpen => IconName.FolderOpen,
         AppIcon.NewFolder => IconName.Folder,
