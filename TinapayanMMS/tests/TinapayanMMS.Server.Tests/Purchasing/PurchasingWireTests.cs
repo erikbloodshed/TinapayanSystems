@@ -35,7 +35,7 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
             new PurchaseOrderSaveRequest(
                 draft with
                 {
-                    Remarks = "Rush", SupplierReference = "Q-77", LocationId = Location.WarehouseId, TaxingSchemeId = TaxingScheme.VatId,
+                    Remarks = "Rush", SupplierReference = "Q-77", LocationId = Location.WarehouseId, TaxingSchemeId = TaxingScheme.VatId, VatType = VatType.Inclusive,
                     Lines = [draft.Lines.Single() with { Discount = 10m, IsDiscountPercent = true }],
                 },
                 draft.UpdatedAt),
@@ -43,8 +43,8 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         var id = saved;
         var placed = await On<IPurchaseOrderQueries>(manager).GetAsync(id, Cancellation);
         (draft.TaxingSchemeId, draft.TaxRate).Should().Be(((int?)null, 0m), "Reorder Stock's order for a supplier with no scheme names none");
-        (placed.Number, placed.Status, placed.SupplierReference, placed.LocationId, placed.TaxName, placed.TaxRate)
-            .Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, "Q-77", (int?)Location.WarehouseId, "VAT", 12m));
+        (placed.Number, placed.Status, placed.SupplierReference, placed.LocationId, placed.TaxName, placed.TaxRate, placed.VatType)
+            .Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, "Q-77", (int?)Location.WarehouseId, "VAT", 12m, (VatType?)VatType.Inclusive));
         placed.Lines.Single().Should().Match<PurchaseOrderLineDetail>(l => l.Discount == 10m && l.IsDiscountPercent);
         var oneSack = Came(flour, sack, 1m, reference: "DR-1") with { PurchaseOrderLineId = placed.Lines.Single().Id, ReceivedOn = placed.OrderedOn };
         await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(id, [oneSack], placed.UpdatedAt), Cancellation);
@@ -75,7 +75,7 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
 
         (await On<ISupplierEditor>(buyer).GetOrdersAsync(placed.SupplierId, Cancellation)).Should().Contain(o => o.Id == placed.Id && o.Number == placed.Number && o.OrderedOn == placed.OrderedOn);
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Should().Match<PurchaseOrderSummary>(
-            o => o.Number == "PO-2026-0001" && o.Status == PurchaseOrderStatus.ClosedShort && o.Total == 5040m);
+            o => o.Number == "PO-2026-0001" && o.Status == PurchaseOrderStatus.ClosedShort && o.Total == 4500m);
 
         var otherId = await On<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(draft with { Id = 0, Number = null, Lines = [new PurchaseOrderLineDetail(0, flour, sack, 1m, 1000m)] }, null), Cancellation);
         var other = await On<IPurchaseOrderQueries>(buyer).GetAsync(otherId, Cancellation);

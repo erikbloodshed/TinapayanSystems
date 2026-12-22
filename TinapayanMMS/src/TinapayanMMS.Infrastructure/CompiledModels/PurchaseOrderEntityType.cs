@@ -22,7 +22,7 @@ public partial class PurchaseOrderEntityType
             "TinapayanMMS.Domain.Entities.PurchaseOrder",
             typeof(PurchaseOrder),
             baseEntityType,
-            propertyCount: 15,
+            propertyCount: 16,
             navigationCount: 1,
             foreignKeyCount: 4,
             unnamedIndexCount: 6,
@@ -84,6 +84,15 @@ public partial class PurchaseOrderEntityType
             sentinel: new DateOnly(1, 1, 1));
         orderedOn.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         orderedOn.AddAnnotation("Relational:ColumnName", "ordered_on");
+
+        var pricesIncludeTax = runtimeEntityType.AddProperty(
+            "PricesIncludeTax",
+            typeof(bool),
+            propertyInfo: typeof(PurchaseOrder).GetProperty("PricesIncludeTax", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(PurchaseOrder).GetField("<PricesIncludeTax>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            sentinel: false);
+        pricesIncludeTax.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        pricesIncludeTax.AddAnnotation("Relational:ColumnName", "prices_include_tax");
 
         var reason = runtimeEntityType.AddProperty(
             "Reason",

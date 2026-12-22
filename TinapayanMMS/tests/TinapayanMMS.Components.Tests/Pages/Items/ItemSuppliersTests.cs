@@ -54,10 +54,10 @@ public class ItemSuppliersTests
         tab.FindAll("tbody input").Should().BeEmpty();
         tab.FindAll(".remove-line").Should().BeEmpty();
         string Price(decimal price) => price.ToString("#,0.00##", CultureInfo.CurrentCulture);
-        Cells(tab)[0].Should().Equal("Mills Co", "F-1", "sk", "25", Price(1250.5m), "10 days");
-        Cells(tab)[1].Should().Equal("Bakers Depot", "", "Purchasing unit", "", Price(990m), "3 days");
+        Cells(tab)[0].Should().Equal("Mills Co", "F-1", "sk", "25", Price(1250.5m), "By supplier", "10 days");
+        Cells(tab)[1].Should().Equal("Bakers Depot", "", "Purchasing unit", "", Price(990m), "By supplier", "3 days");
 
-        await tab.FindAll(".sort-heading")[5].ClickAsync(new());
+        await tab.FindAll(".sort-heading")[6].ClickAsync(new());
         Cells(tab).Select(c => c[0]).Should().Equal(["Bakers Depot", "Mills Co"], "3 days before 10");
     }
 
@@ -94,7 +94,7 @@ public class ItemSuppliersTests
             using var file = File.OpenRead(dialogs.SaveAnswer);
             var sheet = engine.Excel.Workbooks.Open(file).Worksheets[0];
             (sheet.Range[2, 1].Text, sheet.Range[3, 1].Text).Should().Be(("Mills Co", "Bakers Depot"));
-            (sheet.Range[2, 5].Number, sheet.Range[2, 6].Number, sheet.Range[2, 6].NumberFormat).Should().Be((1250.5d, 10d, "#,##0 \"days\""));
+            (sheet.Range[2, 5].Number, sheet.Range[2, 7].Number, sheet.Range[2, 7].NumberFormat).Should().Be((1250.5d, 10d, "#,##0 \"days\""));
         }
         finally
         {

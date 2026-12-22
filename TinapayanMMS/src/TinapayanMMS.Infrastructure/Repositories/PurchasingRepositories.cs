@@ -153,7 +153,7 @@ public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbCont
         return moved;
     }
 
-    public async Task<IReadOnlyList<PurchaseOrderLine>> LastOrderedLinesAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<LastOrderedLine>> LastOrderedLinesAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         return await (
@@ -161,10 +161,10 @@ public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbCont
                 join order in dbContext.PurchaseOrders on line.PurchaseOrderId equals order.Id
                 where order.Status != PurchaseOrderStatus.Cancelled && order.Status != PurchaseOrderStatus.Declined && line.UomFactor > 0m && line.UnitPrice > 0m
                       && (line.IsDiscountPercent ? line.Discount < 100m : line.Discount < line.UnitPrice)
-                select new { Line = line, order.OrderedOn, OrderId = order.Id })
+                select new { Line = line, order.OrderedOn, OrderId = order.Id, order.TaxRate, order.PricesIncludeTax })
             .GroupBy(x => x.Line.ItemId)
             .Select(byItem => byItem.OrderByDescending(x => x.OrderedOn).ThenByDescending(x => x.OrderId).ThenByDescending(x => x.Line.SortOrder)
-                .Select(x => x.Line).First())
+                .Select(x => new LastOrderedLine(x.Line, x.TaxRate, x.PricesIncludeTax)).First())
             .AsNoTracking()
             .ToListAsync(cancellationToken);
     }

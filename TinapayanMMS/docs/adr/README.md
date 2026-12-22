@@ -48,10 +48,10 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0036](0036-the-components-are-shared.md) | The components, the page scripts and the window are shared | Accepted 2026-12-13 |
 | [0037](0037-the-server-backs-up-every-day.md) | MMS Server backs the data up every day by itself | Accepted 2026-12-13 |
 | [0038](0038-another-app-asks-with-a-key.md) | TinapayanBMS asks the warehouse with a key of its own | Accepted 2026-12-13; its requisitions and returns retired by 0050 |
-| [0039](0039-tinapayanrms-reads-prices.md) | TinapayanRMS reads MMS's prices, and matches its raw materials to MMS's items itself | Accepted 2026-12-13 |
+| [0039](0039-tinapayanrms-reads-prices.md) | TinapayanRMS reads MMS's prices, and matches its raw materials to MMS's items itself | Accepted 2026-12-13, amended 2026-12-16 and 2026-12-22 |
 | [0040](0040-an-items-weight-and-dimensions.md) | An item says what one of it weighs and measures | Accepted 2026-12-13; its net weight worked out for a new standard unit by 0044 |
 | [0041](0041-no-approvals.md) | Nothing waits for an approval: a purchase order is open once it's saved | Accepted 2026-12-15; what changes once goods come by 0043; requisitions by 0050 |
-| [0042](0042-taxing-schemes.md) | Taxing schemes: the order's tax picked under its lines, as inFlow's | Accepted 2026-12-16 |
+| [0042](0042-taxing-schemes.md) | Taxing schemes: the order's tax picked under its lines, as inFlow's | Accepted 2026-12-16, amended 2026-12-22 |
 | [0043](0043-editing-an-order-goods-came-against.md) | An order goods have come against is still edited, partly received or completed | Accepted 2026-12-16; an open order's line in an old standard unit by 0044 |
 | [0044](0044-a-standard-unit-changes-with-a-conversion.md) | An item's standard unit changes with a conversion | Accepted 2026-12-17 |
 | [0045](0045-receiving-on-the-order-with-no-number.md) | Receiving and returns are lines on the purchase order, settled by Save, with no number of their own | Accepted 2026-12-18; a non-stocked item's lines by 0047; a return from a place, not a lot, by 0049; the Return tab by 0050 |
@@ -60,6 +60,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0048](0048-an-items-storage-table-posts-an-adjustment.md) | An item's Storage table, typed into, posts an adjustment with its save | Accepted 2026-12-19; to a place, with no lot, by 0049 |
 | [0049](0049-stock-is-kept-by-place.md) | Stock is kept by place, with no lots or expiry | Accepted 2026-12-19 |
 | [0050](0050-material-transfers-and-one-returns-view.md) | Material transfers and one Returns view: drafts settled by Transfer and Return, locked until Reopen | Accepted 2026-12-20 |
+| [0051](0051-a-price-with-vat-in-it-on-top-or-none.md) | A price has no VAT, has it in it, or has it added on top | Accepted 2026-12-22 |
 
 ## Writing one
 

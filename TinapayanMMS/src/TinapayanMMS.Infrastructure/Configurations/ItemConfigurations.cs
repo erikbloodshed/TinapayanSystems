@@ -62,6 +62,7 @@ public sealed class SupplierItemConfiguration : IEntityTypeConfiguration<Supplie
         builder.ToTable("supplier_items", table => table.HasCheckConstraint("CK_SupplierItems_Pack", "(pack_unit_id IS NULL) = (pack_factor IS NULL) AND (pack_factor IS NULL OR pack_factor > 0)"));
         builder.HasIndex(s => new { s.SupplierId, s.ItemId }).IsUnique();
         builder.Property(s => s.SupplierCode).HasMaxLength(SupplierItem.SupplierCodeMaxLength);
+        builder.Property(s => s.VatType).HasConversion<string>().HasMaxLength(20);
         builder.Property(s => s.PackFactor).HasPrecision(18, ItemConfiguration.FactorScale);
         builder.HasOne<Supplier>().WithMany().HasForeignKey(s => s.SupplierId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<UnitOfMeasure>().WithMany().HasForeignKey(s => s.PackUnitId).OnDelete(DeleteBehavior.Restrict);

@@ -1,7 +1,8 @@
 using System.Globalization;
 using TinapayanMMS.ApplicationCore.Interfaces;
-using TinapayanMMS.Presentation.Purchasing;
+using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.MaterialTransfers;
+using TinapayanMMS.Presentation.Purchasing;
 using TinapayanMMS.Presentation.StockControl;
 using TinapayanMMS.Presentation.StockReturns;
 using TinapayanMMS.UseCases.Receiving;
@@ -41,10 +42,18 @@ public static class FormPrintouts
             {
                 Total = ["Total", "", "", "", "", "", Money(totals.Total)],
                 Note = (discounted ? $"Subtotal {Money(totals.Subtotal)} · Discount {Money(totals.Discount)} · " : $"Subtotal {Money(totals.Subtotal)} · ")
-                    + $"{form.TaxText} {Money(totals.Tax)}. Prices are without tax.",
+                    + $"{form.TaxText} {Money(totals.Tax)}. {PricesNote(form)}",
             },
             ["Prepared by", "Approved by"]);
     }
+
+    // What the lines' prices are, under the totals (docs/adr/0051).
+    private static string PricesNote(PurchaseOrderForm form) => form.VatType switch
+    {
+        VatType.Inclusive => "Prices include VAT.",
+        VatType.Exclusive => "Prices are without VAT.",
+        _ => "No VAT is charged.",
+    };
 
     // A line's discount as typed: "10%", or the amount off each unit; blank for none.
     private static string DiscountText(PurchaseOrderLineRow line) => line.Discount is not { } off || off == 0m

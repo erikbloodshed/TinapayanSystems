@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Infrastructure.Services;
 
 namespace TinapayanMMS.Infrastructure.Repositories;
@@ -71,7 +72,7 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         return former.Select(c => (c.ItemId, c.FromUnitId)).ToHashSet();
     }
 
-    public async Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, CancellationToken cancellationToken)
+    public async Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, VatType vatType, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);
@@ -80,6 +81,7 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         var entry = await dbContext.Set<SupplierItem>().SingleAsync(s => s.ItemId == itemId && s.SupplierId == supplierId, cancellationToken);
         var packFactor = entry.PackFactor ?? item.PurchasingFactor ?? 1m;
         entry.LastPrice = ApplicationCore.Rules.UnitConversionRules.Rescale(unitPrice, unitFactor, packFactor);
+        entry.VatType = vatType;
         entry.PricedOn = DateOnly.FromDateTime(dbContext.LocalNow());
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -129,8 +131,9 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
                 PackUnitId = entry.PackUnitId,
                 PackFactor = entry.PackFactor,
                 LastPrice = entry.LastPrice,
+                VatType = entry.VatType,
                 PricedOn = entry.LastPrice is null ? null
-                    : before.TryGetValue(entry.SupplierId, out var was) && was.LastPrice == entry.LastPrice && was.PackFactor == entry.PackFactor ? was.PricedOn
+                    : before.TryGetValue(entry.SupplierId, out var was) && was.LastPrice == entry.LastPrice && was.VatType == entry.VatType && was.PackFactor == entry.PackFactor ? was.PricedOn
                     : today,
                 LeadTimeDays = entry.LeadTimeDays,
             });

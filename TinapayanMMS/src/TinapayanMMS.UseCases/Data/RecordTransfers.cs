@@ -21,7 +21,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     ];
 
     private static readonly string[] CatalogColumns =
-        ["Supplier", "Item", "Supplier's Code", "Pack Unit", "Pack Factor", "Last Price", "Lead Time Days"];
+        ["Supplier", "Item", "Supplier's Code", "Pack Unit", "Pack Factor", "Last Price", "VAT", "Lead Time Days"];
 
     private static readonly string[] SupplierColumns = ["Name", "Contact Person", "Phone", "Email", "Address", "TIN", "Terms", "Lead Time Days", "Taxing Scheme", "Remarks", "Active"];
 
@@ -72,7 +72,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             rows.AddRange(item.Suppliers.Select(e => (NameOf(choices.Suppliers, e.SupplierId), (string[])
             [
                 NameOf(choices.Suppliers, e.SupplierId), item.Name, e.SupplierCode ?? string.Empty, UnitOf(choices.Units, e.PackUnitId),
-                CsvLines.Number(e.PackFactor), CsvLines.Number(e.LastPrice), CsvLines.Number(e.LeadTimeDays),
+                CsvLines.Number(e.PackFactor), CsvLines.Number(e.LastPrice), e.VatType is { } vat ? VatRules.Words(vat) : string.Empty, CsvLines.Number(e.LeadTimeDays),
             ])));
         }
 
@@ -104,6 +104,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             line.Apply("Pack Unit", v => entry = entry with { PackUnitId = UnitIdOf(choices.Units, v) });
             line.Apply("Pack Factor", v => entry = entry with { PackFactor = CsvLine.OptionalFigure("Pack Factor", v) });
             line.Apply("Last Price", v => entry = entry with { LastPrice = CsvLine.OptionalFigure("Last Price", v) });
+            line.Apply("VAT", v => entry = entry with { VatType = VatRules.TypeOf("VAT", v) });
             line.Apply("Lead Time Days", v => entry = entry with { LeadTimeDays = CsvLine.OptionalFigure("Lead Time Days", v) is { } d ? (int)d : null });
             await items.SaveAsync(
                 new ItemSaveRequest(item with { Suppliers = [.. item.Suppliers.Where(e => e.SupplierId != supplierId), entry] }, item.UpdatedAt), cancellationToken);

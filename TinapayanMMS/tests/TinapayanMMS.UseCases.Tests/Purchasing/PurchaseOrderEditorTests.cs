@@ -688,6 +688,116 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
+    public async Task An_order_with_VAT_in_its_prices_totals_them_as_they_are_and_its_suppliers_products_and_next_orders_take_that()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await PutOnVatAsync(buyer);
+        var queries = UseCase<IPurchaseOrderQueries>(buyer);
+
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(New(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1120m)) with { VatType = VatType.Inclusive }, null), Cancellation);
+
+        var order = await GetAsync(w, id);
+        (order.TaxingSchemeId, order.TaxRate, order.VatType).Should().Be(((int?)TaxingScheme.VatId, 12m, (VatType?)VatType.Inclusive));
+        (await queries.ListAsync(Cancellation)).Single().Total.Should().Be(4480m, "VAT isn't added again");
+        (await UseCase<ISupplierEditor>(buyer).GetOrdersAsync(w.Mills, Cancellation)).Single().Total.Should().Be(4480m);
+        (await ProductVatAsync(w)).Should().Be(VatType.Inclusive);
+        (await queries.GetChoicesAsync(Cancellation)).SupplierSchemes.Should().Equal(new SupplierTaxingScheme(w.Mills, TaxingScheme.VatId, VatType.Inclusive));
+        var made = (await UseCase<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(
+            new MakeOrdersRequest([new MakeOrderLine(w.Flour, w.Mills, w.Sack, 1m, 1120m)]), Cancellation)).Single();
+        (await GetAsync(w, made)).VatType.Should().Be(VatType.Inclusive, "Reorder Stock's order starts as their last");
+        var shownWithout = (await UseCase<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(
+            new MakeOrdersRequest([new MakeOrderLine(w.Flour, w.Mills, w.Sack, 1m, 1000m, VatType.Exclusive)]), Cancellation)).Single();
+        (await GetAsync(w, shownWithout)).Lines.Single().UnitPrice.Should().Be(1120m, "it was shown without VAT, before their last order said otherwise");
+
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(order with { VatType = VatType.Exclusive }, order.UpdatedAt), Cancellation);
+        (await ProductVatAsync(w)).Should().Be(VatType.Exclusive, "the price is the same, and what it is changed");
+    }
+
+    [Test]
+    public async Task An_order_with_no_VAT_names_no_scheme_with_a_rate_and_its_suppliers_products_have_none()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await PutOnVatAsync(buyer);
+        (await ProductVatAsync(w)).Should().Be(VatType.Exclusive, "a product nothing was said of is as its supplier's scheme");
+
+        var order = await GetAsync(w, await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(New(w) with { VatType = VatType.NoVat }, null), Cancellation));
+
+        (order.TaxingSchemeId, order.TaxRate, order.VatType).Should().Be(((int?)null, 0m, (VatType?)VatType.NoVat));
+        (await ProductVatAsync(w)).Should().Be(VatType.NoVat);
+    }
+
+    [Test]
+    public async Task An_order_goods_came_on_keeps_its_rate_when_its_prices_are_said_to_have_the_VAT_in_them()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await PutOnVatAsync(buyer);
+        var id = await OpenAsync(w);
+        await SettleAsync(buyer, id, await SavedAtAsync(buyer, id), Receipt(w, (await GetAsync(w, id)).Lines.Single().Id, 1m));
+        await RateVatAsync(buyer, 10m);
+        var came = await GetAsync(w, id);
+
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(came with { VatType = VatType.Inclusive }, came.UpdatedAt), Cancellation);
+
+        var saved = await GetAsync(w, id);
+        (saved.VatType, saved.TaxRate).Should().Be(((VatType?)VatType.Inclusive, 12m));
+    }
+
+    [Test]
+    public async Task A_scheme_given_no_rate_leaves_the_suppliers_newer_price_when_an_older_order_is_saved_again()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await PutOnVatAsync(buyer);
+        var older = await OpenAsync(w);
+        await OpenAsync(w, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 1m, 1300m));
+        await RateVatAsync(buyer, 0m);
+        var opened = await GetAsync(w, older);
+
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(opened with { Remarks = "Rush", VatType = VatType.NoVat }, opened.UpdatedAt), Cancellation);
+
+        (await GetAsync(w, older)).TaxRate.Should().Be(0m);
+        (await UseCase<IItemQueries>(buyer).GetCatalogAsync(w.Mills, Cancellation)).Single(p => p.ItemId == w.Flour).LastPrice.Should().Be(1300m);
+    }
+
+    [Test]
+    public async Task A_supplier_with_no_scheme_is_told_with_how_their_last_prices_stood_to_VAT()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(New(w) with { TaxingSchemeId = TaxingScheme.VatId, VatType = VatType.Inclusive }, null), Cancellation);
+
+        (await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation)).SupplierSchemes.Should().Equal(new SupplierTaxingScheme(w.Mills, null, VatType.Inclusive));
+    }
+
+    [Test]
+    public async Task Prices_with_VAT_in_them_need_a_scheme_that_says_its_rate()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+
+        var save = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w) with { VatType = VatType.Inclusive }, null), Cancellation);
+
+        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("Prices with VAT in them need a taxing scheme that says its rate. Pick one.");
+    }
+
+    // Mills Co registered for VAT.
+    private static async Task PutOnVatAsync(ServiceProvider services)
+    {
+        var mills = (await UseCase<ISupplierEditor>(services).ListAsync(Cancellation)).Single();
+        await UseCase<ISupplierEditor>(services).SaveAsync(new SupplierSaveRequest(mills with { TaxingSchemeId = TaxingScheme.VatId }, mills.UpdatedAt), Cancellation);
+    }
+
+    private static async Task<VatType> ProductVatAsync(World w) =>
+        (await UseCase<IItemQueries>(w.Buyer).GetCatalogAsync(w.Mills, Cancellation)).Single(p => p.ItemId == w.Flour).VatType;
+
+    [Test]
     public async Task An_item_added_to_a_completed_order_joins_the_suppliers_products_and_leaves_the_prices_there()
     {
         var w = await WorldAsync();

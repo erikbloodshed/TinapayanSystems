@@ -71,16 +71,16 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var transfer = UseCase<IDataTransfer>(admin);
         await transfer.ImportAsync(new(DataKind.Suppliers, "Name\r\nMills Co\r\nSugar Hub\r\n"), Cancellation);
         await transfer.ImportAsync(new(DataKind.Items, "Name,Standard Unit\r\nFlour,kg\r\nSugar,kg\r\n"), Cancellation);
-        const string Header = "Supplier,Item,Supplier's Code,Pack Unit,Pack Factor,Last Price,Lead Time Days\r\n";
+        const string Header = "Supplier,Item,Supplier's Code,Pack Unit,Pack Factor,Last Price,VAT,Lead Time Days\r\n";
 
-        var first = await transfer.ImportAsync(new(DataKind.Catalog, Header + "Mills Co,Flour,MF-25,sk,25,1250,3\r\nSugar Hub,Sugar,SH-1,kg,1,80,\r\nNobody,Flour,,,,,\r\n,Sugar,,,,,\r\n"), Cancellation);
+        var first = await transfer.ImportAsync(new(DataKind.Catalog, Header + "Mills Co,Flour,MF-25,sk,25,1250,Inclusive,3\r\nSugar Hub,Sugar,SH-1,kg,1,80,,\r\nNobody,Flour,,,,,,\r\n,Sugar,,,,,,\r\n"), Cancellation);
         var changed = await transfer.ImportAsync(new(DataKind.Catalog, "Supplier,Item,Last Price\r\nMills Co,Flour,1300\r\nSugar Hub,Flour,1290\r\n"), Cancellation);
         var exported = await transfer.ExportAsync(DataKind.Catalog, Cancellation);
 
         (first.Added, first.Updated).Should().Be((2, 0));
         first.Problems.Should().Equal("Line 4: There's no supplier Nobody.", "Line 5: Supplier is empty, or the file has no Supplier column.");
         (changed.Added, changed.Updated, changed.Problems.Count).Should().Be((1, 1, 0));
-        exported.Text.Should().Be(Header + "Mills Co,Flour,MF-25,sk,25,1300,3\r\nSugar Hub,Flour,,,,1290,\r\nSugar Hub,Sugar,SH-1,kg,1,80,\r\n");
+        exported.Text.Should().Be(Header + "Mills Co,Flour,MF-25,sk,25,1300,VAT Inclusive,3\r\nSugar Hub,Flour,,,,1290,,\r\nSugar Hub,Sugar,SH-1,kg,1,80,,\r\n");
     }
 
     [Test]

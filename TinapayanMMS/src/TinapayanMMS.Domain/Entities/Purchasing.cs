@@ -44,6 +44,12 @@ public sealed class PurchaseOrder
     /// <summary>The tax rate, a percentage, taken from its scheme while its lines can change and kept from then on.</summary>
     public decimal TaxRate { get; set; }
 
+    /// <summary>Whether its prices have the tax in them already, rather than added on top; never with a rate of 0.</summary>
+    public bool PricesIncludeTax { get; set; }
+
+    /// <summary>How its prices stand to VAT (docs/adr/0051), one for the whole order: none at a rate of 0.</summary>
+    public VatType VatType => TaxRate <= 0m ? VatType.NoVat : PricesIncludeTax ? VatType.Inclusive : VatType.Exclusive;
+
     public string? Remarks { get; set; }
 
     public int CreatedByUserId { get; set; }
@@ -77,7 +83,7 @@ public sealed class PurchaseOrderLine
 
     public decimal StandardQuantity { get; set; }
 
-    /// <summary>The price of one of the line's unit, before discount and without tax.</summary>
+    /// <summary>The price of one of the line's unit, before discount; with tax in it where the order's prices include it.</summary>
     public decimal UnitPrice { get; set; }
 
     /// <summary>The discount: a percentage of the price when <see cref="IsDiscountPercent"/>, else an amount off each unit.</summary>

@@ -121,6 +121,24 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         (await ItemsAsync(shop)).Single().Suppliers.Single(s => s.Supplier == "Farm").VatRate.Should().Be(10m, "the scheme's rate as it is now");
     }
 
+    [Test]
+    public async Task VAT_is_told_only_where_it_comes_on_top_of_the_price()
+    {
+        var shop = await ShopAsync();
+        var tray = await UnitAsync(shop, "tray", "tray");
+        var farm = await SupplierAsync(shop, "Farm", vat: true);
+        var coop = await SupplierAsync(shop, "Coop", vat: true);
+        var stall = await SupplierAsync(shop, "Stall", vat: false);
+        await ItemAsync(shop, "Eggs", tray, null, null,
+        [
+            new(farm, null, null, null, 224m, null, VatType.Inclusive), new(coop, null, null, null, 210m, null, VatType.NoVat),
+            new(stall, null, null, null, 200m, null, VatType.Exclusive),
+        ]);
+
+        (await ItemsAsync(shop)).Single().Suppliers.Select(s => (s.Supplier, s.Price, s.VatRate)).Should().BeEquivalentTo(
+            [("Farm", (decimal?)224m, 0m), ("Coop", 210m, 0m), ("Stall", 200m, 12m)], "TinapayanRMS adds the rate to the price");
+    }
+
     private sealed record Shop(Microsoft.Extensions.DependencyInjection.ServiceProvider Office, string Key);
 
     private async Task<Shop> ShopAsync()

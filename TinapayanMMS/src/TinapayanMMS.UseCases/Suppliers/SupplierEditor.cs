@@ -57,7 +57,7 @@ internal sealed class SupplierEditor(
         return [.. (await orders.OfSupplierAsync(supplierId, cancellationToken)).Select(o => new SupplierOrder(
             o.Id, o.Number, o.OrderedOn, o.ExpectedOn, ReportRules.Words(o.Status, allIn: !PurchaseOrderRules.EndsShort(o.Lines)),
             PurchaseOrderRules.ReceivedPercent(o.Lines.Select(l => (l.StandardQuantity, l.ReceivedStandardQuantity))),
-            PurchaseOrderTotals.Of(o.Lines.Select(PricedLine.Of), o.TaxRate).Total))];
+            PurchaseOrderTotals.Of(o).Total))];
     }
 
     public async Task<int> SaveAsync(SupplierSaveRequest request, CancellationToken cancellationToken)

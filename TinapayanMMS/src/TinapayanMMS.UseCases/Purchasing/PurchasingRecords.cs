@@ -21,12 +21,14 @@ public sealed record PurchaseOrderLineDetail(
 
 /// <summary>
 /// A purchase order as its form edits it: where it's received into, the supplier's reference, and its taxing scheme
-/// (docs/adr/0042), with the tax's name and rate it keeps (the server's to set: the scheme's while its lines can change).
+/// (docs/adr/0042), with the tax's name and rate it keeps (the server's to set: the scheme's while its lines can change), and how its prices stand to VAT
+/// (docs/adr/0051; none sent is as it was saved, on top to start with).
 /// </summary>
 public sealed record PurchaseOrderDetail(
     int Id, string? Number, PurchaseOrderStatus Status, DateOnly OrderedOn, int SupplierId, DateOnly? ExpectedOn, string? Remarks, string? Reason,
     int CreatedByUserId, string? CreatedBy, DateTime? UpdatedAt, IReadOnlyList<PurchaseOrderLineDetail> Lines,
-    int? LocationId = null, string? SupplierReference = null, decimal TaxRate = 0m, int? TaxingSchemeId = null, string TaxName = "");
+    int? LocationId = null, string? SupplierReference = null, decimal TaxRate = 0m, int? TaxingSchemeId = null, string TaxName = "",
+    VatType? VatType = null);
 
 /// <summary>A purchase order's Save or Submit: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
 public sealed record PurchaseOrderSaveRequest(PurchaseOrderDetail Order, DateTime? OpenedSavedAt);
@@ -35,10 +37,10 @@ public sealed record PurchaseOrderSaveRequest(PurchaseOrderDetail Order, DateTim
 public sealed record PurchaseOrderStep(int Id, DateTime? OpenedSavedAt, string? Reason = null);
 
 /// <summary>A supplier's catalog entry for an item: their code, and their last price per their pack, as a new line starts from.</summary>
-public sealed record CatalogPrice(int SupplierId, int ItemId, decimal? LastPrice, decimal PackFactor, string? SupplierCode = null);
+public sealed record CatalogPrice(int SupplierId, int ItemId, decimal? LastPrice, decimal PackFactor, string? SupplierCode = null, VatType VatType = VatType.NoVat);
 
 /// <summary>The price last ordered at for an item, from any supplier, per one standard unit, before discount.</summary>
-public sealed record LastOrderedPrice(int ItemId, decimal StandardUnitPrice);
+public sealed record LastOrderedPrice(int ItemId, decimal StandardUnitPrice, VatType VatType = VatType.NoVat);
 
 /// <summary>
 /// What an order's item list tells of an item besides its name: the category it's filed in, what's on hand and still to come
@@ -46,8 +48,11 @@ public sealed record LastOrderedPrice(int ItemId, decimal StandardUnitPrice);
 /// </summary>
 public sealed record ItemFigures(int ItemId, string? Category, decimal OnHand, decimal OnOrder, decimal? ReorderPoint);
 
-/// <summary>The taxing scheme a supplier's orders start with (docs/adr/0042).</summary>
-public sealed record SupplierTaxingScheme(int SupplierId, int TaxingSchemeId);
+/// <summary>
+/// The taxing scheme a supplier's orders start with, none without one (docs/adr/0042), and how their prices stand to VAT on
+/// an order that has any (docs/adr/0051).
+/// </summary>
+public sealed record SupplierTaxingScheme(int SupplierId, int? TaxingSchemeId, VatType VatType = VatType.Exclusive);
 
 /// <summary>
 /// What a purchase order's form picks from: the items, units, suppliers and locations; the catalogs and the prices last
@@ -79,10 +84,14 @@ public sealed record PurchasingChoices(
 /// </summary>
 public sealed record ReorderLine(
     int ItemId, string Name, decimal OnHand, decimal OnOrder, decimal ReorderPoint, string StandardUnit,
-    int UnitId, string Unit, decimal UnitFactor, decimal Suggested, int? SupplierId, string? Supplier, decimal? UnitPrice);
+    int UnitId, string Unit, decimal UnitFactor, decimal Suggested, int? SupplierId, string? Supplier, decimal? UnitPrice,
+    VatType VatType = VatType.NoVat);
 
 /// <summary>Make Purchase Orders: the lines picked, each with its supplier; one draft per supplier.</summary>
 public sealed record MakeOrdersRequest(IReadOnlyList<MakeOrderLine> Lines);
 
-/// <summary>A line Make Purchase Orders puts on its supplier's order.</summary>
-public sealed record MakeOrderLine(int ItemId, int SupplierId, int UnitId, decimal Quantity, decimal UnitPrice);
+/// <summary>
+/// A line Make Purchase Orders puts on its supplier's order. How its price stands to VAT (docs/adr/0051) as it was shown; none
+/// is as the order's.
+/// </summary>
+public sealed record MakeOrderLine(int ItemId, int SupplierId, int UnitId, decimal Quantity, decimal UnitPrice, VatType? VatType = null);

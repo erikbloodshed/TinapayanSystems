@@ -67,8 +67,8 @@ TinapayanRMS's, with a key made for it in `X-Api-Key` (ADR 0039; `PriceListEndpo
 nothing else, as production's doesn't open this.
 
 - **`GET /api/v1/prices/status`**: the server's name and version.
-- **`GET /api/v1/prices/items`**: each item in use with its standard unit, what one weighs and how long it is (ADR 0040), and each supplier's pack, last price before discount and VAT,
-  VAT rate (the supplier's taxing scheme's, ADR 0042), and the day the price was set.
+- **`GET /api/v1/prices/items`**: each item in use with its standard unit, what one weighs and how long it is (ADR 0040), and each supplier's pack, last price before discount,
+  the VAT rate added on top of it (0 where VAT is in it already, ADR 0051), and the day the price was set.
 
 ## Sessions
 

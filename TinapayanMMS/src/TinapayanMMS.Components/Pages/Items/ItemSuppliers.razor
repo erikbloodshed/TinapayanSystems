@@ -1,3 +1,4 @@
+@using TinapayanMMS.ApplicationCore.Rules
 @* An item's Suppliers tab (ItemFormView): who sells it, typed straight into, as TinapayanRMS's brand prices are: a row per
    supplier and an add row under them, each cell its own undo step, with empty rows to the card's foot. To someone who may
    not change the item it's a table to read, sorted by a click on a heading; Excel saves it. The Suppliers screen lists
@@ -8,7 +9,7 @@
                   @bind-SelectedItem="State.SelectedSupplier" />
     </div>
     <div class="lines-footer">
-        <p class="caption">Who sells it: their code for it, their own pack when it isn't the purchasing unit, the last price and the lead time.</p>
+        <p class="caption">Who sells it: their code for it, their own pack when it isn't the purchasing unit, the last price, its VAT and the lead time.</p>
         <div class="button-row">
             @if (CanEdit)
             {
@@ -22,6 +23,8 @@
 
 @code {
     private const string PurchasingUnit = "Purchasing unit";
+
+    private const string BySupplier = "By supplier";
 
     // Each row's cell handlers, made once and kept with the row (RowHandlers).
     private RowHandlers? _cells;
@@ -47,7 +50,7 @@
                 _perPack = PerPackColumn(perPack);
             }
 
-            return [_supplier, _code, _pack, _perPack, _price, _leadTime];
+            return [_supplier, _code, _pack, _perPack, _price, _vat, _leadTime];
         }
     }
 
@@ -56,6 +59,7 @@
     private readonly LineColumn<CatalogRow> _pack;
     private LineColumn<CatalogRow>? _perPack;
     private readonly LineColumn<CatalogRow> _price;
+    private readonly LineColumn<CatalogRow> _vat;
     private readonly LineColumn<CatalogRow> _leadTime;
 
     public ItemSuppliers()
@@ -87,6 +91,14 @@
             Tooltip = "What one of their packs last cost, from the last purchase order.",
             Edit = row => @<NumberField TValue="decimal?" Value="row.LastPrice" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.LastPrice), static (CatalogRow r, decimal? v) => r.LastPrice = v))"
                                         Format="#,0.00##" Min="0" CssClass="cell-field" />,
+        };
+        _vat = new("VAT", r => r.Vat?.Name ?? BySupplier)
+        {
+            CssClass = "col-pack",
+            Tooltip = "Whether VAT is in the last price, added on top of it, or not charged. Left empty, it's as the supplier's Taxing Scheme says. An order sets it with the price.",
+            Show = row => @<span class="@(row.Vat is null ? "muted" : null)">@(row.Vat?.Name ?? BySupplier)</span>,
+            Edit = row => @<PickField TItem="VatChoice" Items="VatRules.Choices" TextOf="v => v.Name" CssClass="cell-field" Deferred="true" AllowEmpty="true" PopupWidth="160px" Placeholder="@BySupplier"
+                                      Value="row.Vat" ValueChanged="@(Cells.Of(row, nameof(CatalogRow.Vat), static (CatalogRow r, VatChoice? v) => r.Vat = v))" />,
         };
         _leadTime = new("Lead Time", r => r.LeadTimeDays)
         {

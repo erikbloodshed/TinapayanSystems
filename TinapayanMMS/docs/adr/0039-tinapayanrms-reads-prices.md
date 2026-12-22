@@ -42,3 +42,8 @@ Family. MMS keeps each of those as an item of its own, with a catalog of supplie
 
 ADR 0042: `VatRate` is the rate of the taxing scheme the supplier's orders start with, 0 with none. An exempt item's
 exception, from its last order's line, is gone with the lines' VAT. The wire's shape is the same.
+
+## Amended 2026-12-22: a price can have VAT in it
+
+ADR 0051: `Price` is as the supplier gives it, and `VatRate` is what VAT adds to it: 0 for a price with VAT in it already. The
+wire's shape is the same.

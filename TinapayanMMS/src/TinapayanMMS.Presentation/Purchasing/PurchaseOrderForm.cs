@@ -29,7 +29,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     private static readonly string[] SavedProperties =
     [
         nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(TabTitle),
-        nameof(CanEditOrder), nameof(TaxRate), nameof(TaxText), nameof(Totals),
+        nameof(CanEditOrder), nameof(TaxRate), nameof(VatType), nameof(TaxText), nameof(Totals),
         nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(ReceiveNotYetText), nameof(CanReceive),
     ];
 
@@ -215,9 +215,12 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         get => _supplier;
         set
         {
-            if (RaiseAndSetIfChanged(ref _supplier, value) && !IsBusyApplying && !IsSettled && value is not null && Choices.SchemeOfSupplier(value.Id) is { } scheme)
+            var another = value?.Id != _supplier?.Id;
+            var before = VatType;
+            var filled = another && !IsBusyApplying && !IsSettled ? FilledLines() : [];
+            if (RaiseAndSetIfChanged(ref _supplier, value) && another && !IsBusyApplying && !IsSettled && value is not null && Choices.SchemeOfSupplier(value.Id) is { } scheme)
             {
-                TaxingScheme = scheme;
+                TakeSupplierTax(value.Id, scheme, before, filled);
             }
         }
     }
@@ -351,7 +354,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         d.Id, d.OrderedOn, d.SupplierId, d.ExpectedOn, d.Remarks ?? string.Empty,
         [.. d.Lines.Select(l => new PurchaseOrderLineSnapshot(
             l.Id, l.ItemId, l.UnitId, l.Quantity, l.UnitPrice, l.Discount == 0m ? null : l.Discount, l.IsDiscountPercent))],
-        TaxingSchemeId: d.TaxingSchemeId);
+        TaxingSchemeId: d.TaxingSchemeId, PricesIncludeTax: d.VatType == VatType.Inclusive);
 
     private void Show(PurchaseOrderFormSnapshot s, IReadOnlyList<PurchaseOrderLineDetail> saved)
     {
@@ -360,6 +363,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         RaisePropertyChanged(nameof(OrderedOnValue));
         Supplier = Choices.Suppliers.FirstOrDefault(c => c.Id == s.SupplierId);
         TaxingScheme = Choices.TaxingSchemes.FirstOrDefault(t => t.Id == s.TaxingSchemeId);
+        SetPricesIncludeTax(s.PricesIncludeTax);
         ExpectedOn = s.ExpectedOn;
         Remarks = s.Remarks;
         Lines.Clear();
@@ -449,24 +453,24 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     /// <summary>
     /// A new line's price, per one of <paramref name="unit"/>: the supplier's last price for the item, else the price it was
-    /// last ordered at from anyone; none without either.
+    /// last ordered at from anyone; none without either. VAT is taken out of it or put in, as the order's prices stand to it.
     /// </summary>
     internal decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) =>
         CatalogPriceFor(item, unit) ?? (unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
             && Choices.LastPrices.FirstOrDefault(p => p.ItemId == item.Id) is { } last
-                ? UnitConversionRules.Rescale(last.StandardUnitPrice, 1m, factor)
+                ? VatRules.Convert(UnitConversionRules.Rescale(last.StandardUnitPrice, 1m, factor), last.VatType, VatType, TaxRate)
                 : null);
 
     private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) =>
         Supplier is { } supplier && unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
         && Choices.Prices.FirstOrDefault(p => p.SupplierId == supplier.Id && p.ItemId == item.Id) is { LastPrice: { } price } entry
-            ? UnitConversionRules.Rescale(price, entry.PackFactor, factor)
+            ? VatRules.Convert(UnitConversionRules.Rescale(price, entry.PackFactor, factor), entry.VatType, VatType, TaxRate)
             : null;
 
     public PurchaseOrderFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override PurchaseOrderFormSnapshot CaptureSnapshot() =>
-        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Select(l => l.ToSnapshot())], CaptureReceive(), TaxingScheme?.Id);
+        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Select(l => l.ToSnapshot())], CaptureReceive(), TaxingScheme?.Id, _pricesIncludeTax);
 
     protected override void RestoreSnapshot(PurchaseOrderFormSnapshot snapshot, PurchaseOrderFormSnapshot? settledThen)
     {
@@ -520,7 +524,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
                 l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.UnitPrice ?? 0m,
                 Discount: l.Discount ?? 0m, IsDiscountPercent: l.IsDiscountPercent))],
             // The place and the supplier's reference an order had before its form lost them (docs/adr/0027), kept as saved.
-            _saved?.LocationId, _saved?.SupplierReference, TaxingSchemeId: TaxingScheme?.Id),
+            _saved?.LocationId, _saved?.SupplierReference, TaxingSchemeId: TaxingScheme?.Id, VatType: VatType),
         SavedVersionToSend);
 
     private async Task SaveAsync()

@@ -395,7 +395,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     private static ItemFormSnapshot ToSnapshot(ItemDetail d) => new(
         d.Id, d.Name, d.Description ?? string.Empty, d.CategoryId, d.StandardUnitId, d.PurchasingUnitId, d.PurchasingFactor, d.IssuingUnitId, d.IssuingFactor,
         d.ReorderPoint, d.ReorderQuantity, d.PreferredSupplierId, d.DefaultLocationId, d.DefaultSublocation, d.Remarks ?? string.Empty,
-        d.IsActive, d.Measurements ?? ItemMeasurements.None, [.. d.Suppliers.Select(s => new CatalogRowSnapshot(s.SupplierId, s.SupplierCode ?? string.Empty, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))],
+        d.IsActive, d.Measurements ?? ItemMeasurements.None, [.. d.Suppliers.Select(s => new CatalogRowSnapshot(s.SupplierId, s.SupplierCode ?? string.Empty, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays, s.VatType))],
         InventoryType: d.InventoryType ?? InventoryType.Stocked);
 
     // Every field as the snapshot has it, its picks found in the view's lists by id.
@@ -431,6 +431,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
                 PackUnit = UnitOf(row.PackUnitId),
                 PackFactor = row.PackFactor,
                 LastPrice = row.LastPrice,
+                Vat = VatRules.Choices.FirstOrDefault(v => v.Type == row.VatType),
                 LeadTimeDays = row.LeadTimeDays,
             }));
         }
@@ -453,7 +454,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     protected override ItemFormSnapshot CaptureSnapshot() => new(
         EditingId, Name, Description, Category?.Id, StandardUnit?.Id, PurchasingUnit?.Id, PurchasingFactor, IssuingUnit?.Id, IssuingFactor,
         ReorderPoint, ReorderQuantity, PreferredSupplier?.Id, DefaultLocation?.Id, DefaultSublocation, Remarks, IsActive, Measurements,
-        [.. Suppliers.Where(r => !r.IsBlank).Select(r => new CatalogRowSnapshot(r.Supplier?.Id, r.SupplierCode, r.PackUnit?.Id, r.PackFactor, r.LastPrice, r.LeadTimeDays))],
+        [.. Suppliers.Where(r => !r.IsBlank).Select(r => new CatalogRowSnapshot(r.Supplier?.Id, r.SupplierCode, r.PackUnit?.Id, r.PackFactor, r.LastPrice, r.LeadTimeDays, r.Vat?.Type))],
         StandardUnitConversion, InventoryType, [.. Storage.Where(r => !r.IsBlank).Select(r => r.ToSnapshot())]);
 
     protected override void RestoreSnapshot(ItemFormSnapshot snapshot, ItemFormSnapshot? settledThen)

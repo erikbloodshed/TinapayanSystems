@@ -1,4 +1,5 @@
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Interfaces;
 
@@ -25,9 +26,9 @@ public interface IItemRepository
 
     /// <summary>
     /// The supplier's last price for the item, as a placed purchase order confirms it: per their pack (their own, or the
-    /// item's purchasing unit), dated today, its catalog entry made when there's none.
+    /// item's purchasing unit), with how the order's prices stand to VAT, dated today, its catalog entry made when there's none.
     /// </summary>
-    Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, CancellationToken cancellationToken);
+    Task SetLastPriceAsync(int itemId, int supplierId, decimal unitPrice, decimal unitFactor, VatType vatType, CancellationToken cancellationToken);
 
     /// <summary>Puts the item in the supplier's catalog with no price, when it isn't there; an entry it has stays as it is.</summary>
     Task AddToCatalogAsync(int itemId, int supplierId, CancellationToken cancellationToken);

@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -22,7 +23,7 @@ public partial class SupplierItemEntityType
             "TinapayanMMS.Domain.Entities.SupplierItem",
             typeof(SupplierItem),
             baseEntityType,
-            propertyCount: 9,
+            propertyCount: 10,
             foreignKeyCount: 3,
             unnamedIndexCount: 3,
             keyCount: 1);
@@ -114,6 +115,17 @@ public partial class SupplierItemEntityType
             sentinel: 0);
         supplierId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         supplierId.AddAnnotation("Relational:ColumnName", "supplier_id");
+
+        var vatType = runtimeEntityType.AddProperty(
+            "VatType",
+            typeof(VatType?),
+            propertyInfo: typeof(SupplierItem).GetProperty("VatType", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SupplierItem).GetField("<VatType>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            maxLength: 20,
+            providerPropertyType: typeof(string));
+        vatType.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        vatType.AddAnnotation("Relational:ColumnName", "vat_type");
 
         var key = runtimeEntityType.AddKey(
             new[] { id });

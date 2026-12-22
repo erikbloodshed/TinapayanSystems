@@ -12,13 +12,14 @@ public readonly record struct PricedLine(decimal Quantity, decimal UnitPrice, de
     }
 }
 
-/// <summary>An order's figures: Subtotal less Discount, plus tax, is the Total.</summary>
+/// <summary>An order's figures: Subtotal less Discount, plus tax where it isn't in the prices already, is the Total.</summary>
 public sealed record OrderTotals(decimal Subtotal, decimal Discount, decimal Tax, decimal Total);
 
 /// <summary>
-/// A purchase order's money (docs/adr/0027), TinapayanHub's OrderRules without the freight: prices are without tax; a
+/// A purchase order's money (docs/adr/0027), TinapayanHub's OrderRules without the freight: a
 /// line's discount is a percentage of its price or an amount off each unit; the tax is its taxing scheme's rate on every
-/// line's amount after discount, rounded once (docs/adr/0042). Every figure is to the centavo, half away from zero.
+/// line's amount after discount, rounded once (docs/adr/0042), added on top or, where the order's prices include it, what of
+/// that amount is tax (docs/adr/0051). Every figure is to the centavo, half away from zero.
 /// </summary>
 public static class PurchaseOrderTotals
 {
@@ -46,8 +47,8 @@ public static class PurchaseOrderTotals
         return NetUnitPrice(line.UnitPrice, line.Discount, line.IsDiscountPercent);
     }
 
-    /// <summary>The order's figures at <paramref name="taxRate"/> percent.</summary>
-    public static OrderTotals Of(IEnumerable<PricedLine> lines, decimal taxRate)
+    /// <summary>The order's figures at <paramref name="taxRate"/> percent, on top of its prices or in them already.</summary>
+    public static OrderTotals Of(IEnumerable<PricedLine> lines, decimal taxRate, bool pricesIncludeTax = false)
     {
         ArgumentNullException.ThrowIfNull(lines);
         decimal subtotal = 0m, net = 0m;
@@ -55,6 +56,11 @@ public static class PurchaseOrderTotals
         {
             subtotal += Gross(line);
             net += Net(line);
+        }
+
+        if (pricesIncludeTax)
+        {
+            return new(subtotal, subtotal - net, Money(net * taxRate / (100m + taxRate)), net);
         }
 
         var tax = Money(net * taxRate / 100m);
@@ -65,6 +71,6 @@ public static class PurchaseOrderTotals
     public static OrderTotals Of(PurchaseOrder order)
     {
         ArgumentNullException.ThrowIfNull(order);
-        return Of(order.Lines.Select(PricedLine.Of), order.TaxRate);
+        return Of(order.Lines.Select(PricedLine.Of), order.TaxRate, order.PricesIncludeTax);
     }
 }

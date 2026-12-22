@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220151828_RetireRequisitionsAndReleases";
+    public override string LastMigrationId => "20261222083131_VatTypes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -900,6 +900,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("date")
                     .HasColumnName("ordered_on");
 
+                b.Property<bool>("PricesIncludeTax")
+                    .HasColumnType("boolean")
+                    .HasColumnName("prices_include_tax");
+
                 b.Property<string>("Reason")
                     .HasMaxLength(300)
                     .HasColumnType("character varying(300)")
@@ -972,6 +976,8 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("purchase_orders", t =>
                     {
+                        t.HasCheckConstraint("CK_PurchaseOrders_PricesIncludeTax", "NOT prices_include_tax OR tax_rate > 0");
+
                         t.HasCheckConstraint("CK_PurchaseOrders_TaxRate", "tax_rate BETWEEN 0 AND 100");
                     });
             });
@@ -2003,6 +2009,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("SupplierId")
                     .HasColumnType("integer")
                     .HasColumnName("supplier_id");
+
+                b.Property<string>("VatType")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("vat_type");
 
                 b.HasKey("Id")
                     .HasName("pk_supplier_items");

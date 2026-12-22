@@ -33,7 +33,7 @@ public sealed record ItemRename(int ItemId, string Name, IReadOnlyList<Applicati
 public sealed record ItemMoves(IReadOnlyList<ItemMove> Moves, IReadOnlyList<ApplicationCore.Rules.SavedVersionCheck> Checks);
 
 /// <summary>A supplier's catalog entry for an item: their code, their own pack (a unit and how many standard units), their last price.</summary>
-public sealed record CatalogEntry(int SupplierId, string? SupplierCode, int? PackUnitId, decimal? PackFactor, decimal? LastPrice, int? LeadTimeDays);
+public sealed record CatalogEntry(int SupplierId, string? SupplierCode, int? PackUnitId, decimal? PackFactor, decimal? LastPrice, int? LeadTimeDays, VatType? VatType = null);
 
 /// <summary>An item as the Items screen edits it (docs/adr/0021): its units, reorder figures, default place and catalog.</summary>
 /// <param name="Measurements">Its weight and dimensions; null from a window from before they were kept, which leaves them as they are.</param>
@@ -84,6 +84,6 @@ public sealed record ItemChoices(
 /// <summary>
 /// An item a supplier sells, as the Suppliers screen's Supplier's Products tab shows it: the last price is of one
 /// <paramref name="Unit"/> (their own pack, else the item's purchasing unit, else its standard unit), set on
-/// <paramref name="PricedOn"/>.
+/// <paramref name="PricedOn"/>, and stands to VAT as <paramref name="VatType"/> says (docs/adr/0051).
 /// </summary>
-public sealed record SupplierCatalogLine(int ItemId, string ItemName, string? SupplierCode, decimal? LastPrice, string Unit = "", DateOnly? PricedOn = null);
+public sealed record SupplierCatalogLine(int ItemId, string ItemName, string? SupplierCode, decimal? LastPrice, string Unit = "", DateOnly? PricedOn = null, VatType VatType = VatType.NoVat);

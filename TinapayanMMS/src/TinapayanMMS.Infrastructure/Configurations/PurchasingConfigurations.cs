@@ -21,7 +21,11 @@ public sealed class PurchaseOrderConfiguration : IEntityTypeConfiguration<Purcha
         builder.Property(o => o.TaxName).HasMaxLength(PurchaseOrder.TaxNameMaxLength);
         builder.HasOne<User>().WithMany().HasForeignKey(o => o.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(o => o.Lines).WithOne().HasForeignKey(l => l.PurchaseOrderId).OnDelete(DeleteBehavior.Cascade);
-        builder.ToTable(table => table.HasCheckConstraint("CK_PurchaseOrders_TaxRate", "tax_rate BETWEEN 0 AND 100"));
+        builder.ToTable(table =>
+        {
+            table.HasCheckConstraint("CK_PurchaseOrders_TaxRate", "tax_rate BETWEEN 0 AND 100");
+            table.HasCheckConstraint("CK_PurchaseOrders_PricesIncludeTax", "NOT prices_include_tax OR tax_rate > 0");
+        });
     }
 }
 

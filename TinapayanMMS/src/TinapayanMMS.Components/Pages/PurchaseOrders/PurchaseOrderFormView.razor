@@ -3,6 +3,7 @@
 @inject PrintPreviews Previews
 @using TinapayanMMS.Components.Pages.Settings
 @inject SettingsSections Settings
+@using TinapayanMMS.ApplicationCore.Rules
 @inject NavigationManager Navigation
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
@@ -124,10 +125,14 @@
                 @{ var totals = State!.Totals; }
                 <div class="order-footer">
                     <div class="order-remarks">
-                        <label class="form-label" for="po-taxing-scheme">Taxing Scheme</label>
                         <div class="order-scheme">
+                            <label class="form-label" for="po-vat">VAT</label>
+                            <label class="form-label" for="po-taxing-scheme">Taxing Scheme</label>
+                            <PickField TItem="VatType" ID="po-vat" Items="VatRules.Types" Value="State!.VatType" ValueChanged="v => State!.VatType = v" TextOf="VatRules.Words"
+                                       Disabled="!State!.CanEditOrder" CssClass="field"
+                                       Tooltip="What the prices on this order are. VAT Exclusive: VAT is added on top. VAT Inclusive: it's in them already, so the total doesn't add it. The supplier's products take it with their prices." />
                             <PickField TItem="TaxingSchemeDetail" ID="po-taxing-scheme" Items="State!.TaxingSchemeChoices" Value="State!.TaxingScheme"
-                                       ValueChanged="v => State!.TaxingScheme = v" TextOf="t => t.Name" Disabled="!State!.CanEditOrder" Placeholder="The supplier's, else none" CssClass="field"
+                                       ValueChanged="v => State!.TaxingScheme = v" TextOf="t => t.Name" Disabled="!State!.CanEditOrder" Placeholder="None" CssClass="field"
                                        Tooltip="What the order is taxed at, on every line's amount after discount: the supplier's to start with. Once goods have come or it's completed, it keeps the rate it was saved at until another scheme is picked." />
                             @if (State!.CanEdit)
                             {
@@ -272,7 +277,7 @@
             new("Unit Price", l => l.UnitPrice)
             {
                 CssClass = "col-number", IsNumber = true, Format = "#,0.00##", ExcelFormat = "#,##0.00##",
-                Tooltip = "The price of one of the line's unit, without tax: the supplier's last to start with.",
+                Tooltip = "The price of one of the line's unit, the supplier's last to start with. VAT, under the lines, says whether VAT is in it.",
                 Edit = row => @<NumberField TValue="decimal?" Value="row.UnitPrice" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.UnitPrice), static (PurchaseOrderLineRow r, decimal? v) => r.UnitPrice = v))"
                                             Format="#,0.00##" Min="0" CssClass="cell-field" />,
             },
@@ -288,7 +293,7 @@
             },
             new("Amount", l => l.Amount)
             {
-                CssClass = "col-number", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money, Tooltip = "Its quantity times its price, less its discount; without tax.",
+                CssClass = "col-number", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money, Tooltip = "Its quantity times its price, less its discount.",
             },
         ];
         _columnsWithReceived =

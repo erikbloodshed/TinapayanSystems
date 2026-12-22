@@ -1,4 +1,5 @@
 using Tinapayan.Shared.Presentation.Screens;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
 
@@ -48,6 +49,15 @@ public sealed class CatalogRow : ObservableRow
         set => RaiseAndSetIfChanged(ref _lastPrice, value);
     }
 
+    private VatChoice? _vat;
+
+    /// <summary>How the price stands to VAT (docs/adr/0051); none follows the supplier's taxing scheme.</summary>
+    public VatChoice? Vat
+    {
+        get => _vat;
+        set => RaiseAndSetIfChanged(ref _vat, value);
+    }
+
     private decimal? _leadTimeDays;
 
     public decimal? LeadTimeDays
@@ -57,11 +67,11 @@ public sealed class CatalogRow : ObservableRow
     }
 
     /// <summary>Nothing picked or typed: a row left so is no entry.</summary>
-    public bool IsBlank => Supplier is null && SupplierCode.Length == 0 && PackUnit is null && PackFactor is null && LastPrice is null && LeadTimeDays is null;
+    public bool IsBlank => Supplier is null && SupplierCode.Length == 0 && PackUnit is null && PackFactor is null && LastPrice is null && Vat is null && LeadTimeDays is null;
 
     public CatalogEntry ToEntry() => new(
         Supplier?.Id ?? 0, string.IsNullOrWhiteSpace(SupplierCode) ? null : SupplierCode.Trim(), PackUnit?.Id, PackUnit is null ? null : PackFactor, LastPrice,
-        LeadTimeDays is { } days ? Whole(days) : null);
+        LeadTimeDays is { } days ? Whole(days) : null, Vat?.Type);
 
     internal static int Whole(decimal value) => value == decimal.Truncate(value) && value is >= int.MinValue and <= int.MaxValue ? (int)value : -1;
 }

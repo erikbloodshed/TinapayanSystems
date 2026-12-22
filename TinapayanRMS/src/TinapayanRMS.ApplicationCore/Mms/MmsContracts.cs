@@ -18,11 +18,11 @@ public sealed record MmsItem(
 /// <summary>A measurement as it was typed: 360 and "g", 50 and "m".</summary>
 public sealed record MmsMeasure(decimal Value, string Unit);
 
-/// <summary>A supplier's last price for an item, before discount and before VAT.</summary>
+/// <summary>A supplier's last price for an item, before discount.</summary>
 /// <param name="Pack">What it's sold in: "bag".</param>
 /// <param name="PackFactor">How many of the item's standard unit one pack holds.</param>
 /// <param name="Price">Per pack; null with none yet.</param>
-/// <param name="VatRate">What VAT adds to it, in percent: 0 for a supplier who isn't registered for VAT.</param>
+/// <param name="VatRate">What VAT adds to it, in percent: 0 where the price has it in already, and for a supplier who isn't registered for VAT.</param>
 /// <param name="PricedOn">The day it was set; null when MMS doesn't know.</param>
 public sealed record MmsSupplierPrice(int SupplierId, string Supplier, string? SupplierCode, string Pack, decimal PackFactor, decimal? Price, decimal VatRate, DateOnly? PricedOn);
 

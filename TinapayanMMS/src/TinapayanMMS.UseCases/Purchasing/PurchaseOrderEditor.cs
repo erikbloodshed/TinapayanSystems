@@ -78,7 +78,7 @@ internal sealed class PurchaseOrderQueries(
         // At the rate it was last saved at: each save takes Settings' while its lines can change.
         return [.. (await orders.ListAsync(cancellationToken)).Select(o => new PurchaseOrderSummary(
             o.Id, o.Number, o.Status, o.OrderedOn, o.SupplierId, names.GetValueOrDefault(o.SupplierId, "?"), o.ExpectedOn,
-            PurchaseOrderTotals.Of(o.Lines.Select(PricedLine.Of), o.TaxRate).Total,
+            PurchaseOrderTotals.Of(o).Total,
             o.CreatedByUserId, o.UpdatedAt, PurchaseOrderRules.ReceivedPercent(o.Lines.Select(l => (l.StandardQuantity, l.ReceivedStandardQuantity)))))];
     }
 
@@ -95,7 +95,8 @@ internal sealed class PurchaseOrderQueries(
         AccessRules.EnsureCanView(current.User, AccessArea.PurchaseOrders);
         var all = await items.ListAsync(cancellationToken);
         var allSuppliers = await suppliers.ListAsync(cancellationToken);
-        var prices = await CatalogPricesAsync(allSuppliers.Select(s => s.Id), cancellationToken);
+        var allSchemes = await schemes.GetAllAsync(cancellationToken);
+        var (prices, starts) = await CatalogPricesAsync(allSuppliers, allSchemes, cancellationToken);
         var stores = await settings.GetAsync(cancellationToken);
         return new(
             [.. all.Select(ReceivingItems.ChoiceOf)],
@@ -104,15 +105,16 @@ internal sealed class PurchaseOrderQueries(
             prices,
             [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)],
             await LastPricesAsync(cancellationToken),
-            [.. (await schemes.GetAllAsync(cancellationToken)).Select(TaxingSchemeDetail.Of)],
-            [.. allSuppliers.Where(s => s.TaxingSchemeId is not null).Select(s => new SupplierTaxingScheme(s.Id, s.TaxingSchemeId!.Value))],
+            [.. allSchemes.Select(TaxingSchemeDetail.Of)],
+            starts,
             ReceivingFields.Of(stores),
             stores.AllowsNegativeStock,
             await FiguresAsync(all, cancellationToken));
     }
 
     private async Task<IReadOnlyList<LastOrderedPrice>> LastPricesAsync(CancellationToken cancellationToken) =>
-        [.. (await orders.LastOrderedLinesAsync(cancellationToken)).Select(l => new LastOrderedPrice(l.ItemId, UnitConversionRules.Rescale(l.UnitPrice, l.UomFactor, 1m)))];
+        [.. (await orders.LastOrderedLinesAsync(cancellationToken)).Select(l => new LastOrderedPrice(
+            l.Line.ItemId, UnitConversionRules.Rescale(l.Line.UnitPrice, l.Line.UomFactor, 1m), l.VatType))];
 
     private async Task<IReadOnlyList<ItemFigures>> FiguresAsync(IReadOnlyList<Item> all, CancellationToken cancellationToken)
     {
@@ -127,19 +129,22 @@ internal sealed class PurchaseOrderQueries(
         ];
     }
 
-    // Every supplier's catalog prices, each per its pack.
-    private async Task<List<CatalogPrice>> CatalogPricesAsync(IEnumerable<int> supplierIds, CancellationToken cancellationToken)
+    // Every supplier's catalog prices, each per its pack, and the taxing scheme and VAT the orders of each start with.
+    private async Task<(List<CatalogPrice> Prices, List<SupplierTaxingScheme> Starts)> CatalogPricesAsync(
+        IReadOnlyList<Supplier> all, IReadOnlyList<TaxingScheme> taxing, CancellationToken cancellationToken)
     {
         List<CatalogPrice> prices = [];
-        foreach (var supplierId in supplierIds)
+        List<SupplierTaxingScheme> starts = [];
+        foreach (var supplier in all)
         {
-            foreach (var (entry, item) in await items.CatalogOfAsync(supplierId, cancellationToken))
-            {
-                prices.Add(new CatalogPrice(supplierId, item.Id, entry.LastPrice, entry.PackFactor ?? item.PurchasingFactor ?? 1m, entry.SupplierCode));
-            }
+            var catalog = await items.CatalogOfAsync(supplier.Id, cancellationToken);
+            var rate = taxing.FirstOrDefault(t => t.Id == supplier.TaxingSchemeId)?.Rate ?? 0m;
+            prices.AddRange(catalog.Select(c => new CatalogPrice(
+                supplier.Id, c.Item.Id, c.Entry.LastPrice, c.Entry.PackFactor ?? c.Item.PurchasingFactor ?? 1m, c.Entry.SupplierCode, VatRules.Of(c.Entry.VatType, rate))));
+            starts.Add(new SupplierTaxingScheme(supplier.Id, supplier.TaxingSchemeId, VatRules.LastOf(catalog.Select(c => c.Entry))));
         }
 
-        return prices;
+        return (prices, starts);
     }
 
     public async Task<IReadOnlyList<ReorderLine>> ReorderAsync(CancellationToken cancellationToken)
@@ -148,7 +153,9 @@ internal sealed class PurchaseOrderQueries(
         var onHand = await stock.OnHandAsync(cancellationToken);
         var onOrder = await orders.OnOrderAsync(cancellationToken);
         var unitNames = (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
-        var supplierNames = (await suppliers.ListAsync(cancellationToken)).Where(s => s.IsActive).ToDictionary(s => s.Id, s => s.Name);
+        var inUse = (await suppliers.ListAsync(cancellationToken)).Where(s => s.IsActive).ToList();
+        var supplierNames = inUse.ToDictionary(s => s.Id, s => s.Name);
+        var taxing = await schemes.GetAllAsync(cancellationToken);
         List<ReorderLine> due = [];
         // A non-stocked item (docs/adr/0047) has no stock to run low.
         foreach (var item in (await items.ListAsync(cancellationToken)).Where(i => i.IsActive && i.ReorderPoint is not null && ReceivingItems.IsStocked(i)))
@@ -163,17 +170,26 @@ internal sealed class PurchaseOrderQueries(
             var factor = item.PurchasingFactor ?? 1m;
             var supplierId = new[] { item.PreferredSupplierId, item.LastSupplierId }.FirstOrDefault(id => id is { } s && supplierNames.ContainsKey(s));
             decimal? price = null;
-            if (supplierId is { } supplier
-                && (await items.CatalogOfAsync(supplier, cancellationToken)).FirstOrDefault(c => c.Item.Id == item.Id) is { Entry.LastPrice: { } last } catalog)
+            var vat = VatType.NoVat;
+            if (supplierId is { } supplier)
             {
-                price = UnitConversionRules.Rescale(last, catalog.Entry.PackFactor ?? factor, factor);
+                var catalog = await items.CatalogOfAsync(supplier, cancellationToken);
+                if (catalog.FirstOrDefault(c => c.Item.Id == item.Id) is { Entry: { LastPrice: { } last } entry })
+                {
+                    // As the order made of it will have its prices stand to VAT.
+                    var schemeId = inUse.First(s => s.Id == supplier).TaxingSchemeId;
+                    var rate = taxing.FirstOrDefault(t => t.Id == schemeId && t.IsActive)?.Rate ?? 0m;
+                    vat = VatRules.StartOf(rate, catalog.Select(c => c.Entry));
+                    price = VatRules.Convert(
+                        UnitConversionRules.Rescale(last, entry.PackFactor ?? factor, factor), VatRules.Of(entry.VatType, rate), vat, rate);
+                }
             }
 
             due.Add(new ReorderLine(
                 item.Id, item.Name, have, coming, item.ReorderPoint!.Value, unitNames.GetValueOrDefault(item.StandardUnitId, string.Empty),
                 unitId, unitNames.GetValueOrDefault(unitId, string.Empty), factor,
                 ReorderRules.Suggest(have, coming, item.ReorderPoint.Value, item.ReorderQuantity, factor),
-                supplierId, supplierId is { } named ? supplierNames[named] : null, price));
+                supplierId, supplierId is { } named ? supplierNames[named] : null, price, vat));
         }
 
         return [.. due.OrderBy(d => d.Supplier ?? "￿", StringComparer.CurrentCultureIgnoreCase).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase)];
@@ -195,7 +211,7 @@ internal sealed class PurchaseOrderEditor(
             async () =>
             {
                 prepared = await PrepareAsync(request, user.Id, cancellationToken);
-                await KeepCatalogPricesAsync(prepared.Order.SupplierId, prepared.Repriced, cancellationToken);
+                await KeepCatalogPricesAsync(prepared.Order, prepared.Repriced, cancellationToken);
                 return prepared.Order.Id;
             },
             cancellationToken);
@@ -216,24 +232,25 @@ internal sealed class PurchaseOrderEditor(
 
     // The supplier's catalog keeps each item's price before discount, from the last of the lines typed or repriced on this
     // save, not given free: a save that changes nothing of a line's price leaves the catalog to the orders since. An item
-    // only given free, or with no price yet, joins the catalog without one, and leaves the price of one that's there.
-    private async Task KeepCatalogPricesAsync(int supplierId, IEnumerable<PurchaseOrderLine> repriced, CancellationToken cancellationToken)
+    // only given free, or with no price yet, joins the catalog without one, and leaves the price of one that's there. How the
+    // order's prices stand to VAT (docs/adr/0051) goes with each.
+    private async Task KeepCatalogPricesAsync(PurchaseOrder order, IEnumerable<PurchaseOrderLine> repriced, CancellationToken cancellationToken)
     {
         // By item, so two orders saved at once take the entries in one order and neither waits for the other in turn.
         foreach (var lines in repriced.GroupBy(l => l.ItemId).OrderBy(g => g.Key))
         {
             if (lines.Where(l => PurchaseOrderTotals.NetUnitPrice(l) > 0m).MaxBy(l => l.SortOrder) is { } line)
             {
-                await items.SetLastPriceAsync(line.ItemId, supplierId, line.UnitPrice, line.UomFactor, cancellationToken);
+                await items.SetLastPriceAsync(line.ItemId, order.SupplierId, line.UnitPrice, line.UomFactor, order.VatType, cancellationToken);
             }
             else
             {
-                await items.AddToCatalogAsync(lines.Key, supplierId, cancellationToken);
+                await items.AddToCatalogAsync(lines.Key, order.SupplierId, cancellationToken);
             }
         }
     }
 
-    // The lines of a save whose price is new: a new line, or another item, unit or price, or the order's supplier changed.
+    // The lines of a save whose price is new: a new line, or another item, unit or price, or the order's supplier or VAT changed.
     // A return to the supplier (docs/adr/0050) names the supplier the goods came from: the order keeps it while one does.
     private async Task EnsureSupplierKeptAsync(PurchaseOrder stored, PurchaseOrder typed, IReadOnlyList<ReceivedLine> came, CancellationToken cancellationToken)
     {
@@ -249,9 +266,14 @@ internal sealed class PurchaseOrderEditor(
         }
     }
 
-    private static List<PurchaseOrderLine> Repriced(IReadOnlyList<PurchaseOrderLine> saved, int savedSupplierId, PurchaseOrder typed) =>
-        [.. typed.Lines.Where(l => typed.SupplierId != savedSupplierId || saved.FirstOrDefault(s => s.Id == l.Id) is not { } was
+    private static List<PurchaseOrderLine> Repriced(PurchaseOrder saved, PurchaseOrder typed) =>
+        [.. typed.Lines.Where(l => typed.SupplierId != saved.SupplierId || IsVatPicked(saved, typed) || saved.Lines.FirstOrDefault(s => s.Id == l.Id) is not { } was
             || (was.ItemId, was.UnitId, was.UnitPrice) != (l.ItemId, l.UnitId, l.UnitPrice))];
+
+    // Whether the save says something else of how the prices stand to VAT, rather than its scheme having been given a rate, or
+    // none, in Settings since.
+    private static bool IsVatPicked(PurchaseOrder saved, PurchaseOrder typed) =>
+        typed.VatType != saved.VatType && (typed.TaxingSchemeId != saved.TaxingSchemeId || (typed.TaxRate > 0m && saved.TaxRate > 0m));
 
     public async Task CompleteAsync(PurchaseOrderStep step, CancellationToken cancellationToken) =>
         await StepAsync(step, [PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived], "placed", order =>
@@ -349,25 +371,18 @@ internal sealed class PurchaseOrderEditor(
                 List<int> made = [];
                 foreach (var bySupplier in request.Lines.GroupBy(l => l.SupplierId))
                 {
-                    var scheme = await SupplierSchemeAsync(bySupplier.Key, all, cancellationToken);
-                    var order = new PurchaseOrder
+                    var order = await StartedOrderAsync(bySupplier.Key, all, cancellationToken);
+                    order.Number = await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, today.Year, cancellationToken);
+                    order.OrderedOn = today;
+                    order.CreatedByUserId = user.Id;
+                    order.Lines = [.. bySupplier.Select(l => new PurchaseOrderLine
                     {
-                        Number = await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, today.Year, cancellationToken),
-                        Status = PurchaseOrderStatus.Placed,
-                        OrderedOn = today,
-                        SupplierId = bySupplier.Key,
-                        CreatedByUserId = user.Id,
-                        TaxingSchemeId = scheme?.Id,
-                        TaxName = scheme?.TaxName ?? string.Empty,
-                        TaxRate = scheme?.Rate ?? 0m,
-                        Lines = [.. bySupplier.Select(l => new PurchaseOrderLine
-                        {
-                            ItemId = l.ItemId, UnitId = l.UnitId, Quantity = l.Quantity, UnitPrice = l.UnitPrice,
-                        })],
-                    };
+                        ItemId = l.ItemId, UnitId = l.UnitId, Quantity = l.Quantity,
+                        UnitPrice = VatRules.Convert(l.UnitPrice, l.VatType ?? order.VatType, order.VatType, order.TaxRate),
+                    })];
                     PurchaseOrderRules.Normalize(order, await ReceivingItems.OfAsync(items, order.Lines.Select(l => l.ItemId), cancellationToken));
                     made.Add(await orders.SaveAsync(order, cancellationToken));
-                    await KeepCatalogPricesAsync(order.SupplierId, order.Lines, cancellationToken);
+                    await KeepCatalogPricesAsync(order, order.Lines, cancellationToken);
                 }
 
                 return made;
@@ -379,6 +394,22 @@ internal sealed class PurchaseOrderEditor(
         }
 
         return ids;
+    }
+
+    // An open order for a supplier, on their taxing scheme, its prices standing to VAT as their last did (docs/adr/0051).
+    private async Task<PurchaseOrder> StartedOrderAsync(int supplierId, IReadOnlyList<TaxingScheme> all, CancellationToken cancellationToken)
+    {
+        var scheme = await SupplierSchemeAsync(supplierId, all, cancellationToken);
+        var catalog = await items.CatalogOfAsync(supplierId, cancellationToken);
+        return new PurchaseOrder
+        {
+            Status = PurchaseOrderStatus.Placed,
+            SupplierId = supplierId,
+            TaxingSchemeId = scheme?.Id,
+            TaxName = scheme?.TaxName ?? string.Empty,
+            TaxRate = scheme?.Rate ?? 0m,
+            PricesIncludeTax = VatRules.StartOf(scheme?.Rate ?? 0m, catalog.Select(c => c.Entry)) == VatType.Inclusive,
+        };
     }
 
     // The scheme an order for a supplier takes when none is picked (Reorder Stock's, say): theirs while it's in use, else No Tax.
@@ -444,14 +475,7 @@ internal sealed class PurchaseOrderEditor(
         var typed = PurchaseOrderMapping.Entity(request.Order);
         if (typed.Id == 0)
         {
-            typed.Status = PurchaseOrderStatus.Placed;
-            typed.CreatedByUserId = userId;
-            await EnsureLocationAsync(typed.LocationId, null, cancellationToken);
-            await TakeSchemeAsync(typed, null, cancellationToken);
-            PurchaseOrderRules.Normalize(typed, await ReceivingItems.OfAsync(items, typed.Lines.Select(l => l.ItemId), cancellationToken));
-            typed.Number = await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, typed.OrderedOn.Year, cancellationToken);
-            await orders.SaveAsync(typed, cancellationToken);
-            return new(typed, typed.Lines, [], false);
+            return await PrepareNewAsync(typed, request.Order.VatType ?? VatType.Exclusive, userId, cancellationToken);
         }
 
         await orders.LockAsync(typed.Id, cancellationToken);
@@ -488,33 +512,44 @@ internal sealed class PurchaseOrderEditor(
         var settled = came.Count > 0 || stored.Status != PurchaseOrderStatus.Placed;
         await EnsureSupplierKeptAsync(stored, typed, came, cancellationToken);
 
-        if (!settled || typed.TaxingSchemeId != stored.TaxingSchemeId)
-        {
-            await TakeSchemeAsync(typed, stored.TaxingSchemeId, cancellationToken);
-        }
-        else
-        {
-            (typed.TaxName, typed.TaxRate) = (stored.TaxName, stored.TaxRate);
-        }
-
+        await TakeTaxAsync(typed, request.Order.VatType, stored, settled, cancellationToken);
         var lineItems = await ReceivingItems.OfAsync(items, typed.Lines.Concat(stored.Lines).Select(l => l.ItemId), cancellationToken);
         PurchaseOrderRules.Normalize(typed, lineItems, await KeptFactorsAsync(stored, settled, lineItems, cancellationToken));
         var keepUp = EnsureWhatCameKept(stored, typed, came, lineItems);
         typed.Status = PurchaseOrderRules.AfterEdit(stored.Status, stored.Lines, typed.Lines);
         typed.Reason = typed.Status == PurchaseOrderStatus.ClosedShort ? stored.Reason : null;
         typed.Number ??= await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, typed.OrderedOn.Year, cancellationToken);
-        // A completed order is history: correcting it leaves the catalog's prices to the orders since, and only adds what the
-        // supplier didn't have.
-        var repriced = Repriced(stored.Lines, stored.SupplierId, typed);
-        if (PurchaseOrderRules.IsCompleted(stored.Status) && repriced.Count > 0)
-        {
-            var sold = (await items.CatalogOfAsync(typed.SupplierId, cancellationToken)).Select(c => c.Item.Id).ToHashSet();
-            repriced = [.. repriced.Where(l => !sold.Contains(l.ItemId))];
-        }
-
+        var repriced = await ForCatalogAsync(stored, typed, cancellationToken);
         await orders.SaveAsync(typed, cancellationToken);
         var itemsMoved = await KeepUpWhatCameAsync(stored.SupplierId, typed, keepUp, cancellationToken);
         return new(typed, repriced, itemsMoved, keepUp.MovesSupplier);
+    }
+
+    // The lines a save prices the catalog by. A completed order is history: correcting it leaves the catalog's prices to the
+    // orders since, and only adds what the supplier didn't have.
+    private async Task<List<PurchaseOrderLine>> ForCatalogAsync(PurchaseOrder stored, PurchaseOrder typed, CancellationToken cancellationToken)
+    {
+        var repriced = Repriced(stored, typed);
+        if (!PurchaseOrderRules.IsCompleted(stored.Status) || repriced.Count == 0)
+        {
+            return repriced;
+        }
+
+        var sold = (await items.CatalogOfAsync(typed.SupplierId, cancellationToken)).Select(c => c.Item.Id).ToHashSet();
+        return [.. repriced.Where(l => !sold.Contains(l.ItemId))];
+    }
+
+    // A new order, numbered and open.
+    private async Task<Prepared> PrepareNewAsync(PurchaseOrder typed, VatType vat, int userId, CancellationToken cancellationToken)
+    {
+        typed.Status = PurchaseOrderStatus.Placed;
+        typed.CreatedByUserId = userId;
+        await EnsureLocationAsync(typed.LocationId, null, cancellationToken);
+        await TakeSchemeAsync(typed, vat, null, cancellationToken);
+        PurchaseOrderRules.Normalize(typed, await ReceivingItems.OfAsync(items, typed.Lines.Select(l => l.ItemId), cancellationToken));
+        typed.Number = await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, typed.OrderedOn.Year, cancellationToken);
+        await orders.SaveAsync(typed, cancellationToken);
+        return new(typed, typed.Lines, [], false);
     }
 
     // What came on the order stays as it came (docs/adr/0043): the order lines its received lines name, and its date no
@@ -585,16 +620,42 @@ internal sealed class PurchaseOrderEditor(
     // and whether what came moved to another supplier.
     private sealed record Prepared(PurchaseOrder Order, IReadOnlyList<PurchaseOrderLine> Repriced, IReadOnlyList<int> ItemsMoved, bool MovedWhatCame);
 
+    // A saved order's tax: as it was saved once it's settled, until another scheme is picked or VAT comes on or off it; its
+    // prices can still be said to have the VAT in them or not. None sent for how they stand to VAT is as it was.
+    private async Task TakeTaxAsync(PurchaseOrder typed, VatType? sent, PurchaseOrder stored, bool settled, CancellationToken cancellationToken)
+    {
+        var vat = sent ?? (stored.PricesIncludeTax ? VatType.Inclusive : VatType.Exclusive);
+        var sameVat = sent is null || (vat == VatType.NoVat) == (stored.VatType == VatType.NoVat);
+        if (settled && sameVat && typed.TaxingSchemeId == stored.TaxingSchemeId)
+        {
+            (typed.TaxName, typed.TaxRate, typed.PricesIncludeTax) = (stored.TaxName, stored.TaxRate, stored.TaxRate > 0m && vat == VatType.Inclusive);
+            return;
+        }
+
+        await TakeSchemeAsync(typed, vat, stored.TaxingSchemeId, cancellationToken);
+    }
+
     // An order whose lines can change takes its taxing scheme's tax name and rate: one in use, or the one it already names;
-    // with none picked, the supplier's, else none, at 0%.
-    private async Task TakeSchemeAsync(PurchaseOrder typed, int? storedSchemeId, CancellationToken cancellationToken)
+    // with none picked, the supplier's, else none, at 0%. No VAT (docs/adr/0051) lets go of a scheme with a rate.
+    private async Task TakeSchemeAsync(PurchaseOrder typed, VatType vat, int? storedSchemeId, CancellationToken cancellationToken)
     {
         var all = await schemes.GetAllAsync(cancellationToken);
         var scheme = typed.TaxingSchemeId is { } id
             ? all.FirstOrDefault(t => t.Id == id && (t.IsActive || t.Id == storedSchemeId))
                 ?? throw new BusinessRuleException("That taxing scheme isn't in use any more. Pick another.")
-            : await SupplierSchemeAsync(typed.SupplierId, all, cancellationToken);
+            : vat == VatType.NoVat ? null : await SupplierSchemeAsync(typed.SupplierId, all, cancellationToken);
+        if (vat == VatType.NoVat && scheme is { Rate: > 0m })
+        {
+            scheme = null;
+        }
+
+        if (vat == VatType.Inclusive && scheme is null)
+        {
+            throw new BusinessRuleException("Prices with VAT in them need a taxing scheme that says its rate. Pick one.");
+        }
+
         (typed.TaxingSchemeId, typed.TaxName, typed.TaxRate) = (scheme?.Id, scheme?.TaxName ?? string.Empty, scheme?.Rate ?? 0m);
+        typed.PricesIncludeTax = typed.TaxRate > 0m && vat == VatType.Inclusive;
     }
 
     // A location to receive into is an active one, or the one the order already names.
@@ -624,7 +685,7 @@ internal static class PurchaseOrderMapping
         [.. o.Lines.Select(l => new PurchaseOrderLineDetail(
             l.Id, l.ItemId, l.UnitId, l.Quantity, l.UnitPrice, l.UomFactor, l.StandardQuantity, l.ReceivedStandardQuantity,
             l.Discount, l.IsDiscountPercent, l.ReturnedStandardQuantity))],
-        o.LocationId, o.SupplierReference, o.TaxRate, o.TaxingSchemeId, o.TaxName);
+        o.LocationId, o.SupplierReference, o.TaxRate, o.TaxingSchemeId, o.TaxName, o.VatType);
 
     public static PurchaseOrder Entity(PurchaseOrderDetail d) => new()
     {

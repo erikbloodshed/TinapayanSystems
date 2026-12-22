@@ -5,7 +5,7 @@ using TinapayanMMS.Domain.Enums;
 namespace TinapayanMMS.Presentation.Items;
 
 /// <summary>A row of an item's Suppliers table as an undo step holds it.</summary>
-public sealed record CatalogRowSnapshot(int? SupplierId, string SupplierCode, int? PackUnitId, decimal? PackFactor, decimal? LastPrice, decimal? LeadTimeDays);
+public sealed record CatalogRowSnapshot(int? SupplierId, string SupplierCode, int? PackUnitId, decimal? PackFactor, decimal? LastPrice, decimal? LeadTimeDays, VatType? VatType = null);
 
 /// <summary>
 /// An item's form as one undo step holds it (ItemForm): which item it is, and every field and Suppliers row as typed, the

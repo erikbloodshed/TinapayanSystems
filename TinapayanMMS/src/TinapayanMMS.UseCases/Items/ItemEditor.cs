@@ -40,7 +40,7 @@ public interface IItemEditor
 /// <inheritdoc cref="IItemQueries"/>
 internal sealed class ItemQueries(
     IItemRepository items, ICategoryRepository categories, IUnitOfMeasureRepository units, ILocationRepository locations, ISupplierRepository suppliers,
-    IStockReads stock, IStoresSettingsRepository settings, ICurrentUser current) : IItemQueries
+    IStockReads stock, IStoresSettingsRepository settings, ITaxingSchemeRepository schemes, ICurrentUser current) : IItemQueries
 {
     public const string GoneText = "That item isn't there any more.";
 
@@ -88,9 +88,12 @@ internal sealed class ItemQueries(
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Suppliers);
         var unitNames = (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
+        var schemeId = (await suppliers.FindAsync(supplierId, cancellationToken))?.TaxingSchemeId;
+        var rate = (await schemes.GetAllAsync(cancellationToken)).FirstOrDefault(t => t.Id == schemeId)?.Rate ?? 0m;
         return [.. (await items.CatalogOfAsync(supplierId, cancellationToken)).Select(row => new SupplierCatalogLine(
             row.Item.Id, row.Item.Name, row.Entry.SupplierCode, row.Entry.LastPrice,
-            unitNames.GetValueOrDefault(row.Entry.PackUnitId ?? row.Item.PurchasingUnitId ?? row.Item.StandardUnitId, string.Empty), row.Entry.PricedOn))];
+            unitNames.GetValueOrDefault(row.Entry.PackUnitId ?? row.Item.PurchasingUnitId ?? row.Item.StandardUnitId, string.Empty), row.Entry.PricedOn,
+            VatRules.Of(row.Entry.VatType, rate)))];
     }
 }
 
@@ -262,7 +265,7 @@ internal static class ItemMapping
         i.Id, i.Name, i.Description, i.CategoryId, i.StandardUnitId, i.PurchasingUnitId, i.PurchasingFactor, i.IssuingUnitId, i.IssuingFactor,
         i.ReorderPoint, i.ReorderQuantity, i.PreferredSupplierId, i.LastSupplierId, i.DefaultLocationId, i.DefaultSublocation,
         i.Remarks, i.IsActive, i.RmsMaterialId, i.UpdatedAt,
-        [.. i.Suppliers.Select(s => new CatalogEntry(s.SupplierId, s.SupplierCode, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays))], i.Measurements,
+        [.. i.Suppliers.Select(s => new CatalogEntry(s.SupplierId, s.SupplierCode, s.PackUnitId, s.PackFactor, s.LastPrice, s.LeadTimeDays, s.VatType))], i.Measurements,
         i.InventoryType);
 
     public static Item Entity(ItemDetail d) => new()
@@ -292,6 +295,7 @@ internal static class ItemMapping
             PackUnitId = s.PackUnitId,
             PackFactor = s.PackFactor,
             LastPrice = s.LastPrice,
+            VatType = s.VatType,
             LeadTimeDays = s.LeadTimeDays,
         })],
     };

@@ -53,3 +53,8 @@ price list told TinapayanRMS. inFlow has no tax column on the lines: the order p
 - **A shop default scheme with the supplier's VAT tick kept.** Two places say what an order is taxed at.
 - **Leaving the data to be set again by hand after the update.** Every supplier would lose its VAT, and an order with no
   taxed line would read as taxed at its kept rate.
+
+## Amended 2026-12-22: the prices can have the tax in them
+
+ADR 0051: an order's prices have the scheme's tax added on top, as here, or in them already, and an order on No VAT names no
+scheme with a rate.

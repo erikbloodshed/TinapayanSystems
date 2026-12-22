@@ -144,7 +144,105 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         (copy.TaxingScheme?.Id, copy.Total).Should().Be(((int?)TaxingScheme.VatId, 5040m), "the copy keeps the order's taxing scheme");
 
         copy.TaxingScheme = copy.Choices.TaxingSchemes.Single(t => t.Id == TaxingScheme.NoTaxId);
-        (copy.TaxText, copy.Total).Should().Be(("Tax 0%", 4500m), "another scheme picked taxes the lines at its rate");
+        (copy.TaxText, copy.Total).Should().Be(("No VAT", 4500m), "another scheme picked taxes the lines at its rate");
+        copy.VatType.Should().Be(VatType.NoVat);
+        copy.VatType = VatType.Inclusive;
+        (copy.TaxingScheme?.Name, copy.TaxText, copy.Totals).Should().Be(("VAT", "Includes VAT 12%", new OrderTotals(5000m, 500m, 482.14m, 4500m)),
+            "the supplier's scheme says the rate, and VAT is in the prices");
+        copy.PriceFor(copy.Choices.Items.Single(), copy.Lines.Single().Unit).Should().Be(1400m, "their 1,250 without VAT, as this order's prices are");
+        await copy.SaveCommand.ExecuteAsync();
+        copy.ErrorMessage.Should().BeNull();
+        (await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(copy.EditingId, Cancellation)).VatType.Should().Be(VatType.Inclusive);
+        copy.VatType = VatType.NoVat;
+        (copy.TaxingScheme, copy.Total, copy.HasUnsavedChanges).Should().Be(((TaxingSchemeDetail?)null, 4500m, true));
+    });
+
+    [Test]
+    public Task A_completed_order_keeps_its_tax_on_the_screen_when_its_scheme_is_given_no_rate() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, string.Empty, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]) { TaxingSchemeId = TaxingScheme.VatId }, null), Cancellation);
+        var opened = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, opened.UpdatedAt, "Enough"), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        await Settle.UntilAsync(view.Form!, () => view.Form!.AreDetailsReady && view.Form.Status == PurchaseOrderStatus.ClosedShort);
+        var schemes = UseCase<ITaxingSchemeEditor>(buyer);
+        var vat = (await schemes.GetAllAsync(Cancellation)).Single(t => t.Id == TaxingScheme.VatId);
+
+        await schemes.SaveAsync(new([], [vat with { Rate = 0m }], []), Cancellation);
+        await view.LoadCommand.ExecuteAsync();
+
+        (view.Form!.VatType, view.Form.TaxText, view.Form.Total, view.Form.HasUnsavedChanges).Should().Be((VatType.Exclusive, "VAT 12%", 5600m, false));
+        view.Form.VatType = VatType.Inclusive;
+        (view.Form.TaxingScheme?.Id, view.Form.TaxText, view.Form.Total, view.Form.ErrorMessage).Should().Be(
+            ((int?)TaxingScheme.VatId, "Includes VAT 12%", 5000m, (string?)null), "it keeps its rate, whatever its scheme's is now");
+    });
+
+    [Test]
+    public Task An_open_order_follows_its_schemes_rate_from_none_and_back() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var schemes = UseCase<ITaxingSchemeEditor>(buyer);
+        async Task RateAsync(decimal rate)
+        {
+            var vat = (await schemes.GetAllAsync(Cancellation)).Single(t => t.Id == TaxingScheme.VatId);
+            await schemes.SaveAsync(new([], [vat with { Rate = rate }], []), Cancellation);
+        }
+
+        await RateAsync(0m);
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, string.Empty, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]) { TaxingSchemeId = TaxingScheme.VatId }, null), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.EditingId == id);
+        form.VatType.Should().Be(VatType.NoVat);
+
+        await RateAsync(12m);
+        await view.LoadCommand.ExecuteAsync();
+        (form.VatType, form.Total, form.HasUnsavedChanges).Should().Be((VatType.Exclusive, 5600m, false));
+        form.Remarks = "Rush";
+        await form.SaveCommand.ExecuteAsync();
+        var saved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        (saved.TaxingSchemeId, saved.TaxRate).Should().Be(((int?)TaxingScheme.VatId, 12m));
+
+        await RateAsync(0m);
+        await view.LoadCommand.ExecuteAsync();
+        (form.VatType, form.TaxText, form.Total).Should().Be((VatType.NoVat, "No VAT", 5000m));
+    });
+
+    [Test]
+    public Task A_price_filled_in_before_the_supplier_is_worked_out_for_their_VAT_and_a_typed_one_stays() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, string.Empty, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1120m)]) { TaxingSchemeId = TaxingScheme.VatId, VatType = VatType.Inclusive }, null), Cancellation);
+        await UseCase<ISupplierEditor>(buyer).SaveAsync(
+            new SupplierSaveRequest(new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null) { TaxingSchemeId = TaxingScheme.VatId }, null), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        await view.List.NewFormCommand.ExecuteAsync();
+        var form = view.Form!;
+        foreach (var typed in new decimal?[] { null, 1200m })
+        {
+            var line = form.NewLine();
+            line.Item = form.Choices.Items.Single(i => i.Id == w.Flour);
+            form.Lines.Add(line);
+            line.UnitPrice.Should().Be(1120m, "as last ordered from anyone, the order having no VAT yet");
+            line.UnitPrice = typed ?? line.UnitPrice;
+        }
+
+        form.Supplier = form.Choices.Suppliers.Single(c => c.Name == "Bakers Supply");
+
+        form.VatType.Should().Be(VatType.Exclusive);
+        form.Lines.Where(l => !l.IsBlank).Select(l => l.UnitPrice).Should().Equal(1000m, 1200m);
     });
 
     [Test]

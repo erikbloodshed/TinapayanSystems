@@ -304,7 +304,7 @@ public sealed class ReorderState : ScreenState
         }
 
         var ids = await _editor.MakeOrdersAsync(
-            new MakeOrdersRequest([.. picked.Select(r => new MakeOrderLine(r.Line.ItemId, r.Line.SupplierId!.Value, r.Line.UnitId, r.Quantity ?? r.Line.Suggested, r.Line.UnitPrice ?? 0m))]),
+            new MakeOrdersRequest([.. picked.Select(r => new MakeOrderLine(r.Line.ItemId, r.Line.SupplierId!.Value, r.Line.UnitId, r.Quantity ?? r.Line.Suggested, r.Line.UnitPrice ?? 0m, r.Line.VatType))]),
             CancellationToken.None);
         await LoadCommand.ExecuteAsync();
         await _view.OpenMadeAsync(ids);

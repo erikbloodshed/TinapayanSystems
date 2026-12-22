@@ -3,6 +3,7 @@ using CsCheck;
 using Serilog;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Testing.Screens;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Purchasing;
@@ -33,6 +34,7 @@ public class PurchaseOrderFormUndoTests
         Gen.Select(Gen.Int[0, 3], Gen.Int[0, 3]).Select((r, d) => (Step)new TypeDiscount(r, d)),
         Gen.Int[0, 3].Select(r => (Step)new FlipPercent(r)),
         Gen.Int[0, 2].Select(t => (Step)new PickScheme(t)),
+        Gen.Int[0, 2].Select(t => (Step)new PickVat(VatRules.Types[t])),
         Gen.Const<Step>(new Undo()),
         Gen.Const<Step>(new Redo()));
 
@@ -67,10 +69,10 @@ public class PurchaseOrderFormUndoTests
                 model.ShouldMatch(form.History, form.Snapshot(), $"after {step}");
                 var totals = form.Totals;
                 (totals.Subtotal - totals.Discount).Should().Be(form.Lines.Sum(l => l.Amount ?? 0m), "the amounts are the lines' after discount");
-                totals.Total.Should().Be(totals.Subtotal - totals.Discount + totals.Tax, "the total is the amounts with tax");
-                totals.Tax.Should().Be(
-                    decimal.Round((totals.Subtotal - totals.Discount) * (form.TaxingScheme?.Rate ?? 0m) / 100m, 2, MidpointRounding.AwayFromZero),
-                    "the order's scheme taxes every line");
+                var (net, rate, within) = (totals.Subtotal - totals.Discount, form.TaxingScheme?.Rate ?? 0m, form.VatType == VatType.Inclusive);
+                (form.VatType == VatType.NoVat).Should().Be(rate == 0m, "VAT is what the scheme's rate says there is");
+                totals.Total.Should().Be(within ? net : net + totals.Tax, "the total is the amounts with tax, added when it isn't in them");
+                totals.Tax.Should().Be(decimal.Round(net * rate / (within ? 100m + rate : 100m), 2, MidpointRounding.AwayFromZero), "the order's scheme taxes every line");
             }
         }, threads: 1, iter: 200);
         return Task.CompletedTask;
@@ -116,6 +118,10 @@ public class PurchaseOrderFormUndoTests
             case PickScheme(var t):
                 form.TaxingScheme = t < form.Choices.TaxingSchemes.Count ? form.Choices.TaxingSchemes[t] : null;
                 break;
+            case PickVat(var vat):
+                form.VatType = vat;
+                form.VatType.Should().Be(vat);
+                break;
         }
     }
 
@@ -149,6 +155,7 @@ public class PurchaseOrderFormUndoTests
     private sealed record FlipPercent(int Row) : Step;
 
     private sealed record PickScheme(int Scheme) : Step;
+    private sealed record PickVat(VatType Type) : Step;
 
     private sealed record Undo : Step;
 

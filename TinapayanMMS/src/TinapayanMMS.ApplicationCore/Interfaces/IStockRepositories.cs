@@ -136,7 +136,7 @@ public interface IPurchaseOrderRepository
     /// Each item's line on the latest order placed with it (placed, received or completed), the last such line on that
     /// order; a line given free passed over.
     /// </summary>
-    Task<IReadOnlyList<PurchaseOrderLine>> LastOrderedLinesAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<LastOrderedLine>> LastOrderedLinesAsync(CancellationToken cancellationToken);
 
     /// <summary>
     /// Locks the order's row until the transaction ends (FOR UPDATE): its steps and receiving on it take it first, so two
@@ -175,4 +175,10 @@ public interface IPurchaseOrderStockRepository
     /// line's other figures, and the stock it moved, left as they are.
     /// </summary>
     Task SetLinePricesAsync(IReadOnlyList<(int LineId, decimal UnitPrice)> prices, CancellationToken cancellationToken);
+}
+
+/// <summary>The line an item was last ordered on, and whether its order's prices had a tax, and had it in them already.</summary>
+public sealed record LastOrderedLine(PurchaseOrderLine Line, decimal TaxRate, bool PricesIncludeTax)
+{
+    public VatType VatType => new PurchaseOrder { TaxRate = TaxRate, PricesIncludeTax = PricesIncludeTax }.VatType;
 }

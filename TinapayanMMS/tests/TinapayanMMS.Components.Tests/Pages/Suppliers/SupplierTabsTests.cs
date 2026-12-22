@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.Components.Pages.Suppliers;
 using TinapayanMMS.Components.Tests.Fixtures;
+using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Suppliers;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Suppliers;
@@ -16,12 +17,13 @@ public class SupplierTabsTests
     {
         await using var context = AppServices.NewContext();
         var state = context.Services.GetRequiredService<SuppliersState>();
-        state.Products.ReplaceWith([new SupplierCatalogLine(4, "Flour", "MC-1", 1250m, "sk", new DateOnly(2026, 12, 22)), new SupplierCatalogLine(5, "Yeast", null, null, "kg")]);
+        state.Products.ReplaceWith([new SupplierCatalogLine(4, "Flour", "MC-1", 1250m, "sk", new DateOnly(2026, 12, 22), VatType.Inclusive), new SupplierCatalogLine(5, "Yeast", null, null, "kg")]);
 
         var tab = context.Render<SupplierProducts>(p => p.Add(t => t.State, state));
 
         tab.FindAll("tbody a").Select(a => (a.TextContent, a.GetAttribute("href"))).Should().Equal(("Flour", "items/4"), ("Yeast", "items/5"));
-        tab.FindAll("tbody tr:not(.fill-row)")[1].Children.Select(c => c.TextContent.Trim()).Should().Equal("Yeast", "", "", "kg", "");
+        tab.FindAll("tbody tr:not(.fill-row)")[0].Children[4].TextContent.Trim().Should().Be("VAT Inclusive");
+        tab.FindAll("tbody tr:not(.fill-row)")[1].Children.Select(c => c.TextContent.Trim()).Should().Equal("Yeast", "", "", "kg", "", "");
     }
 
     [Test]
