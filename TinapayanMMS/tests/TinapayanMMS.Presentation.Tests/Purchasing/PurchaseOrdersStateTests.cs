@@ -727,6 +727,49 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task A_sack_kept_in_grams_starts_at_the_very_price_it_was_last_ordered_at() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var flour = await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation);
+        var sugar = await UseCase<IItemEditor>(buyer).SaveAsync(
+            new ItemSaveRequest(flour with { Id = 0, Name = "Sugar", PurchasingFactor = 25000m, Suppliers = [] }, null), Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, sugar, w.Sack, 4m, 1251m)]), null), Cancellation);
+
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        await view.List.NewFormCommand.ExecuteAsync();
+        var line = view.Form!.NewLine();
+        line.Item = view.Form.Choices.Items.Single(i => i.Id == sugar);
+
+        line.UnitPrice.Should().Be(1251m);
+    });
+
+    [Test]
+    public Task A_suppliers_price_of_0_is_none_and_the_line_starts_as_last_ordered() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1300m)]), null), Cancellation);
+        await using (var db = CreateDbContext())
+        {
+            await db.Set<SupplierItem>().ExecuteUpdateAsync(set => set.SetProperty(s => s.LastPrice, 0m), Cancellation);
+        }
+
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        await view.List.NewFormCommand.ExecuteAsync();
+        var form = view.Form!;
+        form.Supplier = form.Choices.Suppliers.Single(c => c.Id == w.Mills);
+        var line = form.NewLine();
+        line.Item = form.Choices.Items.Single(i => i.Id == w.Flour);
+
+        line.UnitPrice.Should().Be(1300m);
+    });
+
+    [Test]
     public Task Reorder_stock_names_the_items_with_no_price_and_makes_no_order_until_theyre_unticked() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();

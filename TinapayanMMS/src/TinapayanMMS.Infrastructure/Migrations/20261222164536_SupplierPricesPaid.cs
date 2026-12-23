@@ -44,8 +44,9 @@ public partial class _20261222164536_SupplierPricesPaid : Migration
             scale: 4,
             nullable: true);
 
-        // Nothing says which of them came and which were imported: kept as imported, so none goes with a delivery taken off.
-        migrationBuilder.Sql("UPDATE supplier_items SET imported_price = last_price, imported_on = priced_on WHERE last_price IS NOT NULL;");
+        // Nothing says which of them came and which were imported: kept as imported, so none goes with a delivery taken off; one
+        // with no price too, as an import of a supplier with none is.
+        migrationBuilder.Sql("UPDATE supplier_items SET imported_price = last_price, imported_on = CASE WHEN last_price IS NULL THEN CURRENT_DATE ELSE priced_on END;");
     }
 
     /// <inheritdoc />

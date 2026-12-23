@@ -28,7 +28,7 @@ only after the VAT was worked out by hand. It was written as an order was saved,
   It's worked out again as the order's VAT is changed, so it isn't charged twice; a price typed or copied stays.
   Another supplier picked brings theirs in the same way (2026-12-23), on the same VAT or not: with none of theirs, the price last
   ordered at from anyone, else blank. Reorder Stock starts from the same, and makes no
-  order of an item with none. An amount off each unit goes with a filled-in price as
+  order of an item with none. A supplier's 0, which only an import says, is none. An amount off each unit goes with a filled-in price as
   the VAT changes, and stays as typed with another supplier.
 - **A supplier's next order starts as their last one with any VAT had it** (`SuppliersIncludingTaxAsync`), as the products no longer say.
 - **An import's price is what's paid.** A file that still has a VAT column has it added to a price that's without it; one it doesn't

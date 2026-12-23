@@ -112,9 +112,10 @@ internal sealed class PurchaseOrderQueries(
             await FiguresAsync(all, cancellationToken));
     }
 
+    // Not rounded: a sack's price per gram would come back as another price of the sack. The form rounds what it makes of it.
     private async Task<IReadOnlyList<LastOrderedPrice>> LastPricesAsync(CancellationToken cancellationToken) =>
         [.. (await orders.LastOrderedLinesAsync(cancellationToken)).Select(l => new LastOrderedPrice(
-            l.Line.ItemId, UnitConversionRules.Rescale(l.Line.UnitPrice, l.Line.UomFactor, 1m), l.VatType))];
+            l.Line.ItemId, l.Line.UnitPrice / l.Line.UomFactor, l.VatType))];
 
     private async Task<IReadOnlyList<ItemFigures>> FiguresAsync(IReadOnlyList<Item> all, CancellationToken cancellationToken)
     {
@@ -177,13 +178,13 @@ internal sealed class PurchaseOrderQueries(
                 var rate = taxing.FirstOrDefault(t => t.Id == schemeId && t.IsActive)?.Rate ?? 0m;
                 vat = VatRules.StartOf(rate, including.Contains(supplier));
                 var catalog = await items.CatalogOfAsync(supplier, cancellationToken);
-                if (catalog.FirstOrDefault(c => c.Item.Id == item.Id) is { Entry.LastPrice: { } last })
+                if (catalog.FirstOrDefault(c => c.Item.Id == item.Id) is { Entry.LastPrice: > 0m and var last })
                 {
                     price = VatRules.Convert(last, VatType.Inclusive, vat, rate);
                 }
                 else if (lastOrdered.GetValueOrDefault(item.Id) is { } ordered)
                 {
-                    // None of theirs yet: as last ordered from anyone, as an order's line starts.
+                    // None of theirs yet, or an import's 0: as last ordered from anyone, as an order's line starts.
                     price = VatRules.Convert(UnitConversionRules.Rescale(ordered.Line.UnitPrice, ordered.Line.UomFactor, factor), ordered.VatType, vat, rate);
                 }
             }

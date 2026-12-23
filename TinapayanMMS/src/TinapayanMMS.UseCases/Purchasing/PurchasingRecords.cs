@@ -39,7 +39,7 @@ public sealed record PurchaseOrderStep(int Id, DateTime? OpenedSavedAt, string? 
 /// <summary>A supplier's last price for an item, any VAT in it (docs/adr/0053), of a unit of <paramref name="UnitFactor"/> standard units, as a new line starts from.</summary>
 public sealed record CatalogPrice(int SupplierId, int ItemId, decimal? LastPrice, decimal UnitFactor);
 
-/// <summary>The price last ordered at for an item, from any supplier, per one standard unit, before discount.</summary>
+/// <summary>The price last ordered at for an item, from any supplier, per one standard unit, not rounded, before discount.</summary>
 public sealed record LastOrderedPrice(int ItemId, decimal StandardUnitPrice, VatType VatType = VatType.NoVat);
 
 /// <summary>

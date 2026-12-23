@@ -96,30 +96,33 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             var name = line.Required("Item");
             var found = known.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))
                 ?? throw new BusinessRuleException($"There's no item {name}.");
-            var item = await itemQueries.GetAsync(found.Id, cancellationToken);
-            var was = item.Suppliers.FirstOrDefault(e => e.SupplierId == supplierId);
-            var entry = was ?? new CatalogEntry(supplierId, null);
-            line.Apply("Last Price", v => entry = entry with { LastPrice = CsvLine.OptionalFigure("Last Price", v) });
-
-            // A file exported before docs/adr/0052 has its price per the supplier's own pack, where they had one: made one of the
-            // purchasing unit, as the update made those it found.
-            line.Apply("Pack Factor", v => entry = CsvLine.OptionalFigure("Pack Factor", v) is not { } pack || entry.LastPrice is not { } perPack || line.Value("Last Price") is null ? entry
-                : pack > 0m ? entry with { LastPrice = UnitConversionRules.Rescale(perPack, pack, item.PurchasingFactor ?? 1m) }
-                : throw new BusinessRuleException("Pack Factor must be above 0."));
-            // The price is what's paid. A file that says how its prices stand to VAT has it put in where it's added on top; one
-            // with a pack is from before the prices were what's paid, and says nothing where it has no VAT column.
-            if ((line.Value("VAT") ?? (line.Value("Pack Factor") is null ? null : string.Empty)) is { } vat && VatRules.TypeOf("VAT", vat) is var said && line.Value("Last Price") is not null && entry.LastPrice is { } price)
+            return await supplierPrices.HoldingAsync(found.Id, async () =>
             {
-                entry = entry with { LastPrice = await supplierPrices.PaidAsync(supplierId, price, said, cancellationToken) };
-            }
+                var item = await itemQueries.GetAsync(found.Id, cancellationToken);
+                var was = item.Suppliers.FirstOrDefault(e => e.SupplierId == supplierId);
+                var entry = was ?? new CatalogEntry(supplierId, null);
+                line.Apply("Last Price", v => entry = entry with { LastPrice = CsvLine.OptionalFigure("Last Price", v) });
 
-            // A file with no price in it changes none, nor says the one there is was imported.
-            if (was?.LastPrice is null || line.Value("Last Price") is not null)
-            {
-                await supplierPrices.SaveAsync(item.Id, entry, cancellationToken);
-            }
+                // A file exported before docs/adr/0052 has its price per the supplier's own pack, where they had one: made one of the
+                // purchasing unit, as the update made those it found.
+                line.Apply("Pack Factor", v => entry = CsvLine.OptionalFigure("Pack Factor", v) is not { } pack || entry.LastPrice is not { } perPack || line.Value("Last Price") is null ? entry
+                    : pack > 0m ? entry with { LastPrice = UnitConversionRules.Rescale(perPack, pack, item.PurchasingFactor ?? 1m) }
+                    : throw new BusinessRuleException("Pack Factor must be above 0."));
+                // The price is what's paid. A file that says how its prices stand to VAT has it put in where it's added on top; one
+                // with a pack is from before the prices were what's paid, and says nothing where it has no VAT column.
+                if ((line.Value("VAT") ?? (line.Value("Pack Factor") is null ? null : string.Empty)) is { } vat && VatRules.TypeOf("VAT", vat) is var said && line.Value("Last Price") is not null && entry.LastPrice is { } price)
+                {
+                    entry = entry with { LastPrice = await supplierPrices.PaidAsync(supplierId, price, said, cancellationToken) };
+                }
 
-            return was is null;
+                // A file with no price in it changes none, nor says the one there is was imported.
+                if (was?.LastPrice is null || line.Value("Last Price") is not null)
+                {
+                    await supplierPrices.SaveAsync(item.Id, entry, cancellationToken);
+                }
+
+                return was is null;
+            }, cancellationToken);
         });
     }
 

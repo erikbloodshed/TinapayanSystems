@@ -824,6 +824,21 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
+    public async Task Reorder_stock_takes_a_suppliers_price_of_0_for_none()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await using (var db = CreateDbContext())
+        {
+            await db.Set<SupplierItem>().ExecuteUpdateAsync(set => set.SetProperty(s => s.LastPrice, 0m), Cancellation);
+        }
+
+        (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Single().UnitPrice.Should().BeNull("it was never ordered either");
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w, new PurchaseOrderLineDetail(0, w.Flour, w.Kg, 1m, 56m)), null), Cancellation);
+        (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Single().UnitPrice.Should().Be(1400m);
+    }
+
+    [Test]
     public async Task Reorder_stock_starts_at_the_price_last_ordered_at_while_the_supplier_has_none_of_their_own()
     {
         var w = await WorldAsync();

@@ -1,3 +1,4 @@
+using Tinapayan.Shared.Core.Interfaces;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
@@ -12,16 +13,30 @@ namespace TinapayanMMS.UseCases.Items;
 /// written (docs/adr/0053).
 /// </summary>
 internal sealed class SupplierPriceImport(
-    IItemRepository items, ISupplierRepository suppliers, ITaxingSchemeRepository schemes, ICurrentUser current, IChangeFeed changes)
+    IUnitOfWork unitOfWork, IItemRepository items, ISupplierRepository suppliers, ITaxingSchemeRepository schemes, ICurrentUser current, IChangeFeed changes)
 {
-    /// <summary>Saves the price, what is paid with any VAT in it.</summary>
-    public async Task SaveAsync(int itemId, CatalogEntry entry, CancellationToken cancellationToken)
+    /// <summary>
+    /// Runs <paramref name="import"/>, which reads the item and saves its price, with the item held: a save of it on another PC that
+    /// gives it another purchasing unit, or a delivery that prices it, is waited for or waits.
+    /// </summary>
+    public async Task<T> HoldingAsync<T>(int itemId, Func<Task<T>> import, CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanEdit(current.User, AccessArea.Items);
-        await items.ImportCatalogEntryAsync(
-            new SupplierItem { ItemId = itemId, SupplierId = entry.SupplierId, LastPrice = ItemRules.StoredPrice(entry.LastPrice) }, cancellationToken);
+        var result = await unitOfWork.RunAsync(
+            async () =>
+            {
+                await items.LockAsync([itemId], cancellationToken);
+                return await import();
+            },
+            cancellationToken);
         changes.Published(ChangeArea.Items, itemId);
+        return result;
     }
+
+    /// <summary>Saves the price, what is paid with any VAT in it; inside <see cref="HoldingAsync"/>.</summary>
+    public Task SaveAsync(int itemId, CatalogEntry entry, CancellationToken cancellationToken) =>
+        items.ImportCatalogEntryAsync(
+            new SupplierItem { ItemId = itemId, SupplierId = entry.SupplierId, LastPrice = ItemRules.StoredPrice(entry.LastPrice) }, cancellationToken);
 
     /// <summary>
     /// What is paid for a price a file says stands to VAT as <paramref name="said"/>; nothing said goes by the supplier's taxing

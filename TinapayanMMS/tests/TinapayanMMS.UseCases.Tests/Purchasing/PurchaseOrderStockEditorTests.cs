@@ -454,6 +454,26 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
     }
 
     [Test]
+    public async Task An_import_waits_for_a_save_of_its_item_and_prices_the_unit_it_was_given()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        await using var db = CreateDbContext();
+        await using var saving = await db.Database.BeginTransactionAsync(Cancellation);
+        await db.Items.Where(i => i.Id == w.Flour).ExecuteUpdateAsync(
+            set => set.SetProperty(i => i.PurchasingUnitId, (int?)null).SetProperty(i => i.PurchasingFactor, (decimal?)null), Cancellation);
+
+        var import = Task.Run(() => UseCase<IDataTransfer>(admin).ImportAsync(
+            new(DataKind.Catalog, "Supplier,Item,Pack Factor,Last Price\r\nMills Co,Flour,25,1400\r\n"), Cancellation));
+        (await Task.WhenAny(import, Task.Delay(1000, Cancellation))).Should().NotBeSameAs(import, "the item is being saved");
+        await saving.CommitAsync(Cancellation);
+
+        (await import).Problems.Should().BeEmpty();
+        (await PriceAsync(w, w.Mills)).Item1.Should().Be(56m, "it's bought by the kilo now");
+    }
+
+    [Test]
     public async Task A_price_corrected_away_goes()
     {
         var w = await WorldAsync();
