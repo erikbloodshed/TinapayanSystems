@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Tinapayan.Shared.Presentation.Screens;
@@ -465,6 +466,32 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         await form.SaveCommand.ExecuteAsync();
         form.ErrorMessage.Should().BeNull();
         form.Suppliers.Should().Equal(new CatalogRow("Mills Co", 52.75m));
+    });
+
+    [Test]
+    public Task An_open_item_that_s_gone_keeps_no_other_tab_from_following() => UiThread.RunAsync(async () =>
+    {
+        using var services = await KeeperAsync();
+        var (sugar, salt) = (await SaveAsync(services, "Sugar"), await SaveAsync(services, "Salt"));
+        using var view = await LoadedAsync(services);
+        await OpenAsync(view, sugar);
+        var gone = view.Form!;
+        gone.Remarks = "Keep dry";
+        await OpenAsync(view, salt);
+        var open = view.Form!;
+
+        // A backup from before Sugar was added put back on the office PC, and salt delivered since.
+        await using (var db = CreateDbContext())
+        {
+            await db.Items.Where(i => i.Id == sugar).ExecuteDeleteAsync(Cancellation);
+        }
+
+        await SeedSupplierPriceAsync(salt, view.Choices.Suppliers.Single().Id, 18m);
+        await view.LoadCommand.ExecuteAsync();
+        await view.WhenIdleAsync();
+
+        (view.ErrorMessage, gone.ErrorMessage, gone.Remarks).Should().Be((null, null, "Keep dry"));
+        open.Suppliers.Should().Equal(new CatalogRow("Mills Co", 18m));
     });
 
     private static Task AsksForSublocationAsync(ServiceProvider services, bool asks) =>

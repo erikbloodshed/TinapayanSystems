@@ -535,9 +535,10 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         {
             LoadIntoForm(await _queries.GetAsync(item.Id, CancellationToken.None));
         }
-        else if (EditingId != 0 && _saved?.Id == EditingId)
+        else if (SelectedItem?.Id == EditingId && _saved?.Id == EditingId)
         {
             // An order on any PC prices them, with no save of the item: they follow every load, whatever is typed in the form.
+            // An item no longer in the list, as after a Master Reset, has none to read: its tab is left as it is.
             var id = EditingId;
             var detail = await _queries.GetAsync(id, CancellationToken.None);
             if (EditingId == id)
