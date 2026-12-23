@@ -46,7 +46,7 @@ it, so everyone sees the same stock.
 - **Closing the app signs you out.** You're signed in once on each PC: if the app couldn't sign out as it closed (MMS
   Server out of reach, or the PC switched off), signing in again on that PC ends the old sign-in.
 - **If the app says it can't reach MMS Server**, the office PC may be off or the network down. Click **Try Again** once
-  it's back.
+  it's back. After a power cut, MMS Server is back by itself within a minute or so of the office PC starting.
 - **Changes show by themselves.** What someone saves on another PC appears on yours without refreshing: a list updates
   as you look at it. A form you're typing into keeps what you typed; if the record was changed meanwhile, its **Save**
   says so, and you open it again to see what was saved.

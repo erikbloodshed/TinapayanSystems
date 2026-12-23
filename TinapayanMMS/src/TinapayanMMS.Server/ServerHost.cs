@@ -43,20 +43,31 @@ public static class ServerHost
         configuration["Backups:Folder"] ?? Path.GetFullPath(Path.Combine(DataFolder(configuration), "..", "Backups"));
 
     /// <summary>
-    /// The server run until it's stopped. One stopped as it starts (by Windows, as setup puts a failed install back, docs/adr/0031)
-    /// has its start cancelled: it ends as if stopped a moment later, where it used to crash, which Windows reports, and
-    /// whose report keeps its files held a while after.
+    /// The server run until it's stopped. One stopped as it starts is then stopped like any other: by Windows, as setup puts
+    /// a failed install back (docs/adr/0031) or while it waits for PostgreSQL, or by itself, with a database it can't make
+    /// ready (DatabaseBeforeServing). Windows is told so before the program ends: it takes one that ends without a word for
+    /// a crash, whose report keeps its files held a while, and starts it again.
     /// </summary>
     public static async Task RunAsync(IHost host)
     {
-        var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+        await using var ending = (IAsyncDisposable)host;
+        var stopping = host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
         try
         {
-            await host.RunAsync();
+            await host.StartAsync();
         }
-        catch (OperationCanceledException) when (lifetime.ApplicationStopping.IsCancellationRequested)
+        catch (Exception) when (stopping.IsCancellationRequested)
         {
-            // Stopped before it had started: nothing more to do.
+            // Stopped before it had started, the host having logged why: stopped below, as any other.
+        }
+
+        try
+        {
+            await host.WaitForShutdownAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // One of its services took longer to stop than it may: it ends all the same.
         }
     }
 

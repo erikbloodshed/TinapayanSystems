@@ -5,9 +5,11 @@ using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Server;
 using TinapayanMMS.Server.Certificates;
 
+// The database is made ready as the server starts (DatabaseBeforeServing); the commands below never start it.
+var app = ServerHost.Build(args, builder => builder.Services.AddHostedService<DatabaseBeforeServing>());
+
 // --fingerprint prints the certificate's fingerprint (making the certificate first if there's none) and stops: what
 // Setup-Server.ps1 prints for each PC to pin (docs/adr/0003).
-var app = ServerHost.Build(args);
 var fingerprint = ServerCertificate.FingerprintOf(ServerCertificate.LoadOrCreate(ServerHost.DataFolder(app.Configuration)));
 if (args.Contains(ServerCommands.Fingerprint))
 {
@@ -32,8 +34,6 @@ if (Array.IndexOf(args, "--reset-password") is var reset and >= 0)
     return;
 }
 
-var log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("TinapayanMMS.Server");
-
 // --update-database brings the database up to this build, says what it did, and stops (DatabaseUpdateRun).
 if (DatabaseUpdateCommand.IsAsked(args))
 {
@@ -41,6 +41,6 @@ if (DatabaseUpdateCommand.IsAsked(args))
     return;
 }
 
+var log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("TinapayanMMS.Server");
 ServerLog.Starting(log, fingerprint);
-await DatabaseUpdateRun.BeforeServingAsync(app, log);
 await ServerHost.RunAsync(app);

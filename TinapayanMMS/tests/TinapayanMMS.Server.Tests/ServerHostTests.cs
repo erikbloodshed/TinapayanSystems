@@ -61,10 +61,12 @@ public class ServerHostTests
     {
         var waiting = new WaitsToStart();
         using var host = HostWith(services => new StopsAsItStarts(services.GetRequiredService<IHostApplicationLifetime>()), _ => waiting);
+        var stopped = host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopped;
 
         await ServerHost.RunAsync(host);
 
         waiting.WasCancelled.Should().BeTrue("the start was cancelled part-way, as Kestrel's is when Windows stops the service");
+        stopped.IsCancellationRequested.Should().BeTrue("the service tells Windows it stopped once the host has, and one that ends without telling it is started again");
     }
 
     [Test]

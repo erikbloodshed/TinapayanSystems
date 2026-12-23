@@ -5,6 +5,7 @@ to install this app on another pc? how about running the installer but it shows 
 ala linux style?" Told the MSI's automatic rollback would be lost: "you can figure this out to add this feature to our
 commandline installer." Supersedes ADR 0029, but for its rules on the postgres password, which stand.
 Superseded in part by [ADR 0034](0034-the-setup-the-shops-apps-share.md): its rules and transaction are the shop's apps' shared setup's.
+Amended 2026-12-23 (below).
 
 ## Context
 
@@ -81,3 +82,9 @@ Superseded in part by [ADR 0034](0034-the-setup-the-shops-apps-share.md): its ru
 - **MSIX**: a package that must be signed by a certificate every PC trusts, and no service run the way MMS Server runs.
 - **Rolling the database back from MMS Server's own `pg_dump` backup**: slower, and a restore can fail where a rename
   can't. The backup is still taken, for `Undo-Update.ps1`.
+
+## Amended 2026-12-23: MMS Server tells Windows it has started first
+
+It updates the database after telling Windows, not before: a server that waited for PostgreSQL, still recovering after a
+power cut, ran out of Windows' 30 seconds and stayed stopped (`docs/plan/server.md`, Starting). Setup still updates the
+database itself first (`--update-database`), so that an update that fails is setup's to say and to put back.

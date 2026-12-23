@@ -21,11 +21,17 @@ ADR 0030.
 
 1. It reads its settings, and the certificate (made at setup; in development, made on first run in the developer's
    `%LocalAppData%\TinapayanMMS\Server-dev`).
-2. It brings the database up to date: on a database behind its migrations, a Before-update backup first, then the
-   migrations; a database a newer server has updated is refused, and the server stops, saying so in its log. Setup does
-   this first (`--update-database`, below), as Windows waits only about 30 seconds for a service to start, so the
-   service finds nothing left to do.
-3. It listens.
+2. It tells Windows it has started. Windows waits only about 30 seconds for that, and never starts again a service that
+   ended before saying so.
+3. It waits for PostgreSQL (`DatabaseBeforeServing`), trying every second for as long as it takes, and logs that it does.
+   After a power cut PostgreSQL refuses everyone while it recovers, about 10 seconds here; until 2026-12-23 the server
+   gave up on it and stayed stopped, with no backup taken either. Its service doesn't depend on PostgreSQL's: that one's
+   name has its version in it, and Windows starts no service whose dependency is missing.
+4. It brings the database up to date: on a database behind its migrations, a Before-update backup first, then the
+   migrations. Setup does this first (`--update-database`, below), so the service finds nothing left to do. An update that
+   fails, or a database a newer server has updated, stops the server, its log saying why, and it stays stopped: left to
+   Windows, it would be started again every minute, to fail the same way after another backup.
+5. It listens.
 
 ## The day's backup
 
@@ -106,8 +112,9 @@ nothing else, as production's doesn't open this.
   (ADR 0031).
 - These two take no value, and `ServerCommands` keeps them from .NET's command line, which would read the argument after
   one as its value and lose `--Server:DataFolder=`. A new command with no value goes there.
-- Stopped as it starts (by Windows, as setup puts a failed install back), the server ends as if stopped a moment later
-  (`ServerHost.RunAsync`), not with a crash, whose report would keep its files held a while longer.
+- Stopped as it starts (by Windows, as setup puts a failed install back, or while it waits for PostgreSQL), the server
+  ends as if stopped a moment later (`ServerHost.RunAsync`), telling Windows so. Windows takes a service that ends without
+  a word for a crash, whose report keeps its files held a while longer, and starts it again.
 - `TinapayanMMS.Server.exe --reset-password <user>` gives the user the password on its standard input's first line, makes
   them active again and ends their sign-ins (`Reset-Password.ps1`).
 

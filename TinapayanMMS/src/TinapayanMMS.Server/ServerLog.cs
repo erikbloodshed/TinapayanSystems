@@ -6,6 +6,9 @@ internal static partial class ServerLog
     [LoggerMessage(Level = LogLevel.Information, Message = "MMS Server is starting; its certificate's fingerprint is {Fingerprint}")]
     public static partial void Starting(ILogger logger, string fingerprint);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "PostgreSQL isn't ready yet, so MMS Server waits for it: {Reason}")]
+    public static partial void WaitingForPostgres(ILogger logger, string reason);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Brought the database up to date: {Count} updates applied; the backup taken first: {Backup}")]
     public static partial void DatabaseUpdated(ILogger logger, int count, string backup);
 
