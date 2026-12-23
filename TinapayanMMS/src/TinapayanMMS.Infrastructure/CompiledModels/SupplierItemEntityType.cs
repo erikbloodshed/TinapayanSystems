@@ -22,7 +22,7 @@ public partial class SupplierItemEntityType
             "TinapayanMMS.Domain.Entities.SupplierItem",
             typeof(SupplierItem),
             baseEntityType,
-            propertyCount: 7,
+            propertyCount: 9,
             foreignKeyCount: 2,
             unnamedIndexCount: 2,
             keyCount: 1);
@@ -37,6 +37,15 @@ public partial class SupplierItemEntityType
             sentinel: 0);
         id.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
         id.AddAnnotation("Relational:ColumnName", "id");
+
+        var importedAfterLineId = runtimeEntityType.AddProperty(
+            "ImportedAfterLineId",
+            typeof(int?),
+            propertyInfo: typeof(SupplierItem).GetProperty("ImportedAfterLineId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SupplierItem).GetField("<ImportedAfterLineId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        importedAfterLineId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        importedAfterLineId.AddAnnotation("Relational:ColumnName", "imported_after_line_id");
 
         var importedOn = runtimeEntityType.AddProperty(
             "ImportedOn",
@@ -57,6 +66,15 @@ public partial class SupplierItemEntityType
             scale: 4);
         importedPrice.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         importedPrice.AddAnnotation("Relational:ColumnName", "imported_price");
+
+        var importedRepeatsLineId = runtimeEntityType.AddProperty(
+            "ImportedRepeatsLineId",
+            typeof(int?),
+            propertyInfo: typeof(SupplierItem).GetProperty("ImportedRepeatsLineId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SupplierItem).GetField("<ImportedRepeatsLineId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        importedRepeatsLineId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        importedRepeatsLineId.AddAnnotation("Relational:ColumnName", "imported_repeats_line_id");
 
         var itemId = runtimeEntityType.AddProperty(
             "ItemId",

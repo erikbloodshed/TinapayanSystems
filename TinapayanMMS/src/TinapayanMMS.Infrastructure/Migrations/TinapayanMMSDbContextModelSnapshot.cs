@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222164536_SupplierPricesPaid";
+    public override string LastMigrationId => "20261223013520_SupplierPriceImportRepeats";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1974,6 +1974,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<int?>("ImportedAfterLineId")
+                    .HasColumnType("integer")
+                    .HasColumnName("imported_after_line_id");
+
                 b.Property<DateOnly?>("ImportedOn")
                     .HasColumnType("date")
                     .HasColumnName("imported_on");
@@ -1982,6 +1986,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 4)
                     .HasColumnType("numeric(18,4)")
                     .HasColumnName("imported_price");
+
+                b.Property<int?>("ImportedRepeatsLineId")
+                    .HasColumnType("integer")
+                    .HasColumnName("imported_repeats_line_id");
 
                 b.Property<int>("ItemId")
                     .HasColumnType("integer")

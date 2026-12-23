@@ -101,13 +101,7 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
 
     private static async Task PriceFromDeliveriesAsync(TinapayanMMSDbContext dbContext, int supplierId, int itemId, CancellationToken cancellationToken)
     {
-        var deliveries =
-            from came in dbContext.ReceivedLines
-            where came.ItemId == itemId
-            join line in dbContext.Set<PurchaseOrderLine>() on came.PurchaseOrderLineId equals line.Id
-            join order in dbContext.PurchaseOrders on came.PurchaseOrderId equals order.Id
-            where order.SupplierId == supplierId
-            select new { came.ReceivedOn, came.Id, Line = line, order.TaxRate, order.PricesIncludeTax };
+        var deliveries = DeliveriesOf(dbContext, supplierId, itemId);
         if (await deliveries.AnyAsync(cancellationToken))
         {
             await AddToCatalogAsync(dbContext, itemId, supplierId, cancellationToken);
@@ -124,14 +118,14 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
             return;
         }
 
-        var latest = await deliveries
-            .Where(d => d.Line.UomFactor > 0m && d.Line.UnitPrice > 0m
-                && (d.Line.IsDiscountPercent ? d.Line.Discount < 100m : d.Line.Discount < d.Line.UnitPrice))
-            .OrderByDescending(d => d.ReceivedOn).ThenByDescending(d => d.Id)
-            .AsNoTracking().FirstOrDefaultAsync(cancellationToken);
-        if (latest is null || (entry.ImportedPrice is not null && entry.ImportedOn > latest.ReceivedOn))
+        if (await LatestPricedAsync(deliveries, cancellationToken) is not { } latest || await IsImportLaterAsync(entry, deliveries, latest, cancellationToken))
         {
-            (entry.LastPrice, entry.PricedOn) = (entry.ImportedPrice, entry.ImportedPrice is null ? null : entry.ImportedOn);
+            // The same price keeps its day, but for that of a delivery since.
+            if (entry.LastPrice != entry.ImportedPrice || entry.PricedOn > entry.ImportedOn)
+            {
+                (entry.LastPrice, entry.PricedOn) = (entry.ImportedPrice, entry.ImportedPrice is null ? null : entry.ImportedOn);
+            }
+
             return;
         }
 
@@ -143,6 +137,46 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         (entry.LastPrice, entry.PricedOn) = (VatRules.Paid(price, vat, latest.TaxRate), latest.ReceivedOn);
     }
 
+    // What came of an item from a supplier, with the order line and the tax it was ordered at. Its properties are set, not passed
+    // to a constructor, which a query can't look into.
+    private sealed record Delivery
+    {
+        public required DateOnly ReceivedOn { get; init; }
+
+        public required int Id { get; init; }
+
+        public required PurchaseOrderLine Line { get; init; }
+
+        public required decimal TaxRate { get; init; }
+
+        public required bool PricesIncludeTax { get; init; }
+    }
+
+    private static IQueryable<Delivery> DeliveriesOf(TinapayanMMSDbContext dbContext, int supplierId, int itemId) =>
+        from came in dbContext.ReceivedLines
+        where came.ItemId == itemId
+        join line in dbContext.Set<PurchaseOrderLine>() on came.PurchaseOrderLineId equals line.Id
+        join order in dbContext.PurchaseOrders on came.PurchaseOrderId equals order.Id
+        where order.SupplierId == supplierId
+        select new Delivery { ReceivedOn = came.ReceivedOn, Id = came.Id, Line = line, TaxRate = order.TaxRate, PricesIncludeTax = order.PricesIncludeTax };
+
+    // Those that weren't free.
+    private static IQueryable<Delivery> Priced(IQueryable<Delivery> deliveries) =>
+        deliveries.Where(d => d.Line.UomFactor > 0m && d.Line.UnitPrice > 0m
+            && (d.Line.IsDiscountPercent ? d.Line.Discount < 100m : d.Line.Discount < d.Line.UnitPrice));
+
+    private static Task<Delivery?> LatestPricedAsync(IQueryable<Delivery> deliveries, CancellationToken cancellationToken) =>
+        Priced(deliveries)
+            .OrderByDescending(d => d.ReceivedOn).ThenByDescending(d => d.Id)
+            .AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+
+    // An import says the price over the deliveries before it. One that only repeated a delivery's says nothing of its own while that
+    // delivery is there and has a price, whatever day it's moved to.
+    private static async Task<bool> IsImportLaterAsync(SupplierItem entry, IQueryable<Delivery> deliveries, Delivery latest, CancellationToken cancellationToken) =>
+        entry is { ImportedPrice: not null, ImportedOn: { } on }
+        && (on > latest.ReceivedOn || (on == latest.ReceivedOn && entry.ImportedAfterLineId >= latest.Id))
+        && !(entry.ImportedRepeatsLineId is { } repeated && await Priced(deliveries).AnyAsync(d => d.Id == repeated, cancellationToken));
+
     public async Task ImportCatalogEntryAsync(SupplierItem entry, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -151,18 +185,23 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         await AddToCatalogAsync(dbContext, entry.ItemId, entry.SupplierId, cancellationToken);
         var kept = await dbContext.Set<SupplierItem>().SingleAsync(s => s.ItemId == entry.ItemId && s.SupplierId == entry.SupplierId, cancellationToken);
         var today = DateOnly.FromDateTime(dbContext.LocalNow());
-        if (kept.LastPrice != entry.LastPrice)
+        if (entry.LastPrice is not null || kept.LastPrice is not null)
         {
-            (kept.LastPrice, kept.PricedOn) = (entry.LastPrice, entry.LastPrice is null ? null : today);
-            (kept.ImportedPrice, kept.ImportedOn) = (entry.LastPrice, today);
+            // The price a delivery left, said by the file too, is as of that delivery, which still puts it right: one that came since
+            // says otherwise, and the import is what's left without it.
+            var deliveries = DeliveriesOf(dbContext, entry.SupplierId, entry.ItemId);
+            var repeated = kept.LastPrice == entry.LastPrice
+                && await LatestPricedAsync(deliveries, cancellationToken) is { } latest && !await IsImportLaterAsync(kept, deliveries, latest, cancellationToken)
+                    ? latest : null;
+            if (kept.LastPrice != entry.LastPrice)
+            {
+                (kept.LastPrice, kept.PricedOn) = (entry.LastPrice, entry.LastPrice is null ? null : today);
+            }
+
+            (kept.ImportedPrice, kept.ImportedOn, kept.ImportedRepeatsLineId) = (entry.LastPrice, repeated?.ReceivedOn ?? today, repeated?.Id);
+            kept.ImportedAfterLineId = repeated?.Id ?? await dbContext.ReceivedLines.Where(l => l.ItemId == entry.ItemId).MaxAsync(l => (int?)l.Id, cancellationToken);
         }
-        else if (entry.LastPrice is not null)
-        {
-            // The one a delivery left it at, said by the file too: it stays should the delivery be taken off. As of the delivery's
-            // day, so putting the delivery right still changes it.
-            (kept.ImportedPrice, kept.ImportedOn) = (entry.LastPrice, kept.PricedOn ?? today);
-        }
-        else if (kept.LastPrice is null)
+        else
         {
             // Said to sell it, at no price yet: theirs whatever comes, or is taken back.
             kept.ImportedOn ??= today;

@@ -454,6 +454,157 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
     }
 
     [Test]
+    public async Task An_import_stays_over_the_days_earlier_delivery_as_an_older_order_is_corrected_and_gives_way_to_a_later_one()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        await ImportPriceAsync(admin, 1000m);
+        var importDay = (await PriceAsync(w, w.Mills)).Item2!.Value;
+        var older = await PlacedAsync(w);
+        var order = await PlacedAsync(w);
+        async Task ComesAsync(PurchaseOrderDetail of, DateOnly on) => await ReceiveAsync(
+            w, of.Id, [.. (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(of.Id, Cancellation)).Received, Sacks(w, of.Lines.Single().Id, 1m)[0] with { ReceivedOn = on }]);
+        async Task CorrectAsync(decimal price)
+        {
+            var opened = await OrderAsync(w, older.Id);
+            await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+                new PurchaseOrderSaveRequest(opened with { Lines = [opened.Lines.Single() with { UnitPrice = price }] }, opened.UpdatedAt), Cancellation);
+        }
+
+        await ComesAsync(older, importDay.AddDays(-1));
+        await ComesAsync(order, importDay);
+        (await PriceAsync(w, w.Mills)).Should().Be((1250m, importDay), "it came after the first import, on its day");
+        await ImportPriceAsync(admin, 1300m);
+        await CorrectAsync(1100m);
+        (await PriceAsync(w, w.Mills)).Should().Be((1300m, importDay), "the import came after the day's delivery");
+
+        await ComesAsync(order, importDay);
+        (await PriceAsync(w, w.Mills)).Should().Be((1250m, importDay), "this one came after the import");
+    }
+
+    [Test]
+    public async Task A_delivery_moved_to_an_earlier_day_still_says_the_price_its_import_repeated()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        await ImportedAsync(1000m, Today.AddDays(-30));
+        var order = await PlacedAsync(w);
+        await ReceiveAsync(w, order.Id, Sacks(w, order.Lines.Single().Id, 1m));
+        await ImportPriceAsync(admin, 1250m);
+
+        var came = (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(order.Id, Cancellation)).Received.Single();
+        await ReceiveAsync(w, order.Id, [came with { ReceivedOn = Today.AddDays(-2) }]);
+        var opened = await OrderAsync(w, order.Id);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(opened with { Lines = [opened.Lines.Single() with { UnitPrice = 1300m }] }, opened.UpdatedAt), Cancellation);
+
+        (await PriceAsync(w, w.Mills)).Should().Be((1300m, Today.AddDays(-2)));
+        await ReceiveAsync(w, order.Id, []);
+        (await PriceAsync(w, w.Mills)).Item1.Should().Be(1250m, "the import is what's left");
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task An_import_repeating_a_delivery_stays_over_an_older_one_as_its_taken_off_or_was_free(bool free)
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        await ImportPriceAsync(admin, 1000m);
+        var importDay = (await PriceAsync(w, w.Mills)).Item2!.Value;
+        var (older, order) = (await PlacedAsync(w), await PlacedAsync(w));
+        var opened = await OrderAsync(w, older.Id);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(opened with { Lines = [opened.Lines.Single() with { UnitPrice = 1100m }] }, opened.UpdatedAt), Cancellation);
+        await ReceiveAsync(w, older.Id, [Sacks(w, older.Lines.Single().Id, 1m)[0] with { ReceivedOn = importDay }]);
+        await ReceiveAsync(w, order.Id, [Sacks(w, order.Lines.Single().Id, 1m)[0] with { ReceivedOn = importDay }]);
+        await ImportPriceAsync(admin, 1250m);
+
+        if (free)
+        {
+            var given = await OrderAsync(w, order.Id);
+            await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+                new PurchaseOrderSaveRequest(given with { Lines = [given.Lines.Single() with { UnitPrice = 0m }] }, given.UpdatedAt), Cancellation);
+        }
+        else
+        {
+            await ReceiveAsync(w, order.Id, []);
+        }
+
+        (await PriceAsync(w, w.Mills)).Should().Be((1250m, importDay));
+    }
+
+    [Test]
+    public async Task An_import_repeating_a_delivery_gives_way_to_one_that_came_since_though_typed_in_after()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        await ImportPriceAsync(admin, 1000m);
+        var importDay = (await PriceAsync(w, w.Mills)).Item2!.Value;
+        await ImportedAsync(1000m, importDay.AddDays(-30));
+        var (first, second) = (await PlacedAsync(w), await PlacedAsync(w));
+        await ReceiveAsync(w, first.Id, [Sacks(w, first.Lines.Single().Id, 1m)[0] with { ReceivedOn = importDay.AddDays(-2) }]);
+        await ImportPriceAsync(admin, 1250m);
+        var opened = await OrderAsync(w, second.Id);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
+            new PurchaseOrderSaveRequest(opened with { Lines = [opened.Lines.Single() with { UnitPrice = 1300m }] }, opened.UpdatedAt), Cancellation);
+
+        await ReceiveAsync(w, second.Id, [Sacks(w, second.Lines.Single().Id, 1m)[0] with { ReceivedOn = importDay.AddDays(-1) }]);
+
+        (await PriceAsync(w, w.Mills)).Should().Be((1300m, importDay.AddDays(-1)));
+
+        // The one repeated moved back, and the other to between where it was and is.
+        foreach (var (id, back) in new[] { (first.Id, 5), (second.Id, 3) })
+        {
+            var came = (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(id, Cancellation)).Received.Single();
+            await ReceiveAsync(w, id, [came with { ReceivedOn = importDay.AddDays(-back) }]);
+        }
+
+        (await PriceAsync(w, w.Mills)).Should().Be((1300m, importDay.AddDays(-3)), "it's still the last that came");
+    }
+
+    [Test]
+    public async Task A_delivery_at_the_imported_price_taken_off_gives_the_day_back_too()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        await ImportedAsync(1250m, Today.AddDays(-30));
+        var order = await PlacedAsync(w);
+        await ReceiveAsync(w, order.Id, Sacks(w, order.Lines.Single().Id, 1m));
+        (await PriceAsync(w, w.Mills)).Should().Be((1250m, Today));
+
+        await ReceiveAsync(w, order.Id, []);
+
+        (await PriceAsync(w, w.Mills)).Should().Be((1250m, Today.AddDays(-30)));
+    }
+
+    [Test]
+    public async Task A_price_imported_again_unchanged_is_as_of_the_later_import()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        await ImportedAsync(1000m, Today.AddDays(-30));
+        await ImportPriceAsync(admin, 1000m);
+        await using var db = CreateDbContext();
+        var importDay = (await db.Set<SupplierItem>().Select(s => s.ImportedOn).SingleAsync(Cancellation))!.Value;
+        var order = await PlacedAsync(w);
+
+        await ReceiveAsync(w, order.Id, [Sacks(w, order.Lines.Single().Id, 1m)[0] with { ReceivedOn = importDay.AddDays(-1) }]);
+
+        importDay.Should().BeAfter(Today.AddDays(-30));
+        (await PriceAsync(w, w.Mills)).Should().Be((1000m, Today.AddDays(-30)), "the delivery typed in later came before it, and it's been the price since");
+    }
+
+    private static async Task ImportPriceAsync(ServiceProvider admin, decimal price) =>
+        (await UseCase<IDataTransfer>(admin).ImportAsync(new(DataKind.Catalog, $"Supplier,Item,Last Price\r\nMills Co,Flour,{price:0}\r\n"), Cancellation))
+            .Problems.Should().BeEmpty();
+
+    [Test]
     public async Task An_import_waits_for_a_save_of_its_item_and_prices_the_unit_it_was_given()
     {
         var w = await WorldAsync();

@@ -97,8 +97,14 @@ public sealed class SupplierItem
     /// <summary>The price an import last gave, of the same unit: what <see cref="LastPrice"/> is while no later delivery says otherwise.</summary>
     public decimal? ImportedPrice { get; set; }
 
-    /// <summary>The day it was imported; null when none was, or from before that was kept.</summary>
+    /// <summary>The day it was imported, or the delivery's whose price it only repeated; null when none was, or from before that was kept.</summary>
     public DateOnly? ImportedOn { get; set; }
+
+    /// <summary>The last received line there was as it was imported: a delivery of the same day with a later one came after it.</summary>
+    public int? ImportedAfterLineId { get; set; }
+
+    /// <summary>The received line whose price it only repeated: that delivery still says the price, put right or moved to another day.</summary>
+    public int? ImportedRepeatsLineId { get; set; }
 }
 
 /// <summary>

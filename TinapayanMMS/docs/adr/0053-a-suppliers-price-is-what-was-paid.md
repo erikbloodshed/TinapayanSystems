@@ -19,9 +19,10 @@ only after the VAT was worked out by hand. It was written as an order was saved,
   the item with a price says it, dated the day it came. A part of an order come is enough; the order needn't be completed.
 - **It follows corrections.** A delivery taken off or dated otherwise gives the price back to the one before it, or to the last import;
   with neither, the supplier is no longer the item's. An order goods came on, corrected in its price, VAT or supplier, corrects it, completed or not.
-- **An import keeps its own price beside it** (`imported_price`, `imported_on`), and says the last price until a delivery of its day or
-  later does: a correction of an older one doesn't undo it. One that says the price a delivery left is kept as of that delivery's day,
-  so the delivery put right still changes it.
+- **An import keeps its own price beside it** (`imported_price`, `imported_on`), and says the last price until a later delivery
+  does: a correction of an older one doesn't undo it. On the same day, the later is told by the last received line there was as it was
+  imported (`imported_after_line_id`). One that only repeats the price a delivery left names it
+  (`imported_repeats_line_id`) and is as of its day: that delivery put right, or one that came since, still changes the price, and the import is what's left once it's taken off.
 - **A price of the item's purchasing unit stays the price of one**, whatever it holds now, as ADR 0052 has an item's save leave it.
 - **An item only ever given free** is its supplier's with no price.
 - **An order works the price back to its own VAT** as it fills a line in: 1,400 comes as 1,250 on a VAT Exclusive order at 12%.
