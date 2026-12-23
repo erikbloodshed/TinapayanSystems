@@ -51,14 +51,14 @@ public abstract class WireTestBase(DatabaseFixtureBase fixture) : PersistenceTes
         var services = new ServiceCollection();
         var session = new SessionToken();
         services.AddSingleton(session);
-        services.AddSingleton(new ServerConnection(
-            new ServerOptions(new Uri("http://localhost")), session, _server!.GetTestServer().CreateHandler()));
+        services.AddSingleton(new ServerConnection(new ServerOptions(new Uri("http://localhost")), session, NewServerHandler()));
         services.AddUseCaseClients();
-        var testServer = _server!.GetTestServer();
-        services.AddSingleton(provider => new ChangeFeedClient(
-            provider.GetRequiredService<ServerConnection>(), session, () => testServer.CreateHandler()));
+        services.AddSingleton(provider => new ChangeFeedClient(provider.GetRequiredService<ServerConnection>(), session, NewServerHandler));
         return services.BuildServiceProvider();
     }
+
+    /// <summary>A way to the in-memory server, in place of the network's.</summary>
+    protected HttpMessageHandler NewServerHandler() => _server!.GetTestServer().CreateHandler();
 
     /// <summary>Another of the shop's apps, calling with <paramref name="key"/> (docs/adr/0038); none for no key.</summary>
     protected HttpClient NewCaller(string? key)

@@ -14,7 +14,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0002](0002-client-and-server.md) | Client and server: the app reaches its use cases through MMS Server | Accepted 2026-12-08 |
 | [0003](0003-https-with-a-pinned-certificate.md) | HTTPS with the server's own certificate, pinned by each PC | Accepted 2026-12-08, amended 2026-12-10 |
 | [0004](0004-each-person-signs-in.md) | Each person signs in: accounts, sessions and rights | Accepted 2026-12-08 |
-| [0005](0005-live-changes-over-signalr.md) | Live changes over SignalR | Accepted 2026-12-08 |
+| [0005](0005-live-changes-over-signalr.md) | Live changes over SignalR | Accepted 2026-12-08, amended 2026-12-23 |
 | [0006](0006-maui-blazor-hybrid-window.md) | A .NET MAUI Blazor Hybrid window | Accepted 2026-12-08 |
 | [0007](0007-syncfusion-blazor.md) | Syncfusion's Blazor components, Tailwind 3.4 light, a Mauve accent | Accepted 2026-12-08 |
 | [0008](0008-postgresql-reached-by-the-server-alone.md) | PostgreSQL 19, reached by the server alone | Accepted 2026-12-08, amended 2026-12-10, 2026-12-11 and 2026-12-12 |

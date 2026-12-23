@@ -90,6 +90,8 @@ nothing else, as production's doesn't open this.
 
 - A use case publishes each change it commits (`IChangeFeed.Published(area, id)`); the server's feed sends it to every
   signed-in connection to `ChangesHub` as `Changed(area, id)`. It never sends the record.
+- **An app's connection that's lost is tried again until it's back** (`ChangeFeedClient`): at once, after two seconds, then
+  every 10 seconds while someone is signed in, and the screens load again once it is (ADR 0005).
 
 ## Who's there
 

@@ -49,7 +49,8 @@ it, so everyone sees the same stock.
   it's back. After a power cut, MMS Server is back by itself within a minute or so of the office PC starting.
 - **Changes show by themselves.** What someone saves on another PC appears on yours without refreshing: a list updates
   as you look at it. A form you're typing into keeps what you typed; if the record was changed meanwhile, its **Save**
-  says so, and you open it again to see what was saved.
+  says so, and you open it again to see what was saved. After MMS Server was away, your screens catch up by themselves
+  within some 10 seconds of its being back.
 - **What you see depends on your rights.** A screen you have no right to see isn't on the bar down the left.
 - **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's or supplier's name, or of a
   form's number (PO-2026, MT-0012), and press **Enter** to open the best match on its own screen. Up and Down pick

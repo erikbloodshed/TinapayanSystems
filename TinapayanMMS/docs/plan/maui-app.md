@@ -35,7 +35,8 @@ changes is what lies behind them: the app holds no database, and signing in is a
 - **An idle window locks itself** after the server's auto-lock minutes, and asks for the same user's password again;
   Lock in the title bar locks it at once. A different user signs out and in.
 - **A server that can't be reached** shows on the sign-in panel, and after that on each screen's load: "Can't reach MMS
-  Server at office-pc. Check it's on, then try again." The app keeps trying to reconnect its live changes (ADR 0005).
+  Server at office-pc. Check it's on, then try again." The app keeps trying to reconnect its live changes, however long it
+  takes, and loads its screens again once it has (ADR 0005).
 - **A server of another version** refuses the app, which says which version to install.
 
 ## View state

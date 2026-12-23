@@ -1,6 +1,7 @@
 # 0005. Live changes over SignalR
 
 **Status:** Accepted, 2026-12-08, the owner, asked whether the other PCs should see changes as they happen: "Yes, live".
+Amended 2026-12-23: a dropped connection is tried again for as long as it takes.
 
 ## Context
 
@@ -20,7 +21,8 @@ signal, each waits for someone to press Refresh.
 - **An open form follows another PC's save only while nothing is typed in it**; otherwise its Save is refused, as ADR
   0012 has it. A change never overwrites what's being typed.
 - **A dropped connection reconnects by itself**, and the screen reloads once it's back, so nothing missed while it was
-  away stays missed.
+  away stays missed. It's tried at once, after two seconds, then every 10 seconds until it's back or the session ends:
+  SignalR's own tries end after 42 seconds, and left every PC on its own once the office PC had started again.
 
 ## Consequences
 

@@ -10,8 +10,8 @@ namespace TinapayanMMS.Client.Changes;
 /// <summary>
 /// The app's line for MMS Server's changes (docs/adr/0005): a SignalR connection to <c>/hubs/changes</c>, made as someone
 /// signs in and closed as the session ends, over the same pinned certificate as every request (docs/adr/0003). It
-/// reconnects by itself after a break, and says so (<see cref="Reconnected"/>), so the screens reload what they may have
-/// missed. A first connection that fails is tried again every few seconds while someone is signed in.
+/// reconnects by itself after a break, however long, and says so (<see cref="Reconnected"/>), so the screens reload what
+/// they may have missed. A first connection that fails is tried again every few seconds while someone is signed in.
 /// </summary>
 public sealed class ChangeFeedClient : IChangeNotices, IAsyncDisposable, IDisposable
 {
@@ -20,16 +20,19 @@ public sealed class ChangeFeedClient : IChangeNotices, IAsyncDisposable, IDispos
     private readonly ServerConnection _server;
     private readonly SessionToken _session;
     private readonly Func<HttpMessageHandler>? _testHandler;
+    private readonly TimeSpan _retryEvery;
     private readonly Lock _lock = new();
     private HubConnection? _connection;
     private CancellationTokenSource? _starting;
 
     /// <param name="testHandler">The tests' in-memory server's handler, over long polling; null for the network.</param>
-    public ChangeFeedClient(ServerConnection server, SessionToken session, Func<HttpMessageHandler>? testHandler = null)
+    /// <param name="retryEvery">How long it waits between tries, for a test to shorten.</param>
+    public ChangeFeedClient(ServerConnection server, SessionToken session, Func<HttpMessageHandler>? testHandler = null, TimeSpan? retryEvery = null)
     {
         _server = server;
         _session = session;
         _testHandler = testHandler;
+        _retryEvery = retryEvery ?? RetryEvery;
         _session.Started += OnStarted;
         _session.Ended += OnEnded;
         if (_session.Token is not null)
@@ -89,7 +92,7 @@ public sealed class ChangeFeedClient : IChangeNotices, IAsyncDisposable, IDispos
                 // The server isn't there yet: the requests say so on the screens; this line tries again.
                 try
                 {
-                    await Task.Delay(RetryEvery, cancellationToken);
+                    await Task.Delay(_retryEvery, cancellationToken);
                 }
                 catch (OperationCanceledException)
                 {
@@ -136,7 +139,7 @@ public sealed class ChangeFeedClient : IChangeNotices, IAsyncDisposable, IDispos
                 }
             })
             .AddJsonProtocol(json => json.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
-            .WithAutomaticReconnect()
+            .WithAutomaticReconnect(new UntilItsBack(_retryEvery))
             .Build();
         connection.On<ChangeArea, long>("Changed", (area, id) => Changed?.Invoke(area, id));
         connection.Reconnected += _ =>
@@ -161,5 +164,20 @@ public sealed class ChangeFeedClient : IChangeNotices, IAsyncDisposable, IDispos
         _session.Ended -= OnEnded;
         OnEnded();
         await StopAsync();
+    }
+
+    /// <summary>
+    /// When a line that was lost is tried again: at once, after two seconds, then every so often until it's back or the
+    /// session ends. SignalR makes four tries of its own, within 42 seconds, which the office PC starting again outlasts:
+    /// the line stayed closed then, and the screens followed nobody until the next sign-in.
+    /// </summary>
+    private sealed class UntilItsBack(TimeSpan every) : IRetryPolicy
+    {
+        public TimeSpan? NextRetryDelay(RetryContext retryContext) => retryContext.PreviousRetryCount switch
+        {
+            0 => TimeSpan.Zero,
+            1 => TimeSpan.FromSeconds(2),
+            _ => every,
+        };
     }
 }
