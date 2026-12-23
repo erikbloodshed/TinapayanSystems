@@ -28,13 +28,16 @@ for work in its folder.** This file covers only what's above them.
 
 ## Checks
 
+- **Run the repository's scripts with `pwsh`**, never `powershell` from Git Bash: Windows PowerShell 5.1 started there can't
+  find `Get-FileHash`, so the scripts look broken when they aren't. The shop PCs' scripts say `powershell` on purpose.
 - **Before every push: `scripts/Check-BeforePush.ps1`** (`-List` says which apps and why). It runs the tests the commits can
   affect in each app they reach (docs/adr/0010-a-quick-check-before-a-push.md). A change under `Shared/` or to a build setting
   reaches all four. `-Full` makes GitHub's whole check here.
 - **GitHub makes the whole check after the push**, and of each pull request, the apps side by side (`.github/workflows/ci.yml`,
   docs/adr/0009-ci-in-parallel.md): rebuilt with warnings as errors, no missing migration, every test. **Look at its answer
   after a push: a run that fails is fixed before anything else is pushed.** What it checks is `scripts/Check-App.ps1`: change
-  it there, not in the workflow.
+  it there, not in the workflow. **Nothing waits for a run**: work goes on meanwhile, and `main` isn't protected. The
+  repository is public on purpose, so the runs are free.
 - **While developing**: `scripts/Test-Changed.ps1 <App>` and `scripts/Watch-Tests.ps1 <App> <Project>`, or the app's own
   `scripts/`, which call them for it.
 - **A screen's change, seen as it's saved**: `scripts/Watch-App.ps1 <App>` runs the app's window under `dotnet watch`; a
@@ -42,11 +45,18 @@ for work in its folder.** This file covers only what's above them.
   database (`<database>_watch`, kept; `-Fresh` makes it again), as installing an app makes the dev one read-only
   (docs/adr/0004), and TinapayanMMS's with its own MMS Server on port 5293, beside the installed one.
 - **Never run two suites of one app at once**: they reset the same test databases.
+- **A window check needs the app closed**: close an open copy without asking (`CloseMainWindow`, then `Kill` if it won't
+  go) and say so in the report. Never stop or restart the installed `TinapayanMMSServer` service for one.
 - **An app's version counts its commits and the shared ones** (`scripts/AppCommits.ps1`), so a change to `Shared/` gives all
   four a new version to install.
 
 ## Conventions
 
 - Every text file is LF (`.gitattributes`).
-- Changes go straight to `main`, one structural change at a time, a structural one reviewed with `/code-review` first. Push only
-  when asked.
+- Changes go straight to `main`, one structural change at a time.
+- **Every finished change, small or structural, is reviewed and then committed, without asking**: it's rebuilt with
+  `--no-incremental -warnaserror`, its affected tests pass, and it's looked at in the window where it shows; then
+  `/code-review medium`, its findings fixed, and a commit of the change's own files only.
+- **Push only when asked, and never install an app unasked**: what's installed on the shop's PC is the live system.
+- **Leave TinapayanBMS alone unless asked**: it's in early development and its owner plans its changes. Its files, settings
+  and installed copy stay as they are.
