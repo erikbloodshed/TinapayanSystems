@@ -100,7 +100,13 @@ public sealed class SupplierItem
     /// <summary>The day it was imported, or the delivery's whose price it only repeated; null when none was, or from before that was kept.</summary>
     public DateOnly? ImportedOn { get; set; }
 
-    /// <summary>The last received line there was as it was imported: a delivery of the same day with a later one came after it.</summary>
+    /// <summary>The day <see cref="ImportedPrice"/> was set, which importing it again leaves: <see cref="PricedOn"/> while it's the last price.</summary>
+    public DateOnly? ImportedPricedOn { get; set; }
+
+    /// <summary>
+    /// The last received line there was as it was imported, 0 with none: a delivery of the same day with a later one came after it.
+    /// Null when no import gave a price or cleared one: the supplier was only listed.
+    /// </summary>
     public int? ImportedAfterLineId { get; set; }
 
     /// <summary>The received line whose price it only repeated: that delivery still says the price, put right or moved to another day.</summary>

@@ -22,7 +22,9 @@ only after the VAT was worked out by hand. It was written as an order was saved,
 - **An import keeps its own price beside it** (`imported_price`, `imported_on`), and says the last price until a later delivery
   does: a correction of an older one doesn't undo it. On the same day, the later is told by the last received line there was as it was
   imported (`imported_after_line_id`). One that only repeats the price a delivery left names it
-  (`imported_repeats_line_id`) and is as of its day: that delivery put right, or one that came since, still changes the price, and the import is what's left once it's taken off.
+  (`imported_repeats_line_id`) and is as of its day: that delivery put right, or one that came since, still changes the price, and the import is what's left once it's taken off,
+  as of the day it was given (`imported_priced_on`). A blank price clears the one there is until a later delivery (2026-12-23); for a
+  supplier with none yet it only lists them, and any delivery says the price.
 - **A price of the item's purchasing unit stays the price of one**, whatever it holds now, as ADR 0052 has an item's save leave it.
 - **An item only ever given free** is its supplier's with no price.
 - **An order works the price back to its own VAT** as it fills a line in: 1,400 comes as 1,250 on a VAT Exclusive order at 12%.

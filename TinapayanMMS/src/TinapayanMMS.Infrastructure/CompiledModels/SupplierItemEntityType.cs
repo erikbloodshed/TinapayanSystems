@@ -22,7 +22,7 @@ public partial class SupplierItemEntityType
             "TinapayanMMS.Domain.Entities.SupplierItem",
             typeof(SupplierItem),
             baseEntityType,
-            propertyCount: 9,
+            propertyCount: 10,
             foreignKeyCount: 2,
             unnamedIndexCount: 2,
             keyCount: 1);
@@ -66,6 +66,15 @@ public partial class SupplierItemEntityType
             scale: 4);
         importedPrice.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         importedPrice.AddAnnotation("Relational:ColumnName", "imported_price");
+
+        var importedPricedOn = runtimeEntityType.AddProperty(
+            "ImportedPricedOn",
+            typeof(DateOnly?),
+            propertyInfo: typeof(SupplierItem).GetProperty("ImportedPricedOn", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(SupplierItem).GetField("<ImportedPricedOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        importedPricedOn.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        importedPricedOn.AddAnnotation("Relational:ColumnName", "imported_priced_on");
 
         var importedRepeatsLineId = runtimeEntityType.AddProperty(
             "ImportedRepeatsLineId",

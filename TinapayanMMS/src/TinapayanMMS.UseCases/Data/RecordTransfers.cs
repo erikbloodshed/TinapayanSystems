@@ -116,9 +116,10 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
                 }
 
                 // A file with no price in it changes none, nor says the one there is was imported.
-                if (was?.LastPrice is null || line.Value("Last Price") is not null)
+                var isPriceSaid = line.Value("Last Price") is not null;
+                if (was?.LastPrice is null || isPriceSaid)
                 {
-                    await supplierPrices.SaveAsync(item.Id, entry, cancellationToken);
+                    await supplierPrices.SaveAsync(item.Id, entry, isPriceSaid, cancellationToken);
                 }
 
                 return was is null;

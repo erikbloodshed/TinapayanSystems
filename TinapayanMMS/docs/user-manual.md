@@ -239,7 +239,9 @@ a column it leaves out changes nothing.
 - **Suppliers**: found by **Name**. **Taxing Scheme** is a scheme's name, as in Settings → Taxing Schemes (add it there
   first), or blank for none.
 - **Supplier Catalogs**: what each supplier sells, a row per supplier and item: **Supplier**, the **Item** by name,
-  and **Last Price**: what one of the item's purchasing unit costs (its standard unit if it has none), with any VAT in it. If the file
+  and **Last Price**: what one of the item's purchasing unit costs (its standard unit if it has none), with any VAT in it. Left
+  blank, it clears the price there is until the next delivery; a file without that column
+  changes no price. If the file
   also has a **VAT** column, a price it calls *VAT Exclusive* has the VAT added as it's imported. A row adds the supplier to the item's Suppliers tab, or changes what's there.
 - **Stock**: Export saves what's on hand at each place. Import brings in **opening stock**: a line for each item at a
   place (**Item** by name, **Location**, **Sublocation**, **Quantity**, and the **Unit** if it isn't the item's standard

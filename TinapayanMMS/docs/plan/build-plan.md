@@ -195,6 +195,7 @@ against a server on a scratch database.
 | 2026-12-23 | **A supplier's price of 0 is none** (amending ADR 0053; from the reviews): an order's line and Reorder Stock start from the price last ordered at instead, which is no longer rounded per standard unit. An import holds its item while it prices it, and the update keeps a supplier listed with no price. | Done |
 | 2026-12-23 | **A taxing scheme changed midway leaves no price wrong** (amending ADR 0043 and 0053; from the reviews): filled-in prices follow a rate changed while the order is open, in its undo steps too; Reorder Stock makes no order at prices shown before the supplier's rate changed, and says to open it again; and an order received while its scheme charged nothing can be put on VAT at the rate it has since. | Done |
 | 2026-12-23 | **An imported price and a delivery of the same day: the later one says** (amending ADR 0053; from the reviews). An import was undone by any order of the item corrected after it, where goods had come that day; and one that only repeats a delivery's price no longer stands in the way of the delivery moved to an earlier day and put right. | Done |
+| 2026-12-23 | **A price an import cleared stays cleared, and an imported price keeps its own day** (amending ADR 0053; the owner asked). Correcting an older order brought the cleared price back, and a delivery at the imported price, taken off, left its day on it. | Done |
 
 ## Open items (for later phases)
 

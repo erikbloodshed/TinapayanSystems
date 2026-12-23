@@ -120,12 +120,7 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
 
         if (await LatestPricedAsync(deliveries, cancellationToken) is not { } latest || await IsImportLaterAsync(entry, deliveries, latest, cancellationToken))
         {
-            // The same price keeps its day, but for that of a delivery since.
-            if (entry.LastPrice != entry.ImportedPrice || entry.PricedOn > entry.ImportedOn)
-            {
-                (entry.LastPrice, entry.PricedOn) = (entry.ImportedPrice, entry.ImportedPrice is null ? null : entry.ImportedOn);
-            }
-
+            (entry.LastPrice, entry.PricedOn) = (entry.ImportedPrice, entry.ImportedPricedOn);
             return;
         }
 
@@ -170,14 +165,14 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
             .OrderByDescending(d => d.ReceivedOn).ThenByDescending(d => d.Id)
             .AsNoTracking().FirstOrDefaultAsync(cancellationToken);
 
-    // An import says the price over the deliveries before it. One that only repeated a delivery's says nothing of its own while that
+    // An import says the price, or that there is none, over the deliveries before it; one that only listed the supplier says neither. One that only repeated a delivery's says nothing of its own while that
     // delivery is there and has a price, whatever day it's moved to.
     private static async Task<bool> IsImportLaterAsync(SupplierItem entry, IQueryable<Delivery> deliveries, Delivery latest, CancellationToken cancellationToken) =>
-        entry is { ImportedPrice: not null, ImportedOn: { } on }
+        entry is { ImportedOn: { } on } && (entry.ImportedPrice is not null || entry.ImportedAfterLineId is not null)
         && (on > latest.ReceivedOn || (on == latest.ReceivedOn && entry.ImportedAfterLineId >= latest.Id))
         && !(entry.ImportedRepeatsLineId is { } repeated && await Priced(deliveries).AnyAsync(d => d.Id == repeated, cancellationToken));
 
-    public async Task ImportCatalogEntryAsync(SupplierItem entry, CancellationToken cancellationToken)
+    public async Task ImportCatalogEntryAsync(SupplierItem entry, bool isPriceSaid, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(entry);
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -185,21 +180,30 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         await AddToCatalogAsync(dbContext, entry.ItemId, entry.SupplierId, cancellationToken);
         var kept = await dbContext.Set<SupplierItem>().SingleAsync(s => s.ItemId == entry.ItemId && s.SupplierId == entry.SupplierId, cancellationToken);
         var today = DateOnly.FromDateTime(dbContext.LocalNow());
-        if (entry.LastPrice is not null || kept.LastPrice is not null)
+        // A blank clears the price there is; said again, it's cleared as of now. With none yet, it only lists the supplier.
+        var clearedAgain = entry.LastPrice is null && kept is { LastPrice: null, ImportedPrice: null, ImportedAfterLineId: not null };
+        if (isPriceSaid && (entry.LastPrice is not null || kept.LastPrice is not null || clearedAgain))
         {
             // The price a delivery left, said by the file too, is as of that delivery, which still puts it right: one that came since
             // says otherwise, and the import is what's left without it.
             var deliveries = DeliveriesOf(dbContext, entry.SupplierId, entry.ItemId);
-            var repeated = kept.LastPrice == entry.LastPrice
+            var repeated = entry.LastPrice is not null && kept.LastPrice == entry.LastPrice
                 && await LatestPricedAsync(deliveries, cancellationToken) is { } latest && !await IsImportLaterAsync(kept, deliveries, latest, cancellationToken)
                     ? latest : null;
+            DateOnly? pricedOn = entry.LastPrice is null ? null : today;
+            // Given again, it keeps its day, unless another delivery said the price since the last import.
+            if ((repeated is not null && repeated.Id != kept.ImportedRepeatsLineId) || kept.LastPrice != entry.LastPrice || kept.ImportedPrice != entry.LastPrice)
+            {
+                kept.ImportedPricedOn = pricedOn;
+            }
+
             if (kept.LastPrice != entry.LastPrice)
             {
-                (kept.LastPrice, kept.PricedOn) = (entry.LastPrice, entry.LastPrice is null ? null : today);
+                (kept.LastPrice, kept.PricedOn) = (entry.LastPrice, pricedOn);
             }
 
             (kept.ImportedPrice, kept.ImportedOn, kept.ImportedRepeatsLineId) = (entry.LastPrice, repeated?.ReceivedOn ?? today, repeated?.Id);
-            kept.ImportedAfterLineId = repeated?.Id ?? await dbContext.ReceivedLines.Where(l => l.ItemId == entry.ItemId).MaxAsync(l => (int?)l.Id, cancellationToken);
+            kept.ImportedAfterLineId = repeated?.Id ?? await dbContext.ReceivedLines.Where(l => l.ItemId == entry.ItemId).MaxAsync(l => (int?)l.Id, cancellationToken) ?? 0;
         }
         else
         {

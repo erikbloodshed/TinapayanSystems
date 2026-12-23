@@ -37,8 +37,11 @@ public interface IItemRepository
     /// </summary>
     Task LockAsync(IEnumerable<int> itemIds, CancellationToken cancellationToken);
 
-    /// <summary>An import's entry: made, or its price written over, dated today where it's another.</summary>
-    Task ImportCatalogEntryAsync(SupplierItem entry, CancellationToken cancellationToken);
+    /// <summary>
+    /// An import's entry: made, or its price written over, dated today where it's another. With <paramref name="isPriceSaid"/> false the
+    /// file has no price column: the supplier is only listed.
+    /// </summary>
+    Task ImportCatalogEntryAsync(SupplierItem entry, bool isPriceSaid, CancellationToken cancellationToken);
 
     /// <summary>
     /// The item's last prices, each of a unit of <paramref name="fromFactor"/> standard units, made prices of one of

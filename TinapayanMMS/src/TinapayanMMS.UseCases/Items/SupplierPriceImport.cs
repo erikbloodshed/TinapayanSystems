@@ -33,10 +33,13 @@ internal sealed class SupplierPriceImport(
         return result;
     }
 
-    /// <summary>Saves the price, what is paid with any VAT in it; inside <see cref="HoldingAsync"/>.</summary>
-    public Task SaveAsync(int itemId, CatalogEntry entry, CancellationToken cancellationToken) =>
+    /// <summary>
+    /// Saves the price, what is paid with any VAT in it, or only lists the supplier where the file says none; inside
+    /// <see cref="HoldingAsync"/>.
+    /// </summary>
+    public Task SaveAsync(int itemId, CatalogEntry entry, bool isPriceSaid, CancellationToken cancellationToken) =>
         items.ImportCatalogEntryAsync(
-            new SupplierItem { ItemId = itemId, SupplierId = entry.SupplierId, LastPrice = ItemRules.StoredPrice(entry.LastPrice) }, cancellationToken);
+            new SupplierItem { ItemId = itemId, SupplierId = entry.SupplierId, LastPrice = ItemRules.StoredPrice(entry.LastPrice) }, isPriceSaid, cancellationToken);
 
     /// <summary>
     /// What is paid for a price a file says stands to VAT as <paramref name="said"/>; nothing said goes by the supplier's taxing
