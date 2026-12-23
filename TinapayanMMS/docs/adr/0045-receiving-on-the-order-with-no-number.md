@@ -95,3 +95,13 @@ carry across.
 A received line brings its goods into its place with no lot number or expiry. A row of the Return tab takes back what
 came on a received line from a place the item is at: never more than came on the line and hasn't gone back, nor more than
 the place has.
+
+## Amended 2026-12-23: nothing is received on a day still to come
+
+The owner: "make receiving refuse delivery dates in the future". A day mistyped ahead was the item's latest delivery until it came, so
+it said the supplier's last price over whatever was delivered or imported meanwhile (ADR 0053). Save refuses a row dated after today,
+by the server's clock and not the PC's, naming the row and both days. A row already saved on such a day, while the server's clock was ahead,
+passes until it's given another day or another of the order's lines: refusing it would hold every other row of the order. A new row
+starts on the day of the row above it, or today where that one's is past tomorrow: the server's day can be the one after the PC's, and
+a row starting on the PC's would be saved a day early with nothing said. A PC whose clock is a day ahead is refused its own today, by
+Receive Everything too: the refusal names both days, and it's the clock that's put right.

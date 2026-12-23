@@ -127,7 +127,7 @@
         [
             new("Received", l => l.ReceivedOn)
             {
-                CssClass = "col-date", Format = DateField.Format, Tooltip = "The day it came: the row above's, or today, to start with.",
+                CssClass = "col-date", Format = DateField.Format, Tooltip = "The day it came, today at the latest: the row above's, or today, to start with.",
                 Edit = row => @<DateField Value="row.ReceivedOn" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.ReceivedOn), static (ReceivedLineRow r, DateOnly? v) => r.ReceivedOn = v))" CssClass="cell-field" />,
             },
             new("Supplier's SI/DR", l => l.Reference)

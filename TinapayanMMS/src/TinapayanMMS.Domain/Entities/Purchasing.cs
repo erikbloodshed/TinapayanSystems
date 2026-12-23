@@ -143,7 +143,7 @@ public sealed class ReceivedLine
     /// <summary>What one of its unit cost: its order line's price after discount, without tax (docs/adr/0027).</summary>
     public decimal? UnitPrice { get; set; }
 
-    /// <summary>The day it came (inFlow's Receive Date).</summary>
+    /// <summary>The day it came (inFlow's Receive Date), never one still to come.</summary>
     public DateOnly ReceivedOn { get; set; }
 
     /// <summary>The supplier's delivery receipt or invoice number it came on (docs/adr/0045).</summary>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.Domain.Entities;
 
@@ -27,10 +28,12 @@ public static class PurchaseOrderReceivingRules
     /// place in the table. What's typed to 4 places in a unit what's to come doesn't divide into is all of it. A line in
     /// <paramref name="saved"/> (by its id) still of the item and in the unit it came in under keeps that unit's factor as it
     /// came in, whatever the item's units are now (docs/adr/0044), as a line of the order does. A line that brings no stock
-    /// in (<see cref="BringsStock"/>) keeps no sublocation.
+    /// in (<see cref="BringsStock"/>) keeps no sublocation. None came after <paramref name="today"/>, the server's day: a day
+    /// mistyped ahead would say the item's last price over all that comes until then (docs/adr/0053). One saved on such a day passes
+    /// while it's still what came of that order line, so it never holds the rows beside it.
     /// </summary>
     public static void Normalize(
-        PurchaseOrder order, IReadOnlyList<ReceivedLine> lines, IReadOnlyDictionary<int, ReceivingItem> items,
+        PurchaseOrder order, IReadOnlyList<ReceivedLine> lines, IReadOnlyDictionary<int, ReceivingItem> items, DateOnly today,
         IReadOnlyDictionary<int, ReceivedLine>? saved = null)
     {
         ArgumentNullException.ThrowIfNull(order);
@@ -38,7 +41,7 @@ public static class PurchaseOrderReceivingRules
         ArgumentNullException.ThrowIfNull(items);
         for (var i = 0; i < lines.Count; i++)
         {
-            Normalize(order, lines[i], items, $"Line {i + 1}", saved);
+            Normalize(order, lines[i], items, today, $"Line {i + 1}", saved);
             lines[i].SortOrder = i + 1;
         }
 
@@ -66,7 +69,7 @@ public static class PurchaseOrderReceivingRules
     }
 
     private static void Normalize(
-        PurchaseOrder order, ReceivedLine line, IReadOnlyDictionary<int, ReceivingItem> items, string at,
+        PurchaseOrder order, ReceivedLine line, IReadOnlyDictionary<int, ReceivingItem> items, DateOnly today, string at,
         IReadOnlyDictionary<int, ReceivedLine>? saved)
     {
         if (order.Lines.FirstOrDefault(o => o.Id == line.PurchaseOrderLineId) is not { } orderLine)
@@ -94,6 +97,11 @@ public static class PurchaseOrderReceivingRules
         if (line.LocationId <= 0)
         {
             throw new BusinessRuleException($"{at}: pick where {item.Name} is put away.");
+        }
+
+        if (line.ReceivedOn > today && (was?.ReceivedOn, was?.PurchaseOrderLineId, was?.ItemId) != (line.ReceivedOn, line.PurchaseOrderLineId, line.ItemId))
+        {
+            throw new BusinessRuleException($"{at}: {item.Name} can't have come on {DayText(line.ReceivedOn)}: today is {DayText(today)}.");
         }
 
         var stocks = BringsStock(line, item, was);
@@ -139,6 +147,8 @@ public static class PurchaseOrderReceivingRules
             .Where(x => x.Left > 0m)
             .Select(x => (x.LineId, InOrderUnit(x.UomFactor, x.Left)))];
     }
+
+    private static string DayText(DateOnly day) => day.ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
 
     private static decimal InOrderUnit(decimal factor, decimal standard) =>
         factor <= 0m ? standard : Math.Round(standard / factor, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);

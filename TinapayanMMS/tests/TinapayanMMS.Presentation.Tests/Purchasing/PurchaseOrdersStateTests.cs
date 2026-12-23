@@ -459,6 +459,15 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         drawnBefore.Quantity = 1m;
         (drawnBefore.ReceivedOn, drawnBefore.Reference).Should().Be(((DateOnly?)new DateOnly(2026, 12, 7), string.Empty),
             "a new row starts on the day of the row above, as it is when it's typed into");
+        second.ReceivedOn = new DateOnly(2027, 12, 7);
+        var underOneToCome = form.NewReceiveLine();
+        underOneToCome.Quantity = 1m;
+        underOneToCome.ReceivedOn.Should().Be(new DateOnly(2026, 12, 9), "a day well ahead isn't taken: Save refuses it");
+        second.ReceivedOn = new DateOnly(2026, 12, 10);
+        var underTomorrow = form.NewReceiveLine();
+        underTomorrow.Quantity = 1m;
+        underTomorrow.ReceivedOn.Should().Be(new DateOnly(2026, 12, 10), "MMS Server's day can be the one after this PC's, so Save judges it");
+        second.ReceivedOn = new DateOnly(2026, 12, 7);
 
         await form.SaveCommand.ExecuteAsync();
 

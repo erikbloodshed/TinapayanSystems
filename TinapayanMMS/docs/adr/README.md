@@ -54,7 +54,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0042](0042-taxing-schemes.md) | Taxing schemes: the order's tax picked under its lines, as inFlow's | Accepted 2026-12-16, amended 2026-12-22 |
 | [0043](0043-editing-an-order-goods-came-against.md) | An order goods have come against is still edited, partly received or completed | Accepted 2026-12-16, amended 2026-12-23; an open order's line in an old standard unit by 0044 |
 | [0044](0044-a-standard-unit-changes-with-a-conversion.md) | An item's standard unit changes with a conversion | Accepted 2026-12-17; the suppliers' packs and prices by 0052 |
-| [0045](0045-receiving-on-the-order-with-no-number.md) | Receiving and returns are lines on the purchase order, settled by Save, with no number of their own | Accepted 2026-12-18; a non-stocked item's lines by 0047; a return from a place, not a lot, by 0049; the Return tab by 0050 |
+| [0045](0045-receiving-on-the-order-with-no-number.md) | Receiving and returns are lines on the purchase order, settled by Save, with no number of their own | Accepted 2026-12-18; a non-stocked item's lines by 0047; a return from a place, not a lot, by 0049; the Return tab by 0050; no day still to come 2026-12-23 |
 | [0046](0046-items-are-named-not-coded.md) | An item is named, not coded | Accepted 2026-12-19 |
 | [0047](0047-stocked-and-non-stocked-items.md) | Stocked and non-stocked items: one bought and released with no stock kept | Accepted 2026-12-19; its lines marked by 0049 |
 | [0048](0048-an-items-storage-table-posts-an-adjustment.md) | An item's Storage table, typed into, posts an adjustment with its save | Accepted 2026-12-19; to a place, with no lot, by 0049 |

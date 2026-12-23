@@ -11,6 +11,8 @@ namespace TinapayanMMS.ApplicationCore.Tests.Rules;
 /// </summary>
 public class PurchaseOrderReceivingRulesTests
 {
+    private static readonly DateOnly Today = new(2026, 12, 9);
+
     [Test]
     public async Task Auto_fill_brings_what_is_still_to_come_less_what_is_typed_in_each_lines_own_unit()
     {
@@ -46,13 +48,38 @@ public class PurchaseOrderReceivingRulesTests
     }
 
     [Test]
+    public async Task A_line_comes_today_at_the_latest_and_one_left_as_it_was_saved_passes()
+    {
+        var (order, early) = (Order(), Today.AddDays(1));
+        order.Lines.Add(new PurchaseOrderLine { Id = 11, SortOrder = 2, ItemId = 1, UnitId = 2, UomFactor = 25m, Quantity = 1m, StandardQuantity = 25m, UnitPrice = 1300m });
+        var saved = new Dictionary<int, ReceivedLine> { [7] = Came(7, early) };
+
+        Refusal(order, Came(0, Today), Came(0, Today.AddDays(-40))).Should().BeNull();
+        Refusal(order, Came(0, Today), Came(0, early)).Should().Be("Line 2: Bread Flour can't have come on Dec 10, 2026: today is Dec 9, 2026.");
+        Refusal(order, Items(), saved, Came(7, early), Came(0, Today)).Should().BeNull("it was saved so, and holds nothing beside it");
+        Refusal(order, Items(), saved, Came(7, early.AddDays(1))).Should().Be("Line 1: Bread Flour can't have come on Dec 11, 2026: today is Dec 9, 2026.");
+        Refusal(order, Items(), saved, Came(0, early)).Should().Be("Line 1: Bread Flour can't have come on Dec 10, 2026: today is Dec 9, 2026.", "a row beside it is its own");
+        var ofAnother = Came(7, early);
+        ofAnother.PurchaseOrderLineId = 11;
+        Refusal(order, Items(), saved, ofAnother).Should().Be("Line 1: Bread Flour can't have come on Dec 10, 2026: today is Dec 9, 2026.", "it's another delivery now, at another price");
+        await Task.CompletedTask;
+
+        static ReceivedLine Came(int id, DateOnly on)
+        {
+            var line = Line(orderLineId: 10, sacks: 1m);
+            (line.Id, line.ReceivedOn) = (id, on);
+            return line;
+        }
+    }
+
+    [Test]
     public async Task A_non_stocked_items_line_comes_in_bringing_no_stock_and_on_no_shelf()
     {
         var line = Line(orderLineId: 10, sacks: 1m);
         line.Sublocation = "A1";
         var items = new Dictionary<int, ReceivingItem> { [1] = Items()[1] with { IsStocked = false } };
 
-        PurchaseOrderReceivingRules.Normalize(Order(), [line], items);
+        PurchaseOrderReceivingRules.Normalize(Order(), [line], items, Today);
 
         (line.BringsStock, line.Sublocation).Should().Be((false, string.Empty));
         (line.StandardQuantity, line.UnitPrice).Should().Be((25m, 1125m), "it still counts against the order, at its price");
@@ -91,7 +118,7 @@ public class PurchaseOrderReceivingRulesTests
         var order = Order();
         ReceivedLine[] lines = [Line(orderLineId: 10, sacks: 1m), Line(orderLineId: 10, sacks: 2m, unit: 1)];
 
-        PurchaseOrderReceivingRules.Normalize(order, lines, Items());
+        PurchaseOrderReceivingRules.Normalize(order, lines, Items(), Today);
 
         lines.Select(l => l.UnitPrice).Should().Equal(1125m, 45m);
         lines.Select(l => l.SortOrder).Should().Equal(1, 2);
@@ -111,7 +138,7 @@ public class PurchaseOrderReceivingRulesTests
             };
             var line = Line(orderLineId: 20, sacks: packs, unit: 3);
 
-            PurchaseOrderReceivingRules.Normalize(order, [line], Items());
+            PurchaseOrderReceivingRules.Normalize(order, [line], Items(), Today);
 
             line.StandardQuantity.Should().Be(12m - received);
         }
@@ -146,11 +173,15 @@ public class PurchaseOrderReceivingRulesTests
 
     private static string? Refusal(PurchaseOrder order, params ReceivedLine[] lines) => Refusal(order, Items(), lines);
 
-    private static string? Refusal(PurchaseOrder order, IReadOnlyDictionary<int, ReceivingItem> items, params ReceivedLine[] lines)
+    private static string? Refusal(PurchaseOrder order, IReadOnlyDictionary<int, ReceivingItem> items, params ReceivedLine[] lines) =>
+        Refusal(order, items, null, lines);
+
+    private static string? Refusal(
+        PurchaseOrder order, IReadOnlyDictionary<int, ReceivingItem> items, IReadOnlyDictionary<int, ReceivedLine>? saved, params ReceivedLine[] lines)
     {
         try
         {
-            PurchaseOrderReceivingRules.Normalize(order, lines, items);
+            PurchaseOrderReceivingRules.Normalize(order, lines, items, Today, saved);
             return null;
         }
         catch (BusinessRuleException refused)

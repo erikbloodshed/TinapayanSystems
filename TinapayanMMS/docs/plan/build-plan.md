@@ -196,6 +196,7 @@ against a server on a scratch database.
 | 2026-12-23 | **A taxing scheme changed midway leaves no price wrong** (amending ADR 0043 and 0053; from the reviews): filled-in prices follow a rate changed while the order is open, in its undo steps too; Reorder Stock makes no order at prices shown before the supplier's rate changed, and says to open it again; and an order received while its scheme charged nothing can be put on VAT at the rate it has since. | Done |
 | 2026-12-23 | **An imported price and a delivery of the same day: the later one says** (amending ADR 0053; from the reviews). An import was undone by any order of the item corrected after it, where goods had come that day; and one that only repeats a delivery's price no longer stands in the way of the delivery moved to an earlier day and put right. | Done |
 | 2026-12-23 | **A price an import cleared stays cleared, and an imported price keeps its own day** (amending ADR 0053; the owner asked). Correcting an older order brought the cleared price back, and a delivery at the imported price, taken off, left its day on it. | Done |
+| 2026-12-23 | **Nothing is received on a day still to come** (amending ADR 0045; the owner: "make receiving refuse delivery dates in the future"). A day mistyped ahead said the supplier's last price over everything that came or was imported until then. `PurchaseOrderReceivingRules.Normalize` takes today, the server's. | Done |
 
 ## Open items (for later phases)
 

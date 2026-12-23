@@ -542,13 +542,15 @@ Receive once the order's completed).
   - Each row is what came: the order's line it brings in, by its **Item** (one on several lines has each line's
     quantity and price after it, *Flour · 10 sack at 970.00*, to tell them apart), the **Quantity** and **Unit** (point at the
     quantity to see it in the item's standard unit), the **Location** and **Sublocation** it's put away in, the day it was **Received** and the
-    **Supplier's SI/DR**, the number of their sales invoice or delivery receipt.
+    **Supplier's SI/DR**, the number of their sales invoice or delivery receipt. A day still to come is refused by Save, which
+    says which row has it (*Line 1: Flour can't have come on Jan 5, 2027: today is Dec 23, 2026.*); today is the day on the PC
+    MMS Server runs on, so a save that refuses today's own date means this PC's clock is ahead: set it right.
     The Sublocation column shows only while Settings → Stock and Purchasing asks for it. A non-stocked item's row
     reads **Non-stocked** in its Sublocation, which can't be typed in: it counts against the order and its price, but puts
     nothing into stock, so nothing of it goes back on a return either.
     **Auto Fill** adds a row for each of the order's lines with some still to come, all of what's left of it. A row
     starts at its item's **Default Location** (else yours, else the shop's), and you can change it. A new row starts on the day and DR of
-    the row above it, or today; picking a row's order line fills in the rest.
+    the row above it, or today when there's none or its day is past tomorrow; picking a row's order line fills in the rest.
   - **Save** puts what the rows say into stock, each row priced at its order line's price after discount, each on its own
     day: a row added brings its goods in, a row raised or lowered posts the difference, and **a row taken off takes its
     goods back out**. What's already in stock is never rewritten: each correction is its own movement on the stock card.

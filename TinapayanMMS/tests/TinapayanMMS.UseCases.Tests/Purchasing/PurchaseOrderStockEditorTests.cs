@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -153,6 +154,47 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
 
         (await stock.GetAsync(placed.Id, Cancellation)).Received.Select(l => (l.ReceivedOn, l.Reference))
             .Should().Equal((Today, (string?)"DR-7"), (Today.AddDays(2), (string?)"DR-9"));
+    }
+
+    [Test]
+    public async Task Goods_arent_received_on_a_day_still_to_come()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await PlacedAsync(w);
+        var sack = Sacks(w, placed.Lines.Single().Id, 1m)[0];
+        // Two days on, not one: a test that runs over midnight has the same answer.
+        var ahead = DateOnly.FromDateTime(DateTime.Now).AddDays(2);
+
+        var mistyped = () => ReceiveAsync(w, placed.Id, [sack, sack with { ReceivedOn = ahead }]);
+
+        await mistyped.Should().ThrowAsync<BusinessRuleException>()
+            .WithMessage($"Line 2: Flour can't have come on {ahead.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}: today is *.");
+        (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(placed.Id, Cancellation)).Received.Should().BeEmpty("nothing of the save went in");
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(0m);
+
+        await ReceiveAsync(w, placed.Id, [sack with { ReceivedOn = DateOnly.FromDateTime(DateTime.Now) }]);
+
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(25m);
+    }
+
+    [Test]
+    public async Task A_row_saved_on_a_day_still_to_come_while_the_servers_clock_was_ahead_holds_nothing_and_is_put_right()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var placed = await PlacedAsync(w);
+        var sack = Sacks(w, placed.Lines.Single().Id, 1m)[0];
+        await ReceiveAsync(w, placed.Id, [sack]);
+        await using var db = CreateDbContext();
+        await db.Set<ReceivedLine>().ExecuteUpdateAsync(set => set.SetProperty(l => l.ReceivedOn, DateOnly.FromDateTime(DateTime.Now).AddDays(20)), Cancellation);
+        var came = (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(placed.Id, Cancellation)).Received.Single();
+
+        await ReceiveAsync(w, placed.Id, [came, sack]);
+        (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(50m);
+
+        await ReceiveAsync(w, placed.Id, [came with { ReceivedOn = Today }, sack]);
+        (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(placed.Id, Cancellation)).Received.Should().OnlyContain(l => l.ReceivedOn == Today);
     }
 
     [Test]

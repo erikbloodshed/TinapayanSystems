@@ -32,7 +32,7 @@ public interface IPurchaseOrderStockEditor
 /// <inheritdoc cref="IPurchaseOrderStockEditor"/>
 internal sealed class PurchaseOrderStockEditor(
     IUnitOfWork unitOfWork, IPurchaseOrderRepository orders, IPurchaseOrderStockRepository lines, IItemRepository items, IStockReturnRepository returns,
-    PurchaseOrderStockSettling settling, ICurrentUser current, IChangeFeed changes) : IPurchaseOrderStockEditor
+    PurchaseOrderStockSettling settling, ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IPurchaseOrderStockEditor
 {
     public const string NothingTypedText = "Type what came in first: a line for each of the order's items that did.";
 
@@ -85,7 +85,8 @@ internal sealed class PurchaseOrderStockEditor(
             EnsureCanChange(order, changed);
             await items.LockAsync(storedReceived.Concat(received).Select(l => l.ItemId), cancellationToken);
             var known = await ReceivingItems.OfAsync(items, received.Select(l => l.ItemId), cancellationToken);
-            PurchaseOrderReceivingRules.Normalize(order, received, known, storedReceived.ToDictionary(l => l.Id));
+            PurchaseOrderReceivingRules.Normalize(
+                order, received, known, DateOnly.FromDateTime(clock.GetLocalNow().DateTime), storedReceived.ToDictionary(l => l.Id));
             StockReturnRules.EnsureReceivedKept(
                 storedReceived, received, await returns.AgainstAsync(ReturnDirection.ToSupplier, [.. storedReceived.Select(l => l.Id)], cancellationToken));
             priced = DeliveriesChanged(storedReceived, received);

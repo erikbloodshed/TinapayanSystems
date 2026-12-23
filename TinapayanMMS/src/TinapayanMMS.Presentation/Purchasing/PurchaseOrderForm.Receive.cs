@@ -247,7 +247,7 @@ public sealed partial class PurchaseOrderForm
         var above = (at < 0 ? ReceiveLines : ReceiveLines.Take(at)).LastOrDefault(l => l != row && !l.IsBlank);
         if (typed != nameof(ReceivedLineRow.ReceivedOn) && row.ReceivedOn is null)
         {
-            row.ReceivedOn = above?.ReceivedOn ?? _view.Today;
+            row.ReceivedOn = StartingDay(above);
         }
 
         if (typed != nameof(ReceivedLineRow.Reference) && row.Reference.Length == 0 && above is not null)
@@ -269,7 +269,12 @@ public sealed partial class PurchaseOrderForm
     }
 
     // The day and the DR a new row starts with: the row above's, or today and none.
-    private DateOnly LastReceivedOn() => ReceiveLines.LastOrDefault(l => !l.IsBlank)?.ReceivedOn ?? _view.Today;
+    private DateOnly LastReceivedOn() => StartingDay(ReceiveLines.LastOrDefault(l => !l.IsBlank));
+
+    // The day of the row above, or today where it has none or one well ahead, which is mistyped and Save refuses. Tomorrow's
+    // is taken as typed: MMS Server's day, which Save goes by, can be the one after this PC's.
+    private DateOnly StartingDay(ReceivedLineRow? above) =>
+        above?.ReceivedOn is { } day && day <= _view.Today.AddDays(1) ? day : _view.Today;
 
     private string LastReference() => ReceiveLines.LastOrDefault(l => !l.IsBlank)?.Reference ?? string.Empty;
 
