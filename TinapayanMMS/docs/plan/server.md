@@ -33,6 +33,10 @@ ADR 0030.
    Windows, it would be started again every minute, to fail the same way after another backup.
 5. It listens.
 
+**Its log** is a file a day in that folder's `logs` (`ServerLogFile`), the last 31 kept. Until 2026-12-23 there was none, and
+an installed server's own errors went nowhere: its account may not write to Windows' event log under its name. The
+commands below write none. Setup reads why a start failed from it before it puts the install back (the shared `ServiceLog`).
+
 ## The day's backup
 
 The installed service takes a backup a day by itself (ADR 0037): `Backups/DailyBackups` runs a round (`BackupRounds`) once it

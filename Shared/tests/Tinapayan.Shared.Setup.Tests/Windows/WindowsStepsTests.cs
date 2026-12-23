@@ -73,7 +73,7 @@ public class WindowsStepsTests
             }, removeKey: false, "Its entry in Apps & features"),
             new ShortcutStep(Shortcut, Environment.ProcessPath!, Path.GetTempPath(), "TinapayanCafe", "Its shortcut"),
             new FirewallRulesStep([PriceApi], "Windows Firewall"),
-            new StartServiceStep(OldService.Name, "Starting the Price API"),
+            new StartServiceStep(OldService.Name, root, "Starting the Price API"),
         ];
 
         public TransactionRunner Runner(IFaults? faults = null) =>

@@ -16,6 +16,15 @@ public sealed class TransactionContext(string rollbackFolder, IFaults? faults = 
     /// <summary>Where copies of what's changed are kept, for its administrators alone, until the install is done.</summary>
     public string RollbackFolder { get; } = rollbackFolder;
 
+    /// <summary>
+    /// When the app's service was started (<see cref="ServiceStarts"/>), or setup began where it hasn't been yet. What's logged
+    /// before that is the earlier service's, which ran on while setup asked and downloaded: it doesn't say why this one failed.
+    /// </summary>
+    public DateTimeOffset ServiceStartedAt { get; private set; } = DateTimeOffset.Now;
+
+    /// <summary>The app's service is about to be started.</summary>
+    public void ServiceStarts() => ServiceStartedAt = DateTimeOffset.Now;
+
     public IFaults Faults { get; } = faults ?? NoFaults.Instance;
 
     public IReadOnlyList<TimeSpan> RetryDelays { get; init; } = DefaultRetryDelays;

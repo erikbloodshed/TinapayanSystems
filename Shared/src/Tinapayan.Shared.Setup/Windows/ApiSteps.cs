@@ -135,7 +135,7 @@ public sealed class SetUpApiStep(InstallIdentity identity, PostgresTarget superu
 
         var folder = identity.ServiceDataFolder;
         Folders.Protect(folder, service: identity.ServiceName, serviceReadsOnly: true, usersMayOpen: true);
-        Folders.Protect(Path.Combine(folder, "logs"), usersMayRun: true, service: identity.ServiceName);
+        Folders.Protect(ServiceLog.FolderIn(folder), usersMayRun: true, service: identity.ServiceName);
         var settings = ApiSettings.Json(folder, identity, RandomNumberGenerator.GetHexString(64, lowercase: true), out var keyMade);
 
         // Written afresh, so each takes the folder's protection rather than keeping what an older file had.
@@ -172,7 +172,6 @@ public sealed class CheckApiStep(InstallIdentity identity, string version, Func<
     public async Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct)
     {
         var address = new Uri($"http://localhost:{identity.Port.ToString(CultureInfo.InvariantCulture)}/api/v1/status");
-        var logs = Path.Combine(identity.ServiceDataFolder, "logs");
         using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
         if (ApiSettings.KeyOf(identity.App.Api!, identity.ServiceDataFolder) is { } key)
         {
@@ -184,7 +183,7 @@ public sealed class CheckApiStep(InstallIdentity identity, string version, Func<
         {
             if (context.Windows.Services.State(identity.ServiceName) is ServiceState.Stopped or ServiceState.Missing)
             {
-                throw new InvalidOperationException($"The {identity.ApiTitle} stopped as it started: what it said is in its log, in {logs}.");
+                throw new InvalidOperationException(ServiceLog.Explain($"The {identity.ApiTitle} stopped as it started.", identity.ServiceDataFolder, context));
             }
 
             var (status, answered, said) = await AskAsync(client, address, identity.App.Api!.VersionField, ct).ConfigureAwait(false);
@@ -198,7 +197,7 @@ public sealed class CheckApiStep(InstallIdentity identity, string version, Func<
             {
                 throw new TimeoutException(answered is not null
                     ? $"The {identity.ApiTitle} answers as {answered}, not {version}."
-                    : $"The {identity.ApiTitle} didn't answer at {address} within {WaitFor.TotalMinutes:0} minutes: {said} Its log is in {logs}.");
+                    : ServiceLog.Explain($"The {identity.ApiTitle} didn't answer at {address} within {WaitFor.TotalMinutes:0} minutes: {said}", identity.ServiceDataFolder, context));
             }
 
             detail?.Report(answered is null ? "waiting for it to answer" : $"it answers as {answered}");

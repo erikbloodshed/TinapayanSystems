@@ -204,7 +204,7 @@ public sealed partial class Win32Services : IServiceManager
         }
     }
 
-    // Polled until it's there, or it settles somewhere else, which for a start is a failure: the app's API's log says why.
+    // Polled until it's there, or it settles somewhere else, which for a start is a failure.
     private async Task WaitForAsync(string name, ServiceState wanted, CancellationToken ct)
     {
         var giveUpAt = DateTime.UtcNow + WaitFor;
@@ -218,7 +218,7 @@ public sealed partial class Win32Services : IServiceManager
 
             if (wanted == ServiceState.Running && state is ServiceState.Stopped or ServiceState.Missing)
             {
-                throw new InvalidOperationException($"The service {name} stopped as it started: what it said is in its log.");
+                throw new InvalidOperationException($"The service {name} stopped as it started.");
             }
 
             if (DateTime.UtcNow > giveUpAt)

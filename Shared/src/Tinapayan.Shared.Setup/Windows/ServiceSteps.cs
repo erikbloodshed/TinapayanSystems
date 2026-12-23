@@ -79,8 +79,8 @@ public sealed class StopServiceStep(string name, string title) : ITransactionSte
     public Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct) => context.Windows.Services.StopAsync(name, ct);
 }
 
-/// <summary>A service started; undone by stopping it.</summary>
-public sealed class StartServiceStep(string name, string title) : ITransactionStep
+/// <summary>A service started; undone by stopping it. One that doesn't start is said with why, from its log in <paramref name="dataFolder"/>.</summary>
+public sealed class StartServiceStep(string name, string dataFolder, string title) : ITransactionStep
 {
     public string Title => title;
 
@@ -89,7 +89,16 @@ public sealed class StartServiceStep(string name, string title) : ITransactionSt
 
     public async Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct)
     {
-        await context.Windows.Services.StartAsync(name, ct).ConfigureAwait(false);
+        context.ServiceStarts();
+        try
+        {
+            await context.Windows.Services.StartAsync(name, ct).ConfigureAwait(false);
+        }
+        catch (Exception failure) when (failure is InvalidOperationException or TimeoutException or System.ComponentModel.Win32Exception)
+        {
+            throw new InvalidOperationException(ServiceLog.Explain(failure.Message, dataFolder, context), failure);
+        }
+
         context.Faults.At("service started");
     }
 }

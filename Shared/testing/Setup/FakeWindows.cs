@@ -28,6 +28,9 @@ internal sealed class FakeServices : IServiceManager
     public IEnumerable<string> Described => services.OrderBy(service => service.Key, StringComparer.Ordinal)
         .Select(service => $"service {service.Value.Config} {service.Value.State}");
 
+    /// <summary>What a service does as it's started, where it doesn't start.</summary>
+    public Action<string>? FailsToStart { get; set; }
+
     public void Add(ServiceConfig config, ServiceState state) => services[config.Name] = (config, state);
 
     public ServiceConfig? Query(string name) => services.TryGetValue(name, out var service) ? service.Config : null;
@@ -58,6 +61,7 @@ internal sealed class FakeServices : IServiceManager
 
     public Task StartAsync(string name, CancellationToken ct)
     {
+        FailsToStart?.Invoke(name);
         services[name] = (Query(name) ?? throw new InvalidOperationException($"There's no service {name}."), ServiceState.Running);
         return Task.CompletedTask;
     }

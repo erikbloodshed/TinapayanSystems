@@ -157,7 +157,7 @@ public static class StepFactory
             StepKind.RemoveService => [new RemoveServiceStep(identity.ServiceName, step.Title)],
             StepKind.FirewallRules => [new FirewallRulesStep(FirewallRules(identity), step.Title)],
             StepKind.RemoveFirewallRules => [new RemoveFirewallRulesStep(FirewallRules(identity), step.Title)],
-            StepKind.StartService => [new StartServiceStep(identity.ServiceName, step.Title)],
+            StepKind.StartService => [new StartServiceStep(identity.ServiceName, identity.ServiceDataFolder, step.Title)],
             StepKind.CheckServer => [new CheckServerStep(identity, inputs.Payload.Manifest.Version, step.Title)],
             _ => [],
         };

@@ -754,6 +754,8 @@ setup. What setup installed before TinapayanMMS (.NET, PostgreSQL) stays, so a s
   --yes`, installs asking nothing; `--layout <folder>` copies setup and every prerequisite into a folder for a PC with no
   internet; `--help` lists them all. Exit codes: 0 done, 1602 cancelled, 1603 failed (and put back). Each run's log is
   in `%ProgramData%\TinapayanMMS\Setup\Logs`.
+- **If MMS Server doesn't start**, setup says why as it puts everything back. At any other time, its log says: a file a day
+  in `%ProgramData%\TinapayanMMS\Server\logs` on the server's PC, which only that PC's administrators can open.
 - **If an update goes wrong after it's done**, `Undo-Update.ps1` (in the Scripts folder, on the server's PC, as an
   administrator) puts the data back as it was before the update and keeps the updated data aside. If that update was the one that
   moved the data into *tinapayan*, MMS Server goes back to the database it had before. With `-Setup <older

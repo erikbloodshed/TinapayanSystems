@@ -276,7 +276,7 @@ public sealed class CheckServerStep(InstallIdentity identity, string version, st
         {
             if (context.Windows.Services.State(identity.ServiceName) is ServiceState.Stopped or ServiceState.Missing)
             {
-                throw new InvalidOperationException($"MMS Server stopped as it started: what it said is in its log, in {identity.ServiceDataFolder}.");
+                throw new InvalidOperationException(ServiceLog.Explain("MMS Server stopped as it started.", identity.ServiceDataFolder, context));
             }
 
             var check = await ServerProbe.CheckAsync(address, null, ct).ConfigureAwait(false);
@@ -290,7 +290,7 @@ public sealed class CheckServerStep(InstallIdentity identity, string version, st
             {
                 throw new TimeoutException(check.Answered
                     ? $"MMS Server answers as {check.Version}, not {version}."
-                    : $"MMS Server didn't answer at {address} within {WaitFor.TotalMinutes:0} minutes: {check.Problem}");
+                    : ServiceLog.Explain($"MMS Server didn't answer at {address} within {WaitFor.TotalMinutes:0} minutes: {check.Problem}", identity.ServiceDataFolder, context));
             }
 
             detail?.Report(check.Answered ? $"it answers as {check.Version}" : "waiting for it to answer");

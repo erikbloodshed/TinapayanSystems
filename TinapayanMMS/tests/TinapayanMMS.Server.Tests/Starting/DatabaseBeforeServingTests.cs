@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
+using Tinapayan.Shared.Setup.Windows;
 
 namespace TinapayanMMS.Server.Tests.Starting;
 
@@ -38,6 +39,31 @@ public sealed class DatabaseBeforeServingTests : IDisposable
         _log.Of(LogLevel.Warning).Should().ContainSingle("it says once that it waits, not at every try").Which.Should().Contain("the database system is starting up");
         _log.Of(LogLevel.Error).Should().ContainSingle().Which.Should().Contain(WrongPassword);
         stopped.IsCancellationRequested.Should().BeTrue("Windows leaves a service that stopped as it is, and starts again one that crashed");
+    }
+
+    [Test]
+    public async Task Why_it_stopped_is_in_its_log_file_where_setup_reads_it()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "tinapayanmms-starting-tests", Guid.NewGuid().ToString("N"));
+        var began = DateTimeOffset.Now;
+        await using var postgres = new RefusingPostgres(WrongPassword);
+        await using (var file = ServerLogFile.Open(ServiceLog.FolderIn(folder)))
+        {
+            using var server = ServerOn(postgres.Port, logging => logging.WriteTo(file));
+            await ServerHost.RunAsync(server).WaitAsync(TimeSpan.FromMinutes(1), Cancellation);
+        }
+
+        ServiceLog.Why(ServiceLog.FolderIn(folder), began).Should().Contain(WrongPassword);
+        Directory.Delete(folder, recursive: true);
+    }
+
+    [Test]
+    public void The_log_is_in_the_data_folder_a_run_is_given_and_a_command_has_none()
+    {
+        ServerLogFile.FolderFor([@"--Server:DataFolder=C:\Given"]).Should().Be(ServiceLog.FolderIn(@"C:\Given"));
+        ServerCommands.IsAsked([@"--Server:DataFolder=C:\Given"]).Should().BeFalse();
+        ServerCommands.IsAsked(["--reset-password", "ana"]).Should().BeTrue();
+        ServerCommands.IsAsked(["--update-database", @"--Server:DataFolder=C:\Given"]).Should().BeTrue();
     }
 
     [Test]
@@ -120,7 +146,7 @@ public sealed class DatabaseBeforeServingTests : IDisposable
         new("An exception has been raised that is likely due to a transient failure.", new NpgsqlException("Exception while reading from stream", new IOException()));
 
     // MMS Server itself, as its program builds it, with PostgreSQL on that port.
-    private WebApplication ServerOn(int port) => ServerHost.Build(
+    private WebApplication ServerOn(int port, Action<ILoggingBuilder>? logTo = null) => ServerHost.Build(
         [
             $"--Server:DataFolder={Path.Combine(Path.GetTempPath(), "tinapayanmms-starting-tests")}",
             $"--ConnectionStrings:Default=Host=127.0.0.1;Port={port};Database=any;Username=any;Password=any;SSL Mode=Disable;GSS Encryption Mode=Disable",
@@ -128,6 +154,7 @@ public sealed class DatabaseBeforeServingTests : IDisposable
         builder =>
         {
             builder.Logging.ClearProviders().AddProvider(_log);
+            logTo?.Invoke(builder.Logging);
             builder.Services.AddHostedService<DatabaseBeforeServing>();
         });
 
