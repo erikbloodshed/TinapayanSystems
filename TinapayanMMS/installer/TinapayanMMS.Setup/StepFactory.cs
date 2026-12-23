@@ -142,22 +142,25 @@ public static class StepFactory
         }
     }
 
-    // MMS Server's service and its firewall rules.
+    // MMS Server's service, its backups kept for it as soon as Windows knows its account, and its firewall rules.
     private static IEnumerable<ITransactionStep> Server(StepInputs inputs, PlannedStep step)
     {
         var identity = inputs.Identity;
-        ITransactionStep? made = step.Kind switch
+        return step.Kind switch
         {
-            StepKind.StopService => new StopServiceStep(identity.ServiceName, step.Title),
-            StepKind.Service => new ServiceStep(Service(identity), step.Title),
-            StepKind.RemoveService => new RemoveServiceStep(identity.ServiceName, step.Title),
-            StepKind.FirewallRules => new FirewallRulesStep(FirewallRules(identity), step.Title),
-            StepKind.RemoveFirewallRules => new RemoveFirewallRulesStep(FirewallRules(identity), step.Title),
-            StepKind.StartService => new StartServiceStep(identity.ServiceName, step.Title),
-            StepKind.CheckServer => new CheckServerStep(identity, inputs.Payload.Manifest.Version, step.Title),
-            _ => null,
+            StepKind.StopService => [new StopServiceStep(identity.ServiceName, step.Title)],
+            StepKind.Service =>
+            [
+                new ServiceStep(Service(identity), step.Title),
+                new KeepBackupsStep(identity.BackupsFolder, identity.ServiceName, "Its backups, kept for it and this PC's administrators"),
+            ],
+            StepKind.RemoveService => [new RemoveServiceStep(identity.ServiceName, step.Title)],
+            StepKind.FirewallRules => [new FirewallRulesStep(FirewallRules(identity), step.Title)],
+            StepKind.RemoveFirewallRules => [new RemoveFirewallRulesStep(FirewallRules(identity), step.Title)],
+            StepKind.StartService => [new StartServiceStep(identity.ServiceName, step.Title)],
+            StepKind.CheckServer => [new CheckServerStep(identity, inputs.Payload.Manifest.Version, step.Title)],
+            _ => [],
         };
-        return made is null ? [] : [made];
     }
 
     /// <summary>MMS Server's service as the MSI set it; a test copy's told its own data folder.</summary>

@@ -52,7 +52,7 @@ public enum StepKind
     /// <summary>The shop's database, or MMS's section of it, copied aside, to put back if the update fails.</summary>
     CopyDatabase,
 
-    /// <summary>MMS Server set up in PostgreSQL: its role and database, settings, password file, certificate, folders.</summary>
+    /// <summary>MMS Server set up in PostgreSQL: its role and database, settings, password file, certificate, data folder.</summary>
     SetUpServer,
 
     /// <summary>The database brought up to the new version by the new MMS Server (--update-database).</summary>
@@ -73,7 +73,7 @@ public enum StepKind
     UninstallEntry,
     RemoveUninstallEntry,
 
-    /// <summary>MMS Server's Windows service, made or set as it should be.</summary>
+    /// <summary>MMS Server's Windows service, made or set as it should be, and its backups' folder kept for it and administrators.</summary>
     Service,
     RemoveService,
     FirewallRules,

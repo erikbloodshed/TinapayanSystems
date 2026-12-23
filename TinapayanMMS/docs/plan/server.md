@@ -15,7 +15,7 @@ ADR 0030.
   `%ProgramData%\TinapayanMMS\Backups`, kept the same way, as each is the whole database (ADR 0031). A server given
   its data folder (`--Server:DataFolder`, or `Server__DataFolder`) reads that folder's `server.json`, never the shop's,
   and keeps its backups beside it; one run by hand keeps them in the developer's `%LocalAppData%\TinapayanMMS\Backups`.
-  `Backups:Folder` puts them anywhere else.
+  `Backups:Folder` puts them anywhere else: who may open that folder is for whoever chose it to set, as setup leaves it be.
 
 ## Starting
 

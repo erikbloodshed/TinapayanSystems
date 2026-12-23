@@ -11,9 +11,9 @@ namespace TinapayanMMS.Setup.Servers;
 /// <summary>
 /// MMS Server set up in PostgreSQL (docs/plan/server.md), as Setup-Server.ps1 does it by hand: its role and database and
 /// the role's password in the service's own pgpass.conf (Setup-Database.ps1, the postgres password read from where it's
-/// kept), its settings (server.json), its folders kept for itself and administrators, its certificate, and the values
+/// kept), its settings (server.json), its data folder kept for itself and administrators, its certificate, and the values
 /// in HKLM that say it's set up. Undone by dropping the database, or the section of it, and the role it made (or giving
-/// the role back its old password), and putting the folders and registry back as they were.
+/// the role back its old password), and putting the folder and registry back as they were.
 /// </summary>
 public sealed class SetUpServerStep(InstallIdentity identity, string database, string staged, string postgresBin, string title) : ITransactionStep
 {
@@ -40,7 +40,6 @@ public sealed class SetUpServerStep(InstallIdentity identity, string database, s
         return StepChanges.UndoneBy(
             new RestoreRegistryKeyUndo(RegistryRoot.LocalMachine, identity.RegistryKey, RegistryPlaces.Key(RegistryRoot.LocalMachine, identity.RegistryKey)),
             FolderSnapshot.Take(context, identity.ServiceDataFolder),
-            new RestoreFolderProtectionUndo(identity.BackupsFolder, Folders.Sddl(identity.BackupsFolder)),
             new RestoreRoleUndo(Superuser, Role, roleExisted, verifier),
             takeAway);
     }
@@ -63,7 +62,6 @@ public sealed class SetUpServerStep(InstallIdentity identity, string database, s
 
         context.Faults.At("server database");
         await File.WriteAllTextAsync(Path.Combine(identity.ServiceDataFolder, "server.json"), ServerSettings.Json(identity, database), new UTF8Encoding(false), ct).ConfigureAwait(false);
-        Folders.Protect(identity.BackupsFolder, service: identity.ServiceName);
         var certificate = await programs.RunAsync(Path.Combine(staged, "Server", "TinapayanMMS.Server.exe"),
             ["--fingerprint", $"--Server:DataFolder={identity.ServiceDataFolder}"], null, null, ct).ConfigureAwait(false);
         if (certificate.ExitCode != 0)
@@ -75,6 +73,25 @@ public sealed class SetUpServerStep(InstallIdentity identity, string database, s
         using var key = machine.CreateSubKey(identity.RegistryKey, writable: true);
         key.SetValue("ServerCertificateFingerprint", certificate.Output.Trim());
         key.SetValue("ServerConfigured", 1, Microsoft.Win32.RegistryValueKind.DWord);
+    }
+}
+
+/// <summary>
+/// The folder MMS Server keeps its backups in, for its service, SYSTEM and Administrators alone: each is the whole database,
+/// which no other Windows user of this PC may read, nor add one for an administrator to put back. Done by every install,
+/// update and repair, as the folder an older one left may let them. Undone by giving it back the protection it had.
+/// </summary>
+public sealed class KeepBackupsStep(string folder, string service, string title) : ITransactionStep
+{
+    public string Title => title;
+
+    public Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct) =>
+        Task.FromResult(StepChanges.UndoneBy(new RestoreFolderProtectionUndo(folder, Folders.Sddl(folder))));
+
+    public Task RunAsync(TransactionContext context, IProgress<string>? detail, CancellationToken ct)
+    {
+        Folders.Protect(folder, service: service);
+        return Task.CompletedTask;
     }
 }
 

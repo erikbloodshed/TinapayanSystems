@@ -42,7 +42,7 @@ Amended 2026-12-23 (below).
   says which updates it applied and which backup it took first. MMS Server still checks as it starts, and finds nothing
   left to do.
 - **The backups folder is kept as the server folder is**: for the service, SYSTEM and Administrators alone
-  (`Setup-Server.ps1`). A server given its data folder reads that folder's `server.json`, never the shop's, and keeps its
+  (`Setup-Server.ps1`), by every install, update and repair (`KeepBackupsStep`, 2026-12-23). A server given its data folder reads that folder's `server.json`, never the shop's, and keeps its
   backups beside it, so a test copy of the server, or one run by hand, can't reach the shop's. (Until 2026-12-14 setup's
   own `--update-database` lost the folder it was given, and a test copy updated the shop's database: `ServerCommands`
   keeps such commands apart now, and `Test-Setup.ps1` stops at any database but the test copy's.)
@@ -88,3 +88,11 @@ Amended 2026-12-23 (below).
 It updates the database after telling Windows, not before: a server that waited for PostgreSQL, still recovering after a
 power cut, ran out of Windows' 30 seconds and stayed stopped (`docs/plan/server.md`, Starting). Setup still updates the
 database itself first (`--update-database`), so that an update that fails is setup's to say and to put back.
+
+## Amended 2026-12-23: every update closes the backups folder
+
+Setup closed it only as it set MMS Server up in PostgreSQL, which is done once. The shop's server was set up before that, so its
+folder stayed open through every update since: any Windows user of its PC could read the whole database there. It's a step of
+its own now, in every install, update and repair, right after the service's, as Windows must know the service's account first.
+It closes the folder setup gives MMS Server, never one `Backups:Folder` names, which may hold more than its backups; and a file
+another user had put there before stays theirs to change.

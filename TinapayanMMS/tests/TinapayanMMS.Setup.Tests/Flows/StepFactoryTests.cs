@@ -44,7 +44,7 @@ public class StepFactoryTests : IDisposable
         var steps = StepFactory.Build(new StepInputs(plan, machine, TinapayanMMSApp.Shop, payload, @"C:\setup.exe"));
 
         steps.Select(step => step.GetType().Name).Should().Equal(
-            nameof(CacheSetupStep), nameof(StageFilesStep), nameof(ServiceStep), nameof(KeepPostgresPasswordStep), nameof(SetUpServerStep),
+            nameof(CacheSetupStep), nameof(StageFilesStep), nameof(ServiceStep), nameof(KeepBackupsStep), nameof(KeepPostgresPasswordStep), nameof(SetUpServerStep),
             nameof(CopySectionStep), nameof(UpdateServerDatabaseStep), nameof(SwapFolderStep), nameof(WriteFileStep), nameof(RegistryKeyStep),
             nameof(ShortcutStep), nameof(ShortcutStep), nameof(RegistryKeyStep), nameof(FirewallRulesStep), nameof(StartServiceStep), nameof(CheckServerStep));
     }
@@ -60,6 +60,22 @@ public class StepFactoryTests : IDisposable
 
         steps.Select(step => step.GetType().Name).Should().ContainInConsecutiveOrder(
             nameof(KeepPostgresPasswordStep), nameof(MakeSectionStep), nameof(PointServerStep), nameof(CopySectionStep), nameof(UpdateServerDatabaseStep));
+    }
+
+    [Test]
+    [Arguments(SetupAction.Update)]
+    [Arguments(SetupAction.Repair)]
+    public void An_update_and_a_repair_keep_the_backups_for_MMS_Server_and_administrators_too(SetupAction action)
+    {
+        using var payload = Payload();
+        var repairs = action == SetupAction.Repair;
+        var machine = repairs ? Machines.SetupsServer : Machines.InstalledServer with { SetupInstalled = true };
+        var plan = Plan(machine, new SetupAnswers { Change = repairs ? action : null }, TinapayanMMSApp.Shop);
+        plan.Action.Should().Be(action);
+
+        var steps = StepFactory.Build(new StepInputs(plan, machine, TinapayanMMSApp.Shop, payload, @"C:\setup.exe"));
+
+        steps.Select(step => step.GetType().Name).Should().ContainInConsecutiveOrder(nameof(ServiceStep), nameof(KeepBackupsStep));
     }
 
     [Test]
