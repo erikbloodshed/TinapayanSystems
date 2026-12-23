@@ -361,7 +361,8 @@ public abstract class SetupWork(SetupCommandLine options)
             switch (value.Phase)
             {
                 case StepPhase.Running:
-                    Status?.Status(value.Detail is null ? $"{label}…" : $"{label}: {value.Detail}");
+                    // A program's line may hold square brackets ([::1]:5432), which Spectre would take for markup, and end setup part-way.
+                    Status?.Status(Markup.Escape(value.Detail is null ? $"{label}…" : $"{label}: {value.Detail}"));
                     if (value.Detail is not null)
                     {
                         Terminal.Log($"     {value.Detail}");
@@ -372,7 +373,7 @@ public abstract class SetupWork(SetupCommandLine options)
                     Terminal.Line(label, "done");
                     break;
                 case StepPhase.Undoing:
-                    Status?.Status($"Putting back: {value.Title}…");
+                    Status?.Status(Markup.Escape($"Putting back: {value.Title}…"));
                     break;
                 case StepPhase.Undone:
                     Terminal.Line($"put back: {value.Title}", "done");

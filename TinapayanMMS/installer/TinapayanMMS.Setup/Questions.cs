@@ -90,7 +90,7 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
         ServerCheck check;
         if (toldFirst is not null)
         {
-            check = await AnsiConsole.Status().StartAsync($"Checking {toldFirst}…", _ => servers.CheckAsync(toldFirst, null, ct));
+            check = await AnsiConsole.Status().StartAsync(Markup.Escape($"Checking {toldFirst}…"), _ => servers.CheckAsync(toldFirst, null, ct));
         }
         else if (flow.OnlyServer(answered) is { } only && AnsiConsole.Confirm($"   Use {only.Label}, at {only.Address}?"))
         {
@@ -114,9 +114,9 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
                 }
 
                 var typed = AnsiConsole.Prompt(new TextPrompt<string>("   The server's PC's name (office-pc) or its address:")
-                    .Validate(text => ServerAddressRules.TryNormalize(text, out _, out var problem) ? ValidationResult.Success() : ValidationResult.Error(problem!)));
+                    .Validate(text => ServerAddressRules.TryNormalize(text, out _, out var problem) ? ValidationResult.Success() : ValidationResult.Error(Markup.Escape(problem!))));
                 ServerAddressRules.TryNormalize(typed, out var address, out _);
-                check = await AnsiConsole.Status().StartAsync($"Checking {address}…", _ => servers.CheckAsync(address!, null, ct));
+                check = await AnsiConsole.Status().StartAsync(Markup.Escape($"Checking {address}…"), _ => servers.CheckAsync(address!, null, ct));
             }
         }
 

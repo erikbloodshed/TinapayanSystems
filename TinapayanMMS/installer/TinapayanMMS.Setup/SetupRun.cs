@@ -41,6 +41,11 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
             return (null, machine, null, ExitCodes.Failed);
         }
 
+        if (flow.Start == SetupStart.Update)
+        {
+            Terminal.Note(flow.UpdateText);
+        }
+
         var servers = new NetworkServerLookup(Identity.Port);
         var host = new Host();
         InstallPlan PlanFor(SetupAnswers answers) =>
