@@ -474,15 +474,17 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     }
 
     /// <summary>
-    /// A new line's price, per one of <paramref name="unit"/>: the supplier's last price for the item, else the price it was
-    /// last ordered at from anyone; none without either. A supplier's 0, which only an import says, is none. VAT is taken out of it or put in, as the order's prices stand to it.
+    /// A new line's price, per one of <paramref name="unit"/>: the supplier's last price for the item, else what was paid as it
+    /// was last ordered, from anyone; none without either. A supplier's 0, which only an import says, is none. Any VAT is in
+    /// both (docs/adr/0053), and taken out where the order's prices are without it.
     /// </summary>
     internal decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) => PriceFor(item, unit, Supplier?.Id, (VatType, TaxRate));
 
     private decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit, int? supplierId, (VatType Type, decimal Rate) vat) =>
         CatalogPriceFor(item, unit, supplierId, vat) ?? (unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
             && Choices.LastPrices.FirstOrDefault(p => p.ItemId == item.Id) is { } last
-                ? VatRules.Convert(UnitConversionRules.Rescale(last.StandardUnitPrice, 1m, factor), last.VatType, vat.Type, vat.Rate)
+                ? VatRules.Convert(
+                    VatRules.Paid(UnitConversionRules.Rescale(last.StandardUnitPrice, 1m, factor), last.VatType, last.TaxRate), VatType.Inclusive, vat.Type, vat.Rate)
                 : null);
 
     private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) => CatalogPriceFor(item, unit, Supplier?.Id, (VatType, TaxRate));

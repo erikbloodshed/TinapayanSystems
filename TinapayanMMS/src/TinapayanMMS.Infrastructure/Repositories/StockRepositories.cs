@@ -49,10 +49,11 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
                     join supplier in dbContext.Suppliers on order.SupplierId equals supplier.Id
                     join unit in dbContext.UnitsOfMeasure on line.UnitId equals unit.Id
                     where line.ItemId == itemId
-                    select new { order.Id, LineId = line.Id, order.Number, order.OrderedOn, Supplier = supplier.Name, order.Status, line.Quantity, unit.Abbreviation, line.UnitPrice, line.SortOrder })
+                    select new { Order = order, LineId = line.Id, Supplier = supplier.Name, line.Quantity, unit.Abbreviation, line.UnitPrice, line.SortOrder })
                 .ToListAsync(cancellationToken);
             rows.AddRange(lines.Select(l => (new ItemOrderRow(
-                FormNumbers.PurchaseOrders, l.Id, l.LineId, l.Number, l.OrderedOn, l.Supplier, l.Status, null, l.Quantity, l.Abbreviation, l.UnitPrice), l.SortOrder)));
+                FormNumbers.PurchaseOrders, l.Order.Id, l.LineId, l.Order.Number, l.Order.OrderedOn, l.Supplier, l.Order.Status, null, l.Quantity, l.Abbreviation,
+                VatRules.Paid(l.UnitPrice, l.Order.VatType, l.Order.TaxRate)), l.SortOrder)));
         }
 
         if (transfers)

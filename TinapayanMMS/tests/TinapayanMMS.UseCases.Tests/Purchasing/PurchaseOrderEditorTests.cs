@@ -692,10 +692,8 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         (await queries.GetChoicesAsync(Cancellation)).SupplierSchemes.Should().Equal(new SupplierTaxingScheme(w.Mills, TaxingScheme.VatId, VatType.Inclusive));
         var made = (await UseCase<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(
             new MakeOrdersRequest([new MakeOrderLine(w.Flour, w.Mills, w.Sack, 1m, 1120m)]), Cancellation)).Single();
-        (await GetAsync(w, made)).VatType.Should().Be(VatType.Inclusive, "Reorder Stock's order starts as their last");
-        var shownWithout = (await UseCase<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(
-            new MakeOrdersRequest([new MakeOrderLine(w.Flour, w.Mills, w.Sack, 1m, 1000m, VatType.Exclusive)]), Cancellation)).Single();
-        (await GetAsync(w, shownWithout)).Lines.Single().UnitPrice.Should().Be(1120m, "it was shown without VAT, before their last order said otherwise");
+        var next = await GetAsync(w, made);
+        (next.VatType, next.Lines.Single().UnitPrice).Should().Be(((VatType?)VatType.Inclusive, 1120m), "Reorder Stock's order starts as their last");
 
         await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(order with { VatType = VatType.Exclusive }, order.UpdatedAt), Cancellation);
         (await queries.GetChoicesAsync(Cancellation)).SupplierSchemes.Single().VatType.Should().Be(VatType.Inclusive, "a later order says otherwise");
@@ -824,24 +822,19 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task Reorder_stock_makes_no_order_at_prices_shown_before_the_suppliers_VAT_changed()
+    public async Task Reorder_stock_shows_what_is_paid_and_orders_at_it_whatever_VAT_the_supplier_is_put_on_meanwhile()
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
-        var editor = UseCase<IPurchaseOrderEditor>(buyer);
-        async Task<MakeOrderLine> ShownAsync()
-        {
-            var due = (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Single();
-            return new(due.ItemId, due.SupplierId!.Value, due.UnitId, due.Suggested, due.UnitPrice!.Value, due.VatType, due.TaxRate);
-        }
+        var queries = UseCase<IPurchaseOrderQueries>(buyer);
+        var shown = (await queries.ReorderAsync(Cancellation)).Single();
 
-        var before = await ShownAsync();
         await PutOnVatAsync(buyer);
 
-        await FluentActions.Awaiting(() => editor.MakeOrdersAsync(new MakeOrdersRequest([before]), Cancellation))
-            .Should().ThrowAsync<BusinessRuleException>().WithMessage("Mills Co's VAT has changed since Reorder Stock was opened*");
-        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Should().BeEmpty();
-        var order = await GetAsync(w, (await editor.MakeOrdersAsync(new MakeOrdersRequest([await ShownAsync()]), Cancellation)).Single());
+        (await queries.ReorderAsync(Cancellation)).Single().UnitPrice.Should().Be(1250m, "any VAT is in it, as on the item's Suppliers tab").And.Be(shown.UnitPrice);
+        var made = await UseCase<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(
+            new MakeOrdersRequest([new MakeOrderLine(shown.ItemId, shown.SupplierId!.Value, shown.UnitId, shown.Suggested, shown.UnitPrice!.Value)]), Cancellation);
+        var order = await GetAsync(w, made.Single());
         (order.VatType, order.TaxRate, order.Lines.Single().UnitPrice).Should().Be(((VatType?)VatType.Exclusive, 12m, 1116.0714m), "1,250 is paid for it");
     }
 
@@ -861,7 +854,9 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
-    public async Task Reorder_stock_starts_at_the_price_last_ordered_at_while_the_supplier_has_none_of_their_own()
+    [Arguments(VatType.Inclusive, 1400)]
+    [Arguments(VatType.Exclusive, 1568)]
+    public async Task Reorder_stock_starts_at_the_price_last_ordered_at_while_the_supplier_has_none_of_their_own(VatType had, int paid)
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -870,11 +865,40 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var flour = await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation);
         await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(flour with { PreferredSupplierId = other }, flour.UpdatedAt), Cancellation);
         await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(
-            New(w, new PurchaseOrderLineDetail(0, w.Flour, w.Kg, 1m, 56m)) with { SupplierId = other, TaxingSchemeId = TaxingScheme.VatId, VatType = VatType.Inclusive }, null), Cancellation);
+            New(w, new PurchaseOrderLineDetail(0, w.Flour, w.Kg, 1m, 56m)) with { SupplierId = other, TaxingSchemeId = TaxingScheme.VatId, VatType = had }, null), Cancellation);
 
         var due = (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Single();
 
-        (due.Supplier, due.Unit, due.UnitPrice, due.VatType).Should().Be(("Bakers Supply", "sk", (decimal?)1400m, VatType.Inclusive), "25 kg at 56, though none has come yet");
+        (due.Supplier, due.Unit, due.UnitPrice).Should().Be(("Bakers Supply", "sk", (decimal?)paid), "25 kg at 56, any VAT on top added, though none has come yet");
+        var made = (await UseCase<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(
+            new MakeOrdersRequest([new MakeOrderLine(due.ItemId, other, due.UnitId, due.Suggested, due.UnitPrice!.Value)]), Cancellation)).Single();
+        var order = await GetAsync(w, made);
+        (order.VatType, order.Lines.Single().UnitPrice).Should().Be(((VatType?)had, 1400m), "the order has it as their last did");
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task Reorder_stock_shows_what_was_last_paid_to_another_supplier_where_only_one_of_the_two_has_VAT(bool lastHadVat)
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var preferred = await UseCase<ISupplierEditor>(buyer).SaveAsync(new SupplierSaveRequest(
+            new(0, "Bakers Supply", null, null, null, null, null, null, null, null, true, null) { TaxingSchemeId = lastHadVat ? null : TaxingScheme.VatId }, null), Cancellation);
+        var flour = await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(flour with { PreferredSupplierId = preferred }, flour.UpdatedAt), Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w, new PurchaseOrderLineDetail(0, w.Flour, w.Kg, 1m, 40m)) with
+        {
+            TaxingSchemeId = lastHadVat ? TaxingScheme.VatId : null, VatType = lastHadVat ? VatType.Exclusive : VatType.NoVat,
+        }, null), Cancellation);
+
+        var due = (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Single();
+
+        (due.Supplier, due.UnitPrice).Should().Be(("Bakers Supply", (decimal?)(lastHadVat ? 1120m : 1000m)), "25 kg at 40 were paid, with 12% on top of it or none, whatever this supplier adds");
+        var made = (await UseCase<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(
+            new MakeOrdersRequest([new MakeOrderLine(due.ItemId, preferred, due.UnitId, due.Suggested, due.UnitPrice!.Value)]), Cancellation)).Single();
+        var order = await GetAsync(w, made);
+        (order.VatType, order.Lines.Single().UnitPrice).Should().Be(lastHadVat ? ((VatType?)VatType.NoVat, 1120m) : (VatType.Exclusive, 892.8571m), "it comes to the same with this order's VAT");
     }
 
     private sealed record World(ServiceProvider Buyer, int Kg, int Sack, int Flour, int Mills);

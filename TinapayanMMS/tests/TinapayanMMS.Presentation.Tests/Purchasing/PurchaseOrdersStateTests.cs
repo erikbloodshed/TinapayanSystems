@@ -355,6 +355,39 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public Task A_supplier_with_no_price_starts_at_what_was_last_paid_anyone_whichever_of_them_has_VAT(bool lastHadVat) => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        foreach (var (name, scheme) in new[] { ("Bakers Supply", (int?)TaxingScheme.VatId), ("Farm", null) })
+        {
+            await UseCase<ISupplierEditor>(buyer).SaveAsync(
+                new SupplierSaveRequest(new(0, name, null, null, null, null, null, null, null, null, true, null) { TaxingSchemeId = scheme }, null), Cancellation);
+        }
+
+        await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, string.Empty, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1000m)])
+            { TaxingSchemeId = lastHadVat ? TaxingScheme.VatId : null, VatType = lastHadVat ? VatType.Exclusive : VatType.NoVat }, null), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        await view.List.NewFormCommand.ExecuteAsync();
+        var form = view.Form!;
+        var line = form.NewLine();
+        line.Item = form.Choices.Items.Single(i => i.Id == w.Flour);
+        form.Lines.Add(line);
+        decimal? With(string supplier)
+        {
+            form.Supplier = form.Choices.Suppliers.Single(c => c.Name == supplier);
+            return line.UnitPrice;
+        }
+
+        (line.UnitPrice, With("Farm"), With("Bakers Supply"), With("Farm")).Should().Be(
+            lastHadVat ? (1120m, 1120m, 1000m, 1120m) : (1000m, 1000m, 892.8571m, 1000m), "one costs as much on either's order, any VAT in it");
+    });
+
+    [Test]
     public Task Another_supplier_on_the_same_VAT_brings_their_prices_and_what_was_typed_or_saved_stays() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();

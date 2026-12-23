@@ -399,8 +399,8 @@ figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to 
 - **Order History**, as inFlow's: a row for each line naming the item on a purchase order or a material transfer, oldest
   first, with the order's date and number, whether it's a purchase order or a material transfer, the supplier or
   department, its status (Open, Completed, Cancelled, Draft, Transferred…), the quantity and unit, and a purchase order's
-  unit price. Click the number to open it. Purchase orders show only to someone with the right to see them, and material
-  transfers likewise. It sorts and saves to **Excel** as Movement History does.
+  unit price, with any VAT in it, before discount. Click the number to open it. Purchase orders show only to someone with the
+  right to see them, and material transfers likewise. It sorts and saves to **Excel** as Movement History does.
 
 A unit, category, supplier or location an item uses can't be deleted, and a location holding stock stays in use. An item's
 standard unit changes only on the Items screen once it has stock or is on a form, as that's where its conversion is asked:
@@ -504,10 +504,10 @@ Receive once the order's completed).
   - **No VAT**: the supplier charges none.
 
   It's one for the whole order. Changing it leaves the prices you typed as they are. A price the order filled in by itself is
-  worked out again for it, with any amount off it: the supplier's last price has any VAT in it, so one of 1,120 comes as 1,000 on a VAT Exclusive order at 12%.
+  worked out again for it, with any amount off it: the last price it comes from has any VAT in it, so one of 1,120 comes as 1,000 on a VAT Exclusive order at 12%.
 
   Picking or switching the supplier brings their last prices to the lines the order filled in, and to those with no price. An item
-  they have none for takes the price it was last ordered at, or is left blank: type its price before you save, or 0 if it's free. Prices you typed, and lines already saved, stay as they are, and
+  they have none for takes the price it was last ordered at from anyone, with any VAT in it too, or is left blank: type its price before you save, or 0 if it's free. Prices you typed, and lines already saved, stay as they are, and
   so do discounts: **Save** asks you to lower an amount off that's above the new price.
 
   **Taxing Scheme**, beside it, says the rate. Picking the supplier puts the order on theirs, with the VAT
@@ -585,10 +585,9 @@ Receive once the order's completed).
   Its number isn't used again. Once anything has come in on it, it's kept: complete it or cancel it instead.
 
 **Reorder Stock** (the calculator above the list) lists the items due: what's on hand plus what's on order is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
-one it came from) at their last price, or else the price it was last ordered at. Change a quantity, untick what to leave, and click **Make Purchase Orders**: an
-order for each supplier is saved, numbered and open, and opens in a tab. An item with no price known isn't ordered: it's named, and no
-order is made until you untick it. Order it on a new purchase order, where you can type its price. If a supplier's VAT rate changed while the
-list was open, nothing is ordered either: close it and open it again for the prices now.
+one it came from) at their last price, or else the price it was last ordered at, with any VAT in it. Change a quantity, untick what to leave, and click **Make Purchase Orders**: an
+order for each supplier is saved, numbered and open, and opens in a tab. Its prices are as that supplier's orders have them: 1,120 here is 1,000 on a VAT Exclusive order at 12%. An item with no price known isn't ordered: it's named, and no
+order is made until you untick it. Order it on a new purchase order, where you can type its price.
 
 ## 7. Material Transfers
 

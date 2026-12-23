@@ -23,7 +23,7 @@ public sealed record StockCardLine(
 /// A line of an item's Order History: the purchase order or material transfer it's on (<see cref="FormType"/> is
 /// <see cref="FormNumbers.PurchaseOrders"/> or <see cref="FormNumbers.MaterialTransfers"/>), its number (none for a draft), its
 /// day, the supplier or department, its step as the form's screen says it, and the line's quantity in its unit, with a
-/// purchase order's price of one.
+/// purchase order's price of one, any VAT in it (docs/adr/0053).
 /// </summary>
 public sealed record ItemOrderLine(
     string FormType, int FormId, int LineId, string? Number, DateOnly On, string? Party, string Status, decimal Quantity, string Unit, decimal? UnitPrice);

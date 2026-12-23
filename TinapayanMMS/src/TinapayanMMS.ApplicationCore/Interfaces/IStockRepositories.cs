@@ -82,7 +82,7 @@ public sealed record ItemMovement(
 /// A line naming an item on a purchase order or a material transfer, as the item's Order History lists it: the form
 /// (<see cref="FormNumbers.PurchaseOrders"/> or <see cref="FormNumbers.MaterialTransfers"/>), its number (none for a draft
 /// order from before forms were numbered on their first save), its day, its supplier or department, its stored step (a
-/// purchase order's, or a transfer's), and the line's quantity in its unit, with a purchase order's price.
+/// purchase order's, or a transfer's), and the line's quantity in its unit, with a purchase order's price, any VAT in it.
 /// </summary>
 public sealed record ItemOrderRow(
     string FormType, int FormId, int LineId, string? Number, DateOnly On, string? Party,

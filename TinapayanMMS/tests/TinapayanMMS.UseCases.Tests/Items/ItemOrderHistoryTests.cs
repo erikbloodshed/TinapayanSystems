@@ -44,6 +44,19 @@ public class ItemOrderHistoryTests(DatabaseFixture fixture) : PersistenceTestBas
     }
 
     [Test]
+    public async Task A_price_shows_with_any_VAT_in_it_however_its_order_has_it()
+    {
+        var w = await WorldAsync(Right(AccessArea.PurchaseOrders));
+        using var keeper = w.Keeper;
+        await OrderAsync(w, "PO-2026-0001", Today.AddDays(-2), PurchaseOrderStatus.Received, vatRate: 0m, vatIncluded: false, (w.Flour, 1m, 1100m));
+        await OrderAsync(w, "PO-2026-0002", Today.AddDays(-1), PurchaseOrderStatus.Received, vatRate: 12m, vatIncluded: false, (w.Flour, 1m, 1000m));
+        await OrderAsync(w, "PO-2026-0003", Today, PurchaseOrderStatus.Placed, vatRate: 12m, vatIncluded: true, (w.Flour, 1m, 1130m));
+
+        (await UseCase<IStockQueries>(keeper).GetOrderHistoryAsync(w.Flour, Cancellation)).Select(h => h.UnitPrice)
+            .Should().Equal([1100m, 1120m, 1130m], "suppliers registered for VAT and those who aren't compare at what's paid");
+    }
+
+    [Test]
     public async Task Each_kind_of_order_shows_only_to_a_user_who_may_see_it_and_none_without_the_items_right()
     {
         var w = await WorldAsync(Right(AccessArea.PurchaseOrders), Right(AccessArea.MaterialTransfers, edit: true));
@@ -63,11 +76,15 @@ public class ItemOrderHistoryTests(DatabaseFixture fixture) : PersistenceTestBas
 
     // An order placed with Mills Co for the lines (item, kilos, price of one), put straight into the database: what the
     // Purchase tab does isn't what's tested. Its id.
-    private async Task<int> OrderAsync(World w, string number, DateOnly on, PurchaseOrderStatus status, params (int ItemId, decimal Kilos, decimal Price)[] lines)
+    private Task<int> OrderAsync(World w, string number, DateOnly on, PurchaseOrderStatus status, params (int ItemId, decimal Kilos, decimal Price)[] lines) =>
+        OrderAsync(w, number, on, status, vatRate: 0m, vatIncluded: false, lines);
+
+    private async Task<int> OrderAsync(
+        World w, string number, DateOnly on, PurchaseOrderStatus status, decimal vatRate, bool vatIncluded, params (int ItemId, decimal Kilos, decimal Price)[] lines)
     {
         var order = new PurchaseOrder
         {
-            Number = number, Status = status, OrderedOn = on, SupplierId = w.Mills, CreatedByUserId = w.KeeperUser.Id,
+            Number = number, Status = status, OrderedOn = on, SupplierId = w.Mills, CreatedByUserId = w.KeeperUser.Id, TaxRate = vatRate, PricesIncludeTax = vatIncluded,
             Lines = [.. lines.Select((l, i) => new PurchaseOrderLine
             {
                 SortOrder = i + 1, ItemId = l.ItemId, UnitId = w.Kg, UomFactor = 1m, Quantity = l.Kilos, StandardQuantity = l.Kilos, UnitPrice = l.Price,

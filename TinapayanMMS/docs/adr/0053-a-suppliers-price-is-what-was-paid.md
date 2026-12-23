@@ -29,10 +29,12 @@ only after the VAT was worked out by hand. It was written as an order was saved,
 - **An item only ever given free** is its supplier's with no price.
 - **An order works the price back to its own VAT** as it fills a line in: 1,400 comes as 1,250 on a VAT Exclusive order at 12%.
   It's worked out again as the order's VAT is changed, or its scheme's rate in Settings, so it isn't charged twice; a price typed or copied stays.
-  Another supplier picked brings theirs in the same way (2026-12-23), on the same VAT or not: with none of theirs, the price last
-  ordered at from anyone, else blank. Reorder Stock starts from the same, and makes no
+  Another supplier picked brings theirs in the same way (2026-12-23), on the same VAT or not: with none of theirs, what was paid as
+  it was last ordered, from anyone, worked back likewise, else blank. Reorder Stock starts from the same, and makes no
   order of an item with none. A supplier's 0, which only an import says, is none. An amount off each unit goes with a filled-in price as
   the VAT changes, and stays as typed with another supplier.
+- **Prices shown to compare have any VAT in them**: an item's Order History and Reorder Stock too (2026-12-23), which showed each
+  order's own, so a VAT Exclusive one read lower than another that cost the same. Make Purchase Orders works them back to each order's.
 - **A supplier's next order starts as their last one with any VAT had it** (`SuppliersIncludingTaxAsync`), as the products no longer say.
 - **An import's price is what's paid.** A file that still has a VAT column has it added to a price that's without it; one it doesn't
   say goes by the supplier's scheme, as it did, and so does a file from before, with a Pack Factor and no VAT column.
@@ -43,7 +45,7 @@ only after the VAT was worked out by hand. It was written as an order was saved,
 ## Consequences
 
 - Suppliers registered for VAT and those who aren't compare at a glance, at what the shop pays.
-- A new supplier isn't on the tab until something comes from them. An order's line for them then starts at the price it was last ordered at.
+- A new supplier isn't on the tab until something comes from them. An order's line for them then starts at what was paid as it was last ordered.
 - A line's typed price stays the same price when its unit is switched, as saving the order no longer makes it the supplier's.
 - The app and MMS Server must be the same version.
 

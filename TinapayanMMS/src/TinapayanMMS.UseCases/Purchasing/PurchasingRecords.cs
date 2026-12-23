@@ -39,8 +39,11 @@ public sealed record PurchaseOrderStep(int Id, DateTime? OpenedSavedAt, string? 
 /// <summary>A supplier's last price for an item, any VAT in it (docs/adr/0053), of a unit of <paramref name="UnitFactor"/> standard units, as a new line starts from.</summary>
 public sealed record CatalogPrice(int SupplierId, int ItemId, decimal? LastPrice, decimal UnitFactor);
 
-/// <summary>The price last ordered at for an item, from any supplier, per one standard unit, not rounded, before discount.</summary>
-public sealed record LastOrderedPrice(int ItemId, decimal StandardUnitPrice, VatType VatType = VatType.NoVat);
+/// <summary>
+/// The price last ordered at for an item, from any supplier, per one standard unit, not rounded, before discount, and how it
+/// stood to VAT, at what rate.
+/// </summary>
+public sealed record LastOrderedPrice(int ItemId, decimal StandardUnitPrice, VatType VatType = VatType.NoVat, decimal TaxRate = 0m);
 
 /// <summary>
 /// What an order's item list tells of an item besides its name: the category it's filed in, what's on hand and still to come
@@ -80,18 +83,14 @@ public sealed record PurchasingChoices(
 
 /// <summary>
 /// An item due for reordering (Reorder Stock): what's on hand and on order, its reorder figures, and the suggestion, in its
-/// purchasing unit, from its preferred supplier (or its last) at their last price.
+/// purchasing unit, from its preferred supplier (or its last) at their last price, any VAT in it (docs/adr/0053).
 /// </summary>
 public sealed record ReorderLine(
     int ItemId, string Name, decimal OnHand, decimal OnOrder, decimal ReorderPoint, string StandardUnit,
-    int UnitId, string Unit, decimal UnitFactor, decimal Suggested, int? SupplierId, string? Supplier, decimal? UnitPrice,
-    VatType VatType = VatType.NoVat, decimal TaxRate = 0m);
+    int UnitId, string Unit, decimal UnitFactor, decimal Suggested, int? SupplierId, string? Supplier, decimal? UnitPrice);
 
 /// <summary>Make Purchase Orders: the lines picked, each with its supplier; one draft per supplier.</summary>
 public sealed record MakeOrdersRequest(IReadOnlyList<MakeOrderLine> Lines);
 
-/// <summary>
-/// A line Make Purchase Orders puts on its supplier's order. How its price stands to VAT (docs/adr/0051) as it was shown; none
-/// is as the order's. And the rate it was shown at, none from an app from before: the supplier's VAT may be another since.
-/// </summary>
-public sealed record MakeOrderLine(int ItemId, int SupplierId, int UnitId, decimal Quantity, decimal UnitPrice, VatType? VatType = null, decimal? TaxRate = null);
+/// <summary>A line Make Purchase Orders puts on its supplier's order, its price as it was shown: any VAT in it (docs/adr/0053), however the order has its own.</summary>
+public sealed record MakeOrderLine(int ItemId, int SupplierId, int UnitId, decimal Quantity, decimal UnitPrice);
