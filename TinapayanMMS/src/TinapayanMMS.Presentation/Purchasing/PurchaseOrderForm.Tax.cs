@@ -26,6 +26,7 @@ public sealed partial class PurchaseOrderForm
             {
                 if (another && !IsBusyApplying)
                 {
+                    TakeRateNow();
                     _pricesIncludeTax = VatType != VatType.NoVat && (before.VatType != VatType.NoVat ? _pricesIncludeTax : IncludesTaxFrom(Supplier?.Id));
                     RefillPrices(before);
                 }
@@ -38,6 +39,10 @@ public sealed partial class PurchaseOrderForm
     // Whether its prices have the tax in them, where there is any: its rate says whether there is, so the two can't disagree
     // when Settings gives its scheme another.
     private bool _pricesIncludeTax;
+
+    // A settled order saved while its scheme charged nothing, put on VAT since at the rate the scheme has now (as MMS Server
+    // takes it): it no longer keeps the 0 it was saved at.
+    private bool _taxedAnew;
 
     /// <summary>
     /// How its prices stand to VAT (docs/adr/0051), one for the whole order. No VAT lets go of its scheme; either of the
@@ -71,7 +76,11 @@ public sealed partial class PurchaseOrderForm
                     return;
                 }
 
-                HoldingPrices(() => TaxingScheme = rated);
+                HoldingPrices(() =>
+                {
+                    TaxingScheme = rated;
+                    TakeRateNow();
+                });
             }
 
             HoldingPrices(() => SetPricesIncludeTax(value == VatType.Inclusive));
@@ -91,10 +100,14 @@ public sealed partial class PurchaseOrderForm
         RaiseTaxChanged();
     }
 
-    // The scheme VAT comes on by: the supplier's, else the first with a rate; not the one it has, which charges it nothing.
+    // The scheme VAT comes on by: the one it has, where that has a rate since; else the supplier's, else the first with a rate.
     private TaxingSchemeDetail? RatedScheme =>
-        (Supplier is { } supplier && Choices.SchemeOfSupplier(supplier.Id) is { Rate: > 0m } theirs && theirs.Id != TaxingScheme?.Id ? theirs : null)
-        ?? Choices.TaxingSchemes.Where(t => t.IsActive && t.Rate > 0m && t.Id != TaxingScheme?.Id).MinBy(t => t.Id);
+        (TaxingScheme is { Rate: > 0m } own ? own : null)
+        ?? (Supplier is { } supplier && Choices.SchemeOfSupplier(supplier.Id) is { Rate: > 0m } theirs ? theirs : null)
+        ?? Choices.TaxingSchemes.Where(t => t.IsActive && t.Rate > 0m).MinBy(t => t.Id);
+
+    // Another scheme picked, VAT put on, or a supplier's taken: a scheme that charged nothing when the order was saved is charged at its rate now.
+    private void TakeRateNow() => _taxedAnew = TaxingScheme is { Rate: > 0m } && KeepsTaxOn(TaxingScheme.Id, taxedAnew: false) && _saved is { TaxRate: <= 0m };
 
     // The order's scheme and VAT being set together: its prices are worked out once, for both.
     private bool _holdsPrices;
@@ -123,19 +136,67 @@ public sealed partial class PurchaseOrderForm
 
         foreach (var line in Lines.Where(l => l is { Item: not null, IsFilled: true }).ToList())
         {
-            if (PriceFor(line.Item!, line.Unit) is not { } now)
-            {
-                continue;
-            }
-
-            line.Fill(now);
-
-            // By the VAT alone: the price known may be another since the line was filled in.
-            if (!line.IsDiscountPercent && line.Discount is { } off && PriceFor(line.Item!, line.Unit, before) is { } then)
-            {
-                line.Discount = UnitConversionRules.Rescale(off, then, now);
-            }
+            Show(line, Refilled(line.ToSnapshot(), Supplier?.Id, before, (VatType, TaxRate)));
         }
+    }
+
+    private static void Show(PurchaseOrderLineRow line, PurchaseOrderLineSnapshot refilled)
+    {
+        line.Fill(refilled.UnitPrice);
+        line.Discount = refilled.Discount;
+    }
+
+    // A line the form filled in, as it is at another VAT.
+    private PurchaseOrderLineSnapshot Refilled(PurchaseOrderLineSnapshot line, int? supplierId, (VatType Type, decimal Rate) was, (VatType Type, decimal Rate) now)
+    {
+        var unit = Choices.Units.FirstOrDefault(u => u.Id == line.UnitId);
+        if (!line.IsFilled || Choices.Items.FirstOrDefault(i => i.Id == line.ItemId) is not { } item || PriceFor(item, unit, supplierId, now) is not { } price)
+        {
+            return line;
+        }
+
+        // By the VAT alone: the price known may be another since the line was filled in.
+        return line with
+        {
+            UnitPrice = price,
+            Discount = !line.IsDiscountPercent && line.Discount is { } off && PriceFor(item, unit, supplierId, was) is { } then
+                ? UnitConversionRules.Rescale(off, then, price) : line.Discount,
+        };
+    }
+
+    // The schemes as the form was last shown or read with, which its filled-in prices were worked out at.
+    private IReadOnlyList<TaxingSchemeDetail> _schemesRead = [];
+
+    // Settings gave its scheme another rate: the prices the form filled in are worked out at it, on the form as it stood before the
+    // read and in every undo and redo step, so none puts back a price at the old rate. It's no edit of the user's.
+    private void TakeRatesRead(PurchaseOrderFormSnapshot before)
+    {
+        var were = _schemesRead;
+        _schemesRead = Choices.TaxingSchemes;
+        // One deleted charges nothing.
+        if (were.All(w => (_schemesRead.FirstOrDefault(t => t.Id == w.Id)?.Rate ?? 0m) == w.Rate))
+        {
+            return;
+        }
+
+        foreach (var (line, refilled) in Lines.Zip(AtRatesNow(before).Lines).Where(l => l.Second.IsFilled && l.First.Item is not null).ToList())
+        {
+            Show(line, refilled);
+        }
+
+        History.RewriteAll(AtRatesNow);
+
+        PurchaseOrderFormSnapshot AtRatesNow(PurchaseOrderFormSnapshot s)
+        {
+            var (was, now) = (VatOf(s, were), VatOf(s, _schemesRead));
+            return was == now ? s : s with { Lines = [.. s.Lines.Select(l => Refilled(l, s.SupplierId, was, now))] };
+        }
+    }
+
+    private (VatType Type, decimal Rate) VatOf(PurchaseOrderFormSnapshot s, IReadOnlyList<TaxingSchemeDetail> schemes)
+    {
+        var rate = KeepsTaxOn(s.TaxingSchemeId, s.IsTaxedAnew) && _saved is { } saved ? saved.TaxRate : schemes.FirstOrDefault(t => t.Id == s.TaxingSchemeId)?.Rate ?? 0m;
+        return (rate <= 0m ? VatType.NoVat : s.PricesIncludeTax ? VatType.Inclusive : VatType.Exclusive, rate);
     }
 
     // Another supplier's prices, where the form filled one in or none is typed: none known leaves it blank, never the last
@@ -165,6 +226,7 @@ public sealed partial class PurchaseOrderForm
     private void TakeSupplierTax(int supplierId, TaxingSchemeDetail? scheme) => HoldingPrices(() =>
     {
         TaxingScheme = scheme;
+        TakeRateNow();
         SetPricesIncludeTax(VatType != VatType.NoVat && IncludesTaxFrom(supplierId));
     });
 
@@ -193,8 +255,10 @@ public sealed partial class PurchaseOrderForm
 
     // A saved order keeps the tax it was saved at once it's settled, until another scheme is picked (docs/adr/0043); a
     // cancelled one keeps it. An open one nothing has come against is taxed at its scheme's rate now.
-    private bool KeepsTax => _saved is { } saved
-        && (!PurchaseOrderRules.CanEdit(saved.Status) || (IsSettled && TaxingScheme?.Id == saved.TaxingSchemeId));
+    private bool KeepsTax => KeepsTaxOn(TaxingScheme?.Id, _taxedAnew);
+
+    private bool KeepsTaxOn(int? schemeId, bool taxedAnew) => _saved is { } saved
+        && (!PurchaseOrderRules.CanEdit(saved.Status) || (IsSettled && !taxedAnew && schemeId == saved.TaxingSchemeId));
 
     // Settled, as MMS Server has it: a saved order goods have come against, or completed. It keeps its tax until another scheme
     // is picked, or comes with another supplier.

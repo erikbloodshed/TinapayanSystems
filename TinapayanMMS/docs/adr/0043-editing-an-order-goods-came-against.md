@@ -56,7 +56,8 @@ completed order couldn't be corrected without undoing the stock that came, and R
   that scheme's name and rate.
   Correcting a completed order's supplier leaves the scheme as it is. Until it's completed, goods come or not, another supplier
   puts it on theirs, or on No VAT with none (2026-12-23, the owner: "as long as the order is not yet complete switching supplier
-  will switch the vat to the one set to the supplier").
+  will switch the vat to the one set to the supplier"). One saved while its scheme charged nothing is put on VAT at the rate the
+  scheme has since, when VAT is picked.
 - **The supplier's catalog** followed the save of an open order, and not of a completed one; since ADR 0053 it follows what came.
 - **Reopen stays** for undoing what came.
 

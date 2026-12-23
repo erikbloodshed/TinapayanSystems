@@ -361,6 +361,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         RaisePropertyChanged(nameof(OrderedOnValue));
         Supplier = Choices.Suppliers.FirstOrDefault(c => c.Id == s.SupplierId);
         TaxingScheme = Choices.TaxingSchemes.FirstOrDefault(t => t.Id == s.TaxingSchemeId);
+        (_taxedAnew, _schemesRead) = (s.IsTaxedAnew, Choices.TaxingSchemes);
         SetPricesIncludeTax(s.PricesIncludeTax);
         ExpectedOn = s.ExpectedOn;
         Remarks = s.Remarks;
@@ -476,26 +477,26 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     /// A new line's price, per one of <paramref name="unit"/>: the supplier's last price for the item, else the price it was
     /// last ordered at from anyone; none without either. A supplier's 0, which only an import says, is none. VAT is taken out of it or put in, as the order's prices stand to it.
     /// </summary>
-    internal decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) => PriceFor(item, unit, (VatType, TaxRate));
+    internal decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) => PriceFor(item, unit, Supplier?.Id, (VatType, TaxRate));
 
-    private decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit, (VatType Type, decimal Rate) vat) =>
-        CatalogPriceFor(item, unit, vat) ?? (unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
+    private decimal? PriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit, int? supplierId, (VatType Type, decimal Rate) vat) =>
+        CatalogPriceFor(item, unit, supplierId, vat) ?? (unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
             && Choices.LastPrices.FirstOrDefault(p => p.ItemId == item.Id) is { } last
                 ? VatRules.Convert(UnitConversionRules.Rescale(last.StandardUnitPrice, 1m, factor), last.VatType, vat.Type, vat.Rate)
                 : null);
 
-    private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) => CatalogPriceFor(item, unit, (VatType, TaxRate));
+    private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit) => CatalogPriceFor(item, unit, Supplier?.Id, (VatType, TaxRate));
 
-    private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit, (VatType Type, decimal Rate) vat) =>
-        Supplier is { } supplier && unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
-        && Choices.Prices.FirstOrDefault(p => p.SupplierId == supplier.Id && p.ItemId == item.Id) is { LastPrice: > 0m and var price } entry
+    private decimal? CatalogPriceFor(ReceivingItemChoice item, UnitOfMeasureDetail? unit, int? supplierId, (VatType Type, decimal Rate) vat) =>
+        unit is not null && ReceivedLineRow.FactorOf(item, unit.Id) is { } factor
+        && Choices.Prices.FirstOrDefault(p => p.SupplierId == supplierId && p.ItemId == item.Id) is { LastPrice: > 0m and var price } entry
             ? VatRules.Convert(UnitConversionRules.Rescale(price, entry.UnitFactor, factor), VatType.Inclusive, vat.Type, vat.Rate)
             : null;
 
     public PurchaseOrderFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override PurchaseOrderFormSnapshot CaptureSnapshot() =>
-        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Select(l => l.ToSnapshot())], CaptureReceive(), TaxingScheme?.Id, _pricesIncludeTax);
+        new(EditingId, _orderedOn, Supplier?.Id, ExpectedOn, Remarks, [.. Lines.Select(l => l.ToSnapshot())], CaptureReceive(), TaxingScheme?.Id, _pricesIncludeTax, _taxedAnew);
 
     protected override void RestoreSnapshot(PurchaseOrderFormSnapshot snapshot, PurchaseOrderFormSnapshot? settledThen)
     {
@@ -646,6 +647,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     internal void TakeLoad(Load load)
     {
+        var before = CaptureSnapshot();
         Supplier = Supplier is { } s ? Choices.Suppliers.FirstOrDefault(x => x.Id == s.Id) : null;
         TaxingScheme = TaxingScheme is { } t ? Choices.TaxingSchemes.FirstOrDefault(x => x.Id == t.Id) : null;
         foreach (var row in Lines)
@@ -654,6 +656,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
             row.Unit = row.Unit is { } u ? Choices.Units.FirstOrDefault(x => x.Id == u.Id) : null;
         }
 
+        TakeRatesRead(before);
         TakeReceiveLoad();
         var showing = _view.Summaries.FirstOrDefault(r => r.Id == load.SelectedId);
         load.SavedSince = showing is not null && showing.Id == EditingId && FollowSavedVersion(showing.UpdatedAt);

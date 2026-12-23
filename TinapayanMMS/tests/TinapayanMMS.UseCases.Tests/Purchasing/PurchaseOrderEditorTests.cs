@@ -824,6 +824,28 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
     }
 
     [Test]
+    public async Task Reorder_stock_makes_no_order_at_prices_shown_before_the_suppliers_VAT_changed()
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var editor = UseCase<IPurchaseOrderEditor>(buyer);
+        async Task<MakeOrderLine> ShownAsync()
+        {
+            var due = (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Single();
+            return new(due.ItemId, due.SupplierId!.Value, due.UnitId, due.Suggested, due.UnitPrice!.Value, due.VatType, due.TaxRate);
+        }
+
+        var before = await ShownAsync();
+        await PutOnVatAsync(buyer);
+
+        await FluentActions.Awaiting(() => editor.MakeOrdersAsync(new MakeOrdersRequest([before]), Cancellation))
+            .Should().ThrowAsync<BusinessRuleException>().WithMessage("Mills Co's VAT has changed since Reorder Stock was opened*");
+        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Should().BeEmpty();
+        var order = await GetAsync(w, (await editor.MakeOrdersAsync(new MakeOrdersRequest([await ShownAsync()]), Cancellation)).Single());
+        (order.VatType, order.TaxRate, order.Lines.Single().UnitPrice).Should().Be(((VatType?)VatType.Exclusive, 12m, 1116.0714m), "1,250 is paid for it");
+    }
+
+    [Test]
     public async Task Reorder_stock_takes_a_suppliers_price_of_0_for_none()
     {
         var w = await WorldAsync();

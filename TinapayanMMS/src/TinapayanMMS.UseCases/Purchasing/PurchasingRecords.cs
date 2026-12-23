@@ -85,13 +85,13 @@ public sealed record PurchasingChoices(
 public sealed record ReorderLine(
     int ItemId, string Name, decimal OnHand, decimal OnOrder, decimal ReorderPoint, string StandardUnit,
     int UnitId, string Unit, decimal UnitFactor, decimal Suggested, int? SupplierId, string? Supplier, decimal? UnitPrice,
-    VatType VatType = VatType.NoVat);
+    VatType VatType = VatType.NoVat, decimal TaxRate = 0m);
 
 /// <summary>Make Purchase Orders: the lines picked, each with its supplier; one draft per supplier.</summary>
 public sealed record MakeOrdersRequest(IReadOnlyList<MakeOrderLine> Lines);
 
 /// <summary>
 /// A line Make Purchase Orders puts on its supplier's order. How its price stands to VAT (docs/adr/0051) as it was shown; none
-/// is as the order's.
+/// is as the order's. And the rate it was shown at, none from an app from before: the supplier's VAT may be another since.
 /// </summary>
-public sealed record MakeOrderLine(int ItemId, int SupplierId, int UnitId, decimal Quantity, decimal UnitPrice, VatType? VatType = null);
+public sealed record MakeOrderLine(int ItemId, int SupplierId, int UnitId, decimal Quantity, decimal UnitPrice, VatType? VatType = null, decimal? TaxRate = null);

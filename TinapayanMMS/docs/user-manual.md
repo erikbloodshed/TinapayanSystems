@@ -582,7 +582,8 @@ Receive once the order's completed).
 **Reorder Stock** (the calculator above the list) lists the items due: what's on hand plus what's on order is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
 one it came from) at their last price, or else the price it was last ordered at. Change a quantity, untick what to leave, and click **Make Purchase Orders**: an
 order for each supplier is saved, numbered and open, and opens in a tab. An item with no price known isn't ordered: it's named, and no
-order is made until you untick it. Order it on a new purchase order, where you can type its price.
+order is made until you untick it. Order it on a new purchase order, where you can type its price. If a supplier's VAT rate changed while the
+list was open, nothing is ordered either: close it and open it again for the prices now.
 
 ## 7. Material Transfers
 

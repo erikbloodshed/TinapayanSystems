@@ -198,6 +198,100 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task A_received_order_saved_at_no_rate_is_put_on_VAT_at_the_rate_its_scheme_has_since() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var suppliers = UseCase<ISupplierEditor>(buyer);
+        var mills = (await suppliers.ListAsync(Cancellation)).Single();
+        await suppliers.SaveAsync(new SupplierSaveRequest(mills with { TaxingSchemeId = TaxingScheme.VatId }, mills.UpdatedAt), Cancellation);
+        await suppliers.SaveAsync(new SupplierSaveRequest(mills with { Id = 0, Name = "Bakers Supply", TaxingSchemeId = TaxingScheme.VatId }, null), Cancellation);
+        await RateAsync(buyer, 0m);
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, string.Empty, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]) { TaxingSchemeId = TaxingScheme.VatId }, null), Cancellation);
+        var placed = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        await UseCase<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(
+            id, [Came(w.Flour, w.Sack, 1m) with { PurchaseOrderLineId = placed.Lines.Single().Id, ReceivedOn = new DateOnly(2026, 12, 9) }], placed.UpdatedAt), Cancellation);
+        await RateAsync(buyer, 12m);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Status == PurchaseOrderStatus.PartlyReceived);
+        (form.VatType, form.Total, form.HasUnsavedChanges).Should().Be((VatType.NoVat, 5000m, false), "it keeps the 0 it was saved at until it's put on VAT");
+
+        ((IUndoRecorder)form).AsUndoStep(() => form.VatType = VatType.Exclusive);
+
+        (form.ErrorMessage, form.TaxingScheme?.Id, form.VatType, form.Total, form.HasUnsavedChanges).Should().Be(((string?)null, (int?)TaxingScheme.VatId, VatType.Exclusive, 5600m, true));
+        await form.UndoCommand.ExecuteAsync();
+        (form.VatType, form.HasUnsavedChanges).Should().Be((VatType.NoVat, false));
+        await form.RedoCommand.ExecuteAsync();
+        form.VatType.Should().Be(VatType.Exclusive);
+        foreach (var name in (string[])["Bakers Supply", "Mills Co", "Bakers Supply"])
+        {
+            form.Supplier = form.Choices.Suppliers.Single(c => c.Name == name);
+            (form.VatType, form.Total).Should().Be((VatType.Exclusive, 5600m), "both are on VAT");
+        }
+
+        var vat = form.TaxingScheme;
+        form.TaxingScheme = form.Choices.TaxingSchemes.Single(t => t.Id == TaxingScheme.NoTaxId);
+        form.VatType.Should().Be(VatType.NoVat);
+        form.TaxingScheme = vat;
+        (form.VatType, form.Total).Should().Be((VatType.Exclusive, 5600m), "picked again, it's charged at its rate now");
+
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        var saved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
+        (saved.TaxingSchemeId, saved.TaxRate, form.VatType, form.HasUnsavedChanges).Should().Be(((int?)TaxingScheme.VatId, 12m, VatType.Exclusive, false));
+    });
+
+    [Test]
+    public Task Prices_filled_in_follow_their_schemes_rate_as_its_changed_with_the_order_open() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        await view.List.NewFormCommand.ExecuteAsync();
+        var form = view.Form!;
+        form.Supplier = form.Choices.Suppliers.Single(c => c.Id == w.Mills);
+        form.VatType = VatType.Exclusive;
+        foreach (var typed in new decimal?[] { null, 1000m })
+        {
+            var line = form.NewLine();
+            line.Item = form.Choices.Items.Single(i => i.Id == w.Flour);
+            line.Quantity = 1m;
+            form.Lines.Add(line);
+            line.UnitPrice = typed ?? line.UnitPrice;
+        }
+
+        form.Lines[0].Discount = 100m;
+        ((IUndoRecorder)form).AsUndoStep(() => form.Remarks = "Rush");
+        IEnumerable<(decimal?, decimal?)> Prices() => form.Lines.Where(l => !l.IsBlank).Select(l => (l.UnitPrice, l.Discount));
+        Prices().Should().Equal((1116.0714m, 100m), (1000m, null));
+
+        await RateAsync(buyer, 25m);
+        await view.LoadCommand.ExecuteAsync();
+
+        Prices().Should().Equal([(1000m, 89.6m), (1000m, null)], "1,250 is paid for it at any rate");
+        await form.UndoCommand.ExecuteAsync();
+        form.Remarks.Should().BeEmpty();
+        Prices().Should().Equal([(1000m, 89.6m), (1000m, null)], "no step puts the old rate's price back");
+
+        var schemes = UseCase<ITaxingSchemeEditor>(buyer);
+        await schemes.SaveAsync(new([], [], [TaxingScheme.VatId]), Cancellation);
+        await view.LoadCommand.ExecuteAsync();
+        (form.TaxingScheme, form.VatType).Should().Be(((TaxingSchemeDetail?)null, VatType.NoVat));
+        Prices().Should().Equal([(1250m, 112m), (1000m, null)], "a scheme deleted charges nothing");
+    });
+
+    private static async Task RateAsync(ServiceProvider buyer, decimal rate)
+    {
+        var schemes = UseCase<ITaxingSchemeEditor>(buyer);
+        var vat = (await schemes.GetAllAsync(Cancellation)).Single(t => t.Id == TaxingScheme.VatId);
+        await schemes.SaveAsync(new([], [vat with { Rate = rate }], []), Cancellation);
+    }
+
+    [Test]
     public Task An_open_order_follows_its_schemes_rate_from_none_and_back() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();

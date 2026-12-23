@@ -170,13 +170,13 @@ internal sealed class PurchaseOrderQueries(
             var factor = item.PurchasingFactor ?? 1m;
             var supplierId = new[] { item.PreferredSupplierId, item.LastSupplierId }.FirstOrDefault(id => id is { } s && supplierNames.ContainsKey(s));
             decimal? price = null;
-            var vat = VatType.NoVat;
+            var (vat, taxRate) = (VatType.NoVat, 0m);
             if (supplierId is { } supplier)
             {
                 // As the order made of it will have its prices stand to VAT.
                 var schemeId = inUse.First(s => s.Id == supplier).TaxingSchemeId;
                 var rate = taxing.FirstOrDefault(t => t.Id == schemeId && t.IsActive)?.Rate ?? 0m;
-                vat = VatRules.StartOf(rate, including.Contains(supplier));
+                (vat, taxRate) = (VatRules.StartOf(rate, including.Contains(supplier)), rate);
                 var catalog = await items.CatalogOfAsync(supplier, cancellationToken);
                 if (catalog.FirstOrDefault(c => c.Item.Id == item.Id) is { Entry.LastPrice: > 0m and var last })
                 {
@@ -193,7 +193,7 @@ internal sealed class PurchaseOrderQueries(
                 item.Id, item.Name, have, coming, item.ReorderPoint!.Value, unitNames.GetValueOrDefault(item.StandardUnitId, string.Empty),
                 unitId, unitNames.GetValueOrDefault(unitId, string.Empty), factor,
                 ReorderRules.Suggest(have, coming, item.ReorderPoint.Value, item.ReorderQuantity, factor),
-                supplierId, supplierId is { } named ? supplierNames[named] : null, price, vat));
+                supplierId, supplierId is { } named ? supplierNames[named] : null, price, vat, taxRate));
         }
 
         return [.. due.OrderBy(d => d.Supplier ?? "￿", StringComparer.CurrentCultureIgnoreCase).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase)];
@@ -357,6 +357,7 @@ internal sealed class PurchaseOrderEditor(
                 foreach (var bySupplier in request.Lines.GroupBy(l => l.SupplierId))
                 {
                     var order = await StartedOrderAsync(bySupplier.Key, all, cancellationToken);
+                    await EnsureRateAsShownAsync(order, bySupplier, cancellationToken);
                     order.Number = await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, today.Year, cancellationToken);
                     order.OrderedOn = today;
                     order.CreatedByUserId = user.Id;
@@ -378,6 +379,17 @@ internal sealed class PurchaseOrderEditor(
         }
 
         return ids;
+    }
+
+    // The prices were worked out at the rate the supplier had as the list was read. At another, only the list read again says what they
+    // are: one is what was paid them, another what was last ordered at from anyone.
+    private async Task EnsureRateAsShownAsync(PurchaseOrder order, IEnumerable<MakeOrderLine> lines, CancellationToken cancellationToken)
+    {
+        if (lines.Any(l => l.TaxRate is { } shown && shown != order.TaxRate))
+        {
+            var supplier = await suppliers.FindAsync(order.SupplierId, cancellationToken);
+            throw new BusinessRuleException($"{supplier?.Name}'s VAT has changed since Reorder Stock was opened, so nothing was ordered. Close it and open it again for the prices now.");
+        }
     }
 
     // An open order for a supplier, on their taxing scheme, its prices standing to VAT as their last order's did (docs/adr/0051).

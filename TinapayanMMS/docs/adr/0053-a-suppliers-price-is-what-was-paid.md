@@ -25,7 +25,7 @@ only after the VAT was worked out by hand. It was written as an order was saved,
 - **A price of the item's purchasing unit stays the price of one**, whatever it holds now, as ADR 0052 has an item's save leave it.
 - **An item only ever given free** is its supplier's with no price.
 - **An order works the price back to its own VAT** as it fills a line in: 1,400 comes as 1,250 on a VAT Exclusive order at 12%.
-  It's worked out again as the order's VAT is changed, so it isn't charged twice; a price typed or copied stays.
+  It's worked out again as the order's VAT is changed, or its scheme's rate in Settings, so it isn't charged twice; a price typed or copied stays.
   Another supplier picked brings theirs in the same way (2026-12-23), on the same VAT or not: with none of theirs, the price last
   ordered at from anyone, else blank. Reorder Stock starts from the same, and makes no
   order of an item with none. A supplier's 0, which only an import says, is none. An amount off each unit goes with a filled-in price as

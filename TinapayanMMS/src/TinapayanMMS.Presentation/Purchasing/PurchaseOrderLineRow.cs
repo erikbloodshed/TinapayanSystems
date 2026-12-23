@@ -128,7 +128,8 @@ public sealed record PurchaseOrderLineSnapshot(
 /// <summary>A purchase order's form as one undo step holds it.</summary>
 public sealed record PurchaseOrderFormSnapshot(
     int EditingId, DateOnly OrderedOn, int? SupplierId, DateOnly? ExpectedOn, string Remarks, IReadOnlyList<PurchaseOrderLineSnapshot> Lines,
-    PurchaseOrderReceiveSnapshot? Receive = null, int? TaxingSchemeId = null, bool PricesIncludeTax = false)
+    PurchaseOrderReceiveSnapshot? Receive = null, int? TaxingSchemeId = null, bool PricesIncludeTax = false,
+    bool IsTaxedAnew = false)
     : IFormSnapshot<PurchaseOrderFormSnapshot>
 {
     private static readonly PurchaseOrderLineSnapshot[] NoLines = [];
