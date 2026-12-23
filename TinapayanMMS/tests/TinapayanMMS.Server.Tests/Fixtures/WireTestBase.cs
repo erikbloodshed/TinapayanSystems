@@ -5,7 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 using TinapayanMMS.Client;
 using TinapayanMMS.Client.Changes;
 using TinapayanMMS.Client.Connection;
+using TinapayanMMS.Server.Endpoints;
 using TinapayanMMS.Tests.Common.Fixtures;
+using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.Server.Tests.Fixtures;
 
@@ -46,12 +48,14 @@ public abstract class WireTestBase(DatabaseFixtureBase fixture) : PersistenceTes
     }
 
     /// <summary>An app on a PC of its own: its own connection and session to the in-memory server.</summary>
-    protected ServiceProvider NewPc()
+    /// <param name="version">The version it says it is (docs/adr/0002); the server's own when none is given.</param>
+    protected ServiceProvider NewPc(string? version = null)
     {
         var services = new ServiceCollection();
         var session = new SessionToken();
         services.AddSingleton(session);
-        services.AddSingleton(new ServerConnection(new ServerOptions(new Uri("http://localhost")), session, NewServerHandler()));
+        var options = new ServerOptions(new Uri("http://localhost")) { AppVersion = version ?? StatusEndpoints.Version };
+        services.AddSingleton(new ServerConnection(options, session, NewServerHandler()));
         services.AddUseCaseClients();
         services.AddSingleton(provider => new ChangeFeedClient(provider.GetRequiredService<ServerConnection>(), session, NewServerHandler));
         return services.BuildServiceProvider();
@@ -60,7 +64,7 @@ public abstract class WireTestBase(DatabaseFixtureBase fixture) : PersistenceTes
     /// <summary>A way to the in-memory server, in place of the network's.</summary>
     protected HttpMessageHandler NewServerHandler() => _server!.GetTestServer().CreateHandler();
 
-    /// <summary>Another of the shop's apps, calling with <paramref name="key"/> (docs/adr/0038); none for no key.</summary>
+    /// <summary>Another of the shop's apps, calling with <paramref name="key"/> (docs/adr/0038); none for no key. It says no version.</summary>
     protected HttpClient NewCaller(string? key)
     {
         var caller = _server!.GetTestServer().CreateClient();
@@ -71,6 +75,9 @@ public abstract class WireTestBase(DatabaseFixtureBase fixture) : PersistenceTes
 
         return caller;
     }
+
+    /// <summary>Has <paramref name="caller"/> say the server's version, as the app does: refused by the app's own endpoints then, it's for its key.</summary>
+    protected static void SayTheServersVersion(HttpClient caller) => caller.DefaultRequestHeaders.Add(WireHeaders.AppVersion, StatusEndpoints.Version);
 
     protected static T On<T>(ServiceProvider pc)
         where T : notnull => pc.GetRequiredService<T>();

@@ -37,7 +37,11 @@ changes is what lies behind them: the app holds no database, and signing in is a
 - **A server that can't be reached** shows on the sign-in panel, and after that on each screen's load: "Can't reach MMS
   Server at office-pc. Check it's on, then try again." The app keeps trying to reconnect its live changes, however long it
   takes, and loads its screens again once it has (ADR 0005).
-- **A server of another version** refuses the app, which says which version to install.
+- **A server of another version** refuses the app (ADR 0002). The sign-in panel says it in the server's words, which name
+  both versions, the PC to update and the setup to run there, with Try Again and no boxes to type in
+  (`SignInStep.OtherVersion`). A panel open since before the update asks again before it signs anyone in. An app left open
+  as the server is updated says it on its screens instead, at their next load or save, and what's typed stays there to be
+  read. Locked, it still asks for its user's password, the server's words under the box, and opens to it.
 
 ## View state
 

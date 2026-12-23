@@ -1,5 +1,7 @@
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Routing;
 using TinapayanMMS.Client;
+using TinapayanMMS.Server.Sessions;
 using TinapayanMMS.UseCases;
 using TinapayanMMS.UseCases.Accounts;
 
@@ -7,7 +9,8 @@ namespace TinapayanMMS.Server.Tests;
 
 /// <summary>
 /// The wire's contract (docs/adr/0002, ADR 0013): every use case the screens can hold is implemented on the server, inside
-/// UseCases and internal, and in TinapayanMMS.Client over HTTPS. Each method's round trip is the wire tests' to check.
+/// UseCases and internal, and in TinapayanMMS.Client over HTTPS, and answered only to an app of the server's version. Each
+/// method's round trip is the wire tests' to check.
 /// </summary>
 public class ContractTests
 {
@@ -45,6 +48,28 @@ public class ContractTests
 
         missing.Should().BeEmpty();
     }
+
+    [Test]
+    public async Task Every_endpoint_refuses_an_app_of_another_version_but_those_the_app_isnt_alone_in_calling()
+    {
+        await using var server = ServerHost.Build([], builder => builder.Configuration["ConnectionStrings:Default"] = "Host=localhost;Database=unused;Username=unused");
+
+        var endpoints = ((IEndpointRouteBuilder)server).DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>().ToList();
+        var answeringAny = endpoints.Where(endpoint => endpoint.Metadata.GetMetadata<ForTheApp>() is null or { AlsoAnother: true })
+            .Select(endpoint => endpoint.RoutePattern.RawText!);
+
+        endpoints.Should().Contain(endpoint => endpoint.RoutePattern.RawText == "/api/v1/accounts/sign-in", "the list is the server's");
+        answeringAny.Where(path => !AnsweringAny.Any(open => open.EndsWith('/') ? path.StartsWith(open, StringComparison.Ordinal) : path == open)).Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// What answers whoever asks, whatever their version: setup's question, the shop's other apps' endpoints, which only their
+    /// keys open, the live changes' line, which tells an app left open to load again, and so to learn it's refused, the
+    /// sign-in, which opens a locked window for what was typed in it to be read, and the sign-out, as an app is closed to be
+    /// updated. One ending in / is all that's under it.
+    /// </summary>
+    private static readonly string[] AnsweringAny =
+        ["/status", "/api/v1/production/", "/api/v1/prices/", "/hubs/", "/api/v1/accounts/sign-in", "/api/v1/accounts/me/sign-out"];
 
     [Test]
     public void No_implementation_of_a_use_case_is_public()

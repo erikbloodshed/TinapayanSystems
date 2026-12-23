@@ -37,6 +37,7 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         using var nobody = NewCaller(null);
 
         (await GetAsync(bms, "status", ProductionWireJson.Default.ProductionStatus)).Should().BeEquivalentTo(new { Name = "TinapayanMMS", Department = "Production" });
+        SayTheServersVersion(bms);
         foreach (var path in new[] { "/api/v1/items", "/api/v1/requisitions", "/api/v1/releases/plan/1", "/api/v1/server/backups", "/api/v1/server/app-keys", "/api/v1/accounts/me" })
         {
             (await bms.GetAsync(new Uri(path, UriKind.Relative), Cancellation)).StatusCode.Should().BeOneOf([HttpStatusCode.Unauthorized, HttpStatusCode.NotFound], path);

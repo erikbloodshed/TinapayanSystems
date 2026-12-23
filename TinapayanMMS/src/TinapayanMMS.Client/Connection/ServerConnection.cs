@@ -10,8 +10,8 @@ namespace TinapayanMMS.Client.Connection;
 
 /// <summary>
 /// The app's line to MMS Server (docs/adr/0002, docs/adr/0003): HTTPS to its address, refusing any certificate but the one
-/// this PC trusts, each request with the session's token, and each failure the server answers thrown again as the same
-/// exception it was there. Every use case's client sends through it.
+/// this PC trusts, each request with the app's version and the session's token, and each failure the server answers thrown
+/// again as the same exception it was there. Every use case's client sends through it.
 /// </summary>
 public sealed class ServerConnection : IDisposable
 {
@@ -33,6 +33,7 @@ public sealed class ServerConnection : IDisposable
         _session = session;
         Trust = trust;
         _http = new HttpClient(handler ?? PinnedHandler(), disposeHandler: true) { BaseAddress = options.Address, Timeout = TimeSpan.FromSeconds(100) };
+        _http.DefaultRequestHeaders.Add(WireHeaders.AppVersion, options.AppVersion);
     }
 
     public ServerOptions Options => _options;

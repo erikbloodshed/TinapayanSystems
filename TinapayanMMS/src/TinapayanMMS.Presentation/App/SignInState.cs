@@ -16,6 +16,9 @@ public enum SignInStep
     /// <summary>The server can't be reached: Try Again.</summary>
     Unreachable,
 
+    /// <summary>The server refuses the app, as another version than its own (docs/adr/0002): which PC to update, and Try Again.</summary>
+    OtherVersion,
+
     /// <summary>The server's certificate isn't the one this PC trusts: an administrator compares its fingerprint.</summary>
     TrustServer,
 
@@ -138,19 +141,7 @@ public sealed class SignInState : ScreenState
         try
         {
             var status = await _signIn.GetStatusAsync(CancellationToken.None);
-            if (status.NeedsFirstAdministrator)
-            {
-                Step = SignInStep.FirstAdministrator;
-            }
-            else if (_current.User is { } user && _appLock.HasSignedIn)
-            {
-                UserName = user.UserName;
-                Step = SignInStep.Unlock;
-            }
-            else
-            {
-                Step = SignInStep.SignIn;
-            }
+            Step = status.NeedsFirstAdministrator ? SignInStep.FirstAdministrator : UnlockOr(SignInStep.SignIn);
         }
         catch (UntrustedServerException untrusted)
         {
@@ -163,12 +154,40 @@ public sealed class SignInState : ScreenState
             ErrorMessage = unreachable.Message;
             Step = SignInStep.Unreachable;
         }
+        catch (BusinessRuleException refused)
+        {
+            // The one rule that refuses this question: the two aren't of one version (AppVersionRules). Locked over someone's
+            // work, the window still opens to their password: nothing more is saved, but what they typed can be read.
+            ErrorMessage = refused.Message;
+            Step = UnlockOr(SignInStep.OtherVersion);
+        }
     }
+
+    // Over someone's screens the panel asks for their password, by their name; with none waiting under it, it takes the other step.
+    private SignInStep UnlockOr(SignInStep otherwise)
+    {
+        if (_current.User is not { } user || !_appLock.HasSignedIn)
+        {
+            return otherwise;
+        }
+
+        UserName = user.UserName;
+        return SignInStep.Unlock;
+    }
+
+    // Refused, as another version, when the server was updated since the panel opened. It would take a password all the same, for a
+    // locked window to open to its own user's (docs/adr/0002), so everyone else's waits for this.
+    private async Task EnsureSameVersionAsync() => await _signIn.GetStatusAsync(CancellationToken.None);
 
     private async Task SignInAsync()
     {
         try
         {
+            if (Step != SignInStep.Unlock)
+            {
+                await EnsureSameVersionAsync();
+            }
+
             var signedIn = await _signIn.SignInAsync(new SignInRequest(UserName, Password, PcName), CancellationToken.None);
             Unlock(signedIn);
         }
@@ -201,6 +220,7 @@ public sealed class SignInState : ScreenState
 
     private async Task SwitchUserAsync()
     {
+        await EnsureSameVersionAsync();
         try
         {
             await _account.SignOutAsync(CancellationToken.None);

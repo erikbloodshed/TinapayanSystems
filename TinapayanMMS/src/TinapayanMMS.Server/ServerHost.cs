@@ -136,23 +136,10 @@ public static class ServerHost
                 await ApiErrors.WriteAsync(status.HttpContext, StatusCodes.Status401Unauthorized, new ApiError(NotSignedInException.EndedText, ApiErrorKind.NotSignedIn));
             }
         });
+        app.UseAppVersionCheck();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.MapStatus();
-        app.MapAccounts();
-        app.MapServerSettings();
-        app.MapReferenceData();
-        app.MapItems();
-        app.MapStock();
-        app.MapPurchasing();
-        app.MapMaterialTransfers();
-        app.MapStockReturns();
-        app.MapStockControl();
-        app.MapReports();
-        app.MapData();
-        app.MapProduction();
-        app.MapPriceList();
-        app.MapHub<ChangesHub>(ChangesHub.Path);
+        app.MapEndpoints();
         return app;
     }
 }

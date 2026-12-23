@@ -23,7 +23,7 @@ public sealed record ServerAbout(
 internal sealed class ServerAboutReader(IDatabaseInfo database) : IServerAbout
 {
     public async Task<ServerAbout> GetAsync(CancellationToken cancellationToken) => new(
-        Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0",
+        BuildVersion.Of(Assembly.GetEntryAssembly()),
         Environment.MachineName,
         $"{Environment.OSVersion.Version} ({RuntimeInformation.OSArchitecture})",
         Environment.Version.ToString(),

@@ -47,6 +47,11 @@ it, so everyone sees the same stock.
   Server out of reach, or the PC switched off), signing in again on that PC ends the old sign-in.
 - **If the app says it can't reach MMS Server**, the office PC may be off or the network down. Click **Try Again** once
   it's back. After a power cut, MMS Server is back by itself within a minute or so of the office PC starting.
+- **If the app says that this PC and MMS Server have different versions**, one of the two missed an update. Nobody can sign
+  in on this PC until they're the same: the message says which PC to update and with which setup (§11). If that's the office
+  PC, click **Try Again** once it's done. An app that was open while the office PC was updated says so at the next thing you
+  do, and saves nothing more: note down what you were typing, then close it and update it. If its window is locked, your
+  password still opens it for that.
 - **Changes show by themselves.** What someone saves on another PC appears on yours without refreshing: a list updates
   as you look at it. A form you're typing into keeps what you typed; if the record was changed meanwhile, its **Save**
   says so, and you open it again to see what was saved. After MMS Server was away, your screens catch up by themselves
@@ -289,7 +294,7 @@ on one PC and not on another.
 - **MMS Server**: the **Address** this PC reaches it at, its own **Version**, the PC it runs on with its Windows and .NET, and the
   **Database** it keeps: its name, MMS's **Section** of it, the **Database Server** (its PC and port) and the **PostgreSQL** version.
 
-The app and the server should show the same version: if they don't, run the newer setup on the PC that's behind. If the server
+The two always show the same version, as MMS Server works with no app of another one (§2). If the server
 can't be asked, its card says why in amber, and the rest still shows. **Copy** puts all of it on the clipboard, to paste into a
 message when you ask for help: there's no password or key in it.
 
@@ -728,10 +733,12 @@ setup. What setup installed before TinapayanMMS (.NET, PostgreSQL) stays, so a s
   first time it connects, §2). The app goes in Program Files, with shortcuts in the Start menu and on the Desktop for
   every Windows user.
 - **An update** is the newer setup, run the same way: it keeps the PC as it was (its role and the server's address)
-  and asks nothing but to go ahead. On the server's PC, MMS Server backs the data up before it brings it up to the new
-  version. Where MMS still has a database to itself (*tinapayanmms*), setup says so and moves the data into *tinapayan*,
-  the one database the shop's apps share, each in a part of its own that the others can't open: it counts every table's
-  rows before and after, and puts everything back if they differ. The old database stays on the PC, kept only to be read.
+  and asks nothing but to go ahead. Have everyone save what they're typing, then update the server's PC, and every
+  workstation the same day: MMS Server works only with an app of its own version, so a workstation saves nothing more, and
+  nobody can sign in on it, until it's updated too (§2). On the server's PC, MMS Server backs the data up before it brings
+  it up to the new version. Where MMS still has a database to itself (*tinapayanmms*), setup says so and moves the data into
+  *tinapayan*, the one database the shop's apps share, each in a part of its own that the others can't open: it counts every
+  table's rows before and after, and puts everything back if they differ. The old database stays on the PC, kept only to be read.
   That once, setup asks for the *postgres* password if no setup on the PC keeps it yet. It updates a TinapayanMMS the older installer (`TinapayanMMS-1.0.<n>-x64.msi`) installed, too.
 - **Setup run again**, or **Modify** in **Settings → Apps**, offers to make a workstation the server's PC, to stop
   being the server's PC (the shop's data stays), to change the server's address, to repair TinapayanMMS, or to
@@ -750,4 +757,6 @@ setup. What setup installed before TinapayanMMS (.NET, PostgreSQL) stays, so a s
 - **If an update goes wrong after it's done**, `Undo-Update.ps1` (in the Scripts folder, on the server's PC, as an
   administrator) puts the data back as it was before the update and keeps the updated data aside. If that update was the one that
   moved the data into *tinapayan*, MMS Server goes back to the database it had before. With `-Setup <older
-  setup>` it installs the older version too, or with `-Msi <older installer>` for a version from before setup.
+  setup>` it installs the older version too, or with `-Msi <older installer>` for a version from before setup. Every
+  workstation updated since then has to go back as well, as MMS Server refuses a newer app: uninstall TinapayanMMS there and run
+  the older setup. The app there says to run the newer setup on the server's PC, which would only repeat the update.

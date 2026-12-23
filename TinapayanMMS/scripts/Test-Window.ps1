@@ -13,8 +13,8 @@ The window's checks no test makes (the suite never opens the app's window), run 
    report, so each record screen has something to open.
 3. The Debug app started on it (Server__Address, Server__Fingerprint), signed in as the administrator
    (TINAPAYANMMS_CHECK_USER), through the run-tinapayanmms driver, its window's web view driven without the mouse.
-   With -Exe, that copy instead (a trial install, say), which starts at the sign-in panel: the smoke run is left out
-   then.
+   With -Exe, that copy instead (a trial install, say) and the MMS Server beside it, as one of another version refuses
+   it (docs/adr/0002). It starts at the sign-in panel, which has to ask for a user: the smoke run is left out then.
 4. The driver's smoke run: every screen and Settings' tabs, then a record of each record screen; a step fails on the
    page's error bar, a screen's error panel, a red toast or a page error.
 5. The close question: a new item named but not saved, then the title bar's Close, which has to ask about it and leave
@@ -31,7 +31,8 @@ Needs Node.js (the driver installs playwright-core on first use), the local Post
 pgpass.conf for the tinapayanmms role, and a build of the solution (dotnet build TinapayanMMS.slnx).
 
 .PARAMETER Exe
-A copy of the app to check in place of the Debug build (TINAPAYANMMS_EXE).
+A copy of the app to check in place of the Debug build (TINAPAYANMMS_EXE), with the MMS Server that came with it: an
+install's (its Server folder), or the one Build-Installer.ps1 published (artifacts\installer\app and service).
 
 .PARAMETER KeepDatabase
 Leave the scratch database there at the end, to look at.
@@ -59,9 +60,17 @@ $failures = [Collections.Generic.List[string]]::new()
 
 # The copies this check starts and stops, known by their files: an installed MMS Server has the same process name, and
 # is left alone.
-$serverExe = Join-Path $repo 'src\TinapayanMMS.Server\bin\Debug\net11.0\TinapayanMMS.Server.exe'
 $appExe = if ($Exe) { (Resolve-Path -LiteralPath $Exe).Path }
           else { Join-Path $repo 'src\TinapayanMMS.Maui\bin\Debug\net11.0-windows10.0.19041.0\win-x64\TinapayanMMS.Maui.exe' }
+$serverExe = Join-Path $repo 'src\TinapayanMMS.Server\bin\Debug\net11.0\TinapayanMMS.Server.exe'
+if ($Exe) {
+    $folder = Split-Path -Parent $appExe
+    $serverExe = (Join-Path $folder 'Server'), (Join-Path (Split-Path -Parent $folder) 'service') |
+        ForEach-Object { Join-Path $_ 'TinapayanMMS.Server.exe' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $serverExe) {
+        throw "There's no MMS Server beside $appExe, and one of another version refuses it (docs/adr/0002)."
+    }
+}
 
 function Get-Copy([string]$Name, [string]$Path) {
     @(Get-Process -Name $Name -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Path })
@@ -75,7 +84,8 @@ function Test-Answering {
 foreach ($copy in @(Get-Process -Name 'TinapayanMMS.Maui' -ErrorAction SilentlyContinue)) {
     throw "TinapayanMMS.Maui is running (process $($copy.Id), $($copy.Path)). Close it first, as every copy shares the view state and the log."
 }
-if (Get-Copy 'TinapayanMMS.Server' $serverExe) {
+# An installed one that runs as the shop's service is left alone, whichever copy is checked.
+if (-not $Exe -and (Get-Copy 'TinapayanMMS.Server' $serverExe)) {
     throw "The Debug MMS Server is running. Stop it first: this check starts its own, on port $Port."
 }
 if (Test-Answering) {
@@ -107,19 +117,28 @@ function Get-ServerFingerprint {
     finally { $tcp.Dispose() }
 }
 
+# As the app asks: each request says its version, which has to be the server's (docs/adr/0002).
+function Get-Headers([string]$Token) {
+    $headers = @{ 'X-App-Version' = $script:version }
+    if ($Token) { $headers.Authorization = "Bearer $Token" }
+    $headers
+}
+
 function Get-Api([string]$Path, [string]$Token) {
-    Invoke-RestMethod -Method Get -Uri "$base/$Path" -SkipCertificateCheck -Headers @{ Authorization = "Bearer $Token" }
+    Invoke-RestMethod -Method Get -Uri "$base/$Path" -SkipCertificateCheck -Headers (Get-Headers $Token)
 }
 
 function Invoke-Api([string]$Path, [object]$Body, [string]$Token) {
-    $headers = if ($Token) { @{ Authorization = "Bearer $Token" } } else { @{} }
+    $headers = Get-Headers $Token
     Invoke-RestMethod -Method Post -Uri "$base/$Path" -SkipCertificateCheck -ContentType 'application/json' -Headers $headers -Body ($Body | ConvertTo-Json -Depth 8)
 }
 
 $appLog = Join-Path $env:LOCALAPPDATA 'TinapayanMMS\Maui\logs'
 $started = Get-Date
-$serverLog = Join-Path ([IO.Path]::GetTempPath()) "tinapayanmms-window-server-$([Guid]::NewGuid().ToString('N')).log"
+$serverFolder = Join-Path ([IO.Path]::GetTempPath()) "tinapayanmms-window-server-$([Guid]::NewGuid().ToString('N'))"
+$serverLog = "$serverFolder.log"
 $server = $null
+$version = $null
 
 try {
     # 1. The scratch database and MMS Server on it.
@@ -129,7 +148,10 @@ try {
     Write-Host "Starting MMS Server on it, on port $Port..."
     $env:ConnectionStrings__Default = "Host=localhost;Database=$database;Username=tinapayanmms"
     $env:Kestrel__Endpoints__Https__Url = $address
-    $server = Start-Process dotnet -ArgumentList 'run', '--project', (Join-Path $repo 'src\TinapayanMMS.Server'), '--no-build' `
+    # A copy's own server is given a data folder of this check's, so it reads none of the shop's settings.
+    $file, $arguments = if ($Exe) { $serverExe, "--Server:DataFolder=`"$(Join-Path $serverFolder 'Server')`"" }
+                        else { 'dotnet', @('run', '--project', (Join-Path $repo 'src\TinapayanMMS.Server'), '--no-build') }
+    $server = Start-Process $file -ArgumentList $arguments `
         -RedirectStandardOutput $serverLog -RedirectStandardError "$serverLog.err" -PassThru -WindowStyle Hidden
     Remove-Item Env:\ConnectionStrings__Default, Env:\Kestrel__Endpoints__Https__Url
     $giveUpAt = (Get-Date).AddMinutes(2)
@@ -139,6 +161,7 @@ try {
         }
         Start-Sleep -Seconds 1
     }
+    $version = (Invoke-RestMethod "$address/status" -SkipCertificateCheck).version
 
     # 2. Something on every record screen.
     Write-Host 'Seeding it...'
@@ -202,6 +225,12 @@ try {
     # 4. Every screen.
     if ($Exe) {
         Write-Host 'A copy of its own starts at the sign-in panel: the smoke run is left out.'
+        # Let in, the panel asks for a user name; refused, as another version than the server's, it says why instead.
+        $panel = Invoke-Driver @('eval', "new Promise(says => { const look = () => { const why = document.querySelector('.sign-in-error'); document.querySelector('#sign-in-user-name') ? says('It asks for a user.') : why ? says(why.innerText) : setTimeout(look, 200); }; look(); })")
+        Write-Host "  The panel: $($panel.Output -join ' ')"
+        if (($panel.Output -join ' ') -notmatch 'It asks for a user') {
+            $failures.Add("The sign-in panel doesn't ask for a user: $($panel.Output -join ' ')")
+        }
     }
     else {
         Write-Host 'The smoke run...'
@@ -244,7 +273,8 @@ finally {
         Remove-Item "Env:\$name" -ErrorAction SilentlyContinue
     }
     if ($server) {
-        Get-Copy 'TinapayanMMS.Server' $serverExe | Stop-Process -Force
+        # dotnet run's server is a process of its own; a copy's is the one started, and no other running from its folder is touched.
+        if (-not $Exe) { Get-Copy 'TinapayanMMS.Server' $serverExe | Stop-Process -Force }
         if (-not $server.HasExited) { $server | Stop-Process -Force -ErrorAction SilentlyContinue }
     }
 }
@@ -271,6 +301,7 @@ if (-not $KeepDatabase) {
     Invoke-Sql "DROP DATABASE IF EXISTS $database WITH (FORCE)"
 }
 Remove-Item -LiteralPath $serverLog, "$serverLog.err" -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath $serverFolder -Recurse -Force -ErrorAction SilentlyContinue
 
 if ($failures.Count -gt 0) {
     Write-Host ''
@@ -278,4 +309,4 @@ if ($failures.Count -gt 0) {
     $failures | ForEach-Object { Write-Host "- $_" -ForegroundColor Red }
     exit 1
 }
-Write-Host 'Passed: the smoke run, the close question and the logs.' -ForegroundColor Green
+Write-Host "Passed: $(if ($Exe) { 'the sign-in panel' } else { 'the smoke run, the close question' }) and the logs." -ForegroundColor Green

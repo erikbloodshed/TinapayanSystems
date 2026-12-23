@@ -158,6 +158,17 @@ if ($Service) {
     }
 }
 
+# Each program has to say the setup's version: MMS Server refuses an app of another than its own (TinapayanMMS's
+# docs/adr/0002), so a build that lost it would install an app that can't be signed in to.
+$programs = @(Join-Path $published "$App.Maui.exe")
+if ($Service) { $programs += Join-Path $servicePublished "$Service.exe" }
+foreach ($program in $programs) {
+    $says = (Get-Item -LiteralPath $program).VersionInfo.ProductVersion
+    if (($says -split '\+')[0] -ne $Version) {
+        throw "$program says it's version $says, not $Version."
+    }
+}
+
 Write-Host 'Publishing setup (NativeAOT)...'
 dotnet publish $setupProject --configuration Release --output $setupPublished --nologo "-p:Version=$Version"
 if ($LASTEXITCODE -ne 0) {

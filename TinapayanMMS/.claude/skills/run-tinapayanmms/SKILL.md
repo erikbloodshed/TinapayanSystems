@@ -52,7 +52,8 @@ Minimize, Maximize, Close.
   (scratch database, server, seed, app, smoke run). By hand, start the server with
   `Kestrel__Endpoints__Https__Url=https://localhost:5293` and `ConnectionStrings__Default` set to a scratch database, and
   the app with `Server__Address=https://localhost:5293` and `Server__Fingerprint` set to the scratch server's certificate
-  (Test-Window's `Get-ServerFingerprint`); otherwise the Debug app talks to the shop's server on 5292.
+  (Test-Window's `Get-ServerFingerprint`); otherwise the Debug app asks the shop's server on 5292, which refuses it as
+  another version (docs/adr/0002).
 - **It signs in as a test user** of the server it talks to when `TINAPAYANMMS_CHECK_USER` and `TINAPAYANMMS_CHECK_PASSWORD`
   are set (a Debug build only); otherwise it opens on the sign-in panel. Run MMS Server against a scratch database
   (`ConnectionStrings__Default`) for a check that writes.

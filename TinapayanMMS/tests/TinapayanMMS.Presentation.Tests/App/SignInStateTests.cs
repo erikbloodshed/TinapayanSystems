@@ -104,6 +104,72 @@ public class SignInStateTests
     });
 
     [Test]
+    public Task A_server_of_another_version_is_said_in_its_words_until_the_two_are_the_same() => UiThread.RunAsync(async () =>
+    {
+        var (state, appLock, _, server) = Make();
+        server.OtherVersion = "This PC has TinapayanMMS 1.0.99, and MMS Server is 1.0.205.";
+
+        await state.LoadCommand.ExecuteAsync();
+        state.Step.Should().Be(SignInStep.OtherVersion);
+        state.ErrorMessage.Should().Be(server.OtherVersion);
+        appLock.IsLocked.Should().BeTrue();
+
+        server.OtherVersion = null;
+        await state.LoadCommand.ExecuteAsync();
+        state.Step.Should().Be(SignInStep.SignIn);
+        state.ErrorMessage.Should().BeNull();
+    });
+
+    [Test]
+    public Task A_window_locked_over_someones_work_opens_to_their_password_with_a_server_of_another_version_too() => UiThread.RunAsync(async () =>
+    {
+        var (state, appLock, _, server) = Make();
+        await state.LoadCommand.ExecuteAsync();
+        (state.UserName, state.Password) = ("ana", "correct horse");
+        await state.SignInCommand.ExecuteAsync();
+        appLock.Lock();
+        server.OtherVersion = "This PC has TinapayanMMS 1.0.99, and MMS Server is 1.0.205.";
+
+        await state.LoadCommand.ExecuteAsync();
+        (state.Step, state.UserName, state.ErrorMessage).Should().Be((SignInStep.Unlock, "ana", server.OtherVersion));
+
+        state.Password = "correct horse";
+        await state.SignInCommand.ExecuteAsync();
+        appLock.IsLocked.Should().BeFalse("what was typed is there to be read, though it can't be saved");
+    });
+
+    [Test]
+    public Task A_panel_open_since_before_the_server_was_updated_signs_nobody_in() => UiThread.RunAsync(async () =>
+    {
+        var (state, appLock, current, server) = Make();
+        await state.LoadCommand.ExecuteAsync();
+        server.OtherVersion = "This PC has TinapayanMMS 1.0.99, and MMS Server is 1.0.205.";
+        (state.UserName, state.Password) = ("ana", "correct horse");
+
+        await state.SignInCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().Be(server.OtherVersion);
+        (appLock.IsLocked, current.User).Should().Be((true, null));
+    });
+
+    [Test]
+    public Task A_locked_windows_work_isnt_given_up_for_someone_else_the_server_would_refuse() => UiThread.RunAsync(async () =>
+    {
+        var (state, appLock, current, server) = Make();
+        await state.LoadCommand.ExecuteAsync();
+        (state.UserName, state.Password) = ("ana", "correct horse");
+        await state.SignInCommand.ExecuteAsync();
+        appLock.Lock();
+        await state.LoadCommand.ExecuteAsync();
+        server.OtherVersion = "This PC has TinapayanMMS 1.0.99, and MMS Server is 1.0.205.";
+
+        await state.SwitchUserCommand.ExecuteAsync();
+
+        (state.Step, state.ErrorMessage).Should().Be((SignInStep.Unlock, server.OtherVersion));
+        current.User.Should().Be(Ana, "what they typed waits under the panel for them");
+    });
+
+    [Test]
     public Task An_untrusted_server_shows_its_fingerprint_until_it_is_trusted() => UiThread.RunAsync(async () =>
     {
         var (state, _, _, server) = Make();
@@ -126,6 +192,8 @@ public class SignInStateTests
         public string? Refusal { get; set; }
 
         public bool Unreachable { get; set; }
+
+        public string? OtherVersion { get; set; }
 
         public string? UntrustedFingerprint { get; set; }
 
@@ -152,6 +220,11 @@ public class SignInStateTests
             if (Unreachable)
             {
                 throw new ServerUnreachableException(ServerUnreachableException.TextFor(ServerName));
+            }
+
+            if (OtherVersion is { } refusal)
+            {
+                throw new BusinessRuleException(refusal);
             }
 
             if (UntrustedFingerprint is { } fingerprint)

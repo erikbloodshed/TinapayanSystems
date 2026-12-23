@@ -31,6 +31,7 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         using var nobody = NewCaller(null);
 
         (await rms.GetFromJsonAsync(new Uri("/api/v1/prices/status", UriKind.Relative), ProductionWireJson.Default.PriceListStatus, Cancellation))!.Name.Should().Be("TinapayanMMS");
+        SayTheServersVersion(rms);
         foreach (var path in new[] { "/api/v1/production/status", "/api/v1/items", "/api/v1/suppliers", "/api/v1/purchase-orders", "/api/v1/server/app-keys" })
         {
             (await rms.GetAsync(new Uri(path, UriKind.Relative), Cancellation)).StatusCode.Should().Be(HttpStatusCode.Unauthorized, path);

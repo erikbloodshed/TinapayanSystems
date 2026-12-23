@@ -41,11 +41,18 @@ listens and every hour after. The second folder, what it took and what last went
 
 ## The endpoints
 
-- **`GET /status`** (no session): the app's name, its version, the API version, and whether the server has its first
-  administrator yet.
+- **`GET /status`** (no session): the app's name, its version and the API version, for setup.
+- **The app's endpoints answer only an app of the server's version** (`Sessions/AppVersionCheck`, ADR 0002). Each request
+  says its app's in `X-App-Version`; any other is refused with a rule's 422, naming both versions and the PC to update,
+  before the request is read or a session looked up. `EndpointMap` has them as one group, where a new area's go too;
+  `/status`, production's, the price list's and the changes' line are outside it, and `ContractTests` lists them.
+- **`GET /api/v1/accounts/sign-in-status`** (no session): whether the server has its first administrator yet. An app that
+  says no version, made before they said it, is answered this and the sign-out alone.
 - **`POST /api/v1/accounts/first-administrator`** (no session, only while there's no user) and
   **`POST /api/v1/accounts/sign-in`** (no session): a session token and the user with their rights. A refused sign-in
-  takes as long and says the same, whichever was wrong.
+  takes as long and says the same, whichever was wrong. An app that says another version is answered too, to open a window
+  that was locked as the server was updated.
+- **`POST /api/v1/accounts/me/sign-out`** ends the session, for an app of any version, as one is closed to be updated.
 - **`GET /api/v1/server/about`** (anyone signed in): the server's version, its PC with its Windows and .NET, and its database and
   PostgreSQL's version, for Settings' About (the repository's ADR 0011).
 - **Everything else needs a session** (`Authorization: Bearer <token>`): one endpoint per use-case method, in

@@ -1,3 +1,6 @@
+using System.Reflection;
+using TinapayanMMS.UseCases.Status;
+
 namespace TinapayanMMS.Client.Connection;
 
 /// <summary>
@@ -7,6 +10,12 @@ namespace TinapayanMMS.Client.Connection;
 public sealed record ServerOptions(Uri Address, string? PinnedFingerprint = null)
 {
     public const string DefaultAddress = "https://localhost:5292";
+
+    /// <summary>
+    /// The app's version, which each request says, as MMS Server answers only its own (docs/adr/0002): its program's, as
+    /// Settings' About shows it. This library has another: a setup's build gives the app's version to its program alone.
+    /// </summary>
+    public string AppVersion { get; init; } = BuildVersion.Of(Assembly.GetEntryAssembly());
 
     /// <summary>What the screens call the server: its PC's name.</summary>
     public string Name => Address.Host;

@@ -45,7 +45,8 @@ MMS app (every PC)                                    MMS Server (Windows servic
   text, a stale save 409, an ended session 401, a missing right 403. `Client` throws them again on the app's side, so
   `Failure.Of` and the screens are as TinapayanRMS's. An unreachable server is a failure of its own: "Can't reach MMS
   Server at office-pc. Check it's on, then try again."
-- **`/status` names the app and its version**, and an app of another version is refused with a message to update it.
+- **`/status` names the app and its version**, for setup to read. **An app of another version than the server's is
+  refused**, with a message saying which PC to update (amended 2026-12-23, below).
 - **The server updates the database**: it applies pending migrations as it starts, after a Before-update backup, as
   TinapayanRMS's app does as it opens.
 
@@ -72,3 +73,37 @@ MMS app (every PC)                                    MMS Server (Windows servic
   (TinapayanRMS's Recipe API, TinapayanSMS's Sales Order API) and read in any tool.
 - **A generic RPC through `DispatchProxy`.** No endpoints to write, but nothing a reader or a test can see, and every
   change to a signature silently a change to the wire.
+
+## Amended 2026-12-23: the server refuses an app of another version
+
+This record decided it, and ADRs 0027, 0042, 0046 to 0048 and 0051 to 0053 rely on it, but nothing did it: only setup
+read `/status`. What that costs showed once Reorder Stock's prices came to have their VAT in them (ADR 0053). An app from
+before that sends them without it, the server takes them as having it, and orders are made at prices too low, with nothing
+to say so. The owner: "yes, make MMS Server refuse a different app version".
+
+- **The app says its version with each request** (`X-App-Version`, `ServerOptions.AppVersion`): its program's, as
+  Settings' About shows it. Its libraries say another, as a setup's build gives the version to the program alone.
+- **The server answers only its own** (`AppVersionCheck`, `AppVersionRules`). Any other is refused before its request is
+  read, a session looked up or anything saved, as a rule's refusal (422), which names both versions, the PC that's behind
+  and the setup to run there. The two have to be equal, not near: `CurrentApiVersion` was to be raised with the wire, and
+  stayed 1 through all those records, where a setup's version can't be forgotten.
+- **A window locked over someone's work still opens to their password**, for what they typed to be read, though it can't be
+  saved any more: the sign-in is answered to an app that says another version (`ForTheApp.AlsoAnother`). Anyone else's is
+  refused before it, as the panel asks where the sign-in stands first, when it opens and again before a sign-in: the server
+  may have been updated since it opened.
+- **Signing out is answered to any app**: one is closed to be updated, and its session ends with it.
+- **An app from before this says no version**, and is refused the same way. Its sign-in panel shows no refusal until
+  someone signs in, so it's still let ask where the sign-in stands (`ForTheApp.AlsoUntold`).
+- **Whoever else asks isn't checked**: setup (`/status`), the shop's other apps, which their keys let in to endpoints of
+  their own (ADRs 0038 and 0039), and the line for changes, which says only that something changed. By it, an app left open
+  as the server is updated loads its screens again, and so learns at once that it's refused. `EndpointMap` has the app's
+  own endpoints as one group, and a test lists what answers any version (`ContractTests`).
+- **In development** the app says 1.0 and the server is 1.0.0, which count as the same: a Debug app works with a Debug
+  server, and an installed server refuses it.
+- **A server from before this refuses nobody**, so the server's PC is updated first, as the manual says. Setup warns of two
+  versions as it installs a workstation, not as it updates one.
+- **Going back from an update** leaves the workstations newer than the server, which refuses them: `Undo-Update.ps1` and the
+  manual say to put each back too, as the app's own words there would have the update made again.
+
+**Rejected**: the app comparing `/status` with its own version as it opens. One left open while the server is updated
+wouldn't ask again, and those installed already never would.

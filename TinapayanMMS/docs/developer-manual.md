@@ -42,6 +42,9 @@ dotnet run --project src/TinapayanMMS.Server   # MMS Server
 dotnet run --project src/TinapayanMMS.Maui     # the app's window
 ```
 
+An installed MMS Server holds port 5292, and refuses the Debug app, as one of another version than its own (ADR 0002). On
+its PC, `scripts/Watch-App.ps1` gives the app a server of its own.
+
 While developing, `pwsh -File scripts/Test-Changed.ps1` runs only the test projects a change reaches, and
 `pwsh -File scripts/Watch-Tests.ps1 <Project> -Class "*X*"` reruns a class on each save. `pwsh -File scripts/Watch-App.ps1`
 runs the window under `dotnet watch`, a saved screen (`.razor`, C#, CSS) shown in it within seconds, by hot reload: it
@@ -54,9 +57,10 @@ warnings as errors, looks for a missing migration and runs every test: look at i
 Server on a scratch database (`tinapayanmms_window`) on port 5293 (`-Port`), beside the installed MMS Server on 5292,
 which it never stops, seeds it over the API, starts the Debug app signed in through the
 run-tinapayanmms driver, runs the driver's smoke pass, checks the close question (Close asks about an unsaved item, and
-No closes), and fails on an error in the app's log or the server's output. `-Exe` checks another copy (a trial
-install), which starts at the sign-in panel. It refuses while any copy of the app is open, as every copy shares the
-view state and the log.
+No closes), and fails on an error in the app's log or the server's output. `-Exe` checks another copy, a trial install or
+the one `Build-Installer.ps1` published (`artifacts/installer/app`), with the MMS Server that came with it. That starts at
+the sign-in panel, which has to ask for a user: refused, it would say why instead. It refuses while any copy of the app is
+open, as every copy shares the view state and the log.
 
 **A file going out or coming in** (Export, Import, a logo's Choose…, Export to PDF) goes through Windows' own Save and
 Open dialogs, which an unpackaged app's picker shows from `PickerHost.exe`, not from the app. The run skill's driver
@@ -158,7 +162,7 @@ use case takes the same steps every time:
 2. **The implementation**, in the same folder, `internal sealed`, checking the rights against `ICurrentUser` (`AccessRules`)
    and running its writes in `IUnitOfWork.RunAsync`. Register it in `UseCaseRegistration.AddTinapayanMMSUseCases`.
 3. **The endpoint**, in `src/TinapayanMMS.Server/Endpoints/<Area>Endpoints.cs`: thin, the use case doing the work, under
-   `RequireAuthorization()`. Map it in `ServerHost.Build`.
+   `RequireAuthorization()`. Map it in `EndpointMap`, with the app's own.
 4. **The client**, in `src/TinapayanMMS.Client/<Area>/`: the interface over `ServerConnection`, registered in
    `ClientRegistration.AddUseCaseClients`.
 5. **The tests**: the rules and the use case in `UseCases.Tests`, on its database as a test user (`UseCasesAs`), and its round

@@ -8,7 +8,8 @@
 @* The locked window's sign-in page (AppLock, MainLayout; docs/adr/0004, docs/plan/maui-app.md), TinapayanRMS's in its look:
    one centred column, under the title the server it signs in to. What it asks for is MMS Server's to say (SignInState):
    the first administrator of an empty server, a user name and password, the same user's password over a locked window,
-   or, on a PC that doesn't trust the server's certificate yet, its fingerprint to compare (docs/adr/0003).
+   or, on a PC that doesn't trust the server's certificate yet, its fingerprint to compare (docs/adr/0003). Of another version
+   than the server's, it says which PC to update, and asks for nothing (docs/adr/0002).
    While it shows, no key reaches the screens (tinapayan.lockKeys). What's typed is cleared after every try, so the boxes
    are drawn afresh then, and what a box sends during a try is dropped. *@
 @{
@@ -25,6 +26,7 @@
                 break;
 
             case SignInStep.Unreachable:
+            case SignInStep.OtherVersion:
                 @Error()
                 <div class="button-row form-extra">
                     <ActionButton Label="Try Again" Primary="true" OnClick="LoadAsync" Disabled="_busy" />

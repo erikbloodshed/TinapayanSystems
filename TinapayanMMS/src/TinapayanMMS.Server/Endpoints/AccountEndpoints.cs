@@ -1,3 +1,4 @@
+using TinapayanMMS.Server.Sessions;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Wire;
 
@@ -12,10 +13,12 @@ internal static class AccountEndpoints
     public static IEndpointRouteBuilder MapAccounts(this IEndpointRouteBuilder endpoints)
     {
         var anonymous = endpoints.MapGroup("/api/v1/accounts").AllowAnonymous();
-        anonymous.MapGet("/sign-in-status", (ISignIn signIn, CancellationToken ct) => signIn.GetStatusAsync(ct));
+        anonymous.MapGet("/sign-in-status", (ISignIn signIn, CancellationToken ct) => signIn.GetStatusAsync(ct))
+            .WithMetadata(new ForTheApp(AlsoUntold: true));
         anonymous.MapPost("/first-administrator", (FirstAdministratorRequest request, ISignIn signIn, CancellationToken ct) =>
             signIn.CreateFirstAdministratorAsync(request, ct));
-        anonymous.MapPost("/sign-in", (SignInRequest request, ISignIn signIn, CancellationToken ct) => signIn.SignInAsync(request, ct));
+        anonymous.MapPost("/sign-in", (SignInRequest request, ISignIn signIn, CancellationToken ct) => signIn.SignInAsync(request, ct))
+            .WithMetadata(new ForTheApp(AlsoAnother: true));
 
         var me = endpoints.MapGroup("/api/v1/accounts/me").RequireAuthorization();
         me.MapGet("", (IMyAccount account, CancellationToken ct) => account.GetAsync(ct));
@@ -30,7 +33,7 @@ internal static class AccountEndpoints
         {
             await account.SignOutAsync(ct);
             return Results.NoContent();
-        });
+        }).WithMetadata(new ForTheApp(AlsoUntold: true, AlsoAnother: true));
 
         var users = endpoints.MapGroup("/api/v1/users").RequireAuthorization();
         users.MapGet("", (IUserEditor editor, CancellationToken ct) => editor.ListAsync(ct));

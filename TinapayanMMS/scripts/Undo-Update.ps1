@@ -23,6 +23,8 @@
          starts the service again. -Msi does the same with an older version's MSI, for a version from before setup.
          Without either, it says how, and leaves the service stopped: started, the newer version would update the data
          again.
+      4. It says what's left for the other PCs: each one updated since then has to go back too, as MMS Server refuses an
+         app of another version (docs/adr/0002).
 
     It reaches PostgreSQL as the server's role, with the password in the service's own file,
     %ProgramData%\TinapayanMMS\Server\pgpass.conf (or this user's own pgpass.conf, without that file). Drop the database
@@ -366,6 +368,11 @@ else {
     Write-Host '  Uninstall TinapayanMMS from Settings > Apps, then run the older setup, in an administrator PowerShell, with'
     Write-Host '  --server --yes. For a version from before setup, an MSI: msiexec /i <the older msi> ADDLOCAL=ALL.'
 }
+
+# The app on them would say to run the newer setup here (docs/adr/0002), which would only repeat the update.
+Write-Host ''
+Write-Host 'On every other PC that was updated: uninstall TinapayanMMS from Settings > Apps, then run the older setup there too.'
+Write-Host "  MMS Server refuses a newer app. Don't run the newer setup here, though the app on them says to."
 
 Write-Host ''
 if ($shared) {

@@ -11,7 +11,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted 2026-12-08 |
-| [0002](0002-client-and-server.md) | Client and server: the app reaches its use cases through MMS Server | Accepted 2026-12-08 |
+| [0002](0002-client-and-server.md) | Client and server: the app reaches its use cases through MMS Server | Accepted 2026-12-08, amended 2026-12-23 |
 | [0003](0003-https-with-a-pinned-certificate.md) | HTTPS with the server's own certificate, pinned by each PC | Accepted 2026-12-08, amended 2026-12-10 |
 | [0004](0004-each-person-signs-in.md) | Each person signs in: accounts, sessions and rights | Accepted 2026-12-08 |
 | [0005](0005-live-changes-over-signalr.md) | Live changes over SignalR | Accepted 2026-12-08, amended 2026-12-23 |

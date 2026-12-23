@@ -197,6 +197,8 @@ scripts of only the components listed in `syncfusion.js`.
   UseCases) and in Client over HTTPS. Endpoints are `/api/v1/<area>/...`, JSON with source-generated
   `System.Text.Json`. Failures cross as 422 (`BusinessRuleException`), 409 (stale save), 401 (no session) and 403 (no
   right), and come back as the same exceptions.
+- **The app and the server are of one version** (ADR 0002): each request says the app's, and the server refuses any but
+  its own, naming the PC to update. The shop's other apps, which come with their keys, aren't asked.
 - **Sessions**: a sign-in gives a token, sent with every call, kept hashed by the server. An idle app locks and asks for
   the password again.
 - **The certificate**: self-signed, made at setup, its fingerprint pinned by each PC (ADR 0003); setup checks it and
