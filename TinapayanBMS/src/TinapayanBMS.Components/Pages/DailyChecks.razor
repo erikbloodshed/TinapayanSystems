@@ -17,7 +17,6 @@
                               ValueChanged="(DateTime d) => State!.PickDayAsync(DateOnly.FromDateTime(d))" />
             </div>
         </div>
-        <p class="caption">Check each scale against its reference weight before the shift, and read each chiller at the start of the shift and every few hours. A scale out of tolerance isn't used; a chiller or material out of its limit goes to QA, and the material is labelled HOLD.</p>
 
         <table class="sheet-table">
             <thead><tr><th>Time</th><th>Kind</th><th>Equipment</th><th class="col-number">Reference / Limit</th><th class="col-number">Reading</th><th>Within</th><th>Action Taken</th><th>Checked By</th><th></th></tr></thead>
@@ -66,7 +65,8 @@
                 <NumberField ID="check-expected" TValue="decimal?" @bind-Value="State!.Expected" Format="N1" Placeholder="@(State!.Kind == DailyCheckKind.Scale ? "Reference g" : "Limit °C")" />
                 <NumberField ID="check-reading" TValue="decimal" @bind-Value="State!.Reading" Format="N1" Tooltip="The scale's reading (g), or the chiller's temperature (°C)." />
                 <SfCheckBox Label="Within" @bind-Checked="State!.IsWithin" />
-                <TextField ID="check-action" @bind-Value="State!.ActionTaken" Placeholder="Action, if not within" />
+                <TextField ID="check-action" @bind-Value="State!.ActionTaken" Placeholder="Action, if not within"
+                           Tooltip="@(State!.Kind == DailyCheckKind.Scale ? "A scale out of tolerance isn't used: tell QA." : "Tell QA, and label the material HOLD.")" />
                 <div class="plan-person">
                     <PickField ID="check-by" TItem="string" Items="State!.People" TextOf="p => p" @bind-Value="State!.CheckedBy" Placeholder="Checked by" />
                 </div>

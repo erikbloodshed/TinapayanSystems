@@ -23,7 +23,7 @@
 
     <div class="section-divider"></div>
 
-    <p class="caption">@State!.MoveCaption</p>
+    <p class="caption keeps-line">@State!.MoveCaption</p>
     <div class="move-strip">
         <label class="form-label" for="mix-move-grams">Move</label>
         <NumberField ID="mix-move-grams" TValue="decimal?" @bind-Value="State!.MoveGrams" Format="N1" Min="0" Placeholder="All of it"
@@ -70,7 +70,6 @@
 {
     <section class="card mix-add-ins">
         <h3 class="section-header">Add-ins</h3>
-        <p class="caption">What the products put on top of the mix, each weighed whole into its group, whatever grams a product puts in.</p>
         <table class="line-grid">
             <thead>
                 <tr>

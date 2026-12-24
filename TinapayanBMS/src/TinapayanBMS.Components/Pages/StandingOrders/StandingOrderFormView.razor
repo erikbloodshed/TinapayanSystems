@@ -78,7 +78,7 @@
             <CommandButton Command="State!.RemoveLineCommand" Label="Remove" Tooltip="Takes the picked product off." />
         </div>
         <div class="order-lines">
-            <LineGrid TRow="OrderLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine" EmptyText="Add the products the store takes each day, and how many.">
+            <LineGrid TRow="OrderLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine">
                 <Header>
                     <th>Product</th>
                     <th class="col-number">Quantity</th>

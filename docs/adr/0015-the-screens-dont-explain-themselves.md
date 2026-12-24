@@ -27,6 +27,8 @@ people who know them. The user manual says all of it already.
 
 ## Consequences
 
-- TinapayanRMS and TinapayanMMS are done. TinapayanSMS's Settings has lost its pages' sentences with them, as its dialog is the
-  shared one; its own captions and its `MoreAbout`s are next, and `MoreAbout` goes with the last of them. TinapayanBMS waits for
-  its owner.
+- TinapayanRMS and TinapayanMMS were done first, then TinapayanSMS and TinapayanBMS on 2026-12-25 (the owner: "do the same for
+  TinapayanSMS and TinapayanBMS"). `MoreAbout` and `LineGrid`'s `EmptyText`, which nothing uses any more, are gone from `Shared/`.
+- **TinapayanBMS's screens follow a food-safety procedure** (SOP-PRD-001). What its captions said of a step is in its user manual,
+  and what matters as the step is done is the tooltip of the box or button it's done with: counting pre-weigh on the shelf and not
+  from the cards, a scale out of tolerance, material to label HOLD, and that what a Count In falls short by is told to the warehouse.

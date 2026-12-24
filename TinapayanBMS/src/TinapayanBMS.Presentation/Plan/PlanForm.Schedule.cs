@@ -85,7 +85,7 @@ public sealed partial class PlanForm
         + (Revision > 0 ? $" · Revision {Revision}" : string.Empty)
         + (ApprovedAt is { } at
             ? $" · Approved by {ApprovedBy}, {OrderText.NeededText(DateOnly.FromDateTime(at), TimeOnly.FromDateTime(at))}"
-            : " · Draft: approved by the Production Supervisor before anything is transferred or weighed");
+            : " · Draft");
 
     private DateOnly _ordersDay;
 
@@ -126,8 +126,8 @@ public sealed partial class PlanForm
     /// <summary>"Batch Sheets BS-2026-0001 to BS-2026-0011: 11 issued. …", or what the sheets are waiting for.</summary>
     public string SheetsText => Sheets.Where(s => s.VoidedAt is null).ToList() is { Count: > 0 } standing
         ? $"Batch Sheets {standing[0].Number}" + (standing.Count > 1 ? $" to {standing[^1].Number}" : string.Empty)
-            + $": {standing.Count} issued. Weigh them on Prepare, from the schedule's Batch Sheets, which prints them."
-        : IsApproved ? "No Batch Sheets yet: Issue Batch Sheets." : "Batch Sheets are issued once the schedule is approved.";
+            + $": {standing.Count} issued."
+        : IsApproved ? "No Batch Sheets yet." : "Batch Sheets are issued once the schedule is approved.";
 
     private string? _approverToPick;
 

@@ -33,7 +33,7 @@
             </table>
             @if (State!.Rows.Count == 0)
             {
-                <p class="muted form-extra">@(State!.Search.Length > 0 ? "No batch matches that." : "No product makes a batch yet: sync with TinapayanRMS.")</p>
+                <p class="muted form-extra">@(State!.Search.Length > 0 ? "No batch matches that." : "No product makes a batch yet.")</p>
             }
         </div>
     </section>
@@ -41,7 +41,7 @@
     <section class="card pack-details">
         @if (State!.Selected is not { } batch)
         {
-            <p class="muted">Pick a batch to see its kits.</p>
+            <p class="muted">No batch is picked.</p>
         }
         else
         {

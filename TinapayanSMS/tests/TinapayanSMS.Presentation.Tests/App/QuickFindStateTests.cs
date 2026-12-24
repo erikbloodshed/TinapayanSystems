@@ -89,7 +89,7 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         var find = Create();
         await find.LoadCommand.ExecuteAsync();
 
-        find.ResultsNote.Should().Be("Type part of a name.");
+        find.ResultsNote.Should().BeNull();
         find.Query = "zzz";
 
         find.Results.Should().BeEmpty();

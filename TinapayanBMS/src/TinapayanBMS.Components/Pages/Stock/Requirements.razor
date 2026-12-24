@@ -41,7 +41,7 @@
             </table>
             @if (State!.Requirements.Count == 0)
             {
-                <p class="muted form-extra">No requirements yet. Pick a schedule above and Work Out.</p>
+                <p class="muted form-extra">No requirements yet.</p>
             }
         </div>
     </section>
@@ -49,13 +49,12 @@
     <section class="card pack-details">
         @if (State!.Selected is not { } requirement)
         {
-            <p class="muted">Pick a requirement to count pre-weigh against it.</p>
+            <p class="muted">No requirement is picked.</p>
         }
         else
         {
             <h2 class="section-header">@requirement.Number · @requirement.ScheduleNumber rev @requirement.ScheduleRevision</h2>
             <p class="caption">For @requirement.ProductionDay.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.CurrentCulture) · Worked out by @RequirementsState.StampText(requirement.ComputedBy, requirement.ComputedAt)</p>
-            <p class="caption">Count pre-weigh on the shelf, not from the cards: only what's in date on the production day and in good condition, the excess included. Grams. The warehouse's is what TinapayanMMS has in date that day and hasn't promised to another requisition; what's short is ordered there. A count in orange differs from its cards: raise a Stock Adjustment Request for it.</p>
 
             <table class="sheet-table requirement-lines">
                 <thead>
@@ -83,7 +82,8 @@
                 <div class="plan-person">
                     <PickField ID="mrq-preweigh-by" TItem="string" Items="State!.Storekeepers" TextOf="p => p" @bind-Value="State!.PreWeighCountedBy" Placeholder="Storekeeper" />
                 </div>
-                <CommandButton Command="State!.CountPreWeighCommand" Icon="AppIcon.Apply" Label="Record Pre-weigh Count" />
+                <CommandButton Command="State!.CountPreWeighCommand" Icon="AppIcon.Apply" Label="Record Pre-weigh Count"
+                               Tooltip="Counted on the shelf, not from the cards: only what's in date on the production day and in good condition." />
             </div>
             <div class="move-strip">
                 <label class="form-label">Warehouse (C5)</label>

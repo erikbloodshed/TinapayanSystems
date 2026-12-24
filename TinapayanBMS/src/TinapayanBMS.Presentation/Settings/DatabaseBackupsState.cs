@@ -104,7 +104,7 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     public string? BackupProblemText => _automatic?.LastBackupProblem;
 
     /// <summary>When the newest backup was last proved, by restoring it into a scratch copy, and what it held.</summary>
-    public string ProofText => _automatic?.LastProof ?? "Not yet. Once a week, after the day's backup, the newest backup is restored into a scratch copy to prove it works.";
+    public string ProofText => _automatic?.LastProof ?? "Not yet";
 
     /// <summary>Why the last proof failed, in amber under it; null when it went through.</summary>
     public string? ProofProblemText => _automatic?.LastProofProblem;

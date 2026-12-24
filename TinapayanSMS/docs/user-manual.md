@@ -116,7 +116,7 @@ The gear at the bottom of the activity bar opens **Settings** in a window of its
 
 **Find a page** by typing in **Search settings**, above the list: a page's name, or anything on it (*VAT*, say). What was found shows under the page's name, and **Enter** opens the first.
 
-Each page has its name at its top and, at the right, who it's for: **Everyone in the shop** (kept with the shop's data, the same on every PC), **Only you, on this PC**, or **This PC**. **More about this** opens the rest of what a page has to say.
+Each page has its name at its top and, at the right, who it's for: **Everyone in the shop** (kept with the shop's data, the same on every PC), **Only you, on this PC**, or **This PC**.
 
 **Save and Discard** are at the foot of a page, and can be pressed once something on it has changed. **Save** keeps every change on the page; **Discard** puts the page back as last saved. Leaving a page with changes you haven't saved, for another page, by closing Settings, by going to another screen or by closing the app, asks first: **Yes** saves them, **No** throws them away, and **Cancel** stays on the page.
 
@@ -135,7 +135,7 @@ A new sales order starts with these. An order keeps the rates it was made with, 
 
 ### Printing
 
-The paper, orientation and margins printouts use, and the shop's name, address, logo and note printed on each: a sales order and its slip (see [Printing an order](#printing-an-order)).
+The paper, orientation and margins printouts use, and the shop's name, address, logo and note printed on each: a sales order and its slip (see [Printing an order](#printing-an-order)). Choose the same paper in the print window when you print.
 
 ### Product Categories
 

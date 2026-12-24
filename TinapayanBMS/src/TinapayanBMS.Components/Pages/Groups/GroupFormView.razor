@@ -24,11 +24,10 @@
             <TextField ID="group-name" @bind-Value="State!.EditingName" CssClass="field-wide" />
             <label class="form-label" for="group-order">Order</label>
             <NumberField ID="group-order" TValue="int" @bind-Value="State!.EditingOrder" Format="N0" Min="0" Max="999"
-                         Tooltip="Where the group comes on a weighing sheet and among a mix's packs: the lowest first." />
+                         Tooltip="Where the group comes on a weighing sheet and among a mix's packs: the lowest first. A mix's ingredients go in the first group until it's divided." />
             <label class="form-label" for="group-use-by">Use By (Hours)</label>
             <NumberField ID="group-use-by" TValue="int?" @bind-Value="State!.EditingUseByHours" Format="N0" Min="1" Max="8784" Placeholder="Keeps"
                          Tooltip="How many hours a pack of this group keeps once weighed. Empty: its packs keep." />
         </div>
-        <p class="caption form-extra">A pack's use-by time is its group's hours after it's weighed; empty, the group's packs keep. The first group, by Order, is where a mix's ingredients go until it's divided on the Mixes screen.</p>
     </section>
 </CascadingValue>

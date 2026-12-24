@@ -15,7 +15,6 @@
                 <PickField ID="usage-by" TItem="string" Items="State!.Storekeepers" TextOf="p => p" @bind-Value="State!.PostedBy" Placeholder="Posted by" />
             </div>
         </div>
-        <p class="caption">Each Batch Sheet's kits, once recorded on Batch Sheets, used these grams of these lots. Post each sheet to pre-weigh's stock cards the same day: what's left on them is the excess, kept for later batches. A lot that isn't on pre-weigh's card, or hasn't the grams, is refused: count it, and raise a Stock Adjustment Request for the difference. Made ingredients aren't here: their own sheets' lines are.</p>
 
         @foreach (var sheet in State!.Sheets)
         {
@@ -42,7 +41,7 @@
         }
         @if (State!.Sheets.Count == 0)
         {
-            <p class="muted form-extra">Nothing to post: every recorded kit's use is on the cards.</p>
+            <p class="muted form-extra">Nothing to post.</p>
         }
     </section>
 </div>

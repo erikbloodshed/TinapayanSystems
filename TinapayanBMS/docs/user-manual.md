@@ -481,6 +481,8 @@ Once every Batch Sheet of a schedule is received, the schedule's orders are rele
 
 The **Daily Checks** screen is the Daily Check Log (SOP-PRD-001, section 6). Pick the day at the top right: today to start with.
 
+Check each scale against its reference weight **before the shift**, and read each chiller **at the start of the shift and every few hours**.
+
 - **Add a check**: pick **Scale** or **Chiller**, the time, the scale or chiller's name, the reference weight (a scale) or the limit (a chiller), the reading, whether it was **Within**, and who checked it, then **Add**. Something not within its limit needs the action taken: a scale out of tolerance isn't used (use another checked one and tell QA), and a chiller or material out of its limit goes to QA, with the material labelled HOLD.
 - **Delete** takes off a check entered by mistake, after asking.
 - **Review the Day**: QA picks their name and presses it. From then on the day's checks are kept as they are.

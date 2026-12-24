@@ -73,8 +73,8 @@ public sealed class QuickFindState : ScreenState
         set => RaiseAndSetIfChanged(ref _selectedResult, value);
     }
 
-    private string? _resultsNote = "Type part of a name.";
-    /// <summary>Under the list: what to do with nothing typed, that nothing matched, or that only the best are listed.</summary>
+    private string? _resultsNote;
+    /// <summary>Under the list: that nothing matched, or that only the best are listed; nothing while nothing is typed.</summary>
     public string? ResultsNote
     {
         get => _resultsNote;
@@ -157,7 +157,7 @@ public sealed class QuickFindState : ScreenState
         }
 
         SelectedResult = Results.FirstOrDefault();
-        ResultsNote = Query.Trim().Length == 0 ? "Type part of a name."
+        ResultsNote = Query.Trim().Length == 0 ? null
             : matches.Count == 0 ? $"Nothing is named anything like \"{Query.Trim()}\"."
             : matches.Count > MostShown ? $"The best {MostShown} of {matches.Count}: type more of the name to narrow them."
             : null;

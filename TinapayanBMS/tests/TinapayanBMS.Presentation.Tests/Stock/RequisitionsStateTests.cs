@@ -108,6 +108,23 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         RequisitionsState.StepNote(state.Selected!).Should().StartWith("Rejected in TinapayanMMS by Warehouse Officer. Ask for less.");
     });
 
+    [Test]
+    [Arguments(MmsRequisitionStatus.Released, "Released by the warehouse.")]
+    [Arguments(MmsRequisitionStatus.PartlyReleased, "Partly released by the warehouse.")]
+    [Arguments(MmsRequisitionStatus.ClosedShort, "Closed short in TinapayanMMS: the rest won't be released. Out of sugar.")]
+    public void A_slip_to_count_in_says_whether_all_of_it_was_released(MmsRequisitionStatus status, string note)
+    {
+        var slip = new MaterialRequisition
+        {
+            WarehouseStatus = status.ToString(),
+            WarehouseReason = status == MmsRequisitionStatus.ClosedShort ? "Out of sugar." : null,
+            Lines = [new MaterialRequisitionLine { MaterialName = "Flour", ToTransferGrams = 1000m }],
+            Releases = [new MaterialRequisitionRelease { MaterialName = "Flour", ReleasedGrams = 600m }],
+        };
+
+        (RequisitionRules.StepOf(slip), RequisitionsState.StepNote(slip)).Should().Be((RequisitionStep.ToCountIn, note));
+    }
+
     private async Task<RequisitionsState> LoadedAsync()
     {
         var factory = CreateDbContextFactory();

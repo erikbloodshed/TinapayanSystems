@@ -2,9 +2,8 @@
 @typeparam TItem where TItem : class
 
 @* One of Settings' tables typed straight into (LookupTableState): the table with its add row, Remove under it, and the
-   page's Discard and Save. The page gives its columns, and what else there is to say of it (About). *@
+   page's Discard and Save. The page gives its columns. *@
 <section class="card table-card">
-    <MoreAbout>@About</MoreAbout>
     <div class="table-card-lines">
         <LineGrid TRow="TRow" Items="State.Rows" NewItem="State.NewRow" SelectedItem="State.SelectedRow" SelectedItemChanged="_pick" Header="Header" Row="Row" />
     </div>
@@ -19,9 +18,6 @@
     private EventCallback<TRow?> _pick;
 
     [Parameter, EditorRequired] public LookupTableState<TRow, TItem> State { get; set; } = null!;
-
-    /// <summary>What's worth knowing of the table besides typing into it: what a change reaches, what can't be deleted.</summary>
-    [Parameter, EditorRequired] public string About { get; set; } = null!;
 
     /// <summary>What Remove's tooltip says a removed row comes to on Save.</summary>
     [Parameter, EditorRequired] public string RemoveTooltip { get; set; } = null!;

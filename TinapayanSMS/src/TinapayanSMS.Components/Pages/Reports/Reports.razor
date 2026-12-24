@@ -95,7 +95,6 @@
                     </table>
                     break;
                 case ReportKind.Production:
-                    <p class="caption">Orders confirmed or handed over, needed from @DateText.Of(State!.Production.From) to @DateText.Of(State!.Production.To), added up by the day they're needed. Type what's been made so far in <strong>Produced</strong>.</p>
                     <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
                         <table class="sheet-table production-table">
                             @* Fixed widths, so the columns stay put whatever the names and numbers in them; a name too long is cut short, whole in its tooltip. *@

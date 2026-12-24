@@ -8,9 +8,6 @@
    left in, or a synced cloud folder). Last Proved says when the weekly check last restored the newest backup into a
    scratch copy. What went wrong with the last automatic backup, its copy, or the check, shows in amber. *@
 <section class="card list-card">
-    <p class="caption">One is taken automatically each day, and the newest 14 of those are kept. Set Also Copy To, or copy one to a USB stick now and then, so a broken computer doesn't take every copy with it.</p>
-    <MoreAbout>The day's is taken as the app starts, and within the hour after midnight while it runs. Once a week the newest is restored into a scratch copy, to prove it would bring the data back.</MoreAbout>
-
     <FormRow Label="Folder">
         <span class="read-only-text" data-title="@State!.Folder">@State!.Folder</span>
         <CommandButton Command="State!.OpenFolderCommand" Icon="AppIcon.FolderOpen" Label="Open Folder" Tooltip="Shows the backups folder in File Explorer." />

@@ -132,7 +132,7 @@
             </div>
         }
         <div class="order-lines">
-            <LineGrid TRow="OrderLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine" EmptyText="Add the products ordered, and how many of each.">
+            <LineGrid TRow="OrderLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine">
                 <Header>
                     <th>Product</th>
                     <th class="col-number">Quantity</th>

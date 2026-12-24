@@ -22,7 +22,6 @@ namespace TinapayanBMS.Presentation.Prepare;
 /// </summary>
 public sealed partial class PrepareState : ScreenState, IPrintScreen, IDisposable
 {
-    private const string EmptySummary = "Nothing on the worksheet yet. Pick where it comes from on the left.";
     private readonly IRecipeCopyRepository _recipes;
     private readonly ISavedPlanRepository _savedPlans;
     private readonly IMixLinePartRepository _parts;
@@ -199,7 +198,7 @@ public sealed partial class PrepareState : ScreenState, IPrintScreen, IDisposabl
         private set => RaiseAndSetIfChanged(ref _worksheetTitle, value);
     }
 
-    private string _summary = EmptySummary;
+    private string _summary = string.Empty;
 
     /// <summary>"3 mixes · 12 packs".</summary>
     public string Summary
@@ -443,7 +442,7 @@ public sealed partial class PrepareState : ScreenState, IPrintScreen, IDisposabl
         RaisePropertyChanged(nameof(Lines));
         WorksheetTitle = _worksheet.Count == 0 ? "Worksheet" : $"Worksheet: {_description}";
         Summary = _worksheet.Count == 0
-            ? EmptySummary
+            ? string.Empty
             : $"{_worksheet.Count} {(_worksheet.Count == 1 ? "mix" : "mixes")} · {packs} {(packs == 1 ? "pack" : "packs")}";
         BlockedNote = _worksheet.Count > 0 && _groups.Count == 0
             ? "There are no groups to weigh into. Add one on the Groups screen first."

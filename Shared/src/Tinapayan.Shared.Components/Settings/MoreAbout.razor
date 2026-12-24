@@ -1,9 +1,0 @@
-@* The rest of what a page says about itself, out of the way until it's wanted. *@
-<details class="more-about">
-    <summary>More about this</summary>
-    <div class="more-about-text">@ChildContent</div>
-</details>
-
-@code {
-    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
-}

@@ -527,10 +527,10 @@ public sealed partial class PlanForm : RecordScreenState<PlanFormSnapshot>, IDis
             ? string.Empty
             : string.Create(CultureInfo.CurrentCulture, $"Cost {_sheet.TotalCost:#,0.00} · Buy cost {_sheet.TotalBuyCost:#,0.00}");
         Summary = Lines.Count == 0
-            ? "Add the products to make, and how many."
+            ? string.Empty
             : (_sheet.Mixes.Count, _sheet.Prepared.Count) switch
             {
-                (0, 0) => "Nothing to mix: see the notes below.",
+                (0, 0) => "Nothing to mix",
                 (var mixes, 0) => string.Create(CultureInfo.CurrentCulture, $"{mixes} {(mixes == 1 ? "mix" : "mixes")} to make"),
                 (var mixes, var made) => string.Create(
                     CultureInfo.CurrentCulture, $"{mixes} {(mixes == 1 ? "mix" : "mixes")} to make, and {made} made {(made == 1 ? "ingredient" : "ingredients")} to prepare"),

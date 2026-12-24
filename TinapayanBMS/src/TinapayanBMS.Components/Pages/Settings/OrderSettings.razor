@@ -12,8 +12,6 @@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">Stores</h2>
-        <p class="caption">The stores whose Sales Orders and replenishment orders reach Production through the Main Store. A store with orders can't be deleted: untick Active and it's no longer offered for new orders.</p>
-
         <table class="settings-table">
             <thead>
                 <tr><th>Name</th><th>Active</th><th></th></tr>
@@ -43,10 +41,8 @@
 
     <section class="card fixed-card">
         <h2 class="section-header">Cut-Off</h2>
-        <p class="caption">An order received after this time on the day before it's needed goes into the next production cycle, unless the Production Supervisor agrees. The order's checks say so. Leave it empty for no cut-off.</p>
-
         <FormRow Label="Cut-Off Time" For="cut-off">
-            <SfTimePicker ID="cut-off" TValue="TimeOnly?" @bind-Value="State!.CutOffTime" Format="h:mm tt" Step="30" Placeholder="None" ShowClearButton="true" />
+            <span class="tip-host" data-title="An order received later than this, the day before it's needed, goes into the next production cycle."><SfTimePicker ID="cut-off" TValue="TimeOnly?" @bind-Value="State!.CutOffTime" Format="h:mm tt" Step="30" Placeholder="None" ShowClearButton="true" /></span>
         </FormRow>
         <div class="button-row form-extra">
             <CommandButton Command="State!.SaveCutOffCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />

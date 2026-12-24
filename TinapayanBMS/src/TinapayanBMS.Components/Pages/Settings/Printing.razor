@@ -13,12 +13,10 @@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">Paper</h2>
-        <p class="caption">The paper printouts are laid out for: the weighing sheet, the labels and the plan, printed or exported to PDF. The pages break for it, and the labels fill the printed area 3 across and 7 down, so the margins line them up with a label sheet's labels. Choose the same paper in the print window.</p>
-
         <FormRow Label="Paper" For="paper-size">
             <PickField ID="paper-size" TItem="KeyValuePair<PaperSize, string>" Items="State!.PaperSizes" TextOf="p => p.Value"
                        Value="State!.PaperSizes.FirstOrDefault(p => p.Key == State!.EditingPaperSize)" ValueChanged="p => State!.EditingPaperSize = p.Key"
-                       Tooltip="The paper in the shop's printer. Long is 8.5 × 13 in long bond." />
+                       Tooltip="The paper in the shop's printer: pick the same in the print window. Long is 8.5 × 13 in long bond." />
         </FormRow>
         <FormRow Label="Orientation" For="page-orientation">
             <PickField ID="page-orientation" TItem="KeyValuePair<PaperOrientation, string>" Items="State!.Orientations" TextOf="o => o.Value"
@@ -39,8 +37,6 @@
 
     <section class="card fixed-card">
         <h2 class="section-header">On Each Printout</h2>
-        <p class="caption">The shop's heading starts each printout, and the note is printed at the foot of every page, opposite its number. Leave them empty for none.</p>
-
         <FormRow Label="Shop Name" For="shop-name">
             <TextField ID="shop-name" @bind-Value="State!.EditingShopName" Placeholder="Tinapayan Festival Bakeshoppe" Tooltip="The heading's first line, in large type." />
         </FormRow>

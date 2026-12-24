@@ -16,7 +16,6 @@
         <div class="list-heading">
             <h2 class="section-header">Material Requisitions</h2>
         </div>
-        <p class="caption">One for each approved schedule, once its Material Requirement is worked out: what pre-weigh's stock covers, and what's asked of the warehouse. TinapayanMMS's people approve it and release it there.</p>
         <div class="move-strip daily-check-strip">
             <div class="stock-lot-pick">
                 <PickField ID="mrs-schedule" TItem="SavedPlan" Items="State!.SchedulesToIssue" TextOf="RequirementsState.ScheduleText" @bind-Value="State!.ScheduleToIssue"
@@ -58,7 +57,7 @@
     <section class="card pack-details">
         @if (State!.Selected is not { } requisition)
         {
-            <p class="muted">Pick a requisition to see where it is, or to count it in.</p>
+            <p class="muted">No requisition is picked.</p>
         }
         else
         {
@@ -124,7 +123,8 @@
                         <div class="plan-person">
                             <PickField ID="mrs-counter" TItem="string" Items="State!.Storekeepers" TextOf="p => p" @bind-Value="State!.CountedInBy" Placeholder="Storekeeper" />
                         </div>
-                        <CommandButton Command="State!.CountInCommand" Icon="AppIcon.Apply" Label="Count In" />
+                        <CommandButton Command="State!.CountInCommand" Icon="AppIcon.Apply" Label="Count In"
+                                       Tooltip="Check each lot's quantity, lot and expiry first. What didn't come is told to the warehouse, as a draft return." />
                     </div>
                 }
             }

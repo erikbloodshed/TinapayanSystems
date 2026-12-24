@@ -75,7 +75,7 @@
                     <CommandButton Command="State!.RemoveLineCommand" Label="Remove" Tooltip="Takes the picked product off the plan." />
                 </div>
                 <div class="plan-lines">
-                <LineGrid TRow="PlanLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine" EmptyText="Add the products to make, and how many.">
+                <LineGrid TRow="PlanLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine">
                     <Header>
                         <th>Product</th>
                         <th class="col-number">Units</th>
@@ -109,7 +109,6 @@
                 @if (State!.SpareUses.Count > 0)
                 {
                     <div class="spare-uses">
-                        <span class="caption">The mixes have room for more, with no more mixing:</span>
                         @foreach (var spare in State!.SpareUses)
                         {
                             <ActionButton Label="@($"Use the spare: {spare.Text}")" OnClick="() => State!.UseSpareCommand.ExecuteAsync(spare)" />
@@ -164,10 +163,6 @@
                         </tbody>
                     </table>
                 }
-                else
-                {
-                    <p class="muted form-extra">A plan made from the accepted orders on the Orders screen is a Production Schedule: it's numbered as it's saved, and approved before anything is weighed for it.</p>
-                }
                 break;
             case "Mixing Sheet":
                 @if (State!.Sheet.Count == 0)
@@ -210,7 +205,7 @@
                 break;
             default:
                 <div class="header-title-row">
-                    <p class="caption">Every saved plan with what was made typed in, by product category.</p>
+                    <span></span>
                     <CommandButton Command="State!.View.ExportResultsCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
                 </div>
                 <table class="line-grid">

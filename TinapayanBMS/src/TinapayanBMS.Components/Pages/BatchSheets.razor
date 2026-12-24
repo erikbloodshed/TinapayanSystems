@@ -38,14 +38,14 @@
         </table>
         @if (State!.Rows.Count == 0)
         {
-            <p class="muted form-extra">No Batch Sheets here. They're issued from an approved schedule on Plan, and weighed on Prepare.</p>
+            <p class="muted form-extra">No Batch Sheets here.</p>
         }
     </section>
 
     <section class="card pack-details">
         @if (State!.SelectedSheet is not { } sheet)
         {
-            <p class="muted">Pick a Batch Sheet to record its kits and sign its steps.</p>
+            <p class="muted">No Batch Sheet is picked.</p>
         }
         else
         {
@@ -59,7 +59,7 @@
 
             @if (State!.Kits.Count == 0)
             {
-                <p class="muted form-extra">Not weighed yet: weigh it on Prepare, from the schedule's Batch Sheets.</p>
+                <p class="muted form-extra">Not weighed yet.</p>
             }
             @foreach (var kit in State!.Kits)
             {

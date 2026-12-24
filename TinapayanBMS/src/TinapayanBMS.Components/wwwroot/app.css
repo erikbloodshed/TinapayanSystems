@@ -249,3 +249,8 @@
 .requirement-lines td.warning-text .e-input-group {
     border-color: var(--warning-foreground);
 }
+
+/* A caption that fills as something is picked: its line is kept while it's empty, so what's under it stays put. */
+.caption.keeps-line {
+    min-height: 1lh;
+}

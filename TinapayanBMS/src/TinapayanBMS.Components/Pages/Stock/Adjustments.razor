@@ -15,7 +15,6 @@
         <div class="list-heading">
             <h2 class="section-header">Stock Adjustment Requests</h2>
         </div>
-        <p class="caption">When a count differs from its card, a Storekeeper raises a request for the lot. Nobody changes a card by writing in the counted figure. A lot no card has yet, as in the first count of the shelf, is typed in as its label has it.</p>
         <div class="move-strip daily-check-strip">
             <SfCheckBox @bind-Checked="State!.IsNewLot" Label="Not on a card yet" ID="sar-is-new" />
             @if (State!.IsNewLot)
@@ -67,7 +66,7 @@
     <section class="card pack-details">
         @if (State!.Selected is not { } sar)
         {
-            <p class="muted">Pick a request to take it through its steps.</p>
+            <p class="muted">No request is picked.</p>
         }
         else
         {

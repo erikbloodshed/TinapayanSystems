@@ -110,11 +110,11 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         }
     }
 
-    /// <summary>"Breads · no rule yet: an order is checked only for being on the product list."</summary>
+    /// <summary>"Breads · No rule yet"</summary>
     public string Caption => SelectedRow is not { } row
         ? string.Empty
         : row.Rule is null
-            ? $"{row.Category} · No rule yet: an order for it is checked only for being on the current product list."
+            ? $"{row.Category} · No rule yet"
             : row.Category;
 
     private int? _minimumNoticeHours;

@@ -665,31 +665,6 @@ html, body {
     height: auto;
 }
 
-/* The rest of what a page says about itself (MoreAbout). */
-.more-about {
-    margin-bottom: 12px;
-    font-size: 13px;
-}
-
-.more-about > summary {
-    width: fit-content;
-    color: var(--accent-foreground);
-    cursor: pointer;
-}
-
-.more-about > summary:focus-visible {
-    outline: 2px solid var(--color-sf-primary);
-    outline-offset: 2px;
-    border-radius: 4px;
-}
-
-.more-about-text {
-    max-width: 84ch;
-    padding-top: 6px;
-    color: var(--muted-foreground);
-    line-height: 1.45;
-}
-
 /* Find (Ctrl+K): its box over the matches, which scroll under it. */
 .find-dialog .find-query {
     width: 100%;

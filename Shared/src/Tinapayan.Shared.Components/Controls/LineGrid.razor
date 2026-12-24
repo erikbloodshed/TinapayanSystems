@@ -27,10 +27,6 @@
    order is saved; a table that takes typing is always in it. It can fill its box with empty rows to the foot (Fills), and
    gives its lines as an Excel workbook, in the order shown (Workbook). *@
 <table @ref="_table" id="@_id" class="line-grid typed-into @(InsertKey ? "inserts-lines" : "") @(Fills ? "fills" : "")" @onkeydown="OnKeyDownAsync">
-    @if (Items.Count == 0 && (_drafts.Count == 0 || ReadOnly) && EmptyText is not null)
-    {
-        <caption class="empty-row">@EmptyText</caption>
-    }
     <thead>
         <tr>
             @if (RowHeaders)
@@ -239,9 +235,6 @@
     /// order's Receive and Return tabs before anything can come or go back. It needs NewItem, whose drafts fill them.
     /// </summary>
     [Parameter] public bool ClosedRows { get; set; }
-
-    /// <summary>What the table says while it has no lines and takes none typed.</summary>
-    [Parameter] public string? EmptyText { get; set; }
 
     /// <summary>
     /// Whether the Insert key puts a line in above the one picked, as the ingredient tables' Insert Line does. Insert Line

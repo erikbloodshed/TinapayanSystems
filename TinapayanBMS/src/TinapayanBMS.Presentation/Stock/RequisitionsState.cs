@@ -231,17 +231,22 @@ public sealed class RequisitionsState : ScreenState
         }
 
         var cut = RequisitionRules.Cut(requisition) is { Count: > 0 } less ? $" The warehouse approved less than was asked for: {string.Join(", ", less.Select(l => l.MaterialName))}." : string.Empty;
+        var closedShort = $"Closed short in TinapayanMMS: the rest won't be released.{reason}";
         return RequisitionRules.StepOf(requisition) switch
         {
-            RequisitionStep.ToSend => "The warehouse doesn't have it yet. Send Again once MMS Server answers: it's filed once, however often it's sent.",
-            RequisitionStep.ToApprove => "Someone with the Approve right in TinapayanMMS approves it, or cuts it, on its Requisitions screen.",
-            RequisitionStep.ToRelease => $"Approved{by}. The warehouse releases it in TinapayanMMS, earliest expiry first.{cut}",
-            RequisitionStep.ToCountIn =>
-                $"Count each lot in against the slip: quantity, lot and expiry. What didn't come is told to the warehouse, which looks into it and puts back what it finds.{cut}",
-            RequisitionStep.Rejected => $"Rejected in TinapayanMMS{by}.{reason} Issue another for the schedule, or put this one right there.",
+            RequisitionStep.ToSend => "The warehouse doesn't have it yet.",
+            RequisitionStep.ToApprove => "Waiting for approval in TinapayanMMS.",
+            RequisitionStep.ToRelease => $"Approved{by}.{cut}",
+            RequisitionStep.ToCountIn => RequisitionRules.StatusOf(requisition) switch
+            {
+                MmsRequisitionStatus.PartlyReleased => $"Partly released by the warehouse.{cut}",
+                MmsRequisitionStatus.ClosedShort => closedShort,
+                _ => $"Released by the warehouse.{cut}",
+            },
+            RequisitionStep.Rejected => $"Rejected in TinapayanMMS{by}.{reason}",
             RequisitionStep.Cancelled => $"Cancelled.{reason}",
             _ when !RequisitionRules.AsksTheWarehouse(requisition) => "Nothing to transfer: pre-weigh's stock covers it all.",
-            _ when RequisitionRules.StatusOf(requisition) == MmsRequisitionStatus.ClosedShort => $"Closed short in TinapayanMMS: the rest won't be released.{reason} Issue another for the schedule if it's still needed.",
+            _ when RequisitionRules.StatusOf(requisition) == MmsRequisitionStatus.ClosedShort => closedShort,
             _ => $"Everything released is counted in.{cut}",
         };
     }

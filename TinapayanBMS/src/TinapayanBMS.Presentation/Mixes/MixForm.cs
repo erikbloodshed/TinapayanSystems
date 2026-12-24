@@ -33,7 +33,6 @@ public sealed record MixFormSnapshot(int MixId, ImmutableArray<(int IngredientId
 /// </summary>
 public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, IRecordScreen, ITabForm
 {
-    private const string PickText = "Pick a line to move some of it to another group.";
     private readonly MixesState _view;
     private readonly IRecipeCopyRepository _recipes;
     private readonly IMixLinePartRepository _parts;
@@ -192,9 +191,9 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
         }
     }
 
-    private string _moveCaption = PickText;
+    private string _moveCaption = string.Empty;
 
-    /// <summary>"Sugar: 900 g a batch in Main", what Move moves from.</summary>
+    /// <summary>"Sugar: 900 g a batch in Main", what Move moves from; empty with no line picked.</summary>
     public string MoveCaption
     {
         get => _moveCaption;
@@ -498,7 +497,7 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
         MoveGrams = null;
         if (line is null)
         {
-            MoveCaption = PickText;
+            MoveCaption = string.Empty;
             return;
         }
 

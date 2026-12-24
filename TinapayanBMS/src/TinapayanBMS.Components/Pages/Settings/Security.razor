@@ -14,13 +14,9 @@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">Password</h2>
-        @if (State!.HasPassword)
+        @if (!State!.HasPassword)
         {
-            <p class="caption">The app asks for it as it opens and whenever the window is locked. To change it, type the current one, then the new one twice. Forgotten, it can be cleared on this computer with scripts\Reset-Password.ps1, and the app then asks for a new one.</p>
-        }
-        else
-        {
-            <p class="caption">There's no password: anyone can open the app. Set one, and the app asks for it as it opens and whenever the window is locked.</p>
+            <p class="caption">There's no password: anyone can open the app.</p>
         }
 
         <div @key="_attempt">
@@ -47,11 +43,10 @@
 
     <section class="card fixed-card">
         <h2 class="section-header">Auto-Lock</h2>
-        <p class="caption">The window locks itself after this many minutes without a key, a click or a scroll in it, and the password opens it again where you left off. 0 locks it only when you click Lock in the title bar.</p>
         <FormRow Label="Lock After (Minutes)" For="auto-lock-minutes">
             <NumberField ID="auto-lock-minutes" TValue="int" Format="N0" Min="0" Max="PasswordRules.MaxAutoLockMinutes"
                          @bind-Value="State!.EditingAutoLockMinutes" CssClass="field-narrow"
-                         Tooltip="@($"0 for never, up to {PasswordRules.MaxAutoLockMinutes} (four hours)")" />
+                         Tooltip="@($"Minutes without a key, click or scroll before the window locks itself; 0 for never, up to {PasswordRules.MaxAutoLockMinutes}")" />
         </FormRow>
         <div class="button-row form-extra">
             <CommandButton Command="State!.SaveAutoLockCommand" Icon="AppIcon.Save" Label="Save" />

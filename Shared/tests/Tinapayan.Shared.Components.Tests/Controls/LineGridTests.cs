@@ -442,15 +442,4 @@ public class LineGridTests
         left.IsCollected().Should().BeTrue("the screen's lines and draft outlive every visit to it, and must hold on to none of the tables drawn from them");
         GC.KeepAlive(_drafts);
     }
-
-    [Test]
-    public async Task An_empty_read_only_table_says_so()
-    {
-        await using var context = AppServices.NewContext();
-        _lines.Clear();
-
-        var grid = Render(context, parameters => parameters.Add(g => g.ReadOnly, true).Add(g => g.EmptyText, "No lines yet."));
-
-        grid.Find("caption.empty-row").TextContent.Should().Be("No lines yet.");
-    }
 }

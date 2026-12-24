@@ -46,7 +46,7 @@
         <h3 class="section-header">Products</h3>
         @if (State!.MemberChoices.Count == 0)
         {
-            <p class="muted">@(State!.RecipeId is null ? "Pick the mix first: its products are listed here to tick." : "No product in production uses the mix now.")</p>
+            <p class="muted">@(State!.RecipeId is null ? "No mix is picked yet." : "No product in production uses the mix now.")</p>
         }
         else
         {

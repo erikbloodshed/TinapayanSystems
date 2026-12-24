@@ -39,7 +39,7 @@
             </table>
             @if (State!.Rows.Count == 0)
             {
-                <p class="muted form-extra">@(State!.Show.All ? "No purchased ingredients in the recipe copy yet: sync with TinapayanRMS." : "Nothing at pre-weigh yet. Count what's on its shelf in on the Adjustments tab, or count in a requisition on Requisitions.")</p>
+                <p class="muted form-extra">@(State!.Show.All ? "No purchased ingredients in the recipe copy yet." : "Nothing at pre-weigh yet.")</p>
             }
         </div>
     </section>
@@ -47,7 +47,7 @@
     <section class="card pack-details">
         @if (State!.Selected is not { } material)
         {
-            <p class="muted">Pick a material to see its lots and its stock card.</p>
+            <p class="muted">No material is picked.</p>
         }
         else
         {
@@ -104,7 +104,6 @@
             {
                 <div class="section-divider"></div>
                 <h3 class="section-header">Record a Loss</h3>
-                <p class="caption">A spill, a damaged container or material thrown away is written on the card as a loss, with the grams and the reason, and initialled by QA. A count that differs from the card is a Stock Adjustment Request instead.</p>
                 <div class="move-strip daily-check-strip">
                     <div class="stock-lot-pick">
                         <PickField ID="loss-lot" TItem="StockLotRow" Items="State!.Lots" TextOf="l => l.PickText" @bind-Value="State!.LossLot" Placeholder="Pick the lot" />
