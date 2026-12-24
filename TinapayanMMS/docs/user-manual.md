@@ -449,9 +449,12 @@ Click a heading in either to sort by it, and **Excel** to save the table.
 
 ## 6. Purchase Orders
 
-Click **Purchase Orders** on the bar down the left. The orders are listed down the left by step: **Open** (partly
-received ones say how much came: "· 40% received"), **Completed** (one completed short says how much came: "· 75%
-received"), and **Cancelled**. Click one to open it, or **+** for a new one.
+Click **Purchase Orders** on the bar down the left. The orders are listed down the left in a table: **PO Number**,
+**Status** (Open, Partly received, All received, Completed or Cancelled) and **Date Created**, which is the order's
+**Date**, the newest first. Click a column's heading to put the table in its order, and again to turn it about; it stays
+that way for next time. By Status, what's still open comes first. Point at an order's number to see its supplier, and at
+its status to see how much of it has come ("40% received"), if it's partly received or was completed short. The search box
+finds an order by anything in its row, or by its supplier. Click one to open it, or **+** for a new one.
 Everything bought from a supplier goes through an order: goods come in on its **Receive** tab, and go back to the
 supplier on a return (section 8). What's bought without one, at the market say, needs an order made for it first.
 Nothing waits for an approval.

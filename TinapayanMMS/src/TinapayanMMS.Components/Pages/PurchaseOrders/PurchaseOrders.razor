@@ -7,14 +7,14 @@
 
 <PageTitle>@(State!.Form?.Number ?? "Purchase Orders") · TinapayanMMS</PageTitle>
 
-@* The Purchase Orders view: the orders in a list by step beside a strip of tabs, an order open in each
+@* The Purchase Orders view: the orders in a table beside a strip of tabs, an order open in each
    (PurchaseOrderFormView), as Receiving has them. Reorder Stock shows its panel in the tabs' place. *@
 <div class="record-screen">
-    <FormsListCard List="State!.List" Title="Purchase Orders" NewTooltip="New Purchase Order" CanEdit="_canEdit">
+    <PurchaseOrdersListCard List="State!.List" CanEdit="_canEdit">
         <Toolbar>
             <ActionButton Icon="AppIcon.Calculate" Tooltip="Reorder Stock: what's due, and orders made of it" Flat="true" OnClick="ShowReorder" />
         </Toolbar>
-    </FormsListCard>
+    </PurchaseOrdersListCard>
 
     <div class="record-details">
         @if (_reordering)

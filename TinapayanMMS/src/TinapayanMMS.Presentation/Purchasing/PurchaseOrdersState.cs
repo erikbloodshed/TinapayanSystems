@@ -1,11 +1,10 @@
-using System.Globalization;
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
-using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
@@ -15,15 +14,11 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanMMS.Presentation.Purchasing;
 
 /// <summary>
-/// The Purchase Orders view: the orders in a list by step beside a strip of tabs, each an order's form (PurchaseOrderForm),
+/// The Purchase Orders view: the orders in a table (PurchaseOrdersList) beside a strip of tabs, each an order's form (PurchaseOrderForm),
 /// a new one among the open ones as it's typed; and Reorder Stock (<see cref="Reorder"/>), which makes orders of what's due.
 /// </summary>
-public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IFormsListHost
+public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IPurchaseOrdersListHost
 {
-    public const string OpenFolder = "Open";
-    public const string CompletedFolder = "Completed";
-    public const string CancelledFolder = "Cancelled";
-
     private readonly IPurchaseOrderQueries _queries;
     private readonly IPurchaseOrderEditor _editor;
     private readonly IPurchaseOrderStockEditor _stock;
@@ -33,7 +28,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
     private readonly ILogger _logger;
 
     public PurchaseOrdersState(
-        IPurchaseOrderQueries queries, PurchaseOrderEditors editors, CurrentUserState user, TimeProvider clock, ILogger logger)
+        IPurchaseOrderQueries queries, PurchaseOrderEditors editors, CurrentUserState user, IViewStateStore viewStateStore, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         ArgumentNullException.ThrowIfNull(editors);
@@ -44,17 +39,13 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         _user = user;
         _clock = clock;
         _logger = logger;
-        List = new FormsList(
-            this,
-            new FormTree([OpenFolder, CompletedFolder, CancelledFolder], new HashSet<string> { OpenFolder }),
-            "New order",
-            OpenFolder);
+        List = new PurchaseOrdersList(this, viewStateStore);
         Reorder = new ReorderState(queries, _editor, this, logger);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
     }
 
-    public FormsList List { get; }
+    public PurchaseOrdersList List { get; }
 
     public ReorderState Reorder { get; }
 
@@ -64,8 +55,6 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     // What the item list tells of each item, by its id: looked up for every line of the list as it's drawn.
     internal IReadOnlyDictionary<int, ItemFigures> Figures { get; private set; } = new Dictionary<int, ItemFigures>();
-
-    public IReadOnlyList<FormListEntry> Entries { get; private set; } = [];
 
     public DateOnly Today => DateOnly.FromDateTime(_clock.GetLocalNow().DateTime);
 
@@ -89,32 +78,6 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         _ => PurchaseOrderRules.Now(status).ToString(),
     };
 
-    // As the step reads now: one stored as a draft, submitted or approved before orders opened on their first save is open.
-    private static string FolderOf(PurchaseOrderStatus status) => PurchaseOrderRules.Now(status) switch
-    {
-        PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived => OpenFolder,
-        PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => CompletedFolder,
-        _ => CancelledFolder,
-    };
-
-    private static FormListEntry EntryOf(PurchaseOrderSummary o)
-    {
-        // The folder says the rest; an open order, or one completed short, says how much has come.
-        var step = o.Status switch
-        {
-            PurchaseOrderStatus.PartlyReceived or PurchaseOrderStatus.ClosedShort => $" · {o.ReceivedPercent.ToString(CultureInfo.CurrentCulture)}% received",
-            _ => null,
-        };
-        return new(
-            o.Id,
-            o.Number ?? "Draft",
-            $"{o.OrderedOn.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)} · {o.Supplier}{step}",
-            FolderOf(o.Status),
-            $"{o.OrderedOn:yyyy-MM-dd}/{o.Number}/{o.Id:D9}",
-            o.UpdatedAt,
-            o.Number is null);
-    }
-
     private async Task LoadAsync()
     {
         var choices = await _queries.GetChoicesAsync(CancellationToken.None);
@@ -128,7 +91,6 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
                 Choices = choices;
                 Figures = (choices.Figures ?? []).ToDictionary(f => f.ItemId);
                 Summaries = summaries;
-                Entries = [.. summaries.Select(EntryOf)];
                 RaisePropertyChanged(nameof(Summaries));
                 List.RefreshTree();
             });
@@ -162,7 +124,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
             return;
         }
 
-        if (List.VisibleEntries.All(e => e.Id != id))
+        if (List.Find(id) is null)
         {
             List.SearchText = string.Empty;
         }
@@ -236,13 +198,13 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         }
     }
 
-    int? IFormsListHost.ShowingId => Form?.SelectedId;
+    int? IPurchaseOrdersListHost.ShowingId => Form?.SelectedId;
 
-    void IFormsListHost.Pick(int id) => OpenFromList(id);
+    void IPurchaseOrdersListHost.Pick(int id) => OpenFromList(id);
 
-    void IFormsListHost.KeepOpen(int id) => OpenFromList(id, keep: true);
+    void IPurchaseOrdersListHost.KeepOpen(int id) => OpenFromList(id, keep: true);
 
-    void IFormsListHost.StartNew() => OpenDraft(form =>
+    void IPurchaseOrdersListHost.StartNew() => OpenDraft(form =>
     {
         if (_copying is { } copy)
         {
@@ -254,7 +216,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         }
     });
 
-    Task IFormsListHost.DeleteAsync(int id) => DeleteAsync(id, Form);
+    Task IPurchaseOrdersListHost.DeleteAsync(int id) => DeleteAsync(id, Form);
 }
 
 /// <summary>

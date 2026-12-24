@@ -7,7 +7,7 @@
    Copy, New Item), or the list's; a name is typed in place, as in a file explorer (TreeNameEdit). The rows are drawn by
    FolderTree with no folders in them: picking, the keys, the menus and naming are the same as the other screens' lists,
    and the columns are the row's own. TinapayanRMS's RawMaterialsListCard, as a table. *@
-<section class="card list-card items-card">
+<section class="card list-card columns-card items-card">
     <div class="list-heading">
         <h2 class="section-header">Items</h2>
         @* Not one of the form's boxes: it keeps the cursor, and what's typed, when another record takes the form. *@
@@ -25,8 +25,8 @@
 
     @* The heading scrolls with the rows, kept at the top (sticky), so it and they share the scroll bar's room. *@
     <div class="sheet-scroll">
-        <div class="sheet-head items-columns">
-            @ColumnHead(ItemsColumn.Name, "Item", "col-item")
+        <div class="sheet-head">
+            @ColumnHead(ItemsColumn.Name, "Item", "col-first")
             @ColumnHead(ItemsColumn.Category, "Category", "col-category")
             @ColumnHead(ItemsColumn.Stock, "Stock", "col-stock")
         </div>
@@ -45,7 +45,7 @@
                     Shortcut="g => CanEdit ? List.TreeShortcut(g) : null"
                     DoubleClick="List.KeepOpen">
             <RowTemplate Context="row">
-                <span class="col-item">@RowContent(row, List, InactiveMark(row))</span>
+                <span class="col-first">@RowContent(row, List, InactiveMark(row))</span>
                 <span class="col-category" data-title="@(row.IsNew ? null : row.Item.CategoryName)">@(row.IsNew ? null : row.Item.CategoryName ?? "—")</span>
                 <span class="col-stock" data-title="@(StockOf(row) is { Length: > 0 } stock ? stock : null)">@StockOf(row)</span>
             </RowTemplate>

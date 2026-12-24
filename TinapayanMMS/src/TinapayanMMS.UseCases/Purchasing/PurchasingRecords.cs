@@ -5,10 +5,13 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.UseCases.Purchasing;
 
-/// <summary>A purchase order as the Purchase Orders screen lists it; its total with its discounts and tax.</summary>
+/// <summary>
+/// A purchase order as the Purchase Orders screen lists it; its total with its discounts and tax, and whether everything
+/// ordered has come (<paramref name="AllIn"/>), which the percentage, rounded, can't say.
+/// </summary>
 public sealed record PurchaseOrderSummary(
     int Id, string? Number, PurchaseOrderStatus Status, DateOnly OrderedOn, int SupplierId, string Supplier, DateOnly? ExpectedOn, decimal Total,
-    int CreatedByUserId, DateTime? UpdatedAt, decimal ReceivedPercent = 0m);
+    int CreatedByUserId, DateTime? UpdatedAt, decimal ReceivedPercent = 0m, bool AllIn = false);
 
 /// <summary>
 /// A purchase order's line: its id (0 for a new one), the item, a unit of its own, how many and at what price; its discount

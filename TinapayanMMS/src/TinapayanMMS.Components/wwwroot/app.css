@@ -535,33 +535,47 @@ textarea.e-input::placeholder,
     color: var(--muted-foreground);
 }
 
-/* The Items list as a table (ItemsListCard): narrower than the form beside it, in the list cards' 13px, its three columns of a
-   width each, the same for the headers and every row. The rows are FolderTree's, with no folders among them, so each row's
-   expander is hidden and its three cells are the grid's; the row's own padding-left is inline (its depth, always 0 here),
-   which the header matches. A sheet (above): the Category and Stock columns are of a width in pixels, which the lines down
-   its empty rows are drawn at. */
-.items-card {
-    flex: 0 0 348px;
+/* A list in columns that sort (ItemsListCard, PurchaseOrdersListCard): narrower than the form beside it, in the list cards'
+   13px, its columns of a width each, the same for the headers and every row. The rows are FolderTree's, with no folders
+   among them, so each row's expander is hidden and its cells are the grid's; the row's own padding-left is inline (its
+   depth, always 0 here), which the header matches. A sheet (above): the columns after the first are of a width in pixels,
+   which the lines down its empty rows are drawn at. */
+.columns-card {
+    flex: 0 0 var(--card-width, 348px);
     min-width: 0;
-    --items-columns: minmax(0, 1fr) 88px 96px;
-    --sheet-columns: var(--items-columns);
+}
+
+.items-card {
+    --sheet-columns: minmax(0, 1fr) 88px 96px;
     --sheet-v1: 96px;
     --sheet-v2: 184px;
 }
 
-.items-card .list-search {
+/* Wide enough for a whole number (PO-2026-0001), "Partly received", and Date Created with its arrow, beside a scroll bar. */
+.orders-card {
+    --card-width: 404px;
+    --sheet-columns: minmax(0, 1fr) 110px 118px;
+    --sheet-v1: 118px;
+    --sheet-v2: 228px;
+}
+
+.columns-card .list-search {
     width: 140px;
 }
 
-.items-card .items-columns {
+.orders-card .list-search {
+    width: 190px;
+}
+
+.columns-card .sheet-head {
     padding-left: 8px;
 }
 
-.items-card .items-columns > .col-item {
+.columns-card .sheet-head > :first-child {
     padding-left: 0;
 }
 
-.items-card .col-head {
+.columns-card .col-head {
     background: none;
     border: 0;
     font: inherit;
@@ -575,42 +589,43 @@ textarea.e-input::placeholder,
     white-space: nowrap;
 }
 
-.items-card .col-head + .col-head {
+.columns-card .col-head + .col-head {
     border-left: 1px solid var(--sheet-line);
 }
 
-.items-card .col-head:hover {
+.columns-card .col-head:hover {
     color: var(--accent-foreground);
 }
 
-.items-card .col-head.sorted {
+.columns-card .col-head.sorted {
     color: var(--heading-foreground);
 }
 
-.items-card .sort-arrow {
+.columns-card .sort-arrow {
     margin-left: 2px;
 }
 
-.items-card .tree-row {
+.columns-card .tree-row {
     display: grid;
-    grid-template-columns: var(--items-columns);
+    grid-template-columns: var(--sheet-columns);
     align-items: stretch;
     gap: 0;
     padding-right: 0;
 }
 
-.items-card .tree-row > .col-category,
-.items-card .tree-row > .col-stock {
+.columns-card .tree-row > .col-first ~ span {
     padding: 0 8px;
     line-height: calc(var(--sheet-row) - 1px);
     border-left: 1px solid var(--sheet-line);
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.items-card .tree-expander {
+.columns-card .tree-expander {
     display: none;
 }
 
-.items-card .col-item {
+.columns-card .col-first {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -618,22 +633,18 @@ textarea.e-input::placeholder,
     padding-right: 8px;
 }
 
-.items-card .tree-code {
+.columns-card .tree-code {
     margin-left: 0;
     flex: none;
 }
 
-.items-card .col-category {
-    overflow: hidden;
-    text-overflow: ellipsis;
+.items-card .tree-row > .col-category {
     color: var(--muted-foreground);
 }
 
 .items-card .col-stock,
 .items-card .col-head.col-stock {
     text-align: right;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 /* A numbered form in its list keeps its whole number; its caption (when, who, what for) gives way instead. */

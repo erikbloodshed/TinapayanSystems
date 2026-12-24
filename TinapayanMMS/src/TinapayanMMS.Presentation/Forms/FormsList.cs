@@ -23,7 +23,7 @@ public interface IFormsListHost : IRecordListHost
 }
 
 /// <summary>
-/// A record view's list of numbered forms (Receiving; the forms after it): searched by number, date or who, filed in a
+/// A record view's list of numbered forms (but Purchase Orders', a table: PurchaseOrdersList): searched by number, date or who, filed in a
 /// folder for each step, a click opening a form in the preview tab and a double-click in a tab of its own. A form isn't
 /// renamed or moved: its number and step are its own. A draft can be deleted from its menu.
 /// </summary>

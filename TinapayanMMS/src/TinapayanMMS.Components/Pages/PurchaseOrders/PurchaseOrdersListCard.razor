@@ -1,0 +1,61 @@
+@inherits ListCardBase
+
+@* The Purchase Orders list: a search box; New and Reorder Stock; then the orders as a table, a row each with its number, its
+   status and its date, the supplier in the row's tooltip. A column's header puts the table in its order, and turns it about
+   when it's in it already. A click opens an order in the preview tab, a double-click in a tab of its own. Drawn as the
+   Items list is (ItemsListCard): FolderTree's rows with no folders in them, the columns the row's own. *@
+<section class="card list-card columns-card orders-card">
+    <div class="list-heading">
+        <h2 class="section-header">Purchase Orders</h2>
+        <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+            <TextField @bind-Value="List.SearchText" Placeholder="Search orders or supplier" CssClass="list-search" />
+        </CascadingValue>
+    </div>
+
+    <div class="list-toolbar">
+        @if (CanEdit)
+        {
+            <ActionButton Icon="AppIcon.Add" Tooltip="New Purchase Order" Flat="true" OnClick="() => Commands.Run(List.NewFormCommand)" />
+        }
+        @Toolbar
+    </div>
+
+    <div class="sheet-scroll">
+        <div class="sheet-head">
+            @ColumnHead(PurchaseOrdersColumn.Number, "PO Number")
+            @ColumnHead(PurchaseOrdersColumn.Status, "Status")
+            @ColumnHead(PurchaseOrdersColumn.DateCreated, "Date Created")
+        </div>
+
+        <FolderTree TNode="PurchaseOrderRow"
+                    Roots="List.Rows"
+                    ChildrenOf="_ => null"
+                    IsExpanded="_ => false"
+                    SetExpanded="(_, _) => { }"
+                    Selected="List.SelectedTreeNodes"
+                    KeyOf="@(r => "order-" + r.Order.Id)"
+                    CanDrag="_ => false"
+                    MenuFor="r => CanEdit ? List.TreeMenuFor(r) : []"
+                    Shortcut="g => CanEdit ? List.TreeShortcut(g) : null"
+                    DoubleClick="List.KeepOpen">
+            <RowTemplate Context="row">
+                <span class="col-first" data-title="@(row.IsNew ? null : row.Order.Supplier)">@RowContent(row, List)</span>
+                <span class="col-status" data-title="@row.ReceivedText">@row.StatusText</span>
+                <span class="col-date">@row.DateText</span>
+            </RowTemplate>
+        </FolderTree>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public PurchaseOrdersList List { get; set; } = null!;
+
+    [Parameter] public bool CanEdit { get; set; }
+
+    /// <summary>The screen's own buttons, after New: Reorder Stock.</summary>
+    [Parameter] public RenderFragment? Toolbar { get; set; }
+
+    // A column's header: it sorts by that column, and shows the arrow while the table is in its order.
+    private RenderFragment ColumnHead(PurchaseOrdersColumn column, string title) => @<button type="button" class="@($"col-head{(List.SortedBy == column ? " sorted" : null)}")"
+        data-title="@($"Sort by {title}")" @onclick="() => Commands.Run(List.SortByCommand, column)">@title<span class="sort-arrow">@(List.SortedBy == column ? List.IsReversed ? "▾" : "▴" : null)</span></button>;
+}
