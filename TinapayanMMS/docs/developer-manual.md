@@ -187,7 +187,8 @@ the one to copy.
 from another. There are two, the Items list (`ItemRows`, `ItemsListCard`) and the numbered forms' (`FormsList`,
 `FormsListCard`): one `ItemRow : ListTreeNode` per item, or `FormListRow` per form, drawn by `FolderTree` with `ChildrenOf` always null,
 so picking, the keys, the menus and naming in place are the same machinery, while the row's columns are the card's own
-(its CSS grid in `app.css`, `columns-card`, the headers and the rows sharing the card's `--sheet-columns`). Every list card is drawn as a sheet
+(its CSS grid in `app.css`, `columns-card`, the headers and the rows sharing the card's `--sheet-columns`). Both draw only the rows in view:
+`FolderTree`'s `RowHeight`, given `SheetRow.Height`, which has to be `--line-row`'s (`SheetRowTests`). Every list card is drawn as a sheet
 (`app.css`, "The list cards as sheets"): its rows and heading the line grid's height (`--line-row`, 22px in
 `app.css`, as a purchase order's lines; a button and a box keep `--control-height`'s 24px), a line under each, and the list's background ruled the
 same, so the lines run on down its empty rows; a table's columns after its first are of a width in pixels, which the

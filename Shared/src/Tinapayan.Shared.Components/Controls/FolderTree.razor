@@ -1,5 +1,7 @@
 @typeparam TNode where TNode : class
 @using System.Collections.Specialized
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Rendering
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
@@ -14,16 +16,24 @@
    beside them, Esc what the screen gives it (Products: forgets what was cut), Enter opens or closes a folder, and the
    arrows move through the rows. Where the screen says (RenamesOnSecondClick), a slow second click on the row picked does
    what F2 does, as in File Explorer. A row picked from elsewhere (a Save, Back) has its folders opened and is scrolled
-   into view. *@
-<div @ref="_element" class="folder-tree" tabindex="0" role="tree" aria-multiselectable="true"
+   into view. A long list with no folders in it (a table's rows) draws only those in view: RowHeight. *@
+<div @ref="_element" class="folder-tree" tabindex="0" role="tree" aria-multiselectable="true" style="@FlatStyle"
      @onkeydown="OnKeyDown" @onfocusout="CancelSecondClick" @oncontextmenu="OnListContextMenu" @oncontextmenu:preventDefault="true">
     @{
         _visible.Clear();
         _redraws?.Drawn();
     }
-    @foreach (var root in Roots)
+    @if (RowHeight is { } rowHeight)
     {
-        @RenderNode(root, 0)
+        _visible.AddRange(Roots);
+        @FlatRows(rowHeight)
+    }
+    else
+    {
+        foreach (var root in Roots)
+        {
+            @RenderNode(root, 0)
+        }
     }
 </div>
 
@@ -33,7 +43,7 @@
     private ElementReference _element;
     private TreeMenu? _menu;
 
-    // The rows as drawn, top to bottom, for the arrows and Shift-clicks.
+    // The rows top to bottom, for the arrows and Shift-clicks: every one shown, those a flat list hasn't drawn too.
     private readonly List<TNode> _visible = [];
 
     // What the tree last scrolled to, so a pick from elsewhere can be told from one made here.
@@ -44,12 +54,13 @@
     private CancellationTokenSource? _secondClick;
 
     // Dragging: the rows being dragged, and the row they're over; the page's watch on the drags (app.js's watchTreeDrag),
-    // and what it calls, let go with the tree.
+    // and on a flat list's rows (watchRows), and what they call, let go with the tree.
     private IReadOnlyList<TNode> _dragging = [];
     private TNode? _dropTarget;
-    private Drags? _drags;
-    private DotNetObjectReference<Drags>? _dragsReference;
+    private PageCalls? _calls;
+    private DotNetObjectReference<PageCalls>? _callsReference;
     private IJSObjectReference? _dragWatch;
+    private IJSObjectReference? _rowsWatch;
     private bool _disposed;
 
     // The folders' and rows' changes this tree listens to, so it redraws when a folder opens, a title changes or a
@@ -143,15 +154,97 @@
     /// </summary>
     [Parameter] public Action<TNode>? DoubleClick { get; set; }
 
+    /// <summary>
+    /// For a list with no folders in it whose rows are all this high, in pixels: only the rows in view are drawn, with a few
+    /// above and below them, so a list of thousands opens as fast as one of ten. The keys, the picks and the menus are of the
+    /// whole list still. Null draws every row.
+    /// </summary>
+    [Parameter] public float? RowHeight { get; set; }
+
+    // A flat list's rows in view, as the page last said (app.js's watchRows): the first one's place, and how many. Until it
+    // has, enough of the first ones to fill most lists.
+    private int _firstInView;
+    private int _countInView = 40;
+
+    // Drawn beyond each edge of the view, for the page to scroll into; more are drawn once fewer than RowsLeft are.
+    private const int RowsAround = 20;
+    private const int RowsLeft = 12;
+
+    // The rows drawn: from this place, up to that one.
+    private (int From, int To) _drawnRows;
+
+    // A flat list is as high as all its rows from the first drawing, so it can be scrolled to a row not drawn yet.
+    private string? FlatStyle => RowHeight is { } height
+        ? string.Create(CultureInfo.InvariantCulture, $"min-height:{Roots.Count() * height}px")
+        : null;
+
+    /// <summary>
+    /// The rows in view and those around them, under a space as high as the ones above. All in one fragment, so a row that
+    /// stays keeps its element as the others come and go. A row being named is always among them: its box, not drawn, would
+    /// lose what was typed.
+    /// </summary>
+    private RenderFragment FlatRows(float height) => builder =>
+    {
+        // The list may have grown shorter since the page last said.
+        var first = Math.Clamp(_firstInView, 0, Math.Max(0, _visible.Count - _countInView));
+        var from = Math.Max(0, first - RowsAround);
+        var to = Math.Min(_visible.Count, first + _countInView + RowsAround);
+        if (IsEditing is not null && _visible.FindIndex(n => IsEditing(n)) is >= 0 and var named)
+        {
+            (from, to) = (Math.Min(from, named), Math.Max(to, named + 1));
+        }
+
+        _drawnRows = (from, to);
+        builder.OpenElement(0, "div");
+        builder.AddAttribute(1, "aria-hidden", "true");
+        builder.AddAttribute(2, "style", string.Create(CultureInfo.InvariantCulture, $"height:{from * height}px"));
+        builder.CloseElement();
+        builder.OpenRegion(3);
+        for (var index = from; index < to; index++)
+        {
+            RenderRow(builder, _visible[index], 0, isOpen: false, index);
+        }
+
+        builder.CloseRegion();
+    };
+
+    /// <summary>The rows a flat list has in view now (app.js's watchRows): it draws more as they near the last drawn.</summary>
+    internal void ShowRows(int first, int count)
+    {
+        (_firstInView, _countInView) = (first, count);
+        if ((_drawnRows.From > 0 && first < _drawnRows.From + RowsLeft)
+            || (_drawnRows.To < _visible.Count && first + count > _drawnRows.To - RowsLeft))
+        {
+            StateHasChanged();
+        }
+    }
+
     private string ElementId(TNode node) => "tree-" + KeyOf(node).Replace('/', '-').Replace(' ', '-');
 
     private RenderFragment RenderNode(TNode node, int depth) => builder =>
     {
         _visible.Add(node);
+        var children = ChildrenOf(node);
+        var isOpen = children is not null && IsExpanded(node);
+        RenderRow(builder, node, depth, isOpen);
+        if (isOpen)
+        {
+            foreach (var child in children!)
+            {
+                builder.AddContent(RowSequences, RenderNode(child, depth + 1));
+            }
+        }
+    };
+
+    // More than a row's own sequence numbers, for what follows it.
+    private const int RowSequences = 100;
+
+    // A row; in a flat list, which place in it it has, as the rows not drawn can't be counted.
+    private void RenderRow(RenderTreeBuilder builder, TNode node, int depth, bool isOpen, int? place = null)
+    {
         Watch(node);
         var children = ChildrenOf(node);
         var isFolder = children is not null;
-        var isOpen = isFolder && IsExpanded(node);
         var isSelected = Selected.Contains(node);
         var isEditing = IsEditing?.Invoke(node) == true;
         var draggable = !isEditing && CanDrag?.Invoke(node) == true;
@@ -172,6 +265,12 @@
         if (isFolder)
         {
             builder.AddAttribute(seq++, "aria-expanded", isOpen ? "true" : "false");
+        }
+
+        if (place is { } index)
+        {
+            builder.AddAttribute(seq++, "aria-posinset", index + 1);
+            builder.AddAttribute(seq++, "aria-setsize", _visible.Count);
         }
 
         builder.AddAttribute(seq++, "style", $"padding-left:{8 + depth * 18}px");
@@ -199,17 +298,9 @@
         builder.OpenElement(seq++, "span");
         builder.AddAttribute(seq++, "class", isFolder && children!.Count > 0 ? (isOpen ? OpenExpander : ClosedExpander) : "tree-expander glyph");
         builder.CloseElement();
-        builder.AddContent(seq++, RowTemplate(node));
+        builder.AddContent(seq, RowTemplate(node));
         builder.CloseElement();
-
-        if (isOpen)
-        {
-            foreach (var child in children!)
-            {
-                builder.AddContent(seq, RenderNode(child, depth + 1));
-            }
-        }
-    };
+    }
 
     protected override void OnParametersSet()
     {
@@ -234,19 +325,62 @@
         if (firstRender)
         {
             await JS.InvokeVoidAsync("tinapayan.preventKeys", _element, new[] { "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", " " });
-            _drags = new Drags(this);
-            _dragsReference = DotNetObjectReference.Create(_drags);
-            _dragWatch = await JS.InvokeAsync<IJSObjectReference>("tinapayan.watchTreeDrag", _element, _dragsReference).KeepUnlessGoneAsync(() => _disposed);
+            _calls = new PageCalls(this);
+            _callsReference = DotNetObjectReference.Create(_calls);
+            if (RowHeight is { } height)
+            {
+                _rowsWatch = await JS.InvokeAsync<IJSObjectReference>("tinapayan.watchRows", _element, _callsReference, height).KeepUnlessGoneAsync(() => _disposed);
+                if (_disposed)
+                {
+                    return;
+                }
+            }
+
+            _dragWatch = await JS.InvokeAsync<IJSObjectReference>("tinapayan.watchTreeDrag", _element, _callsReference).KeepUnlessGoneAsync(() => _disposed);
         }
 
         var first = Selected.Count > 0 ? Selected[0] : null;
-        if (!ReferenceEquals(first, _shownSelection))
+        var stays = StaysInView(first as TNode);
+        if (!ReferenceEquals(first, _shownSelection) || stays)
         {
             _shownSelection = first;
             if (first is TNode node)
             {
-                await JS.InvokeVoidAsync("tinapayan.scrollIntoView", ElementId(node));
+                await ScrollToAsync(node);
             }
+        }
+    }
+
+    // A flat list as last drawn: how many rows it had, and the picked one's place among them.
+    private (int Count, int Place) _drawn;
+
+    /// <summary>
+    /// Whether a flat list has more or fewer rows than it had (a search typed or cleared, a row added) while the row picked
+    /// was in view: it's kept there, wherever it is now. A browser keeps its place by the rows it's showing, which a flat
+    /// list doesn't draw once they've moved.
+    /// </summary>
+    private bool StaysInView(TNode? picked)
+    {
+        if (RowHeight is null)
+        {
+            return false;
+        }
+
+        var before = _drawn;
+        _drawn = (_visible.Count, picked is null ? -1 : _visible.IndexOf(picked));
+        return _drawn.Count != before.Count && _drawn.Place >= 0 && before.Place >= _firstInView && before.Place < _firstInView + _countInView;
+    }
+
+    // A flat list's row may not be drawn yet: it's scrolled to by its place.
+    private async Task ScrollToAsync(TNode node)
+    {
+        if (RowHeight is not { } height)
+        {
+            await JS.InvokeVoidAsync("tinapayan.scrollIntoView", ElementId(node));
+        }
+        else if (_visible.IndexOf(node) is >= 0 and var index)
+        {
+            await JS.InvokeVoidAsync("tinapayan.scrollRowIntoView", _element, index, height);
         }
     }
 
@@ -596,10 +730,11 @@
     }
 
     /// <summary>
-    /// What the page's drag watch calls: a go-between that lets go of the tree as the tree goes, so nothing that kept the
-    /// reference handed to the page keeps the tree, and a drop arriving after the tree has gone moves nothing.
+    /// What the page's watches call, on the drags and on a flat list's rows: a go-between that lets go of the tree as the
+    /// tree goes, so nothing that kept the reference handed to the page keeps the tree, and a drop arriving after the tree
+    /// has gone moves nothing.
     /// </summary>
-    public sealed class Drags(FolderTree<TNode> tree)
+    public sealed class PageCalls(FolderTree<TNode> tree)
     {
         private FolderTree<TNode>? _tree = tree;
 
@@ -616,6 +751,10 @@
 
         [JSInvokable]
         public Task Cancel() => Run(t => t.EndDrag());
+
+        /// <summary>The rows a flat list has in view: the first one's place, and how many.</summary>
+        [JSInvokable]
+        public Task InView(int first, int count) => Run(t => t.ShowRows(first, count));
 
         private Task Run(Action<FolderTree<TNode>> action) => _tree is { } tree ? tree.InvokeAsync(() => action(tree)) : Task.CompletedTask;
 
@@ -667,8 +806,9 @@
 
         _watched.Clear();
         _rowEvents.Clear();
+        await _rowsWatch.StopAsync();
         await _dragWatch.StopAsync();
-        _drags?.LetGo();
-        _dragsReference?.Dispose();
+        _calls?.LetGo();
+        _callsReference?.Dispose();
     }
 }

@@ -398,7 +398,7 @@ public class FolderTreeTests
                 return Task.CompletedTask;
             })
             .Add(t => t.RowTemplate, node => $"<span class=\"title\">{node.Name}</span>"));
-        var drags = new FolderTree<Node>.Drags(tree.Instance);
+        var drags = new FolderTree<Node>.PageCalls(tree.Instance);
         string ClassOf(string id) => tree.Find("#" + id).GetAttribute("class")!;
 
         // Asado Roll picked with Pandesal, then Pandesal dragged: both go.

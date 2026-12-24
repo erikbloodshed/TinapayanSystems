@@ -155,6 +155,27 @@ const scrollingPane = from => {
     return null;
 };
 
+// Where a flat list's rows are (FolderTree's RowHeight): the pane that scrolls them, the tree itself or one it's in; where
+// the first row starts in it, which the tree's first element does, the space above the rows drawn; and what the pane keeps
+// clear at its top and bottom (scroll-padding), a heading's room. Null when nothing scrolls it, or the tree has gone.
+const rowsIn = tree => {
+    let pane = tree;
+    while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) {
+        pane = pane.parentElement;
+    }
+    const space = tree?.firstElementChild;
+    if (!pane || !space) {
+        return null;
+    }
+    const style = getComputedStyle(pane);
+    return {
+        pane,
+        start: space.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientTop + pane.scrollTop,
+        above: parseFloat(style.scrollPaddingTop) || 0,
+        below: parseFloat(style.scrollPaddingBottom) || 0,
+    };
+};
+
 // A drag's scrolling, one animation frame at a time, for watchLineDrag and watchTreeDrag: with the pointer within 32
 // pixels of its pane's top or bottom (drag.pane, drag.y), the pane scrolls that way, faster the nearer the edge, and while
 // it moves, moved() tells what's under the pointer now and the next frame is asked for (drag.frame, 0 when none is).
@@ -424,6 +445,60 @@ window.tinapayan = {
         if (element) {
             element.scrollIntoView({ block: "nearest", inline: "nearest" });
         }
+    },
+
+    // The same for a row of a flat list (FolderTree's RowHeight), which may not be drawn: by its place in the list. Whoever
+    // watches the rows (watchRows) is told at once, not a frame later, so the row is drawn as the list gets there.
+    scrollRowIntoView(tree, index, rowHeight) {
+        const list = rowsIn(tree);
+        if (!list) {
+            return;
+        }
+        const { pane, start, above, below } = list;
+        const top = start + index * rowHeight;
+        const bottom = top + rowHeight;
+        if (top < pane.scrollTop + above) {
+            pane.scrollTop = top - above;
+        } else if (bottom > pane.scrollTop + pane.clientHeight - below) {
+            pane.scrollTop = bottom - pane.clientHeight + below;
+        }
+        tree.__rowsMoved?.();
+    },
+
+    // Tells a flat list (FolderTree's RowHeight) which of its rows are in view, as it's scrolled or its pane changes size,
+    // for it to draw those and a few around them: its InView, given the first one's place and how many, each time they
+    // change. Returns an object whose dispose() stops it.
+    watchRows(tree, dotNet, rowHeight) {
+        const { pane } = rowsIn(tree) ?? {};
+        if (!pane) {
+            return { dispose() { } };
+        }
+        let told = null;
+        const tell = () => {
+            const list = rowsIn(tree);
+            if (!list) {
+                return;
+            }
+            const top = pane.scrollTop - list.start;
+            const first = Math.max(0, Math.floor((top + list.above) / rowHeight));
+            const count = Math.max(0, Math.ceil((top + pane.clientHeight - list.below) / rowHeight) - first);
+            if (first !== told?.first || count !== told.count) {
+                told = { first, count };
+                dotNet.invokeMethodAsync("InView", first, count).catch(() => { });
+            }
+        };
+        tree.__rowsMoved = tell;
+        pane.addEventListener("scroll", tell, { passive: true });
+        const sizes = new ResizeObserver(tell);
+        sizes.observe(pane);
+        tell();
+        return {
+            dispose() {
+                delete tree.__rowsMoved;
+                pane.removeEventListener("scroll", tell);
+                sizes.disconnect();
+            },
+        };
     },
 
     focus(id) {
