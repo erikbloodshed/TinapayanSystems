@@ -34,14 +34,14 @@
 ## Tech Stack
 
 - **C# 15 / .NET 11**, the SDK pinned to 11.0.100 in `../global.json`; runtime async on (`../Directory.Build.props`).
-- **The app:** .NET MAUI Blazor Hybrid (`net11.0-windows10.0.19041.0`), Syncfusion Blazor 36.1.28 on Tailwind 3.4's
+- **The app:** .NET MAUI Blazor Hybrid (`net11.0-windows10.0.19041.0`), Syncfusion Blazor 36.1.30 on Tailwind 3.4's
   lite theme recoloured to Catppuccin Latte with a Mauve accent, System.Reactive 7 and DynamicData for the screens'
   loads and lists, `Microsoft.AspNetCore.SignalR.Client` for the live changes.
 - **The server:** ASP.NET Core minimal APIs and SignalR on Kestrel (HTTPS only, port 5292), run as a Windows service
   (`Microsoft.Extensions.Hosting.WindowsServices`).
 - **Data:** PostgreSQL 19; EF Core 11 with Npgsql and EFCore.NamingConventions for writes, Dapper for reads; a compiled
   model (ADR 0009). FluentValidation, Serilog.
-- **Tests:** TUnit 1.91.0 on Microsoft.Testing.Platform, AwesomeAssertions, Respawn, CsCheck, bUnit, Playwright,
+- **Tests:** TUnit 1.95.10 on Microsoft.Testing.Platform, AwesomeAssertions, Respawn, CsCheck, bUnit, Playwright,
   `Microsoft.AspNetCore.TestHost`. Nothing is mocked but what only a window has.
 - **Build:** `.slnx`, Central Package Management with transitive pinning (`../Directory.Packages.props`, which the
   shop's four apps share), `AnalysisLevel` `latest-recommended`, warnings as errors before a push, BannedApiAnalyzers
