@@ -194,7 +194,7 @@ public sealed class SalesOrderRepository(IDbContextFactory<TinapayanSMSDbContext
     private static async Task TakeCustomerAsync(TinapayanSMSDbContext dbContext, SalesOrder order, CancellationToken cancellationToken)
     {
         var customer = await dbContext.Customers.AsNoTracking().SingleOrDefaultAsync(c => c.Id == order.CustomerId, cancellationToken)
-            ?? throw new BusinessRuleException("The order's customer is no longer there: it may have been deleted on another PC. Pick the customer again.");
+            ?? throw new BusinessRuleException("The order's customer is no longer there: it may have been deleted on another PC. Select the customer again.");
         order.CustomerName = customer.Name;
         order.CustomerTin = customer.Tin;
         order.CustomerAddress = customer.Address;

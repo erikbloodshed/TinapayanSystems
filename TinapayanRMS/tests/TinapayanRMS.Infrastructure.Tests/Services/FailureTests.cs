@@ -46,8 +46,8 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
     [Test]
     public void A_rule_is_shown_in_its_own_words()
     {
-        Failure.Of(new BusinessRuleException("Pick a unit for every alternative unit, or remove the empty row."))
-            .Should().Be(new Failure("Pick a unit for every alternative unit, or remove the empty row.", IsRejection: true));
+        Failure.Of(new BusinessRuleException("Select a unit for every alternative unit, or remove the empty row."))
+            .Should().Be(new Failure("Select a unit for every alternative unit, or remove the empty row.", IsRejection: true));
     }
 
     [Test]

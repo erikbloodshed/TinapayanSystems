@@ -124,9 +124,9 @@ public sealed class StandingOrdersState : RecordViewState<StandingOrderForm>, IS
         var made = await _standings.GenerateAsync(GenerateFrom, GenerateTo, new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Unspecified), CancellationToken.None);
         SuccessMessage = made switch
         {
-            0 => "There was nothing to make: every day in the range has its orders already.",
-            1 => "1 order was made. It's on the Orders screen, to be checked and accepted.",
-            _ => $"{made} orders were made. They're on the Orders screen, to be checked and accepted.",
+            0 => "No orders created: all days already have theirs.",
+            1 => "1 order created. Accept it in Orders.",
+            _ => $"{made} orders created. Accept them in Orders.",
         };
     }
 

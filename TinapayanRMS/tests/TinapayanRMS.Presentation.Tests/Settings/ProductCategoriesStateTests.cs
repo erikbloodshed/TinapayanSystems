@@ -143,7 +143,7 @@ public class ProductCategoriesStateTests(DatabaseFixture fixture) : PersistenceT
 
         await state.SaveCommand.ExecuteAsync();
 
-        asked.Should().Equal("Delete the 'Cakes' and 'Pies' categories? Their products are left uncategorized. This can't be undone.");
+        asked.Should().Equal("Delete the 'Cakes' and 'Pies' categories? Their products become Uncategorized. This can't be undone.");
         (await StoredNamesAsync()).Should().Equal("Breads");
         state.HasUnsavedChanges.Should().BeFalse();
     });
@@ -161,7 +161,7 @@ public class ProductCategoriesStateTests(DatabaseFixture fixture) : PersistenceT
 
         await state.SaveCommand.ExecuteAsync();
 
-        asked.Should().Equal("Delete the 'Breads' category? Its products are left uncategorized. This can't be undone.");
+        asked.Should().Equal("Delete the 'Breads' category? Its products become Uncategorized. This can't be undone.");
         (await StoredNamesAsync()).Should().Equal("Breads");
         state.HasUnsavedChanges.Should().BeTrue();
     });

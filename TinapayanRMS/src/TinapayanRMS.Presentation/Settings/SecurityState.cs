@@ -72,13 +72,13 @@ public sealed class SecurityState : SettingsFormState
             if (HasPassword)
             {
                 await _access.ChangePasswordAsync(current, typed, CancellationToken.None);
-                SuccessMessage = "The password was changed: use the new one from now on.";
+                SuccessMessage = "Password changed.";
             }
             else
             {
                 await _access.CreatePasswordAsync(typed, CancellationToken.None);
                 HasPassword = true;
-                SuccessMessage = "The password was set: the app asks for it as it opens and when it's locked.";
+                SuccessMessage = "Password set.";
             }
         }));
     }
@@ -100,8 +100,8 @@ public sealed class SecurityState : SettingsFormState
         await _access.SetAutoLockMinutesAsync(minutes, CancellationToken.None);
         _appLock.SetAutoLockMinutes(minutes);
         SuccessMessage = minutes == 0
-            ? "Auto-lock saved: the window locks only when you click Lock."
-            : $"Auto-lock saved: the window locks after {minutes} {(minutes == 1 ? "minute" : "minutes")} without a key, click or scroll.";
+            ? "Auto-lock off."
+            : $"Auto-lock set to {minutes} {(minutes == 1 ? "minute" : "minutes")}.";
     }
 
     private void ClearPasswords()

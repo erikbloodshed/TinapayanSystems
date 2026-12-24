@@ -23,9 +23,9 @@
                 <h2 class="section-header">Scenarios</h2>
                 <div class="button-row">
                     <CommandButton Command="State!.SaveScenarioCommand" Icon="AppIcon.Save" Label="Save Scenario"
-                                   Tooltip="Saves the price changes as a named scenario. Keep its name to update it." />
+                                   Tooltip="Same name updates it" />
                     <CommandButton Command="State!.DeleteScenarioCommand" Icon="AppIcon.Delete" Label="Delete Scenario"
-                                   Tooltip="Deletes the open scenario, after asking. Its changes stay in the table." />
+                                   Tooltip="Price changes stay" />
                 </div>
             </div>
             <div class="scroll-box">
@@ -42,7 +42,7 @@
                         }
                         @if (State.Scenarios.Count == 0)
                         {
-                            <tr><td colspan="2" class="cell-text muted">No scenarios saved yet.</td></tr>
+                            <tr><td colspan="2" class="cell-text muted">No scenarios saved.</td></tr>
                         }
                     </tbody>
                 </table>
@@ -55,7 +55,7 @@
                 <div class="button-row">
                     <CommandButton Command="State!.RemoveChangeCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
                     <CommandButton Command="State!.ClearCommand" Icon="AppIcon.Cancel" Label="Clear All"
-                                   Tooltip="Clears every price change and closes the open scenario." />
+                                   Tooltip="Also closes the scenario" />
                 </div>
             </div>
             <div class="scroll-box">
@@ -90,7 +90,7 @@
                 Products
                 @if (State!.IsUnbuffered)
                 {
-                    <span class="badge badge-warning" data-title="True costs, without cost buffers. Buffered switches back.">Unbuffered costs</span>
+                    <span class="badge badge-warning" data-title="Excludes cost buffers">Unbuffered costs</span>
                 }
             </h2>
             <div class="button-row">
@@ -98,14 +98,13 @@
                 <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
                     <PickField ID="simulator-tag-filter" TItem="ProductTagFilter" Items="State!.TagFilters" TextField="Label"
                                @bind-Value="State!.TagFilter" CssClass="simulator-tag-filter"
-                               Tooltip="Show only the products carrying one tag: Print Report and Export to Excel then take just them" />
+                               Tooltip="Also filters print and export" />
                 </CascadingValue>
                 <SfCheckBox Label="Only affected products" @bind-Checked="State!.OnlyAffected" />
-                <CommandButton Command="State!.ToggleCostBasisCommand" Icon="AppIcon.Calculate" Label="@State!.CostBasisButtonLabel" Tooltip="@State!.CostBasisButtonTooltip" />
+                <CommandButton Command="State!.ToggleCostBasisCommand" Icon="AppIcon.Calculate" Label="@State!.CostBasisButtonLabel" />
                 <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Label="Print Report"
-                               Tooltip="Prints each product's costing with the changes beside today's: the picked products, or all shown." />
-                <CommandButton Command="State!.ExportCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel"
-                               Tooltip="Saves the products as shown, and the price changes, to Excel." />
+                               Tooltip="Selected products, or all shown" />
+                <CommandButton Command="State!.ExportCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
             </div>
         </div>
         @* In a SelfDrawn, as Reports' grids are: it draws itself as its rows change, which they do in one change

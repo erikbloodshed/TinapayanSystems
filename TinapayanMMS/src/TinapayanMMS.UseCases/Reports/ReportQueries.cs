@@ -84,7 +84,7 @@ internal sealed class ReportQueries(
         AccessRules.EnsureCanView(current.User, AccessArea.Reports);
         if (to < from)
         {
-            throw new BusinessRuleException("The last day comes before the first: pick the days again.");
+            throw new BusinessRuleException("The last day comes before the first: select the days again.");
         }
 
         var item = (await ItemsByIdAsync(cancellationToken)).GetValueOrDefault(itemId) ?? throw new BusinessRuleException("That item no longer exists.");

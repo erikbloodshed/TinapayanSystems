@@ -152,7 +152,7 @@ public class RawMaterialRulesTests
 
         var act = () => RawMaterialRules.EnsureFieldsMatchSource(ingredient);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Pick the sub-recipe it's made from.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Select the sub-recipe it's made from.");
     }
 
     [Test]

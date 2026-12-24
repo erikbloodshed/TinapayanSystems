@@ -16,7 +16,7 @@ internal sealed class ItemStoragePosting(StockAdjustmentEditor adjustments, ILoc
 {
     public const string Remarks = "Changed on the item's Storage table.";
 
-    public const string NoLocationText = "Pick the location of each Storage row, or clear the row.";
+    public const string NoLocationText = "Select the location of each Storage row, or clear the row.";
 
     public static string TwiceText(string place) => $"{place} is on two rows of Storage. Type each place's quantity on one row.";
 
@@ -63,7 +63,7 @@ internal sealed class ItemStoragePosting(StockAdjustmentEditor adjustments, ILoc
 
         if (places.Exists(p => !names.ContainsKey(p.LocationId)))
         {
-            throw new BusinessRuleException("A Storage row's location isn't there any more. Pick it again.");
+            throw new BusinessRuleException("A Storage row's location isn't there any more. Select it again.");
         }
 
         if (places.Find(p => p.Sublocation.Length > Domain.Entities.Sublocation.NameMaxLength) is { LocationId: > 0 } tooLong)

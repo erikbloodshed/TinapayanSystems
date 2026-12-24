@@ -5,7 +5,7 @@
 
 @* Excel, under a table (a LineGrid given its columns): saves it as it's shown, in its order, where Windows' Save dialog says,
    suggesting "First Class Flour Movement History 2026-12-21.xlsx". A file that can't be written (open in Excel) says so. *@
-<ActionButton Icon="AppIcon.ExportToExcel" Label="Excel" Tooltip="Saves this table to Excel as shown, in its order." Disabled="Disabled || _isSaving" OnClick="SaveAsync" />
+<ActionButton Icon="AppIcon.ExportToExcel" Label="Excel" Disabled="Disabled || _isSaving" OnClick="SaveAsync" />
 
 @code {
     /// <summary>The table's name: its sheet's, and the file's after <see cref="Of"/>.</summary>

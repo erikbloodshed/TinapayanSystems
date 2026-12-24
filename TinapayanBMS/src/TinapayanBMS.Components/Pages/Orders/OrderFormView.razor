@@ -15,19 +15,19 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
-                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the order as it is, without accepting it." />
-                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
-                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Tooltip="Print: the acceptance for the Main Store, or the notice that it isn't accepted." />
-                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes an order logged by mistake, after asking. An order closed as not accepted stays in the register." />
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save" />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
+                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Tooltip="Print" />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
             </div>
             <div class="button-row">
-                <CommandButton Command="State!.AcceptCommand" Icon="AppIcon.Apply" Label="Accept" Tooltip="Saves it as accepted, once every check passes and QA has decided where it must." />
-                <CommandButton Command="State!.OfferAlternativeCommand" Label="Offer Alternative" Tooltip="Asks what's offered instead, and waits for the customer's answer through the Main Store." />
-                <CommandButton Command="State!.CustomerAgreesCommand" Label="Customer Agrees" Tooltip="The customer took the alternative: change the lines to it, then Accept." />
-                <CommandButton Command="State!.NotAcceptedCommand" Label="Not Accepted" Tooltip="Asks the reason, and closes the order. It stays in the register." />
-                <CommandButton Command="State!.ChangeCommand" Label="Change" Tooltip="A change after acceptance is a new order: opens one holding this one's products, which replaces it once accepted." />
-                <CommandButton Command="State!.ReleaseCommand" Label="Release" Tooltip="Its Batch Sheets are back from the line: the order is done." />
+                <CommandButton Command="State!.AcceptCommand" Icon="AppIcon.Apply" Label="Accept" Tooltip="Requires all checks passed" />
+                <CommandButton Command="State!.OfferAlternativeCommand" Label="Offer Alternative" />
+                <CommandButton Command="State!.CustomerAgreesCommand" Label="Customer Agrees" Tooltip="Update the lines, then Accept" />
+                <CommandButton Command="State!.NotAcceptedCommand" Label="Not Accepted" Tooltip="Closes the order" />
+                <CommandButton Command="State!.ChangeCommand" Label="Change" Tooltip="Opens a replacement order" />
+                <CommandButton Command="State!.ReleaseCommand" Label="Release" Tooltip="Batch Sheets returned" />
             </div>
         </div>
         <p class="caption">@State!.StatusText</p>
@@ -40,11 +40,11 @@
                            Value="OrderText.Kinds.FirstOrDefault(k => k.Value == State!.Kind)" ValueChanged="k => { if (k is not null) State!.Kind = k.Value; }" />
             </FormRow>
             <FormRow Label="Store" For="order-store">
-                <PickField ID="order-store" TItem="Store" Items="StoreChoices" TextField="Name" Disabled="!State!.CanEdit" Placeholder="Pick the store"
+                <PickField ID="order-store" TItem="Store" Items="StoreChoices" TextField="Name" Disabled="!State!.CanEdit" Placeholder="Select a store"
                            Value="StoreChoices.FirstOrDefault(s => s.Id == State!.StoreId)" ValueChanged="s => State!.StoreId = s?.Id" />
             </FormRow>
             <FormRow Label="Order Number" For="order-number">
-                <TextField ID="order-number" @bind-Value="State!.OrderNumber" ReadOnly="!State!.CanEdit" Placeholder="As the store wrote it" />
+                <TextField ID="order-number" @bind-Value="State!.OrderNumber" ReadOnly="!State!.CanEdit" />
             </FormRow>
             @if (State!.Kind == OrderKind.SalesOrder)
             {
@@ -99,13 +99,12 @@
                 <FormRow Label="Decided By" For="order-qa-by">
                     <PickField ID="order-qa-by" TItem="string" Items="QaWith(State!.QaDecidedBy)" TextOf="p => p" Disabled="!State!.CanEdit"
                                Value="State!.QaDecidedBy.Length == 0 ? null : State!.QaDecidedBy" ValueChanged="p => State!.QaDecidedBy = p ?? string.Empty"
-                               Placeholder="Pick who in QA" Tooltip="QA's staff are set in Settings → Staff." />
+                               Placeholder="Select QA" Tooltip="Edit staff in Settings → Staff" />
                 </FormRow>
                 @if (State!.QaDecision == QaDecision.AcceptWithConditions)
                 {
                     <FormRow Label="Conditions" For="order-qa-conditions">
-                        <TextField ID="order-qa-conditions" @bind-Value="State!.QaConditions" ReadOnly="!State!.CanEdit"
-                                   Placeholder="A later production time, a split delivery, a smaller quantity, chilled transport" />
+                        <TextField ID="order-qa-conditions" @bind-Value="State!.QaConditions" ReadOnly="!State!.CanEdit" />
                     </FormRow>
                 }
             </div>
@@ -120,15 +119,15 @@
                 <label class="form-label" for="order-product">Product</label>
                 <div class="plan-product">
                     <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-                        <PickField ID="order-product" TItem="RmsProduct" Items="State!.View.Products" TextField="Name" @bind-Value="State!.ProductToAdd" Placeholder="Pick a product" />
+                        <PickField ID="order-product" TItem="RmsProduct" Items="State!.View.Products" TextField="Name" @bind-Value="State!.ProductToAdd" Placeholder="Select a product" />
                     </CascadingValue>
                 </div>
                 <label class="form-label" for="order-quantity">Quantity</label>
                 <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-                    <NumberField ID="order-quantity" TValue="decimal" @bind-Value="State!.QuantityToAdd" Format="N0" Min="1" Max="99999" Tooltip="How many, in the unit of the recipe's yield: pieces." />
+                    <NumberField ID="order-quantity" TValue="decimal" @bind-Value="State!.QuantityToAdd" Format="N0" Min="1" Max="99999" Tooltip="In pieces" />
                 </CascadingValue>
                 <CommandButton Command="State!.AddLineCommand" Icon="AppIcon.Add" Label="Add" />
-                <CommandButton Command="State!.RemoveLineCommand" Label="Remove" Tooltip="Takes the picked product off the order." />
+                <CommandButton Command="State!.RemoveLineCommand" Label="Remove" />
             </div>
         }
         <div class="order-lines">

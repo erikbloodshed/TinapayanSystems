@@ -5,10 +5,9 @@
 <div class="card-wrap">
     <section class="card fixed-card clears-data-card">
         <h2 class="section-header">Empty the Database</h2>
-        <p class="caption">Deletes every raw material, sub-recipe, product and setting, and the password, after a backup.</p>
+        <p class="caption">Deletes all data and the password. A backup is taken first.</p>
         <div class="button-row form-extra">
-            <CommandButton Command="State!.StartOverCommand" Icon="AppIcon.Delete" Label="Start Over…"
-                           Tooltip="Empties the database after a safety backup, once its name and the app's password are typed. TinapayanRMS then restarts and asks for a new password." />
+            <CommandButton Command="State!.StartOverCommand" Icon="AppIcon.Delete" Label="Start Over…" />
             @if (State!.BusyText is { } busy)
             {
                 <span class="busy-text"><span class="busy-spinner" aria-hidden="true"></span>@busy</span>

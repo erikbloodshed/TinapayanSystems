@@ -62,7 +62,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
-        form.SuccessMessage.Should().Be("PO-2026-0001 is saved: goods can come against it.");
+        form.SuccessMessage.Should().Be("PO-2026-0001 saved.");
         (form.Number, form.Status, form.StatusText, form.CanEditOrder).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, "Open", true));
         (form.ShowsReceiveTab, form.CanReceive, form.ReceiveNotYetText).Should().Be((true, true, (string?)null));
         buyerView.List.Rows.Should().ContainSingle().Which.Entry.Status.Should().Be("Open");
@@ -98,7 +98,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await adminForm.DeleteCommand.ExecuteAsync();
         adminForm.ErrorMessage.Should().BeNull();
 
-        asked.Should().Be("Delete PO-2026-0001? It goes for good, with any lines typed on its Receive tab, and its number isn't used again. This can't be undone.");
+        asked.Should().Be("Delete PO-2026-0001? Its unsaved receipts go with it. This can't be undone.");
         adminView.List.Rows.Should().BeEmpty("the order is gone, and its row with it");
         adminView.ErrorMessage.Should().BeNull();
     });
@@ -505,7 +505,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
-        form.SuccessMessage.Should().Be("What came in on PO-2026-0001 is saved.");
+        form.SuccessMessage.Should().Be("PO-2026-0001 receipts saved.");
         form.ReceiveLines.Select(l => (l.Quantity, l.ReceivedOn, l.Reference)).Should().Equal(
             [((decimal?)3m, (DateOnly?)new DateOnly(2026, 12, 8), "DR-88"), (2m, new DateOnly(2026, 12, 7), string.Empty)],
             "each row keeps its own day and the supplier's DR");
@@ -606,7 +606,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         await form.SaveCommand.ExecuteAsync();
 
-        form.ErrorMessage.Should().Be("Line 3: pick the line of PO-2026-0001 it brings in.");
+        form.ErrorMessage.Should().Be("Line 3: select the line of PO-2026-0001 it brings in.");
         (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(form.EditingId, Cancellation)).Received.Should().BeEmpty("the save was refused whole");
         form.ReceiveLines.Should().HaveCount(3, "what's typed stays as it is");
 
@@ -680,7 +680,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
             await form.ReopenCommand.ExecuteAsync();
         }
 
-        asked.Should().Be("Reopen PO-2026-0001? It's open again, as it was before it was cancelled, and goods can come against it.");
+        asked.Should().Be("Reopen PO-2026-0001? It can receive goods again.");
         form.ErrorMessage.Should().BeNull();
         (form.Status, form.CanEditOrder, form.CanReceive, form.CanCancel, form.CanReopen).Should().Be((PurchaseOrderStatus.Placed, true, true, true, false));
     });
@@ -702,9 +702,9 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
             await form.ReceiveEverythingCommand.ExecuteAsync();
         }
 
-        asked.Should().Be("Receive everything still to come of PO-2026-0001 into stock today, as ordered, and complete it?");
+        asked.Should().Be("Receive the full balance of PO-2026-0001 today and complete it?");
         form.ErrorMessage.Should().BeNull();
-        (form.Status, form.SuccessMessage).Should().Be((PurchaseOrderStatus.Received, "Everything on PO-2026-0001 came, and it's completed."));
+        (form.Status, form.SuccessMessage).Should().Be((PurchaseOrderStatus.Received, "PO-2026-0001 received in full and completed."));
         form.ReceiveLines.Select(l => (l.Quantity, l.ReceivedOn)).Should().Equal(
             [((decimal?)4m, (DateOnly?)new DateOnly(2026, 12, 9)), (2m, new DateOnly(2026, 12, 9))]);
         form.ReceiveEverythingCommand.CanExecute().Should().BeFalse("everything has come");
@@ -818,7 +818,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         recorder.AsUndoStep(() => form.Lines.Insert(1, form.NewLine()));
         form.HasUnsavedChanges.Should().BeTrue();
         await form.SaveCommand.ExecuteAsync();
-        form.ErrorMessage.Should().Be("Line 2: pick the item.", "the blank line is the table's second row, not left out with the line under it numbered 2");
+        form.ErrorMessage.Should().Be("Line 2: select the item.", "the blank line is the table's second row, not left out with the line under it numbered 2");
         await form.UndoCommand.ExecuteAsync();
         (form.Lines.Count, form.HasUnsavedChanges).Should().Be((2, false));
 
@@ -848,7 +848,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         // As the tab's Insert Line puts it in: above the row picked, one undo step.
         recorder.AsUndoStep(() => form.ReceiveLines.Insert(1, form.NewReceiveLine()));
         await form.SaveCommand.ExecuteAsync();
-        form.ErrorMessage.Should().Be("Line 2: pick the line of PO-2026-0001 it brings in.", "the blank row is the table's second, not left out");
+        form.ErrorMessage.Should().Be("Line 2: select the line of PO-2026-0001 it brings in.", "the blank row is the table's second, not left out");
         await form.UndoCommand.ExecuteAsync();
         form.ReceiveLines.Should().HaveCount(2);
 
@@ -950,7 +950,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await Settle.UntilAsync(view.Form, () => view.Form.AreDetailsReady && view.Form.EditingId != 0);
         var id = view.Form.EditingId;
         view.Form.Lines.Single().Quantity.Should().Be(4m);
-        view.Reorder.SuccessMessage.Should().Be("1 purchase order made: goods can come against it.");
+        view.Reorder.SuccessMessage.Should().Be("1 purchase order created.");
 
         var form = view.Form;
         await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Status == PurchaseOrderStatus.Placed);
@@ -966,7 +966,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
-        form.SuccessMessage.Should().Be("What came in on PO-2026-0001 is saved.");
+        form.SuccessMessage.Should().Be("PO-2026-0001 receipts saved.");
         (form.HasUnsavedChanges, form.Status, form.ReceivedOfOrderText, form.ReceiveLines.Single().Quantity)
             .Should().Be((false, PurchaseOrderStatus.PartlyReceived, "Received 75% of the order", (decimal?)3m));
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4");

@@ -79,7 +79,7 @@ public class ProductionOrderRulesTests
         var noQuantity = Order();
         noQuantity.Lines[0].Quantity = 0m;
 
-        ((Action)(() => ProductionOrderRules.EnsureValid(noStore))).Should().Throw<BusinessRuleException>().WithMessage("Pick the store the order came from.");
+        ((Action)(() => ProductionOrderRules.EnsureValid(noStore))).Should().Throw<BusinessRuleException>().WithMessage("Select the store the order came from.");
         ((Action)(() => ProductionOrderRules.EnsureValid(noNumber))).Should().Throw<BusinessRuleException>().WithMessage("Give the order's number, as the store wrote it.");
         ((Action)(() => ProductionOrderRules.EnsureValid(noQuantity))).Should().Throw<BusinessRuleException>().WithMessage("Ube Roll's quantity must be more than 0.");
     }

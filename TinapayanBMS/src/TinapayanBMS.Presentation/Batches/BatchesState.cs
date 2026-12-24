@@ -166,7 +166,7 @@ public sealed class BatchesState : ScreenState, IPrintScreen, IDisposable
         Caption = $"{batch.Role} · {KitSheets.Grams(batch.BatchWeight)} a batch · Made for {string.Join(", ", batch.Products)}";
         if (_division.Groups.Count == 0)
         {
-            KitsNote = "There are no groups to weigh into. Add one on the Groups screen first.";
+            KitsNote = "No groups. Add one in Groups first.";
             return;
         }
 

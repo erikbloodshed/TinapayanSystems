@@ -41,7 +41,7 @@
                         }
                         @if (!Found().Any())
                         {
-                            <p class="settings-none-found">Nothing in Settings is called that.</p>
+                            <p class="settings-none-found">No matches.</p>
                         }
                     </nav>
                 </div>
@@ -120,10 +120,10 @@
 
     private static string ReachTooltip(SettingsReach reach) => reach switch
     {
-        SettingsReach.Everyone => "Kept with the shop's data, so a change here reaches every PC.",
-        SettingsReach.You => "Kept with your account, so it's the same on every PC you sign in on.",
-        SettingsReach.YouOnThisPc => "Kept for your Windows account on this PC. Nobody else's changes.",
-        _ => "About this PC. Another one's may be different.",
+        SettingsReach.Everyone => "Applies to every PC",
+        SettingsReach.You => "Follows your account",
+        SettingsReach.YouOnThisPc => "Your Windows account only",
+        _ => "Applies to this PC only",
     };
 
     // Its ✕. The dialog raises it too as it follows Showing closed, when there's nothing left to close. Kept open here, and

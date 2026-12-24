@@ -402,7 +402,7 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
 
         await state.OpenScenarioCommand.ExecuteAsync(scenario);
 
-        asked.Should().Be("Open the scenario Supplier A? The price changes in the table aren't saved, and it replaces them.");
+        asked.Should().Be("Open the scenario Supplier A? Unsaved price changes are replaced.");
         state.Changes.Select(c => c.MaterialId).Should().Equal(bakery.FlourId);
         state.SelectedScenario.Should().BeNull();
 
@@ -431,7 +431,7 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
 
         await state.SaveScenarioCommand.ExecuteAsync();
 
-        asked.Should().Be("Replace the price changes saved as supplier a with the ones in the table?");
+        asked.Should().Be("Overwrite supplier a?");
         (await new PriceScenarioRepository(CreateDbContextFactory()).GetAllAsync(Cancellation)).Single().Lines.Single().ChangePercent.Should().Be(10m);
 
         replace = true;

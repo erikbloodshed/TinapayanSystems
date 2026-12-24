@@ -123,7 +123,7 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
 
         form.ErrorMessage.Should().BeNull();
         (form.Status, form.CanEdit, form.HasUnsavedChanges).Should().Be((SalesOrderStatus.Confirmed, false, false));
-        form.SuccessMessage.Should().Be("Order SO-2026-0001 was confirmed. TinapayanBMS can take it now.");
+        form.SuccessMessage.Should().Be("Order SO-2026-0001 was confirmed. Available to Production.");
         form.StatusText.Should().StartWith("Confirmed 12/07/2026");
         form.SelectedLine = form.Lines.Single();
         form.RemoveLineCommand.CanExecute().Should().BeFalse("a confirmed order's lines are fixed");
@@ -167,7 +167,7 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         await form.SaveCommand.ExecuteAsync();
 
         picked.Should().Be(("PAN-001", "pc", 4.5m, 1m, 4.5m));
-        warned.Should().Contain(w => w.StartsWith("A line has no product yet", StringComparison.Ordinal));
+        warned.Should().Contain(w => w.StartsWith("A line has no product.", StringComparison.Ordinal));
         form.ErrorMessage.Should().BeNull();
         form.Lines.Select(l => (l.ProductName, l.Quantity)).Should().Equal(("Pandesal", 1m));
         form.Totals.TotalAmount.Should().Be(4.5m);

@@ -18,7 +18,7 @@
             <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
                 <PickField ID="orders-show" TItem="OrderChoice<OrderShow>" Items="OrdersList.ShowChoices" TextOf="c => c.Text"
                            Value="OrdersList.ShowChoices.FirstOrDefault(c => c.Value == List.Show)" ValueChanged="c => { if (c is not null) List.Show = c.Value; }"
-                           Tooltip="Which orders show. Current: those being checked, and those accepted and not yet released." />
+                           Tooltip="Current: not yet released" />
             </CascadingValue>
         </div>
     </div>

@@ -121,7 +121,7 @@ Other terms you'll see on a product:
 A **composite product** is made of two or more other products, such as a *Pasalubong Box* of 6 Ensaymada and 4 Cheese Rolls. Its recipe is a list of products and how many of each go in. It has its own packaging and its own costing.
 
 - Each product in it brings its **recipe cost**: what its sub-recipes (ingredients) cost for one of it, as that product's own Costing tab shows.
-- A product's packaging stays out. The composite's own packaging covers the box and anything wrapping the pieces in it. If the pieces go into the box already in their own packaging, tick **Include each product's packaging** on the composite's Products tab. Each product's packaging then joins the composite's.
+- A product's packaging stays out. The composite's own packaging covers the box and anything wrapping the pieces in it. If the pieces go into the box already in their own packaging, tick **Include packaging** on the composite's Products tab. Each product's packaging then joins the composite's.
 - It can also have sub-recipes of its own, such as icing over a whole party box, but only in **product-owned** roles (see [Roles](#recipe-roles)). With the usual roles that's Topping, Filling and Pan Greasing, never Dough or Sponge. Its sections are sized for one whole composite.
 - A composite can hold another composite, but it can never end up holding itself.
 - A composite is always one sellable unit, so it has no **Quantity Required**.
@@ -201,14 +201,14 @@ The **Raw Materials**, **Sub-Recipes** and **Products** lists are trees of folde
 - **New** (the **+** under the list's search box) starts a blank record, in the preview tab. **Delete** asks before deleting anything, and closes the deleted record's tab.
 - **The buttons in a record's header show only their icons.** Point at one to see its name and what it does. The record's name is on its tab, not in the header.
 - **Each raw material, sub-recipe and product you open has a tab of its own** (see Raw Materials' [Tabs](#tabs), Sub-Recipes' [Tabs](#tabs-1) and Products' [Tabs](#tabs-2)), which keeps what you've typed, and its **Undo**, until you save it or close the tab. So going somewhere else asks nothing: picking another item in the list, **New**, **Copy**, another screen (from the activity bar, Find, a **Dependents** tile or another link), **Back** or **Forward** leave the changes in their tab.
-- **Changes you haven't saved are never thrown away without asking.** A message asks **Save the changes to …?** when you close a tab that has them, and when you close the window, for each tab with changes, even one on another screen. **Clone**, **Create Variant** and **Apply Costing Defaults** ask too, before they work from a product with changes, since what they make or change is the product as saved. Reloading the page (**F5**) with changes not saved asks whether to leave instead.
+- **Changes you haven't saved are never thrown away without asking.** A message asks **Save changes to …?** when you close a tab that has them, and when you close the window, for each tab with changes, even one on another screen. **Clone**, **Create Variant** and **Apply Costing Defaults** ask too, before they work from a product with changes, since what they make or change is the product as saved. Reloading the page (**F5**) with changes not saved asks whether to leave instead.
   - **Yes** saves them, then goes on. If the save is refused, for example because a field is missing, you stay, and the red notice says why.
   - **No** throws them away, then goes on: the tab closes, or the product is put back as it was last saved. If it can't be put back, for example because the database isn't answering, the red notice says why and you stay.
   - **Cancel** keeps them, and you stay where you were.
   - The **Print** window doesn't ask, since it prints the item with your changes and leaves it as it was. Nor does **Copy**: on Sub-Recipes the copy holds them, and on Raw Materials it opens beside them.
 - **If another PC saves the same record while you have it open**, your **Save** is refused, so neither of you overwrites the other without knowing. So is renaming or moving that record in the list while you have unsaved changes on it, in whichever tab it's open, showing or not (a move of several records, or of a folder, is refused if any one of them is). A red notice says so, and what you typed stays on the form. [Troubleshooting](#14-troubleshooting-and-questions) says what to do next.
 - A green notice confirms a save. A red notice explains anything the app refused, such as a missing field, a name already taken, or something that can't be deleted because it's in use. It also says when the app couldn't reach its database, or the database didn't answer in time. Nothing is saved then, and the screen keeps working: once the database answers again, try again, or pick the record again. A red notice stays until you close it or do something else, and goes when you open another item, answer **No** about unsaved changes, or leave the screen.
-- If something goes wrong that the app didn't expect, a red notice says what happened, the screen keeps working, and the details go in the [log files](#14-troubleshooting-and-questions). Nothing you haven't saved is lost. If it was worse than that, the screen gives way to a panel saying **This screen ran into a problem it didn't expect**: press **Open It Again**, and the screen comes back as it was, changes you haven't saved included. The other screens keep working meanwhile. Only rarely, a bar at the bottom of the window says the page needs reloading: see [Troubleshooting](#14-troubleshooting-and-questions).
+- If something goes wrong that the app didn't expect, a red notice says what happened, the screen keeps working, and the details go in the [log files](#14-troubleshooting-and-questions). Nothing you haven't saved is lost. If it was worse than that, the screen gives way to a panel saying **Unexpected error**: press **Reopen**, and the screen comes back as it was, changes you haven't saved included. The other screens keep working meanwhile. Only rarely, a bar at the bottom of the window says the page needs reloading: see [Troubleshooting](#14-troubleshooting-and-questions).
 
 ### Working in tables
 
@@ -376,15 +376,15 @@ How printouts are laid out and what's on them: [Print](#8-printing-recipes-and-c
 - **Orientation**: **Portrait**, or **Landscape** for the paper on its side: wider tables, fewer rows on each page.
 - **Margins**: **Normal (14 mm)**, **Narrow (8 mm)** for more on each page, or **Wide (20 mm)** for room to write notes. The foot's margin is a little deeper, as the page number is printed in it.
 
-Under them, a line says how much of the paper each page prints on, such as *Each page prints on 182 × 267 mm of the paper*. The pages break for the paper picked, so a **Continued on page** note names the right page. Choose the same paper in the print window when you print.
+Under them, a line says how much of the paper each page prints on, such as *Printable area: 182 × 267 mm*. The pages break for the paper picked, so a **Continued on page** note names the right page. Choose the same paper in the print window when you print.
 
 **On Each Printout**:
 
 - **Shop Name** and **Address Line**: a heading at the top of each product's pages, and of a set's contents page, under a thin rule. The address line can hold anything that fits on one line, such as an address and a phone number. Leave both empty for no heading.
 - **Logo**: press **Choose…** to pick a PNG or JPEG picture of at most 512 KB. It's printed at the heading's left, at most 16 mm tall. **Remove** takes it away. Either takes effect when you press **Save**.
-- **Note at the Foot**: a short line, such as *For internal use only*, printed at the bottom left of every page, opposite the page number. It shows only on paper and in the PDF, not in the preview.
+- **Footer Note**: a short line, such as *For internal use only*, printed at the bottom left of every page, opposite the page number. It shows only on paper and in the PDF, not in the preview.
 - **Type Size**: **Compact** (a tenth smaller, more rows on each page), **Normal** or **Large** (a fifth larger, easier to read at arm's length in the kitchen).
-- **Print**: untick what you don't want on the paper. **Cost/g and Unit Cost** is each recipe line's cost per gram and each packaging line's unit cost; the lines' costs and totals still print, and a printout with **Sub-recipe total** ticked prints them anyway. **Baker's % and Absolute %** is the recipe's percentage column. **Figure tiles** are Material Cost, Base Cost, Current Price and Markup under each product's title. **Suggested beside current price** is the table of the suggested price's and the current price's markup, VAT and selling price under the costing.
+- **Print**: untick what you don't want on the paper. **Cost/g and Unit Cost** is each recipe line's cost per gram and each packaging line's unit cost; the lines' costs and totals still print, and a printout with **Sub-recipe total** ticked prints them anyway. **Baker's % and Absolute %** is the recipe's percentage column. **Figure tiles** are Material Cost, Base Cost, Current Price and Markup under each product's title. **Suggested vs. current price** is the table of the suggested price's and the current price's markup, VAT and selling price under the costing.
 
 These settings are kept in the database, so every computer the shop prints from uses them. Before they're saved, printouts are A4, portrait, with normal margins and normal type, with no heading or note, and with everything printed.
 
@@ -424,7 +424,7 @@ The roles are a table you type into (see [Settings](#4-settings)), in their orde
 
 - **Name**: what the section is called in a recipe, such as Dough or Filling.
 - **Its place in the table**: where the role's sections go in a recipe, the top one first. A new role goes where its row is, at the bottom unless you move it. To change a role's place, drag its row by its left edge (the handle shows as you point at it) to where it goes; **Save** saves the order with the rest, and **Discard** puts it back.
-- **Product-owned**: a section made in a product in this role stays that product's own. It's edited in the product's recipe instead of on the Sub-Recipes screen, and other products can copy it but not link it, except its variants. Turning this on or off for a role that's already used asks first, as you press **Save**, and says how many sub-recipes will move; one question covers every role you turned, and any you removed. The Packaging role's ticks can't be changed. A section of one that you were changing in a product keeps what you typed, and that product's **Save** is refused until you press **Revert** and make the change again.
+- **Product-owned**: a section made in a product in this role stays that product's own. It's edited in the product's recipe instead of on the Sub-Recipes screen, and other products can copy it but not link it, except its variants. Turning this on or off for a role that's already used asks first, as you press **Save**, and says how many sub-recipes will move (any add-ins on them are merged into their lines, and stay merged); one question covers every role you turned, and any you removed. The Packaging role's ticks can't be changed. A section of one that you were changing in a product keeps what you typed, and that product's **Save** is refused until you press **Revert** and make the change again.
   - These are also the only roles a composite product can have sections in. So Product-owned can't be turned off while a composite has a section in the role; the message names the composites. Take the section out there first.
   - A section you make in a product in this role starts at a Yield of 1, so its Weight/piece is the whole batch (see [Piece size](#piece-size-weight-per-piece-and-yield)).
 - **Into other sections**: a section in this role can be a line of another section of the same product, as a sponge goes into the dough (see [A section on another section's lines](#a-section-on-another-sections-lines)). Only sections in these roles are offered in a line's Ingredient list.
@@ -455,7 +455,7 @@ Do this once on each PC:
 
 1. **In TinapayanMMS**, an administrator opens Settings → **Connected Apps**, picks **The price list, to read** under **Opens**, and clicks **Make a Key**. The key shows only once: copy it.
 2. **Here**, type the **Address**, such as `https://office-pc:5292` (the name of the PC MMS Server runs on), paste the **Key**, and press **Save and Test**.
-3. The first time, it shows the server's **fingerprint**. Compare it with the one in TinapayanMMS's Settings → **Server Certificate**, and press **They're the Same: Accept It** only if they are. If they aren't, another PC is answering: don't accept it.
+3. The first time, it shows the server's **fingerprint**. Compare it with the one in TinapayanMMS's Settings → **Server Certificate**, and press **Accept Certificate** only if they are. If they aren't, another PC is answering: don't accept it.
 
 The address and key are kept for your Windows account on this PC.
 
@@ -463,7 +463,7 @@ The address and key are kept for your Windows account on this PC.
 
 The app's password and how soon the window locks itself (see [Signing in and locking](#signing-in-and-locking)). Both are kept in the app's data, not just for you.
 
-- **Password**: to change it, type the **Current Password**, then the new one in **New Password** and again in **Type It Again**, and press **Change Password** (or **Enter**). The boxes empty after each try. If there's no password (after restoring a backup from before passwords, say), there's no Current Password box: type the new one twice and press **Set Password**.
+- **Password**: to change it, type the **Current Password**, then the new one in **New Password** and again in **Confirm Password**, and press **Change Password** (or **Enter**). The boxes empty after each try. If there's no password (after restoring a backup from before passwords, say), there's no Current Password box: type the new one twice and press **Set Password**.
 - **Auto-Lock**: **Lock After (Minutes)** is how long the window waits, with no key press, click, scroll or mouse movement in it, before it locks itself: 1 to 240, or **0** to lock it only when you click **Lock**. Press **Save**, at the foot of the page; it takes effect at once.
 
 ### Backups
@@ -544,7 +544,7 @@ The Raw Materials screen has the list of materials on the left, and to its right
 - **To keep a tab open**, double-click the material in the list, or double-click its tab. A tab you type into is kept too: the next click in the list opens in a new preview tab beside it.
 - **New Raw Material** and **Copy** start the new material in the preview tab, so a tab with changes stays as it is. The screen opens on a blank new material, in the preview tab, as it always has.
 - **A dot (●) on a tab** means it has changes you haven't saved. Its **✕** comes back when you point at it.
-- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save the changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it.
+- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it.
 - **Back** and **Forward** go through the tabs you've shown, like a web browser. Going back to a material whose tab you've closed opens it again, in the preview tab.
 - **Delete** closes the deleted material's tab.
 - With every tab closed, the screen says so, with **New** beside it. Click a material in the list to open it.
@@ -702,7 +702,7 @@ This tab is a calculator. Type a **Use Quantity**, pick a unit and press **Calcu
 
 ### Dependents tab
 
-This tab lists every product the material ends up in as tiles, including products that use it indirectly, such as through a made ingredient, a linked part or a packaging set. An ingredient's list includes every composite product holding a product that uses it. A packaging material's list includes every composite product that holds such a product and has **Include each product's packaging** ticked. Click a tile to open that product.
+This tab lists every product the material ends up in as tiles, including products that use it indirectly, such as through a made ingredient, a linked part or a packaging set. An ingredient's list includes every composite product holding a product that uses it. A packaging material's list includes every composite product that holds such a product and has **Include packaging** ticked. Click a tile to open that product.
 
 Under each product's name is what the material makes up of that product's **Material Cost** (its ingredients and packaging, at buffered costs), such as *38% of materials*. It counts the material however it gets into the product, through a made ingredient or a linked part too, so a price rise in a material with a large share moves the product's cost the most. The figures take a moment to appear the first time the tab shows.
 
@@ -730,7 +730,7 @@ The list is on the left. To its right, **each sub-recipe you open has a tab of i
 - **To keep a tab open**, double-click the sub-recipe in the list, or double-click its tab. A tab you type into is kept too: the next click in the list opens in a new preview tab beside it.
 - **New Sub-Recipe** starts a blank new sub-recipe in the preview tab, so a tab with changes stays as it is. The screen opens on a blank new one, in the preview tab, as it always has.
 - **A dot (●) on a tab** means it has changes you haven't saved. Its **✕** comes back when you point at it.
-- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save the changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it.
+- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it.
 - **Back** and **Forward** go through the tabs you've shown, like a web browser. Going back to a sub-recipe whose tab you've closed opens it again, in the preview tab.
 - **Delete** closes the deleted sub-recipe's tab.
 - With every tab closed, the screen says so, with **New** beside it. Click a sub-recipe in the list to open it.
@@ -821,7 +821,7 @@ The Products screen has the product list on the left, and to its right a tab for
 - **New Product** and **New Composite Product** start the new product in the preview tab, so a tab with changes stays as it is. So does Sub-Recipes' **New Product**. The screen opens on a blank new product, in the preview tab, as it always has.
 - **Clone** and **Create Variant** open the new product in a tab of its own, beside the one it came from.
 - **A dot (●) on a tab** means it has changes you haven't saved. Its **✕** comes back when you point at it.
-- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save the changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it.
+- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it.
 - **Back** and **Forward** go through the tabs you've shown, like a web browser. Going back to a product whose tab you've closed opens it again, in the preview tab.
 - **Delete** closes the deleted product's tab. **Restore** opens the product it brings back in the preview tab.
 - With every tab closed, the screen says so, with **New** beside it. Click a product in the list to open it.
@@ -917,9 +917,9 @@ Deleting a product asks first, then moves it to the **Deleted** folder at the bo
 The recipe has a tab for every section: each sub-recipe, named by its role, then **Packaging**, which every product has. A new product's recipe has only the Packaging tab, and opens on it.
 
 - **Add Sub-Recipe** opens a menu with three choices:
-  - **New sub-recipe**: type its lines in here.
-  - **Link an existing one**: use a sub-recipe from the Sub-Recipes screen. It follows every change made to it where it's kept.
-  - **Copy an existing one**: start from an existing sub-recipe's lines and role, including another product's own. The copy is a new sub-recipe.
+  - **New**: type its lines in here.
+  - **Link Existing**: use a sub-recipe from the Sub-Recipes screen. It follows every change made to it where it's kept.
+  - **Copy Existing**: start from an existing sub-recipe's lines and role, including another product's own. The copy is a new sub-recipe.
 - **Delete Sub-Recipe** takes the section showing out of the recipe when you Save. A linked sub-recipe stays on the Sub-Recipes screen. It isn't offered on the Packaging tab.
 
 Add Sub-Recipe is only for recipe sections. Packaging is added on the Packaging tab.
@@ -1026,12 +1026,12 @@ The **Products** table is typed into, like the Packaging table:
 - **Product**: type part of a name and pick it. The list leaves out the product itself, and any composite that holds it.
 - **Qty**: how many of that product go in, as a whole number. It counts the product's sellable units: pieces for a product sold by the piece, and whole boxes for one like *Ensaymada Box of 8*. To put in loose pieces, pick the product sold by the piece.
 - **Recipe Cost**: what one of that product brings, which is its recipe (ingredients) cost for one sellable unit.
-- **Packaging Cost**: shown only while **Include each product's packaging** is ticked. It's that product's own packaging for one sellable unit, the **Packaging** figure on its Costing tab.
-- **Cost**: Qty × Recipe Cost. While **Include each product's packaging** is ticked, it's Qty × (Recipe Cost + Packaging Cost).
+- **Packaging Cost**: shown only while **Include packaging** is ticked. It's that product's own packaging for one sellable unit, the **Packaging** figure on its Costing tab.
+- **Cost**: Qty × Recipe Cost. While **Include packaging** is ticked, it's Qty × (Recipe Cost + Packaging Cost).
 
 Each product goes on one line. Drag lines into order, and use **Remove Line** to take one out. The figure at the top right is the total of the Cost column, without the composite's own sections.
 
-**Include each product's packaging**, on the same row as Remove Line, is off for a new composite. Tick it when the products go into the composite already in their own packaging, such as an Ensaymada in its bag. The **Packaging Cost** column then appears, and each line's **Cost** adds its packaging in. On the Costing tab, that packaging goes into the composite's **Packaging** row, not into its products' recipe cost, so Labor, Overhead and Admin aren't taken of it. The products listed under **Products (ingredients)** there still show their recipe cost only. The Packaging tab still shows only the composite's own packaging. Ticking or unticking the box is one step for **Undo**, and **Save** keeps it. A printed composite's Products table has the Packaging Cost column too while the box is ticked.
+**Include packaging**, on the same row as Remove Line, is off for a new composite. Tick it when the products go into the composite already in their own packaging, such as an Ensaymada in its bag. The **Packaging Cost** column then appears, and each line's **Cost** adds its packaging in. On the Costing tab, that packaging goes into the composite's **Packaging** row, not into its products' recipe cost, so Labor, Overhead and Admin aren't taken of it. The products listed under **Products (ingredients)** there still show their recipe cost only. The Packaging tab still shows only the composite's own packaging. Ticking or unticking the box is one step for **Undo**, and **Save** keeps it. A printed composite's Products table has the Packaging Cost column too while the box is ticked.
 
 **Add Sub-Recipe** works as it does for any product, but a composite is offered only the **product-owned** roles. Its packaging is on its Packaging tab, as any product's is. A section's piece size is for one whole composite: a Topping with a **Weight/piece** of 100 g puts 100 g on each box. **Delete Sub-Recipe** takes the section showing out.
 
@@ -1060,7 +1060,7 @@ On the right, the **Costing Summary** lists each component of the base cost with
 
 Under the subtotal, after a gap and a heading row of its own, the same table puts the price the costing suggests beside the price the shop charges now, so you can compare the two. Its columns line up with the breakdown's: **Suggested Price** under the amounts, **Current Price** under **% of Price**.
 
-- **Suggested Price**: the price the costing works out, for the unit the figures are for (one piece, a unit of 8 pieces when Quantity Required is 8, or one unit of a composite product). Point at the heading to see which, such as *Suggested Selling Price per Unit of 8 Pieces*.
+- **Suggested Price**: the price the costing works out, for the unit the figures are for (one piece, a unit of 8 pieces when Quantity Required is 8, or one unit of a composite product). Point at the heading to see which, such as *Per unit of 8 pieces*.
 - **Current Price**: the product's **Current Price**, as typed in the header.
 
 Each column shows, for its price:
@@ -1449,7 +1449,7 @@ A **section's cost per piece**, for comparison: a 1,000 g dough costing 50.00, a
 A composite product is priced like any other product, with its products in place of sub-recipes:
 
 1. **Products** = the sum of its lines. Each line is its Qty × the product's recipe cost for one sellable unit, which is the **Sub-recipes** figure on that product's own Costing tab. The products' packaging isn't included here. The composite's own sections, such as a Topping, are added at their cost per piece, since one piece is one whole composite.
-2. **Packaging** = the composite's own packaging. With **Include each product's packaging** ticked, add each line's Qty × the product's **Packaging** figure on its own Costing tab. A composite held in another brings all of its packaging this way, its products' included if it includes theirs.
+2. **Packaging** = the composite's own packaging. With **Include packaging** ticked, add each line's Qty × the product's **Packaging** figure on its own Costing tab. A composite held in another brings all of its packaging this way, its products' included if it includes theirs.
 3. **Wastage**, **Labor**, **Overhead** and **Administrative** = their percentage of step 1: its products, and its own sections if it has any. Each product brings its recipe cost before its wastage, so the wastage is added once, here, on the whole of step 1.
 4. Then the base cost, markup, VAT and selling price, as above.
 
@@ -1469,9 +1469,9 @@ For example, a *Pasalubong Box* holds 6 Ensaymada, whose recipe costs **2.50** e
 | VAT | 12% of 80.67 | 9.68 |
 | **Selling price** | | **90.34** |
 
-With the same percentages as its products and no packaging or sections of its own, a composite is priced at exactly what its products are priced at together. If its products have packaging of their own, that holds only with **Include each product's packaging** ticked.
+With the same percentages as its products and no packaging or sections of its own, a composite is priced at exactly what its products are priced at together. If its products have packaging of their own, that holds only with **Include packaging** ticked.
 
-Now suppose each Ensaymada goes into the box in its own bag, costing **1.50**, and **Include each product's packaging** is ticked. Packaging becomes 12.00 + 6 × 1.50 = **21.00**. Wastage, Labor, Overhead and Administrative stay at 1.05, 8.75, 3.50 and 1.75, since packaging isn't part of step 1. So the base cost is 35 + 1.05 + 21 + 8.75 + 3.50 + 1.75 = **71.05**, the price before VAT is 71.05 × 1.30 = 92.37, and the selling price is 92.37 × 1.12 = **103.45**.
+Now suppose each Ensaymada goes into the box in its own bag, costing **1.50**, and **Include packaging** is ticked. Packaging becomes 12.00 + 6 × 1.50 = **21.00**. Wastage, Labor, Overhead and Administrative stay at 1.05, 8.75, 3.50 and 1.75, since packaging isn't part of step 1. So the base cost is 35 + 1.05 + 21 + 8.75 + 3.50 + 1.75 = **71.05**, the price before VAT is 71.05 × 1.30 = 92.37, and the selling price is 92.37 × 1.12 = **103.45**.
 
 Give the same box an icing topping that costs **5.00** for one box, and step 1 becomes 35.00 + 5.00 = **40.00**. Wastage, Labor, Overhead and Administrative are then taken of 40.00. A composite held in another composite brings its whole step 1, topping included.
 
@@ -1495,7 +1495,7 @@ The app keeps costs at full precision and rounds them only for display. So a tot
 
 - For **a different product that shares some recipes**, use **Clone** (Clone tab, or right-click → **Clone…**). It gets its own packaging.
 - For **a size or pack variation** that should follow the original's recipes, use **Create Variant**. Then adjust its piece sizes, give it its packaging, and set its **Quantity Required** if it's sold as a pack.
-- To **reuse just one dough or filling**, use **Add Sub-Recipe → Link an existing one** in the new product.
+- To **reuse just one dough or filling**, use **Add Sub-Recipe → Link Existing** in the new product.
 
 ### See which products use an ingredient
 
@@ -1582,7 +1582,7 @@ Right-click the folder in the Products list and choose **Print Folder**: it prin
 1. Under the Products list's search box, press **New Composite Product**. Or right-click a folder in the list and choose **New Composite Product Here**.
 2. Type its name into the *New composite product* row the list shows, and press **Enter**. It's saved once you press **Save** in step 6.
 3. On the **Products** tab, add a line for each product: pick the product, then type how many go in under **Qty**.
-4. On the **Packaging** tab, type the box into **Packaging per Piece**, with anything wrapping the pieces inside it, or **Link** a packaging set that has them. The products' own packaging isn't included. If the pieces go in already in their own packaging, tick **Include each product's packaging** under the Products table instead of listing it again.
+4. On the **Packaging** tab, type the box into **Packaging per Piece**, with anything wrapping the pieces inside it, or **Link** a packaging set that has them. The products' own packaging isn't included. If the pieces go in already in their own packaging, tick **Include packaging** under the Products table instead of listing it again.
 5. For a topping or filling over the whole composite, use **Add Sub-Recipe** in that role. Its **Weight/piece** is what one whole composite takes.
 6. Check the **Costing** tab, then press **Save**. A composite needs at least two different products.
 
@@ -1765,7 +1765,7 @@ The app was updated, but the update to its database wasn't applied. Close the ap
 **"Couldn't write the file. If it's open in another program, such as Excel, close it there and try again."**
 The file you're saving over is open, usually in Excel. Close it there and try again, or save under another name.
 
-**"Windows didn't allow the app to use that file or folder. Pick another one."**
+**"Windows didn't allow the app to use that file or folder. Select another one."**
 The folder is protected, such as a system folder. Save in Documents, on the Desktop or on a USB stick instead.
 
 **"That file or folder isn't there any more. It may have been moved or deleted."**
@@ -1804,8 +1804,8 @@ A figure has more digits than the app keeps, for example a price typed with too 
 **A number box doesn't take what I typed.**
 A number box takes only digits, commas between thousands and one decimal point, so a letter or symbol doesn't appear when you press it (see [Editing and saving](#editing-and-saving)). It takes numbers under a billion (999,999,999.9999 at most). If you type more digits than that, for example by holding a key down, the box keeps the last number it could take and shows it when you leave the box. Check the figure and type it again.
 
-**A screen says "This screen ran into a problem it didn't expect".**
-Something happened on that screen that the app didn't expect. It's in the log file, which helps whoever looks after the app. Press **Open It Again**: the screen comes back as it was, with any changes you hadn't saved. Going to another screen and back does the same.
+**A screen says "Unexpected error".**
+Something happened on that screen that the app didn't expect. It's in the log file, which helps whoever looks after the app. Press **Reopen**: the screen comes back as it was, with any changes you hadn't saved. Going to another screen and back does the same.
 
 **A bar at the bottom of the window says something went wrong, and that the page needs reloading.**
 Something happened outside the screens that the app didn't expect. It's in the log file. Press **Reload**. What you had saved is safe; what you hadn't saved is lost.
@@ -1831,7 +1831,7 @@ You changed a linked sub-recipe's lines in a product's recipe, and that sub-reci
 **The password is forgotten.**
 Clear it, and the app asks for a new one. On the PC that holds the database, signed in to Windows as the app's user, open PowerShell and run `powershell -ExecutionPolicy Bypass -File "C:\Program Files\TinapayanRMS\Scripts\Reset-Password.ps1"`. It asks first; answer **y**. The next time the app opens, or its window is locked, it asks you to set a new password. Nothing else changes, the auto-lock's minutes included.
 
-**"Too many wrong tries: wait 30 seconds, then try again."**
+**"Too many attempts. Wait 30 seconds."**
 Five wrong passwords in a row make the next try wait half a minute. Check Caps Lock while you wait.
 
 **"The database has been updated by a newer version of TinapayanRMS than this one…"**
@@ -1861,7 +1861,7 @@ Purchased materials are costed at their **buffered cost**, which stays fixed unt
 **I changed Quantity Required and the packaging looks wrong.**
 Packaging quantities are per sellable unit and aren't rescaled. Update the Packaging tab by hand, or link a packaging set made for that pack size.
 
-**A message asks "Save the changes to …?" when I close a tab.**
+**A message asks "Save changes to …?" when I close a tab.**
 The product, sub-recipe or raw material in that tab has changes you haven't saved. **Yes** saves them, **No** throws them away, and **Cancel** keeps the tab open. See [Editing and saving](#editing-and-saving). Going to another screen or another record doesn't ask: the changes wait in their tab, marked with a dot. Closing the window asks the same, for each tab with changes, and so does Windows closing the app to sign out, shut down or install an update. Right after **Save**, it doesn't ask: the app waits for the save to go through first. Reloading the page (**F5**) with changes not saved asks whether to leave instead.
 
 **The window shows a notice about a Syncfusion licence.**

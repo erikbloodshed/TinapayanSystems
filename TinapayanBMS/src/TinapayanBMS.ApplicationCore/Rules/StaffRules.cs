@@ -56,7 +56,7 @@ public static class StaffRules
         roleName ??= NameOf(role);
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new BusinessRuleException($"Pick who {what}: the {roleName}.");
+            throw new BusinessRuleException($"Select who {what}: the {roleName}.");
         }
 
         var member = staff.FirstOrDefault(s => string.Equals(s.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));

@@ -74,7 +74,7 @@ public sealed class MmsServerState : SettingsFormState
         MarkSaved();
         if (address is null)
         {
-            SuccessMessage = "Saved. This PC isn't connected to TinapayanMMS, and nothing of it shows.";
+            SuccessMessage = "Saved. Not connected to TinapayanMMS.";
             return;
         }
 
@@ -93,7 +93,7 @@ public sealed class MmsServerState : SettingsFormState
         try
         {
             var status = await _mms.GetStatusAsync(CancellationToken.None);
-            SuccessMessage = $"Saved. {status.Name} {status.Version} answered. Match its items in Raw Materials, on a material's Purchase Cost Setup.";
+            SuccessMessage = $"Saved. Connected to {status.Name} {status.Version}.";
         }
         catch (UntrustedMmsException untrusted)
         {

@@ -44,7 +44,7 @@ public class MyAccountTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         var inactive = () => account.SetDefaultLocationAsync(new(stored.Single(l => l.Name == "Old Room").Id), Cancellation);
 
         changed.DefaultLocationId.Should().Be(stored.Single(l => l.Name == "Chiller").Id);
-        await inactive.Should().ThrowAsync<BusinessRuleException>().WithMessage("That location isn't in use any more. Pick another.");
+        await inactive.Should().ThrowAsync<BusinessRuleException>().WithMessage("That location isn't in use any more. Select another.");
         (await UseCase<ISignIn>(anyone).SignInAsync(new SignInRequest("ben", TestPassword, "PC"), Cancellation)).User.DefaultLocationId
             .Should().Be(changed.DefaultLocationId);
         (await account.SetDefaultLocationAsync(new(null), Cancellation)).DefaultLocationId.Should().BeNull("null is the shop's default");

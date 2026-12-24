@@ -21,7 +21,7 @@ public static class MadeIngredientPrompt
     public const decimal MaxWeightLossPercent = 99.99m;
 
     public const string NoMadeCategoryMessage =
-        "There's no Made category to put it in. Add one on the Raw Materials screen first, with New Made Category.";
+        "No Made category. Add one in Raw Materials first.";
 
     /// <summary>
     /// The prompt, titled <paramref name="title"/>, its name box starting with <paramref name="initialName"/> and its picker

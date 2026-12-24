@@ -58,7 +58,7 @@ public class ScreenErrorBoundaryTests
         await using var context = AppServices.NewContext();
         var (boundary, _, log) = RenderFailing(context);
 
-        boundary.Find(".screen-error").TextContent.Should().Contain("ran into a problem it didn't expect");
+        boundary.Find(".screen-error").TextContent.Should().Contain("Unexpected error.");
         boundary.FindAll("p").Should().NotContain(p => p.TextContent == "Pandesal");
         log.Events.Should().Contain(e => e.Level == LogEventLevel.Error && e.Exception!.Message == "Broken drawing");
     }

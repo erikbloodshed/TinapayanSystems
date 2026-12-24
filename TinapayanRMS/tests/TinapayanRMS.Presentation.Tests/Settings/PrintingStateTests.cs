@@ -36,7 +36,7 @@ public class PrintingStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
 
         (state.EditingPaperSize, state.EditingOrientation, state.EditingMargins)
             .Should().Be((PaperSize.A4, PaperOrientation.Portrait, PageMargins.Normal));
-        state.PrintedAreaText.Should().Be("Each page prints on 182 × 267 mm of the paper.");
+        state.PrintedAreaText.Should().Be("Printable area: 182 × 267 mm");
         state.PaperSizes.Select(p => p.Value).Should().Equal(
             "A4 (210 × 297 mm)", "Letter, short (8.5 × 11 in)", "Long (8.5 × 13 in)", "Legal (8.5 × 14 in)");
     });
@@ -59,7 +59,7 @@ public class PrintingStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
         await reloaded.LoadCommand.ExecuteAsync();
         (reloaded.EditingPaperSize, reloaded.EditingOrientation, reloaded.EditingMargins)
             .Should().Be((PaperSize.LongBond, PaperOrientation.Landscape, PageMargins.Narrow));
-        reloaded.PrintedAreaText.Should().Be("Each page prints on 314.2 × 195.9 mm of the paper.");
+        reloaded.PrintedAreaText.Should().Be("Printable area: 314.2 × 195.9 mm");
     });
 
     [Test]
@@ -155,7 +155,7 @@ public class PrintingStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
 
         state.EditingMargins = PageMargins.Wide;
 
-        state.PrintedAreaText.Should().Be("Each page prints on 170 × 255 mm of the paper.");
+        state.PrintedAreaText.Should().Be("Printable area: 170 × 255 mm");
         changed.Should().Contain(nameof(PrintingState.PrintedAreaText));
         page.PrintedArea.Should().Be(new ApplicationCore.Rules.PageArea(182m, 267m), "nothing's in use until it's saved");
     });

@@ -41,7 +41,7 @@ public sealed class ServerSessionsState(IServerSettings settings, IServerLink se
     {
         await settings.EndSessionAsync(session.Id, CancellationToken.None);
         Sessions = await settings.ListSessionsAsync(CancellationToken.None);
-        SuccessMessage = $"{session.FullName}'s sign-in on {session.PcName} is ended.";
+        SuccessMessage = $"{session.FullName} signed out on {session.PcName}.";
     });
 
     protected override object Fields => (SessionHours, AutoLockMinutes);
@@ -56,6 +56,6 @@ public sealed class ServerSessionsState(IServerSettings settings, IServerLink se
     protected override async Task WriteAsync()
     {
         await settings.SaveSecurityAsync(new SecuritySettingsDetail(SessionHours, AutoLockMinutes), CancellationToken.None);
-        SuccessMessage = "Saved. A sign-in made from now on follows it.";
+        SuccessMessage = "Saved. Applies to new sign-ins.";
     }
 }

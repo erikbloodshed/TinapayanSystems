@@ -8,15 +8,15 @@
     <section class="card fixed-card">
         <h2 class="section-header">Receiving</h2>
         <FormRow Label="Sublocation">
-            <span data-title="Off: what's put away at its item's own location goes to the item's sublocation there; elsewhere, to none."><SfCheckBox @bind-Checked="State!.ReceivesSublocation" Label="Ask for the shelf or bin" /></span>
+            <span data-title="Off: the item's default at its own location, none elsewhere"><SfCheckBox @bind-Checked="State!.ReceivesSublocation" Label="Prompt" /></span>
         </FormRow>
     </section>
 
     <section class="card fixed-card">
         <h2 class="section-header">Negative Stock</h2>
         <FormRow Label="Below Zero">
-            <span data-title="Off: a material transfer, stock transfer, wastage, return, adjustment or count is refused where it would take an item below 0 at its place.">
-                <SfCheckBox @bind-Checked="State!.AllowsNegativeStock" Label="A posting may take stock below 0 at a place" />
+            <span data-title="Off: postings below 0 are refused">
+                <SfCheckBox @bind-Checked="State!.AllowsNegativeStock" Label="Allowed" />
             </span>
         </FormRow>
     </section>

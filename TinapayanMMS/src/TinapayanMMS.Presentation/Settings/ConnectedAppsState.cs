@@ -132,7 +132,7 @@ public sealed class ConnectedAppsState : ScreenState
     {
         await _keys.RemoveAsync(key.Id, CancellationToken.None);
         Keys = await _keys.ListAsync(CancellationToken.None);
-        SuccessMessage = $"{key.Name}'s key is removed. It can't ask MMS for anything until it has another.";
+        SuccessMessage = $"{key.Name}'s key removed. Access revoked.";
     });
 
     private async Task LoadAsync()

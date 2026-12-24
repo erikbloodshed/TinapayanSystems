@@ -332,8 +332,8 @@ public sealed class ProductPackaging : ObservableState, IDisposable
         if (options.Count == 0)
         {
             _host.ShowError(_packagingSets.Count == 0
-                ? "There's no packaging set to link yet. Make one on the Sub-Recipes screen, or type the lines here and press Move to Sub-Recipes."
-                : "This product links the only packaging set there is.");
+                ? "No packaging sets. Create one in Sub-Recipes, or enter lines here."
+                : "No other packaging sets.");
             return;
         }
 
@@ -352,8 +352,8 @@ public sealed class ProductPackaging : ObservableState, IDisposable
         if (options.Count == 0)
         {
             _host.ShowError(_packagingSets.Count == 0
-                ? "There's no packaging set to link yet. Make one on the Sub-Recipes screen, with what one bulk pack takes."
-                : "This product's bulk packaging links the only packaging set there is.");
+                ? "No packaging sets. Create one in Sub-Recipes."
+                : "No other packaging sets.");
             return;
         }
 
@@ -404,9 +404,9 @@ public sealed class ProductPackaging : ObservableState, IDisposable
         {
             _host.ShowError(mode switch
             {
-                PackagingSourceMode.LinkBulk => $"{target.Name} has no packaging lines to link. Pick another.",
-                PackagingSourceMode.Link => $"{target.Name} has no packaging for each piece to link. Pick another.",
-                _ => $"{target.Name} has no packaging for each piece to copy. Pick another.",
+                PackagingSourceMode.LinkBulk => $"{target.Name} has no packaging lines to link. Select another.",
+                PackagingSourceMode.Link => $"{target.Name} has no packaging for each piece to link. Select another.",
+                _ => $"{target.Name} has no packaging for each piece to copy. Select another.",
             });
             return;
         }

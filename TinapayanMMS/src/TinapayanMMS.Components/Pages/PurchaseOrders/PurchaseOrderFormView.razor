@@ -19,22 +19,22 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
-                <ActionButton Icon="AppIcon.Print" Tooltip="Print: previews its slip as it shows now, to print or save as a PDF." OnClick="Print" />
+                <ActionButton Icon="AppIcon.Print" Tooltip="Print" OnClick="Print" />
                 @if (State!.CanEdit)
                 {
-                    <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy: a new order with this one's supplier and lines, dated today." />
+                    <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy to New" />
                 }
                 @if (State!.CanEditOrder || State!.CanReceive)
                 {
                     <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="@(State!.EditingId == 0 ? "Save" : null)" Primary="@(State!.EditingId == 0)"
-                                   Tooltip="@(State!.EditingId == 0 ? "Save: numbers it, and goods can come against it." : "Save: keeps it as it's typed, with the lines to receive and return.")" />
-                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
-                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
+                                   Tooltip="Save" />
+                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
+                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert" />
                 }
                 @if (State!.IsAdministrator || (State!.EditingId != 0 && State!.Number is null))
                 {
-                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: an administrator deletes an order nothing has come against (asks first)." />
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
                 }
             </div>
         </div>
@@ -50,7 +50,7 @@
 
                     <label class="form-label" for="po-expected">Expected</label>
                     <DateField ID="po-expected" Value="State!.ExpectedOn" ValueChanged="d => State!.ExpectedOn = d" AllowEmpty="true"
-                               ReadOnly="@(!State!.CanEditOrder)" Tooltip="When the delivery is expected" />
+                               ReadOnly="@(!State!.CanEditOrder)" />
                 </div>
             </div>
 
@@ -59,7 +59,7 @@
                 <span class="fact-value">@(State!.Number ?? "Given on saving")</span>
 
                 <label class="form-label" for="po-date">Date</label>
-                <DateField ID="po-date" Value="State!.OrderedOnValue" ValueChanged="d => State!.OrderedOnValue = d" ReadOnly="!State!.CanEditOrder" Tooltip="The day it was ordered" />
+                <DateField ID="po-date" Value="State!.OrderedOnValue" ValueChanged="d => State!.OrderedOnValue = d" ReadOnly="!State!.CanEditOrder" />
 
                 <span class="form-label">Status</span>
                 <span class="fact-value">@State!.StatusText</span>
@@ -114,9 +114,9 @@
                         @if (State!.CanEditOrder)
                         {
                             <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync"
-                                          Tooltip="Insert Line: a blank line above the one picked, or at the bottom. Insert." />
+                                          Tooltip="Insert key" />
                             <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line"
-                                           Tooltip="Remove Line: takes the line picked off the order. Not one goods have come against." />
+                                           Tooltip="Not after goods are received" />
                         }
                         <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                     </div>
@@ -129,14 +129,14 @@
                             <label class="form-label" for="po-taxing-scheme">Taxing Scheme</label>
                             <PickField TItem="VatType" ID="po-vat" Items="VatRules.Types" Value="State!.VatType" ValueChanged="v => State!.VatType = v" TextOf="VatRules.Words"
                                        Disabled="!State!.CanEditOrder" CssClass="field"
-                                       Tooltip="What the prices on this order are. VAT Exclusive: VAT is added on top. VAT Inclusive: it's in them already, so the total doesn't add it. The supplier's products take it with their prices." />
+                                       Tooltip="Whether prices include VAT" />
                             <PickField TItem="TaxingSchemeDetail" ID="po-taxing-scheme" Items="State!.TaxingSchemeChoices" Value="State!.TaxingScheme"
                                        ValueChanged="v => State!.TaxingScheme = v" TextOf="t => t.Name" Disabled="!State!.CanEditOrder" Placeholder="None" CssClass="field"
-                                       Tooltip="What the order is taxed at, on every line's amount after discount: the supplier's to start with. Once goods have come or it's completed, it keeps the rate it was saved at until another scheme is picked." />
+                                       Tooltip="Keeps its rate once received or completed" />
                             @if (State!.CanEdit)
                             {
                                 <ActionButton Icon="AppIcon.Edit" Flat="true" OnClick="() => Settings.OpenAsync(SettingsPages.TaxingSchemes)"
-                                              Tooltip="Taxing schemes: add one or change them, in Settings. The order stays as it's typed." />
+                                              Tooltip="Edit Taxing Schemes" />
                             }
                         </div>
                         <label class="form-label" for="po-remarks">Remarks</label>
@@ -161,15 +161,15 @@
                             @if (State!.CanReceive && State!.CanEdit)
                             {
                                 <CommandButton Command="State!.ReceiveEverythingCommand" Icon="AppIcon.Download" Label="Receive Everything"
-                                               Tooltip="Receive Everything: all that's still to come, as ordered, each item into its own place, today, saved into stock and the order completed (asks first)." />
+                                               Tooltip="Receives the balance and completes the order" />
                             }
                             @if (State!.CanCancel)
                             {
-                                <CommandButton Command="State!.CancelOrderCommand" Icon="AppIcon.Delete" Label="Cancel Order" Tooltip="Cancel Order: nothing has come against it, and nothing will (asks why)." />
+                                <CommandButton Command="State!.CancelOrderCommand" Icon="AppIcon.Delete" Label="Cancel Order" />
                             }
                             @if (State!.CanReopen)
                             {
-                                <CommandButton Command="State!.ReopenCommand" Icon="AppIcon.Reopen" Label="Reopen" Tooltip="Reopen: open again, so goods can come against it; what came on it stays received (asks first)." />
+                                <CommandButton Command="State!.ReopenCommand" Icon="AppIcon.Reopen" Label="Reopen" Tooltip="Received stock unchanged" />
                             }
                         </div>
                     </div>
@@ -260,7 +260,6 @@
             new("Unit", l => l.Unit?.Abbreviation)
             {
                 CssClass = "col-unit",
-                Tooltip = "One of the item's units: its purchasing unit to start with.",
                 Edit = row =>
                     @<PickField TItem="UnitOfMeasureDetail" Items="State!.UnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px" Disabled="State!.HasCome(row)"
                                 Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Unit), static (PurchaseOrderLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
@@ -270,7 +269,7 @@
             new("Unit Price", l => l.UnitPrice)
             {
                 CssClass = "col-number", IsNumber = true, Format = "#,0.00##", ExcelFormat = "#,##0.00##",
-                Tooltip = "The price of one of the line's unit, the supplier's last to start with. VAT, under the lines, says whether VAT is in it.",
+                Tooltip = "Per unit; see VAT below",
                 Edit = row => @<NumberField TValue="decimal?" Value="row.UnitPrice" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.UnitPrice), static (PurchaseOrderLineRow r, decimal? v) => r.UnitPrice = v))"
                                             Format="#,0.00##" Min="0" CssClass="cell-field" />,
             },
@@ -278,7 +277,7 @@
             new("Discount", l => l.IsDiscountPercent ? l.Discount * (l.UnitPrice ?? 0m) / 100m : l.Discount)
             {
                 CssClass = "col-number col-discount", IsNumber = true, ExcelFormat = "#,##0.00##",
-                Tooltip = "As it's typed, pick 3 % (a percentage of the price) or 3.00 (an amount off each unit) from the list under it.",
+                Tooltip = "% of price, or amount per unit",
                 Show = row => @<text>@(row.Discount is { } discount ? DiscountField.TextOf(discount, row.IsDiscountPercent) : null)</text>,
                 Excel = l => l is { Discount: { } discount, IsDiscountPercent: true } ? ExportTableButton.QuantityCell(discount, "%") : l.Discount,
                 Edit = row => @<DiscountField Value="row.Discount" ValueChanged="@(Cells.Of(row, nameof(PurchaseOrderLineRow.Discount), static (PurchaseOrderLineRow r, decimal? v) => r.Discount = v))"
@@ -286,7 +285,7 @@
             },
             new("Amount", l => l.Amount)
             {
-                CssClass = "col-number", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money, Tooltip = "Its quantity times its price, less its discount.",
+                CssClass = "col-number", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money, Tooltip = "Less discount",
             },
         ];
         _columnsWithReceived =
@@ -294,7 +293,7 @@
             .. _columns,
             new("Received", l => State!.ReceivedOf(l))
             {
-                CssClass = "col-number col-received", IsNumber = true, Tooltip = "What's come in against it, in the line's unit, and what of it went back.",
+                CssClass = "col-number col-received", IsNumber = true, Tooltip = "Net of returns",
                 Show = row => @<span class="muted">@State!.ReceivedTextOf(row)</span>, Excel = l => State!.ReceivedTextOf(l),
             },
         ];

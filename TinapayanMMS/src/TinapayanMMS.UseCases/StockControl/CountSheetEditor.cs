@@ -259,7 +259,7 @@ internal sealed class CountSheetEditor(
             };
             if (line.ItemId <= 0 || line.LocationId <= 0)
             {
-                throw new BusinessRuleException($"Line {line.SortOrder}: pick the item and its place.");
+                throw new BusinessRuleException($"Line {line.SortOrder}: select the item and its place.");
             }
 
             if (line.Counted is < 0m || line.Counted > ItemRules.MaxQuantity)

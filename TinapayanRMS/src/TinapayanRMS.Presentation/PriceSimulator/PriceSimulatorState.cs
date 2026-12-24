@@ -69,7 +69,6 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
             RaiseAndSetIfChanged(ref _costBasis, value);
             RaisePropertyChanged(nameof(IsUnbuffered));
             RaisePropertyChanged(nameof(CostBasisButtonLabel));
-            RaisePropertyChanged(nameof(CostBasisButtonTooltip));
         }
     }
 
@@ -78,11 +77,6 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
 
     /// <summary>The switch, named for the costs a click switches to, as on Products: "Unbuffered", then "Buffered".</summary>
     public string CostBasisButtonLabel => IsUnbuffered ? "Buffered" : "Unbuffered";
-
-    /// <summary>What the switch does from here.</summary>
-    public string CostBasisButtonTooltip => IsUnbuffered
-        ? "Shows all figures at buffered costs again, in print and Excel too. Nothing is saved."
-        : "Shows all figures at true costs, without cost buffers, in print and Excel too. Nothing is saved.";
 
     /// <summary>Unbuffered or Buffered, pressed: every product is priced again at the other of the materials' costs, from what's already read.</summary>
     public ScreenCommand ToggleCostBasisCommand { get; }
@@ -379,7 +373,7 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
         await RunSafelyAsync(async () =>
         {
             if (HasUnsavedChanges && !await ConfirmDelete.Handle(
-                    $"Open the scenario {scenario.Name}? The price changes in the table aren't saved, and it replaces them."))
+                    $"Open the scenario {scenario.Name}? Unsaved price changes are replaced."))
             {
                 ShowSelectedScenario(_openScenario);
                 return;
@@ -430,7 +424,7 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
             "Save Scenario",
             "Name",
             _openScenario?.Name ?? string.Empty,
-            "Saves the price changes in the table under this name, to open here again. No real price changes.")))?.Trim();
+            "Actual prices are unchanged.")))?.Trim();
         if (name is null)
         {
             return;
@@ -438,7 +432,7 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
 
         if (Scenarios.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)) is { } other
             && other.Id != _openScenario?.Id
-            && !await ConfirmDelete.Handle($"Replace the price changes saved as {other.Name} with the ones in the table?"))
+            && !await ConfirmDelete.Handle($"Overwrite {other.Name}?"))
         {
             return;
         }

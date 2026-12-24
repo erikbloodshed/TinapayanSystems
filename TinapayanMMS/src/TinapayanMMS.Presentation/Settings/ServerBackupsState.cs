@@ -84,8 +84,8 @@ public sealed class ServerBackupsState : ScreenState
         Show(status, typed: true);
         SuccessMessage = status switch
         {
-            { CopyFolder: null } => "Automatic backups aren't copied anywhere else now. What was copied is still there.",
-            { CopyProblem: null } => $"Each automatic backup is copied to {status.CopyFolder} too, starting with the newest.",
+            { CopyFolder: null } => "Copying stopped. Existing copies are kept.",
+            { CopyProblem: null } => $"Automatic backups are also copied to {status.CopyFolder}, starting with the newest.",
             _ => null,
         };
     }

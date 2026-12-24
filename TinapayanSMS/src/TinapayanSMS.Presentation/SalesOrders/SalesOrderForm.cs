@@ -98,7 +98,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, SalesOrderText.NameOf(_saved?.Number, _saved?.CustomerName), this), () => EditingId != 0 && Status == SalesOrderStatus.Draft);
         RemoveLineCommand = new ScreenCommand(() => RunSafelyAsync(() => AsUndoStep(() => Lines.Remove(SelectedLine!))), () => CanEdit && SelectedLine is not null);
         ConfirmCommand = new ScreenCommand(
-            () => RunSaveAsync(() => SaveAsAsync(SalesOrderStatus.Confirmed, "confirmed. TinapayanBMS can take it now.")),
+            () => RunSaveAsync(() => SaveAsAsync(SalesOrderStatus.Confirmed, "confirmed. Available to Production.")),
             () => Status == SalesOrderStatus.Draft && Lines.Any(l => l.HasProduct));
         CompleteCommand = new ScreenCommand(
             () => RunSaveAsync(() => SaveAsAsync(SalesOrderStatus.Completed, "completed.")), () => Status == SalesOrderStatus.Confirmed);
@@ -164,7 +164,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
     public bool CanEdit => SalesOrderStatusRules.CanEdit(Status);
 
     /// <summary>"Draft: not confirmed yet", "Confirmed 12/05/2026 9:12 AM", "Cancelled …: the customer called it off".</summary>
-    public string StatusText => _saved is not { } saved ? "New: not saved yet" : saved.Status switch
+    public string StatusText => _saved is not { } saved ? "Not saved" : saved.Status switch
     {
         SalesOrderStatus.Confirmed => $"Confirmed {SalesOrderText.Stamp(saved.ConfirmedAt)}",
         SalesOrderStatus.Completed => $"Completed {SalesOrderText.Stamp(saved.CompletedAt)}",
@@ -518,7 +518,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         List<string> warnings = [];
         if (Lines.Any(l => !l.HasProduct) && CanEdit)
         {
-            warnings.Add("A line has no product yet: pick one in its first cell, or remove the line. It isn't saved without one.");
+            warnings.Add("A line has no product. Select one or remove the line.");
         }
 
         if (customer is { IsActive: false } && CanEdit)
@@ -556,7 +556,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
     private async Task CancelAsync()
     {
         var reason = await AskText.Handle(new TextPromptRequest(
-            "Cancel the Order", "Reason", string.Empty, "Why the order is cancelled. It stays on record with its reason; TinapayanBMS learns of it at its next sync."));
+            "Cancel the Order", "Reason", string.Empty, "Kept on record. Production is notified at its next sync."));
         if (!string.IsNullOrWhiteSpace(reason))
         {
             await SaveAsAsync(SalesOrderStatus.Cancelled, "cancelled.", order => order.CancelReason = reason);

@@ -71,7 +71,7 @@ public class SignInTests
         panel.FindAll(".caption").Should().BeEmpty("the box and its button say what to do");
 
         await TypeAsync(panel, "sign-in-password", "pandesal 7am", enter: true);
-        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-error").TextContent.Should().Be("That isn't the password."));
+        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-error").TextContent.Should().Be("Wrong password."));
         panel.Find("#sign-in-password").GetAttribute("value").Should().BeEmpty("the box is drawn afresh after a try");
         appLock.IsLocked.Should().BeTrue();
 
@@ -97,7 +97,7 @@ public class SignInTests
         settings.Hold.SetResult();
         await enter;
 
-        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-error").TextContent.Should().Be("That isn't the password."));
+        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-error").TextContent.Should().Be("Wrong password."));
         signIn.Password.Should().BeEmpty();
         panel.Find("#sign-in-password").GetAttribute("value").Should().BeEmpty();
     }
@@ -212,7 +212,7 @@ public class SignInTests
         var confirmations = context.Services.GetRequiredService<Confirmations>();
         appLock.Unlock();
         var layout = context.Render<MainLayout>();
-        var save = confirmations.AskAboutUnsavedChangesAsync("Save the changes to Pandesal?");
+        var save = confirmations.AskAboutUnsavedChangesAsync("Save changes to Pandesal?");
 
         await context.Renderer.Dispatcher.InvokeAsync(appLock.Lock);
 
@@ -248,9 +248,9 @@ public class SignInTests
         await context.Renderer.Dispatcher.InvokeAsync(appLock.Lock);
         await layout.WaitForAssertionAsync(() => layout.FindComponents<SignInScreen>().Should().ContainSingle());
 
-        var save = confirmations.AskAboutUnsavedChangesAsync("Save the changes to Pandesal?");
+        var save = confirmations.AskAboutUnsavedChangesAsync("Save changes to Pandesal?");
 
-        await layout.WaitForAssertionAsync(() => layout.Find(".confirm-text").TextContent.Should().Be("Save the changes to Pandesal?"));
+        await layout.WaitForAssertionAsync(() => layout.Find(".confirm-text").TextContent.Should().Be("Save changes to Pandesal?"));
         confirmations.Answer(UnsavedChangesAnswer.Save);
         (await save).Should().Be(UnsavedChangesAnswer.Save);
     }

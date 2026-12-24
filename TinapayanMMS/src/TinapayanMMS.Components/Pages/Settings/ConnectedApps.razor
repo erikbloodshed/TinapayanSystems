@@ -20,7 +20,7 @@
                             <td>@key.User</td>
                             <td>@key.Department</td>
                             <td>@(key.LastUsedAt?.ToString("g", CultureInfo.CurrentCulture) ?? "Never")</td>
-                            <td><ActionButton Label="Remove" Flat="true" OnClick="() => State!.RemoveAsync(key)" Tooltip="The app holding this key is refused from then on." /></td>
+                            <td><ActionButton Label="Remove" Flat="true" OnClick="() => State!.RemoveAsync(key)" Tooltip="Revokes access" /></td>
                         </tr>
                     }
                 </tbody>
@@ -37,7 +37,7 @@
             {
                 <FormRow Label="Asks As" For="app-key-user">
                     <PickField ID="app-key-user" TItem="UserDetail" Items="State!.Users" TextField="FullName" @bind-Value="State!.User"
-                               Tooltip="The user it asks as: one of its own, not an administrator, with no right." />
+                               Tooltip="Non-administrator with no rights" />
                 </FormRow>
                 <FormRow Label="Department" For="app-key-department">
                     <PickField ID="app-key-department" TItem="DepartmentDetail" Items="State!.Departments" TextField="Name" @bind-Value="State!.Department" />
@@ -52,7 +52,7 @@
             <FormRow Label="The Key" For="app-key-made">
                 <TextField ID="app-key-made" Value="@made" ReadOnly="true" />
             </FormRow>
-            <p class="warning-text">Copy it now into @State!.MadeFor, on each PC: it isn't shown again.</p>
+            <p class="warning-text">Copy to @State!.MadeFor on each PC. Shown only once.</p>
         }
     </section>
 </div>

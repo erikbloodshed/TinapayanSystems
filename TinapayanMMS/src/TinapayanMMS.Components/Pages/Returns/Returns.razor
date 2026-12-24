@@ -11,7 +11,7 @@
    storage, of what a department's transfers took; the returns in a table beside a strip of tabs, a
    return open in each (StockReturnFormView), as Purchase Orders has them. *@
 <div class="record-screen">
-    <FormsListCard List="State!.List" Title="Returns" NewTooltip="New Return" CanEdit="_canEdit" SearchHint="Search returns or who it's for" />
+    <FormsListCard List="State!.List" Title="Returns" NewTooltip="New Return" CanEdit="_canEdit" SearchHint="Search returns" />
 
     <div class="record-details">
         <RecordTabStrip TForm="StockReturnForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Returns open" />
@@ -23,7 +23,7 @@
         else
         {
             <section class="card empty-record">
-                <p>No return is open.</p>
+                <p>No return open.</p>
                 @if (_canEdit)
                 {
                     <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Return" />

@@ -39,10 +39,10 @@
         </FormRow>
         <FormRow Label="@(State!.Picked is null ? "Password" : "New Password")" For="user-password">
             <TextField ID="user-password" Password="true" Value="@State!.NewPassword" ValueChanged="v => State!.NewPassword = v"
-                       Tooltip="@(State!.Picked is null ? "The password they sign in with" : "Leave it empty to keep their password")" />
+                       Tooltip="@(State!.Picked is null ? null : "Blank keeps the current one")" />
         </FormRow>
-        <FormRow Label="Administrator">
-            <SfCheckBox @bind-Checked="State!.IsAdministrator" Label="Every right, and Users" />
+        <FormRow Label="Role">
+            <SfCheckBox @bind-Checked="State!.IsAdministrator" Label="Administrator" />
         </FormRow>
         <FormRow Label="Active">
             <SfCheckBox @bind-Checked="State!.IsActive" Label="Can sign in" />
@@ -68,7 +68,7 @@
         }
     </section>
 </div>
-<SettingsSaveBar Form="State!" SaveTooltip="Saves the user shown." />
+<SettingsSaveBar Form="State!" />
 
 @code {
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;

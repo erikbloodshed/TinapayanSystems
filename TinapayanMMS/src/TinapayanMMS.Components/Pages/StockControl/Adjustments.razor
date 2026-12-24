@@ -9,7 +9,7 @@
 
 @* The Adjustments view (ADJ): the adjustments in a table beside a strip of tabs, one open in each. An adjustment changes stock as it's posted. *@
 <div class="record-screen">
-    <FormsListCard List="State!.List" Title="Adjustments" NewTooltip="New Adjustment" CanEdit="_canEdit" SearchHint="Search by number or who">
+    <FormsListCard List="State!.List" Title="Adjustments" NewTooltip="New Adjustment" CanEdit="_canEdit" SearchHint="Search by number or name">
         <Toolbar>
             <StockControlViews Showing="stock-control/adjustments" />
         </Toolbar>
@@ -25,7 +25,7 @@
         else
         {
             <section class="card empty-record">
-                <p>No adjustment is open.</p>
+                <p>No adjustment open.</p>
                 @if (_canEdit)
                 {
                     <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Adjustment" />

@@ -12,17 +12,15 @@
         <FormRow Label="Paper" For="paper-size">
             <PickField ID="paper-size" TItem="KeyValuePair<PaperSize, string>" Items="State!.PaperSizes" TextOf="p => p.Value"
                        Value="State!.PaperSizes.FirstOrDefault(p => p.Key == State!.EditingPaperSize)" ValueChanged="p => State!.EditingPaperSize = p.Key"
-                       Tooltip="The paper in the shop's printer: pick the same in the print window. Long is 8.5 × 13 in long bond." />
+                       Tooltip="Match the print window. Long: 8.5 × 13 in." />
         </FormRow>
         <FormRow Label="Orientation" For="page-orientation">
             <PickField ID="page-orientation" TItem="KeyValuePair<PaperOrientation, string>" Items="State!.Orientations" TextOf="o => o.Value"
-                       Value="State!.Orientations.FirstOrDefault(o => o.Key == State!.EditingOrientation)" ValueChanged="o => State!.EditingOrientation = o.Key"
-                       Tooltip="Landscape turns the paper on its side: wider tables, fewer rows on each page." />
+                       Value="State!.Orientations.FirstOrDefault(o => o.Key == State!.EditingOrientation)" ValueChanged="o => State!.EditingOrientation = o.Key" />
         </FormRow>
         <FormRow Label="Margins" For="page-margins">
             <PickField ID="page-margins" TItem="KeyValuePair<PageMargins, string>" Items="State!.MarginChoices" TextOf="m => m.Value"
-                       Value="State!.MarginChoices.FirstOrDefault(m => m.Key == State!.EditingMargins)" ValueChanged="m => State!.EditingMargins = m.Key"
-                       Tooltip="The blank paper around each page. The foot's is a little deeper, for the page number." />
+                       Value="State!.MarginChoices.FirstOrDefault(m => m.Key == State!.EditingMargins)" ValueChanged="m => State!.EditingMargins = m.Key" />
         </FormRow>
         <p class="caption form-extra">@State!.PrintedAreaText</p>
     </section>
@@ -31,10 +29,10 @@
         <h2 class="section-header">On Each Printout</h2>
 
         <FormRow Label="Shop Name" For="shop-name">
-            <TextField ID="shop-name" @bind-Value="State!.EditingShopName" Tooltip="The heading's first line, in large type." />
+            <TextField ID="shop-name" @bind-Value="State!.EditingShopName" />
         </FormRow>
         <FormRow Label="Address Line" For="shop-address">
-            <TextField ID="shop-address" @bind-Value="State!.EditingShopAddress" Tooltip="A line under the name: the address, a phone number." />
+            <TextField ID="shop-address" @bind-Value="State!.EditingShopAddress" Tooltip="Address or phone" />
         </FormRow>
         <FormRow Label="Logo">
             <div class="print-logo-row">
@@ -50,20 +48,19 @@
                 <CommandButton Command="State!.RemoveLogoCommand" Icon="AppIcon.Remove" Label="Remove" />
             </div>
         </FormRow>
-        <FormRow Label="Note at the Foot" For="footer-note">
-            <TextField ID="footer-note" @bind-Value="State!.EditingFooterNote" Tooltip="Printed at the foot of every page, at the left." />
+        <FormRow Label="Footer Note" For="footer-note">
+            <TextField ID="footer-note" @bind-Value="State!.EditingFooterNote" />
         </FormRow>
         <FormRow Label="Type Size" For="type-size">
             <PickField ID="type-size" TItem="KeyValuePair<PrintTypeSize, string>" Items="State!.TypeSizes" TextOf="s => s.Value"
-                       Value="State!.TypeSizes.FirstOrDefault(s => s.Key == State!.EditingTypeSize)" ValueChanged="s => State!.EditingTypeSize = s.Key"
-                       Tooltip="Compact fits more rows on each page; Large is easier to read at arm's length." />
+                       Value="State!.TypeSizes.FirstOrDefault(s => s.Key == State!.EditingTypeSize)" ValueChanged="s => State!.EditingTypeSize = s.Key" />
         </FormRow>
         <FormRow Label="Print">
             <div class="print-parts">
-                <span class="tip-host" data-title="Each line's cost per gram or unit cost, beside its cost."><SfCheckBox Label="Cost/g and Unit Cost" @bind-Checked="State!.PrintsUnitCosts" /></span>
-                <span class="tip-host" data-title="Each recipe line's share of its formula."><SfCheckBox Label="Baker's % and Absolute %" @bind-Checked="State!.PrintsPercentages" /></span>
-                <span class="tip-host" data-title="Material Cost, Base Cost, Current Price and Markup under each product's title."><SfCheckBox Label="Figure tiles" @bind-Checked="State!.PrintsFigures" /></span>
-                <span class="tip-host" data-title="The suggested price's markup, VAT and price beside the current price's, under the costing."><SfCheckBox Label="Suggested beside current price" @bind-Checked="State!.PrintsPriceComparison" /></span>
+                <SfCheckBox Label="Cost/g and Unit Cost" @bind-Checked="State!.PrintsUnitCosts" />
+                <SfCheckBox Label="Baker's % and Absolute %" @bind-Checked="State!.PrintsPercentages" />
+                <SfCheckBox Label="Figure tiles" @bind-Checked="State!.PrintsFigures" />
+                <SfCheckBox Label="Suggested vs. current price" @bind-Checked="State!.PrintsPriceComparison" />
             </div>
         </FormRow>
     </section>

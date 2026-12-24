@@ -620,8 +620,8 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
             if (row.PackKey is not { } pack)
             {
                 throw new BusinessRuleException(brand is null
-                    ? "Pick the pack every price is for, or remove the empty row."
-                    : $"Pick the pack '{brand}' is priced in.");
+                    ? "Select the pack every price is for, or remove the empty row."
+                    : $"Select the pack '{brand}' is priced in.");
             }
 
             if (row.Quantity is not { } size)

@@ -43,7 +43,7 @@ public sealed class AboutState : ScreenState
     {
         // Cleared first: the same words again wouldn't be a change, and so wouldn't show.
         (SuccessMessage, ErrorMessage) = (null, null);
-        SuccessMessage = copied ? "Copied. Paste it into your message." : null;
+        SuccessMessage = copied ? "Copied." : null;
         ErrorMessage = copied ? null : "Windows didn't let the app copy it. Try again.";
     }
 

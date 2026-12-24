@@ -33,6 +33,6 @@ public sealed class ProductCategoriesState(IProductCategoryEditor editor, ICosti
     protected override async Task LoadMoreAsync() => Defaults = await costingDefaults.GetAsync(CancellationToken.None);
 
     protected override string DeleteQuestion(IReadOnlyList<string> names) => names.Count == 1
-        ? $"Delete the {names[0]} category? Its products are left uncategorized. This can't be undone."
-        : $"Delete the {Listed(names)} categories? Their products are left uncategorized. This can't be undone.";
+        ? $"Delete the {names[0]} category? Its products become Uncategorized. This can't be undone."
+        : $"Delete the {Listed(names)} categories? Their products become Uncategorized. This can't be undone.";
 }

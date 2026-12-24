@@ -40,7 +40,7 @@ public static class MaterialTransferRules
         transfer.Remarks = TextRules.Optional(transfer.Remarks, MaterialTransfer.RemarksMaxLength, "the remarks");
         if (transfer.DepartmentId <= 0)
         {
-            throw new BusinessRuleException("Pick the department the materials go to.");
+            throw new BusinessRuleException("Select the department the materials go to.");
         }
 
         if (transfer.LocationId <= 0)
@@ -67,7 +67,7 @@ public static class MaterialTransferRules
     {
         if (!items.TryGetValue(line.ItemId, out var item))
         {
-            throw new BusinessRuleException($"{at}: pick the item.");
+            throw new BusinessRuleException($"{at}: select the item.");
         }
 
         var was = saved is not null && line.Id != 0 ? saved.GetValueOrDefault(line.Id) : null;
@@ -76,7 +76,7 @@ public static class MaterialTransferRules
             sameItem && was!.UnitId == line.UnitId
                 ? was.UomFactor
                 : item.FactorsByUnit.TryGetValue(line.UnitId, out var ofItem) ? ofItem
-                : throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Pick one of its own.");
+                : throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Select one of its own.");
 
         // Rounded first, so a quantity under the 4th decimal, in its unit or the standard one, is refused rather than saved as 0.
         line.Quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);

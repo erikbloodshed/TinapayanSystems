@@ -292,7 +292,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
         (plain.TaxingSchemeId, plain.TaxName, plain.TaxRate).Should().Be(((int?)null, "", 0m), "Mills Co had no scheme then, and No Tax, whatever its rate, isn't assumed");
         (theirs.TaxingSchemeId, theirs.TaxRate).Should().Be(((int?)TaxingScheme.VatId, 12m), "Mills Co's orders start on VAT");
-        await onOld.Should().ThrowAsync<BusinessRuleException>().WithMessage("That taxing scheme isn't in use any more. Pick another.");
+        await onOld.Should().ThrowAsync<BusinessRuleException>().WithMessage("That taxing scheme isn't in use any more. Select another.");
     }
 
     [Test]
@@ -308,7 +308,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var expectedEarly = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
             new PurchaseOrderSaveRequest(open with { ExpectedOn = Today.AddDays(-1) }, open.UpdatedAt), Cancellation);
 
-        await intoOldRoom.Should().ThrowAsync<BusinessRuleException>().WithMessage("That location isn't in use any more. Pick another to receive into.");
+        await intoOldRoom.Should().ThrowAsync<BusinessRuleException>().WithMessage("That location isn't in use any more. Select another to receive into.");
         await expectedEarly.Should().ThrowAsync<BusinessRuleException>().WithMessage("The delivery can't be expected before the order.");
     }
 
@@ -773,7 +773,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
         var save = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w) with { VatType = VatType.Inclusive }, null), Cancellation);
 
-        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("Prices with VAT in them need a taxing scheme that says its rate. Pick one.");
+        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("Prices with VAT in them need a taxing scheme that says its rate. Select one.");
     }
 
     // Mills Co registered for VAT.

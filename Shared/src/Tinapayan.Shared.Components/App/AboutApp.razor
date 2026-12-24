@@ -5,7 +5,7 @@
 @* Settings' About (docs/adr/0011-about.md): a card for each part the app registers, and Copy for all of them as text. A long
    value (a folder) wraps, so all of it can be read. *@
 <div class="button-row about-actions">
-    <ActionButton Label="Copy" Icon="AppIcon.Copy" OnClick="CopyAsync" Tooltip="Copies all of this as text, to paste into a message asking for help. No password or key is in it." />
+    <ActionButton Label="Copy" Icon="AppIcon.Copy" OnClick="CopyAsync" />
 </div>
 <div class="card-wrap">
     @foreach (var card in State!.Cards)

@@ -104,7 +104,7 @@ public class BatchesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         await SyncAsync(_rms);
         var state = await LoadedStateAsync();
 
-        (state.Kits.Count, state.KitsNote).Should().Be((0, "There are no groups to weigh into. Add one on the Groups screen first."));
+        (state.Kits.Count, state.KitsNote).Should().Be((0, "No groups. Add one in Groups first."));
     });
 
     /// <summary>

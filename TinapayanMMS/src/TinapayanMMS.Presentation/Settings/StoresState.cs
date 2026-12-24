@@ -42,6 +42,6 @@ public sealed class StoresState : SettingsFormState
     {
         var receiving = new ReceivingFields(ReceivesSublocation);
         await _editor.SaveAsync(new StoresSettingsDetail(receiving, AllowsNegativeStock), CancellationToken.None);
-        SuccessMessage = "Stock and purchasing settings saved.";
+        SuccessMessage = "Settings saved.";
     }
 }

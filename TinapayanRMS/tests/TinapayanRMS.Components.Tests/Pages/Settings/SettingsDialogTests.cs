@@ -79,10 +79,10 @@ public class SettingsDialogTests
         await dialog.WaitForAssertionAsync(() => dialog.Find("#labor-percent").GetAttribute("value").Should().Be("0.00"));
 
         await dialog.Find("#labor-percent").InputAsync("25");
-        await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-save-state").TextContent.Should().Be("You have unsaved changes."));
+        await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-save-state").TextContent.Should().Be("Unsaved changes"));
         var picking = dialog.FindAll(".settings-tab").Single(tab => tab.TextContent == "Printing").ClickAsync(new MouseEventArgs());
 
-        await questions.WaitForAssertionAsync(() => questions.Markup.Should().Contain("Save the changes to Costing?"));
+        await questions.WaitForAssertionAsync(() => questions.Markup.Should().Contain("Save changes to Costing?"));
         sections.Showing.Should().Be(SettingsPages.Costing);
 
         await questions.FindAll("button").Single(button => button.TextContent.Trim() == "No").ClickAsync(new MouseEventArgs());

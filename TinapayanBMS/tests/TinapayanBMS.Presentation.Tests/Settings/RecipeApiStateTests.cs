@@ -59,7 +59,7 @@ public class RecipeApiStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         RmsSettings.ReadFrom(_viewState).Should().Be(new RmsSettings("http://192.168.1.20:5290", null));
         state.Address.Should().Be("http://192.168.1.20:5290");
         state.ErrorMessage.Should().BeNull();
-        state.SuccessMessage.Should().Be("Saved. TinapayanRMS answered at http://192.168.1.20:5290 (Recipe API version 1).");
+        state.SuccessMessage.Should().Be("Saved. Connected to TinapayanRMS at http://192.168.1.20:5290 (Recipe API 1).");
         await Settle.UntilAsync(state, () => _sync!.Last is { MixCount: 1 }, () => _sync!.SyncedText);
     });
 

@@ -9,12 +9,11 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
-                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the batch." />
-                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
-                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes this saved batch, after asking." />
-                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Label="Print Kit Sheet"
-                               Tooltip="The batch's kits and each product's share for these batches on paper, with a Weighed column to tick." />
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save" />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
+                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Label="Print Kit Sheet" />
             </div>
         </div>
 
@@ -22,22 +21,22 @@
 
         <div class="order-fields">
             <FormRow Label="Name" For="saved-batch-name">
-                <TextField ID="saved-batch-name" @bind-Value="State!.Name" Placeholder="Sweet Dough for the rolls" />
+                <TextField ID="saved-batch-name" @bind-Value="State!.Name" />
             </FormRow>
             <FormRow Label="Mix" For="saved-batch-mix">
                 @if (State!.CanPickRecipe)
                 {
-                    <PickField ID="saved-batch-mix" TItem="BatchRecipe" Items="State!.View.Recipes" TextOf="r => r.Name" Placeholder="Pick the mix"
+                    <PickField ID="saved-batch-mix" TItem="BatchRecipe" Items="State!.View.Recipes" TextOf="r => r.Name" Placeholder="Select a mix"
                                Value="State!.Recipe" ValueChanged="State!.PickRecipe" />
                 }
                 else
                 {
-                    <span id="saved-batch-mix" class="cell-text" data-title="A saved batch stays on the mix it was made with.">@State!.MixName</span>
+                    <span id="saved-batch-mix" class="cell-text" data-title="Fixed once saved">@State!.MixName</span>
                 }
             </FormRow>
             <FormRow Label="Mixes the Recipe" For="saved-batch-multiplier">
                 <NumberField ID="saved-batch-multiplier" TValue="decimal" @bind-Value="State!.Multiplier" Format="0.##" Min="0.01m" Max="SavedBatchRules.MaxMultiplier"
-                             Tooltip="How many of the mix's batches one of this batch is: 2 mixes the recipe twice over." />
+                             Tooltip="Mix batches per saved batch" />
             </FormRow>
         </div>
     </section>
@@ -46,7 +45,7 @@
         <h3 class="section-header">Products</h3>
         @if (State!.MemberChoices.Count == 0)
         {
-            <p class="muted">@(State!.RecipeId is null ? "No mix is picked yet." : "No product in production uses the mix now.")</p>
+            <p class="muted">@(State!.RecipeId is null ? "No mix selected." : "No active product uses this mix.")</p>
         }
         else
         {
@@ -71,12 +70,11 @@
             <label class="form-label" for="saved-batch-count">Batches</label>
             <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
                 <NumberField ID="saved-batch-count" TValue="decimal" @bind-Value="State!.BatchCount" Format="N1" Min="0.5m" Max="999m"
-                             Tooltip="How many of this batch to lay the kits out for: whole ones, or a half on top. Not saved." />
+                             Tooltip="Not saved" />
             </CascadingValue>
             @if (State!.RecipeId is { } mixId)
             {
-                <a class="e-btn e-flat" href="@($"mixes/{mixId}")"
-                   data-title="Which group each line goes in is set on the Mixes screen, for the mix and what's put on top of it.">Change the kits on Mixes</a>
+                <a class="e-btn e-flat" href="@($"mixes/{mixId}")">Change the kits on Mixes</a>
             }
         </div>
         @if (State!.Caption.Length > 0)

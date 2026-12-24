@@ -18,10 +18,10 @@
             @* Together, so the bar wraps them as one where the window is narrow. *@
             <span class="print-includes">
                 <span class="form-label">Include</span>
-                <span class="tip-host" data-title="Each sub-recipe's ingredients and piece size, then the packaging."><SfCheckBox Label="Recipe" @bind-Checked="Includes.Recipe" Disabled="!Includes.Costing || Includes.ProductionCopy" /></span>
-                <span class="tip-host" data-title="The costing breakdown up to the selling price, with the current price and markup. Without it, no costs show."><SfCheckBox Label="Costing" @bind-Checked="Includes.Costing" Disabled="!Includes.Recipe || Includes.ProductionCopy" /></span>
-                <span class="tip-host" data-title="Instead of the costing: each line's unit price and cost, table totals and the total material cost."><SfCheckBox Label="Sub-recipe total" @bind-Checked="Includes.SubRecipeTotal" Disabled="Includes.ProductionCopy" /></span>
-                <span class="tip-host" data-title="The recipe only, for the production floor: large type, tick boxes and a sign-off line."><SfCheckBox Label="Production copy" @bind-Checked="Includes.ProductionCopy" /></span>
+                <SfCheckBox Label="Recipe" @bind-Checked="Includes.Recipe" Disabled="!Includes.Costing || Includes.ProductionCopy" />
+                <span class="tip-host" data-title="With current price and markup"><SfCheckBox Label="Costing" @bind-Checked="Includes.Costing" Disabled="!Includes.Recipe || Includes.ProductionCopy" /></span>
+                <span class="tip-host" data-title="Replaces Costing"><SfCheckBox Label="Sub-recipe total" @bind-Checked="Includes.SubRecipeTotal" Disabled="Includes.ProductionCopy" /></span>
+                <span class="tip-host" data-title="Large type, tick boxes, sign-off"><SfCheckBox Label="Production copy" @bind-Checked="Includes.ProductionCopy" /></span>
             </span>
         }
         <span class="print-bar-space"></span>

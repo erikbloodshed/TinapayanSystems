@@ -65,7 +65,7 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         var again = TypePrice(form, pandesal.Id);
 
         (again.HasProduct, form.Prices.Count, form.SelectedPrice?.ProductName, form.HasUnsavedChanges).Should().Be((false, 1, "Pandesal", false));
-        form.ErrorMessage.Should().StartWith("Pandesal has a price of theirs already");
+        form.ErrorMessage.Should().StartWith("Pandesal already has a price");
     });
 
     [Test]

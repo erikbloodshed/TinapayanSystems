@@ -67,7 +67,7 @@ public sealed partial class PrepareState : ScreenState, IPrintScreen, IDisposabl
 
     public IReadOnlyList<SourceOption> Sources { get; } =
     [
-        new(PrepSource.Mixes, "Mixes I pick"),
+        new(PrepSource.Mixes, "Selected mixes"),
         new(PrepSource.Product, "A product"),
         new(PrepSource.Plan, "A saved plan"),
         new(PrepSource.Schedule, "A schedule's Batch Sheets"),
@@ -400,7 +400,7 @@ public sealed partial class PrepareState : ScreenState, IPrintScreen, IDisposabl
         }
 
         ShowWorksheet();
-        SuccessMessage = $"{name} was taken off the worksheet.";
+        SuccessMessage = $"{name} removed.";
     }
 
     private void ClearWorksheet()
@@ -445,7 +445,7 @@ public sealed partial class PrepareState : ScreenState, IPrintScreen, IDisposabl
             ? string.Empty
             : $"{_worksheet.Count} {(_worksheet.Count == 1 ? "mix" : "mixes")} · {packs} {(packs == 1 ? "pack" : "packs")}";
         BlockedNote = _worksheet.Count > 0 && _groups.Count == 0
-            ? "There are no groups to weigh into. Add one on the Groups screen first."
+            ? "No groups. Add one in Groups first."
             : WorksheetRules.OverSplitNote(divisions);
     }
 

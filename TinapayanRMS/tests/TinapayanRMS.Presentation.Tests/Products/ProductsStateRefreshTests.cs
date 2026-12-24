@@ -1299,7 +1299,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
 
         await state.Recipe.MoveToInHouseCommand.ExecuteAsync(state.UsageForm.EditingUsage!);
 
-        state.ErrorMessage.Should().Be("There's no Made category to put it in. Add one on the Raw Materials screen first, with New Made Category.");
+        state.ErrorMessage.Should().Be("No Made category. Add one in Raw Materials first.");
         asked.Should().Be(0, "there's nothing to pick");
 
         // One added since is offered at once: the categories are read when it's clicked.

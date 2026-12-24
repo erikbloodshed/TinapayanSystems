@@ -757,7 +757,7 @@ public sealed class ProductRecipe : ObservableState
             "Move to In-House",
             initialName,
             categories,
-            "Save puts this section on the Sub-Recipes screen, keeping its name and lines, links this product to it there, and adds a made ingredient made from it, with no weight loss, so other recipes can use it as an ingredient."));
+            "On Save, this section moves to Sub-Recipes, is linked here, and becomes a made ingredient with no weight loss."));
         if (answer is null)
         {
             return;
@@ -822,7 +822,7 @@ public sealed class ProductRecipe : ObservableState
         else if (_usageForm.IsFormEditingLines)
         {
             var role = _usageForm.EditingUsageRole
-                ?? throw new BusinessRuleException("Pick the sub-recipe's role. It's what the sub-recipe is called.");
+                ?? throw new BusinessRuleException("Select the sub-recipe's role. It's what the sub-recipe is called.");
 
             var lines = IngredientLineRow.CompleteLines(_usageForm.FormLines, role.Name);
             if (lines.Count == 0)
@@ -844,7 +844,7 @@ public sealed class ProductRecipe : ObservableState
         else
         {
             var source = _usageForm.EditingUsageSource?.SubRecipe
-                ?? throw new BusinessRuleException("Pick the sub-recipe to link, or cancel the form.");
+                ?? throw new BusinessRuleException("Select the sub-recipe to link, or cancel the form.");
             var sourceName = source.Name;
 
             // The table's read-only lines are the ones LoadUsageSourceAsync loaded for this very pick; a pick

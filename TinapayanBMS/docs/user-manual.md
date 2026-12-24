@@ -154,7 +154,7 @@ Do this once, in this order:
 
 1. **In TinapayanMMS**, an administrator makes a key for TinapayanBMS in Settings → **Connected Apps**. Its manual has the steps. The key shows only once.
 2. **Here**, type the **Address**, `https://`, the name of the PC MMS Server runs on, and `:5292`, such as `https://office-pc:5292`. Paste the **Key**, and press **Save and Test**.
-3. The first time, it shows the server's **fingerprint**. Compare it with the one in TinapayanMMS's Settings → **Server Certificate**, and press **They're the Same: Accept It** only if they are. If they aren't, another PC is answering: don't accept it.
+3. The first time, it shows the server's **fingerprint**. Compare it with the one in TinapayanMMS's Settings → **Server Certificate**, and press **Accept Certificate** only if they are. If they aren't, another PC is answering: don't accept it.
 4. It then says which department the requisitions are for. If that's not production's, make the key again in TinapayanMMS for the right one.
 
 Each raw material needs its item in TinapayanMMS, brought in there with **Import from TinapayanRMS** on its Items screen. TinapayanMMS counts them in kilograms and TinapayanBMS in grams: the two convert between them by themselves. Like the Recipe API, the address and key are kept for each Windows user on each PC.
@@ -189,13 +189,13 @@ How the weighing sheet, the labels and the plan are laid out, printed or exporte
 - **Orientation**: **Portrait**, or **Landscape** for the paper on its side.
 - **Margins**: **Normal (14 mm)**, **Narrow (8 mm)** or **Wide (20 mm)**. The foot's margin is a little deeper, as the page number is printed in it.
 
-Under them, a line says how much of the paper each page prints on, such as *Each page prints on 182 × 267 mm of the paper*. The labels fill exactly that, 3 across and 7 down, so pick the paper and margins your label sheets are made for, and they line up with the sheet's labels. Choose the same paper in the print window when you print.
+Under them, a line says how much of the paper each page prints on, such as *Printable area: 182 × 267 mm*. The labels fill exactly that, 3 across and 7 down, so pick the paper and margins your label sheets are made for, and they line up with the sheet's labels. Choose the same paper in the print window when you print.
 
 **On Each Printout**:
 
 - **Shop Name** and **Address Line**: a heading at the top of each printout. Leave both empty for no heading.
 - **Logo**: press **Choose…** to pick a PNG or JPEG picture of at most 512 KB, printed at the heading's left. **Remove** takes it away. Either takes effect when you press **Save**.
-- **Note at the Foot**: a short line, such as *For internal use only*, printed at the bottom left of every page, opposite the page number. It shows only on paper and in the PDF, not in the preview.
+- **Footer Note**: a short line, such as *For internal use only*, printed at the bottom left of every page, opposite the page number. It shows only on paper and in the PDF, not in the preview.
 - **Type Size**: **Compact**, **Normal** or **Large**.
 
 These settings are kept in the database, so every computer the shop prints from uses them. Before they're saved, printouts are A4, portrait, with normal margins and normal type, and no heading or note.
@@ -204,7 +204,7 @@ These settings are kept in the database, so every computer the shop prints from 
 
 The app's password and how soon the window locks itself (see [Signing in and locking](#signing-in-and-locking)). Both are kept in the app's data, not just for you.
 
-- **Password**: to change it, type the **Current Password**, then the new one in **New Password** and again in **Type It Again**, and press **Change Password** (or **Enter**). The boxes empty after each try. If there's no password (after restoring a backup from before passwords, say), there's no Current Password box: type the new one twice and press **Set Password**.
+- **Password**: to change it, type the **Current Password**, then the new one in **New Password** and again in **Confirm Password**, and press **Change Password** (or **Enter**). The boxes empty after each try. If there's no password (after restoring a backup from before passwords, say), there's no Current Password box: type the new one twice and press **Set Password**.
 - **Auto-Lock**: **Lock After (Minutes)** is how long the window waits, with no key press, click, scroll or mouse movement in it, before it locks itself: 1 to 240, or **0** to lock it only when you click **Lock**. Press **Save**; it takes effect at once.
 
 ### Database
@@ -279,7 +279,7 @@ How the order procedure's steps (SOP-PRD-001, section 4) are done in TinapayanBM
 | 11. Issue the Batch Sheets | Production Planner | **Issue Batch Sheets**, **Print Schedule** |
 | 11–13. Send the requisition; approve and release it; count in at pre-weigh (C9, C10) | Production Planner; the warehouse; Storekeepers | [Stock](#12-stock) → **Requisitions**; approved and released in **TinapayanMMS** → Requisitions; counted in here |
 | 14. Weigh the kits, and post what they used | Dry and Wet Storekeepers | [Prepare](#9-prepare) → *A schedule's Batch Sheets* → **Print Batch Sheets**, **Record Packs**; then [Batch Sheets](#10-batch-sheets) → **Record Kit**; [Stock](#12-stock) → **Usage** |
-| 15–17. Check-weigh, release, receive on the line (C11, C12) | QA; Production Supervisor; Line Lead | [Batch Sheets](#10-batch-sheets) → **Passed**, **Release to the Line**, **Received**; the orders are released by themselves |
+| 15–17. Check-weigh, release, receive on the line (C11, C12) | QA; Production Supervisor; Line Lead | [Batch Sheets](#10-batch-sheets) → **Passed**, **Release to Line**, **Received**; the orders are released by themselves |
 
 Buying, receiving and the warehouse are TinapayanMMS's. Everything else is in TinapayanBMS: pre-weigh's stock cards, the Material Requirement, Stock Adjustment Requests, the requisitions, and posting what the kits used are the [Stock](#12-stock) screen. The Daily Check Log of scales and chillers is the [Daily Checks](#11-daily-checks) screen.
 
@@ -366,7 +366,7 @@ At the top of a plan's tab are its buttons, its **Name**, **Make On** and **Half
 - **Make On**: the day the plan is for, saved with it. Its **✕** takes it away, for a plan for any day.
 - **Half batches**: rounds each mix up to the next half batch rather than a whole one, for a kitchen that can mix half a batch.
 - **Made** and **Left Over**: once the plan is baked, type how many units were made, and how many were left over unsold, then **Save** the plan. Left Over can't be more than Made. Production Results adds them up.
-- **Use the spare** buttons, under the table, add a product's spare pieces to the plan: *30 Ube Roll* adds 30 Ube Rolls that the batches already being made have room for, so nothing more is mixed.
+- **Use spare** buttons, under the table, add a product's spare pieces to the plan: *30 Ube Roll* adds 30 Ube Rolls that the batches already being made have room for, so nothing more is mixed.
 
 **Undo** (**Ctrl+Z**) takes back the last change, and **Redo** (**Ctrl+Y**) puts it back. While a dialog is open over the screen, the keys leave it as it is.
 
@@ -434,7 +434,7 @@ The **Prepare** screen is where packs are weighed. Put together a **worksheet** 
 
 Pick where it comes from in **From**, at the top left.
 
-- **Mixes I pick**: pick a **Mix** (type part of its name to find it), set how many **Batches**, and tick **and a half batch** for a half batch on top. Press **Add Mix**. Add as many mixes as you need. Adding a mix that's already on the worksheet changes its batches.
+- **Selected mixes**: pick a **Mix** (type part of its name to find it), set how many **Batches**, and tick **Plus half batch** for a half batch on top. Press **Add Mix**. Add as many mixes as you need. Adding a mix that's already on the worksheet changes its batches.
 - **A product**: pick a **Product**, type how many **Units** to make (pieces, or boxes for a box), and press **Plan**. TinapayanBMS works out the mixes and batches those units take, as the Plan screen does. Tick **Half batches** to plan a half batch where one is enough. The worksheet also gets any made ingredients the mixes need, such as a syrup, each weighed once.
 - **A saved plan**: pick a plan saved on the Plan screen, and press **Use Plan**. Its products are planned as they were saved, half batches or not. The packs are recorded as being for the plan's day.
 - **A schedule's Batch Sheets**: pick an approved Production Schedule (only those are offered, as nothing is weighed without one) and press **Use Batch Sheets**. The worksheet holds a batch for each of its Batch Sheets not weighed yet, titled with the sheet's number (*Pandesal Dough · batch 2 of 5 · BS-2026-0002*). **Print Batch Sheets** prints them, one to a page: the mix, the products and orders it serves, the allergens in the batch and the recipe version, and the ingredients in a table for each kit (each group: Main, Dry, Wet, …) with the target grams and each one's tolerance from TinapayanRMS, and blanks for the actual weight, the lot, the expiry and the initials, then the boxes and signatures down to the Line Lead's. Each pack Record Packs makes carries its sheet, and a sheet weighed isn't offered again. A made ingredient the schedule's mixes take, such as an icing, has a Batch Sheet of its own (*Butter Icing · made ingredient · BS-2026-0123*), weighed once for the whole schedule.
@@ -472,7 +472,7 @@ The list shows the sheets weighed on [Prepare](#9-prepare), with their step. **S
 
 1. **Record each kit.** For each ingredient, type the **Actual** grams weighed (the difference from the target shows beside it, in orange when it's outside the ingredient's **Tolerance** from TinapayanRMS), the **Lot** it came from (a line from two lots names both) and its **Expiry**. Pick the Storekeeper under **Weighed By**, and press **Record Kit**. The sheet is *To check* once every kit is recorded. A kit whose use is posted to pre-weigh's stock cards ([Stock](#12-stock) → **Usage**) is kept as it was.
 2. **Check-weigh (QA, control C11).** Pick who in QA checks it; whoever weighed one of its kits isn't offered, as the person who weighs doesn't check-weigh. Press **Passed** when every ingredient is within its tolerance, from the right lot and expiry, labelled, and in the right kit: it's refused while a weight is outside its tolerance. Otherwise type what failed and press **Failed**: the sheet goes back to its Storekeeper, who corrects the kit and records it again, and QA checks it again.
-3. **Release (Production Supervisor, control C12).** Once QA has passed it, pick the Supervisor and press **Release to the Line**: both kits go together.
+3. **Release (Production Supervisor, control C12).** Once QA has passed it, pick the Supervisor and press **Release to Line**: both kits go together.
 4. **Received on the line (Line Lead).** Pick the Line Lead and press **Received** once both kits are there, labelled and intact, and the wet kit still cold.
 
 Once every Batch Sheet of a schedule is received, the schedule's orders are released by themselves (see [Orders](#6-orders)).
@@ -522,11 +522,11 @@ The list shows each requirement's schedule, production day and where it is: *To 
 A **Stock Adjustment Request** (section 7) puts right a stock card whose count differs, without anyone writing the counted figure in.
 
 1. **Raise** (a Storekeeper): pick the lot counted, type the grams counted on the shelf, pick who raises it and press **Raise**. It's numbered (SAR-2026-0001) with the card's balance as it is. It's refused when the count is what the card has.
-2. **Investigate** (the Production Planner, with the Storekeeper): write the cause found and press **Write Down the Cause**. If the material's condition is in doubt, QA labels it HOLD.
+2. **Investigate** (the Production Planner, with the Storekeeper): write the cause found and press **Record Cause**. If the material's condition is in doubt, QA labels it HOLD.
 3. **Approve** or **Decline** (Upper Management): whoever raised or investigated it isn't offered. Declined, the card stays as it is.
 4. **Post** (a Storekeeper): once approved, the difference goes onto the lot's stock card as an *Adjustment*, with the request's number and cause.
 
-**A lot no card has yet**, as in the first count of pre-weigh's shelf: tick **Not on a card yet**, pick the material, type the lot and expiry as its label has them, and the grams counted. Leave the expiry empty only for a material that has none, such as salt. It goes through the same steps, and posting it starts the lot's card.
+**A lot no card has yet**, as in the first count of pre-weigh's shelf: tick **New lot**, pick the material, type the lot and expiry as its label has them, and the grams counted. Leave the expiry empty only for a material that has none, such as salt. It goes through the same steps, and posting it starts the lot's card.
 
 The list shows each request's material, lot, difference and step; pick one to take it through its next step.
 
@@ -674,8 +674,8 @@ In a product's tab:
 
 - **Minimum Notice (Hours)**: the fewest hours between an order reaching Production and its pickup or delivery. An order with less is refused until an alternative is agreed. Empty: no minimum.
 - **Most a Day**: the most the shop can make of it in a day, all accepted orders together. An order that would go over it can't be accepted. Empty: no limit.
-- **On QA's High-Risk Product List**: cream puffs, chicken pies and other savory products, and anything else QA lists. Ticked, QA's limits show:
-  - **QA's Most a Day**: an order that takes the day over it is referred to QA, who decides before it's accepted.
+- **High-Risk Product**: cream puffs, chicken pies and other savory products, and anything else QA lists. Ticked, QA's limits show:
+  - **QA Daily Limit**: an order that takes the day over it is referred to QA, who decides before it's accepted.
   - **Hours to Customer**, **Held At**, **Chiller Space** and **Transport**: QA's other limits. An order's checks list them, for the Production Planner to check.
   - **For the Customer**: the storage and consume-by instruction, written on the acceptance for the store to give the customer.
 
@@ -771,7 +771,7 @@ A command that can't be used where you are says why in a bar at the bottom of th
 | "The database has been updated by a newer version of TinapayanBMS than this one…" | Another PC, or another copy, with a newer version has already updated the data, and this copy can't use it. Nothing was changed. Install the newer version on this PC (see [What an update does](#what-an-update-does)). |
 | "The database the app is set to use isn't TinapayanBMS's…" | The app was pointed at another program's database, and left it alone. Ask whoever set up the app to check the database it's set to use. |
 | The password is forgotten | Clear it, and the app asks for a new one. On the PC that holds the database, signed in to Windows as the app's user, open PowerShell, go to the TinapayanBMS folder, and run `powershell -ExecutionPolicy Bypass -File scripts\Reset-Password.ps1`. It asks first; answer **y**. The next time the app opens, or its window is locked, it asks you to set a new password. Nothing else changes, the auto-lock's minutes included. |
-| "Too many wrong tries: wait 30 seconds, then try again." | Five wrong passwords in a row make the next try wait half a minute. Check Caps Lock while you wait. |
+| "Too many attempts. Wait 30 seconds." | Five wrong passwords in a row make the next try wait half a minute. Check Caps Lock while you wait. |
 | "Some ingredients are split into more than the recipe has" on Prepare | Its recipe was cut in TinapayanRMS after the ingredient was split. On the Mixes screen, select the ingredient in a group it was moved to and move grams back, or press **Put Back Together**. |
 | "The printout couldn't be sent to the printer" | Check that the printer is on and connected, pick it again in Windows' print window, and print again. The packs are already recorded: **Print** beside Record Packs on the Prepare screen opens the preview again, while the app stays open. |
 | "Another PC changed this pack since the list was read" | Someone used, threw away or put back the pack on another PC first. The list now shows that; do the change again only if it's still needed. |

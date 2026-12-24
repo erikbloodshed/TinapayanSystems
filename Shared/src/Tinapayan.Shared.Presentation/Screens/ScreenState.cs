@@ -95,7 +95,7 @@ public abstract class ScreenState : ObservableState, IScreenPartHost
 
     /// <summary>What's asked before a form with changes to <paramref name="name"/> is left, and what each answer does.</summary>
     public static string UnsavedChangesQuestion(string name) =>
-        $"Save the changes to {name}?\n\nYes saves them. No throws them away. Cancel keeps them, and you stay on {name}.";
+        $"Save changes to {name}?";
 
     /// <summary>Set while the question about unsaved changes is up, so a second one arriving meanwhile is turned away.</summary>
     private bool _isAskingAboutUnsavedChanges;

@@ -18,11 +18,10 @@
 {
     <div id="copy-folder-banner" class="app-banner app-banner-reminder" role="status">
         <Icon Of="AppIcon.Warning" />
-        <span class="app-banner-message">Every backup is on MMS Server's PC only.</span>
-        <ActionButton Label="Set a Folder" Flat="true" OnClick="() => Settings.OpenAsync(SettingsPages.Backups)"
-                      Tooltip="Opens Settings → Backups, where Also Copy To sets a folder each automatic backup is copied to." />
+        <span class="app-banner-message">Backups are on the server only.</span>
+        <ActionButton Label="Set a Folder" Flat="true" OnClick="() => Settings.OpenAsync(SettingsPages.Backups)" />
         <ActionButton Icon="AppIcon.Cancel" Flat="true" CssClass="app-banner-close" OnClick="Status.CloseCopyFolderReminder"
-                      Tooltip="Hides this until TinapayanMMS starts again." />
+                      Tooltip="Hide until restart" />
     </div>
 }
 

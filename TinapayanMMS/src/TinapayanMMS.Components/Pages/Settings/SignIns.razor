@@ -24,7 +24,7 @@
                             }
                             else
                             {
-                                <ActionButton Label="End" Flat="true" OnClick="() => State!.EndSessionAsync(session)" Tooltip="Locks that window at its next step." />
+                                <ActionButton Label="End" Flat="true" OnClick="() => State!.EndSessionAsync(session)" Tooltip="Locks that window" />
                             }
                         </td>
                     </tr>
@@ -40,7 +40,7 @@
         </FormRow>
         <FormRow Label="Lock After (Minutes)" For="auto-lock-minutes">
             <NumberField ID="auto-lock-minutes" TValue="int" Format="N0" Min="0" Max="240" @bind-Value="State!.AutoLockMinutes" CssClass="field-narrow"
-                         Tooltip="Minutes without a key, click or scroll before a window locks itself; 0 for never" />
+                         Tooltip="0 = never" />
         </FormRow>
     </section>
 </div>

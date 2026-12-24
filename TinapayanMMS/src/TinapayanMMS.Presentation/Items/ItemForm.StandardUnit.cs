@@ -73,7 +73,7 @@ public sealed record ConversionPreview(string Label, decimal Before, ConvertedKi
 
     internal static string Problem(string label, decimal value, ConvertedKind kind, string unit) =>
         $"{label} would be {Shown(value)} {unit}: more than {(kind == ConvertedKind.Factor ? 6 : UnitConversionRules.Decimals)} decimals, "
-        + "or more than is kept. Pick a unit it converts to exactly.";
+        + "or more than is kept. Select a unit it converts to exactly.";
 
     /// <summary>A figure with every decimal it has and none it hasn't: 0.01255, 25,000.</summary>
     public static string Shown(decimal value) =>
@@ -130,7 +130,7 @@ public sealed partial class ItemForm
             {
                 // Read again under the question (a save on another PC): the answer was to figures the form no longer shows.
                 RaisePropertyChanged(nameof(StandardUnit));
-                ErrorMessage = $"{savedItem.Name} was read again while the question was open, as it was saved since. Pick its standard unit again.";
+                ErrorMessage = $"{savedItem.Name} was read again while the question was open, as it was saved since. Select its standard unit again.";
                 return;
             }
 

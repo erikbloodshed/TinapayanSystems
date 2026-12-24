@@ -427,7 +427,7 @@ public sealed class IngredientLineRow : ObservableRow
         {
             if (row.Ingredient is not { } ingredient)
             {
-                throw new BusinessRuleException($"Pick the ingredient for the {row.Grams:#,0.##} g line of {madeInto}, or delete that line.");
+                throw new BusinessRuleException($"Select the ingredient for the {row.Grams:#,0.##} g line of {madeInto}, or delete that line.");
             }
 
             if (row.Grams is not > 0m)

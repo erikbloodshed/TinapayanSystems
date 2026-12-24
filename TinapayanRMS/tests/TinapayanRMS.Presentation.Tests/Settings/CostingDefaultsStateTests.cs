@@ -139,16 +139,16 @@ public class CostingDefaultsStateTests(DatabaseFixture fixture) : PersistenceTes
         await state.RecalculateCostsCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        state.SuccessMessage.Should().Be("Costs recalculated: 1 made or linked ingredient was out of date, and is right now.");
+        state.SuccessMessage.Should().Be("Costs recalculated. 1 ingredient updated.");
         await using var check = CreateDbContext();
         (await check.RawMaterials.SingleAsync(m => m.Id == syrupId, Cancellation)).BufferedCostPerBaseUnit
             .Should().Be(0.05m, "₱50 of flour over the 1,000 g it makes");
     });
 
     [Test]
-    [Arguments(0, "Costs recalculated: every one was already up to date.")]
-    [Arguments(1, "Costs recalculated: 1 made or linked ingredient was out of date, and is right now.")]
-    [Arguments(2, "Costs recalculated: 2 made or linked ingredients were out of date, and are right now.")]
+    [Arguments(0, "Costs recalculated. No changes.")]
+    [Arguments(1, "Costs recalculated. 1 ingredient updated.")]
+    [Arguments(2, "Costs recalculated. 2 ingredients updated.")]
     public void RecalculatedText_says_how_many_were_out_of_date(int ingredients, string expected)
     {
         CostingDefaultsState.RecalculatedText(new CostRecalculation(ingredients)).Should().Be(expected);

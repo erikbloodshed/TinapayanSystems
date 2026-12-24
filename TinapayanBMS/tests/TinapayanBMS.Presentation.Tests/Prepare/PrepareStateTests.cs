@@ -440,7 +440,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         viewModel.SelectedLine = viewModel.Lines.First(l => l.Ingredient == "Salt");
         await viewModel.RemoveMixCommand.ExecuteAsync();
 
-        viewModel.SuccessMessage.Should().Be("Ube Filling was taken off the worksheet.");
+        viewModel.SuccessMessage.Should().Be("Ube Filling removed.");
         viewModel.Lines.Select(l => l.Mix).Distinct().Should().Equal("Pandesal Dough · 1 batch");
         viewModel.BlockedNote.Should().BeNull();
         viewModel.WorksheetTitle.Should().Be("Worksheet: Pandesal Dough × 1 batch");

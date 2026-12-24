@@ -9,7 +9,7 @@
 
 @* The Wastage view (WR): the wastage reports in a table beside a strip of tabs, one open in each. A report leaves stock as it's posted. *@
 <div class="record-screen">
-    <FormsListCard List="State!.List" Title="Wastage" NewTooltip="New Wastage Report" CanEdit="_canEdit" SearchHint="Search by number or who">
+    <FormsListCard List="State!.List" Title="Wastage" NewTooltip="New Wastage Report" CanEdit="_canEdit" SearchHint="Search by number or name">
         <Toolbar>
             <StockControlViews Showing="stock-control/wastage" />
         </Toolbar>
@@ -25,7 +25,7 @@
         else
         {
             <section class="card empty-record">
-                <p>No wastage report is open.</p>
+                <p>No wastage report open.</p>
                 @if (_canEdit)
                 {
                     <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Wastage Report" />

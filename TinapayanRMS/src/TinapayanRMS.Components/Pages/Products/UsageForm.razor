@@ -17,7 +17,7 @@
     }
     @if (State.UsageForm.IsFormNewMovingToSubRecipes)
     {
-        <span class="badge badge-warning" data-title="Save puts it on Sub-Recipes, named after this product and role, and links it. Pick a product-owned role to keep it here.">Moves to Sub-Recipes on Save</span>
+        <span class="badge badge-warning" data-title="Use a product-owned role to keep here">Moves to Sub-Recipes on Save</span>
     }
 
     @if (State.UsageForm.IsFormPickingSource)
@@ -25,7 +25,7 @@
         <div class="usage-row">
             <label class="form-label" for="usage-source">Existing Sub-Recipe</label>
             <PickField ID="usage-source" TItem="LinkableSubRecipeOption" Items="State.UsageForm.LinkableSubRecipes" TextField="DisplayName" Value="State.UsageForm.EditingUsageSource" ValueChanged="State.UsageForm.PickSource"
-                       Tooltip="Link one from Sub-Recipes, or copy another product's own as a new one named after this product." />
+                       Tooltip="Another product's own is copied" />
         </div>
     }
 
@@ -33,11 +33,11 @@
         <div class="usage-badges">
             @if (State.UsageForm.EditingUsage?.IsReleasing == true)
             {
-                <span class="badge badge-warning" data-title="Save moves it to Sub-Recipes with its name and lines, and links it. Undo or Revert to keep it here.">Moves to Sub-Recipes on Save</span>
+                <span class="badge badge-warning" data-title="Undo or Revert to keep here">Moves to Sub-Recipes on Save</span>
             }
             @if (State.UsageForm.EditingUsage is { IsMovingToInHouse: true } moving)
             {
-                <span class="badge badge-warning" data-title="Save moves it to Sub-Recipes, links it, and adds a made ingredient from it. Undo or Revert to keep it here.">@moving.MovingToInHouseText</span>
+                <span class="badge badge-warning" data-title="Undo or Revert to keep here">@moving.MovingToInHouseText</span>
             }
             @if (State.UsageForm.IsShowingLinkBadge && State.UsageForm.EditingUsage is { } linked)
             {
@@ -46,13 +46,13 @@
                     @linked.LinkedFromText
                 </button>
                 <CommandButton Command="State.UsageForm.StartChangingLinkCommand" Icon="AppIcon.Edit" Flat="true"
-                               Tooltip="Link another sub-recipe instead, keeping the piece size and add-ins." />
+                               Tooltip="Change Link" />
             }
             @if (State.UsageForm.IsChangingLink)
             {
                 <PickField TItem="LinkableSubRecipeOption" Items="State.UsageForm.ChangeLinkOptions" TextField="DisplayName" Value="State.UsageForm.ChangeLinkTarget" ValueChanged="State.UsageForm.PickLinkTarget"
-                           Placeholder="Link instead…" CssClass="change-link" Tooltip="A sub-recipe from the Sub-Recipes screen to link in this one's place" />
-                <CommandButton Command="State.UsageForm.CancelChangingLinkCommand" Icon="AppIcon.Cancel" Flat="true" Tooltip="Keep the link as it is" />
+                           Placeholder="Link instead…" CssClass="change-link" />
+                <CommandButton Command="State.UsageForm.CancelChangingLinkCommand" Icon="AppIcon.Cancel" Flat="true" Tooltip="Cancel" />
             }
         </div>
 
@@ -61,40 +61,40 @@
             <div class="usage-role">
                 <label class="form-label" for="usage-role">Role</label>
                 <PickField ID="usage-role" TItem="SubRecipeRole" Items="State.UsageForm.FormRoleOptions" TextField="Name" Value="State.UsageForm.EditingUsageRole" ValueChanged="State.UsageForm.PickRole" CssClass="role-picker"
-                           Tooltip="What it's called in the recipe. Roles are added in Settings → Recipe Roles." />
+                           Tooltip="Edit roles in Settings → Recipe Roles" />
                 <label class="form-label" for="usage-name">Name (optional)</label>
                 <TextField ID="usage-name" @bind-Value="State.UsageForm.EditingUsageName" CssClass="usage-name"
-                           Tooltip="Tells apart sub-recipes in the same role, e.g. Filling: Ube and Filling: Cheese. Optional for the only one." />
+                           Tooltip="Optional if the role is used once" />
             </div>
         }
 
         <div class="usage-actions">
             @if (State.UsageForm.HasFormAddIns)
             {
-                <button type="button" class="badge badge-link" @onclick="GoToAddInsAsync" data-title="This product adds extras to the linked recipe. Click to see them.">@State.UsageForm.FormAddInsBadgeText</button>
+                <button type="button" class="badge badge-link" @onclick="GoToAddInsAsync" data-title="View add-ins">@State.UsageForm.FormAddInsBadgeText</button>
             }
             @if (State.UsageForm.IsFormShowingNoAddIns)
             {
-                <span class="badge badge-muted" data-title="No extras on the linked recipe. Add colouring, flavouring or inclusions under its lines.">@State.UsageForm.FormAddInsBadgeText</span>
+                <span class="badge badge-muted">@State.UsageForm.FormAddInsBadgeText</span>
             }
             @if (!State.UsageForm.IsAddingUsage && State.UsageForm.EditingUsage is { } usage)
             {
                 @if (State.UsageForm.IsEditingLinkedUsage)
                 {
                     <ActionButton Icon="AppIcon.Unlink" Label="Unlink" OnClick="() => Commands.Run(State.Recipe.UnlinkCommand, usage)" Disabled="!State.Recipe.UnlinkCommand.CanExecute(usage)"
-                                  Tooltip="Make a copy for this product alone, whatever its role. The original stays on Sub-Recipes; others can copy it but not link it." />
+                                  Tooltip="Own copy; the original stays in Sub-Recipes" />
                     <ActionButton Icon="AppIcon.Copy" Label="Copy" OnClick="() => Commands.Run(State.Recipe.MakeCopyCommand, usage)" Disabled="!State.Recipe.MakeCopyCommand.CanExecute(usage)"
-                                  Tooltip="Copy it to change its lines for this product alone. Save keeps the copy, named after this product, in its place." />
+                                  Tooltip="Editable copy, on Save" />
                 }
                 @if (State.UsageForm.IsEditingOwnedUsage)
                 {
                     <ActionButton Icon="AppIcon.Link" Label="Move to Sub-Recipes" OnClick="() => Commands.Run(State.Recipe.MoveToSubRecipesCommand, usage)" Disabled="!State.Recipe.MoveToSubRecipesCommand.CanExecute(usage)"
-                                  Tooltip="Save moves it to Sub-Recipes, linked here, so other products can link it too." />
+                                  Tooltip="Shared with other products, on Save" />
                 }
                 @if (State.UsageForm.CanMoveEditingUsageToInHouse)
                 {
                     <ActionButton Icon="AppIcon.InHouse" Label="Move to In-House" OnClick="() => Commands.Run(State.Recipe.MoveToInHouseCommand, usage)" Disabled="!State.Recipe.MoveToInHouseCommand.CanExecute(usage)"
-                                  Tooltip="Save makes it a made ingredient other recipes can use, and moves it to Sub-Recipes, linked here." />
+                                  Tooltip="Usable in other recipes, on Save" />
                 }
             }
         </div>
@@ -115,7 +115,7 @@
                     {
                         <div class="button-row">
                             <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="() => _lines?.InsertLineAsync() ?? Task.CompletedTask"
-                                          Tooltip="Adds a blank line above the selected one, or at the end. Insert." />
+                                          Tooltip="Insert key" />
                             <CommandButton Command="State.UsageForm.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
                         </div>
                     }
@@ -127,7 +127,7 @@
                 <div id="usage-add-ins" class="add-ins">
                     <div class="add-ins-heading">
                         <span class="group-heading">Add-Ins</span>
-                        <button type="button" class="badge badge-link" @onclick="GoToTopAsync" data-title="Scroll back up to the linked recipe's lines.">Go to top</button>
+                        <button type="button" class="badge badge-link" @onclick="GoToTopAsync" data-title="Back to linked recipe">Go to top</button>
                     </div>
                     <IngredientLinesGrid @ref="_addIns" Items="State.UsageForm.FormAddIns" NewItem="@(State.UsageForm.Sections.IsLocked ? null : State.UsageForm.NewFormAddIn)" Ingredients="State.Ingredients"
                                          @bind-SelectedItem="State.UsageForm.SelectedFormAddIn" PercentHeader="@State.UsageForm.UsageFormPercentHeader"
@@ -138,7 +138,7 @@
                         {
                             <div class="button-row">
                                 <ActionButton Icon="AppIcon.Add" Label="Insert Add-In" OnClick="() => _addIns?.InsertLineAsync() ?? Task.CompletedTask"
-                                              Tooltip="Adds a blank add-in above the selected one, or at the end. Insert." />
+                                              Tooltip="Insert key" />
                                 <CommandButton Command="State.UsageForm.RemoveAddInCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Add-In" />
                             </div>
                         }
@@ -149,11 +149,11 @@
 
         <div class="piece-size">
             <div class="stat-tiles">
-                <div class="stat-tile" data-title="This section's cost per piece: the batch cost shared by weight per piece.">
+                <div class="stat-tile">
                     <div class="caption">Cost/piece</div>
                     <div class="stat-value">@State.UsageForm.UsageFormCostPerPieceText</div>
                 </div>
-                <div class="stat-tile" data-title="What the whole batch costs: its lines, and this product's add-ins to them.">
+                <div class="stat-tile" data-title="Includes add-ins">
                     <div class="caption">Batch cost</div>
                     <div class="stat-value">@State.UsageForm.UsageFormBatchCostText</div>
                 </div>
@@ -163,11 +163,11 @@
             @if (State.UsageForm.Sections.IsLocked)
             {
                 <div class="param-row">
-                    <span class="badge badge-muted" data-title="Its lines and piece size wait until it's unlocked; the sections using it cost it.">Locked as an ingredient</span>
+                    <span class="badge badge-muted" data-title="Unlock to edit">Locked as an ingredient</span>
                 </div>
                 <div class="param-row">
                     <CommandButton Command="State.UsageForm.Sections.UnlockCommand" Icon="AppIcon.Edit" Label="Unlock"
-                                   Tooltip="Lets you change its lines, and give it pieces of what the sections using it leave." />
+                                   Tooltip="Allows edits and its own pieces" />
                 </div>
             }
             else
@@ -175,24 +175,24 @@
                 <div class="param-row">
                     <label for="usage-weight">Weight/piece (g)</label>
                     <NumberField ID="usage-weight" TValue="decimal" Value="State.UsageForm.EditingUsageWeightPerPiece" ValueChanged="State.UsageForm.TypeWeightPerPiece" Min="0" CssClass="param-field"
-                                 Tooltip="Batch weight per piece. Typing it works out the yield." />
+                                 Tooltip="Sets the yield" />
                 </div>
                 <div class="param-row">
                     <label for="usage-yield">Yield (pcs)</label>
                     <NumberField ID="usage-yield" TValue="decimal" Value="State.UsageForm.EditingUsageYield" ValueChanged="State.UsageForm.TypeYield" Min="0" CssClass="param-field"
-                                 Tooltip="Pieces per batch, of what the recipe's other sections leave of it. Typing it works out the weight per piece." />
+                                 Tooltip="Sets the weight per piece" />
                 </div>
                 @if (State.UsageForm.Sections.LockCommand.CanExecute())
                 {
                     <div class="param-row">
                         <CommandButton Command="State.UsageForm.Sections.LockCommand" Icon="AppIcon.Lock" Label="Lock"
-                                       Tooltip="Makes it only the ingredient of the sections using it again: no pieces of its own, and its lines read-only." />
+                                       Tooltip="Read-only ingredient of other sections" />
                     </div>
                 }
             }
 
             <div class="group-heading">Computed</div>
-            <div class="param-row" data-title="Its lines, this product's add-ins, and any of the recipe's other sections on its lines. Yield and weight per piece share it out, less what other sections use of it.">
+            <div class="param-row" data-title="Includes add-ins and nested sections">
                 <span>Total weight</span>
                 <span>@State.UsageForm.UsageFormTotalWeightText</span>
             </div>

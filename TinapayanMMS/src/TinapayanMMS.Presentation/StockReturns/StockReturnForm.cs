@@ -71,8 +71,8 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
         ReturnCommand = new ScreenCommand(() => RunSaveAsync(ReturnAsync), () => CanReturn);
         ReopenCommand = new ScreenCommand(
             () => RunWithConfirmationAsync(
-                $"Reopen {Number}? What it moved stays as it is until the next Return, which moves only what you change.",
-                () => StepAsync(_editor.ReopenAsync, "reopened: change it, then Return")),
+                $"Reopen {Number}? Stock stays as is until the next Return.",
+                () => StepAsync(_editor.ReopenAsync, "reopened")),
             () => !History.IsDirty && AreDetailsReady && CanEdit && StockReturnRules.CanReopen(Status));
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, this), () => EditingId != 0 && CanEditLines && !HasReturned);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
@@ -517,8 +517,7 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
         }
 
         await ShowSavedAsync(await _editor.SaveAsync(Request(), CancellationToken.None));
-        SuccessMessage = $"{Number} is saved as a draft: Return it when the "
-            + (Direction == ReturnDirection.ToSupplier ? "goods go back." : "materials are back on the shelf.");
+        SuccessMessage = $"{Number} saved as a draft.";
     }
 
     private async Task ReturnAsync()
@@ -530,8 +529,8 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
 
         await ShowSavedAsync(await _editor.ReturnAsync(Request(), CancellationToken.None));
         SuccessMessage = Direction == ReturnDirection.ToSupplier
-            ? $"{Number} is returned: the goods are out of stock, back to {Supplier?.Name}."
-            : $"{Number} is returned: the materials are back in stock.";
+            ? $"{Number} returned to {Supplier?.Name}. Stock deducted."
+            : $"{Number} returned. Stock added.";
     }
 
     private async Task StepAsync(Func<StockReturnStep, CancellationToken, Task> take, string done)

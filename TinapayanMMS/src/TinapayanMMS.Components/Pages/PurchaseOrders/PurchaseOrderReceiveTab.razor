@@ -21,9 +21,9 @@
             @if (State.CanReceive)
             {
                 <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync"
-                              Tooltip="Insert Line: a blank row above the one picked, or at the bottom. Insert." />
+                              Tooltip="Insert key" />
                 <CommandButton Command="State.RemoveReceiveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line"
-                               Tooltip="Remove Line: takes the row picked off the tab. Save then takes its goods back out of stock." />
+                               Tooltip="Reverses its stock on Save" />
             }
             <ExportTableButton Title="Received" Of="@State.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State.ReceiveLines.All(l => l.IsBlank)" />
         </div>
@@ -39,7 +39,7 @@
                 Print:
                 @foreach (var day in State.ReceivedDays)
                 {
-                    <a href="" @onclick="() => PrintReceipt(day)" @onclick:preventDefault data-title="Print: previews the slip of what came in on this day.">@day.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</a>
+                    <a href="" @onclick="() => PrintReceipt(day)" @onclick:preventDefault data-title="Print">@day.ToString("MMM d, yyyy", System.Globalization.CultureInfo.CurrentCulture)</a>
                 }
             </span>
         }
@@ -47,11 +47,11 @@
     <div class="button-row form-extra">
         @if (State.CanReceive)
         {
-            <CommandButton Command="State.AutoFillCommand" Icon="AppIcon.Download" Label="Auto Fill" Tooltip="Auto Fill: a row for each of the order's lines still to come, what's left of it" />
+            <CommandButton Command="State.AutoFillCommand" Icon="AppIcon.Download" Label="Auto Fill" Tooltip="All outstanding lines" />
         }
         @if (State.CanEdit && State.EditingId != 0 && State.Status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived)
         {
-            <CommandButton Command="State.CompleteCommand" Icon="AppIcon.Apply" Label="Complete Order" Tooltip="Complete Order: nothing more will come against it (asks why if some is still to come)." />
+            <CommandButton Command="State.CompleteCommand" Icon="AppIcon.Apply" Label="Complete Order" Tooltip="No further receiving" />
         }
     </div>
 </div>
@@ -87,7 +87,6 @@
         [
             new("Item", l => State!.OrderLineOf(l)?.Text)
             {
-                Tooltip = "The order's line it brings in, by its item.",
                 Show = row => @<span data-title="@State!.OrderLineOf(row)?.Text">@State!.OrderLineOf(row)?.Text</span>,
                 Edit = row => @<PickField TItem="OrderLineChoice" Items="State!.OrderLineChoices" TextOf="c => c.Text" CssClass="cell-field" Deferred="true" PopupWidth="340px"
                                           Value="State!.OrderLineOf(row)" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.OrderLineId), static (ReceivedLineRow r, OrderLineChoice? v) => r.OrderLineId = v?.LineId))" />,
@@ -102,7 +101,6 @@
             new("Unit", l => l.Unit?.Abbreviation)
             {
                 CssClass = "col-unit",
-                Tooltip = "One of the item's units: the order line's to start with.",
                 Edit = row =>
                     @<PickField TItem="UnitOfMeasureDetail" Items="State!.ReceiveUnitsFor(row)" TextOf="u => u.Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="220px"
                                 Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Unit), static (ReceivedLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
@@ -127,12 +125,12 @@
         [
             new("Received", l => l.ReceivedOn)
             {
-                CssClass = "col-date", Format = DateField.Format, Tooltip = "The day it came, today at the latest: the row above's, or today, to start with.",
+                CssClass = "col-date", Format = DateField.Format, Tooltip = "Today at the latest",
                 Edit = row => @<DateField Value="row.ReceivedOn" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.ReceivedOn), static (ReceivedLineRow r, DateOnly? v) => r.ReceivedOn = v))" CssClass="cell-field" />,
             },
             new("Supplier's SI/DR", l => l.Reference)
             {
-                CssClass = "col-reference", Tooltip = "The number of the supplier's sales invoice (SI) or delivery receipt (DR) it came on: the row above's to start with.",
+                CssClass = "col-reference", Tooltip = "SI or DR number",
                 Edit = row => @<TextField Value="@row.Reference" ValueChanged="@(Cells.Of(row, nameof(ReceivedLineRow.Reference), static (ReceivedLineRow r, string v) => r.Reference = v))" CssClass="cell-field" />,
             },
         ];

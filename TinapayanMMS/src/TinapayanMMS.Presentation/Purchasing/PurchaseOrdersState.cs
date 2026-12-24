@@ -174,7 +174,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
             id,
             asker,
             asker is { EditingId: var editing, Number: { } number } && editing == id
-                ? $"Delete {number}? It goes for good, with any lines typed on its Receive tab, and its number isn't used again. This can't be undone."
+                ? $"Delete {number}? Its unsaved receipts go with it. This can't be undone."
                 : "Delete this purchase order? This can't be undone.",
             () => _editor.DeleteAsync(
                 asker is { EditingId: var opened } && opened == id ? asker.DeleteStep : new PurchaseOrderStep(id, SavedVersionRules.OpenedAs(Summaries.FirstOrDefault(o => o.Id == id)?.UpdatedAt)),
@@ -295,7 +295,7 @@ public sealed class ReorderState : ScreenState
             CancellationToken.None);
         await LoadCommand.ExecuteAsync();
         await _view.OpenMadeAsync(ids);
-        SuccessMessage = ids.Count == 1 ? "1 purchase order made: goods can come against it." : $"{ids.Count} purchase orders made: goods can come against them.";
+        SuccessMessage = ids.Count == 1 ? "1 purchase order created." : $"{ids.Count} purchase orders created.";
     }
 }
 

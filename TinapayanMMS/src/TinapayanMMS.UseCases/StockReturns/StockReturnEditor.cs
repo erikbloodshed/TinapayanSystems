@@ -339,22 +339,22 @@ internal sealed class StockReturnEditor(
             var supplier = typed.SupplierId is { } id ? await suppliers.FindAsync(id, cancellationToken) : null;
             if (supplier is null)
             {
-                throw new BusinessRuleException("Pick the supplier the goods go back to.");
+                throw new BusinessRuleException("Select the supplier the goods go back to.");
             }
 
             if (!supplier.IsActive && supplier.Id != stored?.SupplierId)
             {
-                throw new BusinessRuleException($"{supplier.Name} is out of use: pick another.");
+                throw new BusinessRuleException($"{supplier.Name} is out of use: select another.");
             }
 
             return supplier.Id;
         }
 
         var department = (await departments.GetAllAsync(cancellationToken)).FirstOrDefault(d => d.Id == typed.DepartmentId)
-            ?? throw new BusinessRuleException("Pick the department the materials come back from.");
+            ?? throw new BusinessRuleException("Select the department the materials come back from.");
         if (!department.IsActive && department.Id != stored?.DepartmentId)
         {
-            throw new BusinessRuleException($"{department.Name} is out of use (Settings → Departments): pick another.");
+            throw new BusinessRuleException($"{department.Name} is out of use (Settings → Departments): select another.");
         }
 
         return department.Id;

@@ -153,7 +153,7 @@ public class PurchaseOrderRulesTests
         Saved(1).StandardQuantity.Should().Be(50m, "flour keeps the sack it was saved in");
         Saved(2).StandardQuantity.Should().Be(100m, "a sack of sugar is 50 kg, whatever a sack of flour was");
         var salt = () => Saved(3);
-        salt.Should().Throw<BusinessRuleException>().WithMessage("Line 1: Salt isn't counted in that unit. Pick one of its own.");
+        salt.Should().Throw<BusinessRuleException>().WithMessage("Line 1: Salt isn't counted in that unit. Select one of its own.");
         await Task.CompletedTask;
     }
 

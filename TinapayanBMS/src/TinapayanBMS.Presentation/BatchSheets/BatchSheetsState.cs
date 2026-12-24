@@ -204,8 +204,8 @@ public sealed class BatchSheetsState : ScreenState, IRecordOpener
         await _sheets.CheckAsync(sheet.Id, sheet.Version, CheckerToPick!, passed, CheckNote, Now(), CancellationToken.None);
         await ReadAsync(sheet.Id);
         SuccessMessage = passed
-            ? $"{sheet.Number} passed its check-weigh. The Production Supervisor releases it."
-            : $"{sheet.Number} failed its check-weigh: its Storekeeper corrects the kit, records it again, and QA checks it again.";
+            ? $"{sheet.Number} passed its check-weigh. Next: Production Supervisor releases it."
+            : $"{sheet.Number} failed its check-weigh. Correct the kit, record it again, then recheck.";
     }
 
     private async Task ReleaseAsync()

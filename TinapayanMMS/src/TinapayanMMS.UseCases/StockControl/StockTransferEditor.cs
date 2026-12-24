@@ -159,7 +159,7 @@ internal sealed class StockTransferEditor(
 
             if (!active.Contains(line.ToLocationId))
             {
-                throw new BusinessRuleException($"Line {line.SortOrder}: that location isn't in use. Pick another.");
+                throw new BusinessRuleException($"Line {line.SortOrder}: that location isn't in use. Select another.");
             }
         }
 

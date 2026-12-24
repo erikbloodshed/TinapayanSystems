@@ -140,7 +140,7 @@ public sealed class StockReturnsState : RecordViewState<StockReturnForm>, IForms
 
     internal Task DeleteAsync(int id, StockReturnForm? asker) =>
         DeleteRecordAsync(
-            id, asker, "Delete this draft return? This can't be undone, and its number isn't used again.",
+            id, asker, "Delete this draft return? This can't be undone.",
             () => _editor.DeleteAsync(
                 asker is { EditingId: var opened } && opened == id ? asker.DeleteStep : new StockReturnStep(id, SavedVersionRules.OpenedAs(Summaries.FirstOrDefault(r => r.Id == id)?.UpdatedAt)),
                 CancellationToken.None));

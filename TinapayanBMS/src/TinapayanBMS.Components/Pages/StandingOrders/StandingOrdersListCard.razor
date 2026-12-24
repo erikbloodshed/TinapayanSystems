@@ -15,7 +15,7 @@
         <SfDatePicker ID="generate-to" TValue="DateTime" Value="State.GenerateTo.ToDateTime(TimeOnly.MinValue)"
                       ValueChanged="(DateTime day) => State.GenerateTo = DateOnly.FromDateTime(day)" Format="d MMM" />
         <CommandButton Command="State.GenerateCommand" Icon="AppIcon.StandingOrders" Label="Generate"
-                       Tooltip="Makes a received order for each day in the range an active standing order is for, skipping a day it has made one for. They're checked and accepted on the Orders screen." />
+                       Tooltip="One order per day; existing days skipped" />
     </div>
 
     <div class="list-toolbar">

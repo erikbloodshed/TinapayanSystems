@@ -10,7 +10,7 @@
         <h2 class="section-header">My Default Location</h2>
         <FormRow Label="Default Location" For="my-default-location">
             <PickField TItem="LocationDetail" ID="my-default-location" Items="State!.Locations" Value="State!.DefaultLocation" TextOf="l => l.Name"
-                       AllowEmpty="true" Placeholder="@(State!.ShopDefaultName.Length > 0 ? $"The shop's default: {State!.ShopDefaultName}" : "The shop's default")"
+                       AllowEmpty="true" Placeholder="@(State!.ShopDefaultName.Length > 0 ? $"Shop default: {State!.ShopDefaultName}" : "Shop default")"
                        ValueChanged="location => State!.SetDefaultLocationAsync(location)" />
         </FormRow>
     </section>
@@ -25,7 +25,7 @@
                 <TextField ID="new-password" Password="true" Value="@State!.NewPassword" ValueChanged="v => Typed(() => State!.NewPassword = v)"
                            Tooltip="@($"At least {AccountPasswordRules.MinLength} characters")" />
             </FormRow>
-            <FormRow Label="Type It Again" For="password-confirmation">
+            <FormRow Label="Confirm Password" For="password-confirmation">
                 <TextField ID="password-confirmation" Password="true" Value="@State!.Confirmation" ValueChanged="v => Typed(() => State!.Confirmation = v)"
                            OnEnter="ChangePasswordAsync" />
             </FormRow>

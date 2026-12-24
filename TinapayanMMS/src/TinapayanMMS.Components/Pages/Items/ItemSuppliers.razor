@@ -35,6 +35,6 @@
     private static LineColumn<CatalogRow> PriceColumn(string title) => new(title, r => r.LastPrice)
     {
         CssClass = "col-price", IsNumber = true, Format = "#,0.00##", ExcelFormat = "#,##0.00##",
-        Tooltip = "What one cost when it last came from them, before discount. Any VAT is in it.",
+        Tooltip = "Last price, before discount, VAT included",
     };
 }

@@ -442,7 +442,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         state.View.List.SubRecipeTree.Roots.Select(f => f.Title).Should().Equal("Dough", "New folder");
         state.View.List.SelectedTreeNode.Should().BeSameAs(folder);
         state.View.List.TreeNameEdit!.Node.Should().BeSameAs(folder);
-        state.View.List.TreeNameEdit.Hint.Should().Contain("a section in the recipes that use it");
+        state.View.List.TreeNameEdit.Hint.Should().Contain("Settings → Recipe Roles");
         state.View.List.TreeMenuFor(folder).Should().BeEmpty();
 
         await state.LoadCommand.ExecuteAsync();
@@ -579,7 +579,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         asked.InitialValue.Should().Be("Custard", "the name starts as the sub-recipe's");
         asked.Choices[asked.InitialChoice].Should().Be("In-House");
         asked.Number.Should().Be(new ChoicePromptNumber("Weight Loss %", 3m, 0m, 99.99m), "it starts where a new made ingredient on Raw Materials does");
-        asked.Message.Should().Contain("Custard stays here as it is");
+        asked.Message.Should().Contain("Made from Custard, which stays in Sub-Recipes");
         state.View.List.Rows.Should().ContainSingle(r => r.Id == custardId, "the recipe stays where it's written");
         state.SuccessMessage.Should().Be("Custard Filling was added to In-House, made from Custard, with 5% weight loss.");
         var made = state.Ingredients.Should().ContainSingle(m => m.Name == "Custard Filling").Subject;
@@ -614,7 +614,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.SubRecipeTree.Find(baseId)).Single(i => i.Header == "Make In-House Ingredient…"));
 
         state.ErrorMessage.Should().BeNull();
-        message.Should().Contain("Ube Base stays here as it is");
+        message.Should().Contain("Made from Ube Base, which stays in Sub-Recipes");
         state.SuccessMessage.Should().Be("Ube Filling was added to In-House, made from Ube Base, with 0% weight loss.");
         state.SelectedRow!.Id.Should().Be(baseId, "it stays on the list, and on the form");
         state.Batch.Lines.Select(l => (l.Ingredient!.Name, l.Grams)).Should().Equal(("Ube", 300m), ("Milk", 100m));
@@ -957,7 +957,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
 
         (await view.CloseTabAsync(sweetTab)).Should().Be(closes);
 
-        asked.Should().ContainSingle().Which.Should().StartWith("Save the changes to Sweeter Dough?");
+        asked.Should().ContainSingle().Which.Should().StartWith("Save changes to Sweeter Dough?");
         view.Tabs.All.Contains(sweetTab).Should().Be(!closes);
         (await NameOfAsync(sweetId)).Should().Be(savedName);
         if (!closes)

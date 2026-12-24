@@ -24,7 +24,7 @@
                            Value="State!.SelectedStatus" ValueChanged="ShowStatus" />
             </div>
             <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Label="Undo"
-                           Tooltip="Puts the packs the last Use, Use Batch or Discard changed back on hand." />
+                           Tooltip="Undoes the last Use or Discard" />
         </div>
 
         <div class="packs-sections">
@@ -78,7 +78,7 @@
         }
         else
         {
-            <p class="muted">No pack is picked.</p>
+            <p class="muted">No pack selected.</p>
         }
 
         @if (State!.SelectedPack is not null)
@@ -96,16 +96,16 @@
         }
 
         <div class="button-row pack-actions">
-            <CommandButton Command="State!.UseCommand" Label="Use" Primary="true" Tooltip="Marks the pack used." />
+            <CommandButton Command="State!.UseCommand" Label="Use" Primary="true" />
             <CommandButton Command="State!.UseBatchCommand" Label="Use Batch"
-                           Tooltip="Marks the pack used, with every other pack of its batch still on hand: the Main, Dry and Wet of one batch, mixed together." />
-            <CommandButton Command="State!.PutBackCommand" Label="Put Back" Tooltip="Puts a used or thrown-away pack back on hand." />
+                           Tooltip="All packs of the batch" />
+            <CommandButton Command="State!.PutBackCommand" Label="Put Back" Tooltip="Returns it to on hand" />
         </div>
 
         <div class="pack-discard">
             <label class="form-label" for="pack-discard-reason">Reason</label>
-            <TextField ID="pack-discard-reason" @bind-Value="State!.DiscardReason" Placeholder="Why it's thrown away" CssClass="field-wide" />
-            <CommandButton Command="State!.DiscardCommand" Label="Discard" Tooltip="Marks the pack thrown away, for the reason typed beside it." />
+            <TextField ID="pack-discard-reason" @bind-Value="State!.DiscardReason" Placeholder="Reason" CssClass="field-wide" />
+            <CommandButton Command="State!.DiscardCommand" Label="Discard" Tooltip="Requires a reason" />
         </div>
     </section>
 </div>

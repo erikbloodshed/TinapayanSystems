@@ -94,7 +94,7 @@ public class SavedBatchRulesTests
         valid.Should().NotThrow();
         Refused(b => b.Name = "  ", "Give the batch a name.");
         Refused(b => b.Name = new string('x', SavedBatch.NameMaxLength + 1), "A batch's name can be at most 100 characters.");
-        Refused(b => b.RmsSubAssemblyId = 0, "Pick the mix the batch is made of.");
+        Refused(b => b.RmsSubAssemblyId = 0, "Select the mix the batch is made of.");
         Refused(b => b.Multiplier = 0m, "A batch is more than 0 and at most 100 of its mix.");
         Refused(b => b.Multiplier = 101m, "A batch is more than 0 and at most 100 of its mix.");
         Refused(b => b.Members.Add(new SavedBatchMember { RmsProductId = UbeRoll }), "A product is in the batch only once.");

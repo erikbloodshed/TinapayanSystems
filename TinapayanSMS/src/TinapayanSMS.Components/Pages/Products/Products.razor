@@ -12,8 +12,7 @@
         <Toolbar>
             <PickField ID="products-show" TItem="Choice<bool>" Items="ProductsList.ShowChoices" TextOf="c => c.Text"
                        Value="ProductsList.ShowChoices.FirstOrDefault(c => c.Value == State!.List.ShowInactive)"
-                       ValueChanged="c => { if (c is not null) State!.List.ShowInactive = c.Value; }"
-                       Tooltip="Which products show: the ones still sold, or all of them." />
+                       ValueChanged="c => { if (c is not null) State!.List.ShowInactive = c.Value; }" />
         </Toolbar>
     </RecordListCard>
 
@@ -27,7 +26,7 @@
         else
         {
             <section class="card empty-record">
-                <p>No product is open.</p>
+                <p>No product open.</p>
             </section>
         }
     </div>

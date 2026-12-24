@@ -63,7 +63,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
 
         form.ErrorMessage.Should().BeNull();
         (form.Status, form.CanEditLines, form.SuccessMessage).Should().Be(
-            (MaterialTransferStatus.Transferred, false, "MT-2026-0001 is transferred: what it took is out of stock."));
+            (MaterialTransferStatus.Transferred, false, "MT-2026-0001 transferred. Stock deducted."));
         form.TransferredTextOf(form.Lines.Single()).Should().Be("2");
         form.TransferredOf(form.Lines.Single()).Should().Be(2m);
         (await OnHandAsync(w)).Should().Be(90m, "2 bags of 25 kg");
@@ -130,7 +130,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         await toMills.ReturnCommand.ExecuteAsync();
 
         toMills.ErrorMessage.Should().BeNull();
-        (toMills.Number, toMills.SuccessMessage).Should().Be(("RTN-2026-0002", "RTN-2026-0002 is returned: the goods are out of stock, back to Mills Co."));
+        (toMills.Number, toMills.SuccessMessage).Should().Be(("RTN-2026-0002", "RTN-2026-0002 returned to Mills Co. Stock deducted."));
         (await OnHandAsync(w)).Should().Be(115m, "10 kg went back to the mill");
         await returns.LoadCommand.ExecuteAsync();
         returns.List.Rows.Select(r => (r.Entry.Status, r.Entry.About)).Should().BeEquivalentTo([("Returned", "Mills Co · to supplier"), ("Returned", "Production · to storage")]);

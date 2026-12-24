@@ -70,7 +70,7 @@
     }
 
     private static string TooltipOf(RecordTab<TForm> tab, bool dirty) =>
-        dirty ? $"{tab.Form.TabTitle}: changes not saved yet"
+        dirty ? $"{tab.Form.TabTitle}: unsaved changes"
         : tab.IsPreview ? $"{tab.Form.TabTitle}: the next one picked in the list takes this tab's place; double-click to keep it open"
         : tab.Form.TabTitle;
 

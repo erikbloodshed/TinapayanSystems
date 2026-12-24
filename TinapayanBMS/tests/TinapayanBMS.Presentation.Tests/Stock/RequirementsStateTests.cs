@@ -59,7 +59,7 @@ public class RequirementsStateTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.PreWeighCountedBy = "Dana Go";
         await state.CountPreWeighCommand.ExecuteAsync();
-        state.SuccessMessage.Should().EndWith("1 differ from the cards: raise a Stock Adjustment Request for each, on the Adjustments tab.");
+        state.SuccessMessage.Should().EndWith("1 differ from the cards. Raise a Stock Adjustment Request for each.");
         (state.Lines[1].PreWeighDiffers, state.Lines[1].PreWeighCardText).Should().Be((true, "0"));
 
         state.Lines.Select(l => l.ShortfallText).Should().Equal("None", "300");
@@ -125,7 +125,7 @@ public class RequirementsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         (state.NewMaterial, state.NewLot, state.Counted) = (state.Materials.Single(m => m.Name == "Sugar"), "SG-8", 500m);
         await state.RaiseCommand.ExecuteAsync();
         (state.SuccessMessage, state.Selected!.Expiry).Should().Be(
-            ("SAR-2026-0002 was raised for Sugar, lot SG-8, with no expiry. The Production Planner investigates it next.", StockMovement.NoExpiry));
+            ("SAR-2026-0002 was raised for Sugar, lot SG-8, with no expiry. Next: Production Planner investigates.", StockMovement.NoExpiry));
     });
 
     /// <summary>

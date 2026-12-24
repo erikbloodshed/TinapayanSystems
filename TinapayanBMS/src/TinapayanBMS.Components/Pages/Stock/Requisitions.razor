@@ -19,14 +19,14 @@
         <div class="move-strip daily-check-strip">
             <div class="stock-lot-pick">
                 <PickField ID="mrs-schedule" TItem="SavedPlan" Items="State!.SchedulesToIssue" TextOf="RequirementsState.ScheduleText" @bind-Value="State!.ScheduleToIssue"
-                           Placeholder="An approved schedule" />
+                           Placeholder="Select a schedule" />
             </div>
             <TextField ID="mrs-shift" @bind-Value="State!.Shift" Placeholder="Shift" />
             <div class="plan-person">
                 <PickField ID="mrs-by" TItem="string" Items="State!.Planners" TextOf="p => p" @bind-Value="State!.RequestedBy" Placeholder="Production Planner" />
             </div>
-            <CommandButton Command="State!.IssueCommand" Icon="AppIcon.Add" Label="Issue and Send" Tooltip="Sends what pre-weigh doesn't have to the warehouse. Any of the schedule's still open there is cancelled first." />
-            <CommandButton Command="State!.LoadCommand" Icon="AppIcon.Sync" Label="Refresh" Tooltip="Asks TinapayanMMS how the open ones stand." />
+            <CommandButton Command="State!.IssueCommand" Icon="AppIcon.Add" Label="Issue and Send" Tooltip="Replaces the schedule's open requisition" />
+            <CommandButton Command="State!.LoadCommand" Icon="AppIcon.Sync" Label="Refresh" />
         </div>
         @if (State!.Trouble is { } trouble)
         {
@@ -49,7 +49,7 @@
             </table>
             @if (State!.Requisitions.Count == 0)
             {
-                <p class="muted form-extra">No requisitions yet.</p>
+                <p class="muted form-extra">No requisitions.</p>
             }
         </div>
     </section>
@@ -57,7 +57,7 @@
     <section class="card pack-details">
         @if (State!.Selected is not { } requisition)
         {
-            <p class="muted">No requisition is picked.</p>
+            <p class="muted">No requisition selected.</p>
         }
         else
         {
@@ -74,7 +74,7 @@
             else if (State!.Step is RequisitionStep.ToApprove or RequisitionStep.ToRelease or RequisitionStep.Rejected)
             {
                 <div class="button-row">
-                    <CommandButton Command="State!.CancelCommand" Label="Cancel Requisition" Tooltip="Asks the reason, and cancels it in TinapayanMMS. Not once something has been released against it." />
+                    <CommandButton Command="State!.CancelCommand" Label="Cancel Requisition" Tooltip="Not after any release" />
                 </div>
             }
 
@@ -124,7 +124,7 @@
                             <PickField ID="mrs-counter" TItem="string" Items="State!.Storekeepers" TextOf="p => p" @bind-Value="State!.CountedInBy" Placeholder="Storekeeper" />
                         </div>
                         <CommandButton Command="State!.CountInCommand" Icon="AppIcon.Apply" Label="Count In"
-                                       Tooltip="Check each lot's quantity, lot and expiry first. What didn't come is told to the warehouse, as a draft return." />
+                                       Tooltip="Check quantity, lot, expiry. Shortfalls go to the warehouse." />
                     </div>
                 }
             }

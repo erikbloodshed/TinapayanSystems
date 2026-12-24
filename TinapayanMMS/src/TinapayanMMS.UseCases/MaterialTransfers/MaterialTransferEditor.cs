@@ -273,10 +273,10 @@ internal sealed class MaterialTransferEditor(
     private async Task EnsureDepartmentAsync(int departmentId, int? storedId, CancellationToken cancellationToken)
     {
         var department = (await departments.GetAllAsync(cancellationToken)).FirstOrDefault(d => d.Id == departmentId)
-            ?? throw new BusinessRuleException("That department isn't there any more. It may have been deleted on another PC: pick another.");
+            ?? throw new BusinessRuleException("That department isn't there any more. It may have been deleted on another PC: select another.");
         if (!department.IsActive && departmentId != storedId)
         {
-            throw new BusinessRuleException($"{department.Name} is out of use (Settings → Departments): pick another.");
+            throw new BusinessRuleException($"{department.Name} is out of use (Settings → Departments): select another.");
         }
     }
 
@@ -284,7 +284,7 @@ internal sealed class MaterialTransferEditor(
     {
         if (locationId != storedId && !(await locations.GetAllAsync(cancellationToken)).Any(l => l.Id == locationId && l.IsActive))
         {
-            throw new BusinessRuleException("That location isn't in use any more. Pick another to take the materials from.");
+            throw new BusinessRuleException("That location isn't in use any more. Select another to take the materials from.");
         }
     }
 }

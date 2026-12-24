@@ -216,7 +216,7 @@ public sealed partial class PlanForm
     private async Task ReviseAsync()
     {
         var saved = await _plans.ReviseAsync(EditingId, SavedVersionToSend ?? 0, _clock.GetLocalNow().DateTime, CancellationToken.None);
-        await ShowSavedAsync(saved, $"{saved.ScheduleNumber} is revision {saved.Revision}: change it, save it, and have it approved again.");
+        await ShowSavedAsync(saved, $"{saved.ScheduleNumber} is now revision {saved.Revision}. Needs approval again.");
     }
 
     private async Task IssueSheetsAsync()
@@ -240,8 +240,8 @@ public sealed partial class PlanForm
         _sheetRequests.OnNext(null);
         Sheets = sheets;
         SuccessMessage = issued.Count == 1
-            ? $"Batch Sheet {issued[0].Number} was issued. Weigh it on Prepare, which prints it."
-            : $"Batch Sheets {issued[0].Number} to {issued[^1].Number} were issued. Weigh them on Prepare, which prints them.";
+            ? $"Batch Sheet {issued[0].Number} was issued. Weigh and print in Prepare."
+            : $"Batch Sheets {issued[0].Number} to {issued[^1].Number} were issued. Weigh and print in Prepare.";
     }
 
     private async Task ShowSavedAsync(SavedPlan saved, string said)

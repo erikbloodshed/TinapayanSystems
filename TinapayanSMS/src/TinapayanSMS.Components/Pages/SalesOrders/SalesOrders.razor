@@ -13,7 +13,7 @@
             <PickField ID="orders-show" TItem="Choice<SalesOrderShow>" Items="SalesOrdersList.ShowChoices" TextOf="c => c.Text"
                        Value="SalesOrdersList.ShowChoices.FirstOrDefault(c => c.Value == State!.List.Show)"
                        ValueChanged="c => { if (c is not null) State!.List.Show = c.Value; }"
-                       Tooltip="Which orders show. Open: the drafts, and those confirmed and not yet completed." />
+                       Tooltip="Open: drafts and confirmed" />
         </Toolbar>
     </RecordListCard>
 
@@ -27,7 +27,7 @@
         else
         {
             <section class="card empty-record">
-                <p>No sales order is open.</p>
+                <p>No sales order open.</p>
             </section>
         }
     </div>

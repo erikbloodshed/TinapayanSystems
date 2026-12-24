@@ -13,13 +13,13 @@
 @code {
     private static readonly IReadOnlyList<LineColumn<SupplierCatalogLine>> Columns =
     [
-        new("Item", l => l.ItemName) { Tooltip = "Its name opens the item.", Show = line => @<a href="@FormattableString.Invariant($"items/{line.ItemId}")">@line.ItemName</a> },
+        new("Item", l => l.ItemName) { Show = line => @<a href="@FormattableString.Invariant($"items/{line.ItemId}")">@line.ItemName</a> },
         new("Last Price", l => l.LastPrice)
         {
-            CssClass = "col-price", IsNumber = true, Format = "#,0.00##", ExcelFormat = "#,##0.00##", Tooltip = "What one unit cost when it last came from them, before discount. Any VAT is in it.",
+            CssClass = "col-price", IsNumber = true, Format = "#,0.00##", ExcelFormat = "#,##0.00##", Tooltip = "Last price, before discount, VAT included",
         },
-        new("Unit", l => l.Unit) { CssClass = "col-unit", Tooltip = "What the price is for one of.", Show = line => @<span class="muted">@line.Unit</span> },
-        new("Priced On", l => l.PricedOn) { CssClass = "col-on", Format = "MMM d, yyyy", Tooltip = "The day it came at that price, or the price was imported." },
+        new("Unit", l => l.Unit) { CssClass = "col-unit", Show = line => @<span class="muted">@line.Unit</span> },
+        new("Priced On", l => l.PricedOn) { CssClass = "col-on", Format = "MMM d, yyyy", Tooltip = "Received or imported" },
     ];
 
     private LineGrid<SupplierCatalogLine>? _grid;

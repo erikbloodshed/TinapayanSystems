@@ -68,7 +68,7 @@ public class StandingOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         form.Name = "Branch 2 bread";
         await form.SaveCommand.ExecuteAsync();
 
-        form.ErrorMessage.Should().Be("Pick at least one day of the week.");
+        form.ErrorMessage.Should().Be("Select at least one day of the week.");
     });
 
     [Test]
@@ -79,10 +79,10 @@ public class StandingOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         (view.GenerateFrom, view.GenerateTo).Should().Be((new DateOnly(2026, 11, 30), new DateOnly(2026, 12, 6)));
         await view.GenerateCommand.ExecuteAsync();
-        view.SuccessMessage.Should().Be("2 orders were made. They're on the Orders screen, to be checked and accepted.");
+        view.SuccessMessage.Should().Be("2 orders created. Accept them in Orders.");
 
         await view.GenerateCommand.ExecuteAsync();
-        view.SuccessMessage.Should().Be("There was nothing to make: every day in the range has its orders already.");
+        view.SuccessMessage.Should().Be("No orders created: all days already have theirs.");
         (await new ProductionOrderRepository(CreateDbContextFactory()).GetSummariesAsync(Cancellation))
             .Select(o => (o.OrderNumber, o.Status)).Should().Equal(("Branch 2 bread 2026-11-30", OrderStatus.Received), ("Branch 2 bread 2026-12-03", OrderStatus.Received));
     });

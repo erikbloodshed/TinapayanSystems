@@ -46,7 +46,7 @@ public static class StockReturnRules
 
         if (toSupplier ? stockReturn.SupplierId is not > 0 : stockReturn.DepartmentId is not > 0)
         {
-            throw new BusinessRuleException(toSupplier ? "Pick the supplier the goods go back to." : "Pick the department the materials come back from.");
+            throw new BusinessRuleException(toSupplier ? "Select the supplier the goods go back to." : "Select the department the materials come back from.");
         }
 
         var lines = stockReturn.Lines.Where(l => !l.Removed).ToList();
@@ -69,8 +69,8 @@ public static class StockReturnRules
             else
             {
                 throw new BusinessRuleException(toSupplier
-                    ? $"{at}: pick what came in from the supplier that goes back."
-                    : $"{at}: pick what the department took that comes back.");
+                    ? $"{at}: select what came in from the supplier that goes back."
+                    : $"{at}: select what the department took that comes back.");
             }
 
             // Rounded first, so a quantity under the 4th decimal is refused rather than saved as 0.

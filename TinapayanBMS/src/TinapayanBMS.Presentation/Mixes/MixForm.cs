@@ -261,7 +261,7 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
             var groups = _view.Groups;
             if (groups.All(g => g.Id != group.Id))
             {
-                throw new BusinessRuleException("Pick one of the groups in the list.");
+                throw new BusinessRuleException("Select one of the groups in the list.");
             }
 
             AsUndoStep(() => SetParts(addIn.IngredientId, group.Id == groups[0].Id ? [] : [new LinePart(group.Id, null)]));
@@ -321,7 +321,7 @@ public sealed class MixForm : RecordScreenState<MixFormSnapshot>, IDisposable, I
     private void MovePart(MixLineRow line, int toGroupId, decimal? grams)
     {
         var groups = _view.Groups;
-        var to = groups.FirstOrDefault(g => g.Id == toGroupId) ?? throw new BusinessRuleException("Pick one of the groups in the list.");
+        var to = groups.FirstOrDefault(g => g.Id == toGroupId) ?? throw new BusinessRuleException("Select one of the groups in the list.");
         var parts = MixLinePartRules.Move(PartsOf(line.IngredientId), line.Ingredient, line.LineGrams, groups[0].Id, line.GroupId, to.Id, grams);
         var movedAll = (grams ?? line.Grams) == line.Grams;
         AsUndoStep(() => SetParts(line.IngredientId, parts));

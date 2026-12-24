@@ -82,7 +82,7 @@ public sealed class DataState : ScreenState
         }
         else if (result.Added + result.Updated > 0)
         {
-            SuccessMessage = $"{done} Some lines were refused: see the list below.";
+            SuccessMessage = $"{done} Some lines were refused. See below.";
         }
     });
 

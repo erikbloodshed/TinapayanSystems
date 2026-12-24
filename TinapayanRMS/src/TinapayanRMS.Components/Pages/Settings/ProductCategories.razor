@@ -3,15 +3,15 @@
 @* A table typed straight into (LookupTable). A percentage left blank is the shop's (Settings → Costing), which its cell shows
    greyed. *@
 <LookupTable TRow="ProductCategoryRow" TItem="ProductCategory" State="State!"
-             RemoveTooltip="Takes the picked row out. Save deletes the category, and its products are left uncategorized.">
+             RemoveTooltip="Its products become Uncategorized">
     <Header>
         <th>Name</th>
-        <th class="col-number" data-title="Replaces the shop's Wastage % (Settings → Costing) for this category's products.">Wastage %</th>
-        <th class="col-number" data-title="What a new product in this category starts with, in place of the shop's (Settings → Costing).">Labor %</th>
-        <th class="col-number" data-title="What a new product in this category starts with, in place of the shop's (Settings → Costing).">Overhead %</th>
-        <th class="col-number" data-title="What a new product in this category starts with, in place of the shop's (Settings → Costing).">Admin %</th>
-        <th class="col-number" data-title="What a new product in this category starts with, in place of the shop's (Settings → Costing).">Markup %</th>
-        <th class="col-number" data-title="Its products are flagged when their current price earns under both their Markup Metric and this, in place of the shop's (Settings → Costing).">Warn Below %</th>
+        <th class="col-number" data-title="Overrides Settings → Costing">Wastage %</th>
+        <th class="col-number" data-title="Default for new products">Labor %</th>
+        <th class="col-number" data-title="Default for new products">Overhead %</th>
+        <th class="col-number" data-title="Default for new products">Admin %</th>
+        <th class="col-number" data-title="Default for new products">Markup %</th>
+        <th class="col-number" data-title="Overrides Settings → Costing">Warn Below %</th>
     </Header>
     <Row Context="row">
         <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.Name), static (ProductCategoryRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>

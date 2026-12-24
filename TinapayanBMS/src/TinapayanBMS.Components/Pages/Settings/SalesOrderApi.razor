@@ -10,14 +10,14 @@
     <section class="card fixed-card">
         <h2 class="section-header">TinapayanSMS</h2>
         <FormRow Label="Address" For="sms-address">
-            <TextField ID="sms-address" @bind-Value="State!.Address" Placeholder="http://localhost:5291" Tooltip="Left empty, no sales orders are taken from TinapayanSMS." />
+            <TextField ID="sms-address" @bind-Value="State!.Address" Placeholder="http://localhost:5291" Tooltip="Blank: no sales orders" />
         </FormRow>
         <FormRow Label="Key" For="sms-key">
-            <TextField ID="sms-key" @bind-Value="State!.Key" Password="true" Tooltip="The one in TinapayanSMS's salesorderapi.json." />
+            <TextField ID="sms-key" @bind-Value="State!.Key" Password="true" Tooltip="From salesorderapi.json" />
         </FormRow>
         <div class="button-row">
             <CommandButton Command="State!.SaveAndTestCommand" Icon="AppIcon.Save" Label="Save and Test" Primary="true"
-                           Tooltip="Saves the address and key, asks TinapayanSMS whether it answers there, then takes its sales orders." />
+                           Tooltip="Then takes sales orders" />
         </div>
     </section>
 </div>

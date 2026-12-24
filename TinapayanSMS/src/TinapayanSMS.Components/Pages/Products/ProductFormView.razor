@@ -9,10 +9,10 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
-                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the product. Ctrl+S." />
-                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
-                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes the product, after asking. One on a sales order can't be: untick Active instead." />
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save" />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
             </div>
         </div>
 
@@ -28,7 +28,7 @@
                 <PickField ID="product-category" TItem="ProductCategory" Items="State!.Categories" TextField="Name"
                            Value="State!.EditingCategory" ValueChanged="State!.CategoryPicker.Pick" AllowEmpty="true" CloseOnWholeName="true"
                            OnArrive="State!.CategoryPicker.Begin" OnTyped="State!.CategoryPicker.Type" OnLeave="State!.CategoryPicker.CommitAsync"
-                           Tooltip="The folder it's listed in, and what a new product's code is taken from. Type a name that isn't one yet to add it. Empty: Uncategorized.">
+                           Tooltip="Sets the code prefix. Type a new name to add.">
                     <ItemTemplate Context="category">
                         <span class="pick-item">
                             <span>@category.Name</span>
@@ -39,25 +39,25 @@
             </FormRow>
             <FormRow Label="Code" For="product-code">
                 <TextField ID="product-code" @bind-Value="State!.Code"
-                           Tooltip="Unique. A new product takes the next code of its category's code format (Settings → Product Categories) as the category is picked; type over it for one of your own." />
+                           Tooltip="Assigned by category; editable" />
             </FormRow>
             <FormRow Label="Unit" For="product-unit">
                 <TextField ID="product-unit" @bind-Value="State!.Unit" />
             </FormRow>
             <FormRow Label="List Price" For="product-price">
                 <NumberField ID="product-price" TValue="decimal" @bind-Value="State!.Price" Format="N2" Min="0"
-                             Tooltip="The price of one unit, VAT included where it's vatable. A customer with a price of their own pays that instead." />
+                             Tooltip="Per unit, VAT included if vatable" />
             </FormRow>
             <FormRow Label="TinapayanRMS Product" For="product-rms">
                 <NumberField ID="product-rms" TValue="int?" @bind-Value="State!.RmsProductId" Format="N0" Min="1"
-                             Tooltip="The product's number in TinapayanRMS, which TinapayanBMS makes it by. Empty: not made by Production, and TinapayanBMS leaves it off." />
+                             Tooltip="Blank: not made by Production" />
             </FormRow>
             <FormRow Label="Notes" For="product-notes">
                 <TextField ID="product-notes" @bind-Value="State!.Notes" />
             </FormRow>
         </div>
-        <SfCheckBox Label="Vatable: its price includes VAT" Checked="State!.IsVatable" CheckedChanged="(bool on) => Record(() => State!.IsVatable = on)" />
-        <SfCheckBox Label="Active: offered on a new sales order" Checked="State!.IsActive" CheckedChanged="(bool on) => Record(() => State!.IsActive = on)" CssClass="form-extra" />
+        <SfCheckBox Label="Vatable" Checked="State!.IsVatable" CheckedChanged="(bool on) => Record(() => State!.IsVatable = on)" />
+        <SfCheckBox Label="Active" Checked="State!.IsActive" CheckedChanged="(bool on) => Record(() => State!.IsActive = on)" CssClass="form-extra" />
     </section>
 </CascadingValue>
 

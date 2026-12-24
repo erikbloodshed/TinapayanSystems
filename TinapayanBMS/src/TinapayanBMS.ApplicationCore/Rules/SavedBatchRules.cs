@@ -46,7 +46,7 @@ public static class SavedBatchRules
 
         if (batch.RmsSubAssemblyId <= 0)
         {
-            throw new BusinessRuleException("Pick the mix the batch is made of.");
+            throw new BusinessRuleException("Select the mix the batch is made of.");
         }
 
         if (batch.Multiplier <= 0m || batch.Multiplier > MaxMultiplier)

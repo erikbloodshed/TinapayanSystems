@@ -68,7 +68,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         form.ErrorMessage.Should().BeNull();
         (form.Status, form.CanEdit).Should().Be((OrderStatus.Accepted, false));
         form.StatusText.Should().StartWith("Accepted Mon 30 Nov 2026");
-        form.SuccessMessage.Should().Be("Order SO-1 was accepted. Print the acceptance for the Main Store.");
+        form.SuccessMessage.Should().Be("Order SO-1 accepted. Print the acceptance for the Main Store.");
     });
 
     [Test]

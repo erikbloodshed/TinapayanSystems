@@ -65,7 +65,7 @@ public sealed record CountSheetFormSnapshot(int EditingId, DateOnly CountedOn, s
 /// </summary>
 public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
-    public const string StartQuestion = "Start the count? What's on hand now becomes each line's expected quantity, and lines can't be added after.";
+    public const string StartQuestion = "Start the count? Expected quantities are set from stock, and no more lines can be added.";
 
     private readonly CountSheetsState _view;
     private readonly ICountSheetQueries _queries;
@@ -103,7 +103,7 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
             () => RunWithConfirmationAsync(BelowZeroWarning() + CompleteQuestion, CompleteAsync),
             () => AreDetailsReady && Status == CountSheetStatus.InProgress && CanComplete);
         CancelCommand = new ScreenCommand(
-            () => RunWithConfirmationAsync($"Cancel {Number}? Nothing it counted goes into stock.", CancelAsync),
+            () => RunWithConfirmationAsync($"Cancel {Number}? Stock is unchanged.", CancelAsync),
             () => AreDetailsReady && EditingId != 0 && !History.IsDirty && IsEditable);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
         RemoveLineCommand = ScreenCommand.Of(() => Lines.Remove(SelectedLine!), () => SelectedLine is not null && IsOpen && CanEdit);
@@ -111,7 +111,7 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
         AddByLocationCommand = ScreenCommand.Of(() => AddPlaces(p => p.LocationId == AddLocation?.Id), () => AddLocation is not null && IsOpen && CanEdit);
     }
 
-    private string CompleteQuestion => $"Complete {Number}? Each counted line's difference from what was expected goes into or out of stock, and it can't be changed after.";
+    private string CompleteQuestion => $"Complete {Number}? Differences are posted to stock. This can't be undone.";
 
     public StockControlChoices Choices => _view.Choices;
 
@@ -447,13 +447,13 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
     private async Task StartAsync()
     {
         await ShowSavedAsync(await _editor.StartAsync(Request(), CancellationToken.None));
-        SuccessMessage = $"{Number} is started: type what's counted on each line.";
+        SuccessMessage = $"{Number} started.";
     }
 
     private async Task CompleteAsync()
     {
         await ShowSavedAsync(await _editor.CompleteAsync(Request(), CancellationToken.None));
-        SuccessMessage = $"{Number} is completed: its differences are posted.";
+        SuccessMessage = $"{Number} completed. Differences posted.";
     }
 
     private async Task CancelAsync()

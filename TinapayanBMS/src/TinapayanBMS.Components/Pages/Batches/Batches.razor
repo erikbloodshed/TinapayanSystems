@@ -15,7 +15,7 @@
             <h2 class="section-header">Batches</h2>
         </div>
         <div class="packs-toolbar">
-            <TextField ID="batches-search" @bind-Value="State!.Search" Placeholder="Find a batch, role or product" />
+            <TextField ID="batches-search" @bind-Value="State!.Search" Placeholder="Search batches" />
         </div>
         <div class="packs-sections">
             <table class="sheet-table sheets-table">
@@ -33,7 +33,7 @@
             </table>
             @if (State!.Rows.Count == 0)
             {
-                <p class="muted form-extra">@(State!.Search.Length > 0 ? "No batch matches that." : "No product makes a batch yet.")</p>
+                <p class="muted form-extra">@(State!.Search.Length > 0 ? "No matches." : "No batches.")</p>
             }
         </div>
     </section>
@@ -41,24 +41,21 @@
     <section class="card pack-details">
         @if (State!.Selected is not { } batch)
         {
-            <p class="muted">No batch is picked.</p>
+            <p class="muted">No batch selected.</p>
         }
         else
         {
             <div class="header-title-row">
                 <h2 class="section-header">@batch.Name</h2>
                 <div class="button-row">
-                    <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Label="Print Kit Sheet"
-                                   Tooltip="The batch's kits for these batches on paper, a table for each kit with a Weighed column to tick." />
+                    <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Label="Print Kit Sheet" />
                 </div>
             </div>
             <p class="caption">@State!.Caption</p>
             <div class="move-strip">
                 <label class="form-label" for="batches-count">Batches</label>
-                <NumberField ID="batches-count" TValue="decimal" @bind-Value="State!.BatchCount" Format="N1" Min="0.5m" Max="999m"
-                             Tooltip="How many batches to lay the kits out for: whole ones, or a half on top." />
-                <a class="e-btn e-flat" href="@($"mixes/{batch.SubAssemblyId}")"
-                   data-title="Which group each line goes in is set on the Mixes screen, for the mix and what's put on top of it.">Change the kits on Mixes</a>
+                <NumberField ID="batches-count" TValue="decimal" @bind-Value="State!.BatchCount" Format="N1" Min="0.5m" Max="999m" />
+                <a class="e-btn e-flat" href="@($"mixes/{batch.SubAssemblyId}")">Change the kits on Mixes</a>
             </div>
 
             @if (State!.KitsNote is { } note)

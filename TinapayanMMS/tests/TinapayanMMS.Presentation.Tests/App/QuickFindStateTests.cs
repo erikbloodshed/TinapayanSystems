@@ -43,7 +43,7 @@ public class QuickFindStateTests
         empty.Should().BeNull();
         found.Should().Be((2, "items/3", (string?)null));
         (find.Results.Count, find.SelectedResult).Should().Be((0, null));
-        find.ResultsNote.Should().Be("No item, supplier or form is named or numbered anything like \"zzz\".");
+        find.ResultsNote.Should().Be("No matches for \"zzz\".");
     }
 
     private sealed class Stand : IQuickFindQueries

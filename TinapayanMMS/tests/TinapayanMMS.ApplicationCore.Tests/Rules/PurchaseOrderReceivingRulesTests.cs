@@ -30,7 +30,7 @@ public class PurchaseOrderReceivingRulesTests
     {
         var order = Order();
 
-        Refusal(order, Line(orderLineId: null, sacks: 1m)).Should().Be("Line 1: pick the line of PO-2026-0001 it brings in.");
+        Refusal(order, Line(orderLineId: null, sacks: 1m)).Should().Be("Line 1: select the line of PO-2026-0001 it brings in.");
         Refusal(order, Line(orderLineId: 10, sacks: 1m, item: 2)).Should().Be("Line 1: it isn't the item on that line of PO-2026-0001.");
         Refusal(order, Line(orderLineId: 10, sacks: 2m), Line(orderLineId: 10, sacks: 1.5m)).Should().BeNull("more than was ordered comes, the Receive tab having warned");
         await Task.CompletedTask;
@@ -43,7 +43,7 @@ public class PurchaseOrderReceivingRulesTests
 
         Refusal(order, Line(orderLineId: 10, sacks: 0m)).Should().Be("Line 1: type how much of Bread Flour came, above 0.");
         Refusal(order, Nowhere()).Should().Be("Line 1: pick where Bread Flour is put away.");
-        Refusal(order, Line(orderLineId: 10, sacks: 1m, unit: 9)).Should().Be("Line 1: Bread Flour isn't counted in that unit. Pick one of its own.");
+        Refusal(order, Line(orderLineId: 10, sacks: 1m, unit: 9)).Should().Be("Line 1: Bread Flour isn't counted in that unit. Select one of its own.");
         await Task.CompletedTask;
     }
 

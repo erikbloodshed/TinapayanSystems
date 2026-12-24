@@ -165,15 +165,15 @@ public sealed class CostingDefaultsState : SettingsFormState
                 MarkupFloorPercent = EditingMarkupFloorPercent,
             },
             CancellationToken.None);
-        SuccessMessage = "Costing saved. New products and raw materials start with it, and every product is priced with the VAT and the wastage.";
+        SuccessMessage = "Costing saved.";
     }
 
     /// <summary>"Costs recalculated: 2 made or linked ingredients were out of date, and are right now."</summary>
     public static string RecalculatedText(CostRecalculation result) => result.IngredientsCorrected switch
     {
-        0 => "Costs recalculated: every one was already up to date.",
-        1 => "Costs recalculated: 1 made or linked ingredient was out of date, and is right now.",
-        var count => $"Costs recalculated: {count} made or linked ingredients were out of date, and are right now.",
+        0 => "Costs recalculated. No changes.",
+        1 => "Costs recalculated. 1 ingredient updated.",
+        var count => $"Costs recalculated. {count} ingredients updated.",
     };
 }
 

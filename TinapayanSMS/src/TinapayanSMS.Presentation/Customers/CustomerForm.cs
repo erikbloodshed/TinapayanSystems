@@ -310,7 +310,7 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
         }
 
         SelectedPrice = other;
-        ErrorMessage = $"{product.Name} has a price of theirs already: it's the line picked. Change it there.";
+        ErrorMessage = $"{product.Name} already has a price. Edit the selected line.";
         return false;
     }
 

@@ -59,7 +59,7 @@ public class RequisitionsStateTests(DatabaseFixture fixture) : PersistenceTestBa
         var sheet = usage.Sheets.Single();
         sheet.Lines.Select(l => (l.Kit, l.MaterialName, UsageSheet.LotText(l), UsageSheet.GramsText(l))).Should().Equal(("Dry", "Flour", "GM-2 · 10 Dec 2026", "1,010"));
         await usage.PostAsync(sheet);
-        usage.ErrorMessage.Should().Be("Pick the Storekeeper who posts it.");
+        usage.ErrorMessage.Should().Be("Select the Storekeeper who posts it.");
         usage.PostedBy = "Dana Go";
         await usage.PostAsync(sheet);
 

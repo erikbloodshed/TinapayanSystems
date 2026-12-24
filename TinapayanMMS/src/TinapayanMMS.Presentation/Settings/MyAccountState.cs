@@ -49,8 +49,8 @@ public sealed class MyAccountState : ScreenState
         _current.Set(user);
         RaisePropertyChanged(nameof(DefaultLocation));
         SuccessMessage = location is null
-            ? $"Your new forms start at the shop's default location, {ShopDefaultName}."
-            : $"Your new forms start at {location.Name}.";
+            ? $"Default location: {ShopDefaultName} (shop default)."
+            : $"Default location: {location.Name}.";
     });
 
     private async Task LoadLocationsAsync()
@@ -97,7 +97,7 @@ public sealed class MyAccountState : ScreenState
         {
             PasswordRules.EnsureMatches(NewPassword, Confirmation);
             await _account.ChangePasswordAsync(new PasswordChange(CurrentPassword, NewPassword), CancellationToken.None);
-            SuccessMessage = "Your password is changed. Use the new one from now on.";
+            SuccessMessage = "Password changed.";
         }
         finally
         {

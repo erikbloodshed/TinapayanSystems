@@ -175,7 +175,7 @@ public static class PurchaseOrderRules
         ArgumentNullException.ThrowIfNull(items);
         if (order.SupplierId <= 0)
         {
-            throw new BusinessRuleException("Pick the supplier to order from.");
+            throw new BusinessRuleException("Select the supplier to order from.");
         }
 
         order.Remarks = TextRules.Optional(order.Remarks, PurchaseOrder.RemarksMaxLength, "the remarks");
@@ -193,7 +193,7 @@ public static class PurchaseOrderRules
             line.SortOrder = i + 1;
             if (!items.TryGetValue(line.ItemId, out var item))
             {
-                throw new BusinessRuleException($"{at}: pick the item.");
+                throw new BusinessRuleException($"{at}: select the item.");
             }
 
             if (kept is not null && line.Id != 0 && kept.TryGetValue(line.Id, out var saved) && (saved.ItemId, saved.UnitId) == (line.ItemId, line.UnitId))
@@ -206,7 +206,7 @@ public static class PurchaseOrderRules
             }
             else
             {
-                throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Pick one of its own.");
+                throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Select one of its own.");
             }
 
             if (line.Quantity <= 0m || line.Quantity > ItemRules.MaxQuantity)

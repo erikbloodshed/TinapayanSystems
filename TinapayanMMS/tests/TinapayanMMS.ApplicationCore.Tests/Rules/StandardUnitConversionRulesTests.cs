@@ -66,7 +66,7 @@ public class StandardUnitConversionRulesTests
         var converting = () => UnitConversionRules.EnsureConverts(change, figures);
 
         converting.Should().Throw<BusinessRuleException>().WithMessage(
-            "Flour has 12.55 g on RR-2026-0012, which would be 0.01255 kg: more than 4 decimals, or more than is kept. Pick a unit it converts to exactly.");
+            "Flour has 12.55 g on RR-2026-0012, which would be 0.01255 kg: more than 4 decimals, or more than is kept. Select a unit it converts to exactly.");
     }
 
     [Test]

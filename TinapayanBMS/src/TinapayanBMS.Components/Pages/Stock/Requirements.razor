@@ -17,12 +17,12 @@
         <div class="move-strip daily-check-strip">
             <div class="stock-lot-pick">
                 <PickField ID="mrq-schedule" TItem="SavedPlan" Items="State!.SchedulesToWorkOut" TextOf="RequirementsState.ScheduleText" @bind-Value="State!.ScheduleToWorkOut"
-                           Placeholder="A schedule to work out" Tooltip="The Production Schedules whose current revision has no requirement yet." />
+                           Placeholder="Select a schedule" Tooltip="Without a requirement yet" />
             </div>
             <div class="plan-person">
                 <PickField ID="mrq-by" TItem="string" Items="State!.Planners" TextOf="p => p" @bind-Value="State!.ComputedBy" Placeholder="Production Planner" />
             </div>
-            <CommandButton Command="State!.WorkOutCommand" Icon="AppIcon.Add" Label="Work Out" Tooltip="Works out what the schedule needs of each raw material: its whole batches × the standard recipes." />
+            <CommandButton Command="State!.WorkOutCommand" Icon="AppIcon.Add" Label="Work Out" Tooltip="Whole batches × standard recipes" />
         </div>
         <div class="packs-sections">
             <table class="sheet-table sheets-table">
@@ -41,7 +41,7 @@
             </table>
             @if (State!.Requirements.Count == 0)
             {
-                <p class="muted form-extra">No requirements yet.</p>
+                <p class="muted form-extra">No requirements.</p>
             }
         </div>
     </section>
@@ -49,7 +49,7 @@
     <section class="card pack-details">
         @if (State!.Selected is not { } requirement)
         {
-            <p class="muted">No requirement is picked.</p>
+            <p class="muted">No requirement selected.</p>
         }
         else
         {
@@ -83,12 +83,12 @@
                     <PickField ID="mrq-preweigh-by" TItem="string" Items="State!.Storekeepers" TextOf="p => p" @bind-Value="State!.PreWeighCountedBy" Placeholder="Storekeeper" />
                 </div>
                 <CommandButton Command="State!.CountPreWeighCommand" Icon="AppIcon.Apply" Label="Record Pre-weigh Count"
-                               Tooltip="Counted on the shelf, not from the cards: only what's in date on the production day and in good condition." />
+                               Tooltip="Shelf count: in date and good condition only" />
             </div>
             <div class="move-strip">
                 <label class="form-label">Warehouse (C5)</label>
                 <span class="caption">@(requirement.WarehouseReadAt is { } read ? "Read " + read.ToString("ddd d MMM, h:mm tt", System.Globalization.CultureInfo.CurrentCulture) : "Not read yet")</span>
-                <CommandButton Command="State!.ReadWarehouseCommand" Icon="AppIcon.Sync" Label="Read Again" Tooltip="Asks TinapayanMMS what the warehouse has now, in date on the production day." />
+                <CommandButton Command="State!.ReadWarehouseCommand" Icon="AppIcon.Sync" Label="Read Again" Tooltip="Current warehouse stock" />
             </div>
         }
     </section>

@@ -35,7 +35,7 @@
                                 <td class="cell-text">@row.SavedText</td>
                                 <td>
                                     <TextField Value="@row.Note" ValueChanged="v => _drafts[row] = v" OnLeave="() => CommitNote(row)" OnEnter="() => CommitNote(row)"
-                                               CssClass="cell-field" Tooltip="What this version was for, such as Cheaper butter. Saved as you leave the cell." />
+                                               CssClass="cell-field" Tooltip="Reason for this version" />
                                 </td>
                                 <td class="cell-number">@row.BaseCostThen.ToString("N2")</td>
                                 <td class="cell-number">@row.SuggestedPriceThen.ToString("N2")</td>
@@ -57,7 +57,7 @@
                 <label class="form-label" for="history-compare">Compare With</label>
                 <PickField ID="history-compare" TItem="VersionComparison" Items="Versions.CompareChoices" TextOf="c => c.Label"
                            Value="Versions.CompareWith" ValueChanged="c => Versions.CompareWith = c" CssClass="history-compare-picker"
-                           Tooltip="Compare with the version before, the product as saved, or any other. Changes read older to newer." />
+                           Tooltip="Older to newer" />
             </div>
             <p class="caption">@Versions.ChangesCaption</p>
             <ul class="history-change-list">
@@ -99,9 +99,9 @@
 
         <div class="button-row history-actions">
             <CommandButton Command="State.PrintCommand" Icon="AppIcon.Print" Label="Print Version"
-                           Tooltip="Opens this version, at its costs then, in the Print window." />
+                           Tooltip="At that version's costs" />
             <CommandButton Command="State.VersionHistory.RestoreCommand" Icon="AppIcon.Restore" Label="Restore"
-                           Tooltip="Loads this version into the form. Save keeps it; Undo takes it back." />
+                           Tooltip="Kept only on Save" />
         </div>
     </div>
 </div>

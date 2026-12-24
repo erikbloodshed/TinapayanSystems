@@ -50,7 +50,7 @@ internal sealed class InHouseIngredientMaker(ISubRecipesListHost host, ISubRecip
             "Make In-House Ingredient",
             row.Name,
             categories,
-            $"A made ingredient made from {row.Name}. Weight Loss % is what the batch loses in the making: at 0 it costs per gram what the recipe does. {row.Name} stays here as it is, and its lines are still changed here.",
+            $"Made from {row.Name}, which stays in Sub-Recipes. Weight Loss % is the batch weight lost in making.",
             RawMaterialRules.NewMadeWeightLossPercent,
             categoryId));
         if (answer is null)

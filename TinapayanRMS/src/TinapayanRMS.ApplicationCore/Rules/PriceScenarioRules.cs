@@ -15,7 +15,7 @@ public static class PriceScenarioRules
 
     public static readonly string NameTooLongText = $"A scenario's name can be at most {NameMaxLength} characters.";
 
-    public const string NoChangesText = "There are no price changes to save. Pick a raw material and type its new price or change first.";
+    public const string NoChangesText = "There are no price changes to save. Select a raw material and type its new price or change first.";
 
     public const string RepeatedMaterialText = "A raw material can only be in a scenario once.";
 

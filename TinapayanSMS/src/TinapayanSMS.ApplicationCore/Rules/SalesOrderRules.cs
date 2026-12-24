@@ -141,7 +141,7 @@ public static class SalesOrderRules
         ArgumentNullException.ThrowIfNull(order);
         if (order.CustomerId <= 0)
         {
-            throw new BusinessRuleException("Pick the customer the order is for.");
+            throw new BusinessRuleException("Select the customer the order is for.");
         }
 
         if (order.NeededOn < order.OrderDate)

@@ -118,7 +118,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IFolderedListH
     }
 
     internal Task DeleteAsync(int id, string name, ProductForm? asker) =>
-        DeleteRecordAsync(id, asker, $"Delete {name}, with the customers' prices for it? A product on an order can't be deleted: untick Active instead.", () => _products.DeleteAsync(id, CancellationToken.None));
+        DeleteRecordAsync(id, asker, $"Delete {name}, with the customers' prices for it? Not possible if on an order: clear Active instead.", () => _products.DeleteAsync(id, CancellationToken.None));
 
     int? IFolderedListHost<Product>.ShowingRecordId => Form?.EditingId is > 0 and var id ? id : null;
 

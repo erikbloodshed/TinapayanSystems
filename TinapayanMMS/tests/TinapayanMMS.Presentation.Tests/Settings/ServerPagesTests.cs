@@ -37,7 +37,7 @@ public class ServerPagesTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         state.ErrorMessage.Should().BeNull();
         (state.ResetWord, state.ResetPassword).Should().Be(("", ""));
-        told.Should().Equal("MMS is reset: everything is as on the day it was installed, but your account. How it was before is backed up on the server's PC, as BeforeStartOver.backup.");
+        told.Should().Equal("MMS reset. Your account was kept. Safety backup on the server: BeforeStartOver.backup.");
         (await UseCase<IUnitOfMeasureEditor>(services).GetAllAsync(Cancellation)).Should().BeEmpty();
     });
 
@@ -60,7 +60,7 @@ public class ServerPagesTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         await state.StopCopyingCommand.ExecuteAsync();
         state.CopyFolder.Should().BeEmpty();
-        state.SuccessMessage.Should().Contain("still there");
+        state.SuccessMessage.Should().Contain("Existing copies are kept");
     });
 
     [Test]

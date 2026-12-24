@@ -63,7 +63,7 @@ public class ProductCategoriesStateTests(DatabaseFixture fixture) : PersistenceT
         await state.RemoveCommand.ExecuteAsync();
         await state.SaveCommand.ExecuteAsync();
 
-        asked.Should().Be("Delete the 'Pastries' category? Its products are left uncategorized. This can't be undone.");
+        asked.Should().Be("Delete the 'Pastries' category? Its products become Uncategorized. This can't be undone.");
         state.Rows.Select(r => r.Name).Should().Equal("Breads");
         await using var dbContext = CreateDbContext();
         (await dbContext.Products.SingleAsync(p => p.Id == ensaymada.Id, Cancellation)).Category.Should().BeNull();

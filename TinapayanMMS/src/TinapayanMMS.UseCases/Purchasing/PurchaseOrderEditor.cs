@@ -628,7 +628,7 @@ internal sealed class PurchaseOrderEditor(
         var all = await schemes.GetAllAsync(cancellationToken);
         var scheme = typed.TaxingSchemeId is { } id
             ? all.FirstOrDefault(t => t.Id == id && (t.IsActive || t.Id == storedSchemeId))
-                ?? throw new BusinessRuleException("That taxing scheme isn't in use any more. Pick another.")
+                ?? throw new BusinessRuleException("That taxing scheme isn't in use any more. Select another.")
             : vat == VatType.NoVat ? null : await SupplierSchemeAsync(typed.SupplierId, all, cancellationToken);
         if (vat == VatType.NoVat && scheme is { Rate: > 0m })
         {
@@ -637,7 +637,7 @@ internal sealed class PurchaseOrderEditor(
 
         if (vat == VatType.Inclusive && scheme is null)
         {
-            throw new BusinessRuleException("Prices with VAT in them need a taxing scheme that says its rate. Pick one.");
+            throw new BusinessRuleException("Prices with VAT in them need a taxing scheme that says its rate. Select one.");
         }
 
         (typed.TaxingSchemeId, typed.TaxName, typed.TaxRate) = (scheme?.Id, scheme?.TaxName ?? string.Empty, scheme?.Rate ?? 0m);
@@ -650,7 +650,7 @@ internal sealed class PurchaseOrderEditor(
         if (locationId is { } id && id != storedLocationId
             && !(await locations.GetAllAsync(cancellationToken)).Any(l => l.Id == id && l.IsActive))
         {
-            throw new BusinessRuleException("That location isn't in use any more. Pick another to receive into.");
+            throw new BusinessRuleException("That location isn't in use any more. Select another to receive into.");
         }
     }
 

@@ -94,7 +94,7 @@ public static class UnitConversionRules
             throw new BusinessRuleException(string.Create(
                 CultureInfo.InvariantCulture,
                 $"{change.ItemName} has {Shown(figure.Value)} {change.From} {figure.Where}, which would be {Shown(figure.Value * change.PerOld)} {change.To}: "
-                + $"more than {places}, or more than is kept. Pick a unit it converts to exactly."));
+                + $"more than {places}, or more than is kept. Select a unit it converts to exactly."));
         }
     }
 

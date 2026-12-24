@@ -582,7 +582,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
             return;
         }
 
-        SuccessMessage = isNew ? $"{Number} is saved: goods can come against it." : $"{Number} is saved.";
+        SuccessMessage = isNew ? $"{Number} saved." : $"{Number} is saved.";
     }
 
     // The lines to receive still under one of the order's lines as it's now saved, of its item: a line taken away, or now of
@@ -602,16 +602,16 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     // Reopen's question: it only reopens (docs/adr/0045), so it says what stays; a cancelled order is simply open again.
     private string ReopenQuestion() =>
-        PurchaseOrderRules.Now(Status) == PurchaseOrderStatus.Cancelled ? $"Reopen {Number}? It's open again, as it was before it was cancelled, and goods can come against it."
-        : (_savedStock?.Received ?? []).Count == 0 ? $"Reopen {Number}? Goods can come against it again."
-        : $"Reopen {Number}? What came in on it stays received and in stock, and the rest is on order again.";
+        PurchaseOrderRules.Now(Status) == PurchaseOrderStatus.Cancelled ? $"Reopen {Number}? It can receive goods again."
+        : (_savedStock?.Received ?? []).Count == 0 ? $"Reopen {Number}? It can receive goods again."
+        : $"Reopen {Number}? Received stock stays; the balance is on order again.";
 
     // Complete Order: a question when everything has come, else why the rest won't.
     private Task CompleteAsync()
     {
         var endsShort = _saved?.Lines.Any(l => PurchaseOrderRules.Remaining(l.StandardQuantity, l.ReceivedStandardQuantity) > 0m) ?? false;
         return endsShort
-            ? AskedAsync("Complete Order", $"Some of {Number} is still to come. Why won't the rest come?", reason => StepAsync(_editor.CompleteAsync, reason, "completed"))
+            ? AskedAsync("Complete Order", $"{Number} has a balance. Reason for closing it short:", reason => StepAsync(_editor.CompleteAsync, reason, "completed"))
             : RunWithConfirmationAsync($"Complete {Number}? Everything ordered has come.", () => StepAsync(_editor.CompleteAsync, null, "completed"));
     }
 

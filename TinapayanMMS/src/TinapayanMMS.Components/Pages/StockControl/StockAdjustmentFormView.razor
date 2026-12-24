@@ -13,15 +13,15 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
-                <ActionButton Icon="AppIcon.Print" Tooltip="Print: previews its slip as it shows now, to print or save as a PDF." OnClick="Print" />
+                <ActionButton Icon="AppIcon.Print" Tooltip="Print" OnClick="Print" />
                 @if (State!.IsEditable)
                 {
-                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps it as a draft, with nothing in or out of stock yet." />
-                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
-                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
-                    <CommandButton Command="State!.PostCommand" Icon="AppIcon.Apply" Label="Post" Primary="true" Tooltip="Post: saves it, numbers it and puts its lines into or out of stock at once (asks first). It can't change after." />
-                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes a draft never posted (asks first)." />
+                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save Draft" />
+                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
+                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert" />
+                    <CommandButton Command="State!.PostCommand" Icon="AppIcon.Apply" Label="Post" Primary="true" Tooltip="Updates stock. Can't be changed after." />
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
                 }
             </div>
         </div>
@@ -63,7 +63,7 @@
 
             <label class="form-label" for="adj-remarks">Remarks</label>
             <TextField ID="adj-remarks" @bind-Value="State!.Remarks" ReadOnly="!State!.IsEditable" CssClass="field"
-                       Tooltip="@(State!.IsWastage ? "What happened: a torn sack, the chiller off overnight" : "Why: a recount, stock found on another shelf, opening stock")" />
+                       Tooltip="@(State!.IsWastage ? "Cause of wastage" : "Reason for adjustment")" />
         </div>
     </section>
 
@@ -77,20 +77,20 @@
                         <th class="col-place" data-title="@PlaceTitle">Place</th>
                         @if (!State!.IsWastage)
                         {
-                            <th class="col-location" data-title="A new place's location.">Location</th>
+                            <th class="col-location">Location</th>
                             <th class="col-sublocation">Shelf</th>
                         }
-                        <th class="col-number" data-title="What's on hand at the place now.">On Hand</th>
+                        <th class="col-number">On Hand</th>
                         @if (State!.IsWastage)
                         {
-                            <th class="col-number" data-title="How much was wasted, in the item's standard unit.">Wasted</th>
+                            <th class="col-number" data-title="In standard unit">Wasted</th>
                             <th class="col-unit">Unit</th>
                             <th class="col-reason">Reason</th>
                         }
                         else
                         {
-                            <th class="col-number" data-title="What there is now, counted: the difference is worked out.">New Qty</th>
-                            <th class="col-number" data-title="What goes in (above 0) or out (below 0), in the item's standard unit.">Difference</th>
+                            <th class="col-number" data-title="Difference is calculated">New Qty</th>
+                            <th class="col-number" data-title="+ in, − out, in standard unit">Difference</th>
                             <th class="col-unit">Unit</th>
                         }
                     </Header>

@@ -9,7 +9,7 @@
             <TextField ID="mms-address" @bind-Value="State!.Address" Placeholder="https://office-pc:5292" />
         </FormRow>
         <FormRow Label="Key" For="mms-key">
-            <TextField ID="mms-key" @bind-Value="State!.Key" Password="true" Tooltip="Made in TinapayanMMS, in Settings → Connected Apps, to open the price list." />
+            <TextField ID="mms-key" @bind-Value="State!.Key" Password="true" Tooltip="From TinapayanMMS → Settings → Connected Apps" />
         </FormRow>
         @if (State!.Shown is { } shown)
         {
@@ -20,12 +20,12 @@
             </p>
             <p id="mms-fingerprint" class="fingerprint">@shown.Fingerprint</p>
             <div class="button-row">
-                <CommandButton Command="State!.TrustCommand" Icon="AppIcon.Apply" Label="They're the Same: Accept It" />
+                <CommandButton Command="State!.TrustCommand" Icon="AppIcon.Apply" Label="Accept Certificate" />
             </div>
         }
     </section>
 </div>
-<SettingsSaveBar Form="State!" SaveLabel="Save and Test" SaveTooltip="Saves the address and key, and asks MMS Server whether it answers there and knows the key." />
+<SettingsSaveBar Form="State!" SaveLabel="Save and Test" SaveTooltip="Saves, then tests the connection" />
 
 @code {
     protected override ScreenCommand LoadCommand => State!.LoadCommand;

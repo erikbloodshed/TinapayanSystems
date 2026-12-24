@@ -44,7 +44,7 @@ public readonly record struct Failure(string Text, bool IsRejection)
 
     public const string FileInUseText = "Couldn't write the file. If it's open in another program, such as Excel, close it there and try again.";
 
-    public const string NoAccessText = "Windows didn't allow the app to use that file or folder. Pick another one.";
+    public const string NoAccessText = "Windows didn't allow the app to use that file or folder. Select another one.";
 
     public const string FileMissingText = "That file or folder isn't there any more. It may have been moved or deleted.";
 

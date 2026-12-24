@@ -16,25 +16,25 @@
         <TextField ID="supplier-address" Rows="2" Value="@State.Address" ValueChanged="v => State.Address = v" ReadOnly="!CanEdit" />
     </FormRow>
     <FormRow Label="TIN" For="supplier-tin">
-        <TextField ID="supplier-tin" Value="@State.Tin" ValueChanged="v => State.Tin = v" ReadOnly="!CanEdit" Tooltip="The supplier's tax identification number, for the purchase orders" />
+        <TextField ID="supplier-tin" Value="@State.Tin" ValueChanged="v => State.Tin = v" ReadOnly="!CanEdit" />
     </FormRow>
     <FormRow Label="Terms" For="supplier-terms">
         <TextField ID="supplier-terms" Value="@State.Terms" ValueChanged="v => State.Terms = v" ReadOnly="!CanEdit" Placeholder="30 days, COD" />
     </FormRow>
     <FormRow Label="Lead Time" For="supplier-lead-time">
         <NumberField ID="supplier-lead-time" TValue="decimal?" Value="State.LeadTimeDays" ValueChanged="v => State.LeadTimeDays = v" Format="N0" Min="0" Max="365" Suffix="days"
-                     ReadOnly="!CanEdit" Tooltip="Days from a purchase order to its delivery, as a rule: Reorder Stock counts with it" />
+                     ReadOnly="!CanEdit" Tooltip="Days from order to delivery" />
     </FormRow>
     <FormRow Label="Taxing Scheme" For="supplier-taxing-scheme">
         <PickField TItem="TaxingSchemeDetail" ID="supplier-taxing-scheme" Items="State.TaxingSchemeChoices" Value="State.TaxingScheme" ValueChanged="v => State.TaxingScheme = v"
-                   TextOf="t => t.Name" AllowEmpty="true" Placeholder="Picked on each order" Disabled="!CanEdit"
-                   Tooltip="What their purchase orders are taxed at to start with: VAT for a supplier registered for it (Settings → Taxing Schemes)" />
+                   TextOf="t => t.Name" AllowEmpty="true" Placeholder="Set on each order" Disabled="!CanEdit"
+                   Tooltip="Default for new orders" />
     </FormRow>
     <FormRow Label="Remarks" For="supplier-remarks">
         <TextField ID="supplier-remarks" Rows="3" Value="@State.Remarks" ValueChanged="v => State.Remarks = v" ReadOnly="!CanEdit" />
     </FormRow>
-    <FormRow Label="Active">
-        <SfCheckBox @bind-Checked="State.IsActive" Disabled="!CanEdit" Label="Offered on purchase orders and receipts" />
+    <FormRow Label="Status">
+        <SfCheckBox @bind-Checked="State.IsActive" Disabled="!CanEdit" Label="Active" />
     </FormRow>
 
     @if (CanEdit)

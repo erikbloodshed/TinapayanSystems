@@ -35,13 +35,13 @@ it, so everyone sees the same stock.
 
 - **The first time a PC connects**, it may show the server's **fingerprint**: a long line of letters and numbers. Ask
   your administrator to compare it with the one written down when the server was set up. Only if they're the same, click
-  **They're the Same: Trust It**. If the app says the certificate *has changed*, don't trust it: call your administrator.
+  **Trust Certificate**. If the app says the certificate *has changed*, don't trust it: call your administrator.
 - **The very first time anyone uses MMS**, it asks for the first administrator's account: a **User Name**, a **Full
   Name** and a **Password** typed twice. That person then adds everyone else in Settings → **Users**.
 - **Every other time**, type your own **User Name** and **Password**, then **Sign In**. A password has at least 8
   characters.
 - **The window locks itself** after a while without use (15 minutes unless your administrator changed it), and when you
-  click the padlock in the title bar. It shows whose it is: type your password to go on where you left off. **Sign In as Someone Else** signs
+  click the padlock in the title bar. It shows whose it is: type your password to go on where you left off. **Switch User** signs
   you out, for another person to sign in at this PC: anything you left unsaved is lost.
 - **Closing the app signs you out.** You're signed in once on each PC: if the app couldn't sign out as it closed (MMS
   Server out of reach, or the PC switched off), signing in again on that PC ends the old sign-in.

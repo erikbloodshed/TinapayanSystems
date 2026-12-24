@@ -418,7 +418,7 @@ public sealed class ReportsState : ScreenState, IDisposable
 
         var what = rows.Count == 1 ? rows[0].Name : $"{rows.Count} materials";
         if (!await ConfirmDelete.Handle(
-                $"Put the target buffer back on top of the brand each is costed at for {what}? Their buffered costs go up, and so do the costs of every recipe and product using them."))
+                $"Re-apply the target buffer to {what}? Buffered costs rise, and so do the recipes and products using them."))
         {
             return;
         }
@@ -427,7 +427,7 @@ public sealed class ReportsState : ScreenState, IDisposable
         {
             var changed = await Task.Run(() => _rawMaterials.ReapplyTargetBuffersAsync([.. rows.Select(r => r.RawMaterialId)], CancellationToken.None));
             await LoadCommand.ExecuteAsync();
-            SuccessMessage = $"The target buffer is back on {(changed == 1 ? "1 material" : $"{changed} materials")}.";
+            SuccessMessage = $"Target buffer re-applied to {(changed == 1 ? "1 material" : $"{changed} materials")}.";
         });
     }
 

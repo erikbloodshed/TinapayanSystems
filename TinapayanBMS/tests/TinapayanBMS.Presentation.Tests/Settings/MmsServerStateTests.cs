@@ -27,7 +27,7 @@ public class MmsServerStateTests
         await state.SaveAndTestCommand.ExecuteAsync();
 
         MmsSettings.ReadFrom(_viewState).Should().Be(new MmsSettings("https://office-pc:5292", "new", "AB:CD"), "the same server's certificate is still accepted");
-        state.SuccessMessage.Should().Contain("TinapayanMMS 1.0.99 answered").And.Contain("for Production");
+        state.SuccessMessage.Should().Be("Saved. Connected to TinapayanMMS 1.0.99 for Production.");
     });
 
     [Test]
@@ -44,7 +44,7 @@ public class MmsServerStateTests
         await state.TrustCommand.ExecuteAsync();
         MmsSettings.ReadFrom(_viewState).Fingerprint.Should().Be("12:34");
         state.Shown.Should().BeNull();
-        state.SuccessMessage.Should().Contain("answered");
+        state.SuccessMessage.Should().Contain("Connected to");
     });
 
     [Test]
@@ -61,7 +61,7 @@ public class MmsServerStateTests
         state.Address = " ";
         await state.SaveAndTestCommand.ExecuteAsync();
         MmsSettings.ReadFrom(_viewState).IsOn.Should().BeFalse();
-        state.SuccessMessage.Should().Contain("isn't connected");
+        state.SuccessMessage.Should().Contain("Not connected");
     });
 
     [Test]

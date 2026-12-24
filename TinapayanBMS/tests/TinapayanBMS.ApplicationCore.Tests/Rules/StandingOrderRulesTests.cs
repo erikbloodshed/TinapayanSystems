@@ -73,8 +73,8 @@ public class StandingOrderRulesTests
         var noQuantity = Standing(OrderDays.Monday, Monday);
         noQuantity.Lines[0].Quantity = 0m;
 
-        ((Action)(() => StandingOrderRules.EnsureValid(noStore))).Should().Throw<BusinessRuleException>().WithMessage("Pick the store the standing order is for.");
-        ((Action)(() => StandingOrderRules.EnsureValid(noDays))).Should().Throw<BusinessRuleException>().WithMessage("Pick at least one day of the week.");
+        ((Action)(() => StandingOrderRules.EnsureValid(noStore))).Should().Throw<BusinessRuleException>().WithMessage("Select the store the standing order is for.");
+        ((Action)(() => StandingOrderRules.EnsureValid(noDays))).Should().Throw<BusinessRuleException>().WithMessage("Select at least one day of the week.");
         ((Action)(() => StandingOrderRules.EnsureValid(backwards))).Should().Throw<BusinessRuleException>().WithMessage("Its last day can't be before its first.");
         ((Action)(() => StandingOrderRules.EnsureValid(noQuantity))).Should().Throw<BusinessRuleException>().WithMessage("Each line's quantity must be more than 0.");
     }

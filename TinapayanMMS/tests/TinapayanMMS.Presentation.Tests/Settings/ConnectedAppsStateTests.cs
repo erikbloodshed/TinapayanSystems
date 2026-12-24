@@ -42,7 +42,7 @@ public class ConnectedAppsStateTests(DatabaseFixture fixture) : PersistenceTestB
 
         await state.RemoveAsync(state.Keys[0]);
         state.Keys.Should().BeEmpty();
-        state.SuccessMessage.Should().Contain("TinapayanBMS's key is removed");
+        state.SuccessMessage.Should().Contain("TinapayanBMS's key removed");
     });
 
     [Test]

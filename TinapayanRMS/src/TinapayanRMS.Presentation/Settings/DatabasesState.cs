@@ -97,7 +97,7 @@ public sealed class DatabasesState : ScreenState, IBusyWork
 
     /// <inheritdoc/>
     public string? KeepsWindowOpen => BusyText is null ? null
-        : "A new database is being made, and closing now would cut it short. Close TinapayanRMS once it's done.";
+        : "Creating a database. Wait for it to finish.";
 
     public ScreenCommand LoadCommand { get; }
 
@@ -140,23 +140,23 @@ public sealed class DatabasesState : ScreenState, IBusyWork
     public const string NewEmptyTitle = "New Empty Database";
 
     public const string NewNameMessage =
-        "A name for the new database: letters, digits and _, such as practice or branch_2. It holds only what a new database starts with.";
+        "Letters, digits and _ only, e.g. branch_2.";
 
     public static string ConfirmOpenText(string name) =>
         $"Open {name}?"
         + Environment.NewLine + Environment.NewLine
-        + "TinapayanRMS starts again on it, and asks for its password. Anything not saved yet on the other screens is asked about first.";
+        + "TinapayanRMS restarts and asks for its password.";
 
     public static string ConfirmOpenNewText(string name) =>
         $"{name} is ready. Open it now?"
         + Environment.NewLine + Environment.NewLine
-        + "TinapayanRMS starts again on it, and asks you to set its password. It can be opened later from Settings → Databases too.";
+        + "TinapayanRMS restarts and asks for a new password. Also available in Settings → Databases.";
 
     /// <summary>The question after Restore as New Database (DatabaseBackupsState): the new one keeps the backup's password.</summary>
     public static string ConfirmOpenNewFromBackupText(string name) =>
-        $"{name} is ready, holding the backup's data. Open it now?"
+        $"{name} is ready. Open it now?"
         + Environment.NewLine + Environment.NewLine
-        + "TinapayanRMS starts again on it, and asks for the password the backup's data had. It can be opened later from Settings → Databases too.";
+        + "TinapayanRMS restarts and asks for the backup's password. Also available in Settings → Databases.";
 
     private async Task RefreshAsync(string? selectName)
     {

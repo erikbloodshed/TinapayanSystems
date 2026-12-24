@@ -184,7 +184,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     private string What => IsWastage ? "wastage report" : "adjustment";
 
-    private string PostQuestion => $"Post this {What}? Its lines go into or out of stock at once, and it can't be changed after.";
+    private string PostQuestion => $"Post this {What}? Stock is updated. This can't be undone.";
 
     public StockControlChoices Choices => _view.Choices;
 
@@ -515,13 +515,13 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         }
 
         await ShowSavedAsync(await _editor.SaveAsync(Request(), CancellationToken.None));
-        SuccessMessage = $"The draft {What} is saved.";
+        SuccessMessage = $"Draft {What} saved.";
     }
 
     private async Task PostAsync()
     {
         await ShowSavedAsync(await _editor.PostAsync(Request(), CancellationToken.None));
-        SuccessMessage = $"{Number} is posted: its lines are in stock as it says.";
+        SuccessMessage = $"{Number} posted. Stock updated.";
     }
 
     private async Task ShowSavedAsync(int id)

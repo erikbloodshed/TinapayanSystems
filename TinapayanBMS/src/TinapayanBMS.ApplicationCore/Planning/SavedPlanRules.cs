@@ -13,7 +13,7 @@ public static class SavedPlanRules
 
     public static readonly string NameTooLongText = $"A plan's name can be at most {SavedPlan.NameMaxLength} characters.";
 
-    public const string NoLinesText = "There's nothing in the plan to save. Pick a product and type how many to make first.";
+    public const string NoLinesText = "There's nothing in the plan to save. Select a product and type how many to make first.";
 
     public const string UnitsText = "Each product in a plan needs more than 0 units to make.";
 

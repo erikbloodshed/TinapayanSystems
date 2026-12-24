@@ -15,11 +15,11 @@
                 {
                     <p class="prompt-message">“@typed” isn't a unit yet. Add it?</p>
                     <FormRow Label="Name" For="new-unit-name">
-                        <TextField ID="new-unit-name" @bind-Value="_name" OnEnter="Accept" Tooltip="The unit's name: kilogram, sack, piece" />
+                        <TextField ID="new-unit-name" @bind-Value="_name" OnEnter="Accept" Tooltip="e.g. kilogram, sack" />
                     </FormRow>
                     <FormRow Label="Abbreviation" For="new-unit-abbreviation">
                         <TextField ID="new-unit-abbreviation" @bind-Value="_abbreviation" OnEnter="Accept" CssClass="field-narrow"
-                                   Tooltip="How it's shown on the forms: kg, sk, pc" />
+                                   Tooltip="e.g. kg, sk" />
                     </FormRow>
                 }
             </Content>

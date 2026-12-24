@@ -232,7 +232,7 @@ internal sealed class StockAdjustmentEditor(
 
             if (known.GetValueOrDefault(line.ItemId) is not { } item)
             {
-                throw new BusinessRuleException($"Line {line.SortOrder}: that item isn't there any more. Pick it again.");
+                throw new BusinessRuleException($"Line {line.SortOrder}: that item isn't there any more. Select it again.");
             }
 
             // A non-stocked item's stock from before (docs/adr/0047) can still be taken down, but nothing of it comes in.

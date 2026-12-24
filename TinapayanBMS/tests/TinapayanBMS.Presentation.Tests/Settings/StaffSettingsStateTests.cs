@@ -23,7 +23,7 @@ public class StaffSettingsStateTests(DatabaseFixture fixture) : PersistenceTestB
         state.NewRole = StaffRoles.ProductionSupervisor;
         await state.AddCommand.ExecuteAsync();
 
-        state.SuccessMessage.Should().Be("Ben Cruz was added as Production Supervisor. Tick their other roles on their row.");
+        state.SuccessMessage.Should().Be("Ben Cruz was added as Production Supervisor. Set other roles on their row.");
         var ben = state.Staff.Single();
         ben.SetRole(StaffRoles.QualityAssurance, true);
         ben.IsActive = false;

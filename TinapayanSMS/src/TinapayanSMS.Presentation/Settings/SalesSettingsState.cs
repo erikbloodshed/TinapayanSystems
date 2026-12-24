@@ -39,7 +39,7 @@ public sealed class SalesSettingsState : SettingsFormState
     protected override async Task WriteAsync()
     {
         await _settings.SetAsync(new SalesSettings { VatPercent = VatPercent, ScPwdDiscountPercent = ScPwdDiscountPercent }, CancellationToken.None);
-        SuccessMessage = "Saved. New sales orders start with these rates; orders already made keep theirs.";
+        SuccessMessage = "Saved. Applies to new sales orders.";
     }
 
     private decimal _vatPercent = SalesSettings.DefaultVatPercent;
@@ -79,6 +79,6 @@ public sealed class SalesSettingsState : SettingsFormState
             _dateStyle = style;
             DateText.Style = style;
             RaisePropertyChanged(nameof(DateStyle));
-            SuccessMessage = $"Dates now show as {DateText.Of(new DateOnly(2026, 12, 8))}. The other PCs follow the next time they open Sales Orders or start TinapayanSMS.";
+            SuccessMessage = $"Dates now show as {DateText.Of(new DateOnly(2026, 12, 8))}. Other PCs update when they reopen Sales Orders.";
         });
 }

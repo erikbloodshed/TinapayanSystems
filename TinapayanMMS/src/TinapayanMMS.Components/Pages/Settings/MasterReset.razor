@@ -5,12 +5,12 @@
 <div class="card-wrap">
     <section class="card fixed-card clears-data-card">
         <h2 class="section-header">Clear Everything</h2>
-        <p class="caption">Deletes everything but your own account, after a backup, and signs everyone else out.</p>
+        <p class="caption">Deletes all data except your account and signs everyone else out. A backup is taken first.</p>
         <div @key="_attempt">
             <FormRow Label="Type RESET" For="reset-word">
                 <TextField ID="reset-word" Value="@State!.ResetWord" ValueChanged="v => Typed(() => State!.ResetWord = v)" CssClass="field-narrow" />
             </FormRow>
-            <FormRow Label="Your Password" For="reset-password">
+            <FormRow Label="Password" For="reset-password">
                 <TextField ID="reset-password" Password="true" Value="@State!.ResetPassword" ValueChanged="v => Typed(() => State!.ResetPassword = v)"
                            OnEnter="ResetAsync" CssClass="field-narrow" />
             </FormRow>

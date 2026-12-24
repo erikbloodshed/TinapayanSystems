@@ -21,7 +21,7 @@
             <section @key="sheet.SheetId" class="sheet-kit">
                 <div class="header-title-row">
                     <h3 class="section-header">@sheet.Number</h3>
-                    <ActionButton Icon="AppIcon.Save" Label="Post" Tooltip="Takes these lines off pre-weigh's cards, by lot." OnClick="() => State!.PostAsync(sheet)" />
+                    <ActionButton Icon="AppIcon.Save" Label="Post" Tooltip="Deducts by lot" OnClick="() => State!.PostAsync(sheet)" />
                 </div>
                 <table class="sheet-table">
                     <thead><tr><th>Kit</th><th>Ingredient</th><th>Lot · Expiry</th><th class="col-number">Grams</th></tr></thead>

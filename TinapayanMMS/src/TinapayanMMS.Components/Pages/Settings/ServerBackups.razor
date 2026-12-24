@@ -8,7 +8,7 @@
     <section class="card backups-card">
         @if (State!.BackupStatus is { IsDaily: false })
         {
-            <p class="caption">This server is run by hand, so it takes no daily backup.</p>
+            <p class="caption">No daily backup: server not running as a service.</p>
         }
         @if (State!.BackupStatus?.BackupProblem is { } backupProblem)
         {
@@ -16,16 +16,16 @@
         }
         <FormRow Label="Also Copy To" For="backup-copy-folder">
             <TextField ID="backup-copy-folder" @bind-Value="State!.CopyFolder" Placeholder="E:\MMS Backups"
-                       Tooltip="A folder on the server's PC that each automatic backup is copied to as well. Anyone who can open it can read all of MMS's data." />
-            <CommandButton Command="State!.SaveCopyFolderCommand" Icon="AppIcon.Save" Label="Set" Tooltip="Checks that MMS Server can write there, and copies the newest automatic backup now." />
-            <CommandButton Command="State!.StopCopyingCommand" Icon="AppIcon.Cancel" Label="Stop Copying" Tooltip="Stops copying automatic backups to the folder. What was copied stays." />
+                       Tooltip="Holds all MMS data: restrict access" />
+            <CommandButton Command="State!.SaveCopyFolderCommand" Icon="AppIcon.Save" Label="Set" Tooltip="Copies the latest backup now" />
+            <CommandButton Command="State!.StopCopyingCommand" Icon="AppIcon.Cancel" Label="Stop Copying" Tooltip="Existing copies are kept" />
         </FormRow>
         @if (State!.BackupStatus?.CopyProblem is { } copyProblem)
         {
             <p class="warning-text">@copyProblem</p>
         }
         <FormRow Label="Last Proved">
-            <span id="backup-proof" class="read-only-text" data-title="Once a week the newest backup is restored into a scratch copy, which is then deleted, to prove it would bring the data back. Your data isn't touched.">@(State!.BackupStatus?.Proof ?? "Not yet")</span>
+            <span id="backup-proof" class="read-only-text" data-title="Weekly test restore; live data untouched">@(State!.BackupStatus?.Proof ?? "Not yet")</span>
         </FormRow>
         @if (State!.BackupStatus?.ProofProblem is { } proofProblem)
         {

@@ -116,7 +116,7 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         find.Results.Should().BeEmpty();
         find.SelectedResult.Should().BeNull();
-        find.ResultsNote.Should().Be("Nothing is named anything like \"zzz\".");
+        find.ResultsNote.Should().Be("No matches for \"zzz\".");
     });
 
     private QuickFindState Create() =>

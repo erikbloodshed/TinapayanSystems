@@ -73,8 +73,8 @@ public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFor
             () => CanTransfer);
         ReopenCommand = new ScreenCommand(
             () => RunWithConfirmationAsync(
-                $"Reopen {Number}? What it transferred stays out of stock until the next Transfer, which moves only what you change.",
-                () => StepAsync(_editor.ReopenAsync, "reopened: change it, then Transfer")),
+                $"Reopen {Number}? Stock stays as is until the next Transfer.",
+                () => StepAsync(_editor.ReopenAsync, "reopened")),
             () => !History.IsDirty && AreDetailsReady && CanEdit && MaterialTransferRules.CanReopen(Status));
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, this), () => EditingId != 0 && CanEditLines && !HasTransferred);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
@@ -582,7 +582,7 @@ public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFor
         }
 
         await ShowSavedAsync(await _editor.SaveAsync(Request(), CancellationToken.None));
-        SuccessMessage = $"{Number} is saved as a draft: Transfer it when the materials go.";
+        SuccessMessage = $"{Number} saved as a draft.";
     }
 
     private async Task TransferAsync()
@@ -593,7 +593,7 @@ public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFor
         }
 
         await ShowSavedAsync(await _editor.TransferAsync(Request(), CancellationToken.None));
-        SuccessMessage = $"{Number} is transferred: what it took is out of stock.";
+        SuccessMessage = $"{Number} transferred. Stock deducted.";
     }
 
     private async Task StepAsync(Func<MaterialTransferStep, CancellationToken, Task> take, string done)

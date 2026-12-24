@@ -65,7 +65,7 @@ public static class StandingOrderRules
         standing.Notes = string.IsNullOrWhiteSpace(standing.Notes) ? null : standing.Notes.Trim();
         if (standing.StoreId <= 0)
         {
-            throw new BusinessRuleException("Pick the store the standing order is for.");
+            throw new BusinessRuleException("Select the store the standing order is for.");
         }
 
         if (standing.Name.Length == 0)
@@ -80,7 +80,7 @@ public static class StandingOrderRules
 
         if ((standing.Days & OrderDays.EveryDay) == OrderDays.None)
         {
-            throw new BusinessRuleException("Pick at least one day of the week.");
+            throw new BusinessRuleException("Select at least one day of the week.");
         }
 
         if (standing.EndDate is { } end && end < standing.StartDate)

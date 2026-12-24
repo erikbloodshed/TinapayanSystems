@@ -78,8 +78,8 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
 
     /// <inheritdoc/>
     public string? KeepsWindowOpen => BusyText is null ? null
-        : _restoring ? "A restore is running, and closing now would cut it short. TinapayanRMS restarts by itself once it's done."
-        : $"Settings → Backups is still at work ({BusyText.TrimEnd('…')}). Close TinapayanRMS once it's done.";
+        : _restoring ? "Restore in progress. TinapayanRMS restarts when done."
+        : $"Settings → Backups is busy ({BusyText.TrimEnd('…')}). Wait for it to finish.";
 
     /// <summary>Input: the backup's file name, to suggest. Output: where to copy it, or null when cancelled. The page shows the Save dialog (IFileDialogs).</summary>
     public Interaction<string, string?> ChooseCopyDestination { get; } = new();
@@ -171,7 +171,7 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
 
                 RaiseAutomaticBackupsChanged();
                 SuccessMessage = CopyProblemText is null
-                    ? $"Each automatic backup is copied to {folder} too{(newest is null ? "." : ", starting with the newest.")}"
+                    ? $"Automatic backups are also copied to {folder}{(newest is null ? "." : ", starting with the newest.")}"
                     : null;
             }),
             () => automatic is not null);
@@ -212,7 +212,7 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
                 }
 
                 await WhileBusyAsync("Copying…", () => Task.Run(() => _backups.CopyToAsync(backup, destination, CancellationToken.None)));
-                SuccessMessage = $"Copied the backup to {destination}.";
+                SuccessMessage = $"Backup copied to {destination}.";
             }),
             IdleWithBackup);
 
@@ -276,8 +276,8 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
     public const string RestoreAsNewTitle = "Restore as New Database";
 
     public static string RestoreAsNewMessage(DatabaseBackup backup) =>
-        $"A name for a new database holding the backup taken {backup.TakenAt:MMMM d, yyyy 'at' h:mm tt}: letters, digits and _. "
-        + "The database open now isn't touched.";
+        $"New database from the backup of {backup.TakenAt:MMMM d, yyyy 'at' h:mm tt}. Letters, digits and _ only. "
+        + "The open database is unchanged.";
 
     /// <summary>
     /// Asks before restoring <paramref name="backup"/>, giving the day it was taken from the file itself, then restores it
@@ -296,7 +296,7 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
         try
         {
             var restored = await WhileBusyAsync(
-                "Restoring… TinapayanRMS restarts when it's done.",
+                "Restoring… TinapayanRMS restarts when done.",
                 () => Task.Run(() => _backups.RestoreAsync(backup, CancellationToken.None)));
             _restartApp(RestoredText(header, restored));
             return true;
@@ -311,24 +311,24 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
         $"Restore the backup taken {header.TakenAt:MMMM d, yyyy 'at' h:mm tt}?"
         + Environment.NewLine + Environment.NewLine
         + (openDatabase is null || string.Equals(header.DatabaseName, openDatabase, StringComparison.Ordinal) ? string.Empty
-            : $"It's a backup of {header.DatabaseName}, not of {openDatabase}, the database open now: {openDatabase}'s data is "
-              + "replaced with it. To keep both, use Restore as New Database… instead."
+            : $"This is a backup of {header.DatabaseName}, but {openDatabase} is open. {openDatabase}'s data will be "
+              + "replaced. To keep both, use Restore as New Database…."
               + Environment.NewLine + Environment.NewLine)
-        + "All of the app's data is replaced with the backup's. What was saved since it was taken is lost, and so is anything "
-        + "not saved yet on the other screens. A safety backup of the data as it is now is taken first."
+        + "All data is replaced. Changes made since the backup, saved or not, are lost. "
+        + "A safety backup is taken first."
         + Environment.NewLine + Environment.NewLine
-        + "A backup from an earlier version of TinapayanRMS is brought up to date. TinapayanRMS restarts when it's done.";
+        + "TinapayanRMS restarts when done.";
 
     public static string RestoredText(BackupHeader header, RestoredBackup restored) =>
         $"Restored the backup taken {header.TakenAt:MMMM d, yyyy 'at' h:mm tt}."
         + (restored.UpdatesApplied switch
         {
             0 => string.Empty,
-            1 => " It was brought up to date with 1 app update.",
-            var count => $" It was brought up to date with {count} app updates.",
+            1 => " 1 app update applied.",
+            var count => $" {count} app updates applied.",
         })
         + Environment.NewLine + Environment.NewLine
-        + $"The data from before is in the safety backup {Path.GetFileName(restored.SafetyBackup.Path)}. TinapayanRMS restarts now.";
+        + $"Safety backup: {Path.GetFileName(restored.SafetyBackup.Path)}. TinapayanRMS restarts now.";
 
     /// <summary>Lists the backups again, picking the one at <paramref name="selectPath"/> if it's still there.</summary>
     private async Task RefreshAsync(string? selectPath)

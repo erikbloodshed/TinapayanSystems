@@ -363,8 +363,8 @@ public sealed class ProductUsageEdit : ObservableRow
 
     /// <summary>The badge's tooltip: where it's kept, and that Save here writes changed lines there.</summary>
     public string LinkedFromToolTip => LinkedOwner is { } owner
-        ? $"{owner.Name}'s own, linked here as its variant. Save writes line changes there. Click to open {owner.Name}."
-        : "Kept on Sub-Recipes and shared by every product linking it. Save writes line changes there. Click to open it.";
+        ? $"Owned by {owner.Name}. Save updates it there."
+        : "Shared sub-recipe. Save updates every product using it.";
 
     /// <summary>What it's called where the recipe it's in isn't plain: a linked one by its name, a new one as its section is.</summary>
     public string DisplayName => LinkedName ?? SectionName;

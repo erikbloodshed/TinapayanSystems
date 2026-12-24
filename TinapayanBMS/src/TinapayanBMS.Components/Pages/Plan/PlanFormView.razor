@@ -17,14 +17,14 @@
         <div class="header-title-row">
             <p class="caption mix-caption">@State!.Summary@(State!.MoneyText.Length > 0 ? " · " + State!.MoneyText : "")</p>
             <div class="button-row">
-                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the plan under its name." />
-                <CommandButton Command="State!.SaveAsNewCommand" Label="Save as New" Tooltip="Saves the plan as a new one under its name, leaving the one opened as it was saved." />
-                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
-                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes this saved plan, after asking, and closes its tab." />
-                <CommandButton Command="State!.WeighCommand" Label="Weigh this Plan" Tooltip="Puts the mixing sheet on the Prepare screen's worksheet, to weigh." />
-                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Tooltip="Print: the plan, the mixing sheet, the purchase requisition and the notes." />
-                <CommandButton Command="State!.ExportCommand" Icon="AppIcon.ExportToExcel" Tooltip="Export to Excel: the plan, the mixing sheet and the purchase requisition." />
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save" />
+                <CommandButton Command="State!.SaveAsNewCommand" Label="Save as New" />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
+                <CommandButton Command="State!.WeighCommand" Label="Weigh this Plan" Tooltip="Opens in Prepare" />
+                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Tooltip="Print" />
+                <CommandButton Command="State!.ExportCommand" Icon="AppIcon.ExportToExcel" Tooltip="Export to Excel" />
             </div>
         </div>
 
@@ -32,7 +32,7 @@
 
         <div class="header-fields">
             <label class="form-label" for="plan-name">Name</label>
-            <TextField ID="plan-name" @bind-Value="State!.PlanName" Placeholder="Name it to save it" CssClass="field-wide" />
+            <TextField ID="plan-name" @bind-Value="State!.PlanName" Placeholder="Required to save" CssClass="field-wide" />
             <label class="form-label" for="plan-day">Make On</label>
             <div class="plan-day">
                 <SfDatePicker ID="plan-day" TValue="DateTime?" Value="Day" ValueChanged="PickDay" Format="ddd d MMM yyyy" Placeholder="Any day" ShowClearButton="true" Enabled="!State!.IsApproved" />
@@ -64,15 +64,15 @@
                     <label class="form-label" for="plan-product">Product</label>
                     <div class="plan-product">
                         <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-                            <PickField ID="plan-product" TItem="RmsProduct" Items="State!.View.Products" TextField="Name" @bind-Value="State!.ProductToAdd" Placeholder="Pick a product" />
+                            <PickField ID="plan-product" TItem="RmsProduct" Items="State!.View.Products" TextField="Name" @bind-Value="State!.ProductToAdd" Placeholder="Select a product" />
                         </CascadingValue>
                     </div>
                     <label class="form-label" for="plan-units">Units</label>
                     <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-                        <NumberField ID="plan-units" TValue="int" @bind-Value="State!.UnitsToAdd" Format="N0" Min="1" Max="99999" Tooltip="How many to make: pieces, or boxes for a box." />
+                        <NumberField ID="plan-units" TValue="int" @bind-Value="State!.UnitsToAdd" Format="N0" Min="1" Max="99999" Tooltip="Pieces, or boxes" />
                     </CascadingValue>
                     <CommandButton Command="State!.AddLineCommand" Icon="AppIcon.Add" Label="Add" />
-                    <CommandButton Command="State!.RemoveLineCommand" Label="Remove" Tooltip="Takes the picked product off the plan." />
+                    <CommandButton Command="State!.RemoveLineCommand" Label="Remove" />
                 </div>
                 <div class="plan-lines">
                 <LineGrid TRow="PlanLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine">
@@ -111,20 +111,20 @@
                     <div class="spare-uses">
                         @foreach (var spare in State!.SpareUses)
                         {
-                            <ActionButton Label="@($"Use the spare: {spare.Text}")" OnClick="() => State!.UseSpareCommand.ExecuteAsync(spare)" />
+                            <ActionButton Label="@($"Use spare: {spare.Text}")" OnClick="() => State!.UseSpareCommand.ExecuteAsync(spare)" />
                         }
                     </div>
                 }
                 break;
             case "Orders":
                 <div class="move-strip">
-                    <span class="form-label">Take the accepted orders for</span>
+                    <span class="form-label">Accepted orders for</span>
                     <div class="plan-day">
                         <SfDatePicker ID="plan-orders-day" TValue="DateTime" Value="State!.OrdersDay.ToDateTime(TimeOnly.MinValue)"
                                       ValueChanged="(DateTime day) => State!.OrdersDay = DateOnly.FromDateTime(day)" Format="ddd d MMM yyyy" Enabled="!State!.IsApproved" />
                     </div>
                     <CommandButton Command="State!.TakeOrdersCommand" Label="Take the Orders"
-                                   Tooltip="Combines the day's accepted orders, those on no other plan, into the plan's products, in whole batches, and makes the plan for that day." />
+                                   Tooltip="In whole batches, for that day" />
                 </div>
                 @if (State!.IsSchedule)
                 {
@@ -134,7 +134,7 @@
                         <div class="plan-person">
                             <PickField ID="plan-prepared-by" TItem="string" Items="PlannersWith(State!.PreparedBy)" TextOf="p => p" Disabled="State!.IsApproved"
                                        Value="State!.PreparedBy.Length == 0 ? null : State!.PreparedBy" ValueChanged="p => Record(() => State!.PreparedBy = p ?? string.Empty)"
-                                       Placeholder="Pick a planner" Tooltip="Who drafted the schedule. The Production Planners are set in Settings → Staff." />
+                                       Placeholder="Select a planner" Tooltip="Edit staff in Settings → Staff" />
                         </div>
                         @if (!State!.IsApproved)
                         {
@@ -142,15 +142,15 @@
                             <div class="plan-person">
                                 <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
                                     <PickField ID="plan-approver" TItem="string" Items="State!.Approvers" TextOf="p => p" @bind-Value="State!.ApproverToPick"
-                                               Placeholder="Pick a supervisor" Tooltip="Who approves it: a Production Supervisor, not whoever prepared it." />
+                                               Placeholder="Select a supervisor" Tooltip="Not who prepared it" />
                                 </CascadingValue>
                             </div>
                         }
                         <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve"
-                                       Tooltip="Approves the saved schedule as the Production Supervisor picked beside it. Nothing is weighed for it until it's approved." />
-                        <CommandButton Command="State!.ReviseCommand" Label="Revise" Tooltip="Unlocks the approved schedule as its next revision, to change and have approved again." />
-                        <CommandButton Command="State!.PrintScheduleCommand" Icon="AppIcon.Print" Label="Print Schedule" Tooltip="The Production Schedule on paper, for the Production Supervisor to sign and the floor to work to." />
-                        <CommandButton Command="State!.IssueSheetsCommand" Label="Issue Batch Sheets" Tooltip="Issues a numbered Batch Sheet for each whole batch of each mix on the approved schedule, once for each revision." />
+                                       Tooltip="Required before weighing" />
+                        <CommandButton Command="State!.ReviseCommand" Label="Revise" Tooltip="New revision; needs approval" />
+                        <CommandButton Command="State!.PrintScheduleCommand" Icon="AppIcon.Print" Label="Print Schedule" />
+                        <CommandButton Command="State!.IssueSheetsCommand" Label="Issue Batch Sheets" Tooltip="One per whole batch" />
                     </div>
                     <p class="caption form-extra">@State!.SheetsText</p>
                     <table class="sheet-table">
@@ -167,7 +167,7 @@
             case "Mixing Sheet":
                 @if (State!.Sheet.Count == 0)
                 {
-                    <p class="muted">Nothing to mix yet.</p>
+                    <p class="muted">Nothing to mix.</p>
                 }
                 @foreach (var mix in State!.Sheet)
                 {

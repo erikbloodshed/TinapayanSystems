@@ -607,7 +607,7 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
 
         if (ChangeLinkOptions.Count == 0)
         {
-            _host.ShowError("There's no other sub-recipe to link: every one on the Sub-Recipes screen is in this recipe already.");
+            _host.ShowError("No other sub-recipes to link.");
             return;
         }
 

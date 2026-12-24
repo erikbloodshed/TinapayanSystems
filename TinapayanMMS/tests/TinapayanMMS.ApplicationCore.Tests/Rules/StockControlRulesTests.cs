@@ -17,7 +17,7 @@ public class StockControlRulesTests
 
         StockControlRules.Check(AdjustmentKind.Wastage, typedAsPositive).Should().BeNull();
         typedAsPositive.Change.Should().Be(-2.1235m, "it's taken out, to 4 decimals");
-        StockControlRules.Check(AdjustmentKind.Wastage, nowhere).Should().Be("Line 1: pick the item and its place.");
+        StockControlRules.Check(AdjustmentKind.Wastage, nowhere).Should().Be("Line 1: select the item and its place.");
         StockControlRules.Check(AdjustmentKind.Wastage, noReason).Should().Be("Line 1: pick why it was wasted.");
         await Task.CompletedTask;
     }

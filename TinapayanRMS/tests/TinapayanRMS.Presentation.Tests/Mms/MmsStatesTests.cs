@@ -394,6 +394,6 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         _mms.Trouble = null;
         await settings.TrustCommand.ExecuteAsync();
         MmsSettings.ReadFrom(viewState).Fingerprint.Should().Be("CD");
-        settings.SuccessMessage.Should().StartWith("Saved. TinapayanMMS 1.0.99 answered.");
+        settings.SuccessMessage.Should().StartWith("Saved. Connected to TinapayanMMS 1.0.99.");
     });
 }

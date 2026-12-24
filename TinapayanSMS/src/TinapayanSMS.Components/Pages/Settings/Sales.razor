@@ -10,11 +10,11 @@
             <div class="rule-fields">
                 <FormRow Label="VAT Rate %" For="sales-vat">
                     <NumberField ID="sales-vat" TValue="decimal" @bind-Value="State!.VatPercent" Format="N2" Min="0" Max="100"
-                                 Tooltip="The VAT a vatable price includes: 12% under the Tax Code." />
+                                 Tooltip="Included in vatable prices" />
                 </FormRow>
                 <FormRow Label="SC/PWD Discount %" For="sales-scpwd">
                     <NumberField ID="sales-scpwd" TValue="decimal" @bind-Value="State!.ScPwdDiscountPercent" Format="N2" Min="0" Max="100"
-                                 Tooltip="The Senior Citizen's or PWD's discount off the price without VAT: 20% under RA 9994 and RA 10754." />
+                                 Tooltip="RA 9994 and RA 10754" />
                 </FormRow>
             </div>
         </CascadingValue>
@@ -26,13 +26,13 @@
                 <FormRow Label="Date Format" For="sales-date-style">
                     <PickField ID="sales-date-style" TItem="KeyValuePair<DateStyle, string>" Items="State!.DateStyleChoices" TextOf="s => s.Value"
                                Value="State!.DateStyleChoices.FirstOrDefault(s => s.Key == State!.DateStyle)" ValueChanged="s => State!.PickDateStyleAsync(s.Key)"
-                               Tooltip="How every screen, printout and Excel export shows a date, for the whole shop. Saved as it's picked." />
+                               Tooltip="Applies to everyone; saved at once" />
                 </FormRow>
             </div>
         </CascadingValue>
     </section>
 </div>
-<SettingsSaveBar Form="State!" SaveTooltip="Saves the rates. The date format is saved as it's picked." />
+<SettingsSaveBar Form="State!" SaveTooltip="Saves rates only" />
 
 @code {
     protected override ScreenCommand LoadCommand => State!.LoadCommand;

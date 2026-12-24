@@ -66,7 +66,7 @@ public sealed partial class PurchaseOrderForm
         {
             if (PutOnLine(item))
             {
-                SuccessMessage = $"{item.Name} was added. Its category, purchasing unit and reorder point are on the Items screen.";
+                SuccessMessage = $"{item.Name} added. Complete its details in Items.";
             }
         }
 
@@ -77,7 +77,7 @@ public sealed partial class PurchaseOrderForm
             var line = !isLine || Lines.Contains(row) ? row : Lines.FirstOrDefault(l => l.LineId != 0 && l.LineId == row.LineId);
             if (line is null || EditingId != order || !CanEditOrder || HasCome(line))
             {
-                ErrorMessage = $"{item.Name} is on the Items screen, but not on this order, which was changed meanwhile. Pick it on a line.";
+                ErrorMessage = $"{item.Name} is on the Items screen, but not on this order, which was changed meanwhile. Select it on a line.";
                 return false;
             }
 

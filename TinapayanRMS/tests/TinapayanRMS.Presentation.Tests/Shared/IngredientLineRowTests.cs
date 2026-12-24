@@ -110,7 +110,7 @@ public class IngredientLineRowTests
     {
         var act = () => IngredientLineRow.CompleteLines([new IngredientLineRow { Grams = 150m }], "Bread Dough");
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Pick the ingredient for the 150 g line of Bread Dough, or delete that line.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Select the ingredient for the 150 g line of Bread Dough, or delete that line.");
     }
 
     [Test]

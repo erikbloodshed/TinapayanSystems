@@ -360,7 +360,7 @@ public sealed class RequisitionsState : ScreenState
     {
         var slip = Selected!;
         var reason = await AskText.Handle(new TextPromptRequest(
-            "Cancel the Requisition", "Reason", string.Empty, "Why the warehouse needn't release it. It stays on record there with its reason."));
+            "Cancel the Requisition", "Reason", string.Empty, "Kept on record in TinapayanMMS."));
         if (string.IsNullOrWhiteSpace(reason))
         {
             return;

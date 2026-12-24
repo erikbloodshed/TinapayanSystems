@@ -13,24 +13,24 @@
             <FormRow Label="Standard Unit" For="item-standard-unit">
                 <PickField TItem="UnitOfMeasureDetail" ID="item-standard-unit" Items="State.Choices.Units" Value="State.StandardUnit" ValueChanged="State.StandardUnitPicker.PickAsync" TextOf="UnitText" ItemTemplate="UnitColumns" Disabled="!CanEdit"
                            OnArrive="State.StandardUnitPicker.Begin" OnTyped="t => State.StandardUnitSearchText = t" OnLeave="State.StandardUnitPicker.CommitAsync"
-                           Tooltip="The unit its stock is kept in; type a new one's name to add it" />
+                           Tooltip="Type a new name to add" />
             </FormRow>
             <FormRow Label="Purchasing Unit" For="item-purchasing-unit">
                 <div class="unit-pair">
                     <PickField TItem="UnitOfMeasureDetail" ID="item-purchasing-unit" Items="State.Choices.Units" Value="State.PurchasingUnit" ValueChanged="State.PurchasingUnitPicker.PickAsync" TextOf="UnitText" ItemTemplate="UnitColumns" AllowEmpty="true" Disabled="!CanEdit"
                                OnArrive="State.PurchasingUnitPicker.Begin" OnTyped="t => State.PurchasingUnitSearchText = t" OnLeave="State.PurchasingUnitPicker.CommitAsync"
-                               Tooltip="What it's bought in; none for the standard unit, or type a new one's name to add it" />
+                               Tooltip="Blank if same as standard unit" />
                     <NumberField TValue="decimal?" Value="State.PurchasingFactor" ValueChanged="v => State.PurchasingFactor = v" Format="#,0.######" Min="0" ReadOnly="@(!CanEdit || State.PurchasingUnit is null)"
-                                 Suffix="@State.StandardUnit?.Abbreviation" Tooltip="How many standard units one is" />
+                                 Suffix="@State.StandardUnit?.Abbreviation" Tooltip="In standard units" />
                 </div>
             </FormRow>
             <FormRow Label="Issuing Unit" For="item-issuing-unit">
                 <div class="unit-pair">
                     <PickField TItem="UnitOfMeasureDetail" ID="item-issuing-unit" Items="State.Choices.Units" Value="State.IssuingUnit" ValueChanged="State.IssuingUnitPicker.PickAsync" TextOf="UnitText" ItemTemplate="UnitColumns" AllowEmpty="true" Disabled="!CanEdit"
                                OnArrive="State.IssuingUnitPicker.Begin" OnTyped="t => State.IssuingUnitSearchText = t" OnLeave="State.IssuingUnitPicker.CommitAsync"
-                               Tooltip="What it's issued to production in; none for the standard unit, or type a new one's name to add it" />
+                               Tooltip="Blank if same as standard unit" />
                     <NumberField TValue="decimal?" Value="State.IssuingFactor" ValueChanged="v => State.IssuingFactor = v" Format="#,0.######" Min="0" ReadOnly="@(!CanEdit || State.IssuingUnit is null)"
-                                 Suffix="@State.StandardUnit?.Abbreviation" Tooltip="How many standard units one is" />
+                                 Suffix="@State.StandardUnit?.Abbreviation" Tooltip="In standard units" />
                 </div>
             </FormRow>
 
@@ -48,7 +48,7 @@
                 @if (TakesTyping)
                 {
                     <CommandButton Command="State.RemoveStorageRowCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line"
-                                   Tooltip="Remove Line: takes the place picked off, its stock with it when saved." />
+                                   Tooltip="Removes its stock on Save" />
                 }
             </div>
             <FormRow Label="Default Location" For="item-location">
@@ -64,11 +64,11 @@
             <h3 class="form-subheader">Reordering</h3>
             <FormRow Label="Reorder Point" For="item-reorder-point">
                 <NumberField ID="item-reorder-point" TValue="decimal?" Value="State.ReorderPoint" ValueChanged="v => State.ReorderPoint = v" Format="#,0.####" Min="0" ReadOnly="!CanEdit"
-                             Suffix="@State.StandardUnit?.Abbreviation" Tooltip="At or below this it's due for reordering" />
+                             Suffix="@State.StandardUnit?.Abbreviation" />
             </FormRow>
             <FormRow Label="Reorder Quantity" For="item-reorder-quantity">
                 <NumberField ID="item-reorder-quantity" TValue="decimal?" Value="State.ReorderQuantity" ValueChanged="v => State.ReorderQuantity = v" Format="#,0.####" Min="0" ReadOnly="!CanEdit"
-                             Suffix="@State.StandardUnit?.Abbreviation" Tooltip="How much to order: Reorder Stock rounds it up to purchasing units" />
+                             Suffix="@State.StandardUnit?.Abbreviation" Tooltip="Rounded up to purchasing units" />
             </FormRow>
             <FormRow Label="Preferred Supplier" For="item-preferred-supplier">
                 <PickField TItem="Choice" ID="item-preferred-supplier" Items="State.Choices.Suppliers.Where(s => s.IsActive || s == State.PreferredSupplier)" Value="State.PreferredSupplier"
@@ -79,14 +79,14 @@
             <FormRow Label="Net Weight" For="item-net-weight">
                 <div class="unit-pair">
                     <NumberField ID="item-net-weight" TValue="decimal?" Value="Measured.NetWeight" ValueChanged="v => State.Measurements = Measured with { NetWeight = v }" Format="#,0.####" Min="0" ReadOnly="@(!CanEdit || (State.IsKeptByWeight && Measured.NetWeight is null))"
-                                 Placeholder="@(State.IsKeptByWeight ? "Kept by weight" : null)" Tooltip="What's in it, without the tin or the wrapper: TinapayanRMS costs an ingredient by it" />
+                                 Placeholder="@(State.IsKeptByWeight ? "Kept by weight" : null)" Tooltip="Excludes packaging" />
                     <PickField TItem="WeightUnit" Items="MeasurementRules.WeightUnits" Value="Measured.NetWeightUnit" ValueChanged="v => State.Measurements = Measured with { NetWeightUnit = v }" TextOf="MeasurementRules.TextOf" Disabled="@(!CanEdit || (State.IsKeptByWeight && Measured.NetWeight is null))" />
                 </div>
             </FormRow>
             <FormRow Label="Length" For="item-length">
                 <div class="unit-pair">
                     <NumberField ID="item-length" TValue="decimal?" Value="Measured.Length" ValueChanged="v => State.Measurements = Measured with { Length = v }" Format="#,0.####" Min="0" ReadOnly="!CanEdit"
-                                 Tooltip="TinapayanRMS costs tape and ribbon by it: how long one roll is" />
+                                 Tooltip="Length per roll" />
                     <PickField TItem="LengthUnit" Items="MeasurementRules.LengthUnits" Value="Measured.LengthUnit" ValueChanged="v => State.Measurements = Measured with { LengthUnit = v }" TextOf="MeasurementRules.TextOf" Disabled="!CanEdit" />
                 </div>
             </FormRow>
@@ -110,8 +110,8 @@
             <FormRow Label="Remarks" For="item-remarks">
                 <TextField ID="item-remarks" Rows="2" @bind-Value="State.Remarks" ReadOnly="!CanEdit" />
             </FormRow>
-            <FormRow Label="Active">
-                <SfCheckBox @bind-Checked="State.IsActive" Disabled="!CanEdit" Label="Offered on the forms" />
+            <FormRow Label="Status">
+                <SfCheckBox @bind-Checked="State.IsActive" Disabled="!CanEdit" Label="Active" />
             </FormRow>
         </div>
     </div>
@@ -153,14 +153,13 @@
         _sublocationColumn = new("Sublocation", r => r.Sublocation)
         {
             CssClass = "col-sublocation",
-            Tooltip = "A shelf or a bin at the location; none for the location itself.",
             Edit = row => @<TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(StorageRow.Sublocation), static (StorageRow r, string v) => r.Sublocation = v))" CssClass="cell-field"
                                       Tooltip="@(row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" />,
         };
         _quantityColumn = new("Stock Quantity", r => r.Quantity)
         {
             CssClass = "col-number",
-            Tooltip = "How much of it is there, in its standard unit. Save posts the difference as an adjustment.",
+            Tooltip = "In standard unit; changes post as adjustments",
             IsNumber = true,
             Show = row => @<text>@(row.Quantity is { } quantity ? $"{ItemMovementHistory.Quantity(quantity)} {State!.StandardUnit?.Abbreviation}" : null)</text>,
             Edit = row => @<NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(StorageRow.Quantity), static (StorageRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0"

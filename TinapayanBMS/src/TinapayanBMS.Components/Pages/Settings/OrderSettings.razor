@@ -23,8 +23,8 @@
                         <td><TextField ID="@($"store-{store.Id}")" @bind-Value="store.Name" /></td>
                         <td><SfCheckBox @bind-Checked="store.IsActive" /></td>
                         <td class="button-row">
-                            <ActionButton Icon="AppIcon.Save" Tooltip="Save this store" Flat="true" Disabled="!store.IsChanged" OnClick="() => State!.SaveStoreAsync(store)" />
-                            <ActionButton Icon="AppIcon.Delete" Tooltip="Delete this store, after asking. Refused while it has orders." Flat="true" OnClick="() => State!.DeleteStoreAsync(store)" />
+                            <ActionButton Icon="AppIcon.Save" Tooltip="Save" Flat="true" Disabled="!store.IsChanged" OnClick="() => State!.SaveStoreAsync(store)" />
+                            <ActionButton Icon="AppIcon.Delete" Tooltip="Delete" Flat="true" OnClick="() => State!.DeleteStoreAsync(store)" />
                         </td>
                     </tr>
                 }
@@ -32,7 +32,7 @@
         </table>
 
         <FormRow Label="New Store" For="new-store">
-            <TextField ID="new-store" @bind-Value="State!.NewStoreName" Placeholder="Branch 2" />
+            <TextField ID="new-store" @bind-Value="State!.NewStoreName" />
         </FormRow>
         <div class="button-row form-extra">
             <CommandButton Command="State!.AddStoreCommand" Icon="AppIcon.Add" Label="Add" />
@@ -42,7 +42,7 @@
     <section class="card fixed-card">
         <h2 class="section-header">Cut-Off</h2>
         <FormRow Label="Cut-Off Time" For="cut-off">
-            <span class="tip-host" data-title="An order received later than this, the day before it's needed, goes into the next production cycle."><SfTimePicker ID="cut-off" TValue="TimeOnly?" @bind-Value="State!.CutOffTime" Format="h:mm tt" Step="30" Placeholder="None" ShowClearButton="true" /></span>
+            <span class="tip-host" data-title="Later orders go to the next cycle"><SfTimePicker ID="cut-off" TValue="TimeOnly?" @bind-Value="State!.CutOffTime" Format="h:mm tt" Step="30" Placeholder="None" ShowClearButton="true" /></span>
         </FormRow>
         <div class="button-row form-extra">
             <CommandButton Command="State!.SaveCutOffCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />

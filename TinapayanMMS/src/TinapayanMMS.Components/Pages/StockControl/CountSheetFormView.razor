@@ -11,25 +11,25 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
-                <ActionButton Icon="AppIcon.Print" Tooltip="Print: previews its slip as it shows now, to print or save as a PDF." OnClick="Print" />
+                <ActionButton Icon="AppIcon.Print" Tooltip="Print" OnClick="Print" />
                 @if (State!.IsEditable)
                 {
-                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps the lines, and the counts typed so far." />
-                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
-                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
+                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save" />
+                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
+                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert" />
                 }
                 @if (State!.IsOpen && State!.CanEdit)
                 {
-                    <CommandButton Command="State!.StartCommand" Icon="AppIcon.Apply" Label="Start Count" Primary="true" Tooltip="Start Count: what's on hand now becomes each line's expected quantity (asks first)." />
+                    <CommandButton Command="State!.StartCommand" Icon="AppIcon.Apply" Label="Start Count" Primary="true" Tooltip="Sets expected quantities from stock" />
                 }
                 @if (State!.Status == CountSheetStatus.InProgress && State!.CanComplete)
                 {
-                    <CommandButton Command="State!.CompleteCommand" Icon="AppIcon.Apply" Label="Complete" Primary="true" Tooltip="Complete: each counted line's difference goes into or out of stock (asks first)." />
+                    <CommandButton Command="State!.CompleteCommand" Icon="AppIcon.Apply" Label="Complete" Primary="true" Tooltip="Posts differences to stock" />
                 }
                 @if (State!.IsEditable && State!.EditingId != 0)
                 {
-                    <CommandButton Command="State!.CancelCommand" Icon="AppIcon.Cancel" Label="Cancel Count" Tooltip="Cancel Count: nothing it counted goes into stock (asks first)." />
+                    <CommandButton Command="State!.CancelCommand" Icon="AppIcon.Cancel" Label="Cancel Count" Tooltip="No stock changes" />
                 }
             </div>
         </div>
@@ -66,7 +66,7 @@
             <DateField ID="cs-date" Value="State!.CountedOnValue" ValueChanged="d => State!.CountedOnValue = d" ReadOnly="!State!.IsEditable" />
 
             <label class="form-label" for="cs-remarks">Remarks</label>
-            <TextField ID="cs-remarks" @bind-Value="State!.Remarks" ReadOnly="!State!.IsEditable" CssClass="field" Tooltip="What's counted: the month-end count, the chiller" />
+            <TextField ID="cs-remarks" @bind-Value="State!.Remarks" ReadOnly="!State!.IsEditable" CssClass="field" Tooltip="e.g. Month-end count" />
         </div>
     </section>
 
@@ -97,9 +97,9 @@
                         <th class="col-location">Place</th>
                         @if (State!.IsCounting)
                         {
-                            <th class="col-number" data-title="On hand when the count started.">Expected</th>
-                            <th class="col-number" data-title="What's on the shelf, in the item's standard unit.">Counted</th>
-                            <th class="col-number" data-title="Counted less expected: what completing the count posts.">Difference</th>
+                            <th class="col-number" data-title="At count start">Expected</th>
+                            <th class="col-number" data-title="In standard unit">Counted</th>
+                            <th class="col-number" data-title="Counted − Expected">Difference</th>
                         }
                         <th class="col-unit">Unit</th>
                     </Header>

@@ -16,7 +16,7 @@
         <h2 class="section-header">Password</h2>
         @if (!State!.HasPassword)
         {
-            <p class="caption">There's no password: anyone can open the app.</p>
+            <p class="caption">No password set.</p>
         }
 
         <div @key="_attempt">
@@ -30,7 +30,7 @@
                 <TextField ID="new-password" Password="true" Value="@State!.NewPassword" ValueChanged="v => Typed(() => State!.NewPassword = v)"
                            Tooltip="@($"At least {PasswordRules.MinLength} characters")" />
             </FormRow>
-            <FormRow Label="Type It Again" For="password-confirmation">
+            <FormRow Label="Confirm Password" For="password-confirmation">
                 <TextField ID="password-confirmation" Password="true" Value="@State!.Confirmation" ValueChanged="v => Typed(() => State!.Confirmation = v)"
                            OnEnter="ChangePasswordAsync" />
             </FormRow>
@@ -46,7 +46,7 @@
         <FormRow Label="Lock After (Minutes)" For="auto-lock-minutes">
             <NumberField ID="auto-lock-minutes" TValue="int" Format="N0" Min="0" Max="PasswordRules.MaxAutoLockMinutes"
                          @bind-Value="State!.EditingAutoLockMinutes" CssClass="field-narrow"
-                         Tooltip="@($"Minutes without a key, click or scroll before the window locks itself; 0 for never, up to {PasswordRules.MaxAutoLockMinutes}")" />
+                         Tooltip="@($"0 = never, {PasswordRules.MaxAutoLockMinutes} maximum")" />
         </FormRow>
         <div class="button-row form-extra">
             <CommandButton Command="State!.SaveAutoLockCommand" Icon="AppIcon.Save" Label="Save" />

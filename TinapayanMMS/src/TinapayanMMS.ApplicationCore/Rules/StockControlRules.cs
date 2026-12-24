@@ -29,7 +29,7 @@ public static class StockControlRules
         var at = $"Line {line.SortOrder}";
         if (line.ItemId <= 0 || line.LocationId <= 0)
         {
-            return $"{at}: pick the item and its place.";
+            return $"{at}: select the item and its place.";
         }
 
         if (Math.Abs(line.Change) > ItemRules.MaxQuantity)
@@ -101,10 +101,10 @@ public static class StockControlRules
         line.FromSublocation = line.FromSublocation.Trim();
         line.ToSublocation = line.ToSublocation.Trim();
         var at = $"Line {line.SortOrder}";
-        return line.ItemId <= 0 || line.FromLocationId <= 0 ? $"{at}: pick the item and the place it's at."
+        return line.ItemId <= 0 || line.FromLocationId <= 0 ? $"{at}: select the item and the place it's at."
             : line.ToLocationId <= 0 ? $"{at}: pick where it goes."
             : line.ToLocationId == line.FromLocationId && string.Equals(line.ToSublocation, line.FromSublocation, StringComparison.OrdinalIgnoreCase)
-                ? $"{at}: it goes to the place it's already at. Pick another location or shelf."
+                ? $"{at}: it goes to the place it's already at. Select another location or shelf."
             : line.Quantity <= 0m || line.Quantity > ItemRules.MaxQuantity ? $"{at}: type how much moves, above 0."
             : null;
     }

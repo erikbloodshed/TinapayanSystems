@@ -35,7 +35,7 @@
                         <td>
                             @if (State!.Review is null)
                             {
-                                <ActionButton Icon="AppIcon.Delete" Flat="true" Tooltip="Delete this check, entered by mistake, after asking" OnClick="() => State!.DeleteAsync(check)" />
+                                <ActionButton Icon="AppIcon.Delete" Flat="true" Tooltip="Delete" OnClick="() => State!.DeleteAsync(check)" />
                             }
                         </td>
                     </tr>
@@ -44,12 +44,12 @@
         </table>
         @if (State!.Checks.Count == 0)
         {
-            <p class="muted form-extra">No checks yet that day.</p>
+            <p class="muted form-extra">No checks.</p>
         }
 
         @if (State!.Review is { } review)
         {
-            <p class="caption form-extra">Reviewed by @review.ReviewedBy (QA), @review.ReviewedAt.ToString("ddd d MMM, h:mm tt", CultureInfo.CurrentCulture).</p>
+            <p class="caption form-extra">Reviewed by @review.ReviewedBy (QA), @review.ReviewedAt.ToString("ddd d MMM, h:mm tt", CultureInfo.CurrentCulture)</p>
         }
         else
         {
@@ -63,10 +63,10 @@
                 <div class="check-time"><SfTimePicker ID="check-at" TValue="TimeOnly" @bind-Value="State!.At" Format="h:mm tt" Step="15" /></div>
                 <TextField ID="check-equipment" @bind-Value="State!.Equipment" Placeholder="@(State!.Kind == DailyCheckKind.Scale ? "Scale 1" : "Chiller A")" />
                 <NumberField ID="check-expected" TValue="decimal?" @bind-Value="State!.Expected" Format="N1" Placeholder="@(State!.Kind == DailyCheckKind.Scale ? "Reference g" : "Limit °C")" />
-                <NumberField ID="check-reading" TValue="decimal" @bind-Value="State!.Reading" Format="N1" Tooltip="The scale's reading (g), or the chiller's temperature (°C)." />
+                <NumberField ID="check-reading" TValue="decimal" @bind-Value="State!.Reading" Format="N1" Tooltip="Scale in g, chiller in °C" />
                 <SfCheckBox Label="Within" @bind-Checked="State!.IsWithin" />
                 <TextField ID="check-action" @bind-Value="State!.ActionTaken" Placeholder="Action, if not within"
-                           Tooltip="@(State!.Kind == DailyCheckKind.Scale ? "A scale out of tolerance isn't used: tell QA." : "Tell QA, and label the material HOLD.")" />
+                           Tooltip="@(State!.Kind == DailyCheckKind.Scale ? "Don't use; tell QA" : "Label HOLD; tell QA")" />
                 <div class="plan-person">
                     <PickField ID="check-by" TItem="string" Items="State!.People" TextOf="p => p" @bind-Value="State!.CheckedBy" Placeholder="Checked by" />
                 </div>
@@ -76,9 +76,9 @@
             <div class="move-strip form-extra">
                 <label class="form-label">Reviewed By</label>
                 <div class="plan-person">
-                    <PickField ID="check-reviewer" TItem="string" Items="State!.Qa" TextOf="p => p" @bind-Value="State!.Reviewer" Placeholder="Pick QA" />
+                    <PickField ID="check-reviewer" TItem="string" Items="State!.Qa" TextOf="p => p" @bind-Value="State!.Reviewer" Placeholder="Select QA" />
                 </div>
-                <CommandButton Command="State!.ReviewCommand" Icon="AppIcon.Apply" Label="Review the Day" Tooltip="QA reviews the day's checks, after which they're kept as they are." />
+                <CommandButton Command="State!.ReviewCommand" Icon="AppIcon.Apply" Label="Review the Day" Tooltip="Locks the day's checks" />
             </div>
         }
     </section>

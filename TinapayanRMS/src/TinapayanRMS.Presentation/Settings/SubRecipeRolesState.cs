@@ -67,12 +67,12 @@ public sealed class SubRecipeRolesState : LookupTableState<SubRecipeRoleRow, Sub
         if (role.IsProductOwned)
         {
             return count == 0
-                ? $"Make {role.Name} product-owned? New {role.Name} sections made in a product will stay that product's own. No sub-recipe on the Sub-Recipes screen is used by just one product, so none moves."
-                : $"Make {role.Name} product-owned? {them} on the Sub-Recipes screen used by just one product will become that product's own: edited in its recipe, gone from the Sub-Recipes screen, and copied rather than linked by other products. Any add-ins on them are merged into their lines. Ones used by several products stay where they are.";
+                ? $"Make {role.Name} product-owned? New {role.Name} sections stay with their product. No sub-recipes move."
+                : $"Make {role.Name} product-owned? {them} used by only one product will move from Sub-Recipes into that product, add-ins merged. Other products can copy them, not link them.";
         }
 
         return count == 0
-            ? $"Stop making {role.Name} product-owned? New {role.Name} sections will be kept on the Sub-Recipes screen and linked. No product owns one now, so none moves."
-            : $"Stop making {role.Name} product-owned? The {them} products own in it will move to the Sub-Recipes screen, still used by the same products, which will link them. Add-ins merged into their lines stay merged.";
+            ? $"Stop making {role.Name} product-owned? New {role.Name} sections go to Sub-Recipes and are linked. No sub-recipes move."
+            : $"Stop making {role.Name} product-owned? {them} owned by products will move to Sub-Recipes and be linked. Merged add-ins stay merged.";
     }
 }

@@ -38,7 +38,7 @@
                                         @row.Change.Material
                                         @if (row.IsBeingEdited)
                                         {
-                                            <span class="warning-text">Open with unsaved changes: save or undo them first.</span>
+                                            <span class="warning-text">Has unsaved changes.</span>
                                         }
                                     </td>
                                     <td class="cell-text">@row.Change.Brand</td>
@@ -73,7 +73,7 @@
             }
             <div class="dialog-buttons">
                 <CommandButton Command="Prices.AcceptCommand" Primary="true" Label="Accept"
-                               Tooltip="Takes the ticked prices, with VAT. Buffered costs and selling prices stay as they are." />
+                               Tooltip="With VAT; buffered costs unchanged" />
                 <ActionButton Label="Close" OnClick="Prices.Close" />
             </div>
         </Content>

@@ -118,8 +118,8 @@ public sealed class QuickFindState : ScreenState
 
         SelectedResult = Results.FirstOrDefault();
         ResultsNote = Query.Trim().Length == 0 ? null
-            : matches.Count == 0 ? $"No item, supplier or form is named or numbered anything like \"{Query.Trim()}\"."
-            : matches.Count > MostShown ? $"The best {MostShown} of {matches.Count}: type more of the name to narrow them."
+            : matches.Count == 0 ? $"No matches for \"{Query.Trim()}\"."
+            : matches.Count > MostShown ? $"Best {MostShown} of {matches.Count}. Refine the search."
             : null;
     }
 }

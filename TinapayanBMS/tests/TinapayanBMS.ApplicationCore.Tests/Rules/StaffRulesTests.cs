@@ -37,7 +37,7 @@ public class StaffRulesTests
             .WithMessage("Ana Reyes isn't an active Production Supervisor in Settings → Staff*");
         ((Action)(() => StaffRules.EnsureSigns(Staff, "Dan Lim", StaffRoles.ProductionSupervisor, "approves"))).Should().Throw<BusinessRuleException>();
         ((Action)(() => StaffRules.EnsureSigns(Staff, " ", StaffRoles.ProductionSupervisor, "approves the schedule"))).Should().Throw<BusinessRuleException>()
-            .WithMessage("Pick who approves the schedule: the Production Supervisor.");
+            .WithMessage("Select who approves the schedule: the Production Supervisor.");
     }
 
     [Test]

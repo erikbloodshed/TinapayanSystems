@@ -106,7 +106,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         var id = await editor.PostAsync(Adjustment(draft, lines) with { OpenedSavedAt = before.UpdatedAt }, Cancellation);
         var listed = await UseCase<IStockAdjustmentQueries>(keeper).ListAsync(AdjustmentKind.Adjustment, Cancellation);
 
-        await nowhere.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: pick the item and its place.");
+        await nowhere.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: select the item and its place.");
         id.Should().Be(draft);
         listed.Select(a => (a.Number, a.Status)).Should().Equal(("ADJ-2025-0009", AdjustmentStatus.Posted));
         (await UseCase<IStockAdjustmentQueries>(keeper).ListAsync(AdjustmentKind.Wastage, Cancellation)).Should().BeEmpty();

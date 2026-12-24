@@ -79,6 +79,6 @@ public sealed class RecipeApiState : ScreenState
             _ = Work.RunAsync(_sync.SyncQuietlyAsync);
         }
 
-        SuccessMessage = string.Create(CultureInfo.CurrentCulture, $"Saved. {status.App} answered at {address} (Recipe API version {status.ApiVersion}).");
+        SuccessMessage = string.Create(CultureInfo.CurrentCulture, $"Saved. Connected to {status.App} at {address} (Recipe API {status.ApiVersion}).");
     }
 }

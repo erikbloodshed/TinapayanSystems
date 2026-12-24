@@ -24,7 +24,7 @@ public sealed class AccessSettingsRepository(IDbContextFactory<TinapayanRMSDbCon
         var settings = await FindAsync(dbContext, cancellationToken);
         if (settings.HasPassword)
         {
-            throw new BusinessRuleException("A password has been set already: sign in with it.");
+            throw new BusinessRuleException("Password already set. Sign in.");
         }
 
         SetPassword(dbContext, settings, hashed);

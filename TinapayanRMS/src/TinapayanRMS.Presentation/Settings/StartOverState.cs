@@ -37,7 +37,7 @@ public sealed class StartOverState : ScreenState, IBusyWork
 
     /// <inheritdoc/>
     public string? KeepsWindowOpen => BusyText is null ? null
-        : "Start Over is running, and closing now would cut it short. TinapayanRMS restarts by itself once it's done.";
+        : "Start Over in progress. TinapayanRMS restarts when done.";
 
     /// <summary>Empties the database, after asking, the database's name and the app's password typed, and a safety backup.</summary>
     public ScreenCommand StartOverCommand { get; }
@@ -73,7 +73,7 @@ public sealed class StartOverState : ScreenState, IBusyWork
             }
         }
 
-        BusyText = "Starting over… TinapayanRMS restarts when it's done.";
+        BusyText = "Starting over… TinapayanRMS restarts when done.";
         try
         {
             var safety = await Task.Run(() => _backups.StartOverAsync(typed, password, CancellationToken.None));
@@ -90,14 +90,13 @@ public sealed class StartOverState : ScreenState, IBusyWork
     public static string ConfirmText(string database) =>
         $"Start over with an empty database in place of {database}?"
         + Environment.NewLine + Environment.NewLine
-        + "Everything in it goes: every raw material, price, sub-recipe and product, the units, categories, roles and costing "
-        + "defaults, the printing settings and the password. Anything not saved yet on the other screens is lost too. A safety "
-        + "backup of the data as it is now is taken first, and restoring it brings everything back."
+        + "All data, settings and the password are deleted. Unsaved changes are lost. "
+        + "A safety backup is taken first."
         + Environment.NewLine + Environment.NewLine
-        + "TinapayanRMS restarts when it's done, and asks for a new password.";
+        + "TinapayanRMS restarts when done and asks for a new password.";
 
     public static string DoneText(string database, DatabaseBackup safety) =>
-        $"{database} is empty, as a new database is."
+        $"{database} is now empty."
         + Environment.NewLine + Environment.NewLine
-        + $"The data from before is in the safety backup {Path.GetFileName(safety.Path)}. TinapayanRMS restarts now, and asks for a new password.";
+        + $"Safety backup: {Path.GetFileName(safety.Path)}. TinapayanRMS restarts now and asks for a new password.";
 }

@@ -86,7 +86,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         low.Single().Should().Match<LowStockRow>(r => r.Item == "Flour" && r.OnHand == 45.5m && r.OnOrder == 0m, "45.5 kg is at or below the 80 kg reorder point");
         orders.Single().Should().Match<OrderStatusRow>(
             o => o.Number == $"PO-{Today.Year}-0001" && o.Status == PurchaseOrderStatus.ClosedShort && o.Ordered == 100m && o.Received == 75m && o.Remaining == 0m);
-        await backwards.Should().ThrowAsync<BusinessRuleException>().WithMessage("The last day comes before the first: pick the days again.");
+        await backwards.Should().ThrowAsync<BusinessRuleException>().WithMessage("The last day comes before the first: select the days again.");
         await noRight.Should().ThrowAsync<NoRightException>();
     }
 

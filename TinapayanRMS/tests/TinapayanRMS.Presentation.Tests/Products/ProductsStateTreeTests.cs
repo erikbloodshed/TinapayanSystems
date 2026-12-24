@@ -297,7 +297,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.ErrorMessage.Should().BeNull();
         asked.Should().StartWith("Set the costing of Mamon and Pandesal to the costing defaults: labor 35%, overhead 25%, administrative 15% and markup 60%?");
-        state.SuccessMessage.Should().Be("The costing defaults were applied to Mamon and Pandesal, with a version of each.");
+        state.SuccessMessage.Should().Be("Costing defaults applied to Mamon and Pandesal. Versions recorded.");
         await Settle.UntilAsync(state,
             () => state.AreDetailsReady && state.Costing.EditingMarkupPercent == 60m,
             () => $"ready={state.AreDetailsReady}, markup={state.Costing.EditingMarkupPercent}");
@@ -808,7 +808,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         // It needs two products before it can be saved: the name is the form's, unsaved, and the row keeps it.
         state.ErrorMessage.Should().BeNull();
-        state.SuccessMessage.Should().Contain("Products table");
+        state.SuccessMessage.Should().Contain("Pasalubong Box's products");
         state.Products.Should().BeEmpty();
         state.View.List.TreeNameEdit.Should().BeNull();
         state.View.List.ProductTree.PendingProduct.Should().BeSameAs(row);
@@ -903,7 +903,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.ProductTree.Find(ensaymadaId)).Single(i => i.Header == "Delete"));
 
-        question.Should().Be("Delete 'Ensaymada'? It moves to the Deleted folder at the bottom of the list, where it can be restored as it is.");
+        question.Should().Be("Delete 'Ensaymada'? It can be restored from the Deleted folder.");
         state.Products.Select(p => p.Name).Should().Equal("Mamon");
         state.DeletedProducts.Select(p => p.Name).Should().Equal("Ensaymada");
         TitlesIn(state.View.List.ProductTree.DeletedFolder).Should().Equal("Ensaymada");
@@ -1296,7 +1296,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         (await view.CloseTabAsync(mamonTab)).Should().Be(closes);
 
-        asked.Should().ContainSingle().Which.Should().StartWith("Save the changes to Mamon Tostado?");
+        asked.Should().ContainSingle().Which.Should().StartWith("Save changes to Mamon Tostado?");
         view.Tabs.All.Contains(mamonTab).Should().Be(!closes);
         (await NameOfAsync(mamonId)).Should().Be(savedName);
         if (!closes)

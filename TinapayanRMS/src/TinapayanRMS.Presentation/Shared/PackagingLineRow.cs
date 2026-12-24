@@ -269,7 +269,7 @@ public sealed class PackagingLineRow : ObservableRow
         {
             if (row.PackagingMaterial is not { } material)
             {
-                throw new BusinessRuleException($"Pick the packaging material for the {row.QtyPerUnit:#,0.####} per {unitNoun} line, or delete that line.");
+                throw new BusinessRuleException($"Select the packaging material for the {row.QtyPerUnit:#,0.####} per {unitNoun} line, or delete that line.");
             }
 
             if (row.QtyPerUnit is not > 0m)

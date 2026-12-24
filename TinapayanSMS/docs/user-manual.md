@@ -44,7 +44,7 @@ Customers, Products and Sales Orders each show a **list** on the left, in folder
 
 - **Click** a record to show it in the *preview* tab, which the next click reuses. **Double-click** it, or change something in it, to keep its tab open.
 - **New** (the + over the list) opens a new record in a tab of its own.
-- **Save** (**Ctrl+S**) saves the tab showing. **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**) take back and put back changes in that tab, each tab its own.
+- **Save** saves the tab showing. **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**) take back and put back changes in that tab, each tab its own.
 - A tab with changes not yet saved shows a dot. Closing it asks first.
 - **Search**, over the list, narrows it to the records whose name has every word typed.
 - An empty box is blank: its label beside it says what goes in it, and many say more when you hold the pointer over them. A table with no lines yet is blank too, its empty row ready to type into.
@@ -335,7 +335,7 @@ Type **:** and a command, then **Enter**:
 
 | What you see | What to do |
 |---|---|
-| "Pick the customer the order is for." | Pick one in **Customer** before saving. |
+| "Select the customer the order is for." | Pick one in **Customer** before saving. |
 | "That customer is no longer there" | Someone deleted the customer on another PC. Pick another. |
 | A customer or product isn't offered on a new order | It isn't **Active**. Tick it on its screen. |
 | "… has an order, so they stay" | Clear **Active** instead, so they're no longer offered. |

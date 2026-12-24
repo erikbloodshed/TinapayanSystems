@@ -55,7 +55,7 @@
                             <span class="report-field report-item">
                                 <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
                                     <PickField TItem="ReportItemChoice" ID="report-card-item" Items="State!.Items" Value="CardItem" ValueChanged="v => State!.CardItemId = v?.Id"
-                                               TextOf="i => i.Name" Placeholder="Pick an item" AllowEmpty="true" />
+                                               TextOf="i => i.Name" Placeholder="Select an item" AllowEmpty="true" />
                                 </CascadingValue>
                             </span>
                             <label class="report-field">From <DateField ID="report-card-from" Value="State!.CardFrom" ValueChanged="d => State!.CardFrom = d ?? State!.CardFrom" /></label>
@@ -213,9 +213,9 @@
     // Export to Excel and Export to CSV, for the table titled.
     private RenderFragment ExportButtons(string title) =>
         @<div class="button-row report-buttons">
-            <ActionButton Icon="AppIcon.ExportToExcel" Label="Excel" Tooltip="Saves this table to Excel as shown: its order and filters." OnClick="() => Commands.Run(State!.ExportCommand, new ReportExport(title, AsCsv: false))" />
-            <ActionButton Icon="AppIcon.Download" Label="CSV" Tooltip="Saves this table as a CSV file, as shown." OnClick="() => Commands.Run(State!.ExportCommand, new ReportExport(title, AsCsv: true))" />
-            <ActionButton Icon="AppIcon.Print" Label="Print" Tooltip="Previews this table as shown, to print or save as a PDF." OnClick="() => PrintAsync(title)" />
+            <ActionButton Icon="AppIcon.ExportToExcel" Label="Excel" OnClick="() => Commands.Run(State!.ExportCommand, new ReportExport(title, AsCsv: false))" />
+            <ActionButton Icon="AppIcon.Download" Label="CSV" OnClick="() => Commands.Run(State!.ExportCommand, new ReportExport(title, AsCsv: true))" />
+            <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(title)" />
         </div>;
 
     // Print: the table titled, as it's shown, with what it's for under its title. A grid that can't be read says so.

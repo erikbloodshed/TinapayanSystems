@@ -18,7 +18,7 @@
 <div class="sign-in-screen" @ref="_panel">
     <section class="sign-in-page" aria-label="Sign in">
         <h1 class="section-header sign-in-title">TinapayanMMS</h1>
-        <p class="sign-in-open-database">MMS Server at @State.ServerName</p>
+        <p class="sign-in-open-database">Server: @State.ServerName</p>
         @switch (State.Step)
         {
             case SignInStep.Opening:
@@ -38,13 +38,13 @@
                 <p class="sign-in-fingerprint" id="sign-in-fingerprint">@State.Fingerprint</p>
                 @Error()
                 <div class="button-row form-extra">
-                    <ActionButton Label="They're the Same: Trust It" Primary="true" OnClick="TrustAsync" Disabled="_busy" />
+                    <ActionButton Label="Trust Certificate" Primary="true" OnClick="TrustAsync" Disabled="_busy" />
                     <ActionButton Label="Try Again" OnClick="LoadAsync" Disabled="_busy" />
                 </div>
                 break;
 
             case SignInStep.FirstAdministrator:
-                <p class="caption">MMS Server has no users yet: this one is its administrator.</p>
+                <p class="caption">Create the administrator account.</p>
                 <div @key="_attempt">
                     <FormRow Label="User Name" For="@UserNameId">
                         <TextField ID="@UserNameId" Value="@State.UserName" ValueChanged="v => Typed(() => State.UserName = v)" OnEnter="() => FocusAsync(FullNameId)" />
@@ -56,7 +56,7 @@
                         <TextField ID="@PasswordId" Password="true" Value="@State.Password" ValueChanged="v => Typed(() => State.Password = v)" OnEnter="() => FocusAsync(ConfirmationId)"
                                    Tooltip="@($"At least {AccountPasswordRules.MinLength} characters")" />
                     </FormRow>
-                    <FormRow Label="Type It Again" For="@ConfirmationId">
+                    <FormRow Label="Confirm Password" For="@ConfirmationId">
                         <TextField ID="@ConfirmationId" Password="true" Value="@State.Confirmation" ValueChanged="v => Typed(() => State.Confirmation = v)" OnEnter="CreateAsync" />
                     </FormRow>
                 </div>
@@ -78,8 +78,8 @@
                 @Error()
                 <div class="button-row form-extra">
                     <ActionButton Label="Unlock" Primary="true" OnClick="SignInAsync" Disabled="_busy" />
-                    <ActionButton Label="Sign In as Someone Else" OnClick="SwitchUserAsync" Disabled="_busy"
-                                  Tooltip="Signs this user out: anything they left unsaved is lost." />
+                    <ActionButton Label="Switch User" OnClick="SwitchUserAsync" Disabled="_busy"
+                                  Tooltip="Unsaved changes are lost" />
                 </div>
                 break;
 

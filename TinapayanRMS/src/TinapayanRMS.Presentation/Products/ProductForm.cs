@@ -138,13 +138,13 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
         // Revert puts the form back as the product was last saved (RevertToSavedAsync), once it's confirmed.
         RevertCommand = new ScreenCommand(() => RunWithConfirmationAsync(
-            "Undo every change made since this product was last saved?",
+            "Discard all unsaved changes to this product?",
             async () =>
             {
                 await RevertToSavedAsync();
                 if (SelectedProduct is { } product)
                 {
-                    SuccessMessage = $"{product.Name} was put back as it was last saved.";
+                    SuccessMessage = $"{product.Name} reverted.";
                 }
             }));
 
@@ -206,7 +206,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
         if (VersionHistory.SelectedRow is null)
         {
-            ErrorMessage = $"Pick a version in the History tab's table to {verb} it.";
+            ErrorMessage = $"Select a version in the History tab's table to {verb} it.";
             return false;
         }
 

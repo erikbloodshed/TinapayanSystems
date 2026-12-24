@@ -265,7 +265,7 @@ public sealed class RequirementsState : ScreenState
         ScheduleToWorkOut = null;
         await ReadAsync();
         Selected = Requirements.FirstOrDefault(r => r.Id == made.Id);
-        SuccessMessage = $"{made.Number} was worked out for {made.ScheduleNumber}: {made.Lines.Count} raw materials. Count pre-weigh against it."
+        SuccessMessage = $"{made.Number} was worked out for {made.ScheduleNumber}: {made.Lines.Count} raw materials. Next: count pre-weigh."
             + (unread is null ? string.Empty : $" The warehouse's stock wasn't read: {unread}");
     }
 
@@ -276,7 +276,7 @@ public sealed class RequirementsState : ScreenState
         await ReadAsync();
         var differ = Lines.Count(l => l.PreWeighDiffers);
         SuccessMessage = $"Pre-weigh's count was recorded on {requirement.Number}"
-            + (differ == 0 ? "." : $". {differ} differ from the cards: raise a Stock Adjustment Request for each, on the Adjustments tab.");
+            + (differ == 0 ? "." : $". {differ} differ from the cards. Raise a Stock Adjustment Request for each.");
     }
 
     private async Task ReadWarehouseAgainAsync()
@@ -284,6 +284,6 @@ public sealed class RequirementsState : ScreenState
         var requirement = Selected!;
         await _requirements.ReadWarehouseAsync(requirement, CancellationToken.None);
         await ReadAsync();
-        SuccessMessage = $"The warehouse's stock was read for {requirement.Number}: what's in date on the production day.";
+        SuccessMessage = $"Warehouse stock updated for {requirement.Number}.";
     }
 }

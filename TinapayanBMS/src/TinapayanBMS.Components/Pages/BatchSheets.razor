@@ -45,7 +45,7 @@
     <section class="card pack-details">
         @if (State!.SelectedSheet is not { } sheet)
         {
-            <p class="muted">No Batch Sheet is picked.</p>
+            <p class="muted">No Batch Sheet selected.</p>
         }
         else
         {
@@ -59,7 +59,7 @@
 
             @if (State!.Kits.Count == 0)
             {
-                <p class="muted form-extra">Not weighed yet.</p>
+                <p class="muted form-extra">Not weighed.</p>
             }
             @foreach (var kit in State!.Kits)
             {
@@ -90,11 +90,11 @@
                         <label class="form-label">Weighed By</label>
                         <div class="plan-person">
                             <PickField ID="@($"kit-{kit.Pack.Id}-by")" TItem="string" Items="State!.Storekeepers" TextOf="p => p" Disabled="locked"
-                                       Value="kit.WeighedBy" ValueChanged="p => kit.WeighedBy = p" Placeholder="Pick a storekeeper" />
+                                       Value="kit.WeighedBy" ValueChanged="p => kit.WeighedBy = p" Placeholder="Select a storekeeper" />
                         </div>
                         @if (!locked)
                         {
-                            <ActionButton Icon="AppIcon.Save" Label="Record Kit" Tooltip="Saves the kit's actual weights, lots and expiries, and who weighed it." OnClick="() => State!.RecordAsync(kit)" />
+                            <ActionButton Icon="AppIcon.Save" Label="Record Kit" OnClick="() => State!.RecordAsync(kit)" />
                         }
                     </div>
                 </section>
@@ -111,12 +111,12 @@
             {
                 <div class="move-strip">
                     <div class="plan-person">
-                        <PickField ID="sheet-checker" TItem="string" Items="State!.Checkers" TextOf="p => p" @bind-Value="State!.CheckerToPick" Placeholder="Pick QA"
-                                   Tooltip="QA's staff, less whoever weighed one of its kits: the person who weighs doesn't check-weigh." />
+                        <PickField ID="sheet-checker" TItem="string" Items="State!.Checkers" TextOf="p => p" @bind-Value="State!.CheckerToPick" Placeholder="Select QA"
+                                   Tooltip="Not who weighed it" />
                     </div>
-                    <TextField ID="sheet-check-note" @bind-Value="State!.CheckNote" Placeholder="What failed, if it failed" />
-                    <CommandButton Command="State!.CheckPassedCommand" Icon="AppIcon.Apply" Label="Passed" Tooltip="Every ingredient within tolerance, the right lot and expiry, labelled, in the right kit." />
-                    <CommandButton Command="State!.CheckFailedCommand" Label="Failed" Tooltip="Goes back to the kit's Storekeeper to correct or weigh again, then QA checks it again." />
+                    <TextField ID="sheet-check-note" @bind-Value="State!.CheckNote" Placeholder="Reason, if failed" />
+                    <CommandButton Command="State!.CheckPassedCommand" Icon="AppIcon.Apply" Label="Passed" Tooltip="Weight, lot, expiry, label and kit correct" />
+                    <CommandButton Command="State!.CheckFailedCommand" Label="Failed" Tooltip="Returns the kit for correction" />
                 </div>
             }
 
@@ -129,13 +129,13 @@
             {
                 <div class="move-strip">
                     <div class="plan-person">
-                        <PickField ID="sheet-releaser" TItem="string" Items="State!.Supervisors" TextOf="p => p" @bind-Value="State!.ReleaserToPick" Placeholder="Pick a supervisor" />
+                        <PickField ID="sheet-releaser" TItem="string" Items="State!.Supervisors" TextOf="p => p" @bind-Value="State!.ReleaserToPick" Placeholder="Select a supervisor" />
                     </div>
-                    <CommandButton Command="State!.ReleaseCommand" Label="Release to the Line" Tooltip="Signs the Batch Sheet and releases both kits together, once QA has passed them." />
+                    <CommandButton Command="State!.ReleaseCommand" Label="Release to Line" Tooltip="Both kits, after QA passes" />
                 </div>
             }
 
-            <h3 class="section-header">Received on the Line (Line Lead)</h3>
+            <h3 class="section-header">Received on Line (Line Lead)</h3>
             @if (sheet.Work.Sheet.ReceivedAt is not null)
             {
                 <p class="caption">Received: @sheet.Work.Sheet.ReceivedBy, @Stamp(sheet.Work.Sheet.ReceivedAt)</p>
@@ -144,9 +144,9 @@
             {
                 <div class="move-strip">
                     <div class="plan-person">
-                        <PickField ID="sheet-receiver" TItem="string" Items="State!.LineLeads" TextOf="p => p" @bind-Value="State!.ReceiverToPick" Placeholder="Pick a line lead" />
+                        <PickField ID="sheet-receiver" TItem="string" Items="State!.LineLeads" TextOf="p => p" @bind-Value="State!.ReceiverToPick" Placeholder="Select a line lead" />
                     </div>
-                    <CommandButton Command="State!.ReceiveCommand" Label="Received" Tooltip="Both kits here, labelled and intact, the wet kit still cold." />
+                    <CommandButton Command="State!.ReceiveCommand" Label="Received" Tooltip="Labelled, intact, wet kit cold" />
                 </div>
             }
         }

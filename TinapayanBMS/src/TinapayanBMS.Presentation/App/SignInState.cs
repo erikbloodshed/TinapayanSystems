@@ -227,14 +227,14 @@ public sealed class SignInState : ScreenState
         if (!(await _access.GetAsync(CancellationToken.None)).HasPassword)
         {
             IsSettingUp = true;
-            ErrorMessage = "There's no password any more: set a new one.";
+            ErrorMessage = "Password cleared. Set a new one.";
             return;
         }
 
         _appLock.NoteWrongTry();
         ErrorMessage = _appLock.WaitLeft is { } waitNow && waitNow > TimeSpan.Zero
-            ? $"That isn't the password. {WaitText(waitNow)}"
-            : "That isn't the password.";
+            ? $"Wrong password. {WaitText(waitNow)}"
+            : "Wrong password.";
     }
 
     private async Task SetPasswordAsync()
@@ -248,7 +248,7 @@ public sealed class SignInState : ScreenState
         if ((await _access.GetAsync(CancellationToken.None)).HasPassword)
         {
             IsSettingUp = false;
-            ErrorMessage = "A password has been set already: sign in with it.";
+            ErrorMessage = "Password already set. Sign in.";
             return;
         }
 
@@ -265,5 +265,5 @@ public sealed class SignInState : ScreenState
     }
 
     private static string WaitText(TimeSpan wait) =>
-        $"Too many wrong tries: wait {Math.Ceiling(wait.TotalSeconds):0} seconds, then try again.";
+        $"Too many attempts. Wait {Math.Ceiling(wait.TotalSeconds):0} seconds.";
 }

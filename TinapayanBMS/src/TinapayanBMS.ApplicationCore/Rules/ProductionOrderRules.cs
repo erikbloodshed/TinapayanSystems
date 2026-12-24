@@ -24,7 +24,7 @@ public static class ProductionOrderRules
 
         if (order.StoreId <= 0)
         {
-            throw new BusinessRuleException("Pick the store the order came from.");
+            throw new BusinessRuleException("Select the store the order came from.");
         }
 
         if (order.OrderNumber.Length == 0)

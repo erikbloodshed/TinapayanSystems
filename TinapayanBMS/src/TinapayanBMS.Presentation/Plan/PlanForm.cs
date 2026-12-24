@@ -397,7 +397,7 @@ public sealed partial class PlanForm : RecordScreenState<PlanFormSnapshot>, IDis
         if (Lines.FirstOrDefault(l => l.ProductId == spare.ProductId) is { } line)
         {
             AsUndoStep(() => line.Units += spare.Units);
-            SuccessMessage = $"{spare.Text} added to the plan, from what the mixes have spare.";
+            SuccessMessage = $"{spare.Text} added from spare.";
         }
     }
 

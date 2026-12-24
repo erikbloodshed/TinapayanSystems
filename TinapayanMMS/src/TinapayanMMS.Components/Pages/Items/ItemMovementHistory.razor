@@ -24,7 +24,7 @@
     [
         new("Date", l => l.OccurredAt) { CssClass = "col-when", Format = "MMM d, yyyy h:mm tt", ExcelFormat = "mmm d, yyyy h:mm AM/PM" },
         new("Type", l => ReportRules.Words(l.Type)) { CssClass = "col-what" },
-        new("Form", l => l.FormNumber) { CssClass = "col-form", Tooltip = "The form that moved it: a purchase order's, a material transfer's or a return's number opens it.", Show = FormLink },
+        new("Form", l => l.FormNumber) { CssClass = "col-form", Show = FormLink },
         new("From", l => l.From),
         new("To", l => l.To),
         new("Department", l => l.Department),
@@ -32,7 +32,7 @@
         new("Out", l => l.Out == 0m ? null : l.Out) { CssClass = "col-number", IsNumber = true, Format = QuantityFormat, Excel = l => l.Out == 0m ? null : ExportTableButton.QuantityCell(l.Out) },
         new("Balance", l => l.Balance)
         {
-            CssClass = "col-balance", Tooltip = "What's on hand after it, in the item's standard unit.", IsNumber = true,
+            CssClass = "col-balance", Tooltip = "In standard unit", IsNumber = true,
             Show = line => @<text>@Quantity(line.Balance) @State!.StockUnit</text>, Excel = l => ExportTableButton.QuantityCell(l.Balance, State!.StockUnit),
         },
         new("By", l => l.User) { CssClass = "col-by" },

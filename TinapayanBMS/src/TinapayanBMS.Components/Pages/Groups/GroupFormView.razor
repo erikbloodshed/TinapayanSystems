@@ -9,11 +9,11 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
-                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the group's name, order and use-by." />
-                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save" />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
                 <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete"
-                               Tooltip="Delete: deletes this group, after asking, and closes its tab. Refused while a mix weighs part of a batch into it." />
+                               Tooltip="Delete" />
             </div>
         </div>
 
@@ -24,10 +24,10 @@
             <TextField ID="group-name" @bind-Value="State!.EditingName" CssClass="field-wide" />
             <label class="form-label" for="group-order">Order</label>
             <NumberField ID="group-order" TValue="int" @bind-Value="State!.EditingOrder" Format="N0" Min="0" Max="999"
-                         Tooltip="Where the group comes on a weighing sheet and among a mix's packs: the lowest first. A mix's ingredients go in the first group until it's divided." />
+                         Tooltip="Lowest first; undivided mixes use the first" />
             <label class="form-label" for="group-use-by">Use By (Hours)</label>
             <NumberField ID="group-use-by" TValue="int?" @bind-Value="State!.EditingUseByHours" Format="N0" Min="1" Max="8784" Placeholder="Keeps"
-                         Tooltip="How many hours a pack of this group keeps once weighed. Empty: its packs keep." />
+                         Tooltip="Blank: no use-by" />
         </div>
     </section>
 </CascadingValue>

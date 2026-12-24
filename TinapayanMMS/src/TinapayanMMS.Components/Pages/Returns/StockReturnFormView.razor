@@ -13,21 +13,21 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
-                <ActionButton Icon="AppIcon.Print" Tooltip="Print: previews its slip as it shows now, to print or save as a PDF." OnClick="Print" />
+                <ActionButton Icon="AppIcon.Print" Tooltip="Print" OnClick="Print" />
                 @if (State!.CanEditLines)
                 {
-                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save: keeps it as a draft, as it's typed. Nothing moves until Return." />
-                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
-                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert: puts it back as last saved." />
-                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes a draft never returned (asks first)." />
+                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save Draft" />
+                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
+                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert" />
+                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
                     <CommandButton Command="State!.ReturnCommand" Icon="AppIcon.Returns" Label="Return" Primary="true"
-                                   Tooltip="@(State!.Direction == ReturnDirection.ToSupplier ? "Return: saves it, takes its lines out of stock, back to the supplier, and locks it." : "Return: saves it, brings its lines back into stock, and locks it.")" />
+                                   Tooltip="@(State!.Direction == ReturnDirection.ToSupplier ? "Deducts stock and locks" : "Adds stock and locks")" />
                 }
                 else if (State!.CanEdit && State!.Status == ReturnStatus.Returned)
                 {
                     <CommandButton Command="State!.ReopenCommand" Icon="AppIcon.Reopen" Label="Reopen"
-                                   Tooltip="Reopen: unlocks it to correct; its stock stays as it is until the next Return (asks first)." />
+                                   Tooltip="Stock unchanged until the next Return" />
                 }
             </div>
         </div>
@@ -56,32 +56,29 @@
             <label class="form-label" for="rtn-direction">Return To</label>
             <PickField TItem="ReturnDirection" ID="rtn-direction" Items="StockReturnForm.Directions" Value="State!.Direction" ValueChanged="v => State!.Direction = v"
                        TextOf="StockReturnForm.DirectionText" Disabled="!State!.CanPickParty" CssClass="field-narrow-pick"
-                       Tooltip="Supplier: goods that came on its purchase orders go back, out of stock. Storage: materials a department's transfers took come back into stock." />
+                       Tooltip="Supplier: stock out. Storage: stock in." />
 
             @if (State!.Direction == ReturnDirection.ToSupplier)
             {
                 <label class="form-label" for="rtn-supplier">Supplier</label>
                 <PickField TItem="Choice" ID="rtn-supplier" Items="State!.Suppliers" Value="State!.Supplier" ValueChanged="v => State!.Supplier = v"
-                           TextOf="c => c.Name" Disabled="!State!.CanPickParty" CssClass="field field-wide"
-                           Tooltip="The supplier the goods go back to: its lines pick from what came on its purchase orders." />
+                           TextOf="c => c.Name" Disabled="!State!.CanPickParty" CssClass="field field-wide" />
             }
             else
             {
                 <label class="form-label" for="rtn-department">Department</label>
                 <PickField TItem="DepartmentDetail" ID="rtn-department" Items="State!.Departments" Value="State!.Department" ValueChanged="v => State!.Department = v"
-                           TextOf="d => d.Name" Disabled="!State!.CanPickParty" CssClass="field"
-                           Tooltip="The department the materials come back from: its lines pick from what its transfers took." />
+                           TextOf="d => d.Name" Disabled="!State!.CanPickParty" CssClass="field" />
             }
         </div>
 
         <div class="header-fields">
             <label class="form-label" for="rtn-date">Date</label>
-            <DateField ID="rtn-date" Value="State!.ReturnedOnValue" ValueChanged="d => State!.ReturnedOnValue = d" ReadOnly="!State!.CanEditLines"
-                       Tooltip="The day of the return: its number's year, and each new line's day to start with." />
+            <DateField ID="rtn-date" Value="State!.ReturnedOnValue" ValueChanged="d => State!.ReturnedOnValue = d" ReadOnly="!State!.CanEditLines" />
 
             <label class="form-label" for="rtn-reference">Reference</label>
             <TextField ID="rtn-reference" @bind-Value="State!.Reference" ReadOnly="!State!.CanEditLines" CssClass="field-narrow"
-                       Tooltip="The supplier's return slip, or the department's" />
+                       Tooltip="Return slip number" />
         </div>
     </section>
 
@@ -159,7 +156,7 @@
         };
         _unit = new("Unit", l => State!.UnitOf(l))
         {
-            CssClass = "col-unit", Tooltip = "The item's standard unit, which returns count in.",
+            CssClass = "col-unit", Tooltip = "Standard unit",
             Show = row => @<span class="muted">@State!.UnitOf(row)</span>,
         };
         _from = PlaceColumn("Where it goes from: where it came in, to start with.");
@@ -172,17 +169,17 @@
         };
         _date = new("Date", l => l.ReturnedOn)
         {
-            CssClass = "col-date", Format = DateField.Format, Tooltip = "The day it goes back: the row above's, or the return's date, to start with.",
+            CssClass = "col-date", Format = DateField.Format,
             Edit = row => @<DateField Value="row.ReturnedOn" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.ReturnedOn), static (ReturnLineRow r, DateOnly? v) => r.ReturnedOn = v))" CssClass="cell-field" />,
         };
         _reason = new("Reason", l => l.Reason)
         {
-            CssClass = "col-reason", Tooltip = "Why it goes back: the row above's to start with.",
+            CssClass = "col-reason",
             Edit = row => @<TextField Value="@row.Reason" ValueChanged="@(Cells.Of(row, nameof(ReturnLineRow.Reason), static (ReturnLineRow r, string v) => r.Reason = v))" CssClass="cell-field" />,
         };
         _returned = new("Returned", l => State!.ReturnedOf(l))
         {
-            CssClass = "col-number col-moved", IsNumber = true, Tooltip = "What has moved on the line; * while the line says otherwise, until Return.",
+            CssClass = "col-number col-moved", IsNumber = true, Tooltip = "* pending until Return",
             Show = row => @<span class="muted">@State!.ReturnedTextOf(row)</span>,
             Excel = l => State!.ReturnedOf(l) is { } returned ? ExportTableButton.QuantityCell(returned) : null,
         };

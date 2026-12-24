@@ -38,10 +38,8 @@
             </div>
             @Error()
             <div class="button-row form-extra">
-                <ActionButton Label="Set Up" Primary="true" OnClick="SetUpServerAsync" Disabled="_busy"
-                              Tooltip="Sets up TinapayanRMS's account on PostgreSQL, then opens the app." />
-                <ActionButton Label="Try Again" OnClick="LoadAsync" Disabled="_busy"
-                              Tooltip="Tries to open the app again, as after setting PostgreSQL up some other way." />
+                <ActionButton Label="Set Up" Primary="true" OnClick="SetUpServerAsync" Disabled="_busy" />
+                <ActionButton Label="Try Again" OnClick="LoadAsync" Disabled="_busy" />
             </div>
         }
         else if (!State.IsLoaded)
@@ -67,7 +65,7 @@
                     <TextField ID="@PasswordId" Password="true" Value="@State.Password" ValueChanged="v => Typed(() => State.Password = v)"
                                OnEnter="() => FocusAsync(ConfirmationId)" Tooltip="@($"At least {PasswordRules.MinLength} characters")" />
                 </FormRow>
-                <FormRow Label="Type It Again" For="@ConfirmationId">
+                <FormRow Label="Confirm Password" For="@ConfirmationId">
                     <TextField ID="@ConfirmationId" Password="true" Value="@State.Confirmation" ValueChanged="v => Typed(() => State.Confirmation = v)"
                                OnEnter="SetPasswordAsync" />
                 </FormRow>

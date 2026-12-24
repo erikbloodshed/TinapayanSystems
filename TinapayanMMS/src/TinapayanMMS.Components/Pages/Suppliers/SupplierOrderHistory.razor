@@ -16,11 +16,11 @@
     private static readonly IReadOnlyList<LineColumn<SupplierOrder>> Columns =
     [
         new("Date", o => o.OrderedOn) { CssClass = "col-on", Format = "MMM d, yyyy" },
-        new("Order", NumberOf) { Tooltip = "The purchase order: its number opens it.", Show = order => @<a href="@FormattableString.Invariant($"purchase-orders/{order.Id}")">@NumberOf(order)</a> },
+        new("Order", NumberOf) { Show = order => @<a href="@FormattableString.Invariant($"purchase-orders/{order.Id}")">@NumberOf(order)</a> },
         new("Status", o => o.Status) { CssClass = "col-status" },
-        new("Expected", o => o.ExpectedOn) { CssClass = "col-on", Format = "MMM d, yyyy", Tooltip = "The day the delivery was expected." },
-        new("Received %", o => o.ReceivedPercent) { CssClass = "col-price", IsNumber = true, Format = "N0", Tooltip = "How much of what was ordered has come." },
-        new("Total", o => o.Total) { CssClass = "col-balance", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money, Tooltip = "With its discounts and tax." },
+        new("Expected", o => o.ExpectedOn) { CssClass = "col-on", Format = "MMM d, yyyy" },
+        new("Received %", o => o.ReceivedPercent) { CssClass = "col-price", IsNumber = true, Format = "N0" },
+        new("Total", o => o.Total) { CssClass = "col-balance", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money, Tooltip = "Less discount, with tax" },
     ];
 
     private LineGrid<SupplierOrder>? _grid;

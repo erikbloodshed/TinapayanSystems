@@ -171,7 +171,7 @@ public class UnsavedChangesGuardTests
         guard.HasUnsavedChanges.Should().BeTrue();
 
         var closing = guard.ResolveBeforeClosingAsync();
-        confirmations.Question.Should().StartWith("Save the changes to Sweet Dough?");
+        confirmations.Question.Should().StartWith("Save changes to Sweet Dough?");
         confirmations.Answer(UnsavedChangesAnswer.Cancel);
 
         (await closing).Should().BeFalse("Cancel keeps the window open");

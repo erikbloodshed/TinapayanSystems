@@ -66,7 +66,7 @@ public sealed class UsageState : ScreenState
     {
         if (PostedBy is null)
         {
-            throw new BusinessRuleException("Pick the Storekeeper who posts it.");
+            throw new BusinessRuleException("Select the Storekeeper who posts it.");
         }
 
         await _stock.PostUsageAsync(sheet.SheetId, PostedBy, _clock.GetLocalNow().DateTime, CancellationToken.None);

@@ -229,7 +229,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
 
         await state.PrintCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be("Pick a version in the History tab's table to print it.");
+        state.ErrorMessage.Should().Be("Select a version in the History tab's table to print it.");
     });
 
     [Test]

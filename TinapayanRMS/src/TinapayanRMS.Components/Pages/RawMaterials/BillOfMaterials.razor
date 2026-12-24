@@ -11,19 +11,19 @@
         {
             <PickField ID="made-from" TItem="SubRecipe" Items="State.Recipe.SubRecipeOptions" TextField="Name" AllowEmpty="true"
                        Value="State.Recipe.SubRecipe" ValueChanged="State.Recipe.PickSubRecipe" CssClass="made-from-picker"
-                       Tooltip="The sub-recipe it's made from. Add-ins and weight loss go on top." />
+                       Tooltip="Before add-ins and weight loss" />
         }
         @if (State.Recipe.IsShowingSubRecipeBadge)
         {
             <button type="button" class="badge badge-link" @onclick="() => Commands.Run(State.Recipe.OpenSubRecipeCommand)"
-                    data-title="Open it on Sub-Recipes to change its lines; everything using it follows.">
+                    data-title="Open in Sub-Recipes">
                 @State.Recipe.SubRecipeBadgeText
             </button>
-            <CommandButton Command="State.Recipe.StartChangingSubRecipeCommand" Icon="AppIcon.Edit" Flat="true" Tooltip="Make it from another sub-recipe" />
+            <CommandButton Command="State.Recipe.StartChangingSubRecipeCommand" Icon="AppIcon.Edit" Flat="true" Tooltip="Change Sub-Recipe" />
         }
         @if (State.Recipe.IsChangingSubRecipe)
         {
-            <CommandButton Command="State.Recipe.CancelChangingSubRecipeCommand" Icon="AppIcon.Cancel" Flat="true" Tooltip="Keep the sub-recipe as it is" />
+            <CommandButton Command="State.Recipe.CancelChangingSubRecipeCommand" Icon="AppIcon.Cancel" Flat="true" Tooltip="Cancel" />
         }
     </div>
 
@@ -63,7 +63,7 @@
     </LineGrid>
     <div class="button-row align-right form-extra">
         <ActionButton Icon="AppIcon.Add" Label="Insert Add-In" OnClick="() => _addIns?.InsertLineAsync() ?? Task.CompletedTask"
-                      Tooltip="Adds a blank add-in above the selected one, or at the end. Insert." />
+                      Tooltip="Insert key" />
         <CommandButton Command="State.Recipe.RemoveAddInCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Add-In" />
     </div>
 </div>

@@ -10,10 +10,10 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
-                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the standing order." />
-                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
-                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes this standing order, after asking. The orders it made stay in the register." />
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save" />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
             </div>
         </div>
 
@@ -21,10 +21,10 @@
 
         <div class="order-fields">
             <FormRow Label="Name" For="standing-name">
-                <TextField ID="standing-name" @bind-Value="State!.Name" Placeholder="Branch 2 weekday bread" />
+                <TextField ID="standing-name" @bind-Value="State!.Name" />
             </FormRow>
             <FormRow Label="Store" For="standing-store">
-                <PickField ID="standing-store" TItem="Store" Items="StoreChoices" TextField="Name" Placeholder="Pick the store"
+                <PickField ID="standing-store" TItem="Store" Items="StoreChoices" TextField="Name" Placeholder="Select a store"
                            Value="StoreChoices.FirstOrDefault(s => s.Id == State!.StoreId)" ValueChanged="s => State!.StoreId = s?.Id" />
             </FormRow>
             <FormRow Label="First Day" For="standing-start">
@@ -47,8 +47,8 @@
             <FormRow Label="Notes" For="standing-notes">
                 <TextField ID="standing-notes" @bind-Value="State!.Notes" />
             </FormRow>
-            <FormRow Label="Active">
-                <SfCheckBox Label="Generate makes its orders" Checked="State!.IsActive" CheckedChanged="(bool on) => Record(() => State!.IsActive = on)" />
+            <FormRow Label="Status">
+                <SfCheckBox Label="Active" Checked="State!.IsActive" CheckedChanged="(bool on) => Record(() => State!.IsActive = on)" />
             </FormRow>
         </div>
 
@@ -67,7 +67,7 @@
             <label class="form-label" for="standing-product">Product</label>
             <div class="plan-product">
                 <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-                    <PickField ID="standing-product" TItem="RmsProduct" Items="State!.View.Products" TextField="Name" @bind-Value="State!.ProductToAdd" Placeholder="Pick a product" />
+                    <PickField ID="standing-product" TItem="RmsProduct" Items="State!.View.Products" TextField="Name" @bind-Value="State!.ProductToAdd" Placeholder="Select a product" />
                 </CascadingValue>
             </div>
             <label class="form-label" for="standing-quantity">Quantity</label>
@@ -75,7 +75,7 @@
                 <NumberField ID="standing-quantity" TValue="decimal" @bind-Value="State!.QuantityToAdd" Format="N0" Min="1" Max="99999" />
             </CascadingValue>
             <CommandButton Command="State!.AddLineCommand" Icon="AppIcon.Add" Label="Add" />
-            <CommandButton Command="State!.RemoveLineCommand" Label="Remove" Tooltip="Takes the picked product off." />
+            <CommandButton Command="State!.RemoveLineCommand" Label="Remove" />
         </div>
         <div class="order-lines">
             <LineGrid TRow="OrderLineRow" Items="State!.Lines" @bind-SelectedItem="State!.SelectedLine">

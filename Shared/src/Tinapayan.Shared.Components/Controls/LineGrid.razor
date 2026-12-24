@@ -72,8 +72,7 @@
                 inert="@isClosed" @onfocusin="events.Select" @onclick="events.Select">
                 @if (RowHeaders)
                 {
-                    <td class="row-header" data-drag="@(Reorderable && !isDraft ? "true" : null)"
-                        data-title="@(isDraft ? (isClosed ? null : "Type here to add a line") : Reorderable ? "Drag to move the line" : null)">
+                    <td class="row-header" data-drag="@(Reorderable && !isDraft ? "true" : null)">
                         @* The add row is marked while it takes typing; the closed ones are plain empty rows. *@
                         @if (isDraft)
                         {

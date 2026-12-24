@@ -71,7 +71,7 @@ public sealed class MmsServerState : ScreenState
         (Address, Shown) = (address ?? string.Empty, null);
         if (address is null)
         {
-            SuccessMessage = "Saved. This PC isn't connected to the warehouse.";
+            SuccessMessage = "Saved. Not connected to the warehouse.";
             return;
         }
 
@@ -90,7 +90,7 @@ public sealed class MmsServerState : ScreenState
         try
         {
             var status = await _warehouse.GetStatusAsync(CancellationToken.None);
-            SuccessMessage = $"Saved. {status.Name} {status.Version} answered, and takes this app's requisitions for {status.Department}.";
+            SuccessMessage = $"Saved. Connected to {status.Name} {status.Version} for {status.Department}.";
         }
         catch (UntrustedMmsException untrusted)
         {

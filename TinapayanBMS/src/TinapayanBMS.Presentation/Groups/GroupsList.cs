@@ -165,7 +165,7 @@ public sealed class GroupsList : RecordList, IListTreeScreen
         _host.StartNew();
         _pending = new GroupNode(new ComponentGroup { Name = NewTitle }, isNew: true);
         Nodes.Add(_pending);
-        ListNaming.Start(_pending, NewTitle, "The new group's name: press Enter, then fill in the rest and Save.");
+        ListNaming.Start(_pending, NewTitle, "Group name");
     }
 
     /// <summary>The menu a right-click opens: on a group's row, or on the list's empty space (null).</summary>

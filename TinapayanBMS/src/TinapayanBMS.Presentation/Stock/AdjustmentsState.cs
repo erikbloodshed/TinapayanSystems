@@ -308,7 +308,7 @@ public sealed class AdjustmentsState : ScreenState
         (Counted, LotToRaise, NewMaterial, NewLot, NewExpiry) = (null, null, null, string.Empty, null);
         await ReadAsync();
         Selected = Adjustments.FirstOrDefault(a => a.Number == number);
-        SuccessMessage = $"{number} was raised for {lot.MaterialName}, lot {lot.Lot}{(IsNewLot && lot.Expiry == StockMovement.NoExpiry ? ", with no expiry" : string.Empty)}. The Production Planner investigates it next.";
+        SuccessMessage = $"{number} was raised for {lot.MaterialName}, lot {lot.Lot}{(IsNewLot && lot.Expiry == StockMovement.NoExpiry ? ", with no expiry" : string.Empty)}. Next: Production Planner investigates.";
     }
 
     private async Task InvestigateAsync()
@@ -316,7 +316,7 @@ public sealed class AdjustmentsState : ScreenState
         var adjustment = Selected!;
         await _stock.InvestigateAdjustmentAsync(adjustment.Id, adjustment.Version, Cause, Investigator!, _clock.GetLocalNow().DateTime, CancellationToken.None);
         await ReadAsync();
-        SuccessMessage = $"{adjustment.Number}'s cause was written down. Upper Management decides it next.";
+        SuccessMessage = $"{adjustment.Number}'s cause recorded. Next: Upper Management decides.";
     }
 
     private async Task DecideAsync(bool approved)
@@ -325,7 +325,7 @@ public sealed class AdjustmentsState : ScreenState
         await _stock.DecideAdjustmentAsync(adjustment.Id, adjustment.Version, approved, Decider!, _clock.GetLocalNow().DateTime, CancellationToken.None);
         Decider = null;
         await ReadAsync();
-        SuccessMessage = approved ? $"{adjustment.Number} was approved. A Storekeeper posts it to the card." : $"{adjustment.Number} was declined: the card stays as it is.";
+        SuccessMessage = approved ? $"{adjustment.Number} approved. Next: Storekeeper posts it." : $"{adjustment.Number} declined. Card unchanged.";
     }
 
     private async Task PostAsync()

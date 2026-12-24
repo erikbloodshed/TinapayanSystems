@@ -9,10 +9,10 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
-                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the customer. Ctrl+S." />
-                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
-                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes the customer, after asking. One with sales orders can't be: untick Active instead." />
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save" />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
             </div>
         </div>
 
@@ -20,7 +20,7 @@
 
         <div class="order-fields">
             <FormRow Label="Code" For="customer-code">
-                <TextField ID="customer-code" @bind-Value="State!.Code" Tooltip="A short code of your own, unique: C-0001." />
+                <TextField ID="customer-code" @bind-Value="State!.Code" Tooltip="e.g. C-0001" />
             </FormRow>
             <FormRow Label="Name" For="customer-name">
                 <TextField ID="customer-name" @bind-Value="State!.Name" />
@@ -36,7 +36,7 @@
                 <TextField ID="customer-style" @bind-Value="State!.BusinessStyle" />
             </FormRow>
             <FormRow Label="Address" For="customer-address">
-                <TextField ID="customer-address" @bind-Value="State!.Address" Tooltip="Where an order is delivered, unless the order says otherwise." />
+                <TextField ID="customer-address" @bind-Value="State!.Address" Tooltip="Default delivery address" />
             </FormRow>
             <FormRow Label="Contact Person" For="customer-contact">
                 <TextField ID="customer-contact" @bind-Value="State!.ContactPerson" />
@@ -51,7 +51,7 @@
                 <TextField ID="customer-notes" @bind-Value="State!.Notes" />
             </FormRow>
         </div>
-        <SfCheckBox Label="Active: offered on a new sales order" Checked="State!.IsActive" CheckedChanged="(bool on) => Record(() => State!.IsActive = on)" />
+        <SfCheckBox Label="Active" Checked="State!.IsActive" CheckedChanged="(bool on) => Record(() => State!.IsActive = on)" />
     </section>
 
     <section class="card">
@@ -60,18 +60,18 @@
             <FormRow Label="VAT" For="customer-vat">
                 <PickField ID="customer-vat" TItem="Choice<VatTreatment>" Items="CustomerText.VatTreatments" TextOf="t => t.Text"
                            Value="CustomerText.VatTreatments.FirstOrDefault(t => t.Value == State!.VatTreatment)" ValueChanged="t => { if (t is not null) State!.VatTreatment = t.Value; }"
-                           Tooltip="Regular: VAT on what's vatable. Zero-rated: a PEZA or other zero-rated buyer. VAT-exempt: an exempt buyer." />
+                           Tooltip="Zero-rated: PEZA and similar buyers" />
             </FormRow>
             <FormRow Label="Withholding Tax %" For="customer-ewt">
                 <NumberField ID="customer-ewt" TValue="decimal" @bind-Value="State!.WithholdingTaxPercent" Format="N2" Min="0" Max="15"
-                             Tooltip="The expanded withholding tax the customer deducts, on the sale net of VAT: 1% for goods from a top withholding agent. 0 for none." />
+                             Tooltip="On the sale net of VAT" />
             </FormRow>
             <FormRow Label="Payment Terms (Days)" For="customer-terms">
-                <NumberField ID="customer-terms" TValue="int" @bind-Value="State!.PaymentTermsDays" Format="N0" Min="0" Max="365" Tooltip="0 for cash on delivery." />
+                <NumberField ID="customer-terms" TValue="int" @bind-Value="State!.PaymentTermsDays" Format="N0" Min="0" Max="365" Tooltip="0 = cash on delivery" />
             </FormRow>
             <FormRow Label="Credit Limit" For="customer-credit">
                 <NumberField ID="customer-credit" TValue="decimal?" @bind-Value="State!.CreditLimit" Format="N2" Min="0"
-                             Tooltip="A sales order whose amount due is over it says so before it's confirmed." />
+                             Tooltip="Warns when exceeded" />
             </FormRow>
         </div>
     </section>
@@ -82,12 +82,12 @@
             <FormRow Label="Card" For="customer-scpwd">
                 <PickField ID="customer-scpwd" TItem="Choice<ScPwdKind?>" Items="CustomerText.ScPwdKinds" TextOf="k => k.Text"
                            Value="CustomerText.ScPwdKinds.FirstOrDefault(k => k.Value == State!.ScPwdKind)" ValueChanged="k => { if (k is not null) State!.ScPwdKind = k.Value; }"
-                           Tooltip="A customer who buys for themselves with a Senior Citizen's or PWD's card: their orders take its discount on the lines marked for it." />
+                           Tooltip="Discount applies to marked lines" />
             </FormRow>
             @if (State!.ScPwdKind is not null)
             {
                 <FormRow Label="ID Number" For="customer-scpwd-id">
-                    <TextField ID="customer-scpwd-id" @bind-Value="State!.ScPwdIdNumber" Tooltip="The card's number, recorded on each sale it's used for." />
+                    <TextField ID="customer-scpwd-id" @bind-Value="State!.ScPwdIdNumber" />
                 </FormRow>
             }
         </div>
@@ -119,7 +119,7 @@
                 </Row>
             </LineGrid>
             <div class="button-row line-buttons">
-                <CommandButton Command="State!.RemovePriceCommand" Icon="AppIcon.Remove" Label="Remove Price" Tooltip="Takes the picked price off: the customer pays the list price again." />
+                <CommandButton Command="State!.RemovePriceCommand" Icon="AppIcon.Remove" Label="Remove Price" Tooltip="Reverts to list price" />
             </div>
         </div>
     </section>

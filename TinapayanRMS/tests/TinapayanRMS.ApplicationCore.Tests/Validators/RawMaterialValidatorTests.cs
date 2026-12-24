@@ -54,7 +54,7 @@ public class RawMaterialValidatorTests
             WeightLossPercent = 20m,
         });
 
-        Messages(result).Should().Contain("Pick the sub-recipe it's made from.");
+        Messages(result).Should().Contain("Select the sub-recipe it's made from.");
     }
 
     [Test]
@@ -250,7 +250,7 @@ public class RawMaterialValidatorTests
         var result = _validator.Validate(EggWhite(linkedToId: linkedToId));
 
         result.IsValid.Should().BeFalse();
-        Messages(result).Should().Contain("Pick the ingredient it's linked to.");
+        Messages(result).Should().Contain("Select the ingredient it's linked to.");
     }
 
     private const string WeightShareText = "Weight share must be above 0 and at most 100 percent.";

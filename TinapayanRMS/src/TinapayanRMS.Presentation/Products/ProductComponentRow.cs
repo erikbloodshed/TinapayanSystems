@@ -189,8 +189,8 @@ public sealed class ProductComponentRow : ObservableRow
             if (row.Product is not { } product)
             {
                 throw new BusinessRuleException(row.Quantity is { } count
-                    ? $"Pick the product for the line of {count:#,0}, or delete that line."
-                    : "Pick a product for every line, or delete the line without one.");
+                    ? $"Select the product for the line of {count:#,0}, or delete that line."
+                    : "Select a product for every line, or delete the line without one.");
             }
 
             if (row.Quantity is not > 0)

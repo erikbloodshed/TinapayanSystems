@@ -136,7 +136,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         // The set linked now isn't offered again.
         await state.Packaging.StartLinkingCommand.ExecuteAsync();
         state.Packaging.IsPickingSource.Should().BeFalse();
-        state.ErrorMessage.Should().Be("This product links the only packaging set there is.");
+        state.ErrorMessage.Should().Be("No other packaging sets.");
     });
 
     [Test]
@@ -191,7 +191,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         state.Packaging.PickSource(state.Packaging.SourceOptions.Single(o => o.PackagingSourceName == "Plain Roll — product"));
         await Settle.UntilAsync(state, () => state.ErrorMessage is not null, () => $"error={state.ErrorMessage}");
 
-        state.ErrorMessage.Should().Be("Plain Roll has no packaging for each piece to copy. Pick another.");
+        state.ErrorMessage.Should().Be("Plain Roll has no packaging for each piece to copy. Select another.");
         state.Packaging.IsPickingSource.Should().BeTrue();
         state.Packaging.LineEdits.Should().ContainSingle().Which.PackagingMaterialId.Should().Be(bagId, "nothing changed");
 
@@ -208,7 +208,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         await state.Packaging.StartLinkingCommand.ExecuteAsync();
 
         state.Packaging.IsPickingSource.Should().BeFalse();
-        state.ErrorMessage.Should().StartWith("There's no packaging set to link yet.");
+        state.ErrorMessage.Should().StartWith("No packaging sets.");
     });
 
     [Test]
@@ -628,7 +628,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         // The set linked now isn't offered again.
         await state.Packaging.StartLinkingBulkCommand.ExecuteAsync();
         state.Packaging.IsPickingBulkSource.Should().BeFalse();
-        state.ErrorMessage.Should().Be("This product's bulk packaging links the only packaging set there is.");
+        state.ErrorMessage.Should().Be("No other packaging sets.");
     });
 
     [Test]

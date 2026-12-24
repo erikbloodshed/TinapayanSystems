@@ -13,11 +13,11 @@ namespace TinapayanSMS.Presentation.Settings;
 public sealed class ProductCategoriesState(IProductCategoryRepository categories, ILogger logger)
     : LookupTableState<ProductCategoryRow, ProductCategory>(categories, logger)
 {
-    protected override string SavedText => "Product categories saved. A new product takes its code from its category's code format.";
+    protected override string SavedText => "Product categories saved.";
 
     protected override ProductCategoryRow CreateRow() => new();
 
     protected override string DeleteQuestion(IReadOnlyList<string> names) => names.Count == 1
-        ? $"Delete the {names[0]} category? Its products are left uncategorized. This can't be undone."
-        : $"Delete the {Listed(names)} categories? Their products are left uncategorized. This can't be undone.";
+        ? $"Delete the {names[0]} category? Its products become Uncategorized. This can't be undone."
+        : $"Delete the {Listed(names)} categories? Their products become Uncategorized. This can't be undone.";
 }

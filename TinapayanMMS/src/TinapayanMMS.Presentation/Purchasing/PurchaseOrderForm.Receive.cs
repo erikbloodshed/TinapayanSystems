@@ -182,7 +182,7 @@ public sealed partial class PurchaseOrderForm
     {
         var rows = EverythingRows();
         return RunWithConfirmationAsync(
-            $"Receive everything still to come of {Number} into stock today, as ordered, and complete it?",
+            $"Receive the full balance of {Number} today and complete it?",
             () => ReceiveEverythingAsync(rows));
     }
 
@@ -209,7 +209,7 @@ public sealed partial class PurchaseOrderForm
         await SaveStockAsync(completes: true);
         if (PurchaseOrderRules.IsCompleted(Status))
         {
-            SuccessMessage = $"Everything on {Number} came, and it's completed.";
+            SuccessMessage = $"{Number} received in full and completed.";
         }
         else if (ReceiveChanged)
         {

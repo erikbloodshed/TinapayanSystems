@@ -35,7 +35,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     public const string OpenFoldersKey = "Products.OpenFolders";
 
     /// <summary>What the name box on a folder says when pointed at.</summary>
-    private const string FolderHint = "A folder holds products and other folders. It isn't a category: a product's category is set on its form.";
+    private const string FolderHint = "Folder name (isn't a category)";
 
     private readonly IProductsListHost _host;
     private readonly SourceCache<Product, int> _productCache;
@@ -122,11 +122,11 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         RenameProductCommand = ScreenCommand.Of<ProductLeafNode>(BeginRenameProduct);
         CloneProductCommand = new ScreenCommand<ProductLeafNode>(leaf => MakeFromWithPromptAsync(
             leaf,
-            new TextPromptRequest("Clone Product", "Name", $"{leaf.Product.Name} Copy", $"A copy of {leaf.Product.Name} as last saved, filed in Innovation, in a folder like its own."),
+            new TextPromptRequest("Clone Product", "Name", $"{leaf.Product.Name} Copy", $"Copy of {leaf.Product.Name} as last saved, filed in Innovation."),
             host.CloneAsync));
         CreateVariantOfCommand = new ScreenCommand<ProductLeafNode>(leaf => MakeFromWithPromptAsync(
             leaf,
-            new TextPromptRequest("Create Variant", "Name", $"{leaf.Product.Name} Copy", $"A new product that links {leaf.Product.Name}'s recipe and packaging, filed in Innovation, in a folder like its own."),
+            new TextPromptRequest("Create Variant", "Name", $"{leaf.Product.Name} Copy", $"Links {leaf.Product.Name}'s recipe and packaging, filed in Innovation."),
             host.CreateVariantAsync));
         DeleteProductCommand = new ScreenCommand<ProductLeafNode>(leaf => host.DeleteAsync(leaf.Product));
         RestoreProductCommand = new ScreenCommand<ProductLeafNode>(leaf => host.RestoreAsync(leaf.Product));
@@ -1043,7 +1043,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
             CategoryId = row.Product.CategoryId,
             IsComposite = true,
         };
-        _host.ShowSuccess($"Add the products {name} holds in its Products table, then Save it.");
+        _host.ShowSuccess($"Add {name}'s products, then Save.");
     }
 
     /// <summary>

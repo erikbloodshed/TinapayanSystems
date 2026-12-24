@@ -12,17 +12,17 @@
     <section class="card header-card">
         <div class="header-title-row">
             <div class="button-row">
-                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the order as it stands. Ctrl+S." />
-                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
-                <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy to New: a new draft with this order's customer and products, taken today." />
-                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Tooltip="Print: the sales order with its prices, and once it's confirmed the slip that goes with the goods, with none. Save your changes first." />
-                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete: deletes a draft, after asking. A confirmed order is cancelled instead, and stays on record." />
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save" />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
+                <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy to New" />
+                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Tooltip="Print" />
+                <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
             </div>
             <div class="button-row">
-                <CommandButton Command="State!.ConfirmCommand" Icon="AppIcon.Apply" Label="Confirm" Tooltip="Saves it as confirmed: fixed from then on, and offered to TinapayanBMS for Production." />
-                <CommandButton Command="State!.CompleteCommand" Label="Complete" Tooltip="It's been picked up or delivered." />
-                <CommandButton Command="State!.CancelOrderCommand" Label="Cancel Order" Tooltip="Asks the reason, and cancels it. It stays on record with its reason." />
+                <CommandButton Command="State!.ConfirmCommand" Icon="AppIcon.Apply" Label="Confirm" Tooltip="Locks the order and sends it to Production" />
+                <CommandButton Command="State!.CompleteCommand" Label="Complete" Tooltip="Picked up or delivered" />
+                <CommandButton Command="State!.CancelOrderCommand" Label="Cancel Order" />
             </div>
         </div>
         <p class="caption">@State!.StatusText</p>
@@ -44,7 +44,7 @@
                 <PickField ID="so-customer" TItem="Customer" Items="State!.CustomerChoices" TextField="Name" Disabled="!State!.CanEdit"
                            Value="State!.EditingCustomer" ValueChanged="State!.CustomerPicker.Pick" AllowEmpty="true"
                            OnArrive="State!.CustomerPicker.Begin" OnTyped="State!.CustomerPicker.Type" OnLeave="State!.CustomerPicker.CommitAsync"
-                           Tooltip="Brings the customer's VAT, withholding, terms, address and card, and prices every line at their prices. Type a name that isn't a customer yet to add them." />
+                           Tooltip="Applies their terms and prices. Type a new name to add." />
             </FormRow>
             <FormRow Label="Their Reference" For="so-reference">
                 <TextField ID="so-reference" @bind-Value="State!.CustomerReference" ReadOnly="!State!.CanEdit" />
@@ -72,10 +72,10 @@
                 </FormRow>
             }
             <FormRow Label="Payment Terms (Days)" For="so-terms">
-                <NumberField ID="so-terms" TValue="int" @bind-Value="State!.PaymentTermsDays" Format="N0" Min="0" Max="365" ReadOnly="!State!.CanEdit" Tooltip="0 for cash on delivery." />
+                <NumberField ID="so-terms" TValue="int" @bind-Value="State!.PaymentTermsDays" Format="N0" Min="0" Max="365" ReadOnly="!State!.CanEdit" Tooltip="0 = cash on delivery" />
             </FormRow>
             <FormRow Label="Notes" For="so-notes">
-                <TextField ID="so-notes" @bind-Value="State!.Notes" Tooltip="Notes can still be changed once the order is confirmed." />
+                <TextField ID="so-notes" @bind-Value="State!.Notes" Tooltip="Editable after confirmation" />
             </FormRow>
         </div>
     </section>
@@ -96,13 +96,13 @@
                     <th class="col-unit">Unit</th>
                     <th class="col-number">Unit Price</th>
                     <th class="col-number">Discount %</th>
-                    <th class="col-check" data-title="Sold to the Senior Citizen or PWD on the card: VAT-exempt, and their discount off the price without VAT.">SC/PWD</th>
+                    <th class="col-check" data-title="VAT-exempt and discounted">SC/PWD</th>
                     <th class="col-number">Amount</th>
                 </Header>
                 <Row Context="line">
                     @if (State!.CanEdit)
                     {
-                        <td data-title="@(line.HasProduct && !line.IsVatable ? "Not VATable: VAT-exempt sales to anyone." : null)">
+                        <td data-title="@(line.HasProduct && !line.IsVatable ? "Not vatable" : null)">
                             <PickField TItem="Product" Items="State!.ProductChoices" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
                                        Value="line.Product"
                                        ValueChanged="@(Cells.Of(line, nameof(SalesOrderLineRow.Product), static (SalesOrderLineRow r, Product? p) => r.Pick(p)))" />
@@ -138,8 +138,8 @@
         {
             <div class="button-row line-buttons">
                 <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="() => _lines?.InsertLineAsync() ?? Task.CompletedTask"
-                              Tooltip="Puts a blank line in above the picked one, or at the end, ready to pick its product. Insert." />
-                <CommandButton Command="State!.RemoveLineCommand" Icon="AppIcon.Remove" Label="Remove Line" Tooltip="Takes the picked line off the order." />
+                              Tooltip="Insert key" />
+                <CommandButton Command="State!.RemoveLineCommand" Icon="AppIcon.Remove" Label="Remove Line" />
             </div>
         }
     </section>
@@ -154,15 +154,15 @@
                 </FormRow>
                 <FormRow Label="VAT Rate %" For="so-vat-rate">
                     <NumberField ID="so-vat-rate" TValue="decimal" @bind-Value="State!.VatPercent" Format="N2" Min="0" Max="100" ReadOnly="!State!.CanEdit"
-                                 Tooltip="From Settings → Sales and Dates as the order was started." />
+                                 Tooltip="Rate when the order was created" />
                 </FormRow>
                 <FormRow Label="Order Discount %" For="so-discount">
                     <NumberField ID="so-discount" TValue="decimal" @bind-Value="State!.OrderDiscountPercent" Format="N2" Min="0" Max="100" ReadOnly="!State!.CanEdit"
-                                 Tooltip="Off every line but the Senior Citizen's or PWD's, after each line's own discount." />
+                                 Tooltip="Excludes SC/PWD lines" />
                 </FormRow>
                 <FormRow Label="Withholding Tax %" For="so-ewt">
                     <NumberField ID="so-ewt" TValue="decimal" @bind-Value="State!.WithholdingTaxPercent" Format="N2" Min="0" Max="15" ReadOnly="!State!.CanEdit"
-                                 Tooltip="The customer's expanded withholding tax, on the sale net of VAT, deducted from the amount due. The Senior Citizen's or PWD's lines have none." />
+                                 Tooltip="On the sale net of VAT; excludes SC/PWD lines" />
                 </FormRow>
             </div>
 
@@ -176,14 +176,14 @@
                                    Value="CustomerText.ScPwdKinds.FirstOrDefault(k => k.Value == State!.ScPwdKind)" ValueChanged="k => { if (k is not null) State!.ScPwdKind = k.Value; }" />
                     </FormRow>
                     <FormRow Label="Name" For="so-scpwd-name">
-                        <TextField ID="so-scpwd-name" @bind-Value="State!.ScPwdName" ReadOnly="!State!.CanEdit" Tooltip="As on the card." />
+                        <TextField ID="so-scpwd-name" @bind-Value="State!.ScPwdName" ReadOnly="!State!.CanEdit" />
                     </FormRow>
                     <FormRow Label="ID Number" For="so-scpwd-id">
                         <TextField ID="so-scpwd-id" @bind-Value="State!.ScPwdIdNumber" ReadOnly="!State!.CanEdit" />
                     </FormRow>
                     <FormRow Label="Discount %" For="so-scpwd-rate">
                         <NumberField ID="so-scpwd-rate" TValue="decimal" @bind-Value="State!.ScPwdDiscountPercent" Format="N2" Min="0" Max="100" ReadOnly="!State!.CanEdit"
-                                     Tooltip="Off the price without VAT, on the lines marked SC/PWD. From Settings → Sales and Dates as the order was started." />
+                                     Tooltip="Rate when the order was created" />
                     </FormRow>
                 </div>
             }

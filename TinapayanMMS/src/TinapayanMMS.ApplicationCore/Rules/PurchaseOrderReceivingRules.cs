@@ -74,7 +74,7 @@ public static class PurchaseOrderReceivingRules
     {
         if (order.Lines.FirstOrDefault(o => o.Id == line.PurchaseOrderLineId) is not { } orderLine)
         {
-            throw new BusinessRuleException($"{at}: pick the line of {order.Number} it brings in.");
+            throw new BusinessRuleException($"{at}: select the line of {order.Number} it brings in.");
         }
 
         if (!items.TryGetValue(line.ItemId, out var item) || orderLine.ItemId != line.ItemId)
@@ -87,7 +87,7 @@ public static class PurchaseOrderReceivingRules
             was is not null && (was.ItemId, was.UnitId) == (line.ItemId, line.UnitId)
                 ? was.UomFactor
                 : item.FactorsByUnit.TryGetValue(line.UnitId, out var ofItem) ? ofItem
-                : throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Pick one of its own.");
+                : throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Select one of its own.");
 
         if (line.Quantity <= 0m || line.Quantity > ItemRules.MaxQuantity)
         {

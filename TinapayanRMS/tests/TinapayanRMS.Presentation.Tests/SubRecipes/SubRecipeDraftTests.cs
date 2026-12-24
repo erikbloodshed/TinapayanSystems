@@ -104,7 +104,7 @@ public class SubRecipeDraftTests
         request.Lines.Select(l => (l.Ingredient.Id, l.Grams)).Should().Equal((world.Ingredients[0].Id, 1000m));
 
         world.Draft.Batch.Lines.Add(new IngredientLineRow { Grams = 50m });
-        world.Draft.Invoking(d => d.ToSaveRequest(7, null)).Should().Throw<BusinessRuleException>().WithMessage("Pick the ingredient for the 50 g line of Sweet Dough*");
+        world.Draft.Invoking(d => d.ToSaveRequest(7, null)).Should().Throw<BusinessRuleException>().WithMessage("Select the ingredient for the 50 g line of Sweet Dough*");
     }
 
     /// <summary>One thing a user does to the draft, as one undo step; an undo, a redo or a Save; or a load between them.</summary>

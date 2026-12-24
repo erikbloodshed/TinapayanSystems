@@ -7,19 +7,18 @@
 <section class="card list-card">
 
     <FormRow Label="Open Now">
-        <span id="open-database" class="read-only-text" data-title="The database the app is working in.">@State!.OpenName</span>
+        <span id="open-database" class="read-only-text">@State!.OpenName</span>
     </FormRow>
     <FormRow Label="Installed">
         <span id="installed-database" class="read-only-text"
-              data-title="The database named when TinapayanRMS was installed. The Recipe API, which the shop's other apps read recipes from, always reads this one.">@State!.InstalledName</span>
+              data-title="Read by the Recipe API">@State!.InstalledName</span>
     </FormRow>
 
     <div class="button-row form-extra">
         <CommandButton Command="State!.OpenCommand" Icon="AppIcon.FolderOpen" Label="Open" Primary="true"
-                       Tooltip="Starts TinapayanRMS again on the picked database, which asks for its own password." />
-        <CommandButton Command="State!.NewEmptyCommand" Icon="AppIcon.Add" Label="New Empty Database…"
-                       Tooltip="Makes a new database with nothing in it yet, under a name you type. To start one from a backup, use Restore as New Database… on the Backups page." />
-        <CommandButton Command="State!.RefreshCommand" Label="Refresh" Tooltip="Lists the databases again, with one made from elsewhere." />
+                       Tooltip="Restarts the app" />
+        <CommandButton Command="State!.NewEmptyCommand" Icon="AppIcon.Add" Label="New Empty Database…" />
+        <CommandButton Command="State!.RefreshCommand" Label="Refresh" />
         @if (State!.BusyText is { } busy)
         {
             <span class="busy-text"><span class="busy-spinner" aria-hidden="true"></span>@busy</span>

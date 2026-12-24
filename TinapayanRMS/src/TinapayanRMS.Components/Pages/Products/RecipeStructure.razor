@@ -11,25 +11,24 @@
     <div class="recipe-heading">
         <h2 class="panel-header">Recipe Structure</h2>
         <div class="button-row">
-            <MenuButton CssClass="e-outline" Tooltip="Make a new sub-recipe, or link or copy an existing one, in a tab of its own">
+            <MenuButton CssClass="e-outline">
                 <Face><Icon Of="AppIcon.Add" /> <span class="command-label">Add Sub-Recipe</span></Face>
                 <ChildContent>
-                    <ActionButton Icon="AppIcon.Add" Label="New sub-recipe" Flat="true" OnClick="() => Commands.Run(State.Recipe.AddUsageCommand, UsageFormMode.New)"
-                                  Tooltip="Type its lines here. Save keeps it with this product in a product-owned role, otherwise on Sub-Recipes, linked." />
-                    <ActionButton Icon="AppIcon.Link" Label="Link an existing one" Flat="true" OnClick="() => Commands.Run(State.Recipe.AddUsageCommand, UsageFormMode.Link)"
-                                  Tooltip="Link one from Sub-Recipes; it follows its changes. Another product's own can only be copied." />
-                    <ActionButton Icon="AppIcon.Copy" Label="Copy an existing one" Flat="true" OnClick="() => Commands.Run(State.Recipe.AddUsageCommand, UsageFormMode.Copy)"
-                                  Tooltip="Start from an existing one's lines and role. Save keeps it as a new one, named after this product." />
+                    <ActionButton Icon="AppIcon.Add" Label="New" Flat="true" OnClick="() => Commands.Run(State.Recipe.AddUsageCommand, UsageFormMode.New)" />
+                    <ActionButton Icon="AppIcon.Link" Label="Link Existing" Flat="true" OnClick="() => Commands.Run(State.Recipe.AddUsageCommand, UsageFormMode.Link)"
+                                  Tooltip="Follows its changes" />
+                    <ActionButton Icon="AppIcon.Copy" Label="Copy Existing" Flat="true" OnClick="() => Commands.Run(State.Recipe.AddUsageCommand, UsageFormMode.Copy)"
+                                  Tooltip="Editable copy" />
                 </ChildContent>
             </MenuButton>
             <CommandButton Command="State.Recipe.RemoveUsageCommand" Icon="AppIcon.Delete" Label="Delete Sub-Recipe"
-                           Tooltip="Remove the sub-recipe showing, on Save. This product's own is deleted; a linked one stays on Sub-Recipes." />
+                           Tooltip="Linked ones stay in Sub-Recipes" />
         </div>
     </div>
 
     @if (!State.Recipe.HasRecipeSections)
     {
-        <p class="caption">Nothing in the recipe yet.</p>
+        <p class="caption">No sub-recipes.</p>
     }
 
     <div @ref="_strip" class="recipe-tabs" role="tablist">

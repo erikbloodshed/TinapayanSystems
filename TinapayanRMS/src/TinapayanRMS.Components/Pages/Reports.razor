@@ -27,10 +27,9 @@
                         <div class="report-heading">
                             <h2 class="section-header">Product Cost Summary</h2>
                             <div class="button-row">
-                                <CommandButton Command="State!.ExportProductCostsCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel"
-                                               Tooltip="Saves this table to Excel as shown: its order, filters and visible columns." />
-                                <ActionButton Icon="AppIcon.Print" Label="Print" Tooltip="Previews this table as shown, to print or save as a PDF." OnClick="() => PrintAsync(_productCosts, ReportsState.ProductCostSummaryTitle, ProductCostsCaption)" />
-                                <ActionButton Icon="AppIcon.Columns" Label="Columns" Tooltip="Choose which columns show. Product always does." OnClick="OpenColumnChooserAsync" />
+                                <CommandButton Command="State!.ExportProductCostsCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
+                                <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_productCosts, ReportsState.ProductCostSummaryTitle, ProductCostsCaption)" />
+                                <ActionButton Icon="AppIcon.Columns" Label="Columns" OnClick="OpenColumnChooserAsync" />
                             </div>
                         </div>
                         <SelfDrawn>
@@ -75,9 +74,8 @@
                         <div class="report-heading">
                             <h2 class="section-header">Raw Materials Price Summary</h2>
                             <div class="button-row">
-                                <CommandButton Command="State!.ExportRawMaterialPricesCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel"
-                                               Tooltip="Saves this table to Excel as shown." />
-                                <ActionButton Icon="AppIcon.Print" Label="Print" Tooltip="Previews this table as shown, to print or save as a PDF." OnClick="() => PrintAsync(_rawMaterialPrices, ReportsState.RawMaterialPriceSummaryTitle, RawMaterialPricesCaption)" />
+                                <CommandButton Command="State!.ExportRawMaterialPricesCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
+                                <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_rawMaterialPrices, ReportsState.RawMaterialPriceSummaryTitle, RawMaterialPricesCaption)" />
                             </div>
                         </div>
                         <SelfDrawn>
@@ -111,10 +109,9 @@
                             <div class="button-row">
                                 <SfCheckBox Label="Only below target" @bind-Checked="State!.OnlyBelowTarget" />
                                 <CommandButton Command="State!.ReapplyTargetBuffersCommand" Icon="AppIcon.Apply" Label="Re-apply Target Buffer"
-                                               Tooltip="Reapplies the target buffer to the picked materials, or all shown below target. Asks first." />
-                                <CommandButton Command="State!.ExportCostBuffersCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel"
-                                               Tooltip="Saves this table to Excel as shown." />
-                                <ActionButton Icon="AppIcon.Print" Label="Print" Tooltip="Previews this table as shown, to print or save as a PDF." OnClick="() => PrintAsync(_costBuffers, ReportsState.CostBuffersTitle, CostBuffersCaption)" />
+                                               Tooltip="Selected materials, or all shown below target" />
+                                <CommandButton Command="State!.ExportCostBuffersCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
+                                <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_costBuffers, ReportsState.CostBuffersTitle, CostBuffersCaption)" />
                             </div>
                         </div>
                         <SelfDrawn>
@@ -149,9 +146,8 @@
                         <div class="report-heading">
                             <h2 class="section-header">Cost Drivers</h2>
                             <div class="button-row">
-                                <CommandButton Command="State!.ExportCostDriversCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel"
-                                               Tooltip="Saves this table to Excel as shown." />
-                                <ActionButton Icon="AppIcon.Print" Label="Print" Tooltip="Previews this table as shown, to print or save as a PDF." OnClick="() => PrintAsync(_costDrivers, ReportsState.CostDriversTitle, CostDriversCaption)" />
+                                <CommandButton Command="State!.ExportCostDriversCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
+                                <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_costDrivers, ReportsState.CostDriversTitle, CostDriversCaption)" />
                             </div>
                         </div>
                         <SelfDrawn>
@@ -188,9 +184,8 @@
                                 <SfDatePicker ID="margin-erosion-since" TValue="DateTime" Value="State!.MarginErosionSince" ValueChanged="d => State!.MarginErosionSince = d"
                                               Format="MMM d, yyyy" Width="150px" ShowClearButton="false" />
                                 <SfCheckBox Label="Only dropped" @bind-Checked="State!.OnlyDropped" />
-                                <CommandButton Command="State!.ExportMarginErosionCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel"
-                                               Tooltip="Saves this table to Excel as shown." />
-                                <ActionButton Icon="AppIcon.Print" Label="Print" Tooltip="Previews this table as shown, to print or save as a PDF." OnClick="() => PrintAsync(_marginErosion, ReportsState.MarginErosionTitle, MarginErosionCaption)" />
+                                <CommandButton Command="State!.ExportMarginErosionCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
+                                <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_marginErosion, ReportsState.MarginErosionTitle, MarginErosionCaption)" />
                             </div>
                         </div>
                         <SelfDrawn>

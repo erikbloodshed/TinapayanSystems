@@ -62,7 +62,7 @@ public sealed class SalesOrderApiState : ScreenState
         Address = address ?? string.Empty;
         if (address is null)
         {
-            SuccessMessage = "Saved. Sales orders aren't taken from TinapayanSMS on this PC.";
+            SuccessMessage = "Saved. Not connected to TinapayanSMS.";
             return;
         }
 
@@ -79,6 +79,6 @@ public sealed class SalesOrderApiState : ScreenState
         // Its orders come at once, saying nothing unless something needs a look. Counted as this screen's work, so a
         // test waits for it.
         _ = Work.RunAsync(_sync.SyncQuietlyAsync);
-        SuccessMessage = string.Create(CultureInfo.CurrentCulture, $"Saved. {status.App} answered at {address} (Sales Order API version {status.Version}).");
+        SuccessMessage = string.Create(CultureInfo.CurrentCulture, $"Saved. Connected to {status.App} at {address} (Sales Order API {status.Version}).");
     }
 }

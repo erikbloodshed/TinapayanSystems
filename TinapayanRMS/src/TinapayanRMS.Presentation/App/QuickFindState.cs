@@ -132,8 +132,8 @@ public sealed class QuickFindState : ScreenState
 
         SelectedResult = Results.FirstOrDefault();
         ResultsNote = Query.Trim().Length == 0 ? null
-            : matches.Count == 0 ? $"No raw material, sub-recipe or product is named anything like \"{Query.Trim()}\"."
-            : matches.Count > MostShown ? $"The best {MostShown} of {matches.Count}: type more of the name to narrow them."
+            : matches.Count == 0 ? $"No matches for \"{Query.Trim()}\"."
+            : matches.Count > MostShown ? $"Best {MostShown} of {matches.Count}. Refine the search."
             : null;
     }
 }

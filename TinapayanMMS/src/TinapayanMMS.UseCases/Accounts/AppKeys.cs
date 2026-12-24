@@ -73,7 +73,7 @@ internal sealed class AppKeys(
         var user = request.UserId is { } id ? await users.FindAsync(id, cancellationToken) : null;
         if (user is not { IsActive: true })
         {
-            throw new BusinessRuleException("Pick the user it asks as.");
+            throw new BusinessRuleException("Select the user it asks as.");
         }
 
         // A user of the app's own, not an administrator: the app only reads the stock now (docs/adr/0050), and needs no right.
@@ -84,7 +84,7 @@ internal sealed class AppKeys(
 
         if ((await departments.GetAllAsync(cancellationToken)).All(d => d.Id != request.DepartmentId || !d.IsActive))
         {
-            throw new BusinessRuleException("Pick the department it asks for, one in use in Settings → Departments.");
+            throw new BusinessRuleException("Select the department it asks for, one in use in Settings → Departments.");
         }
     }
 

@@ -123,7 +123,7 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
 
             suggested.Should().Be(Path.GetFileName(state.SelectedBackup!.Backup.Path));
             new FileInfo(destination).Length.Should().Be(state.SelectedBackup.Backup.SizeBytes);
-            state.SuccessMessage.Should().Be($"Copied the backup to {destination}.");
+            state.SuccessMessage.Should().Be($"Backup copied to {destination}.");
         }
         finally
         {
@@ -147,7 +147,7 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
 
         await state.RestoreCommand.ExecuteAsync();
 
-        asked.Should().StartWith("Restore the backup taken ").And.Contain("A safety backup of the data as it is now is taken first.");
+        asked.Should().StartWith("Restore the backup taken ").And.Contain("A safety backup is taken first.");
         (await PlanNamesAsync()).Should().Equal("Breads", "Cakes");
         _restarts.Should().BeEmpty();
         _backups.List().Should().ContainSingle("no safety backup is taken for a restore that doesn't happen");

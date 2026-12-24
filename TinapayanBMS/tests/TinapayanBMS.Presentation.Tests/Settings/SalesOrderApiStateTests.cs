@@ -58,7 +58,7 @@ public class SalesOrderApiStateTests(DatabaseFixture fixture) : PersistenceTestB
 
         SmsSettings.ReadFrom(_viewState).Should().Be(new SmsSettings("http://sales-pc:5291", null));
         state.ErrorMessage.Should().BeNull();
-        state.SuccessMessage.Should().Be("Saved. TinapayanSMS answered at http://sales-pc:5291 (Sales Order API version 1).");
+        state.SuccessMessage.Should().Be("Saved. Connected to TinapayanSMS at http://sales-pc:5291 (Sales Order API 1).");
         await state.WhenIdleAsync();
         (await new ProductionOrderRepository(CreateDbContextFactory()).GetSummariesAsync(Cancellation))
             .Should().ContainSingle().Which.OrderNumber.Should().Be("SO-2026-0001");
@@ -76,7 +76,7 @@ public class SalesOrderApiStateTests(DatabaseFixture fixture) : PersistenceTestB
 
         SmsSettings.ReadFrom(_viewState).IsOn.Should().BeFalse();
         state.ErrorMessage.Should().BeNull();
-        state.SuccessMessage.Should().Be("Saved. Sales orders aren't taken from TinapayanSMS on this PC.");
+        state.SuccessMessage.Should().Be("Saved. Not connected to TinapayanSMS.");
     });
 
     [Test]

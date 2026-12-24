@@ -171,7 +171,6 @@ public sealed class ProductCosting : ObservableState
 
             RaisePropertyChanged(nameof(IsUnbuffered));
             RaisePropertyChanged(nameof(CostBasisButtonLabel));
-            RaisePropertyChanged(nameof(CostBasisButtonTooltip));
             RaisePropertyChanged(nameof(MaterialCostTooltip));
         }
     }
@@ -184,11 +183,6 @@ public sealed class ProductCosting : ObservableState
     /// the screen is buffered, "Buffered" while it isn't.
     /// </summary>
     public string CostBasisButtonLabel => IsUnbuffered ? "Buffered" : "Unbuffered";
-
-    /// <summary>What the header's switch does from here.</summary>
-    public string CostBasisButtonTooltip => IsUnbuffered
-        ? "Shows and prints every cost at buffered costs again. Nothing is saved."
-        : "Shows and prints every cost at true costs, without cost buffers. Nothing is saved.";
 
     /// <summary>
     /// The header's "Priced below cost" badge's tooltip, naming the purchased materials in the recipe and packaging that
@@ -213,15 +207,13 @@ public sealed class ProductCosting : ObservableState
 
     /// <summary>The header's Material Cost tooltip: what goes into it, which for a composite is what its products bring.</summary>
     public string MaterialCostTooltip => (_figures.Value.IsComposite
-        ? $"{CostUnitCaption}: its products' recipe costs and its own sub-recipes, plus its packaging"
-            + (_figures.Value.IncludesComponentPackaging ? " and theirs" : string.Empty)
-        : $"{CostUnitCaption}: its sub-recipes' share, plus its packaging")
+        ? $"{CostUnitCaption}: products, sub-recipes and packaging"
+            + (_figures.Value.IncludesComponentPackaging ? ", products' packaging included" : string.Empty)
+        : $"{CostUnitCaption}: sub-recipes and packaging")
         + (IsUnbuffered ? ", at true costs" : ", at buffered costs");
 
     /// <summary>What the Costing tab's labor, overhead and admin metrics are a percentage of, for their tooltips.</summary>
-    public string MetricBaseTooltip => _figures.Value.IsComposite
-        ? $"Of its products' and own sub-recipes' ingredient cost, packaging excluded. {CostUnitCaption}."
-        : $"Of the ingredient (sub-recipe) cost, packaging excluded. {CostUnitCaption}.";
+    public string MetricBaseTooltip => $"% of ingredient cost, packaging excluded. {CostUnitCaption}.";
 
     /// <summary>The four percentages as typed, for an undo step to keep and put back (ProductFormSnapshot.Costing).</summary>
     public (decimal Labor, decimal Overhead, decimal Administrative, decimal Margin) Percentages

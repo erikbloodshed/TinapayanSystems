@@ -11,7 +11,7 @@
     </div>
     @if (State!.Rows.Count == 0)
     {
-        <p class="caption">Nothing is due for reordering.</p>
+        <p class="caption">Nothing due for reorder.</p>
     }
     else
     {
@@ -19,7 +19,7 @@
             <thead>
                 <tr>
                     <th></th><th>Item</th><th class="col-number">On Hand</th><th class="col-number">On Order</th><th class="col-number">Reorder Point</th>
-                    <th class="col-number">Order</th><th>Unit</th><th>Supplier</th><th class="col-number" data-title="What one costs from them, before discount. Any VAT is in it.">Unit Price</th>
+                    <th class="col-number">Order</th><th>Unit</th><th>Supplier</th><th class="col-number" data-title="Before discount, VAT included">Unit Price</th>
                 </tr>
             </thead>
             <tbody>

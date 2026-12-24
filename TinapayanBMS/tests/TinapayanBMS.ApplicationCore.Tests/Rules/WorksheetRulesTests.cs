@@ -118,6 +118,6 @@ public class WorksheetRulesTests
         var refused = () => WorksheetRules.SessionFor(
             [new WorksheetMix(7, "Pandesal Dough", "Dough", 1m, [new(1, "Flour", 1000m)])], Divider, [], Weighed, PrepSource.Mixes, "Picked", null);
 
-        refused.Should().Throw<BusinessRuleException>().WithMessage("There are no groups to weigh into*");
+        refused.Should().Throw<BusinessRuleException>().WithMessage("No groups.*");
     }
 }

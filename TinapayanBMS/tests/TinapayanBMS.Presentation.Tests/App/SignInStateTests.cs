@@ -194,7 +194,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         state.Password = "pandesal 7am";
         await state.SignInCommand.ExecuteAsync();
-        state.ErrorMessage.Should().Be("That isn't the password.");
+        state.ErrorMessage.Should().Be("Wrong password.");
         state.Password.Should().BeEmpty("what's typed is cleared after every try");
 
         for (var i = 1; i < AppLock.WrongTriesBeforeWait; i++)
@@ -203,12 +203,12 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
             await state.SignInCommand.ExecuteAsync();
         }
 
-        state.ErrorMessage.Should().Be("That isn't the password. Too many wrong tries: wait 30 seconds, then try again.");
+        state.ErrorMessage.Should().Be("Wrong password. Too many attempts. Wait 30 seconds.");
 
         // Even the right one waits: the clock hasn't moved.
         state.Password = "pandesal 6am";
         await state.SignInCommand.ExecuteAsync();
-        state.ErrorMessage.Should().Be("Too many wrong tries: wait 30 seconds, then try again.");
+        state.ErrorMessage.Should().Be("Too many attempts. Wait 30 seconds.");
         appLock.IsLocked.Should().BeTrue();
     });
 
@@ -248,7 +248,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         await state.SignInCommand.ExecuteAsync();
 
         state.IsSettingUp.Should().BeTrue();
-        state.ErrorMessage.Should().Be("There's no password any more: set a new one.");
+        state.ErrorMessage.Should().Be("Password cleared. Set a new one.");
         appLock.IsLocked.Should().BeTrue();
     });
 
@@ -265,7 +265,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         await state.SetPasswordCommand.ExecuteAsync();
 
         state.IsSettingUp.Should().BeFalse();
-        state.ErrorMessage.Should().Be("A password has been set already: sign in with it.");
+        state.ErrorMessage.Should().Be("Password already set. Sign in.");
         appLock.IsLocked.Should().BeTrue();
         (await Repository().VerifyAsync("pandesal 6am", Cancellation)).Should().BeTrue();
     });

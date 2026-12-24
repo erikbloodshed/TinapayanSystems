@@ -49,7 +49,7 @@ public class AccessSettingsPersistenceTests(DatabaseFixture fixture) : Persisten
 
         var act = () => CreateRepository().CreatePasswordAsync("ensaymada", Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("A password has been set already: sign in with it.");
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Password already set. Sign in.");
         (await CreateRepository().VerifyAsync("pandesal 6am", Cancellation)).Should().BeTrue();
     }
 

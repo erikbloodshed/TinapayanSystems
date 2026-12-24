@@ -167,7 +167,7 @@ public sealed class OrdersState : RecordViewState<OrderForm>, IOrdersListHost, I
 
     /// <summary>Deletes an order still being checked once it's confirmed; its tab closes.</summary>
     internal Task DeleteAsync(int id, string orderNumber, OrderForm? asker) =>
-        DeleteRecordAsync(id, asker, $"Delete order {orderNumber}? An order closed as not accepted stays in the register; delete only one logged by mistake.", () => _orders.DeleteAsync(id, CancellationToken.None));
+        DeleteRecordAsync(id, asker, $"Delete order {orderNumber}? Only for orders logged by mistake.", () => _orders.DeleteAsync(id, CancellationToken.None));
 
     int? IOrdersListHost.SelectedOrderId => Form?.EditingId is > 0 and var id ? id : null;
 

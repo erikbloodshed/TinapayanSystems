@@ -53,7 +53,7 @@ internal sealed class MyAccount(
             {
                 if (change.LocationId is { } id && !(await locations.GetAllAsync(cancellationToken)).Any(l => l.Id == id && l.IsActive))
                 {
-                    throw new BusinessRuleException("That location isn't in use any more. Pick another.");
+                    throw new BusinessRuleException("That location isn't in use any more. Select another.");
                 }
 
                 await users.SetDefaultLocationAsync(current.User.Id, change.LocationId, cancellationToken);

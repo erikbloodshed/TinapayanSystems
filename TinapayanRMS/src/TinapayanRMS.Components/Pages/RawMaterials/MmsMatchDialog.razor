@@ -13,7 +13,7 @@
     <DialogTemplates>
         <Header>@(Match.IsAdding ? "Add from MMS" : "Match with MMS")</Header>
         <Content>
-            <TextField ID="mms-search" Value="@Match.Search" ValueChanged="t => Match.Search = t" Placeholder="Part of an item's name, or its supplier's" CssClass="find-query" />
+            <TextField ID="mms-search" Value="@Match.Search" ValueChanged="t => Match.Search = t" Placeholder="Item or supplier" CssClass="find-query" />
             <div class="find-results">
                 <table class="line-grid">
                     <thead><tr><th>Item</th><th>Supplier</th><th>Pack</th><th class="col-number">Price with VAT</th></tr></thead>
@@ -36,15 +36,15 @@
             }
             else if (Match.Choices.Count == 0)
             {
-                <p class="caption">@(Match.Search.Length > 0 ? "Nothing in TinapayanMMS matches that." : "TinapayanMMS has no item with a supplier yet.")</p>
+                <p class="caption">@(Match.Search.Length > 0 ? "No matches." : "No items with a supplier in TinapayanMMS.")</p>
             }
             @if (Match.Picked is { } picked)
             {
-                <FormRow Label="@($"One {picked.Item.Unit} is")" For="mms-unit-size">
+                <FormRow Label="@($"1 {picked.Item.Unit} =")" For="mms-unit-size">
                     <NumberField ID="mms-unit-size" TValue="decimal?" Value="Match.UnitSize" ValueChanged="v => Match.UnitSize = v" Format="#,0.####" Min="0" Suffix="@Match.BaseUnit" ReadOnly="Match.IsUnitSizeKnown" />
                     <span class="caption">@Match.UnitSizeText @Match.PriceText</span>
                 </FormRow>
-                <span class="tip-host" data-title="Takes its price now, with VAT. A later one waits in Prices from MMS until you accept it."><SfCheckBox Checked="Match.TakesPrice" CheckedChanged="(bool on) => Match.TakesPrice = on" Label="Price from MMS" ID="mms-takes-price" /></span>
+                <span class="tip-host" data-title="With VAT; later changes need acceptance"><SfCheckBox Checked="Match.TakesPrice" CheckedChanged="(bool on) => Match.TakesPrice = on" Label="Price from MMS" ID="mms-takes-price" /></span>
             }
 
             @* Not the dialog's own buttons: Syncfusion's script presses its primary one on Enter in any box (TagsDialog). *@
@@ -52,7 +52,7 @@
                 <CommandButton Command="Match.MatchCommand" Primary="true" Label="@(Match.IsAdding ? "Add" : "Match")" />
                 @if (!Match.IsAdding)
                 {
-                    <CommandButton Command="Match.UnmatchCommand" Label="Remove Match" Tooltip="Its price stays as it is, and is typed by hand from then on." />
+                    <CommandButton Command="Match.UnmatchCommand" Label="Remove Match" Tooltip="Price stays; manual from then on" />
                 }
                 <ActionButton Label="Cancel" OnClick="Match.Close" />
             </div>

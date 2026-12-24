@@ -21,7 +21,7 @@ public static class SettingsPages
         "Printing", SettingsGroup.Shop, typeof(Printing),
         "The paper, the shop's heading, and what's on each printout.", SettingsReach.Everyone)
     {
-        Holds = ["Paper", "Orientation", "Margins", "Shop Name", "Address Line", "Logo", "Note at the Foot", "Type Size", "Export to PDF"],
+        Holds = ["Paper", "Orientation", "Margins", "Shop Name", "Address Line", "Logo", "Footer Note", "Type Size", "Export to PDF"],
     };
 
     public static SettingsPage MaterialCategories { get; } = new(

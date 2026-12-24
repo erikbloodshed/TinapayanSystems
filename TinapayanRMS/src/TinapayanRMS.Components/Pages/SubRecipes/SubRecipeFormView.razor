@@ -11,18 +11,18 @@
         <div class="header-title-row">
             <div class="button-row">
                 <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy"
-                               Tooltip="Copy: starts a new sub-recipe from this one's role and lines, named '… Copy'." />
+                               Tooltip="Copy to New" />
                 <CommandButton Command="State!.NewProductCommand" Icon="AppIcon.Link"
-                               Tooltip="New Product: starts a product linking this sub-recipe. Not for packaging sets." />
+                               Tooltip="New Product" />
                 <CommandButton Command="State!.MakeInHouseIngredientCommand" Icon="AppIcon.InHouse"
-                               Tooltip="Make In-House Ingredient: adds a made ingredient made from this recipe, after asking its name, category and weight loss." />
-                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save: saves the name, role and lines together." />
-                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo: takes back the last change. Ctrl+Z." />
-                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo: puts back the change the last Undo took. Ctrl+Y." />
+                               Tooltip="Make In-House Ingredient" />
+                <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Primary="true" Tooltip="Save" />
+                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
                 <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print"
-                               Tooltip="Print: previews it in the Print window. Unsaved changes print as a draft." />
+                               Tooltip="Print" />
                 <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete"
-                               Tooltip="Delete: deletes this sub-recipe, after asking, and closes its tab." />
+                               Tooltip="Delete" />
             </div>
         </div>
 
@@ -85,7 +85,7 @@
                                 <p class="caption">@(State!.IsPackaging ? null : State!.Batch.FormulaBaseCaption)</p>
                                 <div class="button-row">
                                     <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync"
-                                                  Tooltip="Adds a blank line above the selected one, or at the end. Insert." />
+                                                  Tooltip="Insert key" />
                                     <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
                                 </div>
                             </div>
@@ -100,7 +100,7 @@
                                                  Placeholder="Grams" CssClass="scale-to" />
                                     <span>g</span>
                                     <CommandButton Command="State!.Batch.ScaleCommand" Icon="AppIcon.Calculate" Label="Scale"
-                                                   Tooltip="Scales every line so the batch, or its base, weighs this much. Undo takes it back." />
+                                                   Tooltip="Scales every line" />
                                 </div>
                             }
                         </div>

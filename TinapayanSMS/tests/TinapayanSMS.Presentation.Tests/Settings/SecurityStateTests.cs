@@ -37,7 +37,7 @@ public class SecurityStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
         await state.ChangePasswordCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        state.SuccessMessage.Should().Be("The password was changed: use the new one from now on.");
+        state.SuccessMessage.Should().Be("Password changed.");
         (state.CurrentPassword, state.NewPassword, state.Confirmation).Should().Be(("", "", ""));
         (await Repository().VerifyAsync("ensaymada", Cancellation)).Should().BeTrue();
     });
@@ -90,7 +90,7 @@ public class SecurityStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
         state.EditingAutoLockMinutes = 3;
         await state.SaveCommand.ExecuteAsync();
 
-        state.SuccessMessage.Should().Be("Auto-lock saved: the window locks after 3 minutes without a key, click or scroll.");
+        state.SuccessMessage.Should().Be("Auto-lock set to 3 minutes.");
         _appLock.AutoLockMinutes.Should().Be(3);
         (await Repository().GetAsync(Cancellation)).AutoLockMinutes.Should().Be(3);
 

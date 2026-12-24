@@ -16,7 +16,7 @@
 
     <div class="list-toolbar">
         <ActionButton Icon="AppIcon.Add" Tooltip="New Raw Material" Flat="true" OnClick="() => Commands.Run(List.NewMaterialInCommand, null)" />
-        <MenuButton CssClass="e-flat icon-only" Tooltip="New Folder: for ingredients, made ingredients or packaging">
+        <MenuButton CssClass="e-flat icon-only" Tooltip="New Folder">
             <Face><Icon Of="AppIcon.NewFolder" /></Face>
             <ChildContent>
                 <ActionButton Icon="AppIcon.NewFolder" Label="New Ingredient Folder" Flat="true" OnClick="() => Commands.Run(List.NewCategoryCommand, RawMaterialCategoryType.Ingredient)" />

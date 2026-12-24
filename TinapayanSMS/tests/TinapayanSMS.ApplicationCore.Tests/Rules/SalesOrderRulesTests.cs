@@ -125,7 +125,7 @@ public class SalesOrderRulesTests
 
     public static IEnumerable<Func<(Action<SalesOrder>, string)>> Refusals()
     {
-        yield return () => (o => o.CustomerId = 0, "Pick the customer the order is for.");
+        yield return () => (o => o.CustomerId = 0, "Select the customer the order is for.");
         yield return () => (o => o.NeededOn = o.OrderDate.AddDays(-1), "The order is needed before it was taken*");
         yield return () => (o => o.Fulfillment = Fulfillment.Delivery, "A delivery needs the address it goes to.");
         yield return () => (o => o.WithholdingTaxPercent = 15.5m, "The withholding tax must be from 0 to 15%.");

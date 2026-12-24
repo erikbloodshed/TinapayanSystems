@@ -97,7 +97,7 @@ public static class SubRecipeRules
         if (ownerName is not null)
         {
             throw new BusinessRuleException(
-                $"{subRecipeName} is {ownerName}'s own, so it can't be linked. Copy it instead: Add Sub-Recipe, then Copy an existing one.");
+                $"{subRecipeName} is {ownerName}'s own, so it can't be linked. Copy it instead: Add Sub-Recipe, then Copy Existing.");
         }
     }
 

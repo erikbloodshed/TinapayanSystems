@@ -120,13 +120,13 @@ public sealed class PrintingState : SettingsFormState
         }
     }
 
-    /// <summary>"Each page prints on 182 × 267 mm of the paper."</summary>
+    /// <summary>"Printable area: 182 × 267 mm"</summary>
     public string PrintedAreaText
     {
         get
         {
             var area = PrintRules.PrintedAreaOf(new PrintSettings { PaperSize = EditingPaperSize, Orientation = EditingOrientation, Margins = EditingMargins });
-            return FormattableString.CurrentCulture($"Each page prints on {area.Width:0.#} × {area.Height:0.#} mm of the paper.");
+            return FormattableString.CurrentCulture($"Printable area: {area.Width:0.#} × {area.Height:0.#} mm");
         }
     }
 
@@ -190,7 +190,7 @@ public sealed class PrintingState : SettingsFormState
         await _editor.SaveAsync(Editing, CancellationToken.None);
         _kept = await _editor.GetAsync(CancellationToken.None);
         _page.Use(_kept);
-        SuccessMessage = "Printing saved. Every printout uses it from now on, on every PC.";
+        SuccessMessage = "Printing saved.";
     }
 
     protected override void ShowAsKept() => Show(_kept!);

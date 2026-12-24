@@ -20,7 +20,7 @@
                 <PickField ID="stock-show" TItem="StockShowOption" Items="StockShowOption.Options" TextField="Label"
                            Value="State!.Show" ValueChanged="o => { if (o is not null) State!.Show = o; }" />
             </div>
-            <TextField ID="stock-search" @bind-Value="State!.Search" Placeholder="Find a material or category" />
+            <TextField ID="stock-search" @bind-Value="State!.Search" Placeholder="Search materials" />
         </div>
         <div class="packs-sections">
             <table class="sheet-table sheets-table">
@@ -39,7 +39,7 @@
             </table>
             @if (State!.Rows.Count == 0)
             {
-                <p class="muted form-extra">@(State!.Show.All ? "No purchased ingredients in the recipe copy yet." : "Nothing at pre-weigh yet.")</p>
+                <p class="muted form-extra">@(State!.Show.All ? "No purchased ingredients." : "No stock at pre-weigh.")</p>
             }
         </div>
     </section>
@@ -47,7 +47,7 @@
     <section class="card pack-details">
         @if (State!.Selected is not { } material)
         {
-            <p class="muted">No material is picked.</p>
+            <p class="muted">No material selected.</p>
         }
         else
         {
@@ -97,7 +97,7 @@
             </table>
             @if (State!.Card.Count == 0)
             {
-                <p class="muted">Nothing posted to this card yet.</p>
+                <p class="muted">No entries.</p>
             }
 
             @if (State!.Lots.Count > 0)
@@ -106,12 +106,12 @@
                 <h3 class="section-header">Record a Loss</h3>
                 <div class="move-strip daily-check-strip">
                     <div class="stock-lot-pick">
-                        <PickField ID="loss-lot" TItem="StockLotRow" Items="State!.Lots" TextOf="l => l.PickText" @bind-Value="State!.LossLot" Placeholder="Pick the lot" />
+                        <PickField ID="loss-lot" TItem="StockLotRow" Items="State!.Lots" TextOf="l => l.PickText" @bind-Value="State!.LossLot" Placeholder="Select a lot" />
                     </div>
-                    <NumberField ID="loss-grams" TValue="decimal" @bind-Value="State!.LossGrams" Format="N1" Min="0" Suffix="g" Tooltip="The grams lost." />
-                    <TextField ID="loss-reason" @bind-Value="State!.LossReason" Placeholder="Why: spilled, torn sack, thrown away" />
+                    <NumberField ID="loss-grams" TValue="decimal" @bind-Value="State!.LossGrams" Format="N1" Min="0" Suffix="g" Tooltip="Grams lost" />
+                    <TextField ID="loss-reason" @bind-Value="State!.LossReason" Placeholder="Reason" />
                     <div class="plan-person">
-                        <PickField ID="loss-by" TItem="string" Items="State!.Custodians" TextOf="p => p" @bind-Value="State!.LossBy" Placeholder="Posted by" Tooltip="A Dry or Wet Storekeeper." />
+                        <PickField ID="loss-by" TItem="string" Items="State!.Custodians" TextOf="p => p" @bind-Value="State!.LossBy" Placeholder="Posted by" Tooltip="Dry or Wet Storekeeper" />
                     </div>
                     <div class="plan-person">
                         <PickField ID="loss-qa" TItem="string" Items="State!.Qa" TextOf="p => p" @bind-Value="State!.LossConfirmedBy" Placeholder="QA initials" />

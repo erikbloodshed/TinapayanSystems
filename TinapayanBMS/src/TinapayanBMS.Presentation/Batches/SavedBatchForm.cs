@@ -334,7 +334,7 @@ public sealed class SavedBatchForm : RecordScreenState<SavedBatchFormSnapshot>, 
     {
         if (RecipeId is not { } recipeId)
         {
-            throw new BusinessRuleException("Pick the mix the batch is made of.");
+            throw new BusinessRuleException("Select the mix the batch is made of.");
         }
 
         SavedBatchRules.EnsureNoneStale(StaleNames(), MixName);
@@ -430,13 +430,13 @@ public sealed class SavedBatchForm : RecordScreenState<SavedBatchFormSnapshot>, 
         ];
         if (recipe is null)
         {
-            LayoutNote = RecipeId is null ? null : $"No product in production uses {MixName} now, so there's nothing to lay out.";
+            LayoutNote = RecipeId is null ? null : $"No active product uses {MixName}.";
             return;
         }
 
         if (_view.Division.Groups.Count == 0)
         {
-            LayoutNote = "There are no groups to weigh into. Add one on the Groups screen first.";
+            LayoutNote = "No groups. Add one in Groups first.";
             return;
         }
 

@@ -96,7 +96,7 @@ internal sealed class SupplierEditor(
                 if (supplier.TaxingSchemeId is { } scheme && scheme != storedScheme
                     && !(await schemes.GetAllAsync(cancellationToken)).Any(t => t.Id == scheme && t.IsActive))
                 {
-                    throw new BusinessRuleException("That taxing scheme isn't in use any more. Pick another.");
+                    throw new BusinessRuleException("That taxing scheme isn't in use any more. Select another.");
                 }
 
                 if (await suppliers.FindByNameAsync(supplier.Name, cancellationToken) is { } named && named.Id != supplier.Id)

@@ -788,7 +788,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         PickCategory(state);
         await state.SaveCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be("Pick the sub-recipe it's made from.");
+        state.ErrorMessage.Should().Be("Select the sub-recipe it's made from.");
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterials.AnyAsync(m => m.Name == "Simple Syrup", Cancellation)).Should().BeFalse();
     });
@@ -1733,7 +1733,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         await state.SaveCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be("Pick the pack every price is for, or remove the empty row.");
+        state.ErrorMessage.Should().Be("Select the pack every price is for, or remove the empty row.");
         state.PurchaseCost.BrandPriceRows.Should().ContainSingle("the edits stay to be fixed");
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterials.AnyAsync(Cancellation)).Should().BeFalse();

@@ -182,7 +182,7 @@ public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore view
         {
             var proof = await backups.ProveAsync(newest, cancellationToken);
             ProvedAt = now;
-            LastProof = $"On {words.Day(now)}, the backup of {words.DayAndTime(newest.TakenAt)} was restored into a scratch copy in full: "
+            LastProof = $"{words.Day(now)}: backup of {words.DayAndTime(newest.TakenAt)} restored in full, with "
                 + $"{proof.HoldsText}.";
             LastProofProblem = null;
             log.Information($"Proved the backup {newest.Path}: restored with {proof.Updates} updates, {proof.HoldsText}");

@@ -83,7 +83,7 @@ public static class RawMaterialRules
 
                 if (material.SubRecipeId is not > 0)
                 {
-                    throw new BusinessRuleException("Pick the sub-recipe it's made from.");
+                    throw new BusinessRuleException("Select the sub-recipe it's made from.");
                 }
 
                 break;
@@ -96,7 +96,7 @@ public static class RawMaterialRules
 
                 if (material.LinkedToId is not > 0)
                 {
-                    throw new BusinessRuleException("Pick the ingredient it's linked to.");
+                    throw new BusinessRuleException("Select the ingredient it's linked to.");
                 }
 
                 EnsureValidShare(material.WeightSharePercent, "Weight share");

@@ -11,8 +11,7 @@ public static class OneCopyPerPc
 {
     /// <summary>What a start refused because another sign-in has <paramref name="app"/> open is told.</summary>
     public static string OtherSignInText(string app) =>
-        $"{app} is already open in another Windows sign-in on this PC. Two copies would save over each other's "
-        + "changes without a word, so only one can be open. Close it in that sign-in, then open it here.";
+        $"{app} is already open in another Windows sign-in on this PC. Close it there first.";
 
     /// <summary>A process of this app's that's running: its id and its Windows session.</summary>
     public readonly record struct RunningCopy(int Id, int SessionId);

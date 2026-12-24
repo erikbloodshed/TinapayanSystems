@@ -94,7 +94,7 @@ public sealed partial class OrderForm : RecordScreenState<OrderFormSnapshot>, ID
         AcceptCommand = new ScreenCommand(() => RunSaveAsync(AcceptAsync), () => Status == OrderStatus.Received && Lines.Count > 0);
         OfferAlternativeCommand = new ScreenCommand(() => RunSaveAsync(OfferAlternativeAsync), () => Status == OrderStatus.Received);
         CustomerAgreesCommand = new ScreenCommand(
-            () => RunSaveAsync(() => SaveAsAsync(OrderStatus.Received, "Back to received: change the lines to the alternative agreed, then Accept.")),
+            () => RunSaveAsync(() => SaveAsAsync(OrderStatus.Received, "Back to received. Update the lines, then Accept.")),
             () => Status == OrderStatus.AwaitingAnswer);
         NotAcceptedCommand = new ScreenCommand(() => RunSaveAsync(NotAcceptedAsync), () => EditingId != 0 && CanEdit);
         ReleaseCommand = new ScreenCommand(() => RunSaveAsync(() => SaveAsAsync(OrderStatus.Released, $"Order {OrderNumber} was released.")), () => Status == OrderStatus.Accepted);
@@ -158,7 +158,7 @@ public sealed partial class OrderForm : RecordScreenState<OrderFormSnapshot>, ID
     public bool CanEdit => OrderStatusRules.CanEdit(Status);
 
     /// <summary>"Accepted Sat 28 Nov, 10:00 AM", "Not accepted: the customer wanted it sooner", "Awaiting the customer's answer to: …".</summary>
-    public string StatusText => _saved is not { } saved ? "New: not saved yet" : saved.Status switch
+    public string StatusText => _saved is not { } saved ? "Not saved" : saved.Status switch
     {
         OrderStatus.AwaitingAnswer => $"Awaiting the customer's answer to: {saved.AlternativeOffered}",
         OrderStatus.Accepted => $"Accepted {Stamp(saved.AcceptedAt)}",
@@ -459,25 +459,25 @@ public sealed partial class OrderForm : RecordScreenState<OrderFormSnapshot>, ID
     }
 
     private Task AcceptAsync() =>
-        SaveAsAsync(OrderStatus.Accepted, $"Order {OrderNumber.Trim()} was accepted. Print the acceptance for the Main Store.", order => order.AcceptedAt = Now());
+        SaveAsAsync(OrderStatus.Accepted, $"Order {OrderNumber.Trim()} accepted. Print the acceptance for the Main Store.", order => order.AcceptedAt = Now());
 
     private async Task OfferAlternativeAsync()
     {
         var offered = await AskText.Handle(new TextPromptRequest(
-            "Offer an Alternative", "Alternative", string.Empty, "What can be made instead: a later date or time, a smaller quantity, a split delivery, another product."));
+            "Offer an Alternative", "Alternative", string.Empty, "e.g. later date, smaller quantity, split delivery, another product"));
         if (!string.IsNullOrWhiteSpace(offered))
         {
-            await SaveAsAsync(OrderStatus.AwaitingAnswer, "The alternative is offered. Wait for the customer's answer through the Main Store.", order => order.AlternativeOffered = offered);
+            await SaveAsAsync(OrderStatus.AwaitingAnswer, "Alternative offered. Awaiting the customer's answer.", order => order.AlternativeOffered = offered);
         }
     }
 
     private async Task NotAcceptedAsync()
     {
         var reason = await AskText.Handle(new TextPromptRequest(
-            "Not Accepted", "Reason", string.Empty, "Why the order isn't accepted. It stays in the register with its reason, and nothing has been planned for it."));
+            "Not Accepted", "Reason", string.Empty, "The order stays in the register."));
         if (!string.IsNullOrWhiteSpace(reason))
         {
-            await SaveAsAsync(OrderStatus.NotAccepted, $"Order {OrderNumber.Trim()} was closed as not accepted. Tell the Main Store.", order =>
+            await SaveAsAsync(OrderStatus.NotAccepted, $"Order {OrderNumber.Trim()} not accepted. Notify the Main Store.", order =>
             {
                 order.NotAcceptedReason = reason;
                 order.ClosedAt = Now();

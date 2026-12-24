@@ -71,7 +71,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
 
         await _dialog.Find(".settings-search input").InputAsync("nothing like it");
         _dialog.FindAll(".settings-tab").Should().BeEmpty();
-        _dialog.Find(".settings-none-found").TextContent.Should().Contain("Nothing in Settings");
+        _dialog.Find(".settings-none-found").TextContent.Should().Contain("No matches.");
     }
 
     [Test]
@@ -100,7 +100,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         await TypeAsync("15");
 
         var picking = PickAsync("Units");
-        _questions.Question.Should().StartWith("Save the changes to Rates?");
+        _questions.Question.Should().StartWith("Save changes to Rates?");
         _sections.Showing.Should().Be(TestPages.Rates);
         await _dialog.InvokeAsync(() => _questions.Answer(answer));
         await picking;
@@ -179,7 +179,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         guard.HasUnsavedChanges.Should().BeTrue();
 
         var closing = _dialog.InvokeAsync(guard.ResolveBeforeClosingAsync);
-        await _dialog.WaitForAssertionAsync(() => _questions.Question.Should().StartWith("Save the changes to Rates?"));
+        await _dialog.WaitForAssertionAsync(() => _questions.Question.Should().StartWith("Save changes to Rates?"));
         await _dialog.InvokeAsync(() => _questions.Answer(UnsavedChangesAnswer.Save));
 
         (await closing).Should().BeTrue();

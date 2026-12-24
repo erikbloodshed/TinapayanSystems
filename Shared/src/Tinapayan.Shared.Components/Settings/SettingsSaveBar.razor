@@ -4,8 +4,8 @@
 @* A settings page's one Save and one Discard, at its foot however long the page is, usable while something on it has changed.
    Drawing it is what has the page asked about before it's left (SettingsSections.Hold). *@
 <div class="settings-save-bar @(Form.HasUnsavedChanges ? "has-changes" : null)">
-    <span class="settings-save-state" role="status">@(Form.HasUnsavedChanges ? "You have unsaved changes." : null)</span>
-    <CommandButton Command="Form.DiscardCommand" Icon="AppIcon.Cancel" Label="Discard" Tooltip="Puts everything on this page back as last saved." />
+    <span class="settings-save-state" role="status">@(Form.HasUnsavedChanges ? "Unsaved changes" : null)</span>
+    <CommandButton Command="Form.DiscardCommand" Icon="AppIcon.Cancel" Label="Discard" />
     <CommandButton Command="Form.SaveCommand" Icon="AppIcon.Save" Label="@SaveLabel" Primary="true" Tooltip="@SaveTooltip" />
 </div>
 

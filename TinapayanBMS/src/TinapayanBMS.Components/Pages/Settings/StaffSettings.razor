@@ -35,8 +35,8 @@
                         }
                         <td><SfCheckBox @bind-Checked="member.IsActive" /></td>
                         <td class="button-row">
-                            <ActionButton Icon="AppIcon.Save" Tooltip="Save this member of staff" Flat="true" Disabled="!member.IsChanged" OnClick="() => State!.SaveAsync(member)" />
-                            <ActionButton Icon="AppIcon.Delete" Tooltip="Delete this member of staff, after asking" Flat="true" OnClick="() => State!.DeleteAsync(member)" />
+                            <ActionButton Icon="AppIcon.Save" Tooltip="Save" Flat="true" Disabled="!member.IsChanged" OnClick="() => State!.SaveAsync(member)" />
+                            <ActionButton Icon="AppIcon.Delete" Tooltip="Delete" Flat="true" OnClick="() => State!.DeleteAsync(member)" />
                         </td>
                     </tr>
                 }
@@ -45,7 +45,7 @@
 
         <div class="move-strip">
             <label class="form-label" for="new-staff">New</label>
-            <TextField ID="new-staff" @bind-Value="State!.NewName" Placeholder="Their name" />
+            <TextField ID="new-staff" @bind-Value="State!.NewName" Placeholder="Name" />
             <label class="form-label" for="new-staff-role">As</label>
             <div class="plan-person">
                 <PickField ID="new-staff-role" TItem="(StaffRoles Role, string Name)" Items="StaffSettingsState.Roles" TextOf="r => r.Name"

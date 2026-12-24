@@ -129,5 +129,5 @@ public static class MeasurementRules
     }
 
     private static TUnit Known<TUnit>(TUnit unit)
-        where TUnit : struct, Enum => Enum.IsDefined(unit) ? unit : throw new BusinessRuleException("Pick the measurement's unit.");
+        where TUnit : struct, Enum => Enum.IsDefined(unit) ? unit : throw new BusinessRuleException("Select the measurement's unit.");
 }

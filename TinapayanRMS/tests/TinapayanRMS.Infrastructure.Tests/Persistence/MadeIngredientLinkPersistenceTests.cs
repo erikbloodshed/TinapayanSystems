@@ -272,7 +272,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
 
         var act = () => CreateRepository().SaveAsync(made, brandPrices: null, addIns: null, Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Pick the sub-recipe it's made from.");
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Select the sub-recipe it's made from.");
     }
 
     [Test]

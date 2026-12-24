@@ -56,7 +56,7 @@ public class SubRecipeRolesStateTests(DatabaseFixture fixture) : PersistenceTest
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        asked.Should().ContainSingle().Which.Should().StartWith("Make Filling product-owned? 1 sub-recipe on the Sub-Recipes screen used by just one product");
+        asked.Should().ContainSingle().Which.Should().StartWith("Make Filling product-owned? 1 sub-recipe used by only one product");
         (await RoleAsync(fillingRoleId)).IsProductOwned.Should().BeTrue();
         Row(state, fillingRoleId).IsProductOwned.Should().BeTrue("the table shows it");
         (await new SubRecipeRepository(CreateDbContextFactory()).GetByIdsAsync([fillingId], Cancellation)).Single().OwnerProductId.Should().Be(productId);
@@ -272,6 +272,6 @@ public class SubRecipeRolesStateTests(DatabaseFixture fixture) : PersistenceTest
     public void The_question_says_what_turning_it_off_does()
     {
         SubRecipeRolesState.OwnershipChangeMessage(new SubRecipeRole { Name = "Topping", IsProductOwned = false }, 3)
-            .Should().Be("Stop making Topping product-owned? The 3 sub-recipes products own in it will move to the Sub-Recipes screen, still used by the same products, which will link them. Add-ins merged into their lines stay merged.");
+            .Should().Be("Stop making Topping product-owned? 3 sub-recipes owned by products will move to Sub-Recipes and be linked. Merged add-ins stay merged.");
     }
 }

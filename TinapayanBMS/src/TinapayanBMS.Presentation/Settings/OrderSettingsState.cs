@@ -141,6 +141,6 @@ public sealed class OrderSettingsState : ScreenState
     private async Task SaveCutOffAsync()
     {
         await _settings.SetAsync(new OrderSettings { CutOffTime = CutOffTime }, CancellationToken.None);
-        SuccessMessage = CutOffTime is null ? "There's no cut-off now." : "The cut-off was saved.";
+        SuccessMessage = CutOffTime is null ? "Cut-off removed." : "Cut-off saved.";
     }
 }

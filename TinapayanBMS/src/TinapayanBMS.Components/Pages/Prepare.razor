@@ -22,42 +22,41 @@
                 case PrepSource.Mixes:
                     <label class="form-label" for="prepare-mix">Mix</label>
                     <PickField ID="prepare-mix" TItem="MixOption" Items="State!.Mixes" TextField="Name" PopupWidth="360px"
-                               @bind-Value="State!.MixToAdd" Placeholder="Pick a mix">
+                               @bind-Value="State!.MixToAdd" Placeholder="Select a mix">
                         <ItemTemplate Context="mix"><span class="pick-columns"><span>@mix.Name</span><span class="muted">@mix.Details</span></span></ItemTemplate>
                     </PickField>
                     <label class="form-label" for="prepare-batches">Batches</label>
                     <NumberField ID="prepare-batches" TValue="int" @bind-Value="State!.BatchesToAdd" Format="N0" Min="0" Max="999" />
-                    <SfCheckBox Label="and a half batch" @bind-Checked="State!.AddHalfBatch" />
+                    <SfCheckBox Label="Plus half batch" @bind-Checked="State!.AddHalfBatch" />
                     <CommandButton Command="State!.AddMixCommand" Label="Add Mix" Primary="true"
-                                   Tooltip="Puts the mix on the worksheet in these batches. A mix already on it takes the new batches." />
+                                   Tooltip="Replaces its batches if already listed" />
                     break;
                 case PrepSource.Product:
                     <label class="form-label" for="prepare-product">Product</label>
                     <PickField ID="prepare-product" TItem="RmsProduct" Items="State!.Products" TextField="Name" @bind-Value="State!.ProductToPlan"
-                               Placeholder="Pick a product" />
+                               Placeholder="Select a product" />
                     <label class="form-label" for="prepare-units">Units</label>
                     <NumberField ID="prepare-units" TValue="int" @bind-Value="State!.UnitsToPlan" Format="N0" Min="1" Max="99999"
-                                 Tooltip="How many to make: pieces, or boxes for a box." />
-                    <span class="tip-host" data-title="Plan a half batch where one is enough."><SfCheckBox Label="Half batches" @bind-Checked="State!.HalfBatches" /></span>
+                                 Tooltip="Pieces, or boxes" />
+                    <SfCheckBox Label="Half batches" @bind-Checked="State!.HalfBatches" />
                     <CommandButton Command="State!.PlanProductCommand" Label="Plan" Primary="true"
-                                   Tooltip="Works out the mixes and batches these units take, as the Plan screen does, and makes them the worksheet." />
+                                   Tooltip="Replaces the worksheet" />
                     break;
                 case PrepSource.Schedule:
                     <label class="form-label" for="prepare-schedule">Schedule</label>
                     <PickField ID="prepare-schedule" TItem="ScheduleOption" Items="State!.Schedules" TextField="Label" @bind-Value="State!.ScheduleToUse"
-                               Placeholder="Pick an approved schedule" />
+                               Placeholder="Select an approved schedule" />
                     <CommandButton Command="State!.UseScheduleCommand" Label="Use Batch Sheets" Primary="true"
-                                   Tooltip="Puts a batch for each of the schedule's Batch Sheets not weighed yet on the worksheet, its packs to carry their sheet." />
-                    <CommandButton Command="State!.PrintSheetsCommand" Icon="AppIcon.Print" Label="Print Batch Sheets"
-                                   Tooltip="The worksheet's Batch Sheets on paper, each with its kits: one table for each group, to weigh against and sign." />
+                                   Tooltip="Unweighed Batch Sheets only" />
+                    <CommandButton Command="State!.PrintSheetsCommand" Icon="AppIcon.Print" Label="Print Batch Sheets" />
                     break;
                 default:
                     <label class="form-label" for="prepare-plan">Plan</label>
                     <PickField ID="prepare-plan" TItem="PlanOption" Items="State!.Plans" TextField="Label" @bind-Value="State!.PlanToUse"
-                               Placeholder="Pick a saved plan" />
+                               Placeholder="Select a saved plan" />
                     <p class="caption">@State!.PlanToUse?.Details</p>
                     <CommandButton Command="State!.UsePlanCommand" Label="Use Plan" Primary="true"
-                                   Tooltip="Works out the plan's mixes and batches, as the Plan screen shows them, and makes them the worksheet." />
+                                   Tooltip="Replaces the worksheet" />
                     break;
             }
         </div>
@@ -70,11 +69,11 @@
                 <p id="prepare-summary" class="caption keeps-line">@State!.Summary</p>
             </div>
             <div class="button-row">
-                <CommandButton Command="State!.RemoveMixCommand" Label="Remove Mix" Tooltip="Takes the picked line's mix off the worksheet." />
-                <CommandButton Command="State!.ClearCommand" Label="Clear" Tooltip="Empties the worksheet." />
+                <CommandButton Command="State!.RemoveMixCommand" Label="Remove Mix" />
+                <CommandButton Command="State!.ClearCommand" Label="Clear" />
                 <CommandButton Command="State!.RecordCommand" Label="Record Packs" Primary="true"
-                               Tooltip="Saves a pack for each group of each batch, numbered, after asking, then opens their weighing sheet and labels to print." />
-                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Label="Print" Tooltip="Opens the weighing sheet and labels of the packs recorded last again." />
+                               Tooltip="Then opens labels to print" />
+                <CommandButton Command="State!.PrintCommand" Icon="AppIcon.Print" Label="Print" Tooltip="Last recorded packs" />
             </div>
         </div>
 

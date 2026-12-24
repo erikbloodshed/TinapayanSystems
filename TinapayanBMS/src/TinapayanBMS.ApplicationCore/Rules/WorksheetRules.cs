@@ -67,7 +67,7 @@ public static class WorksheetRules
 
         if (groups.Count == 0)
         {
-            throw new BusinessRuleException("There are no groups to weigh into. Add one on the Groups screen first.");
+            throw new BusinessRuleException("No groups. Add one in Groups first.");
         }
 
         var divisions = mixes.Select(m => (Mix: m, Division: divider.Divide(m.SubAssemblyId, m.LinesPerBatch, m.PartScale, groups))).ToList();

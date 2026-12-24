@@ -17,13 +17,13 @@
     private static readonly IReadOnlyList<LineColumn<ItemOrderLine>> Columns =
     [
         new("Date", l => l.On) { CssClass = "col-on", Format = "MMM d, yyyy" },
-        new("Order", NumberOf) { CssClass = "col-form", Tooltip = "The purchase order or material transfer: its number opens it.", Show = line => @<a href="@AddressOf(line)">@NumberOf(line)</a> },
+        new("Order", NumberOf) { CssClass = "col-form", Show = line => @<a href="@AddressOf(line)">@NumberOf(line)</a> },
         new("Type", l => IsPurchase(l) ? "Purchase order" : "Material transfer") { CssClass = "col-kind" },
         new("Supplier / Department", l => l.Party),
         new("Status", l => l.Status) { CssClass = "col-status" },
         new("Quantity", l => l.Quantity) { CssClass = "col-number", IsNumber = true, Format = "#,0.####", Excel = l => ExportTableButton.QuantityCell(l.Quantity) },
         new("Unit", l => l.Unit) { CssClass = "col-unit", Show = line => @<span class="muted">@line.Unit</span> },
-        new("Unit Price", l => l.UnitPrice) { CssClass = "col-price", Tooltip = "A purchase order's price of one of the line's unit, before discount. Any VAT is in it.", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money },
+        new("Unit Price", l => l.UnitPrice) { CssClass = "col-price", Tooltip = "Before discount, VAT included", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money },
     ];
 
     private LineGrid<ItemOrderLine>? _grid;

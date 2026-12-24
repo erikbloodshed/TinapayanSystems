@@ -481,7 +481,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
         DeleteRecordAsync(
             product.Id,
             asker,
-            $"Delete '{product.Name}'? It moves to the Deleted folder at the bottom of the list, where it can be restored as it is.",
+            $"Delete '{product.Name}'? It can be restored from the Deleted folder.",
             () => _editor.DeleteAsync(product.Id, CancellationToken.None));
 
     /// <summary>Takes <paramref name="product"/> out of the Deleted folder, back to its own, and opens it, as a click on it would.</summary>
@@ -498,7 +498,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
             Form,
             product.IsComposite
                 ? $"Delete '{product.Name}' permanently? The products it holds stay. This can't be undone."
-                : $"Delete '{product.Name}' permanently? Its own sub-recipes go with it; the ones it links stay on the Sub-Recipes screen. This can't be undone.",
+                : $"Delete '{product.Name}' permanently? Its own sub-recipes are deleted; linked ones stay. This can't be undone.",
             async () =>
             {
                 await _editor.DeletePermanentlyAsync(product.Id, CancellationToken.None);
@@ -587,7 +587,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
             part.ShowSuccess(changed.Count == 0
                 ? $"{ProductNames(products)} already {(products.Count == 1 ? "has" : "have")} the costing defaults."
-                : $"The costing defaults were applied to {ProductNames(changed)}, with a version of each.");
+                : $"Costing defaults applied to {ProductNames(changed)}. Versions recorded.");
         });
 
         static string ProductNames<T>(IReadOnlyList<T> items) where T : notnull

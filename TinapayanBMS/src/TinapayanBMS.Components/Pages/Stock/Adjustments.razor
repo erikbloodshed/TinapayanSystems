@@ -16,27 +16,27 @@
             <h2 class="section-header">Stock Adjustment Requests</h2>
         </div>
         <div class="move-strip daily-check-strip">
-            <SfCheckBox @bind-Checked="State!.IsNewLot" Label="Not on a card yet" ID="sar-is-new" />
+            <SfCheckBox @bind-Checked="State!.IsNewLot" Label="New lot" ID="sar-is-new" />
             @if (State!.IsNewLot)
             {
                 <div class="stock-lot-pick">
-                    <PickField ID="sar-material" TItem="StockMaterial" Items="State!.Materials" TextField="Name" @bind-Value="State!.NewMaterial" Placeholder="The material" />
+                    <PickField ID="sar-material" TItem="StockMaterial" Items="State!.Materials" TextField="Name" @bind-Value="State!.NewMaterial" Placeholder="Material" />
                 </div>
-                <TextField ID="sar-new-lot" @bind-Value="State!.NewLot" Placeholder="Lot" Tooltip="The lot number on its label." />
+                <TextField ID="sar-new-lot" @bind-Value="State!.NewLot" Placeholder="Lot" />
                 <div class="stock-expiry-pick">
-                    <SfDatePicker ID="sar-new-expiry" TValue="DateTime?" Value="State!.NewExpiry?.ToDateTime(TimeOnly.MinValue)" Format="d MMM yyyy" Placeholder="Expiry, if it has one"
+                    <SfDatePicker ID="sar-new-expiry" TValue="DateTime?" Value="State!.NewExpiry?.ToDateTime(TimeOnly.MinValue)" Format="d MMM yyyy" Placeholder="Expiry"
                                   ValueChanged="(DateTime? d) => State!.NewExpiry = d is { } day ? DateOnly.FromDateTime(day) : null" />
                 </div>
             }
             else
             {
                 <div class="stock-lot-pick">
-                    <PickField ID="sar-lot" TItem="StockLotRow" Items="State!.Lots" TextOf="l => l.MaterialPickText" @bind-Value="State!.LotToRaise" Placeholder="The lot counted" />
+                    <PickField ID="sar-lot" TItem="StockLotRow" Items="State!.Lots" TextOf="l => l.MaterialPickText" @bind-Value="State!.LotToRaise" Placeholder="Lot" />
                 </div>
             }
-            <NumberField ID="sar-counted" TValue="decimal?" @bind-Value="State!.Counted" Format="N1" Min="0" Suffix="g" Placeholder="Counted" Tooltip="The grams of that lot counted on the shelf." />
+            <NumberField ID="sar-counted" TValue="decimal?" @bind-Value="State!.Counted" Format="N1" Min="0" Suffix="g" Placeholder="Counted" Tooltip="Grams on the shelf" />
             <div class="plan-person">
-                <PickField ID="sar-by" TItem="string" Items="State!.Raisers" TextOf="p => p" @bind-Value="State!.RaisedBy" Placeholder="Raised by" Tooltip="A Dry or Wet Storekeeper." />
+                <PickField ID="sar-by" TItem="string" Items="State!.Raisers" TextOf="p => p" @bind-Value="State!.RaisedBy" Placeholder="Raised by" Tooltip="Dry or Wet Storekeeper" />
             </div>
             <CommandButton Command="State!.RaiseCommand" Icon="AppIcon.Add" Label="Raise" />
         </div>
@@ -58,7 +58,7 @@
             </table>
             @if (State!.Adjustments.Count == 0)
             {
-                <p class="muted form-extra">No Stock Adjustment Requests yet.</p>
+                <p class="muted form-extra">No Stock Adjustment Requests.</p>
             }
         </div>
     </section>
@@ -66,7 +66,7 @@
     <section class="card pack-details">
         @if (State!.Selected is not { } sar)
         {
-            <p class="muted">No request is picked.</p>
+            <p class="muted">No request selected.</p>
         }
         else
         {
@@ -79,12 +79,12 @@
             <h3 class="section-header">Investigated (Production Planner)</h3>
             @if (State!.Step == AdjustmentStep.ToInvestigate)
             {
-                <TextField ID="sar-cause" @bind-Value="State!.Cause" Placeholder="The cause found, with the Storekeeper" />
+                <TextField ID="sar-cause" @bind-Value="State!.Cause" Placeholder="Cause" />
                 <div class="move-strip form-extra">
                     <div class="plan-person">
                         <PickField ID="sar-investigator" TItem="string" Items="State!.Planners" TextOf="p => p" @bind-Value="State!.Investigator" Placeholder="Production Planner" />
                     </div>
-                    <CommandButton Command="State!.InvestigateCommand" Icon="AppIcon.Apply" Label="Write Down the Cause" />
+                    <CommandButton Command="State!.InvestigateCommand" Icon="AppIcon.Apply" Label="Record Cause" />
                 </div>
             }
             else
@@ -101,10 +101,10 @@
                     <div class="move-strip">
                         <div class="plan-person">
                             <PickField ID="sar-decider" TItem="string" Items="State!.Deciders" TextOf="p => p" @bind-Value="State!.Decider" Placeholder="Upper Management"
-                                       Tooltip="Upper Management, less whoever raised or investigated it." />
+                                       Tooltip="Not who raised or investigated it" />
                         </div>
                         <CommandButton Command="State!.ApproveCommand" Icon="AppIcon.Apply" Label="Approve" />
-                        <CommandButton Command="State!.DeclineCommand" Label="Decline" Tooltip="The card stays as it is." />
+                        <CommandButton Command="State!.DeclineCommand" Label="Decline" Tooltip="Card unchanged" />
                     </div>
                 }
                 else
@@ -116,14 +116,14 @@
             @if (State!.Step is AdjustmentStep.ToPost or AdjustmentStep.Posted)
             {
                 <div class="section-divider"></div>
-                <h3 class="section-header">Posted to the Card</h3>
+                <h3 class="section-header">Posting</h3>
                 @if (State!.Step == AdjustmentStep.ToPost)
                 {
                     <div class="move-strip">
                         <div class="plan-person">
                             <PickField ID="sar-poster" TItem="string" Items="State!.Posters" TextOf="p => p" @bind-Value="State!.Poster" Placeholder="Storekeeper" />
                         </div>
-                        <CommandButton Command="State!.PostCommand" Icon="AppIcon.Save" Label="Post" Tooltip="Puts the difference onto the lot's stock card as an adjustment." />
+                        <CommandButton Command="State!.PostCommand" Icon="AppIcon.Save" Label="Post" Tooltip="Adjusts the lot's stock card" />
                     </div>
                 }
                 else

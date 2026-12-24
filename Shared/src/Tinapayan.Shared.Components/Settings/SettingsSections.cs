@@ -54,7 +54,7 @@ public sealed class SettingsSections(IReadOnlyList<SettingsPage> pages, IService
     public bool IsAtWork => services.GetServices<IBusyWork>().Any(work => work.KeepsWindowOpen is not null);
 
     /// <summary>Says why a page at work isn't left.</summary>
-    public void SayAtWork() => notices.ShowError("Settings is still at work, and may have something to ask. Leave this page once that's done.");
+    public void SayAtWork() => notices.ShowError("Settings is busy. Wait for it to finish.");
 
     /// <summary>Opens the dialog on <paramref name="page"/>, or shows it when it's open, once the page showing may be left.</summary>
     public async Task OpenAsync(SettingsPage page)

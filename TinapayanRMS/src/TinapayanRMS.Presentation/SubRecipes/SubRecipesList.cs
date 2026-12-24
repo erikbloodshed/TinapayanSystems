@@ -76,7 +76,7 @@ public sealed class SubRecipesList : RecordList, IListTreeScreen, IDisposable
 
     /// <summary>What the name box on a role's folder says when pointed at: the prompts used to say it.</summary>
     private const string RoleHint =
-        "A role: a folder here, and a section in the recipes that use it. Its place and whether products own it are set in Settings → Recipe Roles.";
+        "Role name. Order and ownership: Settings → Recipe Roles.";
 
     private readonly ISubRecipesListHost _host;
     private readonly ObservableCollection<SubRecipeRole> _roles;

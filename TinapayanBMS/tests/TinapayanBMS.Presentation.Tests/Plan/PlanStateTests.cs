@@ -415,7 +415,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         await form.IssueSheetsCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
-        form.SuccessMessage.Should().Be("Batch Sheets BS-2026-0001 to BS-2026-0003 were issued. Weigh them on Prepare, which prints them.");
+        form.SuccessMessage.Should().Be("Batch Sheets BS-2026-0001 to BS-2026-0003 were issued. Weigh and print in Prepare.");
         form.SheetsText.Should().StartWith("Batch Sheets BS-2026-0001 to BS-2026-0003: 3 issued.");
         form.Sheets.OrderBy(s => s.Number).Select(s => (s.MixName, s.Allergens)).Should().Equal(
             ("Sweet Dough", ""), ("Sweet Dough", ""), ("Sweet Dough + Cheese", "Milk"));

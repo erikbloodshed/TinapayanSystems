@@ -88,13 +88,13 @@ public sealed class PrintingState : ScreenState
         }
     }
 
-    /// <summary>"Each page prints on 182 × 267 mm of the paper.", for what's picked.</summary>
+    /// <summary>"Printable area: 182 × 267 mm", for what's picked.</summary>
     public string PrintedAreaText
     {
         get
         {
             var area = PrintRules.PrintedAreaOf(Editing);
-            return $"Each page prints on {area.Width:0.#} × {area.Height:0.#} mm of the paper.";
+            return $"Printable area: {area.Width:0.#} × {area.Height:0.#} mm";
         }
     }
 
@@ -184,7 +184,7 @@ public sealed class PrintingState : ScreenState
             EditingShopAddress = settings.ShopAddress;
             EditingFooterNote = settings.FooterNote;
             _page.Use(settings);
-            SuccessMessage = "Printing saved. Print and Export to PDF use it from now on.";
+            SuccessMessage = "Printing saved.";
         }));
 
         ChooseLogoCommand = new ScreenCommand(() => RunSafelyAsync(async () =>

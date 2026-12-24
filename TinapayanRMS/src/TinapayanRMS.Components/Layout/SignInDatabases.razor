@@ -16,7 +16,7 @@
 {
     <div class="sign-in-databases">
         <MenuButton CssClass="e-flat icon-only sign-in-database" AppendTo=".sign-in-screen" Disabled="_opening" Label="Databases"
-                    Tooltip="Other databases: pick one to start TinapayanRMS again on it, which asks for its own password.">
+                    Tooltip="Other Databases">
             <Face>
                 <svg class="sign-in-database-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none"
                      stroke="currentColor" stroke-width="1.2">
@@ -29,7 +29,7 @@
                 @foreach (var other in _others)
                 {
                     <ActionButton @key="other.Name" Label="@other.Name" Flat="true" Disabled="_opening" OnClick="other.Open"
-                                  Tooltip="@($"Starts TinapayanRMS again on {other.Name}, which asks for its own password.")" />
+                                  Tooltip="Restarts the app" />
                 }
             </ChildContent>
         </MenuButton>

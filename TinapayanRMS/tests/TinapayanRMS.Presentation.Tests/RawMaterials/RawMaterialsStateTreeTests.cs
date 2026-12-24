@@ -905,7 +905,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
 
         (await view.CloseTabAsync(breadTab)).Should().Be(closes);
 
-        asked.Should().ContainSingle().Which.Should().StartWith("Save the changes to Strong Bread Flour?");
+        asked.Should().ContainSingle().Which.Should().StartWith("Save changes to Strong Bread Flour?");
         view.Tabs.All.Contains(breadTab).Should().Be(!closes);
         (await NameOfAsync(breadFlourId)).Should().Be(savedName);
         if (!closes)

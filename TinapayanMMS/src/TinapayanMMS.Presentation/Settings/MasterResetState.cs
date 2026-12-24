@@ -56,6 +56,6 @@ public sealed class MasterResetState : ScreenState
         }
 
         ResetWord = string.Empty;
-        _announcer.Announce($"MMS is reset: everything is as on the day it was installed, but your account. How it was before is backed up on the server's PC, as {file}.");
+        _announcer.Announce($"MMS reset. Your account was kept. Safety backup on the server: {file}.");
     }
 }

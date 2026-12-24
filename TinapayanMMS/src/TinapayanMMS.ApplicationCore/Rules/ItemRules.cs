@@ -47,7 +47,7 @@ public static class ItemRules
 
         if (item.StandardUnitId <= 0)
         {
-            throw new BusinessRuleException("Pick the unit the item's stock is kept in.");
+            throw new BusinessRuleException("Select the unit the item's stock is kept in.");
         }
 
         (item.PurchasingUnitId, item.PurchasingFactor) = Unit(item.StandardUnitId, item.PurchasingUnitId, item.PurchasingFactor, "purchasing unit");

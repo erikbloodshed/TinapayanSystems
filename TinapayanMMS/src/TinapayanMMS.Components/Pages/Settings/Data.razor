@@ -15,9 +15,9 @@
                 <tr @key="kind">
                     <th>@DataState.TitleOf(kind)</th>
                     <td>
-                        <ActionButton Icon="AppIcon.Download" Label="Export" Tooltip="@($"Saves the {DataState.TitleOf(kind).ToLowerInvariant()} as a CSV file")"
+                        <ActionButton Icon="AppIcon.Download" Label="Export"
                                       OnClick="() => Commands.Run(State!.ExportCommand, kind)" />
-                        <ActionButton Icon="AppIcon.Upload" Label="Import" Tooltip="@($"Reads a CSV file of {DataState.TitleOf(kind).ToLowerInvariant()}")"
+                        <ActionButton Icon="AppIcon.Upload" Label="Import"
                                       OnClick="() => Commands.Run(State!.ImportCommand, kind)" />
                     </td>
                 </tr>

@@ -22,7 +22,7 @@
             <div class="report-date">
                 <SfDatePicker ID="report-to" TValue="DateTime?" Value="State!.To.ToDateTime(TimeOnly.MinValue)" ValueChanged="(DateTime? d) => { if (d is { } day) State!.To = DateOnly.FromDateTime(day); }" Format="@DateText.PickerFormat" InputFormats="DateText.PickerInputFormats" />
             </div>
-            <CommandButton Command="State!.RunCommand" Icon="AppIcon.Refresh" Label="Run" Primary="true" Tooltip="Reads the period's sales again." />
+            <CommandButton Command="State!.RunCommand" Icon="AppIcon.Refresh" Label="Run" Primary="true" />
             <CommandButton Command="State!.TodayCommand" Label="Today" />
             <CommandButton Command="State!.TomorrowCommand" Label="Tomorrow" />
             <CommandButton Command="State!.ThisMonthCommand" Label="This Month" />
@@ -33,7 +33,7 @@
                                Value="ReportsState.Kinds.FirstOrDefault(k => k.Value == State!.Kind)" ValueChanged="k => { if (k is not null) State!.Kind = k.Value; }" />
                 </CascadingValue>
             </div>
-            <CommandButton Command="State!.ExportCommand" Icon="AppIcon.ExportToExcel" Tooltip="Export to Excel: the four tables, a sheet each." />
+            <CommandButton Command="State!.ExportCommand" Icon="AppIcon.ExportToExcel" Tooltip="Export to Excel" />
         </div>
 
         <div class="report-table">
@@ -152,7 +152,7 @@
             }
             else if (IsEmpty)
             {
-                <p class="caption">No sales confirmed or completed from @SalesOrderText.DayText(State!.Report.From) to @SalesOrderText.DayText(State!.Report.To).</p>
+                <p class="caption">No sales from @SalesOrderText.DayText(State!.Report.From) to @SalesOrderText.DayText(State!.Report.To).</p>
             }
         </div>
     </section>
@@ -192,7 +192,7 @@
                     <NumberField TValue="decimal" ID="@($"made-{product.Day:yyyyMMdd}-{product.ProductId}-{product.Unit}")" Value="product.Produced"
                                  ValueChanged="@(Cells.Of<Reports, ProductionProductRow, decimal>(product, nameof(ProductionProductRow.Produced), static (page, row, value) => page.SetProduced(row, value)))"
                                  Format="#,0.##" Min="0" LandsOnLeave="true"
-                                 Tooltip="How many have been made so far, in all: type over it as more comes out." />
+                                 Tooltip="Cumulative total" />
                 }
             </td>
             <td class="cell-number @(product.IsMadeHere && product.StillToMake > 0m ? "production-short" : "")">@StillText(product)</td>

@@ -99,7 +99,7 @@ public sealed record StockTransferFormSnapshot(int EditingId, DateOnly Transferr
 /// </summary>
 public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
-    public const string PostQuestion = "Post this transfer? What it moves moves at once, and it can't be changed after.";
+    public const string PostQuestion = "Post this transfer? Stock is moved. This can't be undone.";
 
     private readonly StockTransfersState _view;
     private readonly IStockTransferQueries _queries;
@@ -481,7 +481,7 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
         }
 
         await ShowSavedAsync(await _editor.SaveAsync(Request(), CancellationToken.None));
-        SuccessMessage = "The draft transfer is saved.";
+        SuccessMessage = "Draft transfer saved.";
     }
 
     private async Task PostAsync()

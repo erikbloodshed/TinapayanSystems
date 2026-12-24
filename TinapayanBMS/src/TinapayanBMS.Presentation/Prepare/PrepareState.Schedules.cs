@@ -135,7 +135,7 @@ public sealed partial class PrepareState
         _description = $"{option.ScheduleNumber} Batch Sheets";
         var left = option.Sheets.Count(s => !s.IsWeighed);
         IssuesNote = left > _worksheet.Count
-            ? $"{left - _worksheet.Count} of the schedule's Batch Sheets are for mixes or made ingredients its plan no longer takes: revise the schedule."
+            ? $"{left - _worksheet.Count} Batch Sheets are for items no longer in the plan. Revise the schedule."
             : null;
         await ReadDivisionAsync();
         ShowWorksheet();

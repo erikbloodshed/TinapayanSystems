@@ -66,6 +66,6 @@ public sealed partial class PurchaseOrderForm
     {
         await _stock.SaveAsync(StockRequest(completes), CancellationToken.None);
         await ShowSavedAsync(EditingId);
-        SuccessMessage = $"What came in on {Number} is saved.";
+        SuccessMessage = $"{Number} receipts saved.";
     }
 }

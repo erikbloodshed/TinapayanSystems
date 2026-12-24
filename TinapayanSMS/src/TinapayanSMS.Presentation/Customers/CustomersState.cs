@@ -120,7 +120,7 @@ public sealed class CustomersState : RecordViewState<CustomerForm>, IFolderedLis
 
     /// <summary>Deletes a customer with no orders, once it's confirmed; their tab closes.</summary>
     internal Task DeleteAsync(int id, string name, CustomerForm? asker) =>
-        DeleteRecordAsync(id, asker, $"Delete {name}, with their prices? A customer with orders can't be deleted: untick Active instead.", () => _customers.DeleteAsync(id, CancellationToken.None));
+        DeleteRecordAsync(id, asker, $"Delete {name}, with their prices? Not possible with orders: clear Active instead.", () => _customers.DeleteAsync(id, CancellationToken.None));
 
     int? IFolderedListHost<Customer>.ShowingRecordId => Form?.EditingId is > 0 and var id ? id : null;
 

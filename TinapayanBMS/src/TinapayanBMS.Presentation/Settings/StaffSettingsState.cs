@@ -144,6 +144,6 @@ public sealed class StaffSettingsState : ScreenState
         await _staff.SaveAsync(new StaffMember { Name = name, Roles = NewRole }, CancellationToken.None);
         NewName = string.Empty;
         await LoadAsync();
-        SuccessMessage = $"{name} was added as {StaffRules.NameOf(NewRole)}. Tick their other roles on their row.";
+        SuccessMessage = $"{name} was added as {StaffRules.NameOf(NewRole)}. Set other roles on their row.";
     }
 }

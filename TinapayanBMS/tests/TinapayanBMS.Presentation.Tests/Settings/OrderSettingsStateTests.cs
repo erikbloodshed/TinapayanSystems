@@ -74,7 +74,7 @@ public class OrderSettingsStateTests(DatabaseFixture fixture) : PersistenceTestB
         reopened.CutOffTime = null;
         await reopened.SaveCutOffCommand.ExecuteAsync();
 
-        reopened.SuccessMessage.Should().Be("There's no cut-off now.");
+        reopened.SuccessMessage.Should().Be("Cut-off removed.");
         (await LoadedStateAsync()).CutOffTime.Should().BeNull();
     });
 
