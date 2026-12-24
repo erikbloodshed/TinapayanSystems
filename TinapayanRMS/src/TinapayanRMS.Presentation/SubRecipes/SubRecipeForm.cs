@@ -319,7 +319,7 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
         }
         else
         {
-            lines = [$"{role} · Sub-Recipes", Batch.FormulaBaseCaption];
+            lines = Batch.FormulaBaseCaption.Length > 0 ? [$"{role} · Sub-Recipes", Batch.FormulaBaseCaption] : [$"{role} · Sub-Recipes"];
             table = new PrintedTable(
                 null,
                 [new("Ingredient"), new("Grams", true), new(Batch.PercentHeader, true), new("Cost/g", true), new("Cost", true)],
@@ -401,7 +401,7 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
         load.SavedSince = FollowSavedVersion(SelectedRow is { } showing && showing.Id == EditingId ? showing.SubRecipe.UpdatedAt : SavedVersion);
         if (EditingId > 0)
         {
-            Dependents.Show(linkedBy.GetValueOrDefault(EditingId) ?? [], madeFrom.GetValueOrDefault(EditingId) ?? [], IsPackaging);
+            Dependents.Show(linkedBy.GetValueOrDefault(EditingId) ?? [], madeFrom.GetValueOrDefault(EditingId) ?? []);
         }
     }
 
@@ -517,7 +517,7 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
         SavedVersion = null;
         HeaderTitle = "New sub-recipe";
         Draft.Clear(role);
-        Dependents.Show([], [], IsPackaging);
+        Dependents.Show([], []);
 
         // The blank form is what Save's dirty check measures against, so nothing is offered until it's filled in.
         History.MarkClean();
@@ -538,7 +538,7 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
         ClearForm();
         RestoreSnapshot(source with { EditingId = 0, Name = name }, settledThen: null);
         HeaderTitle = $"Copy of {sourceName}";
-        Dependents.Show([], [], IsPackaging);
+        Dependents.Show([], []);
         History.RefreshDirty();
     }
 
@@ -586,7 +586,7 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
         SavedVersion = row.SubRecipe.UpdatedAt;
         HeaderTitle = row.Name;
         Draft.Show(row.Name, row.SubRecipe.RoleId, content);
-        Dependents.Show(row.GetDependents(), row.GetMadeIngredients(), IsPackaging);
+        Dependents.Show(row.GetDependents(), row.GetMadeIngredients());
 
         // The form now holds what was saved, so this is what Save's dirty check measures against. Taken at the
         // end: the lines land after the name and role, and a form measured before them would read as changed

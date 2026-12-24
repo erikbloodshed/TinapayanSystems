@@ -327,7 +327,7 @@ It opens on the first page, and a click on another shows it.
 
 **Find a page** by typing in **Search settings**, above the list: a page's name, or anything on it (*VAT*, say). What was found shows under the page's name, and **Enter** opens the first.
 
-Each page says at its top what it's for and, at the right, who it's for: **Everyone in the shop** (kept with the shop's data, the same on every PC), **Only you, on this PC**, or **This PC**. **More about this** opens the rest of what a page has to say.
+Each page has its name at its top and, at the right, who it's for: **Everyone in the shop** (kept with the shop's data, the same on every PC), **Only you, on this PC**, or **This PC**.
 
 **Save and Discard** are at the foot of a page, and can be pressed once something on it has changed. **Save** keeps every change on the page; **Discard** puts the page back as last saved. Leaving a page with changes you haven't saved, for another page, by closing Settings, by going to another screen or by closing the app, asks first: **Yes** saves them, **No** throws them away, and **Cancel** stays on the page.
 
@@ -1004,7 +1004,7 @@ To use packaging that already exists, use the buttons at the top right of the ta
 
 - **Products per pack**, beside its heading, is how many products one bulk pack holds: a whole number, 1 or more.
 - Its table lists what one pack takes: **Material**, **Qty**, **Unit**, **Unit Cost** and **Cost per Pack**. Type each quantity for the whole pack, such as 1 box and 30 cm of tape. The quantities stay as you type them.
-- Under the table, the caption shows the sum: the pack's cost, divided by the products it holds, is what each product carries, as in "Pack cost 12.60 ÷ 6 products = 2.10 per unit". That share joins the **Packaging** figure on the Costing tab. While the table is empty, the caption says what to add instead.
+- Under the table, a line shows the sum: the pack's cost, divided by the products it holds, is what each product carries, as in "Pack cost 12.60 ÷ 6 products = 2.10 per unit". That share joins the **Packaging** figure on the Costing tab.
 - **Insert Line** puts a blank line in above the selected one, and **Remove Line** takes the selected one out.
 - Save refuses bulk lines with no **Products per pack**. Take every line out to have no bulk packaging.
 - A material can be both one of the packaging lines and one of the bulk lines, such as tape on each product's bag and on the box.
@@ -1601,7 +1601,7 @@ For products packed several to a box, whether or not each is in its own wrapper 
 1. Open the product on its **Packaging** tab, which every product has. Under **Packaging per Piece** is **Bulk Packaging**.
 2. In **Products per pack**, type how many products one box holds, such as 6.
 3. In the Bulk Packaging table, add what one box takes: the box itself (Qty 1), and anything else for the whole box, such as its tape. Or, if the box is kept as a packaging set on the Sub-Recipes screen, press **Link** beside Products per pack and pick the set.
-4. Check the caption under the table, then Save. Each product now carries a sixth of the box's cost, on top of any packaging of its own.
+4. Check the sum under the table, then Save. Each product now carries a sixth of the box's cost, on top of any packaging of its own.
 
 ### Install or update TinapayanRMS
 

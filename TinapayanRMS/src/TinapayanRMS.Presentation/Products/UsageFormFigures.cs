@@ -1,7 +1,6 @@
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Pricing;
-using TinapayanRMS.Presentation.SubRecipes;
 
 namespace TinapayanRMS.Presentation.Products;
 
@@ -40,19 +39,19 @@ internal sealed record UsageFormFigures(
         // product-owned role starts at (StartingPieceSize), so it says how to size a bigger batch. One the recipe's other
         // sections use needs none: they cost it, and its pieces would only be of what they leave.
         var pieceSizeCaption = used.Locked
-            ? $"Locked as {users}'s ingredient: {users} {use} {used.Grams:#,0.##} g of it, and it has no pieces of its own. Unlock it to change its lines{(left > 0 ? $", or to give it pieces of the {left:#,0.##} g left" : "")}."
+            ? $"Locked as {users}'s ingredient: {users} {use} {used.Grams:#,0.##} g of it{(left > 0 ? $", leaving {left:#,0.##} g" : "")}."
             : used.Grams > 0 && authoredValue <= 0
             ? left > 0
-                ? $"{users} {use} {used.Grams:#,0.##} g of it. For pieces of the {left:#,0.##} g left, type the weight per piece or the yield."
+                ? $"{users} {use} {used.Grams:#,0.##} g of it, leaving {left:#,0.##} g."
                 : $"{users} {use} all {used.Grams:#,0.##} g of it, so it has no pieces of its own."
             : used.Grams > 0 && authoredField == UsageAuthoredField.Yield
             ? $"The yield stays at {authoredValue:#,0.##} {(authoredValue == 1 ? "piece" : "pieces")} of the {left:#,0.##} g that {users} leave{(used.Users.Count == 1 ? "s" : "")}, if the batch changes."
             : used.Grams > 0
             ? $"Weight per piece stays at {authoredValue:#,0.##} g if the batch changes. {users} {use} {used.Grams:#,0.##} g of it."
             : authoredValue <= 0
-            ? "Type the weight per piece or the yield; the other is worked out. Until then this section costs nothing per piece."
+            ? "No piece size yet, so it costs nothing per piece."
             : authoredField == UsageAuthoredField.Yield && authoredValue == 1
-                ? "One piece takes the whole batch, and still does if the batch changes. For a batch that makes more, type the weight per piece or the yield."
+                ? "One piece takes the whole batch."
             : authoredField == UsageAuthoredField.WeightPerPiece
                 ? $"Weight per piece stays at {authoredValue:#,0.##} g if the batch changes."
                 : $"The yield stays at {authoredValue:#,0.##} pieces if the batch changes.";
@@ -64,13 +63,13 @@ internal sealed record UsageFormFigures(
 
         var baseCaption = formulaBase > 0
             ? $"Base {formulaBase:#,0.##} g · whole formula {totalWeight / formulaBase * 100m:#,0.#}%"
-            : SubRecipeBatch.NoBaseCaption;
+            : string.Empty;
 
         // The arithmetic of the two tables, in words: the recipe's grams, this product's on top, the batch.
         var baseWeight = totalWeight - addInWeight;
         var addInsCaption = addInWeight > 0
             ? $"{baseWeight:#,0.##} g from {recipeName} + {addInWeight:#,0.##} g of add-ins = a {totalWeight:#,0.##} g batch."
-            : $"Nothing extra yet — the batch is {recipeName}'s {baseWeight:#,0.##} g.";
+            : string.Empty;
 
         return new UsageFormFigures(
             $"{totalWeight:#,0.##} g",

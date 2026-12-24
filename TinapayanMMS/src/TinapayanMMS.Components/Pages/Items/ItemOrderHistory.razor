@@ -9,7 +9,6 @@
         <LineGrid @ref="_grid" TRow="ItemOrderLine" Items="State.Orders" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" />
     </div>
     <div class="lines-footer">
-        <p class="caption">@(State.Orders.Count == 0 ? "No purchase order or material transfer names this item yet." : null)</p>
         <ExportTableButton Title="Order History" Of="@State.TabTitle" Workbook="name => _grid!.Workbook(name)" Disabled="State.Orders.Count == 0" />
     </div>
 </div>

@@ -42,7 +42,7 @@ public enum SettingsReach
 /// <param name="Name">Its name, in the list and over the page.</param>
 /// <param name="Group">The group it's listed in.</param>
 /// <param name="Component">The component that draws it, under its heading.</param>
-/// <param name="Summary">What it's for, in a sentence.</param>
+/// <param name="Summary">What it's for, in a sentence: Search finds the page by it. It isn't shown.</param>
 /// <param name="Reach">Who it's for.</param>
 public sealed record SettingsPage(string Name, SettingsGroup Group, Type Component, string Summary, SettingsReach Reach)
 {

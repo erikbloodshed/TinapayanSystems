@@ -31,10 +31,11 @@
                                 <TextField ID="clone-name" @bind-Value="State!.EditingCloneName" />
                             </FormRow>
                             <div class="button-row">
-                                <CommandButton Command="State!.CloneCommand" Icon="AppIcon.Copy" Label="Clone" />
-                                <CommandButton Command="State!.CreateVariantCommand" Icon="AppIcon.Link" Label="Create Variant" />
+                                <CommandButton Command="State!.CloneCommand" Icon="AppIcon.Copy" Label="Clone"
+                                               Tooltip="A product of its own: copies this one's own sub-recipes and packaging, and links the shared ones." />
+                                <CommandButton Command="State!.CreateVariantCommand" Icon="AppIcon.Link" Label="Create Variant"
+                                               Tooltip="Links every sub-recipe, so it follows their changes here. It gets no packaging." />
                             </div>
-                            <p class="caption form-extra">Clone links the same sub-recipes from the Sub-Recipes screen and copies this product's own, and its packaging. Create Variant links every sub-recipe this product uses, its own included, so the new product follows every change made to them, and gets no packaging: give it its own. Both start in Innovation, each in a tab of its own.</p>
                         </div>
                     </ContentTemplate>
                 </TabItem>

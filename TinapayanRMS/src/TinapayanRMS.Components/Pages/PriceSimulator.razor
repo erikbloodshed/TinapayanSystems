@@ -28,7 +28,6 @@
                                    Tooltip="Deletes the open scenario, after asking. Its changes stay in the table." />
                 </div>
             </div>
-            <p class="caption">The price changes saved under a name, newest first. Click one to open it: its changes replace the table's.</p>
             <div class="scroll-box">
                 <table class="line-table scenario-table">
                     <thead><tr><th class="col-date">Saved</th><th>Name</th></tr></thead>
@@ -59,7 +58,6 @@
                                    Tooltip="Clears every price change and closes the open scenario." />
                 </div>
             </div>
-            <p class="caption">Pick a raw material and type how much its price changes, in percent, or its new price; the other is worked out. Prices are per the unit it's bought in, from the brand it's costed at. No real price changes here: the changes last until you close the tab, unless you save them as a scenario.</p>
             <div class="scroll-box">
                 <LineGrid TRow="SimulatedPriceChange" Items="State!.Changes" NewItem="State!.NewChange" @bind-SelectedItem="State!.SelectedChange">
                     <Header>
@@ -110,7 +108,6 @@
                                Tooltip="Saves the products as shown, and the price changes, to Excel." />
             </div>
         </div>
-        <p class="caption">Every product for one sellable unit, now and with the price changes, at buffered costs; Unbuffered shows them at the materials' true costs instead, and Print Report and Export to Excel follow. A change reaches made and linked ingredients as a real one would, and moves a material's cost and buffered cost by the same amount. Markup % is what the product's current price earns; Price to Keep Markup is the price that earns today's markup with the changes.</p>
         @* In a SelfDrawn, as Reports' grids are: it draws itself as its rows change, which they do in one change
            (TableRows), so the page drawing again for a change typed or a button's state doesn't draw it again. *@
         <SelfDrawn>

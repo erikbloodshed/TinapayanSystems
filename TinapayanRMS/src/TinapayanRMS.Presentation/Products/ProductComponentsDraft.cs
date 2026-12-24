@@ -95,7 +95,6 @@ public sealed class ProductComponentsDraft : ObservableState, IDisposable
                 IncludesPackagingChanged?.Invoke();
             }
 
-            RaisePropertyChanged(nameof(Caption));
         }
     }
 
@@ -104,11 +103,6 @@ public sealed class ProductComponentsDraft : ObservableState, IDisposable
     /// tooltip says so too, as the Costing part works the captions out with the costs (ProductCosting.Costs).
     /// </summary>
     public event Action? IncludesPackagingChanged;
-
-    /// <summary>The Products tab's caption: what each line brings, and where the products' own packaging goes.</summary>
-    public string Caption => IncludesPackaging
-        ? "Each product brings its recipe (ingredients) cost and its own packaging for how many of it go in: Cost is both. On the Costing tab the packaging joins this product's Packaging. A topping or filling over the whole goes on a tab of its own, with Add Sub-Recipe."
-        : "Each product brings its recipe (ingredients) cost for how many of it go in. Its own packaging stays out: this product's Packaging covers the box and anything wrapping the pieces. A topping or filling over the whole goes on a tab of its own, with Add Sub-Recipe.";
 
     /// <summary>
     /// What the product cell offers: every product but the one showing and the composites that hold it, directly or

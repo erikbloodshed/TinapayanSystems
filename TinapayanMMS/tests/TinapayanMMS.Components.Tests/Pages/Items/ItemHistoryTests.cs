@@ -106,7 +106,6 @@ public class ItemHistoryTests
 
         var tab = context.Render<ItemMovementHistory>(p => p.Add(t => t.State, form));
         tab.Find(".lines-footer button").HasAttribute("disabled").Should().BeTrue();
-        tab.Find(".caption").TextContent.Should().Be("Nothing has moved this item's stock yet.");
 
         form.Movements.ReplaceWith([Received]);
         tab.Render();

@@ -56,17 +56,16 @@
             else
             {
                 <p class="caption">@(Readiness.IsUpdating
-                    ? "Bringing the data up to this version of TinapayanRMS, after a backup of it. This happens once, on the first start after an update."
+                    ? "Bringing the data up to this version…"
                     : "Opening…")</p>
             }
         }
         else if (State.IsSettingUp)
         {
-            <p class="caption">Set a password for the app. It's asked for as the app opens, and whenever the window is locked. At least @PasswordRules.MinLength characters.</p>
             <div @key="_attempt">
                 <FormRow Label="New Password" For="@PasswordId">
                     <TextField ID="@PasswordId" Password="true" Value="@State.Password" ValueChanged="v => Typed(() => State.Password = v)"
-                               OnEnter="() => FocusAsync(ConfirmationId)" />
+                               OnEnter="() => FocusAsync(ConfirmationId)" Tooltip="@($"At least {PasswordRules.MinLength} characters")" />
                 </FormRow>
                 <FormRow Label="Type It Again" For="@ConfirmationId">
                     <TextField ID="@ConfirmationId" Password="true" Value="@State.Confirmation" ValueChanged="v => Typed(() => State.Confirmation = v)"
@@ -80,7 +79,6 @@
         }
         else
         {
-            <p class="caption">@(Lock.HasSignedIn ? "The window is locked. Type the password to go on where you left off." : "Type the password to open the app.")</p>
             <div @key="_attempt">
                 <FormRow Label="Password" For="@PasswordId">
                     <TextField ID="@PasswordId" Password="true" Value="@State.Password" ValueChanged="v => Typed(() => State.Password = v)"

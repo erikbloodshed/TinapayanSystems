@@ -16,9 +16,6 @@ namespace TinapayanRMS.Presentation.SubRecipes;
 /// </summary>
 public sealed class SubRecipeBatch : ObservableState
 {
-    /// <summary>With nothing ticked as the base, the percentages are absolute: each line's share of the batch.</summary>
-    internal const string NoBaseCaption = "Absolute %: each line's share of the batch. Tick the base — usually the flour — for baker's %.";
-
     private readonly IUndoRecorder _recorder;
     private readonly Action<string?> _showError;
     private readonly IReadOnlyList<RawMaterial> _ingredients;
@@ -117,7 +114,7 @@ public sealed class SubRecipeBatch : ObservableState
         var formulaWeight = IngredientLineRow.BatchWeightOf(Lines);
         var caption = FormulaBase > 0
             ? $"Base {FormulaBase:#,0.##} g · whole formula {formulaWeight / FormulaBase * 100m:#,0.#}%"
-            : NoBaseCaption;
+            : string.Empty;
         return new BatchFigures(weight, cost, weight > 0 ? cost / weight : 0m, caption);
     }
 

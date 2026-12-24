@@ -345,6 +345,11 @@ textarea.e-input::placeholder,
     margin: 8px 0;
 }
 
+/* Whose window it is, while it's locked: centred, as the label over it is. */
+.sign-in-page .read-only-text {
+    text-align: center;
+}
+
 /* A list of records to pick from, one button a row (Settings → Users). */
 .plain-list {
     list-style: none;
@@ -686,7 +691,7 @@ textarea.e-input::placeholder,
 }
 
 /* With nothing said beside them, the buttons under a form's lines keep to the right. */
-.lines-footer > .button-row:only-child {
+.lines-footer > :only-child {
     margin-left: auto;
 }
 

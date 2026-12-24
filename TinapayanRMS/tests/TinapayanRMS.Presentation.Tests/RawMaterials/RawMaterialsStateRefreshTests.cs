@@ -531,7 +531,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         await SelectAsync(state, state.RawMaterials.Single(m => m.Id == flourId));
         state.Dependents.Products.Select(p => p.Name).Should().Equal("Pandesal");
-        state.Dependents.Text.Should().StartWith("These products use it");
+        state.Dependents.Text.Should().BeNull("the tiles say which products use it");
 
         // A product made on the Products tab while this screen kept Flour open.
         await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 1000m), (sugarId, 100m)]);

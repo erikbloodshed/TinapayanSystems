@@ -24,7 +24,6 @@
         <Content>
             @if (Prices.Rows.Count > 0)
             {
-                <p class="caption">These prices have changed in TinapayanMMS, with VAT. Tick the ones to take: the materials' costs follow, and everything made of them. Buffered costs and selling prices stay as they are.</p>
                 <div class="find-results">
                     <table class="line-grid mms-prices">
                         <thead>
@@ -62,7 +61,7 @@
             }
             else if (Prices.IsRead)
             {
-                <p>@(Prices.TakesNone ? "No price here comes from TinapayanMMS yet. Match one on a material's Purchase Cost Setup, with Price from MMS ticked." : "Every price taken from TinapayanMMS is what it is there.")</p>
+                <p>@(Prices.TakesNone ? "No price here comes from TinapayanMMS yet." : "Every price taken from TinapayanMMS is what it is there.")</p>
             }
             @foreach (var text in Prices.Unpriced)
             {
@@ -73,7 +72,8 @@
                 <p class="sign-in-error">@error</p>
             }
             <div class="dialog-buttons">
-                <CommandButton Command="Prices.AcceptCommand" Primary="true" Label="Accept" />
+                <CommandButton Command="Prices.AcceptCommand" Primary="true" Label="Accept"
+                               Tooltip="Takes the ticked prices, with VAT. Buffered costs and selling prices stay as they are." />
                 <ActionButton Label="Close" OnClick="Prices.Close" />
             </div>
         </Content>

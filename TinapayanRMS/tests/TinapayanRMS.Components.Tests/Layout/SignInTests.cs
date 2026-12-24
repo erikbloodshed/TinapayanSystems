@@ -68,7 +68,7 @@ public class SignInTests
 
         var panel = context.Render<SignInScreen>();
         await panel.WaitForAssertionAsync(() => panel.FindAll("input[type=password]").Should().ContainSingle());
-        panel.Find(".caption").TextContent.Should().Be("Type the password to open the app.");
+        panel.FindAll(".caption").Should().BeEmpty("the box and its button say what to do");
 
         await TypeAsync(panel, "sign-in-password", "pandesal 7am", enter: true);
         await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-error").TextContent.Should().Be("That isn't the password."));
@@ -152,7 +152,7 @@ public class SignInTests
     }
 
     [Test]
-    public async Task Locked_after_a_sign_in_the_panel_says_the_window_is_locked()
+    public async Task Locked_after_a_sign_in_the_panel_asks_for_the_password_and_says_nothing_more()
     {
         var settings = new InMemoryAccessSettings();
         await settings.CreatePasswordAsync("pandesal 6am", CancellationToken.None);
@@ -163,7 +163,8 @@ public class SignInTests
 
         var panel = context.Render<SignInScreen>();
 
-        await panel.WaitForAssertionAsync(() => panel.Find(".caption").TextContent.Should().StartWith("The window is locked."));
+        await panel.WaitForAssertionAsync(() => panel.FindAll("input[type=password]").Should().ContainSingle());
+        panel.FindAll(".caption").Should().BeEmpty();
     }
 
     [Test]

@@ -9,7 +9,6 @@
         <LineGrid @ref="_grid" TRow="StockCardLine" Items="State.Movements" Columns="_columns" ReadOnly="true" RowHeaders="false" Fills="true" />
     </div>
     <div class="lines-footer">
-        <p class="caption">@(State.Movements.Count == 0 ? "Nothing has moved this item's stock yet." : null)</p>
         <ExportTableButton Title="Movement History" Of="@State.TabTitle" Workbook="name => _grid!.Workbook(name)" Disabled="State.Movements.Count == 0" />
     </div>
 </div>

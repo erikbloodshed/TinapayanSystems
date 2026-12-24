@@ -121,7 +121,7 @@ public class SubRecipesStateRefreshTests(DatabaseFixture fixture) : PersistenceT
         }
 
         opened.Should().Be(creamLoaf.Id, "a tile hands its product's id on, for the main window to open it");
-        state.Dependents.Text.Should().StartWith("These products follow every change");
+        state.Dependents.Text.Should().BeNull("the tiles say which products use it");
 
         await state.DeleteCommand.ExecuteAsync();
 
@@ -219,7 +219,7 @@ public class SubRecipesStateRefreshTests(DatabaseFixture fixture) : PersistenceT
         state.Batch.Lines.Should().BeEmpty();
         state.PackagingSet.Lines.Single().BaseUnitAbbreviation.Should().Be("pc");
         state.PackagingSet.Cost.Should().Be(66m);
-        state.Dependents.Text.Should().Contain("Add Sub-Recipe");
+        state.Dependents.Text.Should().Be("No product uses it yet.");
     });
 
     // A quantity reaches the line as it's typed, and Save has to be offered by then: the click on it is what leaves the
@@ -366,7 +366,7 @@ public class SubRecipesStateRefreshTests(DatabaseFixture fixture) : PersistenceT
         state.EditingName.Should().Be("Gift Set Copy");
         state.PackagingSet.Lines.Should().ContainSingle().Which.QtyPerUnit.Should().Be(2m);
         state.PackagingSet.Cost.Should().Be(66m);
-        state.Dependents.Text.Should().Contain("Add Sub-Recipe", "a set's own hint, for nothing uses the copy yet");
+        state.Dependents.Text.Should().Be("No product uses it yet.");
 
         await state.SaveCommand.ExecuteAsync();
 
@@ -489,7 +489,7 @@ public class SubRecipesStateRefreshTests(DatabaseFixture fixture) : PersistenceT
         state.Batch.Lines.Single(l => l.Ingredient!.Id == flourId).IsFormulaBase = false;
 
         state.Batch.PercentHeader.Should().Be("Absolute %");
-        state.Batch.FormulaBaseCaption.Should().StartWith("Absolute %");
+        state.Batch.FormulaBaseCaption.Should().BeEmpty("no line is ticked as the base");
         state.Batch.Lines.Single(l => l.Ingredient!.Id == flourId).Percent.Should().Be(75m, "1,500 g of the 2,000 g batch");
         state.Batch.Lines.Single(l => l.Ingredient!.Id == waterId).Percent.Should().Be(25m);
     });

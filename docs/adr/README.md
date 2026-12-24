@@ -17,5 +17,6 @@ decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have th
 | [0010](0010-a-quick-check-before-a-push.md) | Before a push, only what the change can affect | Accepted 2026-12-13 |
 | [0011](0011-about.md) | Settings' About, the same in the four apps | Accepted 2026-12-14 |
 | [0012](0012-one-file-for-all-the-apps.md) | One setup file for all the apps, beside each app's own | Accepted 2026-12-14 |
-| [0013](0013-settings-in-groups.md) | Settings in the same groups in every app | Accepted 2026-12-14 |
+| [0013](0013-settings-in-groups.md) | Settings in the same groups in every app | Accepted 2026-12-14; its pages' sentence and `MoreAbout` replaced by 0015 |
 | [0014](0014-one-manual-for-what-the-apps-share.md) | One developer manual for what the apps' screens share | Accepted 2026-12-22 |
+| [0015](0015-the-screens-dont-explain-themselves.md) | The screens don't explain themselves | Accepted 2026-12-24 |

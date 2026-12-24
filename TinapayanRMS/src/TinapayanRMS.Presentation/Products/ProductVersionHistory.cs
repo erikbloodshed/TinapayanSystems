@@ -227,15 +227,11 @@ public sealed class ProductVersionHistory : ObservableState
         {
             RaiseAndSetIfChanged(ref _trend, value);
             RaisePropertyChanged(nameof(IsTrendShown));
-            RaisePropertyChanged(nameof(IsTrendHintShown));
         }
     }
 
     /// <summary>The chart shows from the second version on: one point is no trend.</summary>
     public bool IsTrendShown => Trend.Count >= 2;
-
-    /// <summary>Until then, a line in its place says when it will.</summary>
-    public bool IsTrendHintShown => !IsTrendShown;
 
     private bool _isEmpty = true;
     /// <summary>No version to show: the product hasn't been saved since versions began to be kept.</summary>
@@ -397,7 +393,7 @@ public sealed class ProductVersionHistory : ObservableState
         if (SelectedRow is not { } row)
         {
             Changes = [];
-            ChangesCaption = IsEmpty ? string.Empty : "Pick a version to see what changed in it.";
+            ChangesCaption = string.Empty;
             return;
         }
 
@@ -406,7 +402,7 @@ public sealed class ProductVersionHistory : ObservableState
             if (other == row)
             {
                 Changes = [];
-                ChangesCaption = $"Pick another version in Compare With to see what's different from {row.Title.ToLowerInvariant()}.";
+                ChangesCaption = $"{row.Title} is the one picked.";
                 return;
             }
 
@@ -431,7 +427,7 @@ public sealed class ProductVersionHistory : ObservableState
         if (index + 1 >= Rows.Count)
         {
             Changes = [];
-            ChangesCaption = $"{row.Title} is the first: there's no version before it to compare with.";
+            ChangesCaption = $"{row.Title} is the first.";
             return;
         }
 

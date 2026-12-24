@@ -149,7 +149,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
 
         history.CompareWith = VersionComparison.With(third);
         history.Changes.Should().BeEmpty();
-        history.ChangesCaption.Should().Be("Pick another version in Compare With to see what's different from version 3.");
+        history.ChangesCaption.Should().Be("Version 3 is the one picked.");
 
         // A read again (a Save) keeps the choice; another product's versions go back to the version before it.
         await state.LoadCommand.ExecuteAsync();

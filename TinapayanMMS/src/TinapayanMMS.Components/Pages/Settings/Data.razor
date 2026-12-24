@@ -8,12 +8,6 @@
    columns are read by the names in its header row, whatever their order or capitals; a column it leaves out changes
    nothing. Each export's columns are the ones its import reads, so a file exported, changed and imported again works. *@
 <section class="card fixed-card data-card">
-    <p class="caption">Export a list to change it in Excel or keep it; import one to add records or change them.</p>
-    <MoreAbout>
-        Items and suppliers are found by their Name. Supplier Catalogs is what each supplier sells: a row per supplier and
-        item (Supplier, Item, Last Price), what one of the item's purchasing unit costs with any VAT in it. Stock exports what's on
-        hand by place; an imported Stock file is opening stock (Item, Location, Sublocation, Quantity, Unit), posted as one adjustment once every line reads right.
-    </MoreAbout>
     <table class="sheet-table data-table">
         <tbody>
             @foreach (var kind in Enum.GetValues<DataKind>())

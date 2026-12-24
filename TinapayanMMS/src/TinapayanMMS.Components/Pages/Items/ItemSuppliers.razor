@@ -6,7 +6,6 @@
         <LineGrid @ref="_grid" TRow="CatalogRow" Items="State.Suppliers" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" />
     </div>
     <div class="lines-footer">
-        <p class="caption">@(State.Suppliers.Count == 0 ? "Nothing yet: receiving the item on a purchase order adds its supplier here." : "Receiving the item on a purchase order adds its supplier here, or updates their price.")</p>
         <ExportTableButton Title="Suppliers" Of="@State.TabTitle" Workbook="name => _grid!.Workbook(name)" Disabled="State.Suppliers.Count == 0" />
     </div>
 </div>

@@ -1532,7 +1532,7 @@ Respawn picks up the new table by itself.
 ### Add a page to Settings
 
 1. Write its state and register it, as for a screen. One with fields saved together derives from `SettingsFormState`: say what its fields hold (`Fields`, a tuple of them), and how they're read and written.
-2. Write the page in `Components/Pages/Settings/`, a `ScreenBase` with no `@page`, its cards first and `<SettingsSaveBar Form="State!" />` after them if it has something to save. Its name, its sentence and who it's for are drawn over it: don't repeat them. A long explanation goes in a `<MoreAbout>`.
+2. Write the page in `Components/Pages/Settings/`, a `ScreenBase` with no `@page`, its cards first and `<SettingsSaveBar Form="State!" />` after them if it has something to save. Its name and who it's for are drawn over it: don't repeat them, and don't explain the page on it (the repository's [ADR 0015](../../docs/adr/0015-the-screens-dont-explain-themselves.md)); the user manual does.
 3. Add it to `SettingsPages`, in its group, and to `All`. `Holds` is what's on it, by the names its labels have, for the search: add a new setting's there too. A page that clears data sets `ClearsData`.
 4. `SettingsDialogTests` lists the pages; the user manual's section 4 has one section each, in the same order.
 

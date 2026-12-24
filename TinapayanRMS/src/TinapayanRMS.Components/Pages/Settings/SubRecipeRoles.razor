@@ -3,8 +3,7 @@
 @* A table typed straight into (LookupTable), its rows dragged by their row headers into the roles' order, which Save
    writes with the rest. A row still blank shows no ticks; the Packaging role's can't be changed. *@
 <LookupTable TRow="SubRecipeRoleRow" TItem="SubRecipeRole" State="State!" Reorderable="true"
-             RemoveTooltip="Takes the picked row out. Save deletes the role, unless something is in it; the Packaging role can't be deleted."
-             About="A recipe's sections go in the order the roles have here. Turning Product-owned on or off moves sub-recipes, and Save asks first, saying how many.">
+             RemoveTooltip="Takes the picked row out. Save deletes the role, unless something is in it; the Packaging role can't be deleted.">
     <Header>
         <th>Name</th>
         <th class="col-wide col-tick" data-title="Sections in this role stay their product's own: edited in its recipe, copied not linked by others. Not for Packaging.">Product-owned</th>

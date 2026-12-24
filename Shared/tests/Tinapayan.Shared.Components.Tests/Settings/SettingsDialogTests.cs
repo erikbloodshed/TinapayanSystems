@@ -51,7 +51,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
 
         await _dialog.WaitForAssertionAsync(() => _dialog.FindAll(".settings-tab-page .plain").Should().ContainSingle());
         _dialog.Find(".settings-page-name").TextContent.Should().Be("Units");
-        _dialog.Find(".settings-page-summary").TextContent.Should().Be("What things are measured in.");
+        _dialog.Find(".settings-page-header").TextContent.Should().NotContain("What things are measured in.", "a page's sentence is only for the search");
         _dialog.Find(".settings-reach").TextContent.Should().Be("Everyone in the shop");
     }
 

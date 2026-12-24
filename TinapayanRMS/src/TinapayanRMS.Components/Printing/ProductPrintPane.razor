@@ -4,7 +4,7 @@
    saved; with none ticked it prints the product Products has open, unsaved edits included. Categories and Tags beside it
    narrow that list. Products' Print, a folder's, the products' and Print All Products open it with their products ticked. Its
    pages are prepared each time the dialog opens on them (LoadCommand, run as a screen runs its load). *@
-<PrintPane Set="State!.PrintSet" Status="@(State!.Progress ?? State!.Note)" Empty="Nothing to print yet. Open a product on the Products screen, or tick products under Print.">
+<PrintPane Set="State!.PrintSet" Status="@(State!.Progress ?? State!.Note)" Empty="Nothing to print yet.">
     <Options>
         @* Each list's change takes when it closes (EnableChangeOnBlur, Syncfusion's default), so ticking several prepares
            the pages once. *@

@@ -34,9 +34,7 @@
                 break;
 
             case SignInStep.TrustServer:
-                <p class="caption">@(State.CertificateChanged
-                    ? "MMS Server's certificate isn't the one this PC trusts: it has changed. Only accept it if an administrator replaced it and the fingerprint below is the one Setup-Server.ps1 printed."
-                    : "This PC doesn't know MMS Server yet. An administrator compares the fingerprint below with the one Setup-Server.ps1 printed on the server, and accepts it only if they're the same.")</p>
+                <p class="caption">@(State.CertificateChanged ? "MMS Server's certificate has changed." : "This PC hasn't met this MMS Server before.") Trust it only if this is the fingerprint Setup-Server.ps1 printed on the server.</p>
                 <p class="sign-in-fingerprint" id="sign-in-fingerprint">@State.Fingerprint</p>
                 @Error()
                 <div class="button-row form-extra">
@@ -46,7 +44,7 @@
                 break;
 
             case SignInStep.FirstAdministrator:
-                <p class="caption">MMS Server has no users yet. Make the first administrator's account: they then add everyone else in Settings → Users. A password has at least @AccountPasswordRules.MinLength characters.</p>
+                <p class="caption">MMS Server has no users yet: this one is its administrator.</p>
                 <div @key="_attempt">
                     <FormRow Label="User Name" For="@UserNameId">
                         <TextField ID="@UserNameId" Value="@State.UserName" ValueChanged="v => Typed(() => State.UserName = v)" OnEnter="() => FocusAsync(FullNameId)" />
@@ -55,7 +53,8 @@
                         <TextField ID="@FullNameId" Value="@State.FullName" ValueChanged="v => Typed(() => State.FullName = v)" OnEnter="() => FocusAsync(PasswordId)" />
                     </FormRow>
                     <FormRow Label="Password" For="@PasswordId">
-                        <TextField ID="@PasswordId" Password="true" Value="@State.Password" ValueChanged="v => Typed(() => State.Password = v)" OnEnter="() => FocusAsync(ConfirmationId)" />
+                        <TextField ID="@PasswordId" Password="true" Value="@State.Password" ValueChanged="v => Typed(() => State.Password = v)" OnEnter="() => FocusAsync(ConfirmationId)"
+                                   Tooltip="@($"At least {AccountPasswordRules.MinLength} characters")" />
                     </FormRow>
                     <FormRow Label="Type It Again" For="@ConfirmationId">
                         <TextField ID="@ConfirmationId" Password="true" Value="@State.Confirmation" ValueChanged="v => Typed(() => State.Confirmation = v)" OnEnter="CreateAsync" />
@@ -68,8 +67,10 @@
                 break;
 
             case SignInStep.Unlock:
-                <p class="caption">The window is locked. @State.UserName, type your password to go on where you left off.</p>
                 <div @key="_attempt">
+                    <FormRow Label="User Name">
+                        <span class="read-only-text">@State.UserName</span>
+                    </FormRow>
                     <FormRow Label="Password" For="@PasswordId">
                         <TextField ID="@PasswordId" Password="true" Value="@State.Password" ValueChanged="v => Typed(() => State.Password = v)" OnEnter="SignInAsync" />
                     </FormRow>
@@ -83,7 +84,6 @@
                 break;
 
             default:
-                <p class="caption">Sign in with your own user name and password.</p>
                 <div @key="_attempt">
                     <FormRow Label="User Name" For="@UserNameId">
                         <TextField ID="@UserNameId" Value="@State.UserName" ValueChanged="v => Typed(() => State.UserName = v)" OnEnter="() => FocusAsync(PasswordId)" />

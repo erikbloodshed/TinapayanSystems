@@ -33,7 +33,6 @@
                                 <ActionButton Icon="AppIcon.Columns" Label="Columns" Tooltip="Choose which columns show. Product always does." OnClick="OpenColumnChooserAsync" />
                             </div>
                         </div>
-                        <p class="caption">Every product as it's saved, costed at today's prices. Each figure is for one sellable unit of the pieces shown; Markup % is what the current price earns on the base cost, and Short By how far it falls short of the Target Markup %, for a product flagged short: under its Target Markup % and any Warn Below % in Settings.</p>
                         <SelfDrawn>
                             <SfGrid @ref="_productCosts" ID="report-product-costs" TValue="ProductCostRow" DataSource="State!.ProductCosts" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
                                     AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" ShowColumnChooser="true" AllowTextWrap="true" AllowResizing="true">
@@ -81,7 +80,6 @@
                                 <ActionButton Icon="AppIcon.Print" Label="Print" Tooltip="Previews this table as shown, to print or save as a PDF." OnClick="() => PrintAsync(_rawMaterialPrices, ReportsState.RawMaterialPriceSummaryTitle, RawMaterialPricesCaption)" />
                             </div>
                         </div>
-                        <p class="caption">Every purchased material's latest price, from its price history. Change % is how far that price moved its cost from the price before it.</p>
                         <SelfDrawn>
                             <SfGrid @ref="_rawMaterialPrices" ID="report-raw-material-prices" TValue="RawMaterialPriceSummaryRow" DataSource="State!.RawMaterialPrices" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
                                     AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
@@ -119,7 +117,6 @@
                                 <ActionButton Icon="AppIcon.Print" Label="Print" Tooltip="Previews this table as shown, to print or save as a PDF." OnClick="() => PrintAsync(_costBuffers, ReportsState.CostBuffersTitle, CostBuffersCaption)" />
                             </div>
                         </div>
-                        <p class="caption">Every purchased material's buffered cost against the brand it's costed at now (its Basis brand, else the dearest). Brand prices don't move the buffered cost, so a rise wears the buffer down; Target % is the buffer last typed for it. Pick materials, or none for all shown, and Re-apply Target Buffer puts it back on top.</p>
                         <SelfDrawn>
                             <SfGrid @ref="_costBuffers" ID="report-cost-buffers" TValue="CostBufferRow" DataSource="State!.CostBuffers" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
                                     AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
@@ -157,7 +154,6 @@
                                 <ActionButton Icon="AppIcon.Print" Label="Print" Tooltip="Previews this table as shown, to print or save as a PDF." OnClick="() => PrintAsync(_costDrivers, ReportsState.CostDriversTitle, CostDriversCaption)" />
                             </div>
                         </div>
-                        <p class="caption">The purchased materials that make up most of the products in Production's material cost, one sellable unit of each, at buffered costs: a material is counted however it gets into a product, through a made or linked ingredient too. Cumulative % adds each row to those above it, so the top few that make up most of the cost show where a price rise would hurt.</p>
                         <SelfDrawn>
                             <SfGrid @ref="_costDrivers" ID="report-cost-drivers" TValue="CostDriverRow" DataSource="State!.CostDrivers" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
                                     AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
@@ -197,7 +193,6 @@
                                 <ActionButton Icon="AppIcon.Print" Label="Print" Tooltip="Previews this table as shown, to print or save as a PDF." OnClick="() => PrintAsync(_marginErosion, ReportsState.MarginErosionTitle, MarginErosionCaption)" />
                             </div>
                         </div>
-                        <p class="caption">Each product's markup at its Current Price as it stood on the day picked, its latest version saved by then at its costs then, against now. A product with no version by then, or no Current Price then or now, isn't listed. Change is in percentage points: below 0 means it earns less now.</p>
                         <SelfDrawn>
                             <SfGrid @ref="_marginErosion" ID="report-margin-erosion" TValue="MarginErosionRow" DataSource="State!.MarginErosion" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
                                     AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowTextWrap="true" AllowResizing="true">

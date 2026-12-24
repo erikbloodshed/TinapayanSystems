@@ -6,8 +6,6 @@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">Costing Defaults</h2>
-        <p class="caption">What a new product or raw material starts with. Each keeps its own from its first Save, so a change here changes nothing saved.</p>
-        <MoreAbout>A product category can set its own percentages (Settings → Product Categories): its new products start with those instead. Apply Costing Defaults, in the Products list's menu, gives a saved product these.</MoreAbout>
 
         <FormRow Label="New Products In" For="new-products-in">
             <PickField ID="new-products-in" TItem="KeyValuePair<ProductStage, string>" Items="State!.Stages" TextOf="s => s.Value"
@@ -33,8 +31,6 @@
 
     <section class="card fixed-card">
         <h2 class="section-header">Every Product's Price</h2>
-        <p class="caption">What every product is priced with, saved ones too: a change here reprices them all.</p>
-        <MoreAbout>A product category can set its own Wastage % and Warn Below % (Settings → Product Categories). Price Rounding and Warn Below % change no exact figure: one adds a rounded price beside it, and the other says which products are flagged short of their target markup.</MoreAbout>
 
         <FormRow Label="VAT %" For="vat-percent">
             <NumberField TValue="decimal" Format="N2" Min="0" ID="vat-percent" @bind-Value="State!.EditingVatPercent" Tooltip="VAT on top of the marked-up price. Changing it reprices every product." />
@@ -55,8 +51,8 @@
 
     <section class="card fixed-card">
         <h2 class="section-header">Stored Costs</h2>
-        <p class="caption">Each Save keeps made and linked ingredients' costs, and sub-recipes' totals, up to date. If the database was changed outside the app, work them all out again from what they're made of.</p>
-        <CommandButton Command="State!.RecalculateCostsCommand" Icon="AppIcon.Calculate" Label="Recalculate Costs" />
+        <CommandButton Command="State!.RecalculateCostsCommand" Icon="AppIcon.Calculate" Label="Recalculate Costs"
+                       Tooltip="Works out made and linked ingredients' costs again, as after the database was changed outside the app." />
     </section>
 </div>
 <SettingsSaveBar Form="State!" />

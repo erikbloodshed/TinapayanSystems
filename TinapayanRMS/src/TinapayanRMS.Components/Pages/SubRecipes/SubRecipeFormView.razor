@@ -82,11 +82,7 @@
                                                      @bind-SelectedItem="State!.Batch.SelectedLine" PercentHeader="@State!.Batch.PercentHeader" />
                             }
                             <div class="lines-footer">
-                                <p class="caption">
-                                    @(State!.IsPackaging
-                                        ? "A product whose packaging links this set takes one whole set per sellable unit."
-                                        : State!.Batch.FormulaBaseCaption)
-                                </p>
+                                <p class="caption">@(State!.IsPackaging ? null : State!.Batch.FormulaBaseCaption)</p>
                                 <div class="button-row">
                                     <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync"
                                                   Tooltip="Adds a blank line above the selected one, or at the end. Insert." />

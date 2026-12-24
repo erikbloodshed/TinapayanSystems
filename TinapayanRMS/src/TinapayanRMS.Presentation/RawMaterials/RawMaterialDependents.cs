@@ -16,9 +16,6 @@ public sealed class RawMaterialDependents : ObservableState, IDisposable
 {
     private const string NotUsedText = "No product uses it yet.";
 
-    private const string UsedText =
-        "These products use it in their recipe or packaging, directly or through a made or linked ingredient, so a change to its cost reaches each of them.";
-
     private readonly IRawMaterialQueries _queries;
     private readonly Subject<int> _productOpenRequests = new();
     private readonly Subject<Unit> _sharesWanted = new();
@@ -43,8 +40,8 @@ public sealed class RawMaterialDependents : ObservableState, IDisposable
         private set => RaiseAndSetIfChanged(ref field, value);
     } = [];
 
-    /// <summary>The caption under the tiles: what they mean for a change of cost, or that nothing uses the material.</summary>
-    public string Text
+    /// <summary>What shows in place of the tiles while nothing uses the material.</summary>
+    public string? Text
     {
         get;
         private set => RaiseAndSetIfChanged(ref field, value);
@@ -73,7 +70,7 @@ public sealed class RawMaterialDependents : ObservableState, IDisposable
     {
         Shown++;
         Products = products;
-        Text = products.Count == 0 ? NotUsedText : UsedText;
+        Text = products.Count == 0 ? NotUsedText : null;
         _sharesWanted.OnNext(Unit.Default);
     }
 

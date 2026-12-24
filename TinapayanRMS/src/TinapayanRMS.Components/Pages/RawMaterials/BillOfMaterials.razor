@@ -43,7 +43,6 @@
     </LineGrid>
 
     <h2 class="section-header add-ins-header">Add-Ins</h2>
-    <p class="caption">This ingredient's own extras on top of the recipe, such as a colouring or a flavouring. The recipe itself stays as it is.</p>
     <LineGrid @ref="_addIns" TRow="IngredientLineRow" Items="State.Recipe.AddIns" NewItem="State.Recipe.NewAddIn" @bind-SelectedItem="State.Recipe.SelectedAddIn" Reorderable="true" InsertKey="true">
         <Header>
             <th>Ingredient</th>

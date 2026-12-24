@@ -15,13 +15,13 @@ internal static class LinkedCostText
     {
         if (linkedTo is null)
         {
-            return "Pick the ingredient this one is a part of.";
+            return string.Empty;
         }
 
         var linkedToText = $"{linkedTo.Name} costs {linkedTo.CostPerBaseUnit:N4}/g, buffered {linkedTo.BufferedCostPerBaseUnit:N4}/g.";
         if (weightShare is not (> 0 and <= 100) || costShare is not (> 0 and <= 100))
         {
-            return $"{linkedToText} Enter this part's share of its weight and of its cost.";
+            return linkedToText;
         }
 
         var cost = RawMaterialRules.LinkedCost(linkedTo.CostPerBaseUnit, weightShare.Value, costShare.Value);

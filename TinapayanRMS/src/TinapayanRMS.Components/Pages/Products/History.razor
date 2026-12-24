@@ -9,7 +9,6 @@
 <div class="history">
     <div class="history-versions">
         <h2 class="section-header">Version History</h2>
-        <p class="caption">A version is recorded each time a Save changes the recipe, packaging, costing or price. Then is what it cost when it was saved; Today is the same recipe at what its materials cost now. Type a note into a version to say what it was for.</p>
 
         @* A note isn't one of the form's edits: it's saved on its own as its cell is left, and Undo doesn't take it back. *@
         <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
@@ -47,10 +46,6 @@
                         }
                     </tbody>
                 </table>
-                @if (Versions.IsEmpty)
-                {
-                    <p class="caption history-empty">No versions yet. The next Save that changes this product's recipe, packaging, costing or price records how it was before and how it is after.</p>
-                }
             </div>
         </CascadingValue>
     </div>
@@ -74,11 +69,11 @@
         </div>
 
         <div class="history-trend">
-            <h2 class="section-header">Cost Over Time</h2>
             @* The chart in a box of its own height: Syncfusion sizes the chart's element to 100% of its parent, and here, under
                the heading, it hung past the box over Print Version and Restore, and took their clicks. *@
             @if (Versions.IsTrendShown)
             {
+                <h2 class="section-header">Cost Over Time</h2>
                 <div class="history-trend-chart">
                     <SfChart Height="240px" Width="100%">
                         <ChartPrimaryXAxis ValueType="Syncfusion.Blazor.Charts.ValueType.Category" />
@@ -99,10 +94,6 @@
                         </ChartSeriesCollection>
                     </SfChart>
                 </div>
-            }
-            @if (Versions.IsTrendHintShown)
-            {
-                <p class="caption">The chart shows how the cost and prices moved once there are two versions.</p>
             }
         </div>
 

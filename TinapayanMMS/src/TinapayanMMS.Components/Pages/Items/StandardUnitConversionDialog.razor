@@ -16,8 +16,7 @@
                 @if (_question is { } question)
                 {
                     <p class="prompt-message">
-                        @question.ItemName's stock, forms and figures are kept in @question.From.Name. Say what one @question.From.Name is in
-                        @question.To.Name, and every one of them is converted.
+                        @question.ItemName's stock, forms and figures are converted from @question.From.Name to @question.To.Name.
                     </p>
                     <FormRow Label="@($"One {question.From.Abbreviation} is")" For="conversion-factor">
                         <NumberField ID="conversion-factor" TValue="decimal?" @bind-Value="_perOld" Format="#,0.######" Min="0.000001m" Max="1000000m"
@@ -52,7 +51,7 @@
 
                     @if (question.ClearsDimensions)
                     {
-                        <p class="conversion-note">Its length, width and height are of one @question.From.Name: they're cleared, to be measured again for one @question.To.Name.</p>
+                        <p class="conversion-note">Its length, width and height are cleared: they're of one @question.From.Name.</p>
                     }
 
                     @if (Problem is { } problem)

@@ -3,8 +3,7 @@
 @* A table typed straight into (LookupTable). A percentage left blank is the shop's (Settings → Costing), which its cell shows
    greyed. *@
 <LookupTable TRow="ProductCategoryRow" TItem="ProductCategory" State="State!"
-             RemoveTooltip="Takes the picked row out. Save deletes the category, and its products are left uncategorized."
-             About="A blank percentage uses the shop's (Settings → Costing), shown greyed. Wastage % prices every product in the category, and Warn Below % flags them: changing either reaches saved products too. The costing percentages are only what a new product starts with, and what Apply Costing Defaults gives a product: changing them changes no saved product. A composite product uses its own category's, not its products'.">
+             RemoveTooltip="Takes the picked row out. Save deletes the category, and its products are left uncategorized.">
     <Header>
         <th>Name</th>
         <th class="col-number" data-title="Replaces the shop's Wastage % (Settings → Costing) for this category's products.">Wastage %</th>

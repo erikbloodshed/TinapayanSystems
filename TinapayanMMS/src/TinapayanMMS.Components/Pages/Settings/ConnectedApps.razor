@@ -7,7 +7,6 @@
    shows here once, in a box it can be copied from. *@
 <div class="card-wrap">
     <section class="card connected-apps-card" id="connected-apps">
-        <p class="caption">TinapayanRMS reads prices, and TinapayanBMS reads the warehouse's stock. A key opens only what it was made for.</p>
         @if (State!.Keys.Count > 0)
         {
             <table class="sheet-table">
@@ -36,9 +35,9 @@
             </FormRow>
             @if (State!.AsksForProduction)
             {
-                <p class="caption">It asks as the user picked, so give it a user of its own (Settings → Users), not an administrator, with no right: it only reads the stock.</p>
                 <FormRow Label="Asks As" For="app-key-user">
-                    <PickField ID="app-key-user" TItem="UserDetail" Items="State!.Users" TextField="FullName" @bind-Value="State!.User" />
+                    <PickField ID="app-key-user" TItem="UserDetail" Items="State!.Users" TextField="FullName" @bind-Value="State!.User"
+                               Tooltip="The user it asks as: one of its own, not an administrator, with no right." />
                 </FormRow>
                 <FormRow Label="Department" For="app-key-department">
                     <PickField ID="app-key-department" TItem="DepartmentDetail" Items="State!.Departments" TextField="Name" @bind-Value="State!.Department" />
@@ -53,7 +52,7 @@
             <FormRow Label="The Key" For="app-key-made">
                 <TextField ID="app-key-made" Value="@made" ReadOnly="true" />
             </FormRow>
-            <p class="warning-text">Copy it now into @State!.MadeFor, on each PC: it isn't shown again. If it's lost, remove it and make another.</p>
+            <p class="warning-text">Copy it now into @State!.MadeFor, on each PC: it isn't shown again.</p>
         }
     </section>
 </div>

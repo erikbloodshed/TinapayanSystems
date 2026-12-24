@@ -6,18 +6,11 @@ namespace TinapayanRMS.Presentation.SubRecipes;
 
 /// <summary>
 /// The Sub-Recipes screen's Dependents tab (through SubRecipesState.Dependents): the products linking the
-/// sub-recipe the form shows and the made ingredients made from it, one tile each, which opens it, and what linking means
-/// for editing it. The screen says what to show as each sub-recipe is loaded.
+/// sub-recipe the form shows and the made ingredients made from it, one tile each, which opens it. The screen says what to show as each sub-recipe is loaded.
 /// </summary>
 public sealed class SubRecipeDependents : ObservableState, IDisposable
 {
-    private const string NotUsedText = "No product uses it yet. Link or copy it from a product's recipe on the Products screen.";
-
-    private const string SetNotUsedText = "No product uses it yet. Link it from a product's Recipe Structure: Add Sub-Recipe, Link an existing one.";
-
-    private const string UsedText = "These products follow every change saved here, and it can't be deleted while they use it.";
-
-    private const string MadeFromText = "These follow every change saved here, and it can't be deleted while they use it: the products link it, and the made ingredients are made from it.";
+    private const string NotUsedText = "No product uses it yet.";
 
     private readonly Subject<int> _productOpenRequests = new();
     private readonly Subject<int> _rawMaterialOpenRequests = new();
@@ -47,9 +40,9 @@ public sealed class SubRecipeDependents : ObservableState, IDisposable
         private set => RaiseAndSetIfChanged(ref _madeIngredients, value);
     }
 
-    private string _text = NotUsedText;
-    /// <summary>The caption under the tiles: what linking means for editing it, or how to link it when nothing does.</summary>
-    public string Text
+    private string? _text = NotUsedText;
+    /// <summary>What shows in place of the tiles while nothing uses it.</summary>
+    public string? Text
     {
         get => _text;
         private set => RaiseAndSetIfChanged(ref _text, value);
@@ -72,15 +65,13 @@ public sealed class SubRecipeDependents : ObservableState, IDisposable
 
     /// <summary>
     /// What uses the sub-recipe the form shows: <paramref name="products"/> linking it and <paramref name="madeIngredients"/>
-    /// made from it. <paramref name="isPackagingSet"/> says how one nothing uses yet is linked.
+    /// made from it.
     /// </summary>
-    public void Show(IReadOnlyList<LinkingProduct> products, IReadOnlyList<MadeIngredientUse> madeIngredients, bool isPackagingSet)
+    public void Show(IReadOnlyList<LinkingProduct> products, IReadOnlyList<MadeIngredientUse> madeIngredients)
     {
         Products = products;
         MadeIngredients = madeIngredients;
-        Text = madeIngredients.Count > 0 ? MadeFromText
-            : products.Count == 0 ? isPackagingSet ? SetNotUsedText : NotUsedText
-            : UsedText;
+        Text = products.Count == 0 && madeIngredients.Count == 0 ? NotUsedText : null;
     }
 
     public void Dispose()

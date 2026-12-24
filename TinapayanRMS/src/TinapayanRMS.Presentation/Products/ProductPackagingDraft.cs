@@ -137,11 +137,11 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
     public decimal BulkCostPerUnit => ProductRules.CalculateBulkPackagingCost(BulkPackCost, BulkQuantity);
 
     /// <summary>
-    /// The Bulk Packaging table's caption: "Pack cost 42.58 ÷ 6 products = 7.10 per unit", or, while it has no lines, what
-    /// to add (a quantity alone saves nothing).
+    /// The Bulk Packaging table's caption: "Pack cost 42.58 ÷ 6 products = 7.10 per unit", or nothing while it has
+    /// no lines.
     /// </summary>
     public string BulkCostText =>
-        BulkEdits.Count == 0 ? "No bulk packaging. Add what one bulk pack takes, such as a box several products share, or Link a packaging set."
+        BulkEdits.Count == 0 ? string.Empty
         : BulkQuantity is >= 1 ? $"Pack cost {BulkPackCost:N2} ÷ {BulkQuantity} {(BulkQuantity == 1 ? "product" : "products")} = {BulkCostPerUnit:N2} per unit"
         : $"Pack cost {BulkPackCost:N2}. Enter how many products one pack holds.";
 

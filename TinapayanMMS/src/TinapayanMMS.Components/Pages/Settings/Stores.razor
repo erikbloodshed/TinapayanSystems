@@ -7,18 +7,13 @@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">Receiving</h2>
-        <p class="caption">Whether a purchase order's Receive tab, a return's lines and an item's Storage have a Sublocation column. Off as a new shop starts: each row then takes what it would start with.</p>
         <FormRow Label="Sublocation">
-            <span data-title="Off: what's put away at its item's own location goes to the item's sublocation there; elsewhere, to none."><SfCheckBox @bind-Checked="State!.ReceivesSublocation" Label="The shelf or bin it's put on" /></span>
+            <span data-title="Off: what's put away at its item's own location goes to the item's sublocation there; elsewhere, to none."><SfCheckBox @bind-Checked="State!.ReceivesSublocation" Label="Ask for the shelf or bin" /></span>
         </FormRow>
     </section>
 
     <section class="card fixed-card">
         <h2 class="section-header">Negative Stock</h2>
-        <p class="caption">
-            For stock that's come but whose receipt isn't typed in yet. The form warns which item goes below 0 at which place and posts it once that's confirmed; the receipt,
-            or a count, puts the figure right. Off, the warehouse is refused a transfer of more than is at a place.
-        </p>
         <FormRow Label="Below Zero">
             <span data-title="Off: a material transfer, stock transfer, wastage, return, adjustment or count is refused where it would take an item below 0 at its place.">
                 <SfCheckBox @bind-Checked="State!.AllowsNegativeStock" Label="A posting may take stock below 0 at a place" />

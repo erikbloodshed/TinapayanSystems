@@ -9,18 +9,14 @@
             <TextField ID="mms-address" @bind-Value="State!.Address" Placeholder="https://office-pc:5292" />
         </FormRow>
         <FormRow Label="Key" For="mms-key">
-            <TextField ID="mms-key" @bind-Value="State!.Key" Password="true" />
+            <TextField ID="mms-key" @bind-Value="State!.Key" Password="true" Tooltip="Made in TinapayanMMS, in Settings → Connected Apps, to open the price list." />
         </FormRow>
-        <p class="caption form-extra">The address is https://, the name of the PC that runs MMS Server, and :5292. The key is made in TinapayanMMS, in Settings → Connected Apps, to open the price list.</p>
-        <MoreAbout>With them, a raw material's prices can be matched to the items the warehouse buys, and take their prices once you accept them. Left empty, every price is typed by hand.</MoreAbout>
         @if (State!.Shown is { } shown)
         {
             <div class="section-divider"></div>
             <p class="@(shown.Changed ? "warning-text" : "caption")">
-                @(shown.Changed
-                    ? "The server's certificate isn't the one this PC accepted before. That's as it should be only if MMS Server was set up again or moved to another PC."
-                    : "This PC hasn't met this server before.")
-                Compare this with the fingerprint in TinapayanMMS's Settings → Server Certificate. Accept it only if they're the same.
+                @(shown.Changed ? "The server's certificate has changed." : "This PC hasn't met this server before.")
+                Accept it only if TinapayanMMS's Settings → Server Certificate shows the same fingerprint.
             </p>
             <p id="mms-fingerprint" class="fingerprint">@shown.Fingerprint</p>
             <div class="button-row">

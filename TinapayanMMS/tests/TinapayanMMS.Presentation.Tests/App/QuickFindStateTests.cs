@@ -30,7 +30,7 @@ public class QuickFindStateTests
     }
 
     [Test]
-    public async Task Nothing_typed_or_nothing_found_says_so()
+    public async Task Nothing_found_says_so_and_nothing_typed_says_nothing()
     {
         var find = new QuickFindState(new Stand(), new LoggerConfiguration().CreateLogger());
         await find.LoadCommand.ExecuteAsync();
@@ -40,7 +40,7 @@ public class QuickFindStateTests
         var found = (find.Results.Count, find.SelectedResult?.Address, find.ResultsNote);
         find.Query = "zzz";
 
-        empty.Should().Be("Type part of a name, or of a form's number.");
+        empty.Should().BeNull();
         found.Should().Be((2, "items/3", (string?)null));
         (find.Results.Count, find.SelectedResult).Should().Be((0, null));
         find.ResultsNote.Should().Be("No item, supplier or form is named or numbered anything like \"zzz\".");

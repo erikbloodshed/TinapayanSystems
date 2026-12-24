@@ -93,9 +93,6 @@ public sealed class ProductComponents : ObservableState, IDisposable
         }
     }
 
-    /// <summary>The Products tab's caption: what each line brings, and where the products' own packaging goes (the draft's).</summary>
-    public string Caption => Draft.Caption;
-
     /// <summary>What the product cell offers (the draft's).</summary>
     public ObservableCollection<Product> ComponentProductOptions => Draft.ComponentProductOptions;
 

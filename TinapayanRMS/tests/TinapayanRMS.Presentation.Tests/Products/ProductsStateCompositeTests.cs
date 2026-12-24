@@ -351,7 +351,6 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         state.ComponentsTable.IncludesPackaging.Should().BeFalse();
         state.Costing.Costs.Packaging.Should().Be(0m, "a product's own packaging stays out until the box is ticked");
         state.Costing.Costs.PackagingTitle.Should().Be("Packaging");
-        state.ComponentsTable.Caption.Should().Contain("Its own packaging stays out");
         state.ComponentsTable.ComponentEdits.Select(r => (r.PackagingCost, r.Cost)).Should().Equal((1.50m, 15m), (0m, 20m));
         state.ComponentsTable.ComponentsCost.Should().Be(35m);
 
@@ -374,7 +373,6 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         state.Costing.Costs.PackagingTitle.Should().Be("Packaging (own and products')");
         state.Costing.Costs.SubRecipes.Should().Be(35m, "the recipe cost is unchanged");
         state.Costing.Costs.Material.Should().Be(44m);
-        state.ComponentsTable.Caption.Should().Contain("and its own packaging");
         CanSave(state).Should().BeTrue();
 
         await state.UndoCommand.ExecuteAsync();

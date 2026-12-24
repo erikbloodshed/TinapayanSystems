@@ -16,7 +16,7 @@
                   @bind-SelectedItem="State.SelectedReceiveLine" />
     </div>
     <div class="lines-footer">
-        <p class="caption">@(State.CanReceive ? "Save brings what's typed into stock." : NotYetText)</p>
+        <p class="caption">@State.ReceiveNotYetText</p>
         <div class="button-row">
             @if (State.CanReceive)
             {
@@ -148,8 +148,6 @@
     private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;
 
     // Why nothing can be typed in yet: a new order's waits for Save, a cancelled one takes no goods.
-    private string? NotYetText => State.ReceiveNotYetText ?? (State.ReceiveLines.All(l => l.IsBlank) ? "Nothing has come against it yet." : null);
-
     // A day's slip of what came in, to print or save as a PDF.
     private void PrintReceipt(DateOnly day) => Previews.Show(FormPrintouts.OfReceipt(State, day, DateTime.Now));
 }

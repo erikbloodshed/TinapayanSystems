@@ -171,11 +171,12 @@
     // The shelf a row is on while there's no column to show it (ItemForm.StorageSublocationOf).
     private string? ShelfTooltip(StorageRow row) => !State.ShowsSublocation && State.StorageSublocationOf(row) is { Length: > 0 } shelf ? $"On {shelf}" : null;
 
-    private string StorageCaption =>
-        State.InventoryType == InventoryType.NonStocked ? "Non-stocked: none of it is kept, so no place has any."
-        : !CanEdit || !CanEditStock ? "How much is at each place. Its quantities change with Stock Control's Edit right."
+    // Why the table takes no typing, where the item's own Inventory Type doesn't say it.
+    private string? StorageCaption =>
+        State.InventoryType == InventoryType.NonStocked ? null
+        : !CanEdit || !CanEditStock ? "Changing the quantities needs Stock Control's Edit right."
         : !State.StorageTakesTyping ? "Save the new standard unit first: the quantities are in the one it was saved in."
-        : "Save posts each change as an adjustment.";
+        : null;
 
     private static string UnitText(UnitOfMeasureDetail unit) => UnitPicker.TextOf(unit);
 

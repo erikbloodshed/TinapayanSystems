@@ -31,7 +31,6 @@
     [Parameter] public bool CanViewOrders { get; set; }
 
     private string? Caption => !CanViewOrders ? "Seeing a supplier's orders needs the Purchase Orders right's View."
-        : State.Orders.Count == 0 ? "No purchase order has been placed to this supplier yet."
         : null;
 
     private static string NumberOf(SupplierOrder order) => order.Number ?? "Draft";

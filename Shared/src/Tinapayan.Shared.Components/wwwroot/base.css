@@ -612,12 +612,6 @@ html, body {
     font-weight: 600;
 }
 
-.settings-page-summary {
-    max-width: 72ch;
-    margin: 0;
-    color: var(--muted-foreground);
-}
-
 .settings-reach {
     flex: none;
     padding: 3px 10px;

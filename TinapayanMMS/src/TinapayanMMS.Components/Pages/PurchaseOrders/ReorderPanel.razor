@@ -9,11 +9,6 @@
         <span class="titlebar-fill"></span>
         <button type="button" class="e-btn e-flat" @onclick="OnClose">Close</button>
     </div>
-    <p class="caption">
-        An item is due when what's on hand, plus what's on order, is at or below its reorder point. Change a quantity if you
-        like, untick what to leave, then make the purchase orders: one for each supplier, numbered and open, goods able to come
-        against it at once.
-    </p>
     @if (State!.Rows.Count == 0)
     {
         <p class="caption">Nothing is due for reordering.</p>

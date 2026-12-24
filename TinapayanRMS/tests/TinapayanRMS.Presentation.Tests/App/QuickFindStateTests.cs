@@ -70,13 +70,13 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     }
 
     [Test]
-    public Task Nothing_typed_or_nothing_found_says_so() => UiThread.RunAsync(async () =>
+    public Task Nothing_found_says_so_and_nothing_typed_says_nothing() => UiThread.RunAsync(async () =>
     {
         await AddProductAsync("Pandesal");
         var find = Create();
         await find.LoadCommand.ExecuteAsync();
 
-        find.ResultsNote.Should().Be("Type part of a name.");
+        find.ResultsNote.Should().BeNull();
         find.Query = "zzz";
 
         find.Results.Should().BeEmpty();

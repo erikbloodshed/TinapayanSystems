@@ -58,7 +58,7 @@ public sealed class QuickFindState : ScreenState
         set => RaiseAndSetIfChanged(ref _selectedResult, value);
     }
 
-    private string? _resultsNote = "Type part of a name, or of a form's number.";
+    private string? _resultsNote;
 
     /// <summary>Under the list: what to do with nothing typed, that nothing matched, or that only the best are listed.</summary>
     public string? ResultsNote
@@ -117,7 +117,7 @@ public sealed class QuickFindState : ScreenState
         }
 
         SelectedResult = Results.FirstOrDefault();
-        ResultsNote = Query.Trim().Length == 0 ? "Type part of a name, or of a form's number."
+        ResultsNote = Query.Trim().Length == 0 ? null
             : matches.Count == 0 ? $"No item, supplier or form is named or numbered anything like \"{Query.Trim()}\"."
             : matches.Count > MostShown ? $"The best {MostShown} of {matches.Count}: type more of the name to narrow them."
             : null;

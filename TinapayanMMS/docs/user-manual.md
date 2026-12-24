@@ -41,7 +41,7 @@ it, so everyone sees the same stock.
 - **Every other time**, type your own **User Name** and **Password**, then **Sign In**. A password has at least 8
   characters.
 - **The window locks itself** after a while without use (15 minutes unless your administrator changed it), and when you
-  click the padlock in the title bar. Type your password to go on where you left off. **Sign In as Someone Else** signs
+  click the padlock in the title bar. It shows whose it is: type your password to go on where you left off. **Sign In as Someone Else** signs
   you out, for another person to sign in at this PC: anything you left unsaved is lost.
 - **Closing the app signs you out.** You're signed in once on each PC: if the app couldn't sign out as it closed (MMS
   Server out of reach, or the PC switched off), signing in again on that PC ends the old sign-in.
@@ -82,7 +82,7 @@ TinapayanRMS and TinapayanSMS:
 
 **Find a page** by typing in **Search settings**, above the list: a page's name, or anything on it (*VAT*, say). What was found shows under the page's name, and **Enter** opens the first.
 
-Each page says at its top what it's for and, at the right, who it's for: **Everyone in the shop** (kept with the shop's data, the same on every PC), **Only you, on every PC** (kept with your account), **Only you, on this PC**, or **This PC**. **More about this** opens the rest of what a page has to say.
+Each page has its name at its top and, at the right, who it's for: **Everyone in the shop** (kept with the shop's data, the same on every PC), **Only you, on every PC** (kept with your account), **Only you, on this PC**, or **This PC**.
 
 **Save and Discard** are at the foot of a page, and can be pressed once something on it has changed. **Save** keeps every change on the page; **Discard** puts the page back as last saved. Leaving a page with changes you haven't saved, for another page, by closing Settings, by going to another screen or by closing the app, asks first: **Yes** saves them, **No** throws them away, and **Cancel** stays on the page.
 

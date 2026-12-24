@@ -437,7 +437,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         state.Recipe.RecipeTabs.Should().Equal(state.Recipe.PackagingTab);
         state.Recipe.SelectedRecipeTab.Should().BeSameAs(state.Recipe.PackagingTab);
         state.Recipe.HasRecipeSections.Should().BeFalse();
-        state.Packaging.BulkCostText.Should().Be("No bulk packaging. Add what one bulk pack takes, such as a box several products share, or Link a packaging set.");
+        state.Packaging.BulkCostText.Should().BeEmpty();
 
         state.EditingName = "Pandesal";
         state.Packaging.BulkEdits.Add(new PackagingLineRow { PackagingMaterialId = cartonId, QtyPerUnit = 1m });

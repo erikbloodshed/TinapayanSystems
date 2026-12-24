@@ -3063,7 +3063,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
 
         // The batch is the recipe's 900 g and the 100 g add-in: 90% and 10%, together 100%.
         state.UsageForm.UsageFormPercentHeader.Should().Be("Absolute %");
-        state.UsageForm.UsageFormBaseCaption.Should().StartWith("Absolute %");
+        state.UsageForm.UsageFormBaseCaption.Should().BeEmpty("no line is ticked as the base");
         state.UsageForm.FormLines.Single().Percent.Should().Be(90m);
         state.UsageForm.FormAddIns.Single().Percent.Should().Be(10m);
     });

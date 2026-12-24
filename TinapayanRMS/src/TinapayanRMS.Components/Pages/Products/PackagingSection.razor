@@ -59,7 +59,7 @@
     <div class="lines-footer">
         @if (State.Packaging.IsPackagingLinked)
         {
-            <p class="caption">Its lines are kept where it's linked from, and follow every change there. Make a Copy to change them here.</p>
+            <span></span>
             <div class="button-row">
                 <CommandButton Command="State.Packaging.MakeCopyCommand" Icon="AppIcon.Copy" Label="Make a Copy"
                                Tooltip="Make these lines this product's own to change here. They stop following their source." />
@@ -69,14 +69,7 @@
         }
         else
         {
-            if (State.Packaging.LineEdits.Count == 0)
-            {
-                <p class="caption">No packaging per piece. Add what one piece takes, such as its bag and label, or Link a packaging set.</p>
-            }
-            else
-            {
-                <span></span>
-            }
+            <span></span>
             <div class="button-row">
                 <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="() => _lines?.InsertLineAsync() ?? Task.CompletedTask"
                               Tooltip="Adds a blank line above the selected one, or at the end. Insert." />

@@ -36,7 +36,7 @@
             }
             else if (Match.Choices.Count == 0)
             {
-                <p class="caption">@(Match.Search.Length > 0 ? "Nothing in TinapayanMMS matches that." : "TinapayanMMS lists an item here once it's in use and has a supplier in its catalog.")</p>
+                <p class="caption">@(Match.Search.Length > 0 ? "Nothing in TinapayanMMS matches that." : "TinapayanMMS has no item with a supplier yet.")</p>
             }
             @if (Match.Picked is { } picked)
             {
@@ -44,8 +44,7 @@
                     <NumberField ID="mms-unit-size" TValue="decimal?" Value="Match.UnitSize" ValueChanged="v => Match.UnitSize = v" Format="#,0.####" Min="0" Suffix="@Match.BaseUnit" ReadOnly="Match.IsUnitSizeKnown" />
                     <span class="caption">@Match.UnitSizeText @Match.PriceText</span>
                 </FormRow>
-                <SfCheckBox Checked="Match.TakesPrice" CheckedChanged="(bool on) => Match.TakesPrice = on" Label="Price from MMS" ID="mms-takes-price" />
-                <p class="caption">Takes its price now, with VAT, and shows it in Prices from MMS whenever it changes there. Nothing is taken without you.</p>
+                <span class="tip-host" data-title="Takes its price now, with VAT. A later one waits in Prices from MMS until you accept it."><SfCheckBox Checked="Match.TakesPrice" CheckedChanged="(bool on) => Match.TakesPrice = on" Label="Price from MMS" ID="mms-takes-price" /></span>
             }
 
             @* Not the dialog's own buttons: Syncfusion's script presses its primary one on Enter in any box (TagsDialog). *@
