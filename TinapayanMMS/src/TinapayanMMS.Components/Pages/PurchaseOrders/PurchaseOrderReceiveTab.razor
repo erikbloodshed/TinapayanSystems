@@ -16,7 +16,7 @@
                   @bind-SelectedItem="State.SelectedReceiveLine" />
     </div>
     <div class="lines-footer">
-        <p class="caption">@(State.CanReceive ? "Drag a row by its row header to move it. Save brings what's typed into stock." : NotYetText)</p>
+        <p class="caption">@(State.CanReceive ? "Save brings what's typed into stock." : NotYetText)</p>
         <div class="button-row">
             @if (State.CanReceive)
             {

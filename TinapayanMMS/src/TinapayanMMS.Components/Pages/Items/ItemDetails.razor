@@ -175,7 +175,7 @@
         State.InventoryType == InventoryType.NonStocked ? "Non-stocked: none of it is kept, so no place has any."
         : !CanEdit || !CanEditStock ? "How much is at each place. Its quantities change with Stock Control's Edit right."
         : !State.StorageTakesTyping ? "Save the new standard unit first: the quantities are in the one it was saved in."
-        : "Type how much is at each place. Save posts each change as an adjustment.";
+        : "Save posts each change as an adjustment.";
 
     private static string UnitText(UnitOfMeasureDetail unit) => UnitPicker.TextOf(unit);
 

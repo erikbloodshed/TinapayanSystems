@@ -685,6 +685,11 @@ textarea.e-input::placeholder,
     margin-bottom: 8px;
 }
 
+/* With nothing said beside them, the buttons under a form's lines keep to the right. */
+.lines-footer > .button-row:only-child {
+    margin-left: auto;
+}
+
 .line-grid th.col-date {
     width: 136px;
 }

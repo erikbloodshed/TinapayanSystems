@@ -26,7 +26,7 @@
                             <label class="report-field">As of <DateField ID="report-as-of" Value="State!.AsOf" ValueChanged="d => State!.AsOf = d ?? State!.AsOf" /></label>
                             @ExportButtons(ReportsState.StockOnHandTitle)
                         </div>
-                        <p class="caption">Every item at every place at the end of the day picked, in the item's standard unit, and in its purchasing unit when it has one. Double-click a row to open its item.</p>
+                        <p class="caption">Every item at every place at the end of the day picked, in the item's standard unit, and in its purchasing unit when it has one.</p>
                         <SelfDrawn>
                             <SfGrid @ref="_stockOnHand" ID="report-stock-on-hand" TValue="StockOnHandRow" DataSource="State!.StockOnHand" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
                                     AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
@@ -96,7 +96,7 @@
                             <label class="report-field">To <DateField ID="report-use-to" Value="State!.ConsumptionTo" ValueChanged="d => State!.ConsumptionTo = d ?? State!.ConsumptionTo" /></label>
                             @ExportButtons(ReportsState.ConsumptionTitle)
                         </div>
-                        <p class="caption">What each department took of each item between the two days: what was transferred to it, less what came back to storage. Filter by department from the funnel in its heading.</p>
+                        <p class="caption">What each department took of each item between the two days: what was transferred to it, less what came back to storage.</p>
                         <SelfDrawn>
                             <SfGrid @ref="_consumption" ID="report-consumption" TValue="ConsumptionRow" DataSource="State!.Consumption" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
                                     AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
@@ -125,7 +125,7 @@
                             <h2 class="section-header">@ReportsState.LowStockTitle</h2>
                             @ExportButtons(ReportsState.LowStockTitle)
                         </div>
-                        <p class="caption">The active items whose stock on hand is at or below their reorder point, with what's on order for them. Purchase Orders' Reorder Stock makes the orders. Double-click a row to open its item.</p>
+                        <p class="caption">The active items whose stock on hand is at or below their reorder point, with what's on order for them. Purchase Orders' Reorder Stock makes the orders.</p>
                         <SelfDrawn>
                             <SfGrid @ref="_lowStock" ID="report-low-stock" TValue="LowStockRow" DataSource="State!.LowStock" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
                                     AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
@@ -156,7 +156,7 @@
                             <h2 class="section-header">@ReportsState.OrderStatusTitle</h2>
                             @ExportButtons(ReportsState.OrderStatusTitle)
                         </div>
-                        <p class="caption">Every line of every purchase order past its draft, newest first: what was ordered, what's come in, and what's still to come while it's on order, in the item's standard unit. Double-click a line to open its order.</p>
+                        <p class="caption">Every line of every purchase order past its draft, newest first: what was ordered, what's come in, and what's still to come while it's on order, in the item's standard unit.</p>
                         <SelfDrawn>
                             <SfGrid @ref="_orderStatus" ID="report-order-status" TValue="OrderStatusRow" DataSource="State!.OrderStatus" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
                                     AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">

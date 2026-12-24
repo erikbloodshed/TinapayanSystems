@@ -4,7 +4,6 @@
 @* One of Settings' tables typed straight into (LookupTableState): the table with its add row, Remove under it, and the
    page's Discard and Save. The page gives its columns, and what else there is to say of it (About). *@
 <section class="card table-card">
-    <p class="caption">Type into any cell, or into the last row to add one.</p>
     <MoreAbout>@About</MoreAbout>
     <div class="table-card-lines">
         <LineGrid TRow="TRow" Items="State.Rows" NewItem="State.NewRow" SelectedItem="State.SelectedRow" SelectedItemChanged="_pick" Header="Header" Row="Row"
