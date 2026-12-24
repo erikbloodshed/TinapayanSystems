@@ -100,6 +100,8 @@ const [port, command, ...args] = process.argv.slice(2);
   process.exit(1);
 });
 
+const NOT_DRAWING = "FAIL the web view draws no frames, so no dialog can open: what needs one wasn't checked. Run it again.";
+
 // Every screen, then Settings' tabs in its dialog, then the first record in each record view's list, as a check before an install: each
 // visit is waited out and read for what a failure shows. Picking a record writes nothing but the view state, as any pick
 // does. Returns the exit code: 1 when anything failed. Quiet, it prints only what failed.
@@ -142,15 +144,28 @@ async function smoke(page, quiet) {
     return state;
   };
 
+  const open = async address => {
+    if (!(await visit(page, address))) {
+      console.log(`FAIL ${address} didn't open: its address never showed`);
+      failures++;
+    }
+  };
+
   for (const address of screens) {
-    await page.evaluate(to => window.Blazor.navigateTo(to), address);
-    await settled(page);
+    await open(address);
     await check(address);
   }
 
   // Settings: the gear opens its dialog over the screen, each tab is shown in turn, and its ✕ closes it again.
-  await page.evaluate(() => document.querySelector("button.activity-item[aria-label='Settings']").click());
-  if (!(await waitInPage(page, () => !!document.querySelector('.settings-dialog.e-popup-open .settings-tab'), null, 10000))) {
+  // Skipped with no frames to open it by: the screens and records need none, so they're checked all the same.
+  const drawing = await draws(page);
+  if (drawing) {
+    await page.evaluate(() => document.querySelector("button.activity-item[aria-label='Settings']").click());
+  }
+  if (!drawing) {
+    console.log(NOT_DRAWING);
+    failures++;
+  } else if (!(await waitInPage(page, () => !!document.querySelector('.settings-dialog.e-popup-open .settings-tab'), null, 10000))) {
     console.log('FAIL the gear didn\'t open Settings');
     failures++;
   } else {
@@ -173,8 +188,7 @@ async function smoke(page, quiet) {
   }
 
   for (const screen of recordScreens) {
-    await page.evaluate(to => window.Blazor.navigateTo(to), screen);
-    await settled(page);
+    await open(screen);
     const name = await page.evaluate(() => {
       // A record's row (a folder's row says whether it's open) that isn't the one picked already: clicking that one
       // changes nothing, so its address wouldn't move.
@@ -205,6 +219,24 @@ async function smoke(page, quiet) {
 async function settled(page) {
   await page.waitForTimeout(1500);
   await page.waitForFunction(() => !document.querySelector('.details-pending'), null, { polling: 100, timeout: 15000 }).catch(() => {});
+}
+
+// Moves to a screen and waits for its address to show, then for the visit to settle; false when it never shows. The time
+// alone isn't enough: a move still on its way closes Settings as it lands, as any move does, so the gear looked broken.
+async function visit(page, address) {
+  await page.evaluate(to => window.Blazor.navigateTo(to), address);
+  const moved = await waitInPage(page, to => location.pathname === `/${to}` || location.pathname.startsWith(`/${to}/`), address);
+  await settled(page);
+  return moved;
+}
+
+// Whether the web view draws frames, given ten seconds to. Syncfusion opens a dialog by frame, so without them none opens,
+// and every step with one would fail as if the app were at fault.
+function draws(page) {
+  return page.evaluate(() => new Promise(resolve => {
+    requestAnimationFrame(() => resolve(true));
+    setTimeout(() => resolve(false), 10000);
+  }));
 }
 
 // Waits for what `query` (run in the page) returns to be truthy, polling by time; false when it never is.
@@ -251,8 +283,13 @@ async function closeCheck(page, browser) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
 
-  await page.evaluate(() => window.Blazor.navigateTo('products'));
-  await settled(page);
+  if (!(await draws(page))) {
+    console.log(NOT_DRAWING);
+    return 1;
+  }
+  if (!(await visit(page, 'products'))) {
+    return fail('products didn\'t open: its address never showed');
+  }
   await page.evaluate(() => document.querySelector('[id^="tree-record-"]')?.click());
   await settled(page);
   const name = await page.evaluate(() => document.getElementById('product-name')?.value);

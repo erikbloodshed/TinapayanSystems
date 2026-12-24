@@ -84,6 +84,8 @@ const [port, command, ...args] = process.argv.slice(2);
   process.exit(1);
 });
 
+const NOT_DRAWING = "FAIL the web view draws no frames, so no dialog can open: what needs one wasn't checked. Run it again.";
+
 // Every screen, then Settings' tabs in its dialog, then the first record in each record screen's list, as a check before an install:
 // each visit is waited out and read for what a failure shows. Picking a record writes nothing but the lists' open
 // folders in view-state.json, as any pick does. Returns the exit code: 1 when anything failed. Quiet, it prints only
@@ -129,15 +131,28 @@ async function smoke(page, quiet) {
     return state;
   };
 
+  const open = async address => {
+    if (!(await visit(page, address))) {
+      console.log(`FAIL ${address} didn't open: its address never showed`);
+      failures++;
+    }
+  };
+
   for (const address of screens) {
-    await page.evaluate(to => window.Blazor.navigateTo(to), address);
-    await settle();
+    await open(address);
     await check(address);
   }
 
   // Settings: the gear opens its dialog over the screen, each tab is shown in turn, and its ✕ closes it again.
-  await page.evaluate(() => document.querySelector("button.activity-item[aria-label='Settings']").click());
-  if (!(await waitInPage(page, () => !!document.querySelector('.settings-dialog.e-popup-open .settings-tab'), null, 10000))) {
+  // Skipped with no frames to open it by: the screens and records need none, so they're checked all the same.
+  const drawing = await draws(page);
+  if (drawing) {
+    await page.evaluate(() => document.querySelector("button.activity-item[aria-label='Settings']").click());
+  }
+  if (!drawing) {
+    console.log(NOT_DRAWING);
+    failures++;
+  } else if (!(await waitInPage(page, () => !!document.querySelector('.settings-dialog.e-popup-open .settings-tab'), null, 10000))) {
     console.log('FAIL the gear didn\'t open Settings');
     failures++;
   } else {
@@ -160,8 +175,7 @@ async function smoke(page, quiet) {
   }
 
   for (const screen of ['raw-materials', 'sub-recipes', 'products']) {
-    await page.evaluate(to => window.Blazor.navigateTo(to), screen);
-    await settle();
+    await open(screen);
     // With every folder closed no record shows: one is opened, a few at most, as a person would.
     for (let opened = 0; opened < 3; opened++) {
       const folder = await page.evaluate(() => {
@@ -210,6 +224,24 @@ async function settled(page) {
   await page.waitForFunction(() => !document.querySelector('.details-pending'), null, { polling: 100, timeout: 15000 }).catch(() => {});
 }
 
+// Moves to a screen and waits for its address to show, then for the visit to settle; false when it never shows. The time
+// alone isn't enough: a move still on its way closes Settings as it lands, as any move does, so the gear looked broken.
+async function visit(page, address) {
+  await page.evaluate(to => window.Blazor.navigateTo(to), address);
+  const moved = await waitInPage(page, to => location.pathname === `/${to}` || location.pathname.startsWith(`/${to}/`), address);
+  await settled(page);
+  return moved;
+}
+
+// Whether the web view draws frames, given ten seconds to. Syncfusion opens a dialog by frame, so without them none opens,
+// and every step with one would fail as if the app were at fault.
+function draws(page) {
+  return page.evaluate(() => new Promise(resolve => {
+    requestAnimationFrame(() => resolve(true));
+    setTimeout(() => resolve(false), 10000);
+  }));
+}
+
 // Waits for what `query` (run in the page) returns to be truthy, polling by time; false when it never is.
 function waitInPage(page, query, arg, timeout = 15000) {
   return page.waitForFunction(query, arg, { polling: 100, timeout }).then(() => true, () => false);
@@ -228,8 +260,13 @@ async function closeCheck(page, browser) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
 
-  await page.evaluate(() => window.Blazor.navigateTo('raw-materials'));
-  await settled(page);
+  if (!(await draws(page))) {
+    console.log(NOT_DRAWING);
+    return 1;
+  }
+  if (!(await visit(page, 'raw-materials'))) {
+    return fail('raw-materials didn\'t open: its address never showed');
+  }
   if (!(await page.evaluate(() => !!document.getElementById('rm-name')))) {
     await page.evaluate(() => [...document.querySelectorAll('.tree-row')].find(r => !r.hasAttribute('aria-expanded'))?.click());
     await settled(page);
