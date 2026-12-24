@@ -100,7 +100,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         await TypeAsync("15");
 
         var picking = PickAsync("Units");
-        _questions.Question.Should().StartWith("Save changes to Rates?");
+        await _dialog.WaitForAssertionAsync(() => _questions.Question.Should().StartWith("Save changes to Rates?"));
         _sections.Showing.Should().Be(TestPages.Rates);
         await _dialog.InvokeAsync(() => _questions.Answer(answer));
         await picking;
