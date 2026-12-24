@@ -63,7 +63,7 @@ internal sealed class StockAdjustmentQueries(IStockAdjustmentRepository adjustme
     {
         AccessRules.EnsureCanView(current.User, AccessArea.StockControl);
         var names = await StockControlQueries.NamesAsync(users, cancellationToken);
-        return [.. (await adjustments.ListAsync(cancellationToken)).Where(a => a.Kind == kind).Select(a => new StockAdjustmentSummary(
+        return [.. (await adjustments.ListAsync(kind, cancellationToken)).Select(a => new StockAdjustmentSummary(
             a.Id, a.Kind, a.Number, a.Status, a.AdjustedOn, a.CreatedByUserId, names.GetValueOrDefault(a.CreatedByUserId, "?"), a.UpdatedAt))];
     }
 

@@ -65,8 +65,7 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
 
     private async Task LoadAsync()
     {
-        var choices = await _queries.GetChoicesAsync(CancellationToken.None);
-        var items = await _queries.ListAsync(CancellationToken.None);
+        var (choices, items) = await BothAsync(_queries.GetChoicesAsync(CancellationToken.None), _queries.ListAsync(CancellationToken.None));
 
         // A category deleted since (Settings → Categories, here or on another PC) is no longer one a form can hold.
         var gone = Choices.Categories.Select(c => c.Id).Except(choices.Categories.Select(c => c.Id)).ToList();

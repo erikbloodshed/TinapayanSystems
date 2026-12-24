@@ -117,7 +117,8 @@ public interface IStockReads
 /// <summary>The purchase orders, each written with its lines, which keep their ids: its received lines refer to them.</summary>
 public interface IPurchaseOrderRepository
 {
-    Task<IReadOnlyList<PurchaseOrder>> ListAsync(CancellationToken cancellationToken);
+    /// <summary>Every order, the newest first, without its lines: how much they order and how much of it has come.</summary>
+    Task<IReadOnlyList<ListedOrder>> ListAsync(CancellationToken cancellationToken);
 
     /// <summary>A supplier's orders with their lines, the oldest first.</summary>
     Task<IReadOnlyList<PurchaseOrder>> OfSupplierAsync(int supplierId, CancellationToken cancellationToken);
@@ -179,6 +180,12 @@ public interface IPurchaseOrderStockRepository
     /// </summary>
     Task SetLinePricesAsync(IReadOnlyList<(int LineId, decimal UnitPrice)> prices, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// An order as a list has it: without its lines, with what they come to in standard units, <paramref name="Came"/> counting
+/// no more of a line than it ordered.
+/// </summary>
+public sealed record ListedOrder(PurchaseOrder Order, decimal Ordered, decimal Came);
 
 /// <summary>The line an item was last ordered on, and whether its order's prices had a tax, and had it in them already.</summary>
 public sealed record LastOrderedLine(PurchaseOrderLine Line, decimal TaxRate, bool PricesIncludeTax)

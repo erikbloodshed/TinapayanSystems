@@ -15,10 +15,11 @@ public sealed class StockAdjustmentRepository(IDbContextFactory<TinapayanMMSDbCo
         await dbContext.Database.ExecuteSqlAsync($"SELECT id FROM stock_adjustments WHERE id = {id} FOR UPDATE", cancellationToken);
     }
 
-    public async Task<IReadOnlyList<StockAdjustment>> ListAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<StockAdjustment>> ListAsync(AdjustmentKind kind, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.StockAdjustments.AsNoTracking().OrderByDescending(f => f.AdjustedOn).ThenByDescending(f => f.Id).ToListAsync(cancellationToken);
+        return await dbContext.StockAdjustments.AsNoTracking().Where(f => f.Kind == kind)
+            .OrderByDescending(f => f.AdjustedOn).ThenByDescending(f => f.Id).ToListAsync(cancellationToken);
     }
 
     public async Task<StockAdjustment?> FindAsync(int id, CancellationToken cancellationToken)

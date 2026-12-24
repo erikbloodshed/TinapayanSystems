@@ -73,9 +73,9 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         reopened.Status.Should().Be(PurchaseOrderStatus.PartlyReceived, "reopening leaves what came (docs/adr/0045)");
         await On<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, reopened.UpdatedAt, "Changed our mind"), Cancellation);
 
-        (await On<ISupplierEditor>(buyer).GetOrdersAsync(placed.SupplierId, Cancellation)).Should().Contain(o => o.Id == placed.Id && o.Number == placed.Number && o.OrderedOn == placed.OrderedOn);
+        (await On<ISupplierEditor>(buyer).GetOrdersAsync(placed.SupplierId, Cancellation)).Should().Contain(o => o.Id == placed.Id && o.Number == placed.Number && o.OrderedOn == placed.OrderedOn && o.Total == 4500m);
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Should().Match<PurchaseOrderSummary>(
-            o => o.Number == "PO-2026-0001" && o.Status == PurchaseOrderStatus.ClosedShort && o.Total == 4500m);
+            o => o.Number == "PO-2026-0001" && o.Status == PurchaseOrderStatus.ClosedShort && !o.AllIn);
 
         var otherId = await On<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(draft with { Id = 0, Number = null, Lines = [new PurchaseOrderLineDetail(0, flour, sack, 1m, 1000m)] }, null), Cancellation);
         var other = await On<IPurchaseOrderQueries>(buyer).GetAsync(otherId, Cancellation);

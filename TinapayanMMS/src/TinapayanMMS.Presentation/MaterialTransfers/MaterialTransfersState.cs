@@ -93,8 +93,7 @@ public sealed class MaterialTransfersState : RecordViewState<MaterialTransferFor
 
     private async Task LoadAsync()
     {
-        var choices = await _transferring.Queries.GetChoicesAsync(CancellationToken.None);
-        var summaries = await _transferring.Queries.ListAsync(CancellationToken.None);
+        var (choices, summaries) = await BothAsync(_transferring.Queries.GetChoicesAsync(CancellationToken.None), _transferring.Queries.ListAsync(CancellationToken.None));
         var forms = Tabs.All.Select(tab => tab.Form).ToList();
         var loads = forms.Select(form => (Form: form, Load: form.BeginLoad())).ToList();
         RefreshingEach(forms, () =>

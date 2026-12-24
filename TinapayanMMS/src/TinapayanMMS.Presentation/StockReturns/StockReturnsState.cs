@@ -75,8 +75,7 @@ public sealed class StockReturnsState : RecordViewState<StockReturnForm>, IForms
 
     private async Task LoadAsync()
     {
-        var choices = await _queries.GetChoicesAsync(CancellationToken.None);
-        var summaries = await _queries.ListAsync(CancellationToken.None);
+        var (choices, summaries) = await BothAsync(_queries.GetChoicesAsync(CancellationToken.None), _queries.ListAsync(CancellationToken.None));
         var forms = Tabs.All.Select(tab => tab.Form).ToList();
         var loads = forms.Select(form => (Form: form, Load: form.BeginLoad())).ToList();
         RefreshingEach(forms, () =>

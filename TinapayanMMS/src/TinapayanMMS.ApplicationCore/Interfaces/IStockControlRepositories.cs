@@ -1,11 +1,13 @@
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Interfaces;
 
 /// <summary>The wastage reports and adjustments, each written with its lines.</summary>
 public interface IStockAdjustmentRepository
 {
-    Task<IReadOnlyList<StockAdjustment>> ListAsync(CancellationToken cancellationToken);
+    /// <summary>The wastage reports, or the adjustments, the newest first, without their lines.</summary>
+    Task<IReadOnlyList<StockAdjustment>> ListAsync(AdjustmentKind kind, CancellationToken cancellationToken);
 
     Task<StockAdjustment?> FindAsync(int id, CancellationToken cancellationToken);
 

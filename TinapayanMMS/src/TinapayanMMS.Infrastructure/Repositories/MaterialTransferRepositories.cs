@@ -12,8 +12,12 @@ public sealed class MaterialTransferRepository(IDbContextFactory<TinapayanMMSDbC
     public async Task<IReadOnlyList<MaterialTransfer>> ListAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.MaterialTransfers.AsNoTracking().Include(t => t.Lines)
+        var transfers = await dbContext.MaterialTransfers.AsNoTracking()
             .OrderByDescending(t => t.TransferredOn).ThenByDescending(t => t.Id).ToListAsync(cancellationToken);
+        var drafts = transfers.Where(t => t.Status == MaterialTransferStatus.Draft).ToDictionary(t => t.Id);
+        var lines = await dbContext.Set<IssuedLine>().AsNoTracking().Where(l => drafts.Keys.Contains(l.MaterialTransferId)).ToListAsync(cancellationToken);
+        lines.ForEach(l => drafts[l.MaterialTransferId].Lines.Add(l));
+        return transfers;
     }
 
     public async Task<MaterialTransfer?> FindAsync(int id, CancellationToken cancellationToken)
@@ -75,8 +79,12 @@ public sealed class StockReturnRepository(IDbContextFactory<TinapayanMMSDbContex
     public async Task<IReadOnlyList<StockReturn>> ListAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        return await dbContext.StockReturns.AsNoTracking().Include(r => r.Lines)
+        var returns = await dbContext.StockReturns.AsNoTracking()
             .OrderByDescending(r => r.ReturnedOn).ThenByDescending(r => r.Id).ToListAsync(cancellationToken);
+        var drafts = returns.Where(r => r.Status == ReturnStatus.Draft).ToDictionary(r => r.Id);
+        var lines = await dbContext.Set<StockReturnLine>().AsNoTracking().Where(l => drafts.Keys.Contains(l.StockReturnId)).ToListAsync(cancellationToken);
+        lines.ForEach(l => drafts[l.StockReturnId].Lines.Add(l));
+        return returns;
     }
 
     public async Task<StockReturn?> FindAsync(int id, CancellationToken cancellationToken)

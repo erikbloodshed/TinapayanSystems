@@ -20,6 +20,9 @@ public interface IItemRepository
     /// <summary>The catalog entries of a supplier, with their items.</summary>
     Task<IReadOnlyList<(SupplierItem Entry, Item Item)>> CatalogOfAsync(int supplierId, CancellationToken cancellationToken);
 
+    /// <summary>Every supplier's catalog entries.</summary>
+    Task<IReadOnlyList<SupplierItem>> CatalogEntriesAsync(CancellationToken cancellationToken);
+
     /// <summary>Writes the item's name and category alone, stamping it saved now (the list's Rename and moves).</summary>
     Task UpdateNameAndCategoryAsync(int id, string name, int? categoryId, CancellationToken cancellationToken);
 

@@ -39,11 +39,17 @@ public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbCont
         PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived,
     ];
 
-    public async Task<IReadOnlyList<PurchaseOrder>> ListAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ListedOrder>> ListAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var orders = await dbContext.PurchaseOrders.AsNoTracking().Include(o => o.Lines).OrderByDescending(o => o.OrderedOn).ThenByDescending(o => o.Id).ToListAsync(cancellationToken);
-        orders.ForEach(o => o.Status = PurchaseOrderRules.Now(o.Status));
+        // Added up by the database: every line of every order, read to be added up here, took most of the list's time.
+        var orders = await dbContext.PurchaseOrders.AsNoTracking().OrderByDescending(o => o.OrderedOn).ThenByDescending(o => o.Id)
+            .Select(o => new ListedOrder(
+                o,
+                o.Lines.Sum(l => l.StandardQuantity),
+                o.Lines.Sum(l => l.ReceivedStandardQuantity < l.StandardQuantity ? l.ReceivedStandardQuantity : l.StandardQuantity)))
+            .ToListAsync(cancellationToken);
+        orders.ForEach(o => o.Order.Status = PurchaseOrderRules.Now(o.Order.Status));
         return orders;
     }
 

@@ -75,8 +75,7 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
 
     private async Task LoadAsync()
     {
-        var choices = await _choices.GetChoicesAsync(CancellationToken.None);
-        var summaries = await _queries.ListAsync(Kind, CancellationToken.None);
+        var (choices, summaries) = await BothAsync(_choices.GetChoicesAsync(CancellationToken.None), _queries.ListAsync(Kind, CancellationToken.None));
         var forms = Tabs.All.Select(tab => tab.Form).ToList();
         var loads = forms.Select(form => (Form: form, Load: form.BeginLoad())).ToList();
         RefreshingEach(forms, () =>

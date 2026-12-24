@@ -75,12 +75,14 @@ internal sealed class PurchaseOrderQueries(
     {
         AccessRules.EnsureCanView(current.User, AccessArea.PurchaseOrders);
         var names = (await suppliers.ListAsync(cancellationToken)).ToDictionary(s => s.Id, s => s.Name);
-        // At the rate it was last saved at: each save takes Settings' while its lines can change.
-        return [.. (await orders.ListAsync(cancellationToken)).Select(o => new PurchaseOrderSummary(
-            o.Id, o.Number, o.Status, o.OrderedOn, o.SupplierId, names.GetValueOrDefault(o.SupplierId, "?"), o.ExpectedOn,
-            PurchaseOrderTotals.Of(o).Total,
-            o.CreatedByUserId, o.UpdatedAt, PurchaseOrderRules.ReceivedPercent(o.Lines.Select(l => (l.StandardQuantity, l.ReceivedStandardQuantity))),
-            AllIn: !PurchaseOrderRules.EndsShort(o.Lines)))];
+        return [.. (await orders.ListAsync(cancellationToken)).Select(listed =>
+        {
+            var o = listed.Order;
+            return new PurchaseOrderSummary(
+                o.Id, o.Number, o.Status, o.OrderedOn, o.SupplierId, names.GetValueOrDefault(o.SupplierId, "?"), o.ExpectedOn,
+                o.CreatedByUserId, o.UpdatedAt, PurchaseOrderRules.ReceivedPercent([(listed.Ordered, listed.Came)]),
+                AllIn: PurchaseOrderRules.Remaining(listed.Ordered, listed.Came) == 0m);
+        })];
     }
 
     public async Task<PurchaseOrderDetail> GetAsync(int id, CancellationToken cancellationToken)
@@ -97,7 +99,7 @@ internal sealed class PurchaseOrderQueries(
         var all = await items.ListAsync(cancellationToken);
         var allSuppliers = await suppliers.ListAsync(cancellationToken);
         var allSchemes = await schemes.GetAllAsync(cancellationToken);
-        var (prices, starts) = await CatalogPricesAsync(allSuppliers, cancellationToken);
+        var (prices, starts) = await CatalogPricesAsync(all, allSuppliers, cancellationToken);
         var stores = await settings.GetAsync(cancellationToken);
         return new(
             [.. all.Select(ReceivingItems.ChoiceOf)],
@@ -133,17 +135,18 @@ internal sealed class PurchaseOrderQueries(
 
     // Every supplier's catalog prices, each per its item's purchasing unit, and the taxing scheme and VAT the orders of each start with.
     private async Task<(List<CatalogPrice> Prices, List<SupplierTaxingScheme> Starts)> CatalogPricesAsync(
-        IReadOnlyList<Supplier> all, CancellationToken cancellationToken)
+        IReadOnlyList<Item> allItems, IReadOnlyList<Supplier> allSuppliers, CancellationToken cancellationToken)
     {
-        List<CatalogPrice> prices = [];
-        foreach (var supplier in all)
-        {
-            prices.AddRange((await items.CatalogOfAsync(supplier.Id, cancellationToken))
-                .Select(c => new CatalogPrice(supplier.Id, c.Item.Id, c.Entry.LastPrice, c.Item.PurchasingFactor ?? 1m)));
-        }
+        var factors = allItems.ToDictionary(i => i.Id, i => i.PurchasingFactor ?? 1m);
+        List<CatalogPrice> prices =
+        [
+            // An item added since the items were read has no factor here, and isn't among the choices either.
+            .. (await items.CatalogEntriesAsync(cancellationToken)).Where(c => factors.ContainsKey(c.ItemId))
+                .Select(c => new CatalogPrice(c.SupplierId, c.ItemId, c.LastPrice, factors[c.ItemId])),
+        ];
 
         var including = await orders.SuppliersIncludingTaxAsync(cancellationToken);
-        return (prices, [.. all.Select(s => new SupplierTaxingScheme(s.Id, s.TaxingSchemeId, including.Contains(s.Id) ? VatType.Inclusive : VatType.Exclusive))]);
+        return (prices, [.. allSuppliers.Select(s => new SupplierTaxingScheme(s.Id, s.TaxingSchemeId, including.Contains(s.Id) ? VatType.Inclusive : VatType.Exclusive))]);
     }
 
     public async Task<IReadOnlyList<ReorderLine>> ReorderAsync(CancellationToken cancellationToken)
@@ -154,6 +157,7 @@ internal sealed class PurchaseOrderQueries(
         var unitNames = (await units.GetAllAsync(cancellationToken)).ToDictionary(u => u.Id, u => u.Abbreviation);
         var supplierNames = (await suppliers.ListAsync(cancellationToken)).Where(s => s.IsActive).ToDictionary(s => s.Id, s => s.Name);
         var lastOrdered = (await orders.LastOrderedLinesAsync(cancellationToken)).ToDictionary(l => l.Line.ItemId);
+        var lastPrices = (await items.CatalogEntriesAsync(cancellationToken)).ToDictionary(c => (c.SupplierId, c.ItemId), c => c.LastPrice);
         List<ReorderLine> due = [];
         // A non-stocked item (docs/adr/0047) has no stock to run low.
         foreach (var item in (await items.ListAsync(cancellationToken)).Where(i => i.IsActive && i.ReorderPoint is not null && ReceivingItems.IsStocked(i)))
@@ -170,8 +174,7 @@ internal sealed class PurchaseOrderQueries(
             decimal? price = null;
             if (supplierId is { } supplier)
             {
-                var catalog = await items.CatalogOfAsync(supplier, cancellationToken);
-                if (catalog.FirstOrDefault(c => c.Item.Id == item.Id) is { Entry.LastPrice: > 0m and var last })
+                if (lastPrices.GetValueOrDefault((supplier, item.Id)) is > 0m and var last)
                 {
                     price = last;
                 }

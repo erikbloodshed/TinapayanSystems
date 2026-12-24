@@ -9,7 +9,10 @@ namespace TinapayanMMS.ApplicationCore.Interfaces;
 /// </summary>
 public interface IMaterialTransferRepository
 {
-    /// <summary>Every transfer, newest first, with its lines.</summary>
+    /// <summary>
+    /// Every transfer, newest first, a draft with its lines, in no order. A transferred one is without: they've moved, and
+    /// nothing changes them until it's reopened (docs/adr/0050), which makes it a draft.
+    /// </summary>
     Task<IReadOnlyList<MaterialTransfer>> ListAsync(CancellationToken cancellationToken);
 
     /// <summary>One transfer with its lines in their order; null when it's gone.</summary>
@@ -39,7 +42,7 @@ public sealed record ReturnSource(
 /// <summary>The returns, to a supplier and to storage (docs/adr/0050). A save writes what it's given, as a transfer's does.</summary>
 public interface IStockReturnRepository
 {
-    /// <summary>Every return, newest first, with its lines.</summary>
+    /// <summary>Every return, newest first, a draft with its lines, as the transfers are listed.</summary>
     Task<IReadOnlyList<StockReturn>> ListAsync(CancellationToken cancellationToken);
 
     Task<StockReturn?> FindAsync(int id, CancellationToken cancellationToken);
