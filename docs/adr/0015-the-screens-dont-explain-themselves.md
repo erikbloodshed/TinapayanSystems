@@ -25,6 +25,7 @@ people who know them. The user manual says all of it already.
   - **a tooltip** only for what the label can't say: a limit, a unit, a default, a consequence. A few words, no full stop unless
     there are two: "Per unit, VAT included if vatable", "Not after goods are received". A button with a label has none otherwise;
   - **a button with only an icon** has its name for a tooltip, with its shortcut: "Undo (Ctrl+Z)". It's its accessible name too;
+  - **a Save** says its key, whatever else its tooltip says: "Save (Ctrl+S)", "Ctrl+S" where it has a label (`SaveButton`);
   - **an empty table or pane**: "No requisitions." or "No order open.";
   - **a message** says what happened, and what's next only if someone else does it: "Password changed.";
   - **a question** says what's lost or can't be undone, and no more: "Stock is updated. This can't be undone.";

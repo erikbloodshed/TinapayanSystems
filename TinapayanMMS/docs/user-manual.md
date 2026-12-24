@@ -84,7 +84,7 @@ TinapayanRMS and TinapayanSMS:
 
 Each page has its name at its top and, at the right, who it's for: **Everyone in the shop** (kept with the shop's data, the same on every PC), **Only you, on every PC** (kept with your account), **Only you, on this PC**, or **This PC**.
 
-**Save and Discard** are at the foot of a page, and can be pressed once something on it has changed. **Save** keeps every change on the page; **Discard** puts the page back as last saved. Leaving a page with changes you haven't saved, for another page, by closing Settings, by going to another screen or by closing the app, asks first: **Yes** saves them, **No** throws them away, and **Cancel** stays on the page.
+**Save and Discard** are at the foot of a page, and can be pressed once something on it has changed. **Save** (**Ctrl+S**) keeps every change on the page; **Discard** puts the page back as last saved. Leaving a page with changes you haven't saved, for another page, by closing Settings, by going to another screen or by closing the app, asks first: **Yes** saves them, **No** throws them away, and **Cancel** stays on the page.
 
 Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type does nothing. Going to another screen closes it too.
 
@@ -319,7 +319,7 @@ unit (**Non-stocked** for an item whose stock isn't kept). Type part of a name i
   **Undo** to take it back. Categories themselves are added, renamed and deleted in **Settings → Categories**.
 
 An item's tab has its **Name**, **Category** and **Inventory Type** at the top, under its figures, and two tabs along the bottom. Above the
-figures: **Save**, **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to how it was last saved).
+figures: **Save** (Ctrl+S), **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to how it was last saved).
 
 - **Name**: an item's own, and no two items share one, whatever their capitals.
 - **Category**: pick one, or type a name that isn't one yet and leave the box: you're asked whether to add it (with the

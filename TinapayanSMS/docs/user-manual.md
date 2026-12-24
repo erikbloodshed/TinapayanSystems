@@ -44,7 +44,7 @@ Customers, Products and Sales Orders each show a **list** on the left, in folder
 
 - **Click** a record to show it in the *preview* tab, which the next click reuses. **Double-click** it, or change something in it, to keep its tab open.
 - **New** (the + over the list) opens a new record in a tab of its own.
-- **Save** saves the tab showing. **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**) take back and put back changes in that tab, each tab its own.
+- **Save** (**Ctrl+S**) saves the tab showing. **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**) take back and put back changes in that tab, each tab its own.
 - A tab with changes not yet saved shows a dot. Closing it asks first.
 - **Search**, over the list, narrows it to the records whose name has every word typed.
 - An empty box is blank: its label beside it says what goes in it, and many say more when you hold the pointer over them. A table with no lines yet is blank too, its empty row ready to type into.
@@ -118,7 +118,7 @@ The gear at the bottom of the activity bar opens **Settings** in a window of its
 
 Each page has its name at its top and, at the right, who it's for: **Everyone in the shop** (kept with the shop's data, the same on every PC), **Only you, on this PC**, or **This PC**.
 
-**Save and Discard** are at the foot of a page, and can be pressed once something on it has changed. **Save** keeps every change on the page; **Discard** puts the page back as last saved. Leaving a page with changes you haven't saved, for another page, by closing Settings, by going to another screen or by closing the app, asks first: **Yes** saves them, **No** throws them away, and **Cancel** stays on the page.
+**Save and Discard** are at the foot of a page, and can be pressed once something on it has changed. **Save** (**Ctrl+S**) keeps every change on the page; **Discard** puts the page back as last saved. Leaving a page with changes you haven't saved, for another page, by closing Settings, by going to another screen or by closing the app, asks first: **Yes** saves them, **No** throws them away, and **Cancel** stays on the page.
 
 Close Settings with its **✕** at the top right. **Esc** doesn't close it, so a stray press while you type does nothing. Going to another screen closes it too.
 

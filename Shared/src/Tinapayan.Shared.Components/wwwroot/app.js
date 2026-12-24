@@ -144,6 +144,94 @@ document.addEventListener("keydown", e => {
     e.stopPropagation();
 }, true);
 
+// Ctrl+S (and a Mac's Cmd+S) presses the Save on show (SaveButton), wherever the cursor is. The browser's own, which saves
+// the page as a file, never comes up, Save or no Save. The Saves on the screen, by the class each is found by.
+const saveButtons = new Map();
+
+// The top dialog while one is open: the key is for what's in it, never for the screen under it. Null while there's none.
+const topDialog = () => [...document.querySelectorAll(".e-dialog.e-popup-open")].at(-1) ?? null;
+
+// The Saves a press of the key is still at: another press waits for none of them, it's dropped.
+const savesUnderWay = new Set();
+
+// The Save the key presses: the one whose row or card the cursor is in, where the Save is only that row's or card's
+// (SaveButton's For), or else the screen's.
+const saveButtonFor = (dialog, cursor) => {
+    const shown = [...(dialog ?? document).querySelectorAll("button.save-key")].filter(button => button.getClientRects().length > 0);
+    const placeOf = button => button.classList.contains("saves-row") ? button.closest("tr")
+        : button.classList.contains("saves-card") ? button.closest(".card") : null;
+    return shown.find(button => placeOf(button)?.contains(cursor)) ?? shown.find(button => placeOf(button) === null);
+};
+
+document.addEventListener("keydown", e => {
+    const isMac = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || "");
+    const shortcut = e.ctrlKey !== e.metaKey && (e.ctrlKey || isMac);
+    if (!shortcut || e.altKey || e.shiftKey || e.key.toLowerCase() !== "s") {
+        return;
+    }
+    e.preventDefault();
+    const active = document.activeElement;
+    const dialog = topDialog();
+    const button = saveButtonFor(dialog, active);
+    const key = button && [...button.classList].find(name => saveButtons.has(name));
+    if (e.repeat || !key || savesUnderWay.has(key)) {
+        return;
+    }
+    const dotNet = saveButtons.get(key);
+    savesUnderWay.add(key);
+
+    // The field with the cursor is left first, as a click on Save leaves it, so what's half typed is saved too. A picker
+    // tells the app what was typed into it only a moment after it's left: a click is that long, and so is the wait here.
+    const restore = window.tinapayanVim.holdCursor();
+    const inField = active instanceof HTMLElement && active !== document.body;
+    if (inField) {
+        active.blur();
+    }
+
+    // Until the cursor is back, what's typed has no field to go to, and the Vim keys would take it for commands.
+    const dropKeys = typed => {
+        if (inField && !typed.ctrlKey && !typed.altKey && !typed.metaKey && topDialog() === dialog && document.activeElement === document.body) {
+            typed.preventDefault();
+            typed.stopImmediatePropagation();
+        }
+    };
+    window.addEventListener("keydown", dropKeys, true);
+    const finish = () => {
+        window.removeEventListener("keydown", dropKeys, true);
+        savesUnderWay.delete(key);
+    };
+    setTimeout(() => {
+        // Leaving the field asked something, or took the Save away: there's nothing to press until that's answered.
+        if (topDialog() !== dialog || !button.isConnected) {
+            finish();
+            return;
+        }
+        dotNet.invokeMethodAsync("SaveFromKeyAsync")
+            .catch(error => console.error("Save didn't go through.", error))
+            .finally(() => {
+                // Unless the user, or what the save opened, has put the cursor somewhere meanwhile.
+                const putBack = () => {
+                    if (topDialog() === dialog && (document.activeElement ?? document.body) === document.body) {
+                        restore();
+                    }
+                };
+                putBack();
+                finish();
+
+                // A table drawing its saved lines afresh a moment later takes the cursor's box with it: put back once more.
+                let box = document.activeElement;
+                const redraws = new MutationObserver(() => {
+                    if (box && !box.isConnected) {
+                        putBack();
+                        box = document.activeElement;
+                    }
+                });
+                redraws.observe(document.body, { childList: true, subtree: true });
+                setTimeout(() => redraws.disconnect(), 500);
+            });
+    }, inField ? 100 : 0);
+});
+
 // The pane a drag scrolls: the nearest element from `from` up that scrolls up and down and has more than it shows.
 const scrollingPane = from => {
     for (let at = from; at && at !== document.body; at = at.parentElement) {
@@ -1230,6 +1318,13 @@ window.tinapayan = {
         };
         document.addEventListener("keydown", handler);
         return { dispose: () => document.removeEventListener("keydown", handler) };
+    },
+
+    // A Save (SaveButton) for Ctrl+S to press while it's on show: the button with the class `key`. Returns an object whose
+    // dispose() unregisters it.
+    registerSaveKey(dotNet, key) {
+        saveButtons.set(key, dotNet);
+        return { dispose: () => saveButtons.delete(key) };
     },
 
     // While the window is locked (Layout/SignInScreen), no key reaches the screens waiting under the sign-in panel: the

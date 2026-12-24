@@ -14,7 +14,7 @@
                 <ActionButton Icon="AppIcon.Print" Tooltip="Print" OnClick="Print" />
                 @if (State!.IsEditable)
                 {
-                    <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Tooltip="Save" />
+                    <SaveButton Command="State!.SaveCommand" Primary="false" />
                     <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
                     <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
                     <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert" />

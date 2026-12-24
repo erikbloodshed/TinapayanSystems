@@ -49,7 +49,7 @@
                          Tooltip="@($"0 = never, {PasswordRules.MaxAutoLockMinutes} maximum")" />
         </FormRow>
         <div class="button-row form-extra">
-            <CommandButton Command="State!.SaveAutoLockCommand" Icon="AppIcon.Save" Label="Save" />
+            <SaveButton Command="State!.SaveAutoLockCommand" For="SaveScope.Card" Label="Save" Primary="false" />
         </div>
     </section>
 </div>

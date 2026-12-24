@@ -35,7 +35,7 @@
                         }
                         <td><SfCheckBox @bind-Checked="member.IsActive" /></td>
                         <td class="button-row">
-                            <ActionButton Icon="AppIcon.Save" Tooltip="Save" Flat="true" Disabled="!member.IsChanged" OnClick="() => State!.SaveAsync(member)" />
+                            <SaveButton Command="SaveOf(member)" For="SaveScope.Row" Flat="true" Primary="false" />
                             <ActionButton Icon="AppIcon.Delete" Tooltip="Delete" Flat="true" OnClick="() => State!.DeleteAsync(member)" />
                         </td>
                     </tr>
@@ -58,4 +58,17 @@
 
 @code {
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    // A member's own Save, one for as long as the row is there, so it can't run twice at once.
+    private readonly Dictionary<StaffRow, ScreenCommand> _saves = [];
+
+    private ScreenCommand SaveOf(StaffRow member)
+    {
+        if (!_saves.TryGetValue(member, out var save))
+        {
+            _saves[member] = save = new ScreenCommand(() => State!.SaveAsync(member), () => member.IsChanged);
+        }
+
+        return save;
+    }
 }

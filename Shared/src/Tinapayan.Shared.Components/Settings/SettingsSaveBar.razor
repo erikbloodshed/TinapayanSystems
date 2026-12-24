@@ -6,7 +6,7 @@
 <div class="settings-save-bar @(Form.HasUnsavedChanges ? "has-changes" : null)">
     <span class="settings-save-state" role="status">@(Form.HasUnsavedChanges ? "Unsaved changes" : null)</span>
     <CommandButton Command="Form.DiscardCommand" Icon="AppIcon.Cancel" Label="Discard" />
-    <CommandButton Command="Form.SaveCommand" Icon="AppIcon.Save" Label="@SaveLabel" Primary="true" Tooltip="@SaveTooltip" />
+    <SaveButton Command="Form.SaveCommand" Label="@SaveLabel" Tooltip="@SaveTooltip" />
 </div>
 
 @code {

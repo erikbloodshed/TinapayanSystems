@@ -16,8 +16,7 @@
             <TextField ID="rms-key" @bind-Value="State!.Key" Password="true" Tooltip="From recipeapi.json" />
         </FormRow>
         <div class="button-row">
-            <CommandButton Command="State!.SaveAndTestCommand" Icon="AppIcon.Save" Label="Save and Test" Primary="true"
-                           Tooltip="Then syncs recipes" />
+            <SaveButton Command="State!.SaveAndTestCommand" Label="Save and Test" Tooltip="Then syncs recipes" />
         </div>
     </section>
 </div>

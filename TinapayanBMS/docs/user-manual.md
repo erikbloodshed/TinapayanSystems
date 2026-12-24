@@ -174,14 +174,14 @@ What the order procedure works with, kept in the app's data for every PC. It has
 
 The people who sign for the order procedure's steps, and their roles (SOP-PRD-001, section 2): Production Planner, Dry and Wet Storekeepers, the Purchasing and Warehouse Officer (P&W Officer), Production Supervisor, QA, Line Lead and Upper Management. Wherever a step is signed, the screens offer only those who hold its role: who decided for QA on an order, who prepared and who approved a schedule. Whoever prepared a schedule isn't offered to approve it.
 
-- **Add** someone: type their name under **New**, pick their first role in **As**, and press **Add**. Tick their other roles on their row, then press its **Save**.
+- **Add** someone: type their name under **New**, pick their first role in **As**, and press **Add**. Tick their other roles on their row, then press its **Save** (or **Ctrl+S** with the cursor in the row).
 - The **P&W Officer** signs nothing in TinapayanBMS any more: buying, receiving and releasing are done in TinapayanMMS, where each person signs in.
 - An appointed **alternate** is given the role they cover too.
 - Someone who leaves is made inactive (untick **Active**, then **Save**), or deleted. What they signed keeps their name either way.
 
 ### Printing
 
-How the weighing sheet, the labels and the plan are laid out, printed or exported to PDF. It has two cards, and either card's **Save** keeps both.
+How the weighing sheet, the labels and the plan are laid out, printed or exported to PDF. It has two cards, and either card's **Save** (or **Ctrl+S**) keeps both.
 
 **Paper**:
 
@@ -368,7 +368,7 @@ At the top of a plan's tab are its buttons, its **Name**, **Make On** and **Half
 - **Made** and **Left Over**: once the plan is baked, type how many units were made, and how many were left over unsold, then **Save** the plan. Left Over can't be more than Made. Production Results adds them up.
 - **Use spare** buttons, under the table, add a product's spare pieces to the plan: *30 Ube Roll* adds 30 Ube Rolls that the batches already being made have room for, so nothing more is mixed.
 
-**Undo** (**Ctrl+Z**) takes back the last change, and **Redo** (**Ctrl+Y**) puts it back. While a dialog is open over the screen, the keys leave it as it is.
+**Save** (**Ctrl+S**) keeps the changes, **Undo** (**Ctrl+Z**) takes back the last one, and **Redo** (**Ctrl+Y**) puts it back. While a dialog is open over the screen, the keys leave it as it is.
 
 ### The mixing sheet
 

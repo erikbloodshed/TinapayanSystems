@@ -8,8 +8,8 @@
 
 @* How printouts are laid out, kept in the database for every computer the shop prints from (PrintSettings): the paper,
    which way up and the margins; then what's on each printout: the shop's heading and the note at each page's foot, the
-   type's size. Print and Export to PDF use it (the weighing sheet, the labels, the plan); one Save keeps both
-   cards. *@
+   type's size. Print and Export to PDF use it (the weighing sheet, the labels, the plan); either Save keeps
+   both cards, and Ctrl+S presses the first. *@
 <div class="card-wrap">
     <section class="card fixed-card">
         <h2 class="section-header">Paper</h2>
@@ -29,7 +29,7 @@
         <p class="caption form-extra">@State!.PrintedAreaText</p>
 
         <div class="button-row form-extra">
-            <CommandButton Command="State!.SaveCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
+            <SaveButton Command="State!.SaveCommand" Label="Save" />
         </div>
     </section>
 

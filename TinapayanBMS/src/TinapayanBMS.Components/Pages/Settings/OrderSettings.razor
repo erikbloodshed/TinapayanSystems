@@ -23,7 +23,7 @@
                         <td><TextField ID="@($"store-{store.Id}")" @bind-Value="store.Name" /></td>
                         <td><SfCheckBox @bind-Checked="store.IsActive" /></td>
                         <td class="button-row">
-                            <ActionButton Icon="AppIcon.Save" Tooltip="Save" Flat="true" Disabled="!store.IsChanged" OnClick="() => State!.SaveStoreAsync(store)" />
+                            <SaveButton Command="SaveOf(store)" For="SaveScope.Row" Flat="true" Primary="false" />
                             <ActionButton Icon="AppIcon.Delete" Tooltip="Delete" Flat="true" OnClick="() => State!.DeleteStoreAsync(store)" />
                         </td>
                     </tr>
@@ -45,11 +45,24 @@
             <span class="tip-host" data-title="Later orders go to the next cycle"><SfTimePicker ID="cut-off" TValue="TimeOnly?" @bind-Value="State!.CutOffTime" Format="h:mm tt" Step="30" Placeholder="None" ShowClearButton="true" /></span>
         </FormRow>
         <div class="button-row form-extra">
-            <CommandButton Command="State!.SaveCutOffCommand" Icon="AppIcon.Save" Label="Save" Primary="true" />
+            <SaveButton Command="State!.SaveCutOffCommand" For="SaveScope.Card" Label="Save" />
         </div>
     </section>
 </div>
 
 @code {
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    // A store's own Save, one for as long as the row is there, so it can't run twice at once.
+    private readonly Dictionary<StoreRow, ScreenCommand> _saves = [];
+
+    private ScreenCommand SaveOf(StoreRow store)
+    {
+        if (!_saves.TryGetValue(store, out var save))
+        {
+            _saves[store] = save = new ScreenCommand(() => State!.SaveStoreAsync(store), () => store.IsChanged);
+        }
+
+        return save;
+    }
 }

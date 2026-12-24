@@ -17,7 +17,7 @@
             <TextField ID="mms-key" @bind-Value="State!.Key" Password="true" Tooltip="From TinapayanMMS → Settings → Connected Apps" />
         </FormRow>
         <div class="button-row">
-            <CommandButton Command="State!.SaveAndTestCommand" Icon="AppIcon.Save" Label="Save and Test" Primary="true" />
+            <SaveButton Command="State!.SaveAndTestCommand" Label="Save and Test" />
         </div>
         @if (State!.Shown is { } shown)
         {

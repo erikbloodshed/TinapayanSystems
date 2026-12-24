@@ -959,7 +959,8 @@ window.tinapayanVim = (() => {
 
         // Remembers where the cursor is and whether it was typing, for something that has to take it away for a moment
         // (undo leaves the field so the step shows in it). The function returned puts it back as it was, keys on or off:
-        // in the same control, or, where the step drew a table's lines afresh, in the same cell of the same table.
+        // in the same control, or, where the step drew a table's lines afresh, in the same cell of the same table, or, where
+        // a save drew a new record's boxes afresh, in the box with the same id.
         holdCursor() {
             const element = document.activeElement;
             const was = mode;
@@ -971,6 +972,9 @@ window.tinapayanVim = (() => {
             };
             return () => {
                 let target = element instanceof HTMLElement && element !== document.body && document.body.contains(element) ? element : null;
+                if (!target && element?.id) {
+                    target = document.getElementById(element.id);
+                }
                 if (!target && place) {
                     const table = document.querySelectorAll(".line-grid")[place.grid];
                     const rows = table ? lineRows(table) : [];
