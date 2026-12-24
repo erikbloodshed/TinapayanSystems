@@ -9,6 +9,7 @@ using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Purchasing;
 using TinapayanMMS.Presentation.Tests.Fixtures;
 using TinapayanMMS.Tests.Common.Fixtures;
@@ -64,7 +65,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         form.SuccessMessage.Should().Be("PO-2026-0001 is saved: goods can come against it.");
         (form.Number, form.Status, form.StatusText, form.CanEditOrder).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, "Open", true));
         (form.ShowsReceiveTab, form.CanReceive, form.ReceiveNotYetText).Should().Be((true, true, (string?)null));
-        buyerView.List.Rows.Should().ContainSingle().Which.StatusText.Should().Be("Open");
+        buyerView.List.Rows.Should().ContainSingle().Which.Entry.Status.Should().Be("Open");
         buyerView.Form!.DeleteCommand.CanExecute().Should().BeFalse("only an administrator deletes a numbered order");
 
         // The order changed and a line typed to receive: one Save keeps both, the order first.
@@ -615,7 +616,8 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         form.ErrorMessage.Should().BeNull();
         (form.Status, form.StatusText).Should().Be((PurchaseOrderStatus.PartlyReceived, "All received"));
-        new PurchaseOrderRow((await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single()).StatusText.Should().Be("All received", "the list says what the form does");
+        using var listed = await ViewAsync(buyer, w.BuyerUser);
+        listed.List.Rows.Single().Entry.Status.Should().Be("All received", "the list says what the form does");
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(150m);
     });
 
@@ -987,7 +989,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         await view.LoadCommand.ExecuteAsync();
         await Settle.UntilAsync(view, () => view.List.Rows.Count == 1);
-        (view.List.Rows.Single().StatusText, view.List.Rows.Single().ReceivedText).Should().Be(("Partly received", "75% received"));
+        (view.List.Rows.Single().Entry.Status, view.List.Rows.Single().Entry.StatusNote).Should().Be(("Partly received", "75% received"));
         // Opened again, as another PC would after the return: the live change that reads it again is the window's.
         using var reopened = await ViewAsync(buyer, w.BuyerUser);
         reopened.OpenRecord(id);
@@ -1228,25 +1230,25 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var viewState = new InMemoryViewStateStore();
         using var view = await ViewAsync(buyer, w.BuyerUser, viewState);
         var list = view.List;
-        int[] Shown() => [.. list.Rows.Select(r => r.Order.Id)];
+        int[] Shown() => [.. list.Rows.Select(r => r.Entry.Id)];
 
-        (list.SortedBy, list.IsReversed).Should().Be((PurchaseOrdersColumn.DateCreated, true));
+        (list.SortedBy, list.IsReversed).Should().Be((FormsColumn.Date, true));
         Shown().Should().Equal([first, third, second], "the newest first");
         var row = list.Find(first)!;
-        (row.Title, row.StatusText, row.DateText).Should().Be(("PO-2026-0001", "Cancelled", new DateOnly(2026, 12, 8).ToString("MMM d, yyyy", CultureInfo.CurrentCulture)));
+        (row.Title, row.Entry.Status, row.DateText).Should().Be(("PO-2026-0001", "Cancelled", new DateOnly(2026, 12, 8).ToString("MMM d, yyyy", CultureInfo.CurrentCulture)));
 
-        await list.SortByCommand.ExecuteAsync(PurchaseOrdersColumn.Number);
+        await list.SortByCommand.ExecuteAsync(FormsColumn.Number);
         Shown().Should().Equal(first, second, third);
-        await list.SortByCommand.ExecuteAsync(PurchaseOrdersColumn.Number);
+        await list.SortByCommand.ExecuteAsync(FormsColumn.Number);
         Shown().Should().Equal([third, second, first], "a second click turns it about");
-        await list.SortByCommand.ExecuteAsync(PurchaseOrdersColumn.Status);
+        await list.SortByCommand.ExecuteAsync(FormsColumn.Status);
         Shown().Should().Equal([third, second, first], "what's open first, the newest first within it");
-        await list.SortByCommand.ExecuteAsync(PurchaseOrdersColumn.Status);
+        await list.SortByCommand.ExecuteAsync(FormsColumn.Status);
         Shown().Should().Equal([first, third, second], "only the status is turned about");
 
         using (var again = await ViewAsync(buyer, w.BuyerUser, viewState))
         {
-            (again.List.SortedBy, again.List.IsReversed).Should().Be((PurchaseOrdersColumn.Status, true), "the order is kept for next time");
+            (again.List.SortedBy, again.List.IsReversed).Should().Be((FormsColumn.Status, true), "the order is kept for next time");
         }
 
         foreach (var (text, found) in new[] { ("sweet", second), ("cancel", first), ("0003", third) })
@@ -1261,9 +1263,9 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         list.SelectedTreeNode.Should().Be(list.Find(first));
 
         await list.NewFormCommand.ExecuteAsync();
-        (list.Rows[0].IsNew, list.Rows[0].Title, list.Rows[0].StatusText, list.Rows[0].DateText).Should().Be((true, "New order", "Not saved yet", ""));
+        (list.Rows[0].IsNew, list.Rows[0].Title, list.Rows[0].Entry.Status, list.Rows[0].DateText).Should().Be((true, "New order", "Not saved yet", ""));
         list.SelectedTreeNode.Should().Be(list.Rows[0]);
-        await list.SortByCommand.ExecuteAsync(PurchaseOrdersColumn.Number);
+        await list.SortByCommand.ExecuteAsync(FormsColumn.Number);
         Shown().Should().Equal([0, first, second, third], "a new order's row stays first");
 
         // A click opens the order in its form.
@@ -1272,13 +1274,25 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
-    public async Task An_order_reads_All_received_only_once_every_line_has_come_whatever_the_percentage_rounds_to()
+    public Task The_list_says_All_received_only_once_every_line_has_come_whatever_the_percentage_rounds_to() => UiThread.RunAsync(async () =>
     {
-        PurchaseOrderRow Row(bool allIn) =>
-            new(new PurchaseOrderSummary(1, "PO-2026-0001", PurchaseOrderStatus.PartlyReceived, new DateOnly(2026, 12, 9), 1, "Mills Co", null, 0m, 1, null, 100m, allIn));
-        (Row(false).StatusText, Row(true).StatusText).Should().Be(("Partly received", "All received"));
-        await Task.CompletedTask;
-    }
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 1000m, 1250m)]), null), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.CanReceive);
+        await form.AutoFillCommand.ExecuteAsync();
+        form.ReceiveLines.Single().Quantity = 999m;
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        await view.LoadCommand.ExecuteAsync();
+
+        (view.List.Rows.Single().Entry.Status, view.List.Rows.Single().Entry.StatusNote).Should().Be(("Partly received", "100% received"));
+    });
 
     // An open order of 4 and 2 sacks of flour, its form opened and ready to receive; the view stays open with it.
     private static async Task<PurchaseOrderForm> OpenTwoLinesAsync(World w)

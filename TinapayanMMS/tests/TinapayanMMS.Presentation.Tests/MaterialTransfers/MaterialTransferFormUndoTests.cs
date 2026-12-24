@@ -101,7 +101,7 @@ public class MaterialTransferFormUndoTests
         var transfers = new InMemoryTransfers();
         var user = new CurrentUserState();
         user.Set(new SignedInUser(1, "keeper", "Keeper", false, [new AreaRight(AccessArea.MaterialTransfers, true, true)]));
-        var view = new MaterialTransfersState(new Transferring(transfers, transfers, transfers), user, new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
+        var view = new MaterialTransfersState(new Transferring(transfers, transfers, transfers), user, new InMemoryViewStateStore(), new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
         view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
         view.List.NewInList();
         return view;

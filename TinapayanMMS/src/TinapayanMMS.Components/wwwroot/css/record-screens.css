@@ -3,11 +3,6 @@
    a dot for unsaved changes where the ✕ is, the ✕ under the pointer. A tab's ✕ shows on the tab showing or under the
    pointer. ---- */
 
-.tree-card {
-    width: 363px;
-    flex: none;
-}
-
 /* The Items list's search, under its buttons: what it looks in, then the box, as wide as what's left. */
 .list-filter-row {
     display: flex;

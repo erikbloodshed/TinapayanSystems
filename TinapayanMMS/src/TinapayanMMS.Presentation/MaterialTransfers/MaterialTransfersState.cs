@@ -1,4 +1,4 @@
-using System.Globalization;
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.ApplicationCore.Rules;
@@ -26,28 +26,25 @@ public sealed class Transferring(IMaterialTransferQueries queries, IMaterialTran
 }
 
 /// <summary>
-/// The Material Transfers view (docs/adr/0050): the transfers in a list, drafts and transferred, beside a strip of tabs, each
+/// The Material Transfers view (docs/adr/0050): the transfers in a table beside a strip of tabs, each
 /// a transfer's form (MaterialTransferForm), as Purchase Orders has them. The search finds a department's transfers by its
 /// name, or one by its slip.
 /// </summary>
 public sealed class MaterialTransfersState : RecordViewState<MaterialTransferForm>, IFormsListHost
 {
-    public const string DraftsFolder = "Drafts";
-    public const string TransferredFolder = "Transferred";
-
     private readonly Transferring _transferring;
     private readonly CurrentUserState _user;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
 
-    public MaterialTransfersState(Transferring transferring, CurrentUserState user, TimeProvider clock, ILogger logger)
+    public MaterialTransfersState(Transferring transferring, CurrentUserState user, IViewStateStore viewStateStore, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         _transferring = transferring;
         _user = user;
         _clock = clock;
         _logger = logger;
-        List = new FormsList(this, new FormTree([DraftsFolder, TransferredFolder], new HashSet<string> { DraftsFolder }), "New transfer", DraftsFolder);
+        List = new FormsList(this, viewStateStore, "MaterialTransfers", "New transfer");
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
     }
@@ -84,20 +81,15 @@ public sealed class MaterialTransfersState : RecordViewState<MaterialTransferFor
     /// <summary>Its status in words: "Draft", "Transferred".</summary>
     public static string StatusText(MaterialTransferStatus status) => MaterialTransferRules.CanEdit(status) ? "Draft" : "Transferred";
 
-    // Its department first, so a search by the name finds it; then its slip's number, its day, and whether it waits.
-    private static FormListEntry EntryOf(MaterialTransferSummary t)
-    {
-        var slip = t.SlipNumber is { } number ? $" · slip {number}" : null;
-        var waits = t.Status == MaterialTransferStatus.Draft && t.Waits ? " · to transfer" : null;
-        return new(
-            t.Id,
-            t.Number,
-            $"{t.Department}{slip} · {t.TransferredOn.ToString("MMM d", CultureInfo.CurrentCulture)}{waits}",
-            t.Status == MaterialTransferStatus.Transferred ? TransferredFolder : DraftsFolder,
-            $"{t.TransferredOn:yyyy-MM-dd}/{t.Number}/{t.Id:D9}",
-            t.UpdatedAt,
-            false);
-    }
+    // About it: its department and its slip's number, which the search finds it by.
+    private static FormListEntry EntryOf(MaterialTransferSummary t) => new(
+        t.Id,
+        t.Number,
+        StatusText(t.Status),
+        (int)t.Status,
+        t.TransferredOn,
+        t.SlipNumber is { } slip ? $"{t.Department} · slip {slip}" : t.Department,
+        t is { Status: MaterialTransferStatus.Draft, Waits: true } ? "To transfer" : null);
 
     private async Task LoadAsync()
     {
@@ -145,7 +137,7 @@ public sealed class MaterialTransfersState : RecordViewState<MaterialTransferFor
             return;
         }
 
-        if (List.VisibleEntries.All(e => e.Id != id))
+        if (List.Find(id) is null)
         {
             List.SearchText = string.Empty;
         }

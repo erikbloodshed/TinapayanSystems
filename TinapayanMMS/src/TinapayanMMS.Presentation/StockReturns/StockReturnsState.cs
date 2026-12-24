@@ -1,4 +1,4 @@
-using System.Globalization;
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.ApplicationCore.Rules;
@@ -13,22 +13,19 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanMMS.Presentation.StockReturns;
 
 /// <summary>
-/// The Returns view (docs/adr/0050): the returns, to suppliers and to storage, in a list, drafts and returned, beside a strip
+/// The Returns view (docs/adr/0050): the returns, to suppliers and to storage, in a table beside a strip
 /// of tabs, each a return's form (StockReturnForm), as Purchase Orders has them. The search finds a supplier's or a
 /// department's returns by its name.
 /// </summary>
 public sealed class StockReturnsState : RecordViewState<StockReturnForm>, IFormsListHost
 {
-    public const string DraftsFolder = "Drafts";
-    public const string ReturnedFolder = "Returned";
-
     private readonly IStockReturnQueries _queries;
     private readonly IStockReturnEditor _editor;
     private readonly CurrentUserState _user;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
 
-    public StockReturnsState(IStockReturnQueries queries, IStockReturnEditor editor, CurrentUserState user, TimeProvider clock, ILogger logger)
+    public StockReturnsState(IStockReturnQueries queries, IStockReturnEditor editor, CurrentUserState user, IViewStateStore viewStateStore, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         _queries = queries;
@@ -36,7 +33,7 @@ public sealed class StockReturnsState : RecordViewState<StockReturnForm>, IForms
         _user = user;
         _clock = clock;
         _logger = logger;
-        List = new FormsList(this, new FormTree([DraftsFolder, ReturnedFolder], new HashSet<string> { DraftsFolder }), "New return", DraftsFolder);
+        List = new FormsList(this, viewStateStore, "Returns", "New return");
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
     }
@@ -62,20 +59,18 @@ public sealed class StockReturnsState : RecordViewState<StockReturnForm>, IForms
     /// <summary>Its status in words: "Draft", "Returned".</summary>
     public static string StatusText(ReturnStatus status) => StockReturnRules.CanEdit(status) ? "Draft" : "Returned";
 
-    // Who it's for first, so a search by the name finds it; then which way it goes, its reference, its day, and whether it waits.
+    // About it: who it's for, which way it goes and its reference, which the search finds it by.
     private static FormListEntry EntryOf(StockReturnSummary r)
     {
         var way = r.Direction == ReturnDirection.ToSupplier ? "to supplier" : "to storage";
-        var reference = r.Reference is { } text ? $" · {text}" : null;
-        var waits = r.Status == ReturnStatus.Draft && r.Waits ? " · to return" : null;
         return new(
             r.Id,
             r.Number,
-            $"{r.Party} · {way}{reference} · {r.ReturnedOn.ToString("MMM d", CultureInfo.CurrentCulture)}{waits}",
-            r.Status == ReturnStatus.Returned ? ReturnedFolder : DraftsFolder,
-            $"{r.ReturnedOn:yyyy-MM-dd}/{r.Number}/{r.Id:D9}",
-            r.UpdatedAt,
-            false);
+            StatusText(r.Status),
+            (int)r.Status,
+            r.ReturnedOn,
+            r.Reference is { } reference ? $"{r.Party} · {way} · {reference}" : $"{r.Party} · {way}",
+            r is { Status: ReturnStatus.Draft, Waits: true } ? "To return" : null);
     }
 
     private async Task LoadAsync()
@@ -124,7 +119,7 @@ public sealed class StockReturnsState : RecordViewState<StockReturnForm>, IForms
             return;
         }
 
-        if (List.VisibleEntries.All(e => e.Id != id))
+        if (List.Find(id) is null)
         {
             List.SearchText = string.Empty;
         }

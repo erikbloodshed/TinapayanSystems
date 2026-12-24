@@ -10,11 +10,12 @@
 @* The Purchase Orders view: the orders in a table beside a strip of tabs, an order open in each
    (PurchaseOrderFormView), as Receiving has them. Reorder Stock shows its panel in the tabs' place. *@
 <div class="record-screen">
-    <PurchaseOrdersListCard List="State!.List" CanEdit="_canEdit">
+    <FormsListCard List="State!.List" Title="Purchase Orders" NewTooltip="New Purchase Order" CanEdit="_canEdit"
+                   SearchHint="Search orders or supplier" NumberHeading="PO Number" DateHeading="Date Created">
         <Toolbar>
             <ActionButton Icon="AppIcon.Calculate" Tooltip="Reorder Stock: what's due, and orders made of it" Flat="true" OnClick="ShowReorder" />
         </Toolbar>
-    </PurchaseOrdersListCard>
+    </FormsListCard>
 
     <div class="record-details">
         @if (_reordering)

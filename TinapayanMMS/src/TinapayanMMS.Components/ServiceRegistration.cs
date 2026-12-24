@@ -70,6 +70,7 @@ public static class ServiceRegistration
         services.AddScoped<StockAdjustmentServices>();
         services.AddScoped<WastageState>();
         services.AddScoped<AdjustmentsState>();
+        services.AddScoped<CountSheetServices>();
         services.AddScoped<CountSheetsState>();
         services.AddScoped<StockTransfersState>();
         services.AddScoped<ReportsState>();

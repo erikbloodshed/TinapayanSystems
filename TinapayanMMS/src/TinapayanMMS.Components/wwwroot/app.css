@@ -535,7 +535,7 @@ textarea.e-input::placeholder,
     color: var(--muted-foreground);
 }
 
-/* A list in columns that sort (ItemsListCard, PurchaseOrdersListCard): narrower than the form beside it, in the list cards'
+/* A list in columns that sort (ItemsListCard, FormsListCard): narrower than the form beside it, in the list cards'
    13px, its columns of a width each, the same for the headers and every row. The rows are FolderTree's, with no folders
    among them, so each row's expander is hidden and its cells are the grid's; the row's own padding-left is inline (its
    depth, always 0 here), which the header matches. A sheet (above): the columns after the first are of a width in pixels,
@@ -551,8 +551,9 @@ textarea.e-input::placeholder,
     --sheet-v2: 184px;
 }
 
-/* Wide enough for a whole number (PO-2026-0001), "Partly received", and Date Created with its arrow, beside a scroll bar. */
-.orders-card {
+/* The forms' lists: wide enough for a whole number (PO-2026-0001), "Partly received", and Date Created with its arrow, beside
+   a scroll bar. */
+.forms-card {
     --card-width: 404px;
     --sheet-columns: minmax(0, 1fr) 110px 118px;
     --sheet-v1: 118px;
@@ -563,7 +564,7 @@ textarea.e-input::placeholder,
     width: 140px;
 }
 
-.orders-card .list-search {
+.forms-card .list-search {
     width: 190px;
 }
 
@@ -645,18 +646,6 @@ textarea.e-input::placeholder,
 .items-card .col-stock,
 .items-card .col-head.col-stock {
     text-align: right;
-}
-
-/* A numbered form in its list keeps its whole number; its caption (when, who, what for) gives way instead. */
-.tree-row:has(.form-caption) .tree-title {
-    flex-shrink: 0;
-}
-
-.form-caption {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .inactive-row .tree-title {

@@ -601,9 +601,10 @@ order is made until you untick it. Order it on a new purchase order, where you c
 
 A department (production, the store, the kitchen, packaging, utilities) takes materials from the warehouse on its paper
 slip. The warehouse types the slip in as a **material transfer**, as simply as goods are received on an order: nothing
-waits for an approval. Click **Material Transfers** on the bar down the left. They're listed as **Drafts** (never
-transferred, or reopened) and **Transferred**. Search by number, department or slip number. Click one to open it, or
-**+** for a new one.
+waits for an approval. Click **Material Transfers** on the bar down the left. They're listed in a table, sorted and searched
+as Purchase Orders' is (section 6): **Number**, **Status** (**Draft**, never transferred or reopened, or **Transferred**)
+and **Date**, the slip's. Point at a number to see its department and slip number; the search finds both. Click one to open
+it, or **+** for a new one.
 
 - **A new transfer**: the **Department** on the slip (from Settings → Departments: type a name that isn't one yet and
   leave the box to be asked whether to add it, with the right to change Settings), the slip's number (**Slip No.**), the
@@ -635,8 +636,8 @@ transferred, or reopened) and **Transferred**. Search by number, department or s
 ## 8. Returns
 
 What goes back, to a supplier or to the shelf, is a **return**. Click **Returns** on the bar down the left; they're
-listed as **Drafts** and **Returned**, each with who it's for and which way it goes, and searched by number, supplier or
-department.
+listed in a table, sorted and searched as Purchase Orders' is (section 6): **Number**, **Status** (Draft or Returned) and
+**Date**. Point at a number to see who it's for, which way it goes and its reference; the search finds them all.
 
 - **A new return**: **Return To**, **Supplier** or **Storage**, then the **Supplier** the goods go back to, or the
   **Department** the materials come back from. Then the **Date** and a **Reference** (the supplier's return slip, or the
@@ -664,13 +665,15 @@ department.
 ## 9. Stock Control
 
 Click **Stock Control** on the bar down the left. It has four views, switched by the buttons above each list:
-**Wastage**, **Adjustments**, **Count Sheets** and **Transfers**. Each lists its forms by step; click one to open it, or **+**
+**Wastage**, **Adjustments**, **Count Sheets** and **Transfers**. Each lists its forms in a table, sorted and searched as
+Purchase Orders' is (section 6): **Number** (a dash while a draft has none yet), **Status** and **Date**. Point at a number to
+see who made a wastage report or an adjustment, or a count sheet's or a transfer's remarks. Click one to open it, or **+**
 for a new one. Every change to stock here is in the item's standard unit (kg, say).
 
 - **Wastage** records stock that's spoiled, spilled or past its date. For each line, pick the item, then the place it's
   at (each shows how much is there), type how much was wasted, and pick why: Expired, Damaged, Spoiled, Spilled,
   Pests or Other. **Save** keeps it as a draft. **Post** numbers it (WR-2026-0001) and the wasted stock leaves at once; it
-  can't change after. They're listed as **Drafts** and **Posted**.
+  can't change after.
 - **Adjustments** set the quantity at a place right. Pick the item and the **Place** it's at, then type the **New Qty**
   or the **Difference** (each fills the other in). For stock found at a place the item isn't at yet, or opening stock,
   leave the Place empty and pick its **Location** and **Shelf** instead. It's saved and

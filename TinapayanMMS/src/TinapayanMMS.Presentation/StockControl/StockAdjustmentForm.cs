@@ -243,11 +243,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     public AdjustmentStatus Status => _saved?.Status ?? AdjustmentStatus.Draft;
 
-    public string StatusText => Status switch
-    {
-        AdjustmentStatus.Submitted => "Draft",
-        _ => Status.ToString(),
-    };
+    public string StatusText => StockAdjustmentsState.StatusText(Status);
 
     public bool CanEdit => _user.CanEdit(AccessArea.StockControl);
 

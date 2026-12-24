@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.Presentation.Trees;
@@ -23,44 +25,49 @@ public interface IFormsListHost : IRecordListHost
 }
 
 /// <summary>
-/// A record view's list of numbered forms (but Purchase Orders', a table: PurchaseOrdersList): searched by number, date or who, filed in a
-/// folder for each step, a click opening a form in the preview tab and a double-click in a tab of its own. A form isn't
-/// renamed or moved: its number and step are its own. A draft can be deleted from its menu.
+/// A record view's list of numbered forms (Purchase Orders, Material Transfers, Returns and Stock Control's four;
+/// FormsListCard draws it): a table, a row each with its number, status and date, searched by any of them or what it's
+/// about, in the order of whichever column was last sorted by, which is remembered between visits; the newest first to start
+/// with. A click opens a form in the preview tab, a double-click in a tab of its own. A form isn't renamed or moved: its
+/// number and step are its own. A draft can be deleted from its menu.
 /// </summary>
 public sealed class FormsList : RecordList, IListTreeScreen
 {
     private readonly IFormsListHost _host;
+    private readonly IViewStateStore _viewState;
+    private readonly string _sortKey;
     private readonly string _newTitle;
-    private readonly string _draftFolder;
+    private readonly TreeLeaves<FormListEntry, FormListRow> _rows = new(e => e.Id, e => new FormListRow(e), (row, entry) => row.Entry = entry);
+    private FormListRow? _pending;
 
-    public FormsList(IFormsListHost host, FormTree tree, string newTitle, string draftFolder)
+    /// <param name="name">The list's own name, which its order is kept under: "PurchaseOrders".</param>
+    /// <param name="newTitle">What a new form's row is called until it's saved: "New order".</param>
+    public FormsList(IFormsListHost host, IViewStateStore viewStateStore, string name, string newTitle)
     {
         _host = host;
-        Tree = tree;
+        _viewState = viewStateStore;
+        _sortKey = name + ".Sort";
         _newTitle = newTitle;
-        _draftFolder = draftFolder;
+        (_sortedBy, _isReversed) = ReadSort();
         NewFormCommand = new ScreenCommand(() => host.AfterUnsavedChangesAsync(NewInList));
-        DeleteFormCommand = new ScreenCommand<FormLeafNode>(leaf => host.DeleteAsync(leaf.Entry.Id), leaf => leaf.Entry.IsDraft && !leaf.IsNew);
-        ExpandAllCommand = ScreenCommand.Of(tree.ExpandAll);
-        CollapseAllCommand = ScreenCommand.Of(tree.CollapseAll);
+        DeleteFormCommand = new ScreenCommand<FormListRow>(row => host.DeleteAsync(row.Entry.Id), row => row.Entry.CanDelete);
+        SortByCommand = ScreenCommand.Of<FormsColumn>(SortBy);
         RefreshTree();
     }
 
-    public FormTree Tree { get; }
+    /// <summary>The rows as the table draws them, top to bottom, a new form's first.</summary>
+    public ObservableCollection<FormListRow> Rows { get; } = [];
 
     public ScreenCommand NewFormCommand { get; }
 
-    public ScreenCommand<FormLeafNode> DeleteFormCommand { get; }
+    public ScreenCommand<FormListRow> DeleteFormCommand { get; }
 
-    public ScreenCommand ExpandAllCommand { get; }
-
-    public ScreenCommand CollapseAllCommand { get; }
-
-    public IReadOnlyList<FormListEntry> VisibleEntries { get; private set; } = [];
+    /// <summary>A column's header clicked: the table is put in its order, or turned about when it's in it already.</summary>
+    public ScreenCommand<FormsColumn> SortByCommand { get; }
 
     private string _searchText = string.Empty;
 
-    /// <summary>What's typed into the list's search: the forms whose number, date or who holds it show.</summary>
+    /// <summary>What's typed into the list's search: the forms whose row or tooltips hold it show.</summary>
     public string SearchText
     {
         get => _searchText;
@@ -73,46 +80,121 @@ public sealed class FormsList : RecordList, IListTreeScreen
         }
     }
 
+    private FormsColumn _sortedBy;
+
+    /// <summary>The column the table is in order of, which its header shows with an arrow.</summary>
+    public FormsColumn SortedBy
+    {
+        get => _sortedBy;
+        private set => RaiseAndSetIfChanged(ref _sortedBy, value);
+    }
+
+    private bool _isReversed;
+
+    /// <summary>Whether the column is read the other way about: the newest first, the highest number first.</summary>
+    public bool IsReversed
+    {
+        get => _isReversed;
+        private set => RaiseAndSetIfChanged(ref _isReversed, value);
+    }
+
+    /// <summary>The form's row, or null while the list doesn't show it (a search).</summary>
+    public FormListRow? Find(int id) => _rows.Find(id) is { } row && Rows.Contains(row) ? row : null;
+
+    /// <summary>The view's forms changed (a load, a save), or the search or the sort: the table follows.</summary>
     public void RefreshTree()
     {
         var text = SearchText.Trim();
-        VisibleEntries = [.. _host.Entries.Where(e => text.Length == 0
-            || e.Title.Contains(text, StringComparison.CurrentCultureIgnoreCase) || e.Caption.Contains(text, StringComparison.CurrentCultureIgnoreCase))];
-        ListSelection.Quietly(() => Tree.Refresh(VisibleEntries, isFiltered: text.Length > 0));
-        if (SelectedTreeNode is not FormFolderNode)
+        _rows.Merge(_host.Entries);
+        List<FormListRow> wanted = [.. InOrder(_rows.RowsOf(_host.Entries).Where(r => text.Length == 0 || r.Holds(text)))];
+        if (_pending is { } pending)
         {
-            SyncTreeSelection();
+            wanted.Insert(0, pending);
         }
+
+        ListSelection.Quietly(() =>
+        {
+            TreeRows.RemoveMissing(Rows, wanted);
+            TreeRows.Arrange(Rows, wanted);
+        });
+        RaisePropertyChanged(nameof(Rows));
+        SyncTreeSelection();
     }
 
-    /// <summary>New: a fresh form in a tab, and its row first in the drafts' folder until it's saved.</summary>
+    // The order the column picked gives. Only that column is turned about: within a status or a day, the newest stays first.
+    private IEnumerable<FormListRow> InOrder(IEnumerable<FormListRow> rows)
+    {
+        var ordered = SortedBy switch
+        {
+            FormsColumn.Number => By(r => r.Entry.Number ?? string.Empty, StringComparer.Ordinal),
+            FormsColumn.Status => By(r => r.Entry.Step, Comparer<int>.Default),
+            _ => By(r => r.Entry.Date, Comparer<DateOnly>.Default),
+        };
+        return ordered.ThenByDescending(r => r.Entry.Date).ThenByDescending(r => r.Entry.Number, StringComparer.Ordinal).ThenByDescending(r => r.Entry.Id);
+
+        IOrderedEnumerable<FormListRow> By<TKey>(Func<FormListRow, TKey> key, IComparer<TKey> comparer) =>
+            IsReversed ? rows.OrderByDescending(key, comparer) : rows.OrderBy(key, comparer);
+    }
+
+    private void SortBy(FormsColumn column)
+    {
+        IsReversed = column == SortedBy && !IsReversed;
+        SortedBy = column;
+        _viewState.WriteList(_sortKey, IsReversed ? [column.ToString(), "down"] : [column.ToString()]);
+        RefreshTree();
+    }
+
+    // The column's name, then "down" when it's reversed.
+    private (FormsColumn Column, bool Reversed) ReadSort() =>
+        _viewState.ReadList(_sortKey) is [var column, ..] saved && Enum.TryParse<FormsColumn>(column, out var sorted) && Enum.IsDefined(sorted)
+            ? (sorted, saved.Contains("down"))
+            : (FormsColumn.Date, true);
+
+    /// <summary>New: a fresh form in a tab, and its row first in the table until it's saved.</summary>
     public void NewInList()
     {
         SearchText = string.Empty;
         _host.StartNew();
-        Tree.BeginNewForm(_newTitle, _draftFolder);
+        EndNewRow();
+        _pending = FormListRow.New(_newTitle);
+        Rows.Insert(0, _pending);
         SyncTreeSelection();
     }
 
-    public void KeepOpen(FormTreeNode node)
+    public override void EndNewRow()
     {
-        if (node is FormLeafNode { IsNew: false } leaf)
+        if (_pending is { } row)
         {
-            _host.KeepOpen(leaf.Entry.Id);
+            _pending = null;
+            Rows.Remove(row);
         }
     }
 
-    public IReadOnlyList<TreeMenuItem> TreeMenuFor(FormTreeNode? node) => node switch
+    public void KeepOpen(FormListRow row)
     {
-        FormLeafNode { IsNew: true } => [],
-        FormLeafNode leaf => [new("New", NewFormCommand) { Icon = AppIcon.Add }, TreeMenuItem.Separator, new("Delete Draft", DeleteFormCommand, leaf) { Gesture = "Del", Icon = AppIcon.Delete, IsEnabled = leaf.Entry.IsDraft }],
-        _ => [new("New", NewFormCommand) { Icon = AppIcon.Add }, TreeMenuItem.Separator, new("Expand All", ExpandAllCommand), new("Collapse All", CollapseAllCommand)],
+        if (!row.IsNew)
+        {
+            _host.KeepOpen(row.Entry.Id);
+        }
+    }
+
+    /// <summary>The menu a right-click opens: on <paramref name="row"/>, or on the table's empty space when it's null.</summary>
+    public IReadOnlyList<TreeMenuItem> TreeMenuFor(FormListRow? row) => row switch
+    {
+        { IsNew: true } => [],
+        not null =>
+        [
+            new("New", NewFormCommand) { Icon = AppIcon.Add },
+            TreeMenuItem.Separator,
+            new("Delete Draft", DeleteFormCommand, row) { Gesture = "Del", Icon = AppIcon.Delete, IsEnabled = row.Entry.CanDelete },
+        ],
+        _ => [new("New", NewFormCommand) { Icon = AppIcon.Add }],
     };
 
     public TreeMenuItem? TreeShortcut(string gesture) =>
-        SelectedTreeNodes is [FormTreeNode node] ? TreeMenuFor(node).FirstOrDefault(item => item.Gesture == gesture && item.IsEnabled) : null;
+        SelectedTreeNodes is [FormListRow row] ? TreeMenuFor(row).FirstOrDefault(item => item.Gesture == gesture && item.IsEnabled) : null;
 
-    IReadOnlyList<TreeMenuItem> IListTreeScreen.TreeMenuFor(object? node) => node is null or FormTreeNode ? TreeMenuFor(node as FormTreeNode) : [];
+    IReadOnlyList<TreeMenuItem> IListTreeScreen.TreeMenuFor(object? node) => node is null or FormListRow ? TreeMenuFor(node as FormListRow) : [];
 
     bool IListTreeScreen.CanDrag(object node) => false;
 
@@ -120,21 +202,19 @@ public sealed class FormsList : RecordList, IListTreeScreen
 
     Task<object?> IListTreeScreen.DropAsync(IEnumerable<object> nodes, object? target) => Task.FromResult<object?>(null);
 
-    protected override object? ShowingRow => _host.ShowingId is { } id ? Tree.Find(id) : Tree.PendingForm;
+    protected override object? ShowingRow => _host.ShowingId is { } id ? Find(id) : _pending;
 
     protected override string PickedRecordsProperty => nameof(SelectedTreeNode);
 
     protected override void PickRowFromList(object row)
     {
-        if (row is FormLeafNode { IsNew: false } leaf && leaf.Entry.Id != _host.ShowingId)
+        if (row is FormListRow { IsNew: false } picked && picked.Entry.Id != _host.ShowingId)
         {
-            _host.Pick(leaf.Entry.Id);
+            _host.Pick(picked.Entry.Id);
         }
     }
 
-    public override void EndNewRow() => Tree.EndNewForm();
-
-    protected override bool IsNewRow(object node) => node is FormLeafNode { IsNew: true };
+    protected override bool IsNewRow(object node) => node is FormListRow { IsNew: true };
 
     // A form is never named in the list.
     protected override Task CommitTreeNameToAsync(TreeNameEdit edit, string name, string text) => Task.CompletedTask;

@@ -1,4 +1,4 @@
-using System.Globalization;
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.Domain.Enums;
@@ -11,14 +11,11 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanMMS.Presentation.StockControl;
 
 /// <summary>
-/// The Wastage or Adjustments view: the forms of its kind in a list by step (Drafts, Posted) beside a tab for each
+/// The Wastage or Adjustments view: the forms of its kind in a table beside a tab for each
 /// one open. <see cref="WastageState"/> and <see cref="AdjustmentsState"/> are its two kinds.
 /// </summary>
 public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentForm>, IFormsListHost
 {
-    public const string DraftsFolder = "Drafts";
-    public const string PostedFolder = "Posted";
-
     private readonly IStockAdjustmentQueries _queries;
     private readonly IStockAdjustmentEditor _editor;
     private readonly IStockControlQueries _choices;
@@ -27,7 +24,7 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
     private readonly ILogger _logger;
 
     private protected StockAdjustmentsState(
-        AdjustmentKind kind, StockAdjustmentServices services, CurrentUserState user, TimeProvider clock, ILogger logger)
+        AdjustmentKind kind, StockAdjustmentServices services, CurrentUserState user, IViewStateStore viewStateStore, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -38,8 +35,8 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
         _user = user;
         _clock = clock;
         _logger = logger;
-        var folders = new[] { DraftsFolder, PostedFolder };
-        List = new FormsList(this, new FormTree(folders, new HashSet<string>(folders)), kind == AdjustmentKind.Wastage ? "New wastage report" : "New adjustment", DraftsFolder);
+        var (name, newTitle) = kind == AdjustmentKind.Wastage ? ("Wastage", "New wastage report") : ("Adjustments", "New adjustment");
+        List = new FormsList(this, viewStateStore, name, newTitle);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
     }
@@ -64,14 +61,17 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
 
     protected override StockAdjustmentForm NewForm() => new(this, _queries, _editor, _user, _logger);
 
+    /// <summary>Its status in words; one submitted before there were no approvals (docs/adr/0041) is a draft.</summary>
+    public static string StatusText(AdjustmentStatus status) => status == AdjustmentStatus.Submitted ? "Draft" : status.ToString();
+
     private static FormListEntry EntryOf(StockAdjustmentSummary a) => new(
         a.Id,
-        a.Number ?? "Draft",
-        $"{a.AdjustedOn.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)} · {a.CreatedBy}",
-        a.Status is AdjustmentStatus.Draft or AdjustmentStatus.Submitted ? DraftsFolder : PostedFolder,
-        $"{a.AdjustedOn:yyyy-MM-dd}/{a.Number}/{a.Id:D9}",
-        a.UpdatedAt,
-        a.Number is null);
+        a.Number,
+        StatusText(a.Status),
+        a.Status == AdjustmentStatus.Submitted ? (int)AdjustmentStatus.Draft : (int)a.Status,
+        a.AdjustedOn,
+        a.CreatedBy,
+        CanDelete: a.Number is null);
 
     private async Task LoadAsync()
     {
@@ -119,7 +119,7 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
             return;
         }
 
-        if (List.VisibleEntries.All(e => e.Id != id))
+        if (List.Find(id) is null)
         {
             List.SearchText = string.Empty;
         }
@@ -156,9 +156,9 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
 public sealed record StockAdjustmentServices(IStockAdjustmentQueries Queries, IStockAdjustmentEditor Editor, IStockControlQueries Choices);
 
 /// <summary>The Wastage view (WR).</summary>
-public sealed class WastageState(StockAdjustmentServices services, CurrentUserState user, TimeProvider clock, ILogger logger)
-    : StockAdjustmentsState(AdjustmentKind.Wastage, services, user, clock, logger);
+public sealed class WastageState(StockAdjustmentServices services, CurrentUserState user, IViewStateStore viewStateStore, TimeProvider clock, ILogger logger)
+    : StockAdjustmentsState(AdjustmentKind.Wastage, services, user, viewStateStore, clock, logger);
 
 /// <summary>The Adjustments view (ADJ).</summary>
-public sealed class AdjustmentsState(StockAdjustmentServices services, CurrentUserState user, TimeProvider clock, ILogger logger)
-    : StockAdjustmentsState(AdjustmentKind.Adjustment, services, user, clock, logger);
+public sealed class AdjustmentsState(StockAdjustmentServices services, CurrentUserState user, IViewStateStore viewStateStore, TimeProvider clock, ILogger logger)
+    : StockAdjustmentsState(AdjustmentKind.Adjustment, services, user, viewStateStore, clock, logger);

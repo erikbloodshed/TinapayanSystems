@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Reactive.Subjects;
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.ApplicationCore.Interfaces;
@@ -188,7 +189,7 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
 
     public CountSheetStatus Status => _saved?.Status ?? CountSheetStatus.Open;
 
-    public string StatusText => Status == CountSheetStatus.InProgress ? "Counting" : Status.ToString();
+    public string StatusText => CountSheetsState.StatusText(Status);
 
     public bool IsOpen => Status == CountSheetStatus.Open;
 
@@ -518,13 +519,9 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
     public void Dispose() => _picks.Dispose();
 }
 
-/// <summary>The Count Sheets view: the sheets in a list by step (Open, Counting, Done) beside a tab for each one open.</summary>
+/// <summary>The Count Sheets view: the sheets in a table beside a tab for each one open.</summary>
 public sealed class CountSheetsState : RecordViewState<CountSheetForm>, IFormsListHost
 {
-    public const string OpenFolder = "Open";
-    public const string CountingFolder = "Counting";
-    public const string DoneFolder = "Done";
-
     private readonly ICountSheetQueries _queries;
     private readonly ICountSheetEditor _editor;
     private readonly IStockControlQueries _choices;
@@ -532,17 +529,17 @@ public sealed class CountSheetsState : RecordViewState<CountSheetForm>, IFormsLi
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
 
-    public CountSheetsState(ICountSheetQueries queries, ICountSheetEditor editor, IStockControlQueries choices, CurrentUserState user, TimeProvider clock, ILogger logger)
+    public CountSheetsState(CountSheetServices services, CurrentUserState user, IViewStateStore viewStateStore, TimeProvider clock, ILogger logger)
         : base(logger)
     {
-        _queries = queries;
-        _editor = editor;
-        _choices = choices;
+        ArgumentNullException.ThrowIfNull(services);
+        _queries = services.Queries;
+        _editor = services.Editor;
+        _choices = services.Choices;
         _user = user;
         _clock = clock;
         _logger = logger;
-        var folders = new[] { OpenFolder, CountingFolder, DoneFolder };
-        List = new FormsList(this, new FormTree(folders, new HashSet<string>(folders)), "New count sheet", OpenFolder);
+        List = new FormsList(this, viewStateStore, "CountSheets", "New count sheet");
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
     }
@@ -565,21 +562,10 @@ public sealed class CountSheetsState : RecordViewState<CountSheetForm>, IFormsLi
 
     protected override CountSheetForm NewForm() => new(this, _queries, _editor, _user, _logger);
 
-    private static FormListEntry EntryOf(CountSheetSummary s) => new(
-        s.Id,
-        s.Number,
-        s.Remarks is { Length: > 0 } remarks
-            ? $"{s.CountedOn.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)} · {remarks}"
-            : $"{s.CountedOn.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}{(s.Status == CountSheetStatus.Cancelled ? " · cancelled" : string.Empty)}",
-        s.Status switch
-        {
-            CountSheetStatus.Open => OpenFolder,
-            CountSheetStatus.InProgress => CountingFolder,
-            _ => DoneFolder,
-        },
-        $"{s.CountedOn:yyyy-MM-dd}/{s.Number}/{s.Id:D9}",
-        s.UpdatedAt,
-        false);
+    /// <summary>Its status in words: "Open", "Counting", "Completed", "Cancelled".</summary>
+    public static string StatusText(CountSheetStatus status) => status == CountSheetStatus.InProgress ? "Counting" : status.ToString();
+
+    private static FormListEntry EntryOf(CountSheetSummary s) => new(s.Id, s.Number, StatusText(s.Status), (int)s.Status, s.CountedOn, s.Remarks);
 
     private async Task LoadAsync()
     {
@@ -627,7 +613,7 @@ public sealed class CountSheetsState : RecordViewState<CountSheetForm>, IFormsLi
             return;
         }
 
-        if (List.VisibleEntries.All(e => e.Id != id))
+        if (List.Find(id) is null)
         {
             List.SearchText = string.Empty;
         }
@@ -656,3 +642,6 @@ public sealed class CountSheetsState : RecordViewState<CountSheetForm>, IFormsLi
 
     Task IFormsListHost.DeleteAsync(int id) => Task.CompletedTask;
 }
+
+/// <summary>The count sheets' use cases, with Stock Control's choices: what their view reads and writes through.</summary>
+public sealed record CountSheetServices(ICountSheetQueries Queries, ICountSheetEditor Editor, IStockControlQueries Choices);

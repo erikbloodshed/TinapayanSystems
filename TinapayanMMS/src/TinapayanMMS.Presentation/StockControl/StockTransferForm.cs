@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Reactive.Subjects;
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.ApplicationCore.Interfaces;
@@ -555,12 +556,9 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
     public void Dispose() => _picks.Dispose();
 }
 
-/// <summary>The Transfers view: the transfers in a list by step (Drafts, Posted) beside a tab for each one open.</summary>
+/// <summary>The Transfers view: the transfers in a table beside a tab for each one open.</summary>
 public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IFormsListHost
 {
-    public const string DraftsFolder = "Drafts";
-    public const string PostedFolder = "Posted";
-
     private readonly IStockTransferQueries _queries;
     private readonly IStockTransferEditor _editor;
     private readonly TimeProvider _clock;
@@ -568,7 +566,7 @@ public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IF
 
     private readonly IStockControlQueries _choices;
 
-    public StockTransfersState(IStockTransferQueries queries, IStockTransferEditor editor, IStockControlQueries choices, TimeProvider clock, ILogger logger)
+    public StockTransfersState(IStockTransferQueries queries, IStockTransferEditor editor, IStockControlQueries choices, IViewStateStore viewStateStore, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         _queries = queries;
@@ -576,7 +574,7 @@ public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IF
         _choices = choices;
         _clock = clock;
         _logger = logger;
-        List = new FormsList(this, new FormTree([DraftsFolder, PostedFolder], new HashSet<string> { DraftsFolder, PostedFolder }), "New transfer", DraftsFolder);
+        List = new FormsList(this, viewStateStore, "StockTransfers", "New transfer");
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
     }
@@ -599,14 +597,11 @@ public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IF
 
     protected override StockTransferForm NewForm() => new(this, _queries, _editor, _logger);
 
-    private static FormListEntry EntryOf(StockTransferSummary r) => new(
-        r.Id,
-        r.Number ?? "Draft",
-        r.Remarks is { Length: > 0 } remarks ? $"{r.TransferredOn.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)} · {remarks}" : r.TransferredOn.ToString("MMM d, yyyy", CultureInfo.CurrentCulture),
-        r.Status == ReceiptStatus.Draft ? DraftsFolder : PostedFolder,
-        $"{r.TransferredOn:yyyy-MM-dd}/{r.Number}/{r.Id:D9}",
-        r.UpdatedAt,
-        r.Status == ReceiptStatus.Draft);
+    private static FormListEntry EntryOf(StockTransferSummary r)
+    {
+        var isDraft = r.Status == ReceiptStatus.Draft;
+        return new(r.Id, r.Number, isDraft ? "Draft" : "Posted", isDraft ? 0 : 1, r.TransferredOn, r.Remarks, CanDelete: isDraft);
+    }
 
     private async Task LoadAsync()
     {
@@ -654,7 +649,7 @@ public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IF
             return;
         }
 
-        if (List.VisibleEntries.All(e => e.Id != id))
+        if (List.Find(id) is null)
         {
             List.SearchText = string.Empty;
         }

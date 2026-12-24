@@ -68,7 +68,8 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         form.TransferredOf(form.Lines.Single()).Should().Be(2m);
         (await OnHandAsync(w)).Should().Be(90m, "2 bags of 25 kg");
         await view.LoadCommand.ExecuteAsync();
-        view.List.Tree.Folder(MaterialTransfersState.TransferredFolder).Children.Should().ContainSingle();
+        var listed = view.List.Rows.Should().ContainSingle().Which.Entry;
+        (listed.Number, listed.Status, listed.About, listed.StatusNote).Should().Be(("MT-2026-0001", "Transferred", "Production · slip 0412", (string?)null));
 
         await form.ReopenCommand.ExecuteAsync();
         form.ErrorMessage.Should().BeNull();
@@ -132,7 +133,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         (toMills.Number, toMills.SuccessMessage).Should().Be(("RTN-2026-0002", "RTN-2026-0002 is returned: the goods are out of stock, back to Mills Co."));
         (await OnHandAsync(w)).Should().Be(115m, "10 kg went back to the mill");
         await returns.LoadCommand.ExecuteAsync();
-        returns.List.Tree.Folder(StockReturnsState.ReturnedFolder).Children.Should().HaveCount(2);
+        returns.List.Rows.Select(r => (r.Entry.Status, r.Entry.About)).Should().BeEquivalentTo([("Returned", "Mills Co · to supplier"), ("Returned", "Production · to storage")]);
     });
 
     [Test]
@@ -205,7 +206,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         var current = new CurrentUserState();
         current.Set(user);
         var view = new MaterialTransfersState(
-            new Transferring(UseCase<IMaterialTransferQueries>(services), UseCase<IMaterialTransferEditor>(services), UseCase<IDepartmentEditor>(services)), current, Clock, Logger);
+            new Transferring(UseCase<IMaterialTransferQueries>(services), UseCase<IMaterialTransferEditor>(services), UseCase<IDepartmentEditor>(services)), current, new InMemoryViewStateStore(), Clock, Logger);
         view.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
         await view.LoadCommand.ExecuteAsync();
         await view.WhenIdleAsync();
@@ -216,7 +217,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
     {
         var current = new CurrentUserState();
         current.Set(user);
-        var view = new StockReturnsState(UseCase<IStockReturnQueries>(services), UseCase<IStockReturnEditor>(services), current, Clock, Logger);
+        var view = new StockReturnsState(UseCase<IStockReturnQueries>(services), UseCase<IStockReturnEditor>(services), current, new InMemoryViewStateStore(), Clock, Logger);
         view.ConfirmDelete.RegisterHandler(q => q.SetOutput(true));
         await view.LoadCommand.ExecuteAsync();
         await view.WhenIdleAsync();

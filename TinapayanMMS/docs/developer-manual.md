@@ -183,10 +183,9 @@ reads and a tab per record, each a `RecordScreenState<TSnapshot>` with its own u
 `RecordTabStrip`, a list card over `FolderTree`, and a `FormBase` form view. `Items/` in Presentation and Components is
 the one to copy.
 
-**A list card is either a tree or a table.** A tree keeps a folder per group (`FormsList` over `FormTree`: a folder a
-step); a table keeps a flat row per record, with a column each for what tells one from another. The Items list is a table
-(`ItemRows`, `ItemsListCard`), and so is Purchase Orders' (`PurchaseOrdersList`, `PurchaseOrdersListCard`): one
-`ItemRow : ListTreeNode` per item, or `PurchaseOrderRow` per order, drawn by `FolderTree` with `ChildrenOf` always null,
+**A list card is a table**, not TinapayanRMS's tree of folders: a flat row per record, with a column each for what tells one
+from another. There are two, the Items list (`ItemRows`, `ItemsListCard`) and the numbered forms' (`FormsList`,
+`FormsListCard`): one `ItemRow : ListTreeNode` per item, or `FormListRow` per form, drawn by `FolderTree` with `ChildrenOf` always null,
 so picking, the keys, the menus and naming in place are the same machinery, while the row's columns are the card's own
 (its CSS grid in `app.css`, `columns-card`, the headers and the rows sharing the card's `--sheet-columns`). Every list card is drawn as a sheet
 (`app.css`, "The list cards as sheets"): its rows and heading the line grid's height (`--line-row`, 22px in
@@ -196,7 +195,7 @@ background draws its column lines at (`--sheet-v1`, `--sheet-v2`), and its headi
 scrolling box as its rows (`sheet-scroll`), kept at its top (sticky), so a scroll bar narrows both alike and the lines reach
 the card's edge. Suppliers and Settings → Users are tables of the same kind over a plain list of buttons
 (`sheet-body`, `sheet-cell`, their columns in `--sheet-columns`). A table sorts by the column its header
-picks (`ItemsColumn`, `ItemsList.SortByCommand`, remembered in the `IViewStateStore` under `ItemsList.SortKey`; an order's the same), drags
+picks (`ItemsColumn`, `ItemsList.SortByCommand`, remembered in the `IViewStateStore` under `ItemsList.SortKey`; a forms' list the same, under its own name), drags
 nothing and renames on no second click: `IListTreeScreen.CanDrag` is false, `RenamesOnSecondClick` goes unpassed so that a
 click in a row of columns only picks it, and a record is filed by Move to and named again from the row menu or F2. A column that shows a figure from another
 part of the app (an item's stock on hand) puts that part's `ChangeArea` in the page's `ReloadsOn`.
@@ -223,8 +222,9 @@ what's typed into what's settled. Posting line by line would refuse a settle who
 shelf to another — since `StockPoster` keeps every level at or above 0 (where the shop doesn't allow negative stock),
 one posting at a time.
 
-**A numbered form's screen** is a record view. Purchase Orders' list is a table of its own (`PurchaseOrdersList`, above); the
-other forms' is the generic `FormsList` over a `FormTree` (a folder per step, newest first, a draft deletable): the view maps its summaries to `FormListEntry`s and
+**A numbered form's screen** (Purchase Orders, Material Transfers, Returns, Stock Control's four) is a record view whose list
+is the generic `FormsList`, a table by number, status and date, the newest first to start with: the view maps its summaries
+to `FormListEntry`s (the status in its form's words, its step for the order by status, what the tooltips say) and
 implements `IFormsListHost`; `Shared/FormsListCard.razor` draws it. A form's lines are a `LineGrid` typed straight into,
 as TinapayanRMS's are: a wide one gets a class with a minimum width and its narrow columns' widths, and scrolls in its
 card. A day is a `DateField` (`SfDatePicker`, one undo step a change). A table's **Excel** button is

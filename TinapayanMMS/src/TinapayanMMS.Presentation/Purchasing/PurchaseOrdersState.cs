@@ -1,3 +1,4 @@
+using System.Globalization;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 using Tinapayan.Shared.Presentation.Screens;
@@ -5,6 +6,7 @@ using Tinapayan.Shared.Presentation.Trees;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
@@ -14,10 +16,10 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanMMS.Presentation.Purchasing;
 
 /// <summary>
-/// The Purchase Orders view: the orders in a table (PurchaseOrdersList) beside a strip of tabs, each an order's form (PurchaseOrderForm),
+/// The Purchase Orders view: the orders in a table (FormsList) beside a strip of tabs, each an order's form (PurchaseOrderForm),
 /// a new one among the open ones as it's typed; and Reorder Stock (<see cref="Reorder"/>), which makes orders of what's due.
 /// </summary>
-public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IPurchaseOrdersListHost
+public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IFormsListHost
 {
     private readonly IPurchaseOrderQueries _queries;
     private readonly IPurchaseOrderEditor _editor;
@@ -39,13 +41,13 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IP
         _user = user;
         _clock = clock;
         _logger = logger;
-        List = new PurchaseOrdersList(this, viewStateStore);
+        List = new FormsList(this, viewStateStore, "PurchaseOrders", "New order");
         Reorder = new ReorderState(queries, _editor, this, logger);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
     }
 
-    public PurchaseOrdersList List { get; }
+    public FormsList List { get; }
 
     public ReorderState Reorder { get; }
 
@@ -55,6 +57,8 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IP
 
     // What the item list tells of each item, by its id: looked up for every line of the list as it's drawn.
     internal IReadOnlyDictionary<int, ItemFigures> Figures { get; private set; } = new Dictionary<int, ItemFigures>();
+
+    public IReadOnlyList<FormListEntry> Entries { get; private set; } = [];
 
     public DateOnly Today => DateOnly.FromDateTime(_clock.GetLocalNow().DateTime);
 
@@ -78,6 +82,27 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IP
         _ => PurchaseOrderRules.Now(status).ToString(),
     };
 
+    // A part received order, or one completed short, says how much has come. Only one never numbered is deleted from the list:
+    // a numbered one is an administrator's to delete, from its form (docs/adr/0027).
+    private static FormListEntry EntryOf(PurchaseOrderSummary o) => new(
+        o.Id,
+        o.Number,
+        StepText(o.Status, o.AllIn),
+        StepOf(o),
+        o.OrderedOn,
+        o.Supplier,
+        o.Status is PurchaseOrderStatus.PartlyReceived or PurchaseOrderStatus.ClosedShort ? $"{o.ReceivedPercent.ToString(CultureInfo.CurrentCulture)}% received" : null,
+        CanDelete: o.Number is null);
+
+    // The steps as an order goes through them: what's still open comes first.
+    private static int StepOf(PurchaseOrderSummary o) => PurchaseOrderRules.Now(o.Status) switch
+    {
+        PurchaseOrderStatus.Placed => 0,
+        PurchaseOrderStatus.PartlyReceived => o.AllIn ? 2 : 1,
+        PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => 3,
+        _ => 4,
+    };
+
     private async Task LoadAsync()
     {
         var choices = await _queries.GetChoicesAsync(CancellationToken.None);
@@ -91,6 +116,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IP
                 Choices = choices;
                 Figures = (choices.Figures ?? []).ToDictionary(f => f.ItemId);
                 Summaries = summaries;
+                Entries = [.. summaries.Select(EntryOf)];
                 RaisePropertyChanged(nameof(Summaries));
                 List.RefreshTree();
             });
@@ -198,13 +224,13 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IP
         }
     }
 
-    int? IPurchaseOrdersListHost.ShowingId => Form?.SelectedId;
+    int? IFormsListHost.ShowingId => Form?.SelectedId;
 
-    void IPurchaseOrdersListHost.Pick(int id) => OpenFromList(id);
+    void IFormsListHost.Pick(int id) => OpenFromList(id);
 
-    void IPurchaseOrdersListHost.KeepOpen(int id) => OpenFromList(id, keep: true);
+    void IFormsListHost.KeepOpen(int id) => OpenFromList(id, keep: true);
 
-    void IPurchaseOrdersListHost.StartNew() => OpenDraft(form =>
+    void IFormsListHost.StartNew() => OpenDraft(form =>
     {
         if (_copying is { } copy)
         {
@@ -216,7 +242,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IP
         }
     });
 
-    Task IPurchaseOrdersListHost.DeleteAsync(int id) => DeleteAsync(id, Form);
+    Task IFormsListHost.DeleteAsync(int id) => DeleteAsync(id, Form);
 }
 
 /// <summary>

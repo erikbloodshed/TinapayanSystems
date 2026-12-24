@@ -55,7 +55,7 @@ public class StockControlFormUndoTests
     {
         AdjustmentSteps.Array[0, 40].Sample(steps =>
         {
-            using var view = new AdjustmentsState(new StockAdjustmentServices(Stand.In, Stand.In, Stand.In), Keeper(), Clock(), Logger);
+            using var view = new AdjustmentsState(new StockAdjustmentServices(Stand.In, Stand.In, Stand.In), Keeper(), new InMemoryViewStateStore(), Clock(), Logger);
             Open(view, () => view.List.NewInList());
             var form = view.Form!;
             var model = new UndoModel<StockAdjustmentFormSnapshot>(form.Snapshot(), (a, b) => a.ShowsSameAs(b));
@@ -88,7 +88,7 @@ public class StockControlFormUndoTests
     {
         TransferSteps.Array[0, 40].Sample(steps =>
         {
-            using var view = new StockTransfersState(Stand.In, Stand.In, Stand.In, Clock(), Logger);
+            using var view = new StockTransfersState(Stand.In, Stand.In, Stand.In, new InMemoryViewStateStore(), Clock(), Logger);
             Open(view, () => view.List.NewInList());
             var form = view.Form!;
             var model = new UndoModel<StockTransferFormSnapshot>(form.Snapshot(), (a, b) => a.ShowsSameAs(b));
@@ -127,7 +127,7 @@ public class StockControlFormUndoTests
         {
             Offering = Stand.Choices with { AllowsNegativeStock = true, Places = [emptied, .. Stand.Choices.Places.Skip(1)] },
         };
-        using var view = new StockTransfersState(stand, stand, stand, Clock(), Logger);
+        using var view = new StockTransfersState(stand, stand, stand, new InMemoryViewStateStore(), Clock(), Logger);
         Open(view, () => view.List.NewInList());
         var form = view.Form!;
 
@@ -152,7 +152,7 @@ public class StockControlFormUndoTests
             Saved = new StockAdjustmentDetail(7, AdjustmentKind.Wastage, "WR-2026-0001", AdjustmentStatus.Posted, new DateOnly(2026, 12, 9), null, null, 1, null, null, null, null,
                 [new StockAdjustmentLineDetail(1, 2, "C9", 4m, -4m, WastageReason.Spoiled)]),
         };
-        using var view = new WastageState(new StockAdjustmentServices(stand, stand, stand), Keeper(), Clock(), Logger);
+        using var view = new WastageState(new StockAdjustmentServices(stand, stand, stand), Keeper(), new InMemoryViewStateStore(), Clock(), Logger);
         Open(view, () => view.OpenRecord(7));
         var form = view.Form!;
 
@@ -166,7 +166,7 @@ public class StockControlFormUndoTests
     {
         CountSteps.Array[0, 40].Sample(steps =>
         {
-            using var view = new CountSheetsState(Stand.In, Stand.In, Stand.In, Keeper(), Clock(), Logger);
+            using var view = new CountSheetsState(new CountSheetServices(Stand.In, Stand.In, Stand.In), Keeper(), new InMemoryViewStateStore(), Clock(), Logger);
             Open(view, () => view.List.NewInList());
             var form = view.Form!;
             var model = new UndoModel<CountSheetFormSnapshot>(form.Snapshot(), (a, b) => a.ShowsSameAs(b));

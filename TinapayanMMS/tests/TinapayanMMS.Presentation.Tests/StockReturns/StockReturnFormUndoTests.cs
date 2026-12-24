@@ -96,7 +96,7 @@ public class StockReturnFormUndoTests
         var returns = new InMemoryReturns();
         var user = new CurrentUserState();
         user.Set(new SignedInUser(1, "keeper", "Keeper", false, [new AreaRight(AccessArea.Returns, true, true)]));
-        var view = new StockReturnsState(returns, returns, user, new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
+        var view = new StockReturnsState(returns, returns, user, new InMemoryViewStateStore(), new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
         view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
         view.List.NewInList();
         return view;
