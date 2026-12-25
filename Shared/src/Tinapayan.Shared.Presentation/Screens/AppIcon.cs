@@ -145,7 +145,7 @@ public enum AppIcon
 
     StockControl,
 
-    // TinapayanMMS's Menu.
+    // The Menu, its modules and entries, and the window's tabs.
 
     /// <summary>The Menu itself, from the title bar.</summary>
     Menu,
