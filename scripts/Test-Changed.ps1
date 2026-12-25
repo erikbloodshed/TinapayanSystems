@@ -175,6 +175,11 @@ $selected = @()
 foreach ($test in $tests) {
     $closure = @{}
     Get-Closure $test.Name $closure
+
+    # The shared code's rules are read off every shared project's files (SharedCodeTests), not only those it's built from.
+    if ($test.Name -eq 'Tinapayan.Shared.Core.Tests') {
+        $projects.Values | Where-Object { $_.Folder.StartsWith((Join-Path $top 'Shared\src\'), [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $closure[$_.Name] = $true }
+    }
     $why = @($touched.Keys | Where-Object { $closure.ContainsKey($_) } | Sort-Object | ForEach-Object {
         $count = @($touched[$_]).Count
         '{0} ({1} file{2})' -f $projects[$_].Short, $count, $(if ($count -eq 1) { '' } else { 's' })
