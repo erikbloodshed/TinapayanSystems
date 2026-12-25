@@ -123,7 +123,10 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     });
 
     [Test]
-    public Task A_customer_saved_on_another_PC_is_read_again_though_another_was_picked_meanwhile() => UiThread.RunAsync(async () =>
+    [Arguments(null, "Renamed elsewhere", false)]
+    [Arguments("Typed at once", "Typed at once", true)]
+    public Task A_customer_saved_on_another_PC_is_read_again_though_another_was_picked_meanwhile_unless_its_typed_in(
+        string? typed, string name, bool hasChanges) => UiThread.RunAsync(async () =>
     {
         var (_, _, business, _) = await AddShopAsync();
         var view = await OpenAsync();
@@ -138,9 +141,10 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         await view.LoadCommand.ExecuteAsync();
         view.OpenRecord(view.List.Rows.First(c => c.Id != business.Id).Id);
         view.OpenRecord(business.Id);
+        view.Form!.Name = typed ?? view.Form!.Name;
         await view.Form!.WhenIdleAsync();
 
-        (view.Form!.EditingId, view.Form!.Name).Should().Be((business.Id, "Renamed elsewhere"));
+        (view.Form!.EditingId, view.Form!.Name, view.Form!.HasUnsavedChanges).Should().Be((business.Id, name, hasChanges));
     });
 
     [Test]

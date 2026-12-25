@@ -214,6 +214,13 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
 
         var customer = customerId is { } id ? await _customers.GetAsync(id, cancellationToken) : null;
         cancellationToken.ThrowIfCancellationRequested();
+
+        // The one showing, read again, and typed in meanwhile: what's typed stays, and its Save is refused over the later one.
+        if (customerId == EditingId && History.IsDirty)
+        {
+            return;
+        }
+
         if (customer is null)
         {
             ClearForm();

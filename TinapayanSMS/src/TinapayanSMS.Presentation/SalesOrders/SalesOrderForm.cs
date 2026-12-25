@@ -345,6 +345,13 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
 
         var order = orderId is { } id ? await _orders.GetAsync(id, cancellationToken) : null;
         cancellationToken.ThrowIfCancellationRequested();
+
+        // The one showing, read again, and typed in meanwhile: what's typed stays, and its Save is refused over the later one.
+        if (orderId == EditingId && History.IsDirty)
+        {
+            return;
+        }
+
         if (order is null)
         {
             ClearForm();
