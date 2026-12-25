@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The page's own scripts (app.js and vim.js, Components' wwwroot) in headless Edge, through Playwright (TinapayanRMS's ADR 0020):
-       loaded into a page of a few lines of markup shaped as the components draw it, with no Blazor, components or
-       Syncfusion, and keys, clicks and typing as a person's. Edge is the one installed (Playwright's msedge channel):
+       loaded into a page of a few lines of markup shaped as the components draw it, with no Blazor or components, nor
+       Syncfusion but for PickListTests, and keys, clicks and typing as a person's. Edge is the one installed (Playwright's msedge channel):
        nothing is downloaded. -->
 
   <ItemGroup>
@@ -22,6 +22,11 @@
     <Content Include="..\..\src\Tinapayan.Shared.Components\wwwroot\vim.js" Link="Scripts\vim.js">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- PickListTests: Syncfusion's base script, whose animation app.js changes for a picker's list. -->
+    <Content Include="$(NuGetPackageRoot)syncfusion.blazor.core\$(SyncfusionVersion)\staticwebassets\scripts\syncfusion-blazor-base.min.js" Link="Scripts\syncfusion-blazor-base.min.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <PackageDownload Include="Syncfusion.Blazor.Core" Version="[$(SyncfusionVersion)]" />
   </ItemGroup>
 
 </Project>

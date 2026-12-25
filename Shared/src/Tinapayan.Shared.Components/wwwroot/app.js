@@ -25,6 +25,32 @@ document.addEventListener("focusin", e => {
     }
 });
 
+// A picker's list (PickField) shows as soon as it's made. Syncfusion's script keeps it unseen until a 100 ms fade it never
+// shows is over, so the first letter typed into a picker showed what it found some 150 ms after the key. A picker's list
+// takes the way Syncfusion's own animationMode "Disable" takes, begun and ended at once, placed as ever; that setting itself
+// would take the animation from everything else too. Set as the cursor first goes into something, when Syncfusion's scripts
+// are in: they come after this one. Without the function (an upgrade that moves it), the list only shows as late as before.
+const showPickListsAtOnce = () => {
+    const animation = window.sf?.base?.Animation;
+    if (!animation) {
+        return;
+    }
+    document.removeEventListener("focusin", showPickListsAtOnce, true);
+    const animate = animation.delayAnimation;
+    if (typeof animate !== "function") {
+        return;
+    }
+    animation.delayAnimation = function (options) {
+        if (options.name === "FadeIn" && options.element?.matches?.(".e-ddl.e-popup.field")) {
+            options.begin?.call(this, options);
+            options.end?.call(this, options);
+        } else {
+            animate.call(this, options);
+        }
+    };
+};
+document.addEventListener("focusin", showPickListsAtOnce, true);
+
 // A number box (NumberField) takes only what makes a number: digits, commas between thousands, one point where it holds
 // decimals (not a count's, data-whole), and a minus first where the number may go below zero (data-signed). A letter or
 // symbol typed is refused before it shows, as is a second point. A paste or a drop goes in at the caret only when it's

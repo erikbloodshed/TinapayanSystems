@@ -145,5 +145,15 @@ public sealed class ScriptPage : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Loads Syncfusion's base script, as the apps' pages do once app.js is in. It keeps something in the session's storage as
+    /// it loads, which a page with no address has none of: an empty one stands in.
+    /// </summary>
+    public async Task LoadSyncfusionBaseAsync()
+    {
+        await Page.EvaluateAsync("Object.defineProperty(window, 'sessionStorage', { value: { getItem: () => null, setItem() {}, removeItem() {} } })");
+        await Page.AddScriptTagAsync(new PageAddScriptTagOptions { Path = ScriptPath("syncfusion-blazor-base.min.js") });
+    }
+
     private static string ScriptPath(string name) => Path.Combine(AppContext.BaseDirectory, "Scripts", name);
 }
