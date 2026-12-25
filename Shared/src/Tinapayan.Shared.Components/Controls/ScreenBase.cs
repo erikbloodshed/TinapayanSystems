@@ -33,6 +33,9 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
     private readonly List<IDisposable> _subscriptions = [];
     private readonly RedrawGate _redraws;
     private bool _redrawingNow;
+    private bool _reloading;
+    private bool _reloadWanted;
+    private bool _left;
     private bool? _leaveWarning;
 
     protected ScreenBase()
@@ -251,7 +254,48 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
     private void OnCommandChanged(object? sender, EventArgs e) => _redraws.Request();
 
     // On the page's own thread, as a click's load runs: the load's failure shows as the screen's own, as ever.
-    private void Reload() => InvokeAsync(() => LoadCommand?.ExecuteAsync() ?? Task.CompletedTask).Forget(Logger);
+    private void Reload() => InvokeAsync(ReloadInTurnAsync).Forget(Logger);
+
+    /// <summary>
+    /// How long news waits for a load under way before it loads anyway: one whose connection was lost with its question on the way
+    /// ends only as the request's own time does, long after the line is back.
+    /// </summary>
+    protected virtual TimeSpan LongestTurn => TimeSpan.FromSeconds(5);
+
+    // One at a time. Asked for while one runs, it loads once more after it, however often it was asked: what the one running
+    // read may be from before the news.
+    private async Task ReloadInTurnAsync()
+    {
+        _reloadWanted = true;
+        if (_reloading)
+        {
+            return;
+        }
+
+        _reloading = true;
+        try
+        {
+            while (_reloadWanted && !_left)
+            {
+                _reloadWanted = false;
+                var load = LoadCommand?.ExecuteAsync() ?? Task.CompletedTask;
+                using var turn = new CancellationTokenSource();
+                if (await Task.WhenAny(load, Task.Delay(LongestTurn, turn.Token)) == load)
+                {
+                    await turn.CancelAsync();
+                    await load;
+                }
+                else
+                {
+                    load.Forget(Logger);
+                }
+            }
+        }
+        finally
+        {
+            _reloading = false;
+        }
+    }
 
     public void Dispose()
     {
@@ -263,6 +307,8 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
     {
         if (disposing)
         {
+            _left = true;
+
             // What the screen said in red was about the screen. Left up, it would follow the user to the next one, which has
             // no message of its own to clear and so take it away.
             if (State?.ErrorMessage is not null)

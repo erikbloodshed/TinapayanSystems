@@ -171,7 +171,7 @@ use case takes the same steps every time:
 
 **Live changes** (ADR 0005): a use case that changes something shared calls `IChangeFeed.Published(area, id)` once its
 transaction has committed. A page that shows that area lists it in `ReloadsOn` (`ScreenBase`), and loads again when any
-PC changes it. A form that's being typed into keeps what's typed: its Save is refused if the record changed meanwhile.
+PC changes it: once for all that one save changed, 200 ms after the first (`ChangeReloads`). A form that's being typed into keeps what's typed: its Save is refused if the record changed meanwhile.
 
 A use case's failure crosses the wire as its kind (`ApiError`): a `BusinessRuleException` is 422, a `SavedSinceException`
 409, a `NoRightException` 403, a `NotSignedInException` 401, and the client throws each again, so a screen's `Failure.Of`

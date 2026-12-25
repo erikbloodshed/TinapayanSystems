@@ -6,7 +6,7 @@ namespace Tinapayan.Shared.Components.Controls;
 /// </summary>
 public interface IScreenReloads
 {
-    /// <summary>Calls <paramref name="reload"/>, on any thread, whenever <paramref name="screen"/> (the page's component) should load again, until what's returned is disposed.</summary>
+    /// <summary>Calls <paramref name="reload"/>, on any thread, whenever <paramref name="screen"/> (the page's component) should load again, until what's returned is disposed. Called while such a load runs, however often, the screen loads once more after it.</summary>
     IDisposable Watch(object screen, Action reload);
 }
 

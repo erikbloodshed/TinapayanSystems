@@ -314,6 +314,146 @@ public class ScreenBaseTests
         (screen.Instance.Drawings - before).Should().Be(1);
     }
 
+    /// <summary>A screen whose loads end when the test says, one at a time.</summary>
+    private sealed class Loading : ScreenState
+    {
+        public Loading(ILogger logger)
+            : base(logger)
+        {
+            LoadCommand = new ScreenCommand(async () =>
+            {
+                Loads++;
+                Running++;
+                MostAtOnce = Math.Max(MostAtOnce, Running);
+                if (Running == 2)
+                {
+                    TwoRun.TrySetResult();
+                }
+
+                await _done.Task;
+                Running--;
+            });
+        }
+
+        private TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public ScreenCommand LoadCommand { get; }
+
+        public int Loads { get; private set; }
+
+        public int Running { get; private set; }
+
+        public int MostAtOnce { get; private set; }
+
+        /// <summary>Done as two loads run side by side, which nothing on the screen shows.</summary>
+        public TaskCompletionSource TwoRun { get; } = new();
+
+        /// <summary>Ends the load that runs; the next one waits again.</summary>
+        public void EndLoad()
+        {
+            var done = _done;
+            _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            done.SetResult();
+        }
+    }
+
+    private sealed class LoadingScreen : ScreenBase<Loading>
+    {
+        public TimeSpan Turn { get; set; } = TimeSpan.FromSeconds(30);
+
+        protected override TimeSpan LongestTurn => Turn;
+
+        protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder) => builder.AddContent(0, "x");
+    }
+
+    /// <summary>News a test gives the screen showing.</summary>
+    private sealed class News : IScreenReloads
+    {
+        public Action Reload { get; private set; } = () => { };
+
+        // Kept once let go of: news already on its way as the screen is left.
+        public IDisposable Watch(object screen, Action reload)
+        {
+            Reload = reload;
+            return new MemoryStream();
+        }
+    }
+
+    [Test]
+    public async Task News_that_comes_while_the_screen_loads_for_some_loads_it_once_more_after_it()
+    {
+        await using var context = AppServices.NewContext();
+        var news = new News();
+        context.Services.AddSingleton<IScreenReloads>(news);
+        context.Services.AddScoped<Loading>();
+        var screen = context.Render<LoadingScreen>();
+        var state = context.Services.GetRequiredService<Loading>();
+        await screen.InvokeAsync(state.EndLoad);
+        await screen.WaitForAssertionAsync(() => (state.Loads, state.Running).Should().Be((1, 0)));
+
+        news.Reload();
+        await screen.WaitForAssertionAsync(() => state.Loads.Should().Be(2));
+        news.Reload();
+        news.Reload();
+        news.Reload();
+        await screen.InvokeAsync(() => state.Loads.Should().Be(2, "one runs"));
+        await screen.InvokeAsync(state.EndLoad);
+        await screen.WaitForAssertionAsync(() => (state.Loads, state.Running).Should().Be((3, 1)));
+        await screen.InvokeAsync(state.EndLoad);
+        await screen.WaitForAssertionAsync(() => state.Running.Should().Be(0));
+        (state.Loads, state.MostAtOnce).Should().Be((3, 1));
+
+        news.Reload();
+        await screen.WaitForAssertionAsync(() => (state.Loads, state.Running).Should().Be((4, 1), "the next news loads it as ever"));
+    }
+
+    [Test]
+    public async Task News_waits_only_so_long_for_a_load_that_doesnt_end()
+    {
+        await using var context = AppServices.NewContext();
+        var news = new News();
+        context.Services.AddSingleton<IScreenReloads>(news);
+        context.Services.AddScoped<Loading>();
+        var screen = context.Render<LoadingScreen>();
+        var state = context.Services.GetRequiredService<Loading>();
+        await screen.InvokeAsync(state.EndLoad);
+        screen.Instance.Turn = TimeSpan.FromMilliseconds(200);
+
+        news.Reload();
+        await screen.WaitForAssertionAsync(() => state.Loads.Should().Be(2));
+        news.Reload();
+
+        await state.TwoRun.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        state.Loads.Should().Be(3, "the one that hangs was cut off with the line");
+    }
+
+    [Test]
+    public async Task A_screen_left_as_it_loads_doesnt_load_again_for_news_that_came_meanwhile()
+    {
+        await using var context = AppServices.NewContext();
+        var news = new News();
+        context.Services.AddSingleton<IScreenReloads>(news);
+        context.Services.AddScoped<Loading>();
+        var screen = context.Render<LoadingScreen>();
+        var state = context.Services.GetRequiredService<Loading>();
+        await screen.InvokeAsync(state.EndLoad);
+        news.Reload();
+        await screen.WaitForAssertionAsync(() => state.Loads.Should().Be(2));
+        news.Reload();
+        await context.Renderer.Dispatcher.InvokeAsync(() => state.Loads.Should().Be(2));
+
+        await context.DisposeComponentsAsync();
+        var ended = new TaskCompletionSource();
+        state.LoadCommand.CanExecuteChanged += (_, _) => ended.TrySetResult();
+        await context.Renderer.Dispatcher.InvokeAsync(state.EndLoad);
+        await ended.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        await context.Renderer.Dispatcher.InvokeAsync(async () => await Task.Yield());
+
+        state.Loads.Should().Be(2);
+    }
+
     [Test]
     public async Task A_screen_left_is_let_go_though_its_viewmodel_lives_on()
     {
