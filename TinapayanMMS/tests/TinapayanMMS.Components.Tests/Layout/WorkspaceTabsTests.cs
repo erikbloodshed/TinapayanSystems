@@ -183,4 +183,71 @@ public class WorkspaceTabsTests
         context.Services.GetServices<IWorkspaceView>().Select(view => AppMenu.ScreenAt(view.Address)?.Address)
             .Should().Equal(context.Services.GetServices<IWorkspaceView>().Select(view => view.Address), "its tabs are named from the Menu's list");
     }
+
+    [Test]
+    public async Task The_keys_go_round_the_tabs_and_close_the_one_showing()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "suppliers", "reports/low-stock", "home");
+        string At() => Navigation(context).ToBaseRelativePath(Navigation(context).Uri);
+
+        await strip.InvokeAsync(() => strip.Instance.StepFromKeyAsync(1));
+        At().Should().Be("suppliers", "round from the last to the first");
+        await strip.InvokeAsync(() => strip.Instance.StepFromKeyAsync(-1));
+        At().Should().Be("home");
+        await strip.InvokeAsync(() => strip.Instance.StepFromKeyAsync(-1));
+        At().Should().Be("reports/low-stock");
+
+        await strip.InvokeAsync(strip.Instance.CloseFromKeyAsync);
+        await strip.WaitForAssertionAsync(() => At().Should().Be("suppliers", "the one before it shows in its place"));
+        strip.FindAll(".record-tab").Should().HaveCount(2);
+    }
+
+    [Test]
+    public async Task The_keys_say_when_the_same_tab_still_shows()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "suppliers");
+
+        (await strip.InvokeAsync(() => strip.Instance.StepFromKeyAsync(1))).Should().BeFalse("it's the only one");
+        (await strip.InvokeAsync(strip.Instance.CloseFromKeyAsync)).Should().BeFalse("the only one can't be closed");
+        strip.FindAll(".record-tab").Should().HaveCount(1);
+    }
+
+    // As the web view does it: asked for an address, it tells of it a moment later.
+    [Test]
+    public async Task A_step_is_done_once_the_window_has_got_there()
+    {
+        await using var context = AppServices.NewContext();
+        var navigation = new LateNavigation();
+        using var workspace = new WorkspaceState(navigation, [], context.Services.GetRequiredService<Confirmations>());
+        foreach (var address in (string[])["suppliers", "home"])
+        {
+            navigation.NavigateTo(address);
+            navigation.Arrive();
+        }
+
+        var step = workspace.StepAsync(1);
+        step.IsCompleted.Should().BeFalse();
+        workspace.Tabs.Single(tab => tab.IsShowing).Title.Should().Be("Home");
+
+        navigation.Arrive();
+        (await step).Should().BeTrue();
+        workspace.Tabs.Single(tab => tab.IsShowing).Address.Should().Be("suppliers");
+    }
+
+    private sealed class LateNavigation : NavigationManager
+    {
+        private string _asked = "http://localhost/";
+
+        public LateNavigation() => Initialize("http://localhost/", "http://localhost/");
+
+        protected override void NavigateToCore(string uri, NavigationOptions options) => _asked = ToAbsoluteUri(uri).ToString();
+
+        public void Arrive()
+        {
+            Uri = _asked;
+            NotifyLocationChanged(isInterceptedLink: false);
+        }
+    }
 }

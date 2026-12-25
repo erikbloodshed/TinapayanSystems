@@ -12,24 +12,18 @@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
-            <div class="button-row">
-                <ActionButton Icon="AppIcon.Print" Tooltip="Print" OnClick="Print" />
+            <FormToolbar OnPrint="Print" Save="@(State!.CanEditLines ? State!.SaveCommand : null)" SaveTooltip="Save Draft"
+                         Undo="@(State!.CanEditLines ? State!.UndoCommand : null)" Redo="@(State!.CanEditLines ? State!.RedoCommand : null)" Revert="@(State!.CanEditLines ? State!.RevertCommand : null)"
+                         Delete="@(State!.CanEditLines ? State!.DeleteCommand : null)">
                 @if (State!.CanEditLines)
                 {
-                    <SaveButton Command="State!.SaveCommand" Tooltip="Save Draft" Primary="false" />
-                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
-                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
-                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert" />
-                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
-                    <CommandButton Command="State!.TransferCommand" Icon="AppIcon.Requisitions" Label="Transfer" Primary="true"
-                                   Tooltip="Deducts stock and locks" />
+                    <CommandButton Command="State!.TransferCommand" Icon="AppIcon.Requisitions" Label="Transfer" Primary="true" Tooltip="Deducts stock and locks" />
                 }
                 else if (State!.CanEdit && State!.Status == MaterialTransferStatus.Transferred)
                 {
-                    <CommandButton Command="State!.ReopenCommand" Icon="AppIcon.Reopen" Label="Reopen"
-                                   Tooltip="Stock unchanged until the next Transfer" />
+                    <CommandButton Command="State!.ReopenCommand" Icon="AppIcon.Reopen" Label="Reopen" Tooltip="Stock unchanged until the next Transfer" />
                 }
-            </div>
+            </FormToolbar>
         </div>
 
         <div class="section-divider"></div>

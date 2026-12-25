@@ -1,0 +1,60 @@
+@* A form's buttons, above its header, in one order on every form: Print, Copy, Save, Undo, Redo, Revert and Delete, then what's the
+   form's own (its content), the step that finishes it last, in the accent. A button whose command isn't given isn't there: a
+   form gives those its step and the user's rights allow. *@
+<div class="button-row">
+    @if (OnPrint.HasDelegate)
+    {
+        <ActionButton Icon="AppIcon.Print" Tooltip="Print" OnClick="OnPrint" />
+    }
+    @if (Copy is { } copy)
+    {
+        <CommandButton Command="copy" Icon="AppIcon.Copy" Tooltip="Copy to New" />
+    }
+    @if (Save is { } save)
+    {
+        <SaveButton Command="save" Label="@SaveLabel" Tooltip="@SaveTooltip" Primary="SaveIsPrimary" />
+    }
+    @if (Undo is { } undo)
+    {
+        <CommandButton Command="undo" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
+    }
+    @if (Redo is { } redo)
+    {
+        <CommandButton Command="redo" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
+    }
+    @if (Revert is { } revert)
+    {
+        <CommandButton Command="revert" Icon="AppIcon.Restore" Tooltip="Revert" />
+    }
+    @if (Delete is { } delete)
+    {
+        <CommandButton Command="delete" Icon="AppIcon.Delete" Tooltip="Delete" />
+    }
+    @ChildContent
+</div>
+
+@code {
+    [Parameter] public EventCallback OnPrint { get; set; }
+
+    [Parameter] public ScreenCommand? Copy { get; set; }
+
+    [Parameter] public ScreenCommand? Save { get; set; }
+
+    [Parameter] public string? SaveLabel { get; set; }
+
+    [Parameter] public string? SaveTooltip { get; set; }
+
+    /// <summary>Whether Save is what finishes the form: not one with a step of its own that does.</summary>
+    [Parameter] public bool SaveIsPrimary { get; set; }
+
+    [Parameter] public ScreenCommand? Undo { get; set; }
+
+    [Parameter] public ScreenCommand? Redo { get; set; }
+
+    [Parameter] public ScreenCommand? Revert { get; set; }
+
+    [Parameter] public ScreenCommand? Delete { get; set; }
+
+    /// <summary>The form's own buttons, the one in the accent last.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

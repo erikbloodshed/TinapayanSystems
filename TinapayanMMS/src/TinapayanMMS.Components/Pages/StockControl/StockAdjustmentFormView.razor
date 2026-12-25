@@ -12,18 +12,14 @@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
-            <div class="button-row">
-                <ActionButton Icon="AppIcon.Print" Tooltip="Print" OnClick="Print" />
+            <FormToolbar OnPrint="Print" Save="@(State!.IsEditable ? State!.SaveCommand : null)" SaveTooltip="Save Draft"
+                         Undo="@(State!.IsEditable ? State!.UndoCommand : null)" Redo="@(State!.IsEditable ? State!.RedoCommand : null)" Revert="@(State!.IsEditable ? State!.RevertCommand : null)"
+                         Delete="@(State!.IsEditable ? State!.DeleteCommand : null)">
                 @if (State!.IsEditable)
                 {
-                    <SaveButton Command="State!.SaveCommand" Tooltip="Save Draft" Primary="false" />
-                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
-                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
-                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert" />
                     <CommandButton Command="State!.PostCommand" Icon="AppIcon.Apply" Label="Post" Primary="true" Tooltip="Updates stock. Can't be changed after." />
-                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
                 }
-            </div>
+            </FormToolbar>
         </div>
 
         <div class="section-divider"></div>

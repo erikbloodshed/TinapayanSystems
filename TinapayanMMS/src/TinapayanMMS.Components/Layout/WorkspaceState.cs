@@ -104,6 +104,77 @@ public sealed class WorkspaceState : IDisposable
     }
 
     /// <summary>
+    /// Shows the tab <paramref name="by"/> along from the one showing, round from the last to the first, and waits for it to. False when
+    /// it's the same tab still.
+    /// </summary>
+    public async Task<bool> StepAsync(int by)
+    {
+        var tabs = Tabs;
+        if (tabs.Count == 0)
+        {
+            return false;
+        }
+
+        var at = tabs.ToList().FindIndex(tab => tab.IsShowing);
+        var next = tabs[at < 0 ? (by > 0 ? 0 : tabs.Count - 1) : (at + by + tabs.Count) % tabs.Count];
+        if (next.IsShowing)
+        {
+            return false;
+        }
+
+        Show(next);
+        return await ArriveAsync(tab => tab.Key.Equals(next.Key));
+    }
+
+    /// <summary>Closes the tab showing, as its ✕ does, and waits for another to show. False when it stays.</summary>
+    public async Task<bool> CloseShowingAsync()
+    {
+        if (Tabs.FirstOrDefault(tab => tab.IsShowing) is not { } showing)
+        {
+            return false;
+        }
+
+        await CloseAsync(showing);
+        if (Tabs.Any(tab => tab.Key.Equals(showing.Key)))
+        {
+            return false;
+        }
+
+        await ArriveAsync(_ => true);
+        return true;
+    }
+
+    // The web view tells of a new address a moment after it's asked for one, and a record's page follows it after that: until then
+    // the tab left is the one that shows. A move that's refused never comes, so it's waited for only so long.
+    private async Task<bool> ArriveAsync(Func<WorkspaceTab, bool> isThere)
+    {
+        var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Look()
+        {
+            if (Tabs.Any(tab => tab.IsShowing && isThere(tab)))
+            {
+                arrived.TrySetResult();
+            }
+        }
+
+        Changed += Look;
+        try
+        {
+            Look();
+            await arrived.Task.WaitAsync(TimeSpan.FromSeconds(1));
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+        finally
+        {
+            Changed -= Look;
+        }
+    }
+
+    /// <summary>
     /// Closes <paramref name="tab"/>. One with unsaved changes is shown first, then asked about, and stays on Cancel or when its
     /// Save is refused.
     /// </summary>

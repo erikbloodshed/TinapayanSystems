@@ -10,14 +10,11 @@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
-            <div class="button-row">
-                <ActionButton Icon="AppIcon.Print" Tooltip="Print" OnClick="Print" />
-                @if (State!.IsEditable)
+            <FormToolbar OnPrint="Print" Save="@(State!.IsEditable ? State!.SaveCommand : null)"
+                         Undo="@(State!.IsEditable ? State!.UndoCommand : null)" Redo="@(State!.IsEditable ? State!.RedoCommand : null)" Revert="@(State!.IsEditable ? State!.RevertCommand : null)">
+                @if (State!.IsEditable && State!.EditingId != 0)
                 {
-                    <SaveButton Command="State!.SaveCommand" Primary="false" />
-                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
-                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
-                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert" />
+                    <CommandButton Command="State!.CancelCommand" Icon="AppIcon.Cancel" Label="Cancel Count" Tooltip="No stock changes" />
                 }
                 @if (State!.IsOpen && State!.CanEdit)
                 {
@@ -27,11 +24,7 @@
                 {
                     <CommandButton Command="State!.CompleteCommand" Icon="AppIcon.Apply" Label="Complete" Primary="true" Tooltip="Posts differences to stock" />
                 }
-                @if (State!.IsEditable && State!.EditingId != 0)
-                {
-                    <CommandButton Command="State!.CancelCommand" Icon="AppIcon.Cancel" Label="Cancel Count" Tooltip="No stock changes" />
-                }
-            </div>
+            </FormToolbar>
         </div>
 
         <div class="section-divider"></div>

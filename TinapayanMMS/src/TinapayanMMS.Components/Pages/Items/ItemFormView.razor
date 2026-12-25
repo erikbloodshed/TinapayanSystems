@@ -9,12 +9,8 @@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
-            <div class="button-row">
-                <SaveButton Command="State!.SaveCommand" />
-                <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
-                <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
-                <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert" />
-            </div>
+            <FormToolbar Save="State!.SaveCommand" SaveIsPrimary="true"
+                         Undo="State!.UndoCommand" Redo="State!.RedoCommand" Revert="State!.RevertCommand" />
         </div>
 
         <div class="section-divider"></div>

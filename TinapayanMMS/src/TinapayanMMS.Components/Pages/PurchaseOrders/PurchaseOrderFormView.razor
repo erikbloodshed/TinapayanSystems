@@ -18,24 +18,10 @@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
-            <div class="button-row">
-                <ActionButton Icon="AppIcon.Print" Tooltip="Print" OnClick="Print" />
-                @if (State!.CanEdit)
-                {
-                    <CommandButton Command="State!.CopyCommand" Icon="AppIcon.Copy" Tooltip="Copy to New" />
-                }
-                @if (State!.CanEditOrder || State!.CanReceive)
-                {
-                    <SaveButton Command="State!.SaveCommand" Label="@(State!.EditingId == 0 ? "Save" : null)" Primary="@(State!.EditingId == 0)" />
-                    <CommandButton Command="State!.UndoCommand" Icon="AppIcon.Undo" Tooltip="Undo (Ctrl+Z)" />
-                    <CommandButton Command="State!.RedoCommand" Icon="AppIcon.Redo" Tooltip="Redo (Ctrl+Y)" />
-                    <CommandButton Command="State!.RevertCommand" Icon="AppIcon.Restore" Tooltip="Revert" />
-                }
-                @if (State!.IsAdministrator || (State!.EditingId != 0 && State!.Number is null))
-                {
-                    <CommandButton Command="State!.DeleteCommand" Icon="AppIcon.Delete" Tooltip="Delete" />
-                }
-            </div>
+            <FormToolbar OnPrint="Print" Copy="@(State!.CanEdit ? State!.CopyCommand : null)"
+                         Save="@(CanSave ? State!.SaveCommand : null)" SaveLabel="@(State!.EditingId == 0 ? "Save" : null)" SaveIsPrimary="@(State!.EditingId == 0)"
+                         Undo="@(CanSave ? State!.UndoCommand : null)" Redo="@(CanSave ? State!.RedoCommand : null)" Revert="@(CanSave ? State!.RevertCommand : null)"
+                         Delete="@(State!.IsAdministrator || (State!.EditingId != 0 && State!.Number is null) ? State!.DeleteCommand : null)" />
         </div>
 
         <div class="section-divider"></div>
@@ -93,6 +79,8 @@
 </CascadingValue>
 
 @code {
+    private bool CanSave => State!.CanEditOrder || State!.CanReceive;
+
     // The order's own lines and remarks: its Purchase tab. Goods are received on the Receive tab, a row at a time; Receive
     // Everything brings in all that's still to come at once (docs/adr/0027).
     private RenderFragment OrderLines => __builder =>

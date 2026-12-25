@@ -18,7 +18,11 @@ changes is what lies behind them: the app holds no database, and signing in is a
   `a` or `input`, or it's taken as caption.
 - **A row under it** (`Layout/WorkspaceBar.razor`, ADR 0056) with the Menu's button, Back, Forward and **the window's tabs**: a tab
   a record open, whichever screen it's in, or a tab for a screen with none open. `WorkspaceState` orders them; each screen's
-  state owns its forms and tells of them through `IWorkspaceView`. Their icon is their module's. A locked window hasn't got it.
+  state owns its forms and tells of them through `IWorkspaceView`. Their icon is their module's. A locked window hasn't got it. Ctrl+Tab,
+  Ctrl+Shift+Tab and Ctrl+W (`workspace-tabs.js`) leave the field with the cursor first, as Ctrl+S does, and do nothing under a dialog
+  or the Menu.
+- **A form's buttons** are `Shared/FormToolbar.razor`'s, in one order on every form: the form gives the commands its step and the
+  user's rights allow, and its own buttons as content, the one in the accent last.
 - **The Menu**, as inFlow's (`Layout/MainMenu.razor`): one panel over the screen, from the row's button or F10, with
   the modules down its left and the entries of the one showing on the right, both in the module's colour. It opens on the
   module of the screen showing. **What's in it is one list, `Layout/AppMenu.cs`**: an entry is a screen with the right it

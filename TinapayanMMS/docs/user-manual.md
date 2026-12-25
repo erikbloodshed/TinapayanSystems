@@ -69,14 +69,17 @@ it, so everyone sees the same stock.
   of its records, and the list says which above its table; the **✕** there, or the list's own entry, brings them all back.
 - **Tabs.** Whatever is open has a tab along the top, beside the Menu: an item, an order, a report, whichever screen it belongs
   to. Click one to go to it. A name in slanted letters is a tab the next one you pick in that list takes over; double-click
-  it to keep it. A dot means unsaved changes. **✕** closes a tab, asking first if it holds changes. With more tabs than fit,
+  it to keep it. A dot means unsaved changes. **✕** closes a tab, asking first if it holds changes. From the keyboard, **Ctrl+Tab** goes to the next tab, **Ctrl+Shift+Tab** to the
+  one before, and **Ctrl+W** closes the one showing. With more tabs than fit,
   turn the mouse wheel over them. The arrows before them, or **Alt+Left** and **Alt+Right**, go back and forward through what
   you've looked at.
 - **What you see depends on your rights.** A screen you have no right to see isn't in the Menu, on Home or in Find.
 - **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's, supplier's or screen's name, or of a
   form's number (PO-2026, MT-0012), and press **Enter** to open the best match on its own screen. Up and Down pick
   another.
-- **Print**: every form has a printer button beside its Save. It shows the form's slip as it is on the screen now, with
+- **A form's buttons** are in one order on every form: **Print**, **Copy to New**, **Save**, **Undo**, **Redo**, **Revert** and **Delete**, those
+  it has, then its own, with the one that finishes it (**Post**, **Transfer**, **Return**, **Complete**) last.
+- **Print**: every form but an item's has a printer button first. It shows the form's slip as it is on the screen now, with
   lines to sign at the foot; a form not yet numbered is marked as a draft. A count sheet prints **blind, for counting**
   (without what the system holds) or **with expected quantities**. Each report's **Print** prints its table as you have
   it sorted and filtered. In the preview, **Print** opens Windows' print dialog, and **Export to PDF** saves a PDF.
