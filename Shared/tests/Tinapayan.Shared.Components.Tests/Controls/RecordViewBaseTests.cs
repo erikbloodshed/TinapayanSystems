@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Components.Controls;
 using Tinapayan.Shared.Components.Tests.Fixtures;
+using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Presentation.Screens;
 using ILogger = Serilog.ILogger;
 
@@ -236,7 +237,7 @@ public class RecordViewBaseTests
 
         public WebViewClock Clock { get; } = new();
 
-        /// <summary>The window locks, or Settings keeps it where it is: a move asked for is never made, and nothing says so.</summary>
+        /// <summary>A move asked for is never made, and nothing says so.</summary>
         public bool Refuses { get; set; }
 
         protected override void NavigateToCore(string uri, NavigationOptions options)
@@ -651,7 +652,7 @@ public class RecordViewBaseTests
         shelf.Form!.RecordId.Should().Be(2);
     }
 
-    // The window locked as a load ended: the move is refused, and nothing says so.
+    // Refused with nothing to say so: it would hold the address for good.
     [Test]
     public async Task A_move_thats_refused_is_made_again_at_the_next_change_and_Back_still_opens_its_record()
     {
@@ -671,23 +672,60 @@ public class RecordViewBaseTests
         shelf.Form!.RecordId.Should().Be(1);
     }
 
+    // A locked window refuses a move: the address stayed behind the tab once it was unlocked.
     [Test]
-    public async Task A_move_refused_just_before_another_change_is_made_again_once_its_time_is_up()
+    public async Task A_tab_changing_while_the_window_is_locked_goes_into_the_address_once_it_isnt()
+    {
+        var appLock = new AppLock(TimeProvider.System);
+        appLock.Unlock();
+        await using var context = AppServices.NewContext();
+        context.Services.AddSingleton(appLock);
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+        appLock.Lock();
+
+        await page.InvokeAsync(() => shelf.Pick(2));
+        await navigation.FollowedAsync();
+        navigation.IsAsked.Should().BeFalse();
+
+        appLock.Unlock();
+        await navigation.AnswerAsync();
+        navigation.History.Should().Equal("shelf/1", "shelf/2");
+    }
+
+    [Test]
+    public async Task A_new_record_saved_as_the_window_locks_takes_its_addresss_place()
+    {
+        var appLock = new AppLock(TimeProvider.System);
+        appLock.Unlock();
+        await using var context = AppServices.NewContext();
+        context.Services.AddSingleton(appLock);
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+        await page.InvokeAsync(shelf.StartNew);
+        await navigation.AnswerAsync();
+        appLock.Lock();
+
+        await page.InvokeAsync(() => shelf.Form!.RecordId = 5);
+        await navigation.FollowedAsync();
+        appLock.Unlock();
+        await navigation.AnswerAsync();
+
+        navigation.History.Should().Equal("shelf/1", "shelf/5");
+    }
+
+    // A move closed Settings, or had it ask about its changes, for a record whose read ended under it.
+    [Test]
+    public async Task A_tab_changing_under_Settings_goes_into_the_address_once_it_has_closed()
     {
         await using var context = AppServices.NewContext();
         var (page, shelf, navigation) = await RenderInWebViewAsync(context);
-        navigation.Refuses = true;
+        var settings = context.Services.GetRequiredService<TestSettings>();
+        await page.InvokeAsync(settings.Open);
+
         await page.InvokeAsync(() => shelf.Pick(2));
-        await navigation.AnswerAsync();
-        navigation.Refuses = false;
+        await navigation.FollowedAsync();
+        navigation.IsAsked.Should().BeFalse();
 
-        await page.InvokeAsync(() => shelf.Keep(shelf.Tabs.Active!));
-        await navigation.AnswerAsync();
-        navigation.History.Should().Equal("shelf/1");
-        navigation.Clock.Pass(TimeSpan.FromSeconds(3));
-
-        // The clock's timers run in real time: a little over two seconds.
-        await page.EventuallyAsync(() => navigation.IsAsked.Should().BeTrue());
+        await page.InvokeAsync(settings.CloseAsync);
         await navigation.AnswerAsync();
         navigation.History.Should().Equal("shelf/1", "shelf/2");
     }

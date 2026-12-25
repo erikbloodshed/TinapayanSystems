@@ -35,6 +35,8 @@ public sealed class SettingsSections(IReadOnlyList<SettingsPage> pages, IService
     /// <summary>The page the dialog shows; null while it's closed.</summary>
     public SettingsPage? Showing { get; private set; }
 
+    public bool IsOpen => Showing is not null;
+
     /// <summary>What's typed on the page showing until its Save; null when it has none.</summary>
     public ISettingsForm? Form { get; private set; }
 

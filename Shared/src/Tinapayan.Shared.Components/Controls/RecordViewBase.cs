@@ -1,5 +1,6 @@
 using System.Reactive.Disposables;
 using Microsoft.AspNetCore.Components;
+using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Presentation.Screens;
 
 namespace Tinapayan.Shared.Components.Controls;
@@ -36,8 +37,8 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
     private long _movedAt;
 
     /// <summary>
-    /// How long a move has to come back, which takes milliseconds. One that hasn't was refused, and never will: the window is
-    /// locked (MainLayout), or Settings is open over the view with changes not saved. Nothing tells the page so.
+    /// How long a move has to come back, which takes milliseconds. One that hasn't was refused, and never will, and nothing tells
+    /// the page so. None is asked for while one would be (<see cref="IsHeld"/>), but one lost would hold the address for good.
     /// </summary>
     private static readonly TimeSpan MoveLimit = TimeSpan.FromSeconds(2);
 
@@ -79,9 +80,19 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
         AddSubscription(Disposable.Create(() => view.Tabs.Changed -= OnTabsChanged));
 
         // What Settings changed (a unit, a role, a default) reaches the view and every tab as Settings closes over it.
-        if (PageServices.GetService<ISettingsDialog>() is { } settings)
+        _settings = PageServices.GetService<ISettingsDialog>();
+        if (_settings is { } settings)
         {
+            settings.Changed += OnHeldChanged;
+            AddSubscription(Disposable.Create(() => settings.Changed -= OnHeldChanged));
             AddSubscription(settings.OnClosed(() => view.LoadCommand.ExecuteAsync()));
+        }
+
+        _lock = PageServices.GetService<AppLock>();
+        if (_lock is { } appLock)
+        {
+            appLock.Changed += OnHeldChanged;
+            AddSubscription(Disposable.Create(() => appLock.Changed -= OnHeldChanged));
         }
 
         _addressOpened = _addressGiven = (Id, Number);
@@ -161,31 +172,6 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
         }
     }
 
-    /// <summary>A look at whether the moves under way came back is to come (<see cref="FollowIfRefusedAsync"/>).</summary>
-    private bool _isLookingAgain;
-
-    // The tabs changed with a move to the tab showing under way. If that one was refused, nothing else may say so: the address
-    // would stay behind the tab. Looked at once a change, never over and over: Settings asks about its changes at each move.
-    private async Task FollowIfRefusedAsync(bool replace)
-    {
-        if (_isLookingAgain)
-        {
-            return;
-        }
-
-        _isLookingAgain = true;
-        await Task.Delay(MoveLimit + TimeSpan.FromMilliseconds(100), Clock);
-        _isLookingAgain = false;
-        if (_moves.Count > 0)
-        {
-            ForgetRefusedMoves();
-            if (_moves.Count == 0)
-            {
-                FollowTab(replace);
-            }
-        }
-    }
-
     /// <summary>The page has gone: the window shows another view, or another visit's page shows this one.</summary>
     private bool _isGone;
 
@@ -202,6 +188,24 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
 
     // The tab showing changed, or its record did: on whichever thread changed it.
     private void OnTabsChanged() => FollowOnceDone(replace: false);
+
+    private ISettingsDialog? _settings;
+
+    private AppLock? _lock;
+
+    /// <summary>
+    /// Whether the address stays as it is for now, whatever the tabs do: a locked window refuses a move (MainLayout), and one
+    /// would close Settings over the view, or have it ask about its changes, for a tab that changed under it.
+    /// </summary>
+    private bool IsHeld => _lock is { IsLocked: true } || _settings is { IsOpen: true };
+
+    private void OnHeldChanged()
+    {
+        if (!IsHeld)
+        {
+            FollowOnceDone(replace: false);
+        }
+    }
 
     /// <summary>A change is waiting to be followed, and takes any that come before then along.</summary>
     private bool _isFollowing;
@@ -230,7 +234,8 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
     /// returns to the one before; a new record that's been saved, one that couldn't be read, or the view's bare address, has its place taken
     /// (<paramref name="replace"/> too), so Back doesn't come back to an address that names the same tab. Only while the
     /// address is still this view's: a change that comes in after a link, Back or the activity bar has left it (a load
-    /// still running, a change queued before the page went) would otherwise take the window back to the view.
+    /// still running, a change queued before the page went) would otherwise take the window back to the view. While the
+    /// window is locked or Settings is open, once it no longer is (<see cref="IsHeld"/>).
     /// </summary>
     private void FollowTab(bool replace)
     {
@@ -243,6 +248,12 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
         var current = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/');
         if (!IsOwnAddress(current))
         {
+            return;
+        }
+
+        if (IsHeld)
+        {
+            _isReplacing |= replace;
             return;
         }
 
@@ -267,10 +278,6 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
             _moves.Add(address);
             _movedAt = Clock.GetTimestamp();
             MoveAddressTo(address, replace || saved || neverShown || string.Equals(current, AddressRoot, StringComparison.OrdinalIgnoreCase));
-        }
-        else if (_moves.Count > 0)
-        {
-            _ = FollowIfRefusedAsync(replace);
         }
 
         _addressOpened = tab is null ? (null, null) : recordId > 0 ? (recordId, null) : (null, tab.Number);

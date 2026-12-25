@@ -21,7 +21,7 @@ internal static class Eventually
                 await component.InvokeAsync(assertion);
                 return;
             }
-            catch (AwesomeAssertions.Execution.AssertionFailedException) when (TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(10))
+            catch (AwesomeAssertions.Execution.AssertionFailedException) when (TimeProvider.System.GetElapsedTime(started) < BunitContext.DefaultWaitTimeout)
             {
                 await Task.Delay(5);
             }

@@ -103,6 +103,24 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         view.List.SelectedTreeNode.Should().BeSameAs(row);
     });
 
+    // Back, pressed before the customer picked was read: the read went on, and put that one over the one gone back to.
+    [Test]
+    public Task The_customer_showing_picked_again_while_another_is_read_stays() => UiThread.RunAsync(async () =>
+    {
+        var (_, _, business, _) = await AddShopAsync();
+        var view = await OpenAsync();
+        view.OpenRecord(business.Id);
+        await Settle.UntilAsync(view.Form!, () => view.Form!.EditingId == business.Id);
+
+        view.OpenRecord(view.List.Rows.First(c => c.Id != business.Id).Id);
+        view.OpenRecord(business.Id);
+        view.Form!.Name = "Typed at once";
+        await view.Form!.WhenIdleAsync();
+
+        (view.Form!.EditingId, view.Form!.Name, view.Form!.HasUnsavedChanges).Should().Be((business.Id, "Typed at once", true));
+        view.Tabs.All.Should().ContainSingle().Which.RecordId.Should().Be(business.Id);
+    });
+
     /// <summary>
     /// The prices table's add row given product <paramref name="productId"/> in its first cell, as LineGrid has it: the add
     /// row is a blank price (NewPrice), which joins the prices the moment it changes.

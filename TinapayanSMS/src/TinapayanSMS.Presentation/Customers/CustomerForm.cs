@@ -49,6 +49,9 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
     private readonly CustomersState _view;
     private readonly ICustomerRepository _customers;
     private readonly Subject<int?> _picks = new();
+
+    /// <summary>What <see cref="_picks"/> is given to stop a read under way and start none: no record's id.</summary>
+    private const int NothingToRead = 0;
     private Customer? _saved;
 
     // While the prices are put back all at once (a load, an undo), each one going in isn't a change of its own.
@@ -142,13 +145,8 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
     public ScreenCommand RemovePriceCommand { get; }
 
     /// <summary>The user picks the customer <paramref name="customerId"/> in the list (or an address): it's read into the form.</summary>
-    public void Pick(int? customerId)
-    {
-        if (customerId != EditingId || customerId is null)
-        {
-            _picks.OnNext(customerId);
-        }
-    }
+    // The one it holds, picked again while another is being read, is the later word: that read stops, and the form stays as it is.
+    public void Pick(int? customerId) => _picks.OnNext(customerId == EditingId ? NothingToRead : customerId);
 
     internal void StartNew()
     {
@@ -194,6 +192,11 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
 
     private async Task LoadIntoFormAsync(int? customerId, CancellationToken cancellationToken)
     {
+        if (customerId == NothingToRead)
+        {
+            return;
+        }
+
         var customer = customerId is { } id ? await _customers.GetAsync(id, cancellationToken) : null;
         cancellationToken.ThrowIfCancellationRequested();
         if (customer is null)

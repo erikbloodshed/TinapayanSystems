@@ -56,11 +56,26 @@ public sealed class TestSettings : ISettingsDialog
 {
     private readonly List<Func<Task>> _loads = [];
 
+    public event Action? Changed;
+
+    public bool IsOpen { get; private set; }
+
+    public void Open()
+    {
+        IsOpen = true;
+        Changed?.Invoke();
+    }
+
     public IDisposable OnClosed(Func<Task> load)
     {
         _loads.Add(load);
         return System.Reactive.Disposables.Disposable.Create(() => _loads.Remove(load));
     }
 
-    public Task CloseAsync() => Task.WhenAll(_loads.Select(load => load()));
+    public Task CloseAsync()
+    {
+        IsOpen = false;
+        Changed?.Invoke();
+        return Task.WhenAll(_loads.Select(load => load()));
+    }
 }

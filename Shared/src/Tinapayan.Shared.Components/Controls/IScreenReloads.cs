@@ -13,6 +13,12 @@ public interface IScreenReloads
 /// <summary>An app's Settings dialog, which opens over the screens: they load again as it closes. An app whose Settings is a screen of its own has none.</summary>
 public interface ISettingsDialog
 {
+    /// <summary>Whether it's open over the screen.</summary>
+    bool IsOpen { get; }
+
+    /// <summary>Raised when the dialog opens, closes or shows another page.</summary>
+    event Action? Changed;
+
     /// <summary>Runs <paramref name="load"/> each time the dialog has closed, until what's returned is disposed.</summary>
     IDisposable OnClosed(Func<Task> load);
 }

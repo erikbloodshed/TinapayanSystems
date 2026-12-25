@@ -54,6 +54,9 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
     private readonly ISalesOrderRepository _orders;
     private readonly TimeProvider _clock;
     private readonly Subject<int?> _picks = new();
+
+    /// <summary>What <see cref="_picks"/> is given to stop a read under way and start none: no record's id.</summary>
+    private const int NothingToRead = 0;
     private SalesOrder? _saved;
 
     // While the lines are put back all at once (a load, an undo), each one going in isn't a change of its own.
@@ -229,13 +232,8 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
     public Interaction<TextPromptRequest, string?> AskText { get; } = new();
 
     /// <summary>The user picks the order <paramref name="orderId"/> in the list (or an address): it's read into the form.</summary>
-    public void Pick(int? orderId)
-    {
-        if (orderId != EditingId || orderId is null)
-        {
-            _picks.OnNext(orderId);
-        }
-    }
+    // The one it holds, picked again while another is being read, is the later word: that read stops, and the form stays as it is.
+    public void Pick(int? orderId) => _picks.OnNext(orderId == EditingId ? NothingToRead : orderId);
 
     /// <summary>
     /// The user picks <paramref name="customer"/>: their VAT treatment, withholding, terms, address and card come with them,
@@ -324,6 +322,11 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
 
     private async Task LoadIntoFormAsync(int? orderId, CancellationToken cancellationToken)
     {
+        if (orderId == NothingToRead)
+        {
+            return;
+        }
+
         var order = orderId is { } id ? await _orders.GetAsync(id, cancellationToken) : null;
         cancellationToken.ThrowIfCancellationRequested();
         if (order is null)
