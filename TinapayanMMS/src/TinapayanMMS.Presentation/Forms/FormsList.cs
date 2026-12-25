@@ -80,6 +80,21 @@ public sealed class FormsList : RecordList, IListTreeScreen
         }
     }
 
+    private FormsFilter? _filter;
+
+    /// <summary>Which of the forms the list has, searched or not; null for all of them.</summary>
+    public FormsFilter? Filter
+    {
+        get => _filter;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _filter, value))
+            {
+                RefreshTree();
+            }
+        }
+    }
+
     private FormsColumn _sortedBy;
 
     /// <summary>The column the table is in order of, which its header shows with an arrow.</summary>
@@ -98,15 +113,15 @@ public sealed class FormsList : RecordList, IListTreeScreen
         private set => RaiseAndSetIfChanged(ref _isReversed, value);
     }
 
-    /// <summary>The form's row, or null while the list doesn't show it (a search).</summary>
+    /// <summary>The form's row, or null while the list doesn't show it (a search, a filter).</summary>
     public FormListRow? Find(int id) => _rows.Find(id) is { } row && Rows.Contains(row) ? row : null;
 
-    /// <summary>The view's forms changed (a load, a save), or the search or the sort: the table follows.</summary>
+    /// <summary>The view's forms changed (a load, a save), or the search, the filter or the sort: the table follows.</summary>
     public void RefreshTree()
     {
         var text = SearchText.Trim();
         _rows.Merge(_host.Entries);
-        List<FormListRow> wanted = [.. InOrder(_rows.RowsOf(_host.Entries).Where(r => text.Length == 0 || r.Holds(text)))];
+        List<FormListRow> wanted = [.. InOrder(_rows.RowsOf(_host.Entries).Where(r => (Filter?.Shows(r.Entry) ?? true) && (text.Length == 0 || r.Holds(text))))];
         if (_pending is { } pending)
         {
             wanted.Insert(0, pending);

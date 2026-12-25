@@ -37,7 +37,7 @@
                 <div class="main-menu-group">
                     @foreach (var entry in group)
                     {
-                        <button @key="entry" type="button" class="main-menu-entry" aria-current="@(Menu.IsShowing(entry) ? "page" : null)"
+                        <button @key="entry" type="button" class="main-menu-entry @(entry.IsFilter ? "main-menu-filter" : null)" aria-current="@(Menu.IsShowing(entry) ? "page" : null)"
                                 @ref="_entryButtons[entry]" @onfocus="() => _entryAt = entry" @onblur="() => _entryAt = null"
                                 @onclick="() => Menu.ChooseAsync(entry)">
                             <Icon Of="entry.Icon" />

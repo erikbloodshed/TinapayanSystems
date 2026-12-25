@@ -22,6 +22,14 @@
         @Toolbar
     </div>
 
+    @if (List.Filter is { } filter)
+    {
+        <div class="list-filter">
+            <span>@filter.Name</span>
+            <ActionButton Icon="AppIcon.Cancel" Tooltip="Show All" Flat="true" OnClick="() => List.Filter = null" />
+        </div>
+    }
+
     <div class="sheet-scroll">
         <div class="sheet-head">
             @ColumnHead(FormsColumn.Number, NumberHeading)

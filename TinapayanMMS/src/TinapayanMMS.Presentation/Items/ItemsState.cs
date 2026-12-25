@@ -111,7 +111,8 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
             return;
         }
 
-        if (!List.VisibleItems.Contains(item))
+        // One open already keeps the list as it's searched: going back to its tab isn't looking for it.
+        if (!List.VisibleItems.Contains(item) && Tabs.Holding(id) is null)
         {
             List.SearchText = string.Empty;
         }

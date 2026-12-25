@@ -62,6 +62,8 @@ it, so everyone sees the same stock.
   **General**, **Purchasing**, **Inventory**, **Reports** and **Settings**. It opens on the module of the screen you're on.
   Point at a module to see what's in it, and click an entry to open it. From the keyboard, Up and Down move, Right goes to
   the entries, Left goes back, **Enter** opens one and **Esc** closes the Menu; so does a click anywhere else.
+  A **New** entry starts a blank record from whatever screen you're on. An entry set in under a list opens it with only some
+  of its records, and the list says which above its table; the **✕** there, or the list's own entry, brings them all back.
 - **Tabs.** Whatever is open has a tab along the top, beside the Menu: an item, an order, a report, whichever screen it belongs
   to. Click one to go to it. A name in slanted letters is a tab the next one you pick in that list takes over; double-click
   it to keep it. A dot means unsaved changes. **✕** closes a tab, asking first if it holds changes. With more tabs than fit,
@@ -430,7 +432,7 @@ see **Connected Apps** in [Settings](#3-settings). To bring many in at once, fil
 ## 5. Suppliers
 
 Click **Suppliers** on the bar down the left. The suppliers are listed down the left as a table, each with its
-**Contact** (its contact person, or its phone); click one to see it, or **New Supplier** to add one. A supplier has three
+**Contact** (its contact person, or its phone); click one to see it, or **New Supplier** to add one; it asks first about changes you haven't saved. A supplier has three
 tabs along its foot: **Information**, **Supplier's Products** and **Order History**.
 
 On **Information**, fill in what you know:
@@ -466,6 +468,7 @@ Click **Purchase Orders** on the bar down the left. The orders are listed down t
 that way for next time. By Status, what's still open comes first. Point at an order's number to see its supplier, and at
 its status to see how much of it has come ("40% received"), if it's partly received or was completed short. The search box
 finds an order by anything in its row, or by its supplier. Click one to open it, or **+** for a new one.
+In the Menu, **Unreceived** lists only the orders with goods still to come, and **Recent** those dated in the last 30 days.
 Everything bought from a supplier goes through an order: goods come in on its **Receive** tab, and go back to the
 supplier on a return (section 8). What's bought without one, at the market say, needs an order made for it first.
 Nothing waits for an approval.
@@ -707,8 +710,8 @@ the shop allows negative stock); the refusal says which item, where, and how muc
 
 ## 10. Reports
 
-Click **Reports** on the bar down the left. Each report is a tab, worked out from every movement of stock, so a report as
-of an earlier day shows the stock as it was then. Click a heading to sort, and its funnel to filter. **Excel** and **CSV**
+Open a report from the Menu, under **Reports**; Stock on Hand and Stock Card are under **Inventory** too. Each opens in a
+tab of its own along the top. A report is worked out from every movement of stock, so one as of an earlier day shows the stock as it was then. Click a heading to sort, and its funnel to filter. **Excel** and **CSV**
 save the table as it's shown, in its order and with its filters. Double-click a row to open its item (or, in Purchase
 Order Status, its order).
 

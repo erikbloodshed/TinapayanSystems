@@ -984,6 +984,34 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task The_lists_filters_leave_the_orders_still_to_come_or_the_last_30_days_and_an_open_tab_leaves_them_on() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var today = DateOnly.FromDateTime(Clock.Now);
+        async Task<int> OrderAsync(DateOnly day) => await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, day, w.Mills, null, null, null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]), null), Cancellation);
+        var (open, cancelled) = (await OrderAsync(today), await OrderAsync(today.AddDays(1 - PurchaseOrdersState.RecentDays)));
+        var old = await OrderAsync(today.AddDays(-PurchaseOrdersState.RecentDays));
+        var saved = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(cancelled, Cancellation);
+        await UseCase<IPurchaseOrderEditor>(buyer).CancelAsync(new PurchaseOrderStep(cancelled, saved.UpdatedAt, "Not needed"), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        int[] Shown() => [.. view.List.Rows.Select(r => r.Entry.Id)];
+
+        view.List.Filter = view.Unreceived;
+        Shown().Should().Equal(open, old);
+        view.List.Filter = view.Recent;
+        Shown().Should().Equal(open, cancelled);
+
+        view.OpenRecord(old);
+        view.List.Filter.Should().BeNull("the list has to show the one looked for");
+        view.List.Filter = view.Recent;
+        view.OpenRecord(old);
+        view.List.Filter.Should().Be(view.Recent, "its tab is open already");
+    });
+
+    [Test]
     public Task Reorder_stock_names_the_items_with_no_price_and_makes_no_order_until_theyre_unticked() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();

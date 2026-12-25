@@ -1,14 +1,21 @@
 using Microsoft.AspNetCore.Components;
+using Tinapayan.Shared.Components.Controls;
 using Tinapayan.Shared.Components.Settings;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.Components.Pages.Settings;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Forms;
+using TinapayanMMS.Presentation.Items;
+using TinapayanMMS.Presentation.Purchasing;
+using TinapayanMMS.Presentation.Reports;
+using TinapayanMMS.Presentation.Suppliers;
 
 namespace TinapayanMMS.Components.Layout;
 
 /// <summary>
-/// An entry of the Menu: a screen at its <see cref="Address"/>, or a page of Settings; with neither, Settings itself.
+/// An entry of the Menu: a screen at its <see cref="Address"/>, or a page of Settings; with neither, Settings itself. One that does
+/// something in a screen (New, a filter of its list) has the screen's address too, and what it does there (<see cref="Start"/>).
 /// </summary>
 /// <param name="Label">Its name, a word or a few.</param>
 /// <param name="Icon">Its icon, before the name.</param>
@@ -18,22 +25,45 @@ public sealed record MenuEntry(string Label, AppIcon Icon)
 
     public SettingsPage? Page { get; private init; }
 
-    /// <summary>The right to see it takes, for a screen.</summary>
+    /// <summary>What it does in its screen, on the screen's state; null when it only shows the screen.</summary>
+    public Func<IServiceProvider, Task>? Start { get; private init; }
+
+    /// <summary>Whether it's the screen itself, whose name its tab has, not a way into one the Menu lists elsewhere.</summary>
+    public bool IsScreen { get; private init; }
+
+    /// <summary>Whether it's a filter of the list above it, set in under it.</summary>
+    public bool IsFilter { get; private init; }
+
+    /// <summary>The right it takes, for a screen: to see it, or for New to change what's in it.</summary>
     private AccessArea? Area { get; init; }
 
+    private bool TakesEdit { get; init; }
+
     /// <summary>A screen, for whoever may see <paramref name="area"/>.</summary>
-    public static MenuEntry Screen(string label, AppIcon icon, string address, AccessArea area) => new(label, icon) { Address = address, Area = area };
+    public static MenuEntry Screen(string label, AppIcon icon, string address, AccessArea area, Func<IServiceProvider, Task>? start = null) =>
+        new(label, icon) { Address = address, Area = area, Start = start, IsScreen = true };
+
+    /// <summary>A screen the Menu lists in another module, here as well.</summary>
+    public static MenuEntry AlsoHere(string label, AppIcon icon, string address, AccessArea area) => new(label, icon) { Address = address, Area = area };
+
+    /// <summary>A new record in the screen at <paramref name="address"/>, for whoever may change what's in it.</summary>
+    public static MenuEntry New(string label, string address, AccessArea area, Func<IServiceProvider, Task> start) =>
+        new(label, AppIcon.Add) { Address = address, Area = area, TakesEdit = true, Start = start };
+
+    /// <summary>The list above it with only some of its records.</summary>
+    public static MenuEntry Filter(string label, AppIcon icon, string address, AccessArea area, Func<IServiceProvider, Task> start) =>
+        new(label, icon) { Address = address, Area = area, Start = start, IsFilter = true };
 
     /// <summary>A page of Settings, by its own name, for whoever Settings lists it for.</summary>
     public static MenuEntry Setting(SettingsPage page, AppIcon icon) => new(page.Name, icon) { Page = page };
 
     /// <summary>Whether whoever is signed in has it in their Menu.</summary>
     public bool IsListed(IServiceProvider services) =>
-        Area is { } area ? services.GetRequiredService<CurrentUserState>().CanView(area) : Page?.IsListed(services) ?? true;
+        Area is { } area ? services.GetRequiredService<CurrentUserState>() is var user && (TakesEdit ? user.CanEdit(area) : user.CanView(area)) : Page?.IsListed(services) ?? true;
 
-    /// <summary>Whether <paramref name="path"/> is the entry's address, or under it (a record's).</summary>
+    /// <summary>Whether it's the screen at <paramref name="path"/>, or whose record is.</summary>
     public bool IsAt(string path) =>
-        Address is { } address
+        IsScreen && Address is { } address
         && (string.Equals(path, address, StringComparison.OrdinalIgnoreCase) || path.StartsWith(address + "/", StringComparison.OrdinalIgnoreCase));
 }
 
@@ -60,15 +90,28 @@ public static class AppMenu
         ]),
         new("Purchasing", AppIcon.PurchaseOrders, "tint-purchasing",
         [
-            [MenuEntry.Screen("Purchase Orders", AppIcon.PurchaseOrders, "purchase-orders", AccessArea.PurchaseOrders)],
-            [MenuEntry.Screen("Suppliers", AppIcon.Suppliers, "suppliers", AccessArea.Suppliers)],
+            [
+                MenuEntry.New("New Purchase Order", "purchase-orders", AccessArea.PurchaseOrders, s => s.GetRequiredService<PurchaseOrdersState>().NewCommand.ExecuteAsync()),
+                MenuEntry.Screen("Purchase Order List", AppIcon.PurchaseOrders, "purchase-orders", AccessArea.PurchaseOrders, s => FilterOrders(s, _ => null)),
+                MenuEntry.Filter("Unreceived", AppIcon.Receiving, "purchase-orders", AccessArea.PurchaseOrders, s => FilterOrders(s, orders => orders.Unreceived)),
+                MenuEntry.Filter("Recent", AppIcon.Restore, "purchase-orders", AccessArea.PurchaseOrders, s => FilterOrders(s, orders => orders.Recent)),
+            ],
+            [
+                MenuEntry.New("New Supplier", "suppliers", AccessArea.Suppliers, NewSupplierAsync),
+                MenuEntry.Screen("Supplier List", AppIcon.Suppliers, "suppliers", AccessArea.Suppliers),
+            ],
             [MenuEntry.Screen("Reorder Stock", AppIcon.Calculate, "reorder-stock", AccessArea.PurchaseOrders)],
         ]),
         new("Inventory", AppIcon.Items, "tint-inventory",
         [
             [
-                MenuEntry.Screen("Items", AppIcon.Items, "items", AccessArea.Items),
+                MenuEntry.New("New Item", "items", AccessArea.Items, s => s.GetRequiredService<ItemsState>().NewCommand.ExecuteAsync()),
+                MenuEntry.Screen("Item List", AppIcon.Items, "items", AccessArea.Items),
                 MenuEntry.Setting(SettingsPages.Categories, AppIcon.Folder),
+            ],
+            [
+                MenuEntry.AlsoHere(ReportsState.StockOnHandTitle, AppIcon.Stock, "reports/stock-on-hand", AccessArea.Reports),
+                MenuEntry.AlsoHere(ReportsState.StockCardTitle, AppIcon.StockControl, "reports/stock-card", AccessArea.Reports),
             ],
             [
                 MenuEntry.Screen("Material Transfers", AppIcon.Requisitions, "material-transfers", AccessArea.MaterialTransfers),
@@ -83,7 +126,7 @@ public static class AppMenu
         ]),
         new("Reports", AppIcon.Reports, "tint-reports",
         [
-            [MenuEntry.Screen("All Reports", AppIcon.Reports, "reports", AccessArea.Reports)],
+            [.. ReportsState.Reports.Select(report => MenuEntry.Screen(report.Title, AppIcon.Reports, $"reports/{report.Name}", AccessArea.Reports))],
         ]),
         new("Settings", AppIcon.Settings, "tint-settings",
         [
@@ -97,6 +140,21 @@ public static class AppMenu
             [MenuEntry.Setting(SettingsPages.About, AppIcon.About)],
         ]),
     ];
+
+    private static Task FilterOrders(IServiceProvider services, Func<PurchaseOrdersState, FormsFilter?> filter)
+    {
+        var orders = services.GetRequiredService<PurchaseOrdersState>();
+        orders.List.Filter = filter(orders);
+        return Task.CompletedTask;
+    }
+
+    // What's typed on its one form is asked about first, by its page or, while that isn't up yet, here.
+    private static async Task NewSupplierAsync(IServiceProvider services)
+    {
+        var suppliers = services.GetRequiredService<SuppliersState>();
+        using var answers = services.GetRequiredService<Confirmations>().AnswerFor(suppliers);
+        await suppliers.NewCommand.ExecuteAsync();
+    }
 
     /// <summary>The screen at <paramref name="path"/>, or whose record is; null for none of the Menu's.</summary>
     public static MenuEntry? ScreenAt(string path) =>

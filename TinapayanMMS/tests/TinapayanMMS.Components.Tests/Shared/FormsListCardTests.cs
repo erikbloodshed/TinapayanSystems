@@ -26,4 +26,19 @@ public class FormsListCardTests
         (list.SortedBy, list.IsReversed).Should().Be((FormsColumn.Number, false));
         Heads().Should().Equal("Number▴", "Status", "Date");
     }
+
+    [Test]
+    public async Task A_filter_is_named_over_the_table_and_taken_off_there()
+    {
+        await using var context = AppServices.NewContext().RenderingAsTheWebView();
+        var list = context.Services.GetRequiredService<MaterialTransfersState>().List;
+        list.Filter = new FormsFilter("Unreceived", _ => false);
+        var card = context.Render<FormsListCard>(p => p.Add(c => c.List, list).Add(c => c.Title, "Material Transfers"));
+        card.Find(".list-filter").TextContent.Trim().Should().Be("Unreceived");
+
+        await card.Find(".list-filter button").ClickAsync(new());
+
+        list.Filter.Should().BeNull();
+        card.FindAll(".list-filter").Should().BeEmpty();
+    }
 }

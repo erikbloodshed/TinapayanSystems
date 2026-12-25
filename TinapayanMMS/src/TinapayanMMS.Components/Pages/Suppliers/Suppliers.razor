@@ -61,6 +61,13 @@
 
     private bool _canViewOrders;
 
+    /// <summary>The supplier in the address, once it has been opened: until then the form has another, which the address doesn't follow.</summary>
+    private int? _opened;
+
+    private bool _left;
+
+    [Inject] private Serilog.ILogger Logger { get; set; } = null!;
+
     [Parameter] public int? Id { get; set; }
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
@@ -78,9 +85,36 @@
     protected override async Task OnParametersSetAsync()
     {
         await base.OnParametersSetAsync();
-        if (Id is { } id && State!.Picked?.Id != id)
+        // Another being typed is asked about before the one in the address takes its place.
+        if (Id is { } id && State!.Picked?.Id != id && await State.ResolveUnsavedChangesAsync(revert: false) && Id == id && !_left)
         {
             State.PickById(id);
         }
+
+        _opened = Id;
+        FollowPicked();
+    }
+
+    // The address names a supplier only while it's the one in the form: come back to later, it would open over what's typed on another.
+    protected override void OnStateChanged(string? propertyName)
+    {
+        if (propertyName == nameof(SuppliersState.Picked))
+        {
+            InvokeAsync(FollowPicked).Forget(Logger);
+        }
+    }
+
+    private void FollowPicked()
+    {
+        if (!_left && Id is { } id && id == _opened && State!.Picked?.Id != id && State.Suppliers.Count > 0)
+        {
+            MoveAddressTo("suppliers", replace: true);
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        _left = true;
+        base.Dispose(disposing);
     }
 }

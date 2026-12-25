@@ -721,6 +721,14 @@ textarea.e-input::placeholder,
     color: #d20f39;
 }
 
+.report-card,
+.report-card > .report {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
 .reorder-panel {
     width: auto;
     flex: 1;
@@ -1118,6 +1126,20 @@ textarea.e-input::placeholder,
     overflow: auto;
 }
 
+/* A list's filter from the Menu (FormsListCard), under its buttons: its name, and what takes it off. */
+.list-filter {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    align-self: flex-start;
+    margin-bottom: 6px;
+    padding: 0 4px 0 10px;
+    border-radius: 10px;
+    background: var(--tile-rosewater);
+    font-size: 12px;
+    font-weight: 600;
+}
+
 /* ---- The Menu (Layout/MainMenu.razor), as inFlow's: a panel under the row's button, over the screen, always the same
    size: the modules down its left, the entries of the one showing on the right. Each module has its colour (AppMenu's tint-…),
    which it and its entries share, so the two read as one shape. ---- */
@@ -1237,6 +1259,11 @@ textarea.e-input::placeholder,
 
 .main-menu-entry .glyph {
     font-size: 16px;
+}
+
+/* A filter of the list above it. */
+.main-menu-filter {
+    padding-left: 38px;
 }
 
 .main-menu-entry:hover,

@@ -12,6 +12,9 @@ namespace TinapayanMMS.Presentation.Forms;
 /// </summary>
 public sealed record FormListEntry(int Id, string? Number, string Status, int Step, DateOnly Date, string? About, string? StatusNote = null, bool CanDelete = false);
 
+/// <summary>Some of a list's forms (FormsList.Filter): "Unreceived".</summary>
+public sealed record FormsFilter(string Name, Func<FormListEntry, bool> Shows);
+
 /// <summary>Which column a list of forms is in order of (FormsList.SortedBy).</summary>
 public enum FormsColumn
 {

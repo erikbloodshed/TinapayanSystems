@@ -25,8 +25,11 @@ changes is what lies behind them: the app holds no database, and signing in is a
 - **The Menu**, as inFlow's (`Layout/MainMenu.razor`): one panel over the screen, from the row's button or F10, with
   the modules down its left and the entries of the one showing on the right, both in the module's colour. It opens on the
   module of the screen showing. **What's in it is one list, `Layout/AppMenu.cs`**: an entry is a screen with the right it
-  takes, or a page of Settings, and a module with none the user may see isn't shown. A new screen is a line there. It's to
-  take the activity bar's place.
+  takes, or a page of Settings, and a module with none the user may see isn't shown. A new screen is a line there. An entry
+  may do something in its screen too, on the screen's state: New, or a filter of its list (`FormsFilter`), which the list's card
+  names above its table. Only the screen's own entry (`IsScreen`) names its tab. It's to take the activity bar's place.
+- **Each report is a screen of its own** (`reports/low-stock`), listed once in `ReportsState.Reports`; only the one showing is
+  read. `reports` alone goes to the first.
 - **No zoom and no drops from outside the window**, as TinapayanRMS's.
 - **It opens at 1400×800**, centred on the monitor the mouse is on; laid out for 1,366 px.
 - **Closing the window asks about unsaved changes**, then ends the process there and then.

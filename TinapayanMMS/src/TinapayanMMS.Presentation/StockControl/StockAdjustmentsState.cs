@@ -118,7 +118,8 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
             return;
         }
 
-        if (List.Find(id) is null)
+        // One open already keeps the list as it's searched: going back to its tab isn't looking for it.
+        if (List.Find(id) is null && Tabs.Holding(id) is null)
         {
             List.SearchText = string.Empty;
         }

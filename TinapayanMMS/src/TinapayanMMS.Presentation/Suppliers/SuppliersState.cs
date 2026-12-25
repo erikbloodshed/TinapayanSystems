@@ -25,7 +25,13 @@ public sealed class SuppliersState : ScreenState, IUnsavedChangesScreen, IOpenFo
         _items = items;
         _schemes = schemes;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
-        NewCommand = ScreenCommand.Of(StartNew);
+        NewCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
+        {
+            if (await ResolveUnsavedChangesAsync(revert: false))
+            {
+                StartNew();
+            }
+        }));
         SaveCommand = new ScreenCommand(() => _saving = RunSafelyAsync(SaveAsync), () => HasEdits);
     }
 

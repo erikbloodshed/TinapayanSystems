@@ -2,11 +2,16 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Components.Controls;
 using Tinapayan.Shared.Components.Settings;
+using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Presentation.Settings;
 using TinapayanMMS.Components.Layout;
 using TinapayanMMS.Components.Pages.Settings;
 using TinapayanMMS.Components.Tests.Fixtures;
 using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Presentation.Purchasing;
+using TinapayanMMS.Presentation.Suppliers;
 using TinapayanMMS.UseCases.Accounts;
 
 namespace TinapayanMMS.Components.Tests.Layout;
@@ -47,9 +52,9 @@ public class MainMenuTests
     }
 
     [Test]
-    [Arguments("purchase-orders/42", "Purchasing", "Purchase Orders")]
+    [Arguments("purchase-orders/42", "Purchasing", "Purchase Order List")]
     [Arguments("stock-control/counts", "Inventory", "Count Sheets")]
-    [Arguments("reports", "Reports", "All Reports")]
+    [Arguments("reports/stock-card", "Reports", "Stock Card")]
     public async Task It_opens_on_the_module_of_the_screen_showing_whose_entry_is_marked(string address, string module, string entry)
     {
         await using var context = AppServices.NewContext();
@@ -68,7 +73,7 @@ public class MainMenuTests
         var menu = await OpenAsync(context);
         await ShowAsync(menu, "Purchasing");
 
-        await ChooseAsync(menu, "Suppliers");
+        await ChooseAsync(menu, "Supplier List");
 
         context.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/suppliers");
         await menu.WaitForAssertionAsync(() => menu.FindAll(".main-menu").Should().BeEmpty());
@@ -85,6 +90,108 @@ public class MainMenuTests
 
         context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsPages.Printing);
         context.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/items/42");
+    }
+
+    [Test]
+    public async Task New_starts_a_record_in_its_screen()
+    {
+        await using var context = AppServices.NewContext();
+        var orders = context.Services.GetRequiredService<PurchaseOrdersState>();
+        var menu = await OpenAsync(context);
+        await ShowAsync(menu, "Purchasing");
+
+        await ChooseAsync(menu, "New Purchase Order");
+
+        orders.Form!.TabTitle.Should().Be("New order");
+        context.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/purchase-orders");
+    }
+
+    [Test]
+    public async Task New_Supplier_asks_about_the_one_being_typed_first()
+    {
+        await using var context = AppServices.NewContext();
+        var suppliers = context.Services.GetRequiredService<SuppliersState>();
+        var questions = context.Services.GetRequiredService<Confirmations>();
+        suppliers.Name = "Mills Co";
+        var menu = await OpenAsync(context);
+        await ShowAsync(menu, "Purchasing");
+
+        var choosing = ChooseAsync(menu, "New Supplier");
+        await menu.WaitForAssertionAsync(() => questions.Question.Should().Be("Save changes to Mills Co?"));
+        questions.Answer(UnsavedChangesAnswer.Cancel);
+        await choosing;
+        suppliers.Name.Should().Be("Mills Co");
+
+        await menu.InvokeAsync(menu.Instance.ToggleFromKeyAsync);
+        await ShowAsync(menu, "Purchasing");
+        choosing = ChooseAsync(menu, "New Supplier");
+        await menu.WaitForAssertionAsync(() => questions.Question.Should().NotBeNull());
+        questions.Answer(UnsavedChangesAnswer.DontSave);
+        await choosing;
+        suppliers.Name.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task A_filter_is_put_on_its_list_and_the_list_itself_takes_it_off()
+    {
+        await using var context = AppServices.NewContext();
+        var orders = context.Services.GetRequiredService<PurchaseOrdersState>();
+        var menu = await OpenAsync(context, "purchase-orders/42");
+
+        await ChooseAsync(menu, "Unreceived");
+        orders.List.Filter.Should().Be(orders.Unreceived);
+        context.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/purchase-orders/42", "the screen shows already");
+
+        await menu.InvokeAsync(menu.Instance.ToggleFromKeyAsync);
+        await menu.WaitForAssertionAsync(() => menu.FindAll(".main-menu").Should().HaveCount(1));
+        await ChooseAsync(menu, "Purchase Order List");
+        orders.List.Filter.Should().BeNull();
+    }
+
+    [Test]
+    public async Task What_an_entry_does_waits_for_Settings_to_be_left()
+    {
+        await using var context = AppServices.NewContext();
+        var orders = context.Services.GetRequiredService<PurchaseOrdersState>();
+        var settings = context.Services.GetRequiredService<SettingsSections>();
+        var questions = context.Services.GetRequiredService<Confirmations>();
+        var form = new TypedPage();
+        settings.Open();
+        using var held = settings.Hold(form);
+        var menu = await OpenAsync(context, "purchase-orders");
+
+        var choosing = ChooseAsync(menu, "Unreceived");
+        questions.Question.Should().NotBeNull();
+        questions.Answer(UnsavedChangesAnswer.Cancel);
+        await choosing;
+        (settings.IsOpen, orders.List.Filter).Should().Be((true, null));
+
+        await menu.InvokeAsync(menu.Instance.ToggleFromKeyAsync);
+        await menu.WaitForAssertionAsync(() => menu.FindAll(".main-menu").Should().HaveCount(1));
+        choosing = ChooseAsync(menu, "Unreceived");
+        questions.Answer(UnsavedChangesAnswer.DontSave);
+        await choosing;
+        (settings.IsOpen, orders.List.Filter).Should().Be((false, orders.Unreceived), "the screen under it shows already, so no move closes Settings");
+    }
+
+    private sealed class TypedPage : ISettingsForm
+    {
+        public TypedPage() => DiscardCommand = ScreenCommand.Of(() => HasUnsavedChanges = false);
+
+        public bool HasUnsavedChanges { get; private set; } = true;
+
+        public ScreenCommand SaveCommand { get; } = ScreenCommand.Of(() => { });
+
+        public ScreenCommand DiscardCommand { get; }
+    }
+
+    [Test]
+    public void Each_report_and_screen_is_listed_as_itself_once()
+    {
+        var screens = AppMenu.Modules.SelectMany(m => m.Groups).SelectMany(g => g).Where(e => e.IsScreen).Select(e => e.Address).ToList();
+
+        screens.Should().OnlyHaveUniqueItems("a tab is named after the one entry that is its screen");
+        screens.Should().Contain(["reports/stock-on-hand", "reports/stock-card", "reports/consumption", "reports/low-stock", "reports/purchase-order-status"]);
     }
 
     [Test]
@@ -108,7 +215,7 @@ public class MainMenuTests
         var menu = await OpenAsync(context);
 
         Modules(menu).Should().Equal("Inventory", "Settings");
-        Entries(menu).Should().Equal("Items", "Categories", "Material Transfers");
+        Entries(menu).Should().Equal(["Item List", "Categories", "Material Transfers"], "New takes the right to change items");
 
         await ShowAsync(menu, "Settings");
         Entries(menu).Should().Equal("Stock and Purchasing", "Printing", "My Account", "All Settings", "About");
@@ -118,7 +225,7 @@ public class MainMenuTests
     public async Task Up_and_Down_go_round_the_modules()
     {
         await using var context = AppServices.NewContext();
-        var menu = await OpenAsync(context, "reports");
+        var menu = await OpenAsync(context, "reports/low-stock");
 
         await menu.Find(".main-menu").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowDown" });
         await menu.WaitForAssertionAsync(() => Showing(menu).Should().Be("Settings"));
@@ -132,7 +239,7 @@ public class MainMenuTests
     public async Task On_an_entry_Up_and_Down_stay_among_the_entries()
     {
         await using var context = AppServices.NewContext();
-        var menu = await OpenAsync(context, "reports");
+        var menu = await OpenAsync(context, "reports/low-stock");
         await menu.Find(".main-menu-entry").FocusAsync(new FocusEventArgs());
 
         await menu.Find(".main-menu").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowDown" });
@@ -149,7 +256,8 @@ public class MainMenuTests
 
         await menu.FindAll(".main-menu-module").Single(m => m.TextContent.Trim() == "Purchasing").TriggerEventAsync("onmouseenter", new MouseEventArgs());
 
-        await menu.WaitForAssertionAsync(() => Entries(menu).Should().Equal("Purchase Orders", "Suppliers", "Reorder Stock"));
+        await menu.WaitForAssertionAsync(() => Entries(menu).Should().Equal(
+            "New Purchase Order", "Purchase Order List", "Unreceived", "Recent", "New Supplier", "Supplier List", "Reorder Stock"));
     }
 
     [Test]
@@ -183,7 +291,7 @@ public class MainMenuTests
     public async Task Pointing_at_another_module_from_an_entry_leaves_the_keys_working()
     {
         await using var context = AppServices.NewContext();
-        var menu = await OpenAsync(context, "reports");
+        var menu = await OpenAsync(context, "reports/low-stock");
         await menu.InvokeAsync(menu.Instance.PointerMovedAsync);
         await menu.Find(".main-menu-entry").FocusAsync(new FocusEventArgs());
 

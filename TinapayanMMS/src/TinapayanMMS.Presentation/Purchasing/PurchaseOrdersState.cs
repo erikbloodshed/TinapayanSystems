@@ -42,12 +42,22 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         _clock = clock;
         _logger = logger;
         List = new FormsList(this, viewStateStore, "PurchaseOrders", "New order");
+        Unreceived = new FormsFilter("Unreceived", order => order.Step is OpenStep or PartlyReceivedStep);
+        Recent = new FormsFilter("Recent", order => order.Date > Today.AddDays(-RecentDays));
         Reorder = new ReorderState(queries, _editor, this, logger);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
     }
 
     public FormsList List { get; }
+
+    /// <summary>The orders with goods still to come.</summary>
+    public FormsFilter Unreceived { get; }
+
+    /// <summary>The orders of the last <see cref="RecentDays"/> days.</summary>
+    public FormsFilter Recent { get; }
+
+    public const int RecentDays = 30;
 
     public ReorderState Reorder { get; }
 
@@ -95,10 +105,13 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         CanDelete: o.Number is null);
 
     // The steps as an order goes through them: what's still open comes first.
+    private const int OpenStep = 0;
+    private const int PartlyReceivedStep = 1;
+
     private static int StepOf(PurchaseOrderSummary o) => PurchaseOrderRules.Now(o.Status) switch
     {
-        PurchaseOrderStatus.Placed => 0,
-        PurchaseOrderStatus.PartlyReceived => o.AllIn ? 2 : 1,
+        PurchaseOrderStatus.Placed => OpenStep,
+        PurchaseOrderStatus.PartlyReceived => o.AllIn ? 2 : PartlyReceivedStep,
         PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => 3,
         _ => 4,
     };
@@ -149,9 +162,11 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
             return;
         }
 
-        if (List.Find(id) is null)
+        // One open already keeps the list as it's searched: going back to its tab isn't looking for it.
+        if (List.Find(id) is null && Tabs.Holding(id) is null)
         {
             List.SearchText = string.Empty;
+            List.Filter = null;
         }
 
         OpenFromList(id);

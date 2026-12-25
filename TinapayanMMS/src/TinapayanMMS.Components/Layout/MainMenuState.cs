@@ -80,13 +80,35 @@ public sealed class MainMenuState(NavigationManager navigation, SettingsSections
         }
     }
 
-    /// <summary>Closes the Menu and opens <paramref name="entry"/>: its screen, or its page of Settings over the screen showing.</summary>
+    /// <summary>Closes the Menu and opens <paramref name="entry"/>: its screen, with what it does there, or its page of Settings over the screen showing.</summary>
     public async Task ChooseAsync(MenuEntry entry)
     {
         Close();
         if (entry.Address is { } address)
         {
-            navigation.NavigateTo(address);
+            if (entry.Start is not { } start)
+            {
+                navigation.NavigateTo(address);
+                return;
+            }
+
+            // Settings is left before anything starts behind it: a move asks about its changes too, but only once this has gone on.
+            if (settings.IsOpen && !await LeaveSettingsAsync())
+            {
+                return;
+            }
+
+            // The screen showing already is left where it is: what it does there moves the address, if anything does.
+            if (ScreenShowing?.Address == address)
+            {
+                settings.Close();
+            }
+            else
+            {
+                navigation.NavigateTo(address);
+            }
+
+            await start(services);
         }
         else if (entry.Page is { } page)
         {
@@ -96,5 +118,16 @@ public sealed class MainMenuState(NavigationManager navigation, SettingsSections
         {
             settings.Open();
         }
+    }
+
+    private async Task<bool> LeaveSettingsAsync()
+    {
+        if (settings.IsAtWork)
+        {
+            settings.SayAtWork();
+            return false;
+        }
+
+        return await settings.MayLeaveAsync();
     }
 }

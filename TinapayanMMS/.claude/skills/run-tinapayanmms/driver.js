@@ -93,7 +93,8 @@ const NOT_DRAWING = "FAIL the web view draws no frames, so no dialog can open: w
 const recordScreens = [];
 
 async function smoke(page, quiet) {
-  const screens = ['items', 'suppliers', 'purchase-orders', 'material-transfers', 'returns', 'stock-control', 'reports'];
+  const screens = ['items', 'suppliers', 'purchase-orders', 'material-transfers', 'returns', 'stock-control', 'reorder-stock',
+    'reports', 'reports/stock-card', 'reports/consumption', 'reports/low-stock', 'reports/purchase-order-status'];
   // The web view asks for a favicon on every move, which the app hasn't ("Failed to load resource:
   // net::ERR_ADDRESS_UNREACHABLE", the address only in the message's location): not a failure.
   const consoleErrors = [];

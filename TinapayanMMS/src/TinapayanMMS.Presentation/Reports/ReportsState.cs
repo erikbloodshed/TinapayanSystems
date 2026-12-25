@@ -10,7 +10,7 @@ namespace TinapayanMMS.Presentation.Reports;
 public sealed record ReportExport(string Title, bool AsCsv);
 
 /// <summary>
-/// The Reports screen: six tables, each in a tab of its own, worked out on the server from the movement log
+/// The reports: five tables, each a screen of its own (<see cref="Reports"/>), worked out on the server from the movement log
 /// (IReportQueries). Stock on Hand is as of a day; the Stock Card is of an item between two days, and Consumption per Job
 /// Order between two days; a new day or item reads that table again, a newer one cancelling a read still running.
 /// </summary>
@@ -21,6 +21,13 @@ public sealed class ReportsState : ScreenState, IDisposable
     public const string ConsumptionTitle = "Consumption per Department";
     public const string LowStockTitle = "Low Stock";
     public const string OrderStatusTitle = "Purchase Order Status";
+
+    /// <summary>The reports, each by its title and its name in its address (reports/low-stock).</summary>
+    public static IReadOnlyList<(string Name, string Title)> Reports { get; } =
+    [
+        ("stock-on-hand", StockOnHandTitle), ("stock-card", StockCardTitle), ("consumption", ConsumptionTitle),
+        ("low-stock", LowStockTitle), ("purchase-order-status", OrderStatusTitle),
+    ];
 
     private readonly IReportQueries _queries;
     private readonly Subject<Unit> _stockOnHandWanted = new();
@@ -40,18 +47,24 @@ public sealed class ReportsState : ScreenState, IDisposable
         LoadLatest(_stockCardWanted, (_, ct) => LoadStockCardAsync(ct));
         LoadLatest(_consumptionWanted, (_, ct) => LoadConsumptionAsync(ct));
         ExportCommand = new ScreenCommand<ReportExport>(ExportAsync);
-        LoadCommand = new ScreenCommand(() => LoadSafelyAsync(async () =>
+        _loads = new()
         {
-            Items = await _queries.ItemsAsync(CancellationToken.None);
-            LowStock.ReplaceWith(await _queries.LowStockAsync(CancellationToken.None));
-            OrderStatus.ReplaceWith(await _queries.PurchaseOrderStatusAsync(CancellationToken.None));
-            _stockOnHandWanted.OnNext(Unit.Default);
-            _stockCardWanted.OnNext(Unit.Default);
-            _consumptionWanted.OnNext(Unit.Default);
-        }));
+            [StockOnHandTitle] = ScreenCommand.Of(() => _stockOnHandWanted.OnNext(Unit.Default)),
+            [StockCardTitle] = new ScreenCommand(() => LoadSafelyAsync(async () =>
+            {
+                Items = await _queries.ItemsAsync(CancellationToken.None);
+                _stockCardWanted.OnNext(Unit.Default);
+            })),
+            [ConsumptionTitle] = ScreenCommand.Of(() => _consumptionWanted.OnNext(Unit.Default)),
+            [LowStockTitle] = new ScreenCommand(() => LoadSafelyAsync(async () => LowStock.ReplaceWith(await _queries.LowStockAsync(CancellationToken.None)))),
+            [OrderStatusTitle] = new ScreenCommand(() => LoadSafelyAsync(async () => OrderStatus.ReplaceWith(await _queries.PurchaseOrderStatusAsync(CancellationToken.None)))),
+        };
     }
 
-    public ScreenCommand LoadCommand { get; }
+    private readonly Dictionary<string, ScreenCommand> _loads;
+
+    /// <summary>Reads the report titled <paramref name="title"/>, and no other.</summary>
+    public ScreenCommand LoadOf(string title) => _loads[title];
 
     /// <summary>Saves a table as it's shown, in its order and with its filters, where the Save dialog says.</summary>
     public ScreenCommand<ReportExport> ExportCommand { get; }
