@@ -7,7 +7,9 @@ using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Saving;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.UseCases.MaterialTransfers;
 
@@ -86,7 +88,8 @@ internal sealed class MaterialTransferQueries(
 /// <inheritdoc cref="IMaterialTransferEditor"/>
 internal sealed class MaterialTransferEditor(
     IUnitOfWork unitOfWork, IMaterialTransferRepository transfers, IStockReturnRepository returns, IItemRepository items, IDepartmentRepository departments,
-    ILocationRepository locations, IStockPoster stock, IFormNumberSource numbers, ICurrentUser current, IChangeFeed changes) : IMaterialTransferEditor
+    ILocationRepository locations, IStockPoster stock, IFormNumberSource numbers, ICurrentUser current, IChangeFeed changes, SaveOnce once)
+    : IMaterialTransferEditor
 {
     private const string CorrectedText = "Corrected on its material transfer";
 
@@ -94,7 +97,7 @@ internal sealed class MaterialTransferEditor(
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.MaterialTransfers);
-        var id = await unitOfWork.RunAsync(async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
+        var id = await OnceAsync(MaterialTransferStatus.Draft, request, async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
         changes.Published(ChangeArea.MaterialTransfers, id);
         return id;
     }
@@ -104,7 +107,8 @@ internal sealed class MaterialTransferEditor(
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.MaterialTransfers);
         IReadOnlyList<int> moved = [];
-        var id = await unitOfWork.RunAsync(
+        var id = await OnceAsync(
+            MaterialTransferStatus.Transferred, request,
             async () =>
             {
                 var transfer = await PrepareAsync(request, user.Id, cancellationToken);
@@ -124,6 +128,12 @@ internal sealed class MaterialTransferEditor(
 
         return id;
     }
+
+    // A new one is made once, however often its save is sent (docs/adr/0054).
+    private Task<int> OnceAsync(MaterialTransferStatus left, MaterialTransferSaveRequest request, Func<Task<int>> save, CancellationToken cancellationToken) =>
+        once.RunAsync(
+            request.SaveKey, left, request, TransfersWireJson.Default.MaterialTransferSaveRequest, async id => (await transfers.FindAsync(id, cancellationToken))?.Status,
+            save, cancellationToken);
 
     public async Task ReopenAsync(MaterialTransferStep step, CancellationToken cancellationToken)
     {

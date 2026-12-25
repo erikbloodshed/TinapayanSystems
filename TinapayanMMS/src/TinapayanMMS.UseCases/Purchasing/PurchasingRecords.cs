@@ -33,8 +33,8 @@ public sealed record PurchaseOrderDetail(
     int? LocationId = null, string? SupplierReference = null, decimal TaxRate = 0m, int? TaxingSchemeId = null, string TaxName = "",
     VatType? VatType = null);
 
-/// <summary>A purchase order's Save or Submit: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
-public sealed record PurchaseOrderSaveRequest(PurchaseOrderDetail Order, DateTime? OpenedSavedAt);
+/// <summary>A purchase order's Save or Submit: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'; <paramref name="SaveKey"/> is a new one's own, the same each time it's sent (docs/adr/0054).</summary>
+public sealed record PurchaseOrderSaveRequest(PurchaseOrderDetail Order, DateTime? OpenedSavedAt, Guid? SaveKey = null);
 
 /// <summary>A step taken on a saved order (Approve, Decline, Place, Complete, Reopen, Cancel), with why where it needs one.</summary>
 public sealed record PurchaseOrderStep(int Id, DateTime? OpenedSavedAt, string? Reason = null);
@@ -93,7 +93,7 @@ public sealed record ReorderLine(
     int UnitId, string Unit, decimal UnitFactor, decimal Suggested, int? SupplierId, string? Supplier, decimal? UnitPrice);
 
 /// <summary>Make Purchase Orders: the lines picked, each with its supplier; one draft per supplier.</summary>
-public sealed record MakeOrdersRequest(IReadOnlyList<MakeOrderLine> Lines);
+public sealed record MakeOrdersRequest(IReadOnlyList<MakeOrderLine> Lines, Guid? SaveKey = null);
 
 /// <summary>A line Make Purchase Orders puts on its supplier's order, its price as it was shown: any VAT in it (docs/adr/0053), however the order has its own.</summary>
 public sealed record MakeOrderLine(int ItemId, int SupplierId, int UnitId, decimal Quantity, decimal UnitPrice);

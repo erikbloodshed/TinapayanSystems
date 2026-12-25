@@ -18,8 +18,8 @@ public enum DataKind
 /// <summary>A file's text, as CSV.</summary>
 public sealed record CsvText(string Text);
 
-/// <summary>A CSV file to import, as the kind of data it holds.</summary>
-public sealed record DataImportRequest(DataKind Kind, string Csv);
+/// <summary>A CSV file to import, as the kind of data it holds. <paramref name="SaveKey"/> is the import's own, the same each time it's sent (docs/adr/0054).</summary>
+public sealed record DataImportRequest(DataKind Kind, string Csv, Guid? SaveKey = null);
 
 /// <summary>
 /// What an import did: how many records it added and updated, and each line it refused, with its number and why. Opening

@@ -1,4 +1,5 @@
 using System.Reactive;
+using Tinapayan.Shared.Core.Rules;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.UseCases.Data;
 using ILogger = Serilog.ILogger;
@@ -16,6 +17,10 @@ public sealed class DataState : ScreenState
 {
     private readonly IDataTransfer _transfer;
     private readonly TimeProvider _clock;
+
+    // The opening stock file's, until the server has answered for one: sent again, the file or another in its place, it isn't
+    // posted twice unsaid (docs/adr/0054). The other files' records go by their names, so they need none.
+    private Guid? _stockKey;
 
     public DataState(IDataTransfer transfer, TimeProvider clock, ILogger logger)
         : base(logger)
@@ -71,7 +76,7 @@ public sealed class DataState : ScreenState
             return;
         }
 
-        var result = await _transfer.ImportAsync(new DataImportRequest(kind, text), CancellationToken.None);
+        var result = kind == DataKind.Stock ? await ImportStockAsync(text) : await _transfer.ImportAsync(new DataImportRequest(kind, text), CancellationToken.None);
         Problems = result.Problems;
         var done = result.FormNumber is { } number
             ? $"Posted {Count(result.Added, "line")} of opening stock as {number}."
@@ -85,6 +90,22 @@ public sealed class DataState : ScreenState
             SuccessMessage = $"{done} Some lines were refused. See below.";
         }
     });
+
+    private async Task<ImportResult> ImportStockAsync(string text)
+    {
+        try
+        {
+            var result = await _transfer.ImportAsync(new DataImportRequest(DataKind.Stock, text, _stockKey ??= Guid.NewGuid()), CancellationToken.None);
+            _stockKey = null;
+            return result;
+        }
+        catch (SavedSinceException)
+        {
+            // Told that the last one was posted: the next is another.
+            _stockKey = null;
+            throw;
+        }
+    }
 
     private static string Count(int count, string what) => count == 1 ? $"1 {what}" : $"{count} {what}s";
 }

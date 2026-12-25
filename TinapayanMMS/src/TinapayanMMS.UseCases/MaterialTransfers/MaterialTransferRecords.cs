@@ -29,8 +29,8 @@ public sealed record MaterialTransferDetail(
     int Id, string Number, MaterialTransferStatus Status, DateOnly TransferredOn, int DepartmentId, int LocationId, string? SlipNumber,
     string? ReceivedBy, string? Remarks, int CreatedByUserId, string? CreatedBy, DateTime? UpdatedAt, IReadOnlyList<IssuedLineDetail> Lines);
 
-/// <summary>A transfer's Save or Transfer: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
-public sealed record MaterialTransferSaveRequest(MaterialTransferDetail Transfer, DateTime? OpenedSavedAt);
+/// <summary>A transfer's Save or Transfer: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'; <paramref name="SaveKey"/> is a new one's own, the same each time it's sent (docs/adr/0054).</summary>
+public sealed record MaterialTransferSaveRequest(MaterialTransferDetail Transfer, DateTime? OpenedSavedAt, Guid? SaveKey = null);
 
 /// <summary>A step on a saved transfer (Reopen, Delete), over the transfer as the form opened it.</summary>
 public sealed record MaterialTransferStep(int Id, DateTime? OpenedSavedAt);

@@ -9,6 +9,30 @@ namespace TinapayanMMS.Presentation.Shared;
 public abstract class RecordScreenState<TSnapshot>(ILogger logger) : RecordScreenState<TSnapshot, DateTime, SavedVersionCheck>(logger), IRecordListHost
     where TSnapshot : class, IFormSnapshot<TSnapshot>
 {
+    private (int Form, Guid Key) _newRecord;
+
+    /// <summary>
+    /// What the form's Save sends as a new record's key: one of its own for as long as the form holds it, so sent again as its
+    /// answer was lost, it's made once (docs/adr/0054). Null for a saved record, which <see cref="RecordScreenState{TSnapshot, TVersion, TCheck}.SavedVersionToSend"/> guards.
+    /// </summary>
+    protected Guid? SaveKeyToSend
+    {
+        get
+        {
+            if (ShowingRecordId != 0)
+            {
+                return null;
+            }
+
+            if (_newRecord.Key == Guid.Empty || _newRecord.Form != FormVersion)
+            {
+                _newRecord = (FormVersion, Guid.NewGuid());
+            }
+
+            return _newRecord.Key;
+        }
+    }
+
     protected override DateTime? VersionToSend(DateTime? taken) => SavedVersionRules.OpenedAs(taken);
 
     protected override SavedVersionCheck? CheckOf(int recordId, DateTime? taken) => new(recordId, SavedVersionRules.OpenedAs(taken));

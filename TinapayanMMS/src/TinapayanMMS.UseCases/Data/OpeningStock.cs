@@ -1,10 +1,11 @@
-using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Changes;
+using TinapayanMMS.UseCases.Saving;
+using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.UseCases.Data;
 
@@ -14,10 +15,11 @@ namespace TinapayanMMS.UseCases.Data;
 /// own approval: it's how a new warehouse's stock first comes in (docs/adr/0024).
 /// </summary>
 internal sealed class OpeningStock(
-    IUnitOfWork unitOfWork, IItemRepository items, IUnitOfMeasureRepository units, ILocationRepository locations, IStockReads reads,
+    SaveOnce once, IItemRepository items, IUnitOfMeasureRepository units, ILocationRepository locations, IStockReads reads,
     IStockAdjustmentRepository adjustments, IFormNumberSource numbers, IStockPoster stock, IChangeFeed changes, TimeProvider clock)
 {
     public const string Remarks = "Opening stock, imported";
+    public const string PostedSinceText = "The last file was already posted. Check Adjustments before importing another.";
 
     private static readonly string[] Columns = ["Item", "Location", "Sublocation", "Quantity", "Unit"];
 
@@ -36,8 +38,18 @@ internal sealed class OpeningStock(
         ]);
     }
 
-    public async Task<ImportResult> ImportAsync(IReadOnlyList<CsvLine> lines, int userId, CancellationToken cancellationToken)
+    public async Task<ImportResult> ImportAsync(DataImportRequest request, IReadOnlyList<CsvLine> lines, int userId, CancellationToken cancellationToken)
     {
+        // The file sent again as its answer was lost isn't posted again (docs/adr/0054), nor refused for what was renamed since.
+        // What was posted is never deleted.
+        static Task<Standing> StandingOf(string number) => Task.FromResult(Standing.AsLeft);
+        var texts = new SentAgainTexts(PostedSinceText, PostedSinceText);
+        if (await once.FirstAnswerAsync(
+            request.SaveKey, "import", request, DataWireJson.Default.DataImportRequest, StandingOf, texts, cancellationToken) is { } posted)
+        {
+            return new ImportResult(lines.Count, 0, [], posted);
+        }
+
         var known = await items.ListAsync(cancellationToken);
         var unitList = await units.GetAllAsync(cancellationToken);
         var places = await locations.GetAllAsync(cancellationToken);
@@ -53,7 +65,9 @@ internal sealed class OpeningStock(
             return result with { Added = 0, Problems = [.. result.Problems, "Nothing was posted: put the lines right and import the file again."] };
         }
 
-        var number = await unitOfWork.RunAsync(() => PostAsync(read, userId, today, cancellationToken), cancellationToken);
+        var number = await once.RunAsync(
+            request.SaveKey, "import", request, DataWireJson.Default.DataImportRequest, StandingOf,
+            () => PostAsync(read, userId, today, cancellationToken), texts, cancellationToken);
         changes.Published(ChangeArea.StockControl, 0);
         changes.Published(ChangeArea.Stock, 0);
         foreach (var itemId in read.Select(l => l.ItemId).Distinct())

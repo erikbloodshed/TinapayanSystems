@@ -506,7 +506,7 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
                 [.. Lines.Where(l => !l.IsBlank).Select(l => new StockReturnLineDetail(
                     l.Id, toSupplier ? l.SourceLineId : null, toSupplier ? null : l.SourceLineId, l.Quantity ?? 0m, l.Location?.Id ?? 0, l.Sublocation,
                     l.ReturnedOn ?? _returnedOn, Kept(l.Reason)))]),
-            SavedVersionToSend);
+            SavedVersionToSend, SaveKeyToSend);
     }
 
     private async Task SaveAsync()

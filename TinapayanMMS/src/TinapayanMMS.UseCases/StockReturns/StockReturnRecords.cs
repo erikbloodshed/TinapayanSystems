@@ -30,8 +30,8 @@ public sealed record StockReturnDetail(
     int Id, string Number, ReturnDirection Direction, ReturnStatus Status, DateOnly ReturnedOn, int? SupplierId, int? DepartmentId, string? Reference,
     string? Remarks, int CreatedByUserId, string? CreatedBy, DateTime? UpdatedAt, IReadOnlyList<StockReturnLineDetail> Lines);
 
-/// <summary>A return's Save or Return: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
-public sealed record StockReturnSaveRequest(StockReturnDetail Return, DateTime? OpenedSavedAt);
+/// <summary>A return's Save or Return: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'; <paramref name="SaveKey"/> is a new one's own, the same each time it's sent (docs/adr/0054).</summary>
+public sealed record StockReturnSaveRequest(StockReturnDetail Return, DateTime? OpenedSavedAt, Guid? SaveKey = null);
 
 /// <summary>A step on a saved return (Reopen, Delete), over the return as the form opened it.</summary>
 public sealed record StockReturnStep(int Id, DateTime? OpenedSavedAt);

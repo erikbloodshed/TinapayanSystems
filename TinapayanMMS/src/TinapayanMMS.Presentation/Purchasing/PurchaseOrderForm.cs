@@ -553,7 +553,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
                 Discount: l.Discount ?? 0m, IsDiscountPercent: l.IsDiscountPercent))],
             // The place and the supplier's reference an order had before its form lost them (docs/adr/0027), kept as saved.
             _saved?.LocationId, _saved?.SupplierReference, TaxingSchemeId: TaxingScheme?.Id, VatType: VatType),
-        SavedVersionToSend);
+        SavedVersionToSend, SaveKeyToSend);
 
     private async Task SaveAsync()
     {

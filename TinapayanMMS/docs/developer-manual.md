@@ -177,6 +177,10 @@ A use case's failure crosses the wire as its kind (`ApiError`): a `BusinessRuleE
 409, a `NoRightException` 403, a `NotSignedInException` 401, and the client throws each again, so a screen's `Failure.Of`
 reads them as it would in process.
 
+**A new record's save takes a key** (ADR 0054), unless its unique name stops a second: `Guid? SaveKey` on the request, sent
+from the form's `SaveKeyToSend`, and `SaveOnce.RunAsync` in place of `IUnitOfWork.RunAsync`. Sent again because the network
+lost its answer, it's told the first one. `SaveOnceTests` and `SentAgainTests` (with `LosesAnswers`) have a case for each.
+
 **A record view** (Items; later the forms) is TinapayanRMS's: a `RecordViewState<TForm>` holding the lists every form
 reads and a tab per record, each a `RecordScreenState<TSnapshot>` with its own undo over a snapshot record of the form; a
 `RecordList` with its rows (`TreeRows`, `TreeLeaves`, `FolderMemory`) for the list; and the pages `RecordViewBase`,

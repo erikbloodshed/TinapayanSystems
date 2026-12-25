@@ -8,6 +8,7 @@ using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.QuickFind;
 using TinapayanMMS.UseCases.Reports;
 using TinapayanMMS.UseCases.MaterialTransfers;
+using TinapayanMMS.UseCases.Saving;
 using TinapayanMMS.UseCases.StockReturns;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Status;
@@ -27,6 +28,7 @@ public static class UseCaseRegistration
     public static IServiceCollection AddTinapayanMMSUseCases(this IServiceCollection services)
     {
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<SaveOnce>();
         services.AddScoped<ISignIn, SignIn>();
         services.AddScoped<IMyAccount, MyAccount>();
         services.AddScoped<IUserEditor, UserEditor>();

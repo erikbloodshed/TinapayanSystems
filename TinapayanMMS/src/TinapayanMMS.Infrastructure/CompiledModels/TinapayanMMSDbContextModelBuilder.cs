@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("3e2106fb-350f-4ba6-89ed-4d2a5188382f"), entityTypeCount: 33)
+        : base(skipDetectChanges: false, modelId: new Guid("15a8608b-81b9-4425-b8ee-2da55250c5ed"), entityTypeCount: 34)
     {
     }
 
@@ -33,6 +33,7 @@ public partial class TinapayanMMSDbContextModel
         var purchaseOrder = PurchaseOrderEntityType.Create(this);
         var purchaseOrderLine = PurchaseOrderLineEntityType.Create(this);
         var receivedLine = ReceivedLineEntityType.Create(this);
+        var saveKey = SaveKeyEntityType.Create(this);
         var securitySettings = SecuritySettingsEntityType.Create(this);
         var stockAdjustment = StockAdjustmentEntityType.Create(this);
         var stockAdjustmentLine = StockAdjustmentLineEntityType.Create(this);
@@ -142,6 +143,7 @@ public partial class TinapayanMMSDbContextModel
         PurchaseOrderEntityType.CreateAnnotations(purchaseOrder);
         PurchaseOrderLineEntityType.CreateAnnotations(purchaseOrderLine);
         ReceivedLineEntityType.CreateAnnotations(receivedLine);
+        SaveKeyEntityType.CreateAnnotations(saveKey);
         SecuritySettingsEntityType.CreateAnnotations(securitySettings);
         StockAdjustmentEntityType.CreateAnnotations(stockAdjustment);
         StockAdjustmentLineEntityType.CreateAnnotations(stockAdjustmentLine);

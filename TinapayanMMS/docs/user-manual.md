@@ -46,7 +46,9 @@ it, so everyone sees the same stock.
 - **Closing the app signs you out.** You're signed in once on each PC: if the app couldn't sign out as it closed (MMS
   Server out of reach, or the PC switched off), signing in again on that PC ends the old sign-in.
 - **If the app says it can't reach MMS Server**, the office PC may be off or the network down. Click **Try Again** once
-  it's back. After a power cut, MMS Server is back by itself within a minute or so of the office PC starting.
+  it's back. After a power cut, MMS Server is back by itself within a minute or so of the office PC starting. If it says so
+  as you save, save again: a new form is never saved twice. If it then says **Already saved, without your last changes**,
+  the first try had reached MMS Server: open the form from the list and make your last changes there.
 - **If the app says that this PC and MMS Server have different versions**, one of the two missed an update. Nobody can sign
   in on this PC until they're the same: the message says which PC to update and with which setup (§11). If that's the office
   PC, click **Try Again** once it's done. An app that was open while the office PC was updated says so at the next thing you

@@ -7,6 +7,8 @@ using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
+using TinapayanMMS.UseCases.Saving;
+using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.UseCases.StockControl;
 
@@ -26,7 +28,8 @@ public sealed record StockAdjustmentDetail(
     int Id, AdjustmentKind Kind, string? Number, AdjustmentStatus Status, DateOnly AdjustedOn, string? Remarks, string? Reason, int CreatedByUserId,
     string? CreatedBy, string? PostedBy, DateTime? PostedAt, DateTime? UpdatedAt, IReadOnlyList<StockAdjustmentLineDetail> Lines);
 
-public sealed record StockAdjustmentSaveRequest(StockAdjustmentDetail Adjustment, DateTime? OpenedSavedAt);
+/// <param name="SaveKey">A new one's own, the same each time it's sent (docs/adr/0054).</param>
+public sealed record StockAdjustmentSaveRequest(StockAdjustmentDetail Adjustment, DateTime? OpenedSavedAt, Guid? SaveKey = null);
 
 /// <summary>The wastage reports' and adjustments' reads, with Stock Control's View right.</summary>
 public interface IStockAdjustmentQueries
@@ -82,16 +85,22 @@ internal sealed class StockAdjustmentQueries(IStockAdjustmentRepository adjustme
 /// <inheritdoc cref="IStockAdjustmentEditor"/>
 internal sealed class StockAdjustmentEditor(
     IUnitOfWork unitOfWork, IStockAdjustmentRepository adjustments, IItemRepository items, IStockReads reads, IFormNumberSource numbers, IStockPoster stock,
-    ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IStockAdjustmentEditor
+    ICurrentUser current, IChangeFeed changes, TimeProvider clock, SaveOnce once) : IStockAdjustmentEditor
 {
     public async Task<int> SaveAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken)
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
-        var id = await unitOfWork.RunAsync(async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
+        var id = await OnceAsync(AdjustmentStatus.Draft, request, async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
         changes.Published(ChangeArea.StockControl, id);
         return id;
     }
+
+    // A new one is made once, however often its save is sent (docs/adr/0054).
+    private Task<int> OnceAsync(AdjustmentStatus left, StockAdjustmentSaveRequest request, Func<Task<int>> save, CancellationToken cancellationToken) =>
+        once.RunAsync(
+            request.SaveKey, left, request, StockControlWireJson.Default.StockAdjustmentSaveRequest, async id => (await adjustments.FindAsync(id, cancellationToken))?.Status,
+            save, cancellationToken);
 
     public Task<int> PostAsync(StockAdjustmentSaveRequest request, CancellationToken cancellationToken) => PostAsync(request, null, publishes: true, cancellationToken);
 
@@ -104,7 +113,9 @@ internal sealed class StockAdjustmentEditor(
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
-        var (id, itemIds) = await unitOfWork.RunAsync(
+        IReadOnlyList<int> itemIds = [];
+        var id = await OnceAsync(
+            AdjustmentStatus.Posted, request,
             async () =>
             {
                 var found = await PrepareAsync(request, user.Id, cancellationToken);
@@ -117,7 +128,8 @@ internal sealed class StockAdjustmentEditor(
                 found.PostedAt = clock.GetLocalNow().DateTime;
                 await adjustments.SaveAsync(found, cancellationToken);
                 await stock.PostAsync(postings, user.Id, cancellationToken);
-                return (found.Id, found.Lines.Select(l => l.ItemId).Distinct().ToList());
+                itemIds = [.. found.Lines.Select(l => l.ItemId).Distinct()];
+                return found.Id;
             },
             cancellationToken);
         if (publishes)

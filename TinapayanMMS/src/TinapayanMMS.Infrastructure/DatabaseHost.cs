@@ -47,6 +47,7 @@ public static class DatabaseHost
         services.AddSingleton<IReportReads, ReportReads>();
         services.AddSingleton<IFindReads, FindReads>();
         services.AddSingleton<IFormNumberSource, FormNumberSource>();
+        services.AddSingleton<ISaveKeyRepository, SaveKeyRepository>();
         services.AddSingleton<IPurchaseOrderRepository, PurchaseOrderRepository>();
         services.AddSingleton<IPurchaseOrderStockRepository, PurchaseOrderStockRepository>();
         services.AddSingleton<IMaterialTransferRepository, MaterialTransferRepository>();

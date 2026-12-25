@@ -471,7 +471,7 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
             [.. Lines.Where(l => !l.IsBlank).Select(l => new StockTransferLineDetail(
                 l.Item?.Id ?? 0, l.Place?.LocationId ?? 0, l.Place?.Sublocation ?? string.Empty, l.To?.Id ?? 0, l.ToSublocation.Trim(), l.Quantity ?? 0m,
                 TypedInUnitId: l.TypedInUnitId))]),
-        SavedVersionToSend);
+        SavedVersionToSend, SaveKeyToSend);
 
     private async Task SaveAsync()
     {

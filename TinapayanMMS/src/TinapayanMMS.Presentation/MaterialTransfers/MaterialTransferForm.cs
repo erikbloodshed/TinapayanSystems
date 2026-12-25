@@ -572,7 +572,7 @@ public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFor
             [.. Lines.Where(l => !l.IsBlank).Select(l => new IssuedLineDetail(
                 l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.Place?.LocationId ?? 0, l.Place?.Sublocation ?? string.Empty,
                 l.IssuedOn ?? _transferredOn))]),
-        SavedVersionToSend);
+        SavedVersionToSend, SaveKeyToSend);
 
     private async Task SaveAsync()
     {

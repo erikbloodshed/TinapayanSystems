@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223022305_SupplierPriceImportDay";
+    public override string LastMigrationId => "20261225044434_SaveKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1167,6 +1167,37 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_ReceivedLines_Quantity", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0");
                     });
+            });
+
+        modelBuilder.Entity("TinapayanMMS.Domain.Entities.SaveKey", b =>
+            {
+                b.Property<Guid>("Key")
+                    .HasColumnType("uuid")
+                    .HasColumnName("key");
+
+                b.Property<byte[]>("Contents")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("contents");
+
+                b.Property<string>("Result")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("result")
+                    .UseCollation("case_insensitive");
+
+                b.Property<DateTime>("SavedAt")
+                    .HasColumnType("timestamp without time zone")
+                    .HasColumnName("saved_at");
+
+                b.HasKey("Key")
+                    .HasName("pk_save_keys");
+
+                b.HasIndex("SavedAt")
+                    .HasDatabaseName("ix_save_keys_saved_at");
+
+                b.ToTable("save_keys");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.SecuritySettings", b =>

@@ -431,7 +431,7 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
         new CountSheetDetail(
             EditingId, null, Status, _countedOn, Remarks.Trim(), null, null, null, null, null,
             [.. Lines.Select(l => new CountSheetLineDetail(l.Place.ItemId, l.Place.LocationId, l.Place.Sublocation, null, l.Counted))]),
-        SavedVersionToSend);
+        SavedVersionToSend, SaveKeyToSend);
 
     private async Task SaveAsync()
     {

@@ -49,13 +49,14 @@ public abstract class WireTestBase(DatabaseFixtureBase fixture) : PersistenceTes
 
     /// <summary>An app on a PC of its own: its own connection and session to the in-memory server.</summary>
     /// <param name="version">The version it says it is (docs/adr/0002); the server's own when none is given.</param>
-    protected ServiceProvider NewPc(string? version = null)
+    /// <param name="through">What its requests go through on the way, as a network that fails would be; nothing when none is given.</param>
+    protected ServiceProvider NewPc(string? version = null, Func<HttpMessageHandler, HttpMessageHandler>? through = null)
     {
         var services = new ServiceCollection();
         var session = new SessionToken();
         services.AddSingleton(session);
         var options = new ServerOptions(new Uri("http://localhost")) { AppVersion = version ?? StatusEndpoints.Version };
-        services.AddSingleton(new ServerConnection(options, session, NewServerHandler()));
+        services.AddSingleton(new ServerConnection(options, session, through?.Invoke(NewServerHandler()) ?? NewServerHandler()));
         services.AddUseCaseClients();
         services.AddSingleton(provider => new ChangeFeedClient(provider.GetRequiredService<ServerConnection>(), session, NewServerHandler));
         return services.BuildServiceProvider();

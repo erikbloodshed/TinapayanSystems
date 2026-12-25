@@ -8,7 +8,9 @@ using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Saving;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.UseCases.StockReturns;
 
@@ -101,7 +103,7 @@ internal sealed class StockReturnQueries(
 internal sealed class StockReturnEditor(
     IUnitOfWork unitOfWork, IStockReturnRepository returns, IPurchaseOrderRepository orders, IMaterialTransferRepository transfers,
     ISupplierRepository suppliers, IDepartmentRepository departments, IStockPoster stock, IFormNumberSource numbers, ICurrentUser current,
-    IChangeFeed changes) : IStockReturnEditor
+    IChangeFeed changes, SaveOnce once) : IStockReturnEditor
 {
     private const string CorrectedText = "Corrected on its return";
 
@@ -109,7 +111,7 @@ internal sealed class StockReturnEditor(
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.Returns);
-        var id = await unitOfWork.RunAsync(async () => (await PrepareAsync(request, user.Id, cancellationToken)).Return.Id, cancellationToken);
+        var id = await OnceAsync(ReturnStatus.Draft, request, async () => (await PrepareAsync(request, user.Id, cancellationToken)).Return.Id, cancellationToken);
         changes.Published(ChangeArea.Returns, id);
         return id;
     }
@@ -118,8 +120,10 @@ internal sealed class StockReturnEditor(
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.Returns);
+        // Nothing when it was sent before: what it settled was told then.
         Settled? settled = null;
-        var id = await unitOfWork.RunAsync(
+        var id = await OnceAsync(
+            ReturnStatus.Returned, request,
             async () =>
             {
                 var prepared = await PrepareAsync(request, user.Id, cancellationToken);
@@ -128,12 +132,12 @@ internal sealed class StockReturnEditor(
             },
             cancellationToken);
         changes.Published(ChangeArea.Returns, id);
-        foreach (var orderId in settled!.Orders)
+        foreach (var orderId in settled?.Orders ?? [])
         {
             changes.Published(ChangeArea.PurchaseOrders, orderId);
         }
 
-        if (settled.Items.Count > 0)
+        if (settled is { Items.Count: > 0 })
         {
             changes.Published(ChangeArea.Stock, 0);
             foreach (var itemId in settled.Items)
@@ -144,6 +148,12 @@ internal sealed class StockReturnEditor(
 
         return id;
     }
+
+    // A new one is made once, however often its save is sent (docs/adr/0054).
+    private Task<int> OnceAsync(ReturnStatus left, StockReturnSaveRequest request, Func<Task<int>> save, CancellationToken cancellationToken) =>
+        once.RunAsync(
+            request.SaveKey, left, request, TransfersWireJson.Default.StockReturnSaveRequest, async id => (await returns.FindAsync(id, cancellationToken))?.Status,
+            save, cancellationToken);
 
     public async Task ReopenAsync(StockReturnStep step, CancellationToken cancellationToken)
     {

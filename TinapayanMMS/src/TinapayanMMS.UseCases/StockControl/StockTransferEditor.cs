@@ -7,6 +7,8 @@ using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
+using TinapayanMMS.UseCases.Saving;
+using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.UseCases.StockControl;
 
@@ -22,7 +24,8 @@ public sealed record StockTransferDetail(
     int Id, string? Number, ReceiptStatus Status, DateOnly TransferredOn, string? Remarks, string? PostedBy, DateTime? PostedAt, DateTime? UpdatedAt,
     IReadOnlyList<StockTransferLineDetail> Lines);
 
-public sealed record StockTransferSaveRequest(StockTransferDetail Transfer, DateTime? OpenedSavedAt);
+/// <param name="SaveKey">A new one's own, the same each time it's sent (docs/adr/0054).</param>
+public sealed record StockTransferSaveRequest(StockTransferDetail Transfer, DateTime? OpenedSavedAt, Guid? SaveKey = null);
 
 /// <summary>The transfers' reads, with Stock Control's View right.</summary>
 public interface IStockTransferQueries
@@ -69,7 +72,7 @@ internal sealed class StockTransferQueries(IStockTransferRepository transfers, I
 /// <inheritdoc cref="IStockTransferEditor"/>
 internal sealed class StockTransferEditor(
     IUnitOfWork unitOfWork, IStockTransferRepository transfers, ILocationRepository locations, IItemRepository items, IFormNumberSource numbers, IStockPoster stock,
-    ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IStockTransferEditor
+    ICurrentUser current, IChangeFeed changes, TimeProvider clock, SaveOnce once) : IStockTransferEditor
 {
     public const string PostedText = "A posted transfer never changes. Move it back with another transfer.";
 
@@ -77,7 +80,7 @@ internal sealed class StockTransferEditor(
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
-        var id = await unitOfWork.RunAsync(async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
+        var id = await OnceAsync(ReceiptStatus.Draft, request, async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
         changes.Published(ChangeArea.StockControl, id);
         return id;
     }
@@ -86,7 +89,9 @@ internal sealed class StockTransferEditor(
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
-        var (id, itemIds) = await unitOfWork.RunAsync(
+        IReadOnlyList<int> itemIds = [];
+        var id = await OnceAsync(
+            ReceiptStatus.Posted, request,
             async () =>
             {
                 var found = await PrepareAsync(request, user.Id, cancellationToken);
@@ -96,7 +101,8 @@ internal sealed class StockTransferEditor(
                 found.PostedAt = clock.GetLocalNow().DateTime;
                 await transfers.SaveAsync(found, cancellationToken);
                 await stock.PostAsync([.. found.Lines.Select(l => StockControlRules.Posting(found, l))], user.Id, cancellationToken);
-                return (found.Id, found.Lines.Select(l => l.ItemId).Distinct().ToList());
+                itemIds = [.. found.Lines.Select(l => l.ItemId).Distinct()];
+                return found.Id;
             },
             cancellationToken);
         changes.Published(ChangeArea.StockControl, id);
@@ -108,6 +114,12 @@ internal sealed class StockTransferEditor(
 
         return id;
     }
+
+    // A new one is made once, however often its save is sent (docs/adr/0054).
+    private Task<int> OnceAsync(ReceiptStatus left, StockTransferSaveRequest request, Func<Task<int>> save, CancellationToken cancellationToken) =>
+        once.RunAsync(
+            request.SaveKey, left, request, StockControlWireJson.Default.StockTransferSaveRequest, async id => (await transfers.FindAsync(id, cancellationToken))?.Status,
+            save, cancellationToken);
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
     {

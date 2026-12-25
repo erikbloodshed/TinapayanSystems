@@ -1,3 +1,4 @@
+using System.Globalization;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Interfaces;
@@ -8,7 +9,9 @@ using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.Saving;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.UseCases.Purchasing;
 
@@ -200,14 +203,16 @@ internal sealed class PurchaseOrderQueries(
 internal sealed class PurchaseOrderEditor(
     IUnitOfWork unitOfWork, IPurchaseOrderRepository orders, IPurchaseOrderStockRepository stockLines, IItemRepository items, ISupplierRepository suppliers,
     ILocationRepository locations, ITaxingSchemeRepository schemes, IFormNumberSource numbers, ICurrentUser current, IChangeFeed changes,
-    TimeProvider clock, IStockReturnRepository returns) : IPurchaseOrderEditor
+    TimeProvider clock, IStockReturnRepository returns, SaveOnce once) : IPurchaseOrderEditor
 {
     public async Task<int> SaveAsync(PurchaseOrderSaveRequest request, CancellationToken cancellationToken)
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.PurchaseOrders);
         Prepared? prepared = null;
-        var id = await unitOfWork.RunAsync(
+        var id = await once.RunAsync(
+            request.SaveKey, PurchaseOrderStatus.Placed, request, PurchasingWireJson.Default.PurchaseOrderSaveRequest,
+            async made => StandingOf(await orders.FindAsync(made, cancellationToken)),
             async () =>
             {
                 prepared = await PrepareAsync(request, user.Id, cancellationToken);
@@ -215,13 +220,13 @@ internal sealed class PurchaseOrderEditor(
             },
             cancellationToken);
         changes.Published(ChangeArea.PurchaseOrders, id);
-        if (prepared!.MovedWhatCame)
+        if (prepared is { MovedWhatCame: true })
         {
             // What came on it is priced or supplied otherwise now.
             changes.Published(ChangeArea.Stock, 0);
         }
 
-        foreach (var itemId in prepared.ItemsMoved)
+        foreach (var itemId in prepared?.ItemsMoved ?? [])
         {
             changes.Published(ChangeArea.Items, itemId);
         }
@@ -339,41 +344,70 @@ internal sealed class PurchaseOrderEditor(
         }
     }
 
+    public const string OrderedSinceText = "Orders already created, without your last changes.";
+    public const string OrdersMovedOnText = "Orders already created, then cancelled or deleted.";
+
+    // An order goods came on, or one completed, still stands as it was made; one cancelled doesn't.
+    private static PurchaseOrderStatus? StandingOf(PurchaseOrder? order) =>
+        order is null ? null : order.Status == PurchaseOrderStatus.Cancelled ? PurchaseOrderStatus.Cancelled : PurchaseOrderStatus.Placed;
+
+    private static List<int> IdsOf(string answer) =>
+        [.. answer.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(id => int.Parse(id, CultureInfo.InvariantCulture))];
+
+    // One gone since, and the rows it was made from are out of date: refused, so they're read again, rather than all made anew.
+    private async Task<Standing> StandingOfAsync(string made, CancellationToken cancellationToken)
+    {
+        foreach (var id in IdsOf(made))
+        {
+            if (StandingOf(await orders.FindAsync(id, cancellationToken)) != PurchaseOrderStatus.Placed)
+            {
+                return Standing.MovedOn;
+            }
+        }
+
+        return Standing.AsLeft;
+    }
+
     public async Task<IReadOnlyList<int>> MakeOrdersAsync(MakeOrdersRequest request, CancellationToken cancellationToken)
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.PurchaseOrders);
         await EnsurePricedAsync(request, cancellationToken);
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
-        var ids = await unitOfWork.RunAsync(
-            async () =>
-            {
-                var all = await schemes.GetAllAsync(cancellationToken);
-                List<int> made = [];
-                foreach (var bySupplier in request.Lines.GroupBy(l => l.SupplierId))
-                {
-                    var order = await StartedOrderAsync(bySupplier.Key, all, cancellationToken);
-                    order.Number = await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, today.Year, cancellationToken);
-                    order.OrderedOn = today;
-                    order.CreatedByUserId = user.Id;
-                    order.Lines = [.. bySupplier.Select(l => new PurchaseOrderLine
-                    {
-                        ItemId = l.ItemId, UnitId = l.UnitId, Quantity = l.Quantity,
-                        UnitPrice = VatRules.Convert(l.UnitPrice, VatType.Inclusive, order.VatType, order.TaxRate),
-                    })];
-                    PurchaseOrderRules.Normalize(order, await ReceivingItems.OfAsync(items, order.Lines.Select(l => l.ItemId), cancellationToken));
-                    made.Add(await orders.SaveAsync(order, cancellationToken));
-                }
-
-                return made;
-            },
-            cancellationToken);
+        var answer = await once.RunAsync(
+            request.SaveKey, "make", request, PurchasingWireJson.Default.MakeOrdersRequest, made => StandingOfAsync(made, cancellationToken),
+            async () => string.Join(',', (await MakeAsync(request, user.Id, today, cancellationToken)).Select(id => id.ToString(CultureInfo.InvariantCulture))),
+            new(OrderedSinceText, OrdersMovedOnText), cancellationToken);
+        var ids = IdsOf(answer);
         foreach (var id in ids)
         {
             changes.Published(ChangeArea.PurchaseOrders, id);
         }
 
         return ids;
+    }
+
+    // An order a supplier, numbered; their ids.
+    private async Task<List<int>> MakeAsync(MakeOrdersRequest request, int userId, DateOnly today, CancellationToken cancellationToken)
+    {
+        var all = await schemes.GetAllAsync(cancellationToken);
+        List<int> made = [];
+        foreach (var bySupplier in request.Lines.GroupBy(l => l.SupplierId))
+        {
+            var order = await StartedOrderAsync(bySupplier.Key, all, cancellationToken);
+            order.Number = await numbers.TakeNumberAsync(FormNumbers.PurchaseOrders, today.Year, cancellationToken);
+            order.OrderedOn = today;
+            order.CreatedByUserId = userId;
+            order.Lines = [.. bySupplier.Select(l => new PurchaseOrderLine
+            {
+                ItemId = l.ItemId, UnitId = l.UnitId, Quantity = l.Quantity,
+                UnitPrice = VatRules.Convert(l.UnitPrice, VatType.Inclusive, order.VatType, order.TaxRate),
+            })];
+            PurchaseOrderRules.Normalize(order, await ReceivingItems.OfAsync(items, order.Lines.Select(l => l.ItemId), cancellationToken));
+            made.Add(await orders.SaveAsync(order, cancellationToken));
+        }
+
+        return made;
     }
 
     // An open order for a supplier, on their taxing scheme, its prices standing to VAT as their last order's did (docs/adr/0051).

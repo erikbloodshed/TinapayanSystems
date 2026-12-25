@@ -1,5 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Core.Rules;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
@@ -8,6 +10,7 @@ using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Settings;
+using TinapayanMMS.UseCases.Stock;
 using TinapayanMMS.UseCases.StockControl;
 using TinapayanMMS.UseCases.Suppliers;
 using TinapayanMMS.UseCases.Wire;
@@ -20,6 +23,53 @@ namespace TinapayanMMS.Server.Tests.StockControl;
 public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
 {
     private static readonly DateOnly Today = new(2026, 12, 9);
+
+    /// <summary>A network that fails once the server has answered (docs/adr/0054): what was asked is done, and the app never hears.</summary>
+    private sealed class LosesAnswers(HttpMessageHandler server) : DelegatingHandler(server)
+    {
+        public bool Loses { get; set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var answer = await base.SendAsync(request, cancellationToken);
+            if (!Loses)
+            {
+                return answer;
+            }
+
+            answer.Dispose();
+            throw new HttpRequestException("The connection was closed.");
+        }
+    }
+
+    [Test]
+    public async Task Wastage_posted_again_as_the_network_lost_its_answer_leaves_stock_once_and_changed_since_is_told_so()
+    {
+        await SeedUserAsync("admin", isAdministrator: true);
+        LosesAnswers? network = null;
+        using var store = NewPc(through: server => network = new LosesAnswers(server));
+        await On<ISignIn>(store).SignInAsync(new SignInRequest("admin", TestPassword, "STORE"), Cancellation);
+        await On<IUnitOfMeasureEditor>(store).SaveAsync(new([new UnitOfMeasureDetail(0, "kilogram", "kg")], [], []), Cancellation);
+        var kg = (await On<IUnitOfMeasureEditor>(store).GetAllAsync(Cancellation)).Single().Id;
+        var mills = await On<ISupplierEditor>(store).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
+        var flour = await On<IItemEditor>(store).SaveAsync(new ItemSaveRequest(new(
+            0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", null, true, null, null, []), null), Cancellation);
+        await ReceiveOnAnOrderAsync(On<IPurchaseOrderStockEditor>(store), mills, Today, Came(flour, kg, 50m, Location.WarehouseId, "A1", null));
+        var wastage = new StockAdjustmentDetail(0, AdjustmentKind.Wastage, null, AdjustmentStatus.Draft, Today, null, null, 0, null, null, null, null,
+            [new StockAdjustmentLineDetail(flour, Location.WarehouseId, "A1", 0m, -2m, WastageReason.Damaged)]);
+        var request = new StockAdjustmentSaveRequest(wastage, null, Guid.NewGuid());
+
+        network!.Loses = true;
+        var lost = () => On<IStockAdjustmentEditor>(store).PostAsync(request, Cancellation);
+        await lost.Should().ThrowAsync<ServerUnreachableException>();
+        network.Loses = false;
+        var id = await On<IStockAdjustmentEditor>(store).PostAsync(request, Cancellation);
+        var changed = () => On<IStockAdjustmentEditor>(store).PostAsync(request with { Adjustment = wastage with { Remarks = "Torn sack" } }, Cancellation);
+
+        (await On<IStockAdjustmentQueries>(store).ListAsync(AdjustmentKind.Wastage, Cancellation)).Should().ContainSingle().Which.Id.Should().Be(id);
+        (await On<IStockQueries>(store).GetItemStockAsync(flour, Cancellation)).Total.Should().Be(48m);
+        await changed.Should().ThrowAsync<SavedSinceException>().WithMessage("Already saved, without your last changes. Open it from the list.");
+    }
 
     [Test]
     public async Task Wastage_adjustments_counts_and_transfers_go_over_the_wire()

@@ -505,7 +505,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
             [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot()).Select(l => new StockAdjustmentLineDetail(
                 l.ItemId ?? 0, l.LocationId ?? 0, l.Sublocation.Trim(), 0m, l.Change ?? 0m, IsWastage ? l.Reason : null,
                 l.TypedInUnitId))]),
-        SavedVersionToSend);
+        SavedVersionToSend, SaveKeyToSend);
 
     private async Task SaveAsync()
     {

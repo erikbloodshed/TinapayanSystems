@@ -6,6 +6,8 @@ using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Changes;
+using TinapayanMMS.UseCases.Saving;
+using TinapayanMMS.UseCases.Wire;
 
 namespace TinapayanMMS.UseCases.StockControl;
 
@@ -23,7 +25,8 @@ public sealed record CountSheetDetail(
     int Id, string? Number, CountSheetStatus Status, DateOnly CountedOn, string? Remarks, string? CreatedBy, DateTime? StartedAt, string? CompletedBy,
     DateTime? CompletedAt, DateTime? UpdatedAt, IReadOnlyList<CountSheetLineDetail> Lines);
 
-public sealed record CountSheetSaveRequest(CountSheetDetail Sheet, DateTime? OpenedSavedAt);
+/// <param name="SaveKey">A new one's own, the same each time it's sent (docs/adr/0054).</param>
+public sealed record CountSheetSaveRequest(CountSheetDetail Sheet, DateTime? OpenedSavedAt, Guid? SaveKey = null);
 
 /// <summary>A count sheet's Cancel, of the version the form opened.</summary>
 public sealed record CountSheetStep(int Id, DateTime? OpenedSavedAt);
@@ -81,13 +84,13 @@ internal sealed class CountSheetQueries(ICountSheetRepository sheets, IUserRepos
 /// <inheritdoc cref="ICountSheetEditor"/>
 internal sealed class CountSheetEditor(
     IUnitOfWork unitOfWork, ICountSheetRepository sheets, IStockReads reads, IFormNumberSource numbers, IStockPoster stock, ICurrentUser current,
-    IChangeFeed changes, TimeProvider clock) : ICountSheetEditor
+    IChangeFeed changes, TimeProvider clock, SaveOnce once) : ICountSheetEditor
 {
     public async Task<int> SaveAsync(CountSheetSaveRequest request, CancellationToken cancellationToken)
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
-        var id = await unitOfWork.RunAsync(async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
+        var id = await OnceAsync(CountSheetStatus.Open, request, async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
         changes.Published(ChangeArea.StockControl, id);
         return id;
     }
@@ -96,7 +99,8 @@ internal sealed class CountSheetEditor(
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
-        var id = await unitOfWork.RunAsync(
+        var id = await OnceAsync(
+            CountSheetStatus.InProgress, request,
             async () =>
             {
                 var sheet = await PrepareAsync(request, user.Id, cancellationToken);
@@ -129,6 +133,12 @@ internal sealed class CountSheetEditor(
         changes.Published(ChangeArea.StockControl, id);
         return id;
     }
+
+    // A new one is made once, however often its save is sent (docs/adr/0054).
+    private Task<int> OnceAsync(CountSheetStatus left, CountSheetSaveRequest request, Func<Task<int>> save, CancellationToken cancellationToken) =>
+        once.RunAsync(
+            request.SaveKey, left, request, StockControlWireJson.Default.CountSheetSaveRequest, async id => (await sheets.FindAsync(id, cancellationToken))?.Status,
+            save, cancellationToken);
 
     public async Task<int> CompleteAsync(CountSheetSaveRequest request, CancellationToken cancellationToken)
     {

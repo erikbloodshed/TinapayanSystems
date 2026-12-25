@@ -34,6 +34,8 @@ public sealed class TinapayanMMSDbContext(DbContextOptions<TinapayanMMSDbContext
 
     public DbSet<FormSeries> FormSeries => Set<FormSeries>();
 
+    public DbSet<SaveKey> SaveKeys => Set<SaveKey>();
+
     public DbSet<UnitOfMeasure> UnitsOfMeasure => Set<UnitOfMeasure>();
 
     public DbSet<ItemCategory> ItemCategories => Set<ItemCategory>();
