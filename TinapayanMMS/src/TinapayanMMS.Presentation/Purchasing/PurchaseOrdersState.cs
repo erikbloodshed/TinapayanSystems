@@ -311,14 +311,17 @@ public sealed class ReorderState : ScreenState
     // still being made, aren't made again (docs/adr/0054).
     private Guid _saveKey = Guid.NewGuid();
 
-    // A row whose figures are as they were keeps its tick and the quantity typed over the suggestion: the screen is left and come back
-    // to, and reads again after a save on any PC. One that changed starts from its new suggestion.
+    // An item still due keeps the tick taken off it and the quantity typed over the suggestion, whatever else changed: the screen is
+    // left and come back to, and reads again after a save on any PC. One not touched follows its new suggestion.
     private async Task LoadAsync()
     {
         var lines = await _queries.ReorderAsync(CancellationToken.None);
-        var shown = Rows.ToDictionary(r => r.Line);
-        Rows = [.. lines.Select(l => shown.GetValueOrDefault(l) ?? new ReorderRow(l))];
+        var shown = Rows.ToDictionary(r => r.Line.ItemId);
+        Rows = [.. lines.Select(l => shown.GetValueOrDefault(l.ItemId) is not { } before ? new ReorderRow(l) : before.Line == l ? before : new ReorderRow(l, before))];
     }
+
+    // What was ordered starts afresh, if it's still due; what was left out stays left out.
+    private void ForgetOrdered() => Rows = [.. Rows.Where(r => !r.IsPicked)];
 
     /// <summary>Orders made already without what was changed since: the rows are read again, as what was ordered is on order now.</summary>
     protected override async Task<Exception> OnActionFailedAsync(Exception failure)
@@ -326,6 +329,7 @@ public sealed class ReorderState : ScreenState
         if (failure is SavedSinceException)
         {
             _saveKey = Guid.NewGuid();
+            ForgetOrdered();
             await LoadCommand.ExecuteAsync();
         }
 
@@ -344,6 +348,7 @@ public sealed class ReorderState : ScreenState
             new MakeOrdersRequest([.. picked.Select(r => new MakeOrderLine(r.Line.ItemId, r.Line.SupplierId!.Value, r.Line.UnitId, r.Quantity ?? r.Line.Suggested, r.Line.UnitPrice ?? 0m))], _saveKey),
             CancellationToken.None);
         _saveKey = Guid.NewGuid();
+        ForgetOrdered();
         await LoadCommand.ExecuteAsync();
         var made = ids.Count == 1 ? "1 purchase order created" : $"{ids.Count} purchase orders created";
         if (await _view.OpenMadeAsync(ids))
@@ -357,16 +362,19 @@ public sealed class ReorderState : ScreenState
     }
 }
 
-/// <summary>An item due in Reorder Stock, ticked to order it, its quantity typed over the suggestion.</summary>
-public sealed class ReorderRow(ReorderLine line) : ObservableRow
+/// <summary>
+/// An item due in Reorder Stock, ticked to order it, its quantity typed over the suggestion. Read again with other figures, it has
+/// what was done to the row <paramref name="before"/> it.
+/// </summary>
+public sealed class ReorderRow(ReorderLine line, ReorderRow? before = null) : ObservableRow
 {
     public ReorderLine Line { get; } = line;
 
-    private bool _isPicked = line.SupplierId is not null;
+    private bool _isPicked = line.SupplierId is not null && before is not { IsPicked: false, Line.SupplierId: not null };
 
     public bool IsPicked { get => _isPicked; set => RaiseAndSetIfChanged(ref _isPicked, value); }
 
-    private decimal? _quantity = line.Suggested;
+    private decimal? _quantity = before is not null && before.Quantity != before.Line.Suggested && before.Line.UnitId == line.UnitId ? before.Quantity : line.Suggested;
 
     public decimal? Quantity { get => _quantity; set => RaiseAndSetIfChanged(ref _quantity, value); }
 }

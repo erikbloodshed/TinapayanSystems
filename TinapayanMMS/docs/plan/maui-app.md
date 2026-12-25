@@ -6,7 +6,7 @@ ADR 0002 and [server.md](server.md).
 
 ## Where it comes from
 
-The window, its title bar, the activity bar, the shared components, the Vim keys, printing and the run skill are
+The window, its title bar, the shared components, the Vim keys, printing and the run skill are
 TinapayanRMS's (`../TinapayanRMS/docs/plan/maui-app.md` has their full design notes), copied and renamed. What MMS
 changes is what lies behind them: the app holds no database, and signing in is a person's, not the PC's.
 
@@ -19,15 +19,14 @@ changes is what lies behind them: the app holds no database, and signing in is a
 - **A row under it** (`Layout/WorkspaceBar.razor`, ADR 0056) with the Menu's button, Back, Forward and **the window's tabs**: a tab
   a record open, whichever screen it's in, or a tab for a screen with none open. `WorkspaceState` orders them; each screen's
   state owns its forms and tells of them through `IWorkspaceView`. Their icon is their module's. A locked window hasn't got it.
-- **An activity bar** down the left edge, as Visual Studio Code's: Items, Suppliers, Purchase Orders,
-  Material Transfers, Returns, Stock Control and Reports, then Settings at the foot. A screen the signed-in user has no View
-  right for isn't shown.
 - **The Menu**, as inFlow's (`Layout/MainMenu.razor`): one panel over the screen, from the row's button or F10, with
   the modules down its left and the entries of the one showing on the right, both in the module's colour. It opens on the
   module of the screen showing. **What's in it is one list, `Layout/AppMenu.cs`**: an entry is a screen with the right it
   takes, or a page of Settings, and a module with none the user may see isn't shown. A new screen is a line there. An entry
   may do something in its screen too, on the screen's state: New, or a filter of its list (`FormsFilter`), which the list's card
-  names above its table. Only the screen's own entry (`IsScreen`) names its tab. It's to take the activity bar's place.
+  names above its table. Only the screen's own entry (`IsScreen`) names its tab. It took
+  the place of an activity bar down the left edge, as Visual Studio Code's, which the other apps have. The Vim keys' `gt` and `gT` go
+  through the window's tabs.
 - **Home is the first screen** (`Pages/Home.razor`, `HomeState`): shortcuts, the entries of `AppMenu` with `OnHome`, in their
   module's colour; the items low on stock, with Reports' right; and the orders to receive, with Purchase Orders'. Low stock is read
   from the stock as kept, not from every movement, as every PC reads it each time stock moves. Find lists the screens too.

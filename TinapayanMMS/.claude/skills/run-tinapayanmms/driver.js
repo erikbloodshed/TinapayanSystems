@@ -146,17 +146,24 @@ async function smoke(page, quiet) {
     await check(address);
   }
 
-  // Settings: the gear opens its dialog over the screen, each tab is shown in turn, and its ✕ closes it again.
+  // Settings: the Menu's All Settings opens its dialog over the screen, each tab is shown in turn, and its ✕ closes it again.
   // Skipped with no frames to open it by: the screens and records need none, so they're checked all the same.
   const drawing = await draws(page);
   if (drawing) {
-    await page.evaluate(() => document.querySelector("button.activity-item[aria-label='Settings']").click());
+    const click = (selector, label) => waitInPage(page, ([of, text]) => {
+      const found = [...document.querySelectorAll(of)].find(e => e.textContent.trim() === text);
+      found?.click();
+      return !!found;
+    }, [selector, label]);
+    await page.evaluate(() => document.getElementById('main-menu-button').click());
+    await click('.main-menu-module', 'Settings');
+    await click('.main-menu-entry', 'All Settings');
   }
   if (!drawing) {
     console.log(NOT_DRAWING);
     failures++;
   } else if (!(await waitInPage(page, () => !!document.querySelector('.settings-dialog.e-popup-open .settings-tab'), null, 10000))) {
-    console.log('FAIL the gear didn\'t open Settings');
+    console.log('FAIL the Menu didn\'t open Settings');
     failures++;
   } else {
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.settings-dialog .settings-tab')].map(t => t.textContent.trim()));

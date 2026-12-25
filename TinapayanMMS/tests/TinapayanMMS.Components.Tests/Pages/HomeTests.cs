@@ -51,6 +51,20 @@ public class HomeTests
         home.FindAll(".home-tables > section").Should().BeEmpty();
     }
 
+    [Test]
+    public async Task It_follows_the_users_rights_as_they_change()
+    {
+        await using var context = NewContext();
+        var home = context.Render<Home>();
+        await home.WaitForAssertionAsync(() => home.FindAll(".home-to-receive tbody a").Should().HaveCount(3));
+
+        context.SignedInAs(new SignedInUser(1, "admin", "Admin (test)", false, [new(AccessArea.Reports, true, false)]));
+
+        await home.WaitForAssertionAsync(() => home.FindAll(".home-shortcut").Select(s => s.TextContent.Trim()).Should().Equal("Stock on Hand"));
+        home.FindAll(".home-to-receive").Should().BeEmpty();
+        home.FindAll(".home-low-stock").Should().HaveCount(1);
+    }
+
     private static BunitContext NewContext()
     {
         var context = AppServices.NewContext();

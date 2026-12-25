@@ -36,11 +36,11 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File $P file "C:\...\out.csv" ".data-ta
 pwsh -NoProfile -ExecutionPolicy Bypass -File $P close                       # the title bar's Close
 ```
 
-Addresses: `items`, `suppliers`, `purchase-orders`, `material-transfers`, `returns`, `stock-control`, `reports`
+Addresses: `home`, `items`, `suppliers`, `purchase-orders`, `material-transfers`, `returns`, `stock-control`, `reorder-stock`, `reports/low-stock` and the other reports
 (a record screen's record is `<screen>/<id>`), and `not-found`. Settings is a dialog over the screen
-(`.settings-dialog.e-popup-open`), opened by the activity bar's gear (`button.activity-item[aria-label='Settings']`),
-closed by its ✕ (`.settings-dialog .e-dlg-closeicon-btn`). The title bar's buttons are named: Lock, Back, Forward,
-Minimize, Maximize, Close.
+(`.settings-dialog.e-popup-open`), opened by the Menu (`#main-menu-button`, then `.main-menu-module` and `.main-menu-entry` by their text),
+closed by its ✕ (`.settings-dialog .e-dlg-closeicon-btn`). The title bar's buttons are named: Lock,
+Minimize, Maximize, Close; Back and Forward are in the row under it, before the window's tabs (`.workspace-tabs .record-tab`).
 
 ## Run (human path)
 

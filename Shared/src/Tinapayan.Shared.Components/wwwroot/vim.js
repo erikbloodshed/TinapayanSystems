@@ -368,8 +368,8 @@ window.tinapayanVim = (() => {
         }
     }
 
-    // The next screen down the activity bar (1) or the one above (-1), round from the last to the first; the bar's Settings is
-    // passed over. While Settings is open, its own tabs, and nothing while a question is up over it: a dialog in most of the
+    // The next of the window's tabs (1) or the one before (-1), round from the last to the first; in an app without them, the next
+    // screen down the activity bar or the one above, its Settings passed over. While Settings is open, its own tabs, and nothing while a question is up over it: a dialog in most of the
     // apps, a screen with its tabs as links in one.
     function stepScreen(delta) {
         const settings = document.querySelector(".settings-dialog.e-popup-open");
@@ -387,12 +387,13 @@ window.tinapayanVim = (() => {
             return;
         }
 
-        const screens = [...document.querySelectorAll("a.activity-item:not([href='settings'])")];
+        const tabs = [...document.querySelectorAll(".workspace-tabs .record-tab-link")];
+        const screens = tabs.length > 0 ? tabs : [...document.querySelectorAll("a.activity-item:not([href='settings'])")];
         if (screens.length === 0) {
             return;
         }
 
-        const current = screens.findIndex(screen => screen.classList.contains("active"));
+        const current = screens.findIndex(screen => screen.classList.contains("active") || screen.ariaCurrent === "page");
         screens[current < 0 ? (delta > 0 ? 0 : screens.length - 1) : (current + delta + screens.length) % screens.length].click();
     }
 

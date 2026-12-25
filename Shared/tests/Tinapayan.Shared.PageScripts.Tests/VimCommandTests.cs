@@ -162,6 +162,29 @@ public sealed class VimCommandTests(EdgeBrowser edge)
         (await page.EvaluateAsync<string[]>("window.opened")).Should().Equal(opened);
     }
 
+    // In an app with one strip of tabs for its window and no activity bar.
+    [Test]
+    [Arguments("gt", "tab-order")]
+    [Arguments("gT", "tab-report")]
+    public async Task With_tabs_for_the_window_gt_and_gT_go_through_them(string keys, string opened)
+    {
+        await using var page = await ScriptPage.OpenAsync(
+            edge,
+            """
+            <nav class="record-tabs workspace-tabs">
+                <div class="record-tab active"><a class="record-tab-link" href="home" id="tab-home" aria-current="page">Home</a></div>
+                <div class="record-tab"><a class="record-tab-link" href="purchase-orders/1" id="tab-order">PO-2026-0001</a></div>
+                <div class="record-tab"><a class="record-tab-link" href="reports/low-stock" id="tab-report">Low Stock</a></div>
+            </nav>
+            """);
+        await page.EnableVimKeysAsync();
+        await page.EvaluateAsync("() => { window.opened = []; document.querySelectorAll('a').forEach(item => item.addEventListener('click', event => { event.preventDefault(); window.opened.push(item.id); })); }");
+
+        await page.Keyboard.TypeAsync(keys);
+
+        (await page.EvaluateAsync<string[]>("window.opened")).Should().Equal(opened);
+    }
+
     // Settings' tabs as SettingsDialog draws them, over the screen.
     private const string SettingsDialog =
         """

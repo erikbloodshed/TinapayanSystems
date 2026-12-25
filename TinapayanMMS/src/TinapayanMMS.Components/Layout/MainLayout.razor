@@ -19,7 +19,7 @@
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
     _redraws.Drawn();
 }
-@* The page's tooltips, each element's data-title, in the activity bar's look (a dialog has its own: Tooltips). *@
+@* The page's tooltips, each element's data-title (a dialog has its own: Tooltips). *@
 <Tooltips>
 <div class="app-shell">
     @* The window's title bar, which the page draws: the window has none of Windows' own. Locked, it keeps only what moves,
@@ -48,9 +48,6 @@
            and all, but take no click or focus (inert) and are covered by the sign-in panel. *@
         @if (_signedIn)
         {
-            @* The activity bar down the left edge, always out, the one way between the screens, and the screen beside it. *@
-            <ActivityBar Locked="_locked" />
-
             <div class="app-screen" inert="@_locked">
                 @* Out of reach while Settings is open over it, of the keys as well as the mouse. *@
                 <main class="app-page" inert="@(Settings.Showing is not null)">

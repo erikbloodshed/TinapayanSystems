@@ -72,7 +72,7 @@ it, so everyone sees the same stock.
   it to keep it. A dot means unsaved changes. **✕** closes a tab, asking first if it holds changes. With more tabs than fit,
   turn the mouse wheel over them. The arrows before them, or **Alt+Left** and **Alt+Right**, go back and forward through what
   you've looked at.
-- **What you see depends on your rights.** A screen you have no right to see isn't in the Menu or on the bar down the left.
+- **What you see depends on your rights.** A screen you have no right to see isn't in the Menu, on Home or in Find.
 - **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's, supplier's or screen's name, or of a
   form's number (PO-2026, MT-0012), and press **Enter** to open the best match on its own screen. Up and Down pick
   another.
@@ -83,7 +83,7 @@ it, so everyone sees the same stock.
 
 ## 3. Settings
 
-Click the gear at the bottom of the bar down the left, or **All Settings** in the Menu, which has some of the pages by name too. Its pages are listed down its left in five groups, the same ones in
+Choose **All Settings** in the Menu, under **Settings**; the Menu has some of the pages by name too. Its pages are listed down its left in five groups, the same ones in
 TinapayanRMS and TinapayanSMS:
 
 | Group | Pages |
@@ -316,7 +316,7 @@ message when you ask for help: there's no password or key in it.
 
 ## 4. Items
 
-Click **Items** on the bar down the left. The items are listed down the left as a table, ruled like a spreadsheet down to
+Choose **Item List** in the Menu, under **Inventory**. The items are listed down the left as a table, ruled like a spreadsheet down to
 the foot of the list as every list is, a row each, in three columns:
 the item's **Name**, the **Category** it's filed in (a dash for none), and the **Stock** it has on hand in its standard
 unit (**Non-stocked** for an item whose stock isn't kept). Type part of a name into the search box to narrow the list.
@@ -434,7 +434,7 @@ see **Connected Apps** in [Settings](#3-settings). To bring many in at once, fil
 
 ## 5. Suppliers
 
-Click **Suppliers** on the bar down the left. The suppliers are listed down the left as a table, each with its
+Choose **Supplier List** in the Menu, under **Purchasing**. The suppliers are listed down the left as a table, each with its
 **Contact** (its contact person, or its phone); click one to see it, or **New Supplier** to add one; it asks first about changes you haven't saved. A supplier has three
 tabs along its foot: **Information**, **Supplier's Products** and **Order History**.
 
@@ -465,7 +465,7 @@ Click a heading in either to sort by it, and **Excel** to save the table.
 
 ## 6. Purchase Orders
 
-Click **Purchase Orders** on the bar down the left. The orders are listed down the left in a table: **PO Number**,
+Choose **Purchase Order List** in the Menu, under **Purchasing**. The orders are listed down the left in a table: **PO Number**,
 **Status** (Open, Partly received, All received, Completed or Cancelled) and **Date Created**, which is the order's
 **Date**, the newest first. Click a column's heading to put the table in its order, and again to turn it about; it stays
 that way for next time. By Status, what's still open comes first. Point at an order's number to see its supplier, and at
@@ -614,14 +614,14 @@ Receive once the order's completed).
 
 **Reorder Stock** (in the Menu under Purchasing, or the calculator above the list) lists the items due: what's on hand plus what's on order is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
 one it came from) at their last price, or else the price it was last ordered at, with any VAT in it. Change a quantity, untick what to leave, and click **Make Purchase Orders**: an
-order for each supplier is saved, numbered and open, and opens in a tab. You can leave the screen and come back: your quantities and ticks stay, but for an item whose figures have changed. Its prices are as that supplier's orders have them: 1,120 here is 1,000 on a VAT Exclusive order at 12%. An item with no price known isn't ordered: it's named, and no
+order for each supplier is saved, numbered and open, and opens in a tab. You can leave the screen and come back: what you unticked stays unticked and the quantities you typed stay. Its prices are as that supplier's orders have them: 1,120 here is 1,000 on a VAT Exclusive order at 12%. An item with no price known isn't ordered: it's named, and no
 order is made until you untick it. Order it on a new purchase order, where you can type its price.
 
 ## 7. Material Transfers
 
 A department (production, the store, the kitchen, packaging, utilities) takes materials from the warehouse on its paper
 slip. The warehouse types the slip in as a **material transfer**, as simply as goods are received on an order: nothing
-waits for an approval. Click **Material Transfers** on the bar down the left. They're listed in a table, sorted and searched
+waits for an approval. Choose **Material Transfers** in the Menu, under **Inventory**. They're listed in a table, sorted and searched
 as Purchase Orders' is (section 6): **Number**, **Status** (**Draft**, never transferred or reopened, or **Transferred**)
 and **Date**, the slip's. Point at a number to see its department and slip number; the search finds both. Click one to open
 it, or **+** for a new one.
@@ -655,7 +655,7 @@ it, or **+** for a new one.
 
 ## 8. Returns
 
-What goes back, to a supplier or to the shelf, is a **return**. Click **Returns** on the bar down the left; they're
+What goes back, to a supplier or to the shelf, is a **return**. Choose **Returns** in the Menu, under **Inventory**; they're
 listed in a table, sorted and searched as Purchase Orders' is (section 6): **Number**, **Status** (Draft or Returned) and
 **Date**. Point at a number to see who it's for, which way it goes and its reference; the search finds them all.
 
@@ -684,7 +684,7 @@ listed in a table, sorted and searched as Purchase Orders' is (section 6): **Num
 
 ## 9. Stock Control
 
-Click **Stock Control** on the bar down the left. It has four views, switched by the buttons above each list:
+Stock control is four screens, in the Menu under **Inventory** and a click apart by the buttons above each list:
 **Wastage**, **Adjustments**, **Count Sheets** and **Transfers**. Each lists its forms in a table, sorted and searched as
 Purchase Orders' is (section 6): **Number** (a dash while a draft has none yet), **Status** and **Date**. Point at a number to
 see who made a wastage report or an adjustment, or a count sheet's or a transfer's remarks. Click one to open it, or **+**

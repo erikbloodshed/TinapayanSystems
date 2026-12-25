@@ -17,7 +17,7 @@ public sealed class VimKeysState(IViewStateStore viewState, SettingsSections set
 {
     protected override object? Target => settings.Showing is null ? Screen : null;
 
-    /// <summary>The address of <paramref name="screen"/>, as the activity bar's links have it.</summary>
+    /// <summary>The address of <paramref name="screen"/>.</summary>
     public static string UrlOf(AppScreen screen) => screen switch
     {
         AppScreen.Items => "items",

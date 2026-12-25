@@ -6,6 +6,8 @@
 @implements IReloadsOnChanges
 @inject IServiceProvider Provider
 @inject MainMenuState Menu
+@inject CurrentUserState CurrentUser
+@inject Serilog.ILogger Logger
 
 <PageTitle>Home · TinapayanMMS</PageTitle>
 
@@ -13,7 +15,7 @@
    what's waiting: the items low on stock and the orders with goods still to come. Each only for whoever may see it. *@
 <div class="home">
     <nav class="home-shortcuts" aria-label="Shortcuts">
-        @foreach (var (module, entry) in _shortcuts)
+        @foreach (var (module, entry) in Shortcuts)
         {
             <button @key="entry" type="button" class="home-shortcut @module.Tint" @onclick="() => Menu.ChooseAsync(entry)">
                 <Icon Of="entry.Icon" />
@@ -55,7 +57,9 @@
 
     private IReadOnlyList<LineColumn<PurchaseOrderSummary>> _orderColumns = [];
 
-    private IReadOnlyList<(MenuModule Module, MenuEntry Entry)> _shortcuts = [];
+    private IEnumerable<(MenuModule Module, MenuEntry Entry)> Shortcuts =>
+        AppMenu.Modules.SelectMany(module => module.Groups.SelectMany(group => group).Select(entry => (Module: module, Entry: entry)))
+            .Where(shortcut => shortcut.Entry.OnHome && shortcut.Entry.IsListed(Provider));
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
@@ -65,11 +69,10 @@
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        _shortcuts =
-        [
-            .. AppMenu.Modules.SelectMany(module => module.Groups.SelectMany(group => group).Select(entry => (Module: module, Entry: entry)))
-                .Where(shortcut => shortcut.Entry.OnHome && shortcut.Entry.IsListed(Provider)),
-        ];
+
+        // The same user, unlocking the window, may come back with other rights: the page stays, with other shortcuts and tables.
+        CurrentUser.Changed += OnUserChanged;
+        AddSubscription(System.Reactive.Disposables.Disposable.Create(() => CurrentUser.Changed -= OnUserChanged));
         _orderColumns =
         [
             new("Order", o => o.Number) { CssClass = "col-kind", Show = order => @<a href="@FormattableString.Invariant($"purchase-orders/{order.Id}")">@(order.Number ?? "Draft")</a> },
@@ -82,4 +85,13 @@
             new("Received %", o => o.ReceivedPercent) { CssClass = "col-price", IsNumber = true, Format = "N0" },
         ];
     }
+
+    private void OnUserChanged() => InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        if (CurrentUser.User is not null)
+        {
+            await State!.LoadCommand.ExecuteAsync();
+        }
+    }).Forget(Logger);
 }

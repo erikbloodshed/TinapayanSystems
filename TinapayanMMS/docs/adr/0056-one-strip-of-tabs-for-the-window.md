@@ -26,7 +26,7 @@ module, and one strip of tabs for whatever is open.
   screen shows; closed from elsewhere, the screen goes with it. The only tab left can't be closed when it's a screen's.
 - **Suppliers' form is asked about too**, as its tab closes and as the window does. It wasn't, and the window closed over what was typed.
 - **Reorder Stock is a screen of its own** (`reorder-stock`): its panel stood in the place of the orders' strip, which has gone. Read
-  again, a row whose figures haven't changed keeps its tick and the quantity typed.
+  again, an item still due keeps the tick taken off it and the quantity typed, whatever else changed.
 
 ## Consequences
 

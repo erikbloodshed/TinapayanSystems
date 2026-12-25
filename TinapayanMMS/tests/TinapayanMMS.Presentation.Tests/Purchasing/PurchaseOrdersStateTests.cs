@@ -1040,7 +1040,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
-    public Task Reorder_stock_read_again_keeps_what_was_unticked_and_typed_on_a_row_that_hasnt_changed() => UiThread.RunAsync(async () =>
+    public Task Reorder_stock_read_again_keeps_what_was_unticked_and_typed_though_the_items_figures_changed() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
         using var buyer = w.Buyer;
@@ -1048,17 +1048,21 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var yeast = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(flour with { Id = 0, Name = "Yeast", Suppliers = [] }, null), Cancellation);
         using var view = await ViewAsync(buyer, w.BuyerUser);
         await view.Reorder.LoadCommand.ExecuteAsync();
-        foreach (var row in view.Reorder.Rows)
+        ReorderRow Row(int item) => view.Reorder.Rows.Single(r => r.Line.ItemId == item);
+        Row(w.Flour).Quantity = 9m;
+        Row(yeast).IsPicked = false;
+        var suggested = Row(yeast).Line.Suggested;
+
+        foreach (var item in (int[])[w.Flour, yeast])
         {
-            (row.IsPicked, row.Quantity) = (false, 9m);
+            var saved = await UseCase<IItemQueries>(buyer).GetAsync(item, Cancellation);
+            await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(saved with { ReorderPoint = saved.ReorderPoint + 1000m, ReorderQuantity = 5000m }, null), Cancellation);
         }
 
-        var saved = await UseCase<IItemQueries>(buyer).GetAsync(yeast, Cancellation);
-        await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(saved with { Name = "Dry Yeast" }, null), Cancellation);
         await view.Reorder.LoadCommand.ExecuteAsync();
 
-        view.Reorder.Rows.Single(r => r.Line.ItemId == w.Flour).Should().Match<ReorderRow>(r => !r.IsPicked && r.Quantity == 9m);
-        view.Reorder.Rows.Single(r => r.Line.ItemId == yeast).Should().Match<ReorderRow>(r => r.Line.Name == "Dry Yeast" && r.Quantity == r.Line.Suggested);
+        Row(w.Flour).Should().Match<ReorderRow>(r => r.IsPicked && r.Quantity == 9m && r.Line.Suggested != suggested);
+        Row(yeast).Should().Match<ReorderRow>(r => !r.IsPicked && r.Quantity == r.Line.Suggested && r.Line.Suggested != suggested);
     });
 
     [Test]
