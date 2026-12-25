@@ -28,5 +28,6 @@
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
-    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Locations];
+    // Stock: a posting to a sublocation not seen before adds it here (StockPoster).
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } = [ChangeArea.Locations, ChangeArea.Stock];
 }

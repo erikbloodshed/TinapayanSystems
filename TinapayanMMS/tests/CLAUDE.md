@@ -11,6 +11,7 @@ Tests (TUnit, AwesomeAssertions) use a real database, and nothing is mocked but 
     tests that run two saves side by side, each with its own connection.
   - `UseCases.Tests`: every editor and query on real repositories, signed in as a test user (`TestUsers`) and with a
     recording change feed (`RecordedChanges`), so a test checks the rights and the change a use case publishes.
+    `EverySaveAnnouncesTests` fails until a new save is in it.
   - `Server.Tests`: MMS Server in memory (`Microsoft.AspNetCore.TestHost`) over its own database, every use case
     called through `TinapayanMMS.Client` as the app calls it: each method's round trip, sign-in and sessions, and the
     status codes (401, 403, 409, 422).

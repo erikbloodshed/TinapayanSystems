@@ -32,7 +32,8 @@ signal, each waits for someone to press Refresh.
 ## Consequences
 
 - A supervisor sees a new requisition at once, and the warehouse an approval.
-- Tests use a recording `IChangeFeed`, so a use case's test checks what it published.
+- Tests use a recording `IChangeFeed`, so a use case's test checks what it published. `EverySaveAnnouncesTests` holds every
+  save to it (added 2026-12-25): what the database holds is compared before and after each, and what changed has to have been told.
 - One more connection per app, over the same pinned HTTPS (ADR 0003).
 
 ## Rejected
