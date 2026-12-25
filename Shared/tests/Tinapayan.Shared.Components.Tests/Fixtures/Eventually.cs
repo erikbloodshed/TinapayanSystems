@@ -7,8 +7,7 @@ internal static class Eventually
 {
     /// <summary>
     /// Waits until <paramref name="assertion"/> passes, asked on the component's dispatcher every few milliseconds. bUnit's
-    /// WaitForAssertion looks again only as the component is drawn, which a question asked, a move of the address or a read that
-    /// failed doesn't do: one that came just after it looked was waited for until the time ran out.
+    /// WaitForAssertion looks again only as the component is drawn, which a move of the address or a read that failed doesn't do: one that came just after it looked was waited for until the time ran out.
     /// </summary>
     public static async Task EventuallyAsync<T>(this IRenderedComponent<T> component, Action assertion)
         where T : IComponent

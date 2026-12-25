@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Bunit.TestDoubles;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -157,6 +158,10 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         await _dialog.EventuallyAsync(() => _questions.Question.Should().NotBeNull());
         await _dialog.InvokeAsync(() => _questions.Answer(UnsavedChangesAnswer.Cancel));
         await moving;
+
+        // NavigateTo is back before the answer is taken in: until then the question counts as open, and a move is refused unasked.
+        var moves = ((BunitNavigationManager)navigation).History;
+        await _dialog.EventuallyAsync(() => moves.Should().ContainSingle().Which.State.Should().Be(NavigationState.Prevented));
         navigation.Uri.Should().NotEndWith("reports", "Cancel stays, on the page and at the address");
         _sections.Showing.Should().Be(TestPages.Rates);
 

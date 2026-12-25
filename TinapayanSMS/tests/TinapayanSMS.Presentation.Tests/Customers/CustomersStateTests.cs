@@ -1,6 +1,8 @@
 using AwesomeAssertions;
 using Serilog;
 using Tinapayan.Shared.Testing.Screens;
+using TinapayanSMS.ApplicationCore.Interfaces;
+using TinapayanSMS.Domain.Entities;
 using TinapayanSMS.Domain.Enums;
 using TinapayanSMS.Infrastructure.Repositories;
 using TinapayanSMS.Presentation.Customers;
@@ -108,13 +110,16 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     public Task The_customer_showing_picked_again_while_another_is_read_stays() => UiThread.RunAsync(async () =>
     {
         var (_, _, business, _) = await AddShopAsync();
-        var view = await OpenAsync();
+        var customers = new HeldCustomers(new CustomerRepository(CreateDbContextFactory()));
+        var view = await OpenAsync(customers);
         view.OpenRecord(business.Id);
         await Settle.UntilAsync(view.Form!, () => view.Form!.EditingId == business.Id);
 
+        customers.Hold();
         view.List.SelectedTreeNode = view.List.Tree.Find(view.List.Rows.First(c => c.Id != business.Id).Id);
         view.OpenRecord(business.Id);
         view.Form!.Name = "Typed at once";
+        customers.Release();
         await view.Form!.WhenIdleAsync();
 
         (view.Form!.EditingId, view.Form!.Name, view.Form!.HasUnsavedChanges).Should().Be((business.Id, "Typed at once", true));
@@ -129,7 +134,8 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         string? typed, string name, bool hasChanges) => UiThread.RunAsync(async () =>
     {
         var (_, _, business, _) = await AddShopAsync();
-        var view = await OpenAsync();
+        var customers = new HeldCustomers(new CustomerRepository(CreateDbContextFactory()));
+        var view = await OpenAsync(customers);
         view.OpenRecord(business.Id);
         await Settle.UntilAsync(view.Form!, () => view.Form!.EditingId == business.Id);
         var elsewhere = await OpenAsync();
@@ -138,10 +144,12 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         elsewhere.Form!.Name = "Renamed elsewhere";
         await elsewhere.Form!.SaveCommand.ExecuteAsync();
 
+        customers.Hold();
         await view.LoadCommand.ExecuteAsync();
         view.OpenRecord(view.List.Rows.First(c => c.Id != business.Id).Id);
         view.OpenRecord(business.Id);
         view.Form!.Name = typed ?? view.Form!.Name;
+        customers.Release();
         await view.Form!.WhenIdleAsync();
 
         (view.Form!.EditingId, view.Form!.Name, view.Form!.HasUnsavedChanges).Should().Be((business.Id, name, hasChanges));
@@ -151,11 +159,14 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     public Task New_while_a_customer_is_read_stays_new() => UiThread.RunAsync(async () =>
     {
         var (_, _, business, _) = await AddShopAsync();
-        var view = await OpenAsync();
+        var customers = new HeldCustomers(new CustomerRepository(CreateDbContextFactory()));
+        var view = await OpenAsync(customers);
 
+        customers.Hold();
         view.OpenRecord(business.Id);
         await view.NewCommand.ExecuteAsync();
         view.Form!.Name = "Typed at once";
+        customers.Release();
         await view.Form!.WhenIdleAsync();
 
         (view.Form!.EditingId, view.Form!.Name).Should().Be((0, "Typed at once"));
@@ -181,10 +192,46 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         return price;
     }
 
-    private async Task<CustomersState> OpenAsync()
+    /// <summary>
+    /// The customers, a customer's read held up from <see cref="Hold"/> to <see cref="Release"/>: a database near by can answer at
+    /// once, and there's nothing to do meanwhile then.
+    /// </summary>
+    private sealed class HeldCustomers(ICustomerRepository customers) : ICustomerRepository
+    {
+        private TaskCompletionSource _reading = Done();
+
+        public void Hold() => _reading = new TaskCompletionSource();
+
+        public void Release() => _reading.SetResult();
+
+        public async Task<Customer?> GetAsync(int id, CancellationToken cancellationToken)
+        {
+            await _reading.Task.WaitAsync(cancellationToken);
+            return await customers.GetAsync(id, cancellationToken);
+        }
+
+        public Task<IReadOnlyList<Customer>> GetAllAsync(CancellationToken cancellationToken) => customers.GetAllAsync(cancellationToken);
+
+        public Task<IReadOnlyList<CustomerPrice>> GetPricesAsync(int customerId, CancellationToken cancellationToken) => customers.GetPricesAsync(customerId, cancellationToken);
+
+        public Task<IReadOnlyList<CustomerPrice>> GetAllPricesAsync(CancellationToken cancellationToken) => customers.GetAllPricesAsync(cancellationToken);
+
+        public Task<int> SaveAsync(Customer customer, CancellationToken cancellationToken) => customers.SaveAsync(customer, cancellationToken);
+
+        public Task DeleteAsync(int id, CancellationToken cancellationToken) => customers.DeleteAsync(id, cancellationToken);
+
+        private static TaskCompletionSource Done()
+        {
+            var done = new TaskCompletionSource();
+            done.SetResult();
+            return done;
+        }
+    }
+
+    private async Task<CustomersState> OpenAsync(ICustomerRepository? customers = null)
     {
         var factory = CreateDbContextFactory();
-        var view = new CustomersState(new CustomerRepository(factory), new ProductRepository(factory), new LoggerConfiguration().CreateLogger());
+        var view = new CustomersState(customers ?? new CustomerRepository(factory), new ProductRepository(factory), new LoggerConfiguration().CreateLogger());
         await view.LoadCommand.ExecuteAsync();
         await Settle.UntilAsync(view, () => view.List.Rows.Count > 0);
         return view;
