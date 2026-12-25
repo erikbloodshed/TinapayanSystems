@@ -28,6 +28,9 @@ public abstract class ScreenCommandBase : ICommand
     /// <summary>Whether a run is under way, which it can't run again until it ends.</summary>
     public bool IsRunning => _running > 0;
 
+    /// <summary>How many runs are under way: more than one when it was started again beside a run (a load, say).</summary>
+    internal int Runs => _running;
+
     /// <summary>Says whether it can run may have changed, for whoever follows <see cref="ICommand.CanExecuteChanged"/>.</summary>
     public void Refresh() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 

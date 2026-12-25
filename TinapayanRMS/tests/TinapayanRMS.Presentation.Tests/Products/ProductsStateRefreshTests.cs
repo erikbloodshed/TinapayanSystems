@@ -3167,6 +3167,21 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.EditingName.Should().Be("Ensaymada");
     });
 
+    // It went on being waited for, and the address followed no product picked from then on.
+    [Test]
+    public Task A_product_in_the_address_that_isnt_there_is_given_up_once_the_load_has_looked_for_it() => UiThread.RunAsync(async () =>
+    {
+        var ensaymadaId = await AddProductAsync("Ensaymada");
+        var view = ProductsViews.Create(CreateDbContextFactory(), CreateUnitOfWork());
+        view.OpenRecordOnLoad(ensaymadaId + 1);
+
+        await view.LoadCommand.ExecuteAsync();
+
+        view.IsOpeningRecord.Should().BeFalse();
+        view.Tabs.All.Should().ContainSingle().Which.Form.RecordId.Should().Be(0, "the blank tab the view opens with");
+        view.ErrorMessage.Should().BeNull();
+    });
+
     [Test]
     public Task New_clicked_while_the_screen_is_still_opening_the_product_in_its_address_keeps_the_new_form_and_Save_adds_it() => UiThread.RunAsync(async () =>
     {

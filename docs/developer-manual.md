@@ -124,8 +124,9 @@ A large screen is split into components in a folder named after it (`Pages/RawMa
 **The page acts on an address once, when it arrives** (`_addressOpened`), and not each time it's handed the same one:
 
 - **As the view opens**, `OnInitialized` gives the record to the load that follows (`OpenRecordOnLoad`), which opens it at its end, when the list is fresh.
-- **When the address changes** (Back, Forward, another screen's link), `OnParametersSet` opens the record there and then (`OpenRecord`).
-- **New drops a record still waiting for the load.** Blazor also calls `OnParametersSet` once `OnInitializedAsync` is back, which is after the load. The pages used to open the record there, so a New clicked while the list was still loading had the record load over the new form. The Name box had the cursor, so it stayed blank, and the name typed into it was saved as the old record's.
+- **When the address changes** (Back, Forward, another screen's link), `OnParametersSetAsync` opens the record there and then (`OpenRecord`). One the list doesn't hold has the list read again first, as it may have been added since on another PC.
+- **A record that's gone** (deleted, or never there) is given up once a load has looked for it (`OpenRecordWaiting`; the last to end, when two run side by side), and the address becomes the tab showing's, or the view's own. Until 2026-12-25 it went on waiting, and the address followed no tab until New or another address. After a load that failed it's still waited for, until another record is picked or the address names another tab.
+- **New drops a record still waiting for the load.** Blazor also calls `OnParametersSetAsync` once `OnInitializedAsync` is back, which is after the load. The pages used to open the record there, so a New clicked while the list was still loading had the record load over the new form. The Name box had the cursor, so it stayed blank, and the name typed into it was saved as the old record's.
 
 ### Screen state
 

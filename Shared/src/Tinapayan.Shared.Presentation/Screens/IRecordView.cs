@@ -11,6 +11,9 @@ public interface IRecordView<TForm> : IRecordOpener
     /// <summary>An address is waiting for the view's load to open its record: what the view's address says meanwhile stays.</summary>
     bool IsOpeningRecord { get; }
 
+    /// <summary>The view's address names no saved record now: one still waiting for the load to open it no longer is.</summary>
+    void StopOpeningRecord();
+
     void ShowNumbered(int number);
 
     Task<bool> CloseTabAsync(RecordTab<TForm> tab);

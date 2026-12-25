@@ -126,10 +126,17 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// <summary>
     /// Shows the saved record <paramref name="recordId"/>: its own tab, if it has one (kept, with <paramref name="keep"/>), or
     /// else the preview slot (<see cref="PreviewSlot"/>), or a kept tab of its own with <paramref name="keep"/>, which
-    /// <paramref name="load"/> fills. Returns the form that shows it.
+    /// <paramref name="load"/> fills. Returns the form that shows it. A record left waiting by a
+    /// load that failed no longer is: this one is the later word. Not while a load runs, which may open one of its own on the
+    /// way (a table kept from the last time) before the record it was asked for.
     /// </summary>
     protected TForm OpenInTab(int recordId, bool keep, Action<TForm> load)
     {
+        if (!LoadCommand.IsRunning)
+        {
+            StopOpeningRecord();
+        }
+
         if (Tabs.Holding(recordId) is { } open)
         {
             if (keep)
@@ -159,18 +166,37 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
         Show(tab);
     }
 
-    /// <summary>The record an address asked for before the list held it, at the end of the load: the list holds it now, or never will.</summary>
+    /// <summary>
+    /// The record an address asked for before the list held it, at the end of the load: the list holds it now, or never will
+    /// (deleted, or never there), and it's no longer waited for: the address would follow no tab meanwhile
+    /// (<see cref="IsOpeningRecord"/>, raised here for the page). Unless another load is running beside this one, which may have
+    /// read the list before the record was added: then the last of them says.
+    /// </summary>
     protected void OpenRecordWaiting()
     {
-        if (RecordToOpen is { } id)
+        if (RecordToOpen is not { } id)
         {
-            RecordToOpen = null;
-            OpenRecord(id);
+            return;
         }
+
+        OpenRecord(id);
+        if (IsOpeningRecord && LoadCommand.Runs > 1)
+        {
+            return;
+        }
+
+        RecordToOpen = null;
+        RaisePropertyChanged(nameof(IsOpeningRecord));
     }
 
+    public void StopOpeningRecord() => RecordToOpen = null;
+
     /// <summary>Shows <paramref name="tab"/>: a click on it, its address (Back, Forward), or another tab closed.</summary>
-    public void Show(RecordTab<TForm> tab) => Tabs.Activate(tab);
+    public void Show(RecordTab<TForm> tab)
+    {
+        StopOpeningRecord();
+        Tabs.Activate(tab);
+    }
 
     /// <summary>Keeps <paramref name="tab"/> open: a double-click on it, or on its record in the list. It's no longer the preview tab.</summary>
     public void Keep(RecordTab<TForm> tab) => tab.IsPreview = false;

@@ -67,6 +67,7 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
         }
         else
         {
+            view.StopOpeningRecord();
             if (Number is { } number)
             {
                 view.ShowNumbered(number);
@@ -78,7 +79,7 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
 
     // An address that changed: Back, Forward, a link from another screen, a tab clicked. Not the one the view opened on,
     // which this is called for too, once the load is back.
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         if ((Id, Number) == _addressOpened)
         {
@@ -89,10 +90,20 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
         if (Id is { } id)
         {
             State!.OpenRecord(id);
+
+            // Not in the list: added since by another PC, or gone. The list is read again, as when the view opens.
+            if (State.IsOpeningRecord)
+            {
+                await State.LoadCommand.ExecuteAsync();
+            }
         }
-        else if (Number is { } number)
+        else
         {
-            State!.ShowNumbered(number);
+            State!.StopOpeningRecord();
+            if (Number is { } number)
+            {
+                State.ShowNumbered(number);
+            }
         }
 
         // The tab the address found, under its own address: a new record's, saved since, is at its record's now.
@@ -101,6 +112,16 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
 
     /// <summary>The page has gone: the window shows another view, or another visit's page shows this one.</summary>
     private bool _isGone;
+
+    // A load has opened the record in the address, or found it gone (deleted): then the address is the tab showing's.
+    protected override void OnStateChanged(string? propertyName)
+    {
+        base.OnStateChanged(propertyName);
+        if (propertyName == nameof(IRecordView<>.IsOpeningRecord))
+        {
+            _ = InvokeAsync(() => FollowTab(replace: true));
+        }
+    }
 
     // The tab showing changed, or its record did: on whichever thread changed it.
     private void OnTabsChanged() => _ = InvokeAsync(() => FollowTab(replace: false));
