@@ -315,27 +315,6 @@ public class RecordViewBaseTests
         return (page, context.Services.GetRequiredService<Things>(), navigation);
     }
 
-    /// <summary>
-    /// Waits until <paramref name="assertion"/> passes, looking again every few milliseconds. bUnit's WaitForAssertion looks again
-    /// only as the page is drawn, which a move of the address, or a read that failed, doesn't do.
-    /// </summary>
-    private static async Task EventuallyAsync(Action assertion)
-    {
-        var started = TimeProvider.System.GetTimestamp();
-        while (true)
-        {
-            try
-            {
-                assertion();
-                return;
-            }
-            catch (AwesomeAssertions.Execution.AssertionFailedException) when (TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(10))
-            {
-                await Task.Delay(5);
-            }
-        }
-    }
-
     [Test]
     public async Task The_record_in_the_address_opens_once_the_load_is_back_and_only_once()
     {
@@ -396,10 +375,10 @@ public class RecordViewBaseTests
         navigation.Uri.Should().EndWith($"/things/new/{blank.Number}", "the view's bare address takes its tab's");
 
         await page.InvokeAsync(() => things.OpenKept(26));
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/things/26"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/things/26"));
 
         await page.InvokeAsync(() => things.Show(things.Tabs.All.Single(tab => tab.Form.RecordId == 0)));
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith($"/things/new/{blank.Number}"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith($"/things/new/{blank.Number}"));
     }
 
     // A link, Back or the activity bar has left the view while its tabs still change (a load running, a pick's details read):
@@ -424,12 +403,12 @@ public class RecordViewBaseTests
         await using var context = AppServices.NewContext();
         var (page, shelf, navigation) = RenderShelf(context, 99);
 
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf"));
         shelf.Tabs.All.Should().BeEmpty();
 
         await page.InvokeAsync(() => shelf.Pick(2));
 
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
     }
 
     [Test]
@@ -440,7 +419,7 @@ public class RecordViewBaseTests
 
         GoTo(page, navigation, 99);
 
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/1"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/1"));
         shelf.IsOpeningRecord.Should().BeFalse();
         shelf.Form!.RecordId.Should().Be(1);
     }
@@ -454,7 +433,7 @@ public class RecordViewBaseTests
 
         GoTo(page, navigation, 3);
 
-        await EventuallyAsync(() => shelf.Form!.RecordId.Should().Be(3));
+        await page.EventuallyAsync(() => shelf.Form!.RecordId.Should().Be(3));
         navigation.Uri.Should().EndWith("/shelf/3");
     }
 
@@ -471,7 +450,7 @@ public class RecordViewBaseTests
 
         await page.InvokeAsync(() => shelf.Pick(2));
 
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
     }
 
     // Nothing else changes: the tab picked is the one showing already.
@@ -485,7 +464,7 @@ public class RecordViewBaseTests
 
         await page.InvokeAsync(() => shelf.Pick(1));
 
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/1"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/1"));
     }
 
     [Test]
@@ -498,7 +477,7 @@ public class RecordViewBaseTests
 
         await page.InvokeAsync(() => shelf.CloseTabAsync(shelf.Tabs.Active!));
 
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf"));
     }
 
     [Test]
@@ -515,11 +494,11 @@ public class RecordViewBaseTests
         GoTo(page, navigation, 3);
 
         await page.InvokeAsync(() => shelf.Pick(2));
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
         GoTo(page, navigation, 2);
         await page.InvokeAsync(reading.SetResult);
 
-        await EventuallyAsync(() => shelf.LoadCommand.IsRunning.Should().BeFalse());
+        await page.EventuallyAsync(() => shelf.LoadCommand.IsRunning.Should().BeFalse());
         shelf.Form!.RecordId.Should().Be(2);
         navigation.Uri.Should().EndWith("/shelf/2");
     }
@@ -531,7 +510,7 @@ public class RecordViewBaseTests
         await using var context = AppServices.NewContext();
         var (page, shelf, navigation) = RenderShelf(context, 2, shelf => shelf.KeptByTheView = 1);
 
-        await EventuallyAsync(() => shelf.Form!.RecordId.Should().Be(2));
+        await page.EventuallyAsync(() => shelf.Form!.RecordId.Should().Be(2));
         shelf.Tabs.All.Select(tab => tab.Form.RecordId).Should().Equal(1, 2);
         navigation.Uri.Should().EndWith("/shelf/2");
     }
@@ -571,16 +550,16 @@ public class RecordViewBaseTests
             return load;
         });
         GoTo(page, navigation, 99);
-        await EventuallyAsync(() => shelf.LoadsStarted.Should().Be(started + 2));
+        await page.EventuallyAsync(() => shelf.LoadsStarted.Should().Be(started + 2));
 
         looking.SetResult();
-        await EventuallyAsync(() => shelf.LoadsMerged.Should().Be(merged + 1));
+        await page.EventuallyAsync(() => shelf.LoadsMerged.Should().Be(merged + 1));
         shelf.IsOpeningRecord.Should().BeTrue("the other load is still to say");
         await page.InvokeAsync(() => { shelf.LoadFails = true; });
         failing.SetResult();
         await loading;
 
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/1"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/1"));
         shelf.IsOpeningRecord.Should().BeFalse();
     }
 
@@ -605,7 +584,7 @@ public class RecordViewBaseTests
         navigation.Uri.Should().EndWith("/shelf/3", "the newer load is still to say");
         newer.SetResult();
 
-        await EventuallyAsync(() => shelf.Form!.RecordId.Should().Be(3));
+        await page.EventuallyAsync(() => shelf.Form!.RecordId.Should().Be(3));
         navigation.Uri.Should().EndWith("/shelf/3");
     }
 
@@ -708,7 +687,7 @@ public class RecordViewBaseTests
         navigation.Clock.Pass(TimeSpan.FromSeconds(3));
 
         // The clock's timers run in real time: a little over two seconds.
-        await EventuallyAsync(() => navigation.IsAsked.Should().BeTrue());
+        await page.EventuallyAsync(() => navigation.IsAsked.Should().BeTrue());
         await navigation.AnswerAsync();
         navigation.History.Should().Equal("shelf/1", "shelf/2");
     }
@@ -720,7 +699,7 @@ public class RecordViewBaseTests
         await using var context = AppServices.NewContext();
         var (page, shelf, navigation) = RenderShelf(context, 1);
         await page.InvokeAsync(() => shelf.CloseTabAsync(shelf.Tabs.Active!));
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf"));
         var reading = new TaskCompletionSource();
         await page.InvokeAsync(() =>
         {
@@ -732,9 +711,9 @@ public class RecordViewBaseTests
         await page.InvokeAsync(() => shelf.Pick(2));
         await page.InvokeAsync(reading.SetResult);
 
-        await EventuallyAsync(() => shelf.LoadCommand.IsRunning.Should().BeFalse());
+        await page.EventuallyAsync(() => shelf.LoadCommand.IsRunning.Should().BeFalse());
         shelf.Form!.RecordId.Should().Be(2);
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
     }
 
     // SMS's Customers and Sales Orders and BMS's Orders say which record they hold only once it's read.
@@ -769,7 +748,7 @@ public class RecordViewBaseTests
             shelf.ReadingRecord = Task.FromException(new System.IO.IOException("The connection dropped."));
             shelf.Pick(2);
         });
-        await EventuallyAsync(() => shelf.Tabs.Active!.RecordId.Should().Be(1, "its form still shows it"));
+        await page.EventuallyAsync(() => shelf.Tabs.Active!.RecordId.Should().Be(1, "its form still shows it"));
         await navigation.AnswerAsync();
         navigation.Uri.Should().EndWith("/shelf/1");
 
@@ -801,7 +780,7 @@ public class RecordViewBaseTests
         navigation.History.Should().Equal("shelf/1", "shelf/2");
 
         await page.InvokeAsync(() => reading.SetException(new System.IO.IOException("The connection dropped.")));
-        await EventuallyAsync(() => shelf.Tabs.Active!.IsOpening.Should().BeFalse());
+        await page.EventuallyAsync(() => shelf.Tabs.Active!.IsOpening.Should().BeFalse());
         await navigation.AnswerAsync();
         navigation.History.Should().Equal("shelf/1", $"shelf/new/{shelf.Tabs.Active!.Number}");
 
@@ -851,7 +830,7 @@ public class RecordViewBaseTests
 
         await page.InvokeAsync(() => things.CloseTabAsync(things.Tabs.Active!));
 
-        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/things"));
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/things"));
         things.Form.Should().BeNull();
     }
 }

@@ -100,7 +100,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         await TypeAsync("15");
 
         var picking = PickAsync("Units");
-        await _dialog.WaitForAssertionAsync(() => _questions.Question.Should().StartWith("Save changes to Rates?"));
+        await _dialog.EventuallyAsync(() => _questions.Question.Should().StartWith("Save changes to Rates?"));
         _sections.Showing.Should().Be(TestPages.Rates);
         await _dialog.InvokeAsync(() => _questions.Answer(answer));
         await picking;
@@ -116,6 +116,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         await TypeAsync("999");
 
         var picking = PickAsync("Units");
+        await _dialog.EventuallyAsync(() => _questions.Question.Should().NotBeNull());
         await _dialog.InvokeAsync(() => _questions.Answer(UnsavedChangesAnswer.Save));
         await picking;
 
@@ -129,17 +130,17 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         await TypeAsync("15");
 
         var closing = _dialog.Find(".e-dlg-closeicon-btn").ClickAsync(new MouseEventArgs());
-        await _dialog.WaitForAssertionAsync(() => _questions.Question.Should().NotBeNull());
+        await _dialog.EventuallyAsync(() => _questions.Question.Should().NotBeNull());
         await _dialog.InvokeAsync(() => _questions.Answer(UnsavedChangesAnswer.Cancel));
         await closing;
         _sections.Showing.Should().Be(TestPages.Rates);
 
         closing = _dialog.Find(".e-dlg-closeicon-btn").ClickAsync(new MouseEventArgs());
-        await _dialog.WaitForAssertionAsync(() => _questions.Question.Should().NotBeNull());
+        await _dialog.EventuallyAsync(() => _questions.Question.Should().NotBeNull());
         await _dialog.InvokeAsync(() => _questions.Answer(UnsavedChangesAnswer.DontSave));
         await closing;
 
-        await _dialog.WaitForAssertionAsync(() => _sections.Showing.Should().BeNull());
+        await _dialog.EventuallyAsync(() => _sections.Showing.Should().BeNull());
         await _dialog.WaitForAssertionAsync(() => _dialog.FindAll(".settings-tab-page").Should().BeEmpty());
         _sections.Form.Should().BeNull();
     }
@@ -153,18 +154,18 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         var navigation = _context.Services.GetRequiredService<NavigationManager>();
 
         var moving = _dialog.InvokeAsync(() => navigation.NavigateTo("reports"));
-        await _dialog.WaitForAssertionAsync(() => _questions.Question.Should().NotBeNull());
+        await _dialog.EventuallyAsync(() => _questions.Question.Should().NotBeNull());
         await _dialog.InvokeAsync(() => _questions.Answer(UnsavedChangesAnswer.Cancel));
         await moving;
         navigation.Uri.Should().NotEndWith("reports", "Cancel stays, on the page and at the address");
         _sections.Showing.Should().Be(TestPages.Rates);
 
         moving = _dialog.InvokeAsync(() => navigation.NavigateTo("reports"));
-        await _dialog.WaitForAssertionAsync(() => _questions.Question.Should().NotBeNull());
+        await _dialog.EventuallyAsync(() => _questions.Question.Should().NotBeNull());
         await _dialog.InvokeAsync(() => _questions.Answer(UnsavedChangesAnswer.Save));
         await moving;
 
-        await _dialog.WaitForAssertionAsync(() => _sections.Showing.Should().BeNull());
+        await _dialog.EventuallyAsync(() => _sections.Showing.Should().BeNull());
         navigation.Uri.Should().EndWith("reports");
         _rates.Saved.Should().Be("15");
     }
@@ -179,7 +180,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         guard.HasUnsavedChanges.Should().BeTrue();
 
         var closing = _dialog.InvokeAsync(guard.ResolveBeforeClosingAsync);
-        await _dialog.WaitForAssertionAsync(() => _questions.Question.Should().StartWith("Save changes to Rates?"));
+        await _dialog.EventuallyAsync(() => _questions.Question.Should().StartWith("Save changes to Rates?"));
         await _dialog.InvokeAsync(() => _questions.Answer(UnsavedChangesAnswer.Save));
 
         (await closing).Should().BeTrue();
@@ -201,7 +202,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
 
         await _dialog.InvokeAsync(() => _context.Services.GetRequiredService<NavigationManager>().NavigateTo("reports"));
 
-        await _dialog.WaitForAssertionAsync(() => onShowWhenTold.Should().BeNull("the page had gone by then, so its reads can't land in it"));
+        await _dialog.EventuallyAsync(() => onShowWhenTold.Should().BeNull("the page had gone by then, so its reads can't land in it"));
     }
 
     // What a page at work asks next (Open it now?) needs its page there to answer it.
@@ -219,7 +220,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
 
         _busy.KeepsWindowOpen = null;
         await _dialog.Find(".e-dlg-closeicon-btn").ClickAsync(new MouseEventArgs());
-        await _dialog.WaitForAssertionAsync(() => _sections.Showing.Should().BeNull());
+        await _dialog.EventuallyAsync(() => _sections.Showing.Should().BeNull());
     }
 
     // Left on, the web view asks "Leave site?" of a reload nobody has anything to lose by (a restore's).
@@ -228,15 +229,15 @@ public sealed class SettingsDialogTests : IAsyncDisposable
     {
         await OpenRatesAsync();
         await TypeAsync("15");
-        await _dialog.WaitForAssertionAsync(() => Warning().Should().Be(true));
+        await _dialog.EventuallyAsync(() => Warning().Should().Be(true));
 
         var closing = _dialog.Find(".e-dlg-closeicon-btn").ClickAsync(new MouseEventArgs());
-        await _dialog.WaitForAssertionAsync(() => _questions.Question.Should().NotBeNull());
+        await _dialog.EventuallyAsync(() => _questions.Question.Should().NotBeNull());
         await _dialog.InvokeAsync(() => _questions.Answer(UnsavedChangesAnswer.DontSave));
         await closing;
 
-        await _dialog.WaitForAssertionAsync(() => _sections.Form.Should().BeNull());
-        await _dialog.WaitForAssertionAsync(() => Warning().Should().Be(false));
+        await _dialog.EventuallyAsync(() => _sections.Form.Should().BeNull());
+        await _dialog.EventuallyAsync(() => Warning().Should().Be(false));
 
         object? Warning() => _context.JSInterop.Invocations["tinapayan.setLeaveWarning"] is { Count: > 0 } calls ? calls[^1].Arguments[0] : null;
     }
