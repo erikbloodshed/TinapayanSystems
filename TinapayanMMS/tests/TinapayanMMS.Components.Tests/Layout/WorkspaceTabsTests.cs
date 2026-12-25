@@ -169,10 +169,12 @@ public class WorkspaceTabsTests
     {
         await using var context = AppServices.NewContext();
         var strip = await OpenAsync(context, "items");
+        strip.FindAll(".preview-glyph").Should().ContainSingle();
 
         await strip.Find(".record-tab").DoubleClickAsync(new MouseEventArgs());
 
         await strip.WaitForAssertionAsync(() => strip.Find(".record-tab").ClassList.Should().NotContain("preview"));
+        strip.FindAll(".preview-glyph").Should().BeEmpty();
     }
 
     [Test]

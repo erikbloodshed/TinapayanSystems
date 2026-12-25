@@ -5,7 +5,7 @@
 
 @* The window's tabs (docs/adr/0056): a tab a record open, in every screen, or a tab for a screen with none open in it, each with
    its module's icon and the one showing marked. They look and work as a record view's own strip does in the other apps
-   (RecordTabStrip, whose styles they have): the preview's name in italics until a double-click or an edit keeps it, a dot for
+   (RecordTabStrip, whose styles they have): an eye after the preview's name until a double-click or an edit keeps it, a dot for
    unsaved changes where the ✕ is, the ✕ coming back under the pointer. Ctrl+Tab and Ctrl+Shift+Tab go through them, and Ctrl+W closes the one showing. The + after them opens
    another Home, whose tab what's picked on it takes. *@
 @{
@@ -20,7 +20,11 @@
              class="record-tab @(tab.IsShowing ? "active" : null) @(tab.IsPreview ? "preview" : null) @(tab.IsDirty ? "dirty" : null)">
             <a class="record-tab-link" href="@tab.Address" aria-current="@(tab.IsShowing ? "page" : null)" @onclick="() => Workspace.Show(tab)" @onclick:preventDefault>
                 <Icon Of="tab.Module.Icon" />
-                @tab.Title
+                <span class="workspace-tab-title">@tab.Title</span>
+                @if (tab.IsPreview)
+                {
+                    <Icon Of="AppIcon.Preview" CssClass="preview-glyph" />
+                }
             </a>
             @if (WorkspaceState.CanClose(tab, tabs))
             {

@@ -69,7 +69,7 @@ it, so everyone sees the same stock.
   A **New** entry starts a blank record from whatever screen you're on. An entry set in under a list opens it with only some
   of its records, and the list says which above its table; the **✕** there, or the list's own entry, brings them all back.
 - **Tabs.** Whatever is open has a tab along the top, beside the Menu: an item, an order, a report, whichever screen it belongs
-  to. Click one to go to it. The **+** after the last one opens another **Home**, as many as you like, to pick from. A name in slanted letters is a tab the next one you pick in that list takes over; double-click
+  to. Click one to go to it. The **+** after the last one opens another **Home**, as many as you like, to pick from. An eye after the name marks a preview: a tab the next one you pick in that list takes over; double-click
   it to keep it. A dot means unsaved changes. **✕** closes a tab, asking first if it holds changes. From the keyboard, **Ctrl+Tab** goes to the next tab, **Ctrl+Shift+Tab** to the
   one before, and **Ctrl+W** closes the one showing. With more tabs than fit,
   turn the mouse wheel over them. The arrows before them, or **Alt+Left** and **Alt+Right**, go back and forward through what

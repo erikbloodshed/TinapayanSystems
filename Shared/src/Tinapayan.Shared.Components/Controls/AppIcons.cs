@@ -96,6 +96,7 @@ public static class AppIcons
         AppIcon.Reset => IconName.Reset,
         AppIcon.Account => IconName.User,
         AppIcon.About => IconName.CircleInfo,
+        AppIcon.Preview => IconName.Eye,
         _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, null),
     };
 

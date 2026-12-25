@@ -224,6 +224,7 @@ against a server on a scratch database.
 | 2026-12-25 | **The bar down the left is gone: the fifth of the six steps.** The Menu, Home and the window's tabs reach every screen, and the screens are 32 px wider. The Vim keys' `gt` and `gT` go through the window's tabs. |
 | 2026-12-25 | **One order for every form's buttons, and keys for the tabs: the last of the six steps.** `FormToolbar` draws the buttons of all seven forms, their own step last. Ctrl+Tab and Ctrl+Shift+Tab go through the window's tabs, and Ctrl+W closes the one showing. |
 | 2026-12-25 | **A + after the window's tabs opens another Home, and what's picked on a Home takes its tab**, as inFlow's (ADR 0056). |
+| 2026-12-25 | **A preview tab has an eye after its name**, in place of italics (ADR 0056). |
 
 ## Open items (for later phases)
 

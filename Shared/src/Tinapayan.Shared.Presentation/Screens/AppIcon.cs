@@ -159,4 +159,7 @@ public enum AppIcon
     Account,
 
     About,
+
+    /// <summary>A tab the next record picked takes the place of.</summary>
+    Preview,
 }

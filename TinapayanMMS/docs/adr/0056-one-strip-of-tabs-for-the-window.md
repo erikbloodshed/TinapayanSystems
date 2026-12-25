@@ -23,6 +23,8 @@ module, and one strip of tabs for whatever is open.
   (`home`, `home/2`). Any other has one state, so one picked that's open already is gone to, and the Home closes. The Menu, Find and
   the other tabs leave Home where it is. Only the +
   opens another Home: Home in the Menu or Find, and Back after a pick, go to one that's open, and open one when none is.
+- **The preview has an eye after its name**, not a name in italics as in the other apps' strips (the owner, 2026-12-25). It works as
+  theirs does: inFlow's way, where a pick in the list always takes the tab showing, was looked at and not taken.
 - **`WorkspaceState` only orders the tabs.** Each screen's state still owns its forms, their edits, undo and saving, and tells of them
   through `IWorkspaceView`: a record view's by `RecordWorkspaceView`, Suppliers' one form by its own.
 - **The address says what shows**, as before, so Back, Forward, Find and links are unchanged. A tab in another screen is made the one that
