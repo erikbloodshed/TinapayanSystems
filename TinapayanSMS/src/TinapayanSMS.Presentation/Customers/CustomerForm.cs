@@ -145,12 +145,27 @@ public sealed partial class CustomerForm : RecordScreenState<CustomerFormSnapsho
     public ScreenCommand RemovePriceCommand { get; }
 
     /// <summary>The user picks the customer <paramref name="customerId"/> in the list (or an address): it's read into the form.</summary>
-    // The one it holds, picked again while another is being read, is the later word: that read stops, and the form stays as it is.
-    public void Pick(int? customerId) => _picks.OnNext(customerId == EditingId ? NothingToRead : customerId);
+    // The one it holds, picked again while another is being read, is the later word: that read stops, and the form stays as it is,
+    // unless the list has a later save of it, whose own read the other stopped (EndLoad).
+    public void Pick(int? customerId)
+    {
+        if (customerId != EditingId)
+        {
+            _picks.OnNext(customerId);
+            return;
+        }
+
+        var isBehindList = !History.IsDirty && _view.List.Rows.FirstOrDefault(row => row.Id == EditingId) is { } listed && listed.Version != SavedVersion;
+        _picks.OnNext(isBehindList ? EditingId : NothingToRead);
+
+        // The list's row is still the other's.
+        _view.FormShowsAnother(this, EditingId != 0);
+    }
 
     internal void StartNew()
     {
         ForgetRecordToOpen();
+        _picks.OnNext(NothingToRead);
         ClearForm();
     }
 

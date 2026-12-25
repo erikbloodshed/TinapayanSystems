@@ -232,8 +232,22 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
     public Interaction<TextPromptRequest, string?> AskText { get; } = new();
 
     /// <summary>The user picks the order <paramref name="orderId"/> in the list (or an address): it's read into the form.</summary>
-    // The one it holds, picked again while another is being read, is the later word: that read stops, and the form stays as it is.
-    public void Pick(int? orderId) => _picks.OnNext(orderId == EditingId ? NothingToRead : orderId);
+    // The one it holds, picked again while another is being read, is the later word: that read stops, and the form stays as it is,
+    // unless the list has a later save of it, whose own read the other stopped (EndLoad).
+    public void Pick(int? orderId)
+    {
+        if (orderId != EditingId)
+        {
+            _picks.OnNext(orderId);
+            return;
+        }
+
+        var isBehindList = !History.IsDirty && _view.List.Rows.FirstOrDefault(row => row.Id == EditingId) is { } listed && listed.Version != SavedVersion;
+        _picks.OnNext(isBehindList ? EditingId : NothingToRead);
+
+        // The list's row is still the other's.
+        _view.FormShowsAnother(this, EditingId != 0);
+    }
 
     /// <summary>
     /// The user picks <paramref name="customer"/>: their VAT treatment, withholding, terms, address and card come with them,
@@ -267,6 +281,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
     internal void StartNew()
     {
         ForgetRecordToOpen();
+        _picks.OnNext(NothingToRead);
         ClearForm();
     }
 
@@ -274,6 +289,7 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
     internal void StartCopy(SalesOrder draft)
     {
         ForgetRecordToOpen();
+        _picks.OnNext(NothingToRead);
         ClearForm();
         var today = Today();
         draft.OrderDate = today;

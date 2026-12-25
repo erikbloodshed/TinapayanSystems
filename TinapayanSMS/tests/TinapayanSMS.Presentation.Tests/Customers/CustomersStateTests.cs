@@ -112,13 +112,49 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         view.OpenRecord(business.Id);
         await Settle.UntilAsync(view.Form!, () => view.Form!.EditingId == business.Id);
 
-        view.OpenRecord(view.List.Rows.First(c => c.Id != business.Id).Id);
+        view.List.SelectedTreeNode = view.List.Tree.Find(view.List.Rows.First(c => c.Id != business.Id).Id);
         view.OpenRecord(business.Id);
         view.Form!.Name = "Typed at once";
         await view.Form!.WhenIdleAsync();
 
         (view.Form!.EditingId, view.Form!.Name, view.Form!.HasUnsavedChanges).Should().Be((business.Id, "Typed at once", true));
         view.Tabs.All.Should().ContainSingle().Which.RecordId.Should().Be(business.Id);
+        view.List.SelectedTreeNode.Should().BeSameAs(view.List.Tree.Find(business.Id));
+    });
+
+    [Test]
+    public Task A_customer_saved_on_another_PC_is_read_again_though_another_was_picked_meanwhile() => UiThread.RunAsync(async () =>
+    {
+        var (_, _, business, _) = await AddShopAsync();
+        var view = await OpenAsync();
+        view.OpenRecord(business.Id);
+        await Settle.UntilAsync(view.Form!, () => view.Form!.EditingId == business.Id);
+        var elsewhere = await OpenAsync();
+        elsewhere.OpenRecord(business.Id);
+        await Settle.UntilAsync(elsewhere.Form!, () => elsewhere.Form!.EditingId == business.Id);
+        elsewhere.Form!.Name = "Renamed elsewhere";
+        await elsewhere.Form!.SaveCommand.ExecuteAsync();
+
+        await view.LoadCommand.ExecuteAsync();
+        view.OpenRecord(view.List.Rows.First(c => c.Id != business.Id).Id);
+        view.OpenRecord(business.Id);
+        await view.Form!.WhenIdleAsync();
+
+        (view.Form!.EditingId, view.Form!.Name).Should().Be((business.Id, "Renamed elsewhere"));
+    });
+
+    [Test]
+    public Task New_while_a_customer_is_read_stays_new() => UiThread.RunAsync(async () =>
+    {
+        var (_, _, business, _) = await AddShopAsync();
+        var view = await OpenAsync();
+
+        view.OpenRecord(business.Id);
+        await view.NewCommand.ExecuteAsync();
+        view.Form!.Name = "Typed at once";
+        await view.Form!.WhenIdleAsync();
+
+        (view.Form!.EditingId, view.Form!.Name).Should().Be((0, "Typed at once"));
     });
 
     /// <summary>
