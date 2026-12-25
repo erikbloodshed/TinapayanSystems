@@ -38,7 +38,15 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
             if (e.PropertyName == nameof(RecordTabs<>.Active))
             {
                 ViewList?.EndNewRow();
-                ViewList?.SyncTreeSelection();
+
+                // Not while the tab's form is still reading its record: it holds none yet, and picking no row for it, in the
+                // middle of the click that picked the record's, threw. It follows as the form is done (FormShowsAnother,
+                // EndOpeningAsync).
+                if (Tabs.Active is not { IsOpening: true })
+                {
+                    ViewList?.SyncTreeSelection();
+                }
+
                 RaisePropertyChanged(nameof(Form));
             }
         };
@@ -126,13 +134,14 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// <summary>
     /// Shows the saved record <paramref name="recordId"/>: its own tab, if it has one (kept, with <paramref name="keep"/>), or
     /// else the preview slot (<see cref="PreviewSlot"/>), or a kept tab of its own with <paramref name="keep"/>, which
-    /// <paramref name="load"/> fills. Returns the form that shows it. A record left waiting by a
-    /// load that failed no longer is: this one is the later word. Not while a load runs, which may open one of its own on the
-    /// way (a table kept from the last time) before the record it was asked for.
+    /// <paramref name="load"/> fills. Returns the form that shows it. A record still
+    /// waiting for a load to open it no longer is: this one is the later word. But for a view's first tab, a kept one its load
+    /// opens on the way (a table kept from the last time), which the record it was asked for follows.
     /// </summary>
     protected TForm OpenInTab(int recordId, bool keep, Action<TForm> load)
     {
-        if (!LoadCommand.IsRunning)
+        var isOpenedByLoad = keep && Tabs.All.Count == 0 && LoadCommand.IsRunning;
+        if (!isOpenedByLoad)
         {
             StopOpeningRecord();
         }
@@ -149,9 +158,23 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
         }
 
         var tab = keep ? AddTab(isPreview: false) : PreviewSlot();
-        load(tab.Form);
+        tab.Open(recordId, load);
         Tabs.Activate(tab);
+        if (tab.IsOpening)
+        {
+            _ = EndOpeningAsync(tab);
+        }
+
         return tab.Form;
+    }
+
+    private async Task EndOpeningAsync(RecordTab<TForm> tab)
+    {
+        await tab.Form.WhenIdleAsync();
+        if (Tabs.EndOpening(tab) && tab == Tabs.Active)
+        {
+            ViewList?.SyncTreeSelection();
+        }
     }
 
     /// <summary>
@@ -162,7 +185,7 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     {
         RecordToOpen = null;
         var tab = PreviewSlot();
-        start(tab.Form);
+        tab.Open(0, start);
         Show(tab);
     }
 
@@ -170,7 +193,7 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// The record an address asked for before the list held it, at the end of the load: the list holds it now, or never will
     /// (deleted, or never there), and it's no longer waited for: the address would follow no tab meanwhile
     /// (<see cref="IsOpeningRecord"/>, raised here for the page). Unless another load is running beside this one, which may have
-    /// read the list before the record was added: then the last of them says.
+    /// read the list before the record was added: then the last of them says, or, if that one fails, what this one found stands.
     /// </summary>
     protected void OpenRecordWaiting()
     {
@@ -182,6 +205,9 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
         OpenRecord(id);
         if (IsOpeningRecord && LoadCommand.Runs > 1)
         {
+            _notFound = id;
+            LoadCommand.CanExecuteChanged -= GiveUpNotFound;
+            LoadCommand.CanExecuteChanged += GiveUpNotFound;
             return;
         }
 
@@ -189,7 +215,35 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
         RaisePropertyChanged(nameof(IsOpeningRecord));
     }
 
-    public void StopOpeningRecord() => RecordToOpen = null;
+    /// <summary>The record a load didn't find while another ran beside it, given up as the last of them ends.</summary>
+    private int? _notFound;
+
+    private void GiveUpNotFound(object? sender, EventArgs e)
+    {
+        if (LoadCommand.IsRunning)
+        {
+            return;
+        }
+
+        LoadCommand.CanExecuteChanged -= GiveUpNotFound;
+        if (RecordToOpen == _notFound)
+        {
+            StopOpeningRecord();
+        }
+    }
+
+    /// <summary>
+    /// A record still waiting for a load to open it no longer is: another was picked, or the address names none. Raised for the
+    /// page (<see cref="IsOpeningRecord"/>), as the tab picked may be the one showing already, which changes nothing else.
+    /// </summary>
+    public void StopOpeningRecord()
+    {
+        if (RecordToOpen is not null)
+        {
+            RecordToOpen = null;
+            RaisePropertyChanged(nameof(IsOpeningRecord));
+        }
+    }
 
     /// <summary>Shows <paramref name="tab"/>: a click on it, its address (Back, Forward), or another tab closed.</summary>
     public void Show(RecordTab<TForm> tab)
@@ -237,6 +291,12 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// <summary>Takes <paramref name="tab"/> away with its form, asking nothing: its record is gone, or its changes were dealt with.</summary>
     protected void Drop(RecordTab<TForm> tab)
     {
+        // Left waiting by a load that failed: the address is the next tab's. One a load still looks for opens yet.
+        if (!LoadCommand.IsRunning)
+        {
+            StopOpeningRecord();
+        }
+
         Tabs.Remove(tab);
         if (_wiring.Remove(tab, out var wiring))
         {

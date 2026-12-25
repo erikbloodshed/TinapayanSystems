@@ -19,8 +19,29 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
     /// <summary>The address last acted on, so the same one given again opens nothing.</summary>
     private (int? Id, int? Number) _addressOpened;
 
-    /// <summary>The tab, and the record it held, the address last followed.</summary>
-    private (RecordTab<TForm>? Tab, int RecordId) _followed;
+    /// <summary>The tab, the record it held, and whether it was still reading it, as the address last followed them.</summary>
+    private (RecordTab<TForm>? Tab, int RecordId, bool IsOpening) _followed;
+
+    /// <summary>The address last given to the page, so being drawn again with it does nothing.</summary>
+    private (int? Id, int? Number) _addressGiven;
+
+    /// <summary>
+    /// The addresses the page has moved to that haven't come back to it yet, oldest first. The web view answers a move only
+    /// once its page has made it, and NavigationManager.Uri is the old address until then: one pick changes its tab several
+    /// times over, and each change added the record to the history again, so Back took as many presses to leave it.
+    /// </summary>
+    private readonly List<string> _moves = [];
+
+    /// <summary>When the last of <see cref="_moves"/> was asked for (TimeProvider.GetTimestamp).</summary>
+    private long _movedAt;
+
+    /// <summary>
+    /// How long a move has to come back, which takes milliseconds. One that hasn't was refused, and never will: the window is
+    /// locked (MainLayout), or Settings is open over the view with changes not saved. Nothing tells the page so.
+    /// </summary>
+    private static readonly TimeSpan MoveLimit = TimeSpan.FromSeconds(2);
+
+    private TimeProvider Clock => field ??= PageServices.GetService<TimeProvider>() ?? TimeProvider.System;
 
     /// <summary>A saved record in the address, opened in its tab or the preview tab.</summary>
     [Parameter] public int? Id { get; set; }
@@ -39,9 +60,12 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
     protected string AddressOf(RecordTab<TForm>? tab) => tab switch
     {
         null => AddressRoot,
-        { Form.RecordId: > 0 and var id } => $"{AddressRoot}/{id}",
-        _ => $"{AddressRoot}/new/{tab.Number}",
+        { RecordId: > 0 and var id } => AddressOf(id, null),
+        _ => AddressOf(null, tab.Number),
     };
+
+    private string AddressOf(int? id, int? number) =>
+        id is not null ? $"{AddressRoot}/{id}" : number is not null ? $"{AddressRoot}/new/{number}" : AddressRoot;
 
     /// <summary>A tab's ✕ on the strip (RecordTabStrip): asks about its changes first, showing it, and stays on Cancel.</summary>
     protected Task CloseTabAsync(RecordTab<TForm> tab) => State!.CloseTabAsync(tab);
@@ -60,7 +84,7 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
             AddSubscription(settings.OnClosed(() => view.LoadCommand.ExecuteAsync()));
         }
 
-        _addressOpened = (Id, Number);
+        _addressOpened = _addressGiven = (Id, Number);
         if (Id is { } id)
         {
             view.OpenRecordOnLoad(id);
@@ -81,7 +105,13 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
     // which this is called for too, once the load is back.
     protected override async Task OnParametersSetAsync()
     {
-        if ((Id, Number) == _addressOpened)
+        if ((Id, Number) == _addressGiven)
+        {
+            return;
+        }
+
+        _addressGiven = (Id, Number);
+        if (IsOvertaken(AddressOf(Id, Number)) || (Id, Number) == _addressOpened)
         {
             return;
         }
@@ -110,25 +140,94 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
         FollowTab(replace: true);
     }
 
+    /// <summary>
+    /// Whether <paramref name="given"/> is a move of the page's own (<see cref="_moves"/>) that another has followed since: the
+    /// view shows the later one, whose address is on its way. Any other address is the user's (Back, Forward, a link), and
+    /// what the page asked for before it no longer counts.
+    /// </summary>
+    private bool IsOvertaken(string given)
+    {
+        ForgetRefusedMoves();
+        var at = _moves.IndexOf(given);
+        _moves.RemoveRange(0, at < 0 ? _moves.Count : at + 1);
+        return _moves.Count > 0;
+    }
+
+    private void ForgetRefusedMoves()
+    {
+        if (_moves.Count > 0 && Clock.GetElapsedTime(_movedAt) > MoveLimit)
+        {
+            _moves.Clear();
+        }
+    }
+
+    /// <summary>A look at whether the moves under way came back is to come (<see cref="FollowIfRefusedAsync"/>).</summary>
+    private bool _isLookingAgain;
+
+    // The tabs changed with a move to the tab showing under way. If that one was refused, nothing else may say so: the address
+    // would stay behind the tab. Looked at once a change, never over and over: Settings asks about its changes at each move.
+    private async Task FollowIfRefusedAsync(bool replace)
+    {
+        if (_isLookingAgain)
+        {
+            return;
+        }
+
+        _isLookingAgain = true;
+        await Task.Delay(MoveLimit + TimeSpan.FromMilliseconds(100), Clock);
+        _isLookingAgain = false;
+        if (_moves.Count > 0)
+        {
+            ForgetRefusedMoves();
+            if (_moves.Count == 0)
+            {
+                FollowTab(replace);
+            }
+        }
+    }
+
     /// <summary>The page has gone: the window shows another view, or another visit's page shows this one.</summary>
     private bool _isGone;
 
-    // A load has opened the record in the address, or found it gone (deleted): then the address is the tab showing's.
+    // A record in the address is waited for no more: a load has opened it or found it gone (deleted), or another was picked.
+    // The address is the tab showing's then, in the place of the one that opened nothing.
     protected override void OnStateChanged(string? propertyName)
     {
         base.OnStateChanged(propertyName);
         if (propertyName == nameof(IRecordView<>.IsOpeningRecord))
         {
-            _ = InvokeAsync(() => FollowTab(replace: true));
+            FollowOnceDone(replace: true);
         }
     }
 
     // The tab showing changed, or its record did: on whichever thread changed it.
-    private void OnTabsChanged() => _ = InvokeAsync(() => FollowTab(replace: false));
+    private void OnTabsChanged() => FollowOnceDone(replace: false);
+
+    /// <summary>A change is waiting to be followed, and takes any that come before then along.</summary>
+    private bool _isFollowing;
+
+    /// <summary>Whether a change waiting to be followed takes the address's place (<see cref="FollowTab"/>).</summary>
+    private bool _isReplacing;
+
+    // Followed on the dispatcher's next turn, once what changed the tabs is done: a record opened in a tab of its own adds the
+    // tab first, the one before still showing.
+    private void FollowOnceDone(bool replace) => _ = InvokeAsync(async () =>
+    {
+        _isReplacing |= replace;
+        if (_isFollowing)
+        {
+            return;
+        }
+
+        _isFollowing = true;
+        await Task.Yield();
+        (_isFollowing, replace, _isReplacing) = (false, _isReplacing, false);
+        FollowTab(replace);
+    });
 
     /// <summary>
     /// Moves the address to the tab showing. A tab shown, opened or showing another record adds to the history, so Back
-    /// returns to the one before; a new record that's been saved, or the view's bare address, has its place taken
+    /// returns to the one before; a new record that's been saved, one that couldn't be read, or the view's bare address, has its place taken
     /// (<paramref name="replace"/> too), so Back doesn't come back to an address that names the same tab. Only while the
     /// address is still this view's: a change that comes in after a link, Back or the activity bar has left it (a load
     /// still running, a change queued before the page went) would otherwise take the window back to the view.
@@ -147,14 +246,31 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
             return;
         }
 
+        ForgetRefusedMoves();
+        if (_moves is [.., var last])
+        {
+            current = last;
+        }
+
         var tab = view.Tabs.Active;
-        var recordId = tab?.Form.RecordId ?? 0;
+        var recordId = tab?.RecordId ?? 0;
         var address = AddressOf(tab);
-        var saved = tab is not null && tab == _followed.Tab && _followed.RecordId == 0 && recordId > 0;
-        _followed = (tab, recordId);
+        var isSameTab = tab is not null && tab == _followed.Tab;
+        var saved = isSameTab && _followed.RecordId == 0 && recordId > 0;
+
+        // Its record couldn't be read, or is gone, and never showed: left in the history, Back would come to it, fail again and
+        // add to the history again, never getting past it.
+        var neverShown = isSameTab && _followed.IsOpening && !tab!.IsOpening && _followed.RecordId != recordId;
+        _followed = (tab, recordId, tab?.IsOpening ?? false);
         if (!string.Equals(current, address, StringComparison.OrdinalIgnoreCase))
         {
-            MoveAddressTo(address, replace || saved || string.Equals(current, AddressRoot, StringComparison.OrdinalIgnoreCase));
+            _moves.Add(address);
+            _movedAt = Clock.GetTimestamp();
+            MoveAddressTo(address, replace || saved || neverShown || string.Equals(current, AddressRoot, StringComparison.OrdinalIgnoreCase));
+        }
+        else if (_moves.Count > 0)
+        {
+            _ = FollowIfRefusedAsync(replace);
         }
 
         _addressOpened = tab is null ? (null, null) : recordId > 0 ? (recordId, null) : (null, tab.Number);

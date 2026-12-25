@@ -82,6 +82,27 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         (form.EditingId, form.Name, form.HasUnsavedChanges).Should().Be((0, "Kainan sa Kanto", true));
     });
 
+    // The new tab's form holds no customer until it's read: the list picked no row for it, in the middle of the click.
+    [Test]
+    public Task A_row_picked_while_a_kept_tab_shows_opens_in_a_tab_of_its_own_and_stays_picked() => UiThread.RunAsync(async () =>
+    {
+        var (_, _, business, _) = await AddShopAsync();
+        var view = await OpenAsync();
+        view.OpenRecord(business.Id);
+        await Settle.UntilAsync(view.Form!, () => view.Form!.EditingId == business.Id);
+        view.Keep(view.Tabs.Active!);
+        var other = view.List.Rows.First(c => c.Id != business.Id).Id;
+        var row = view.List.Tree.Find(other)!;
+
+        // As the tree does, which follows the rows picked too: a change to them in the middle of another is refused then.
+        view.List.SelectedTreeNodes.CollectionChanged += (_, _) => { };
+        view.List.SelectedTreeNode = row;
+        await Settle.UntilAsync(view.Form!, () => view.Form!.EditingId == other);
+
+        view.Tabs.All.Select(tab => tab.RecordId).Should().Equal(business.Id, other);
+        view.List.SelectedTreeNode.Should().BeSameAs(row);
+    });
+
     /// <summary>
     /// The prices table's add row given product <paramref name="productId"/> in its first cell, as LineGrid has it: the add
     /// row is a blank price (NewPrice), which joins the prices the moment it changes.

@@ -27,6 +27,20 @@ public class RecordViewBaseTests
 
         public string TabTitle => $"Thing {RecordId}";
 
+        /// <summary>Holds the record <paramref name="id"/> once it's <paramref name="read"/>, as SMS's Customers' does; the one before if that fails.</summary>
+        public void Read(int id, Task read) => _ = Work.RunAsync(async () =>
+        {
+            try
+            {
+                await read;
+                RecordId = id;
+            }
+            catch (System.IO.IOException)
+            {
+                // As a load that fails: said on the form, which stays as it was.
+            }
+        });
+
         public bool HasUnsavedChanges => false;
 
         public Task<bool> ResolveUnsavedChangesAsync(bool revert) => Task.FromResult(true);
@@ -105,11 +119,17 @@ public class RecordViewBaseTests
         /// <summary>What a load waits for once it has read the list; nothing, unless a test holds it up.</summary>
         public Task Merging { get; set; } = Task.CompletedTask;
 
+        public int LoadsStarted { get; private set; }
+
+        /// <summary>The loads that ended with their list merged, none that failed.</summary>
+        public int LoadsMerged { get; private set; }
+
         /// <summary>A record the load opens itself, as TinapayanBMS's Plan does its kept table.</summary>
         public int? KeptByTheView { get; set; }
 
         public override ScreenCommand LoadCommand => field ??= new ScreenCommand(async () =>
         {
+            LoadsStarted++;
             List<int> read = [.. Stored];
             await Merging;
             if (LoadFails)
@@ -124,6 +144,7 @@ public class RecordViewBaseTests
             }
 
             OpenRecordWaiting();
+            LoadsMerged++;
         });
 
         public override ScreenCommand NewCommand { get; } = ScreenCommand.Of(() => { });
@@ -145,7 +166,12 @@ public class RecordViewBaseTests
             }
         }
 
-        public void Pick(int id) => OpenInTab(id, keep: false, form => form.RecordId = id);
+        /// <summary>What a form waits for before it holds the record it's given; nothing, unless a test holds it up.</summary>
+        public Task ReadingRecord { get; set; } = Task.CompletedTask;
+
+        public void Pick(int id, bool keep = false) => OpenInTab(id, keep, form => form.Read(id, ReadingRecord));
+
+        public void StartNew() => OpenDraft(form => form.RecordId = 0);
     }
 
     private sealed class ShelfPage : RecordViewBase<Shelf, Thing>
@@ -174,6 +200,112 @@ public class RecordViewBaseTests
         page.Render(parameters => parameters.Add(p => p.Id, id));
     }
 
+    private sealed class WebViewClock : TimeProvider
+    {
+        private long _now;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp() => _now;
+
+        public void Pass(TimeSpan time) => _now += time.Ticks;
+    }
+
+    /// <summary>
+    /// The window's addresses as the web view has them: a move is made later, once its page answers (<see cref="AnswerNext"/>),
+    /// and the address is the old one until then. bUnit's own makes each at once.
+    /// </summary>
+    private sealed class WebViewNavigation : NavigationManager
+    {
+        private readonly Queue<(string Path, bool Replace)> _asked = new();
+        private readonly List<string> _history;
+        private int _at;
+
+        public WebViewNavigation(string path)
+        {
+            _history = [path];
+            Initialize("http://localhost/", "http://localhost/" + path);
+        }
+
+        public IReadOnlyList<string> History => _history;
+
+        /// <summary>A move is asked for and not made yet.</summary>
+        public bool IsAsked => _asked.Count > 0;
+
+        public IRenderedComponent<ShelfPage>? Page { get; set; }
+
+        public WebViewClock Clock { get; } = new();
+
+        /// <summary>The window locks, or Settings keeps it where it is: a move asked for is never made, and nothing says so.</summary>
+        public bool Refuses { get; set; }
+
+        protected override void NavigateToCore(string uri, NavigationOptions options)
+        {
+            if (!Refuses)
+            {
+                _asked.Enqueue((uri, options.ReplaceHistoryEntry));
+            }
+        }
+
+        /// <summary>The page makes the next move asked for.</summary>
+        public void AnswerNext()
+        {
+            var (path, replace) = _asked.Dequeue();
+            if (!replace)
+            {
+                _history.RemoveRange(++_at, _history.Count - _at);
+                _history.Add(path);
+            }
+
+            _history[_at] = path;
+            Give();
+        }
+
+        /// <summary>Waits for the page to follow what has changed so far: it does on its dispatcher's next turn.</summary>
+        public Task FollowedAsync() => Page!.InvokeAsync(() => { });
+
+        /// <summary>The page makes every move asked for, and any those lead to: a few at most, or it never settles.</summary>
+        public async Task AnswerAsync()
+        {
+            await FollowedAsync();
+            for (var moves = 0; _asked.Count > 0; moves++)
+            {
+                moves.Should().BeLessThan(10, "the address settles");
+                AnswerNext();
+                await FollowedAsync();
+            }
+        }
+
+        public Task BackAsync()
+        {
+            _at--;
+            Give();
+            return AnswerAsync();
+        }
+
+        // The router's part: the page is given what its address names.
+        private void Give()
+        {
+            Uri = "http://localhost/" + _history[_at];
+            NotifyLocationChanged(isInterceptedLink: false);
+            var name = _history[_at].Split('/');
+            Page!.Render(parameters => parameters
+                .Add(p => p.Id, name.Length == 2 ? int.Parse(name[1], System.Globalization.CultureInfo.InvariantCulture) : null)
+                .Add(p => p.Number, name.Length == 3 ? int.Parse(name[2], System.Globalization.CultureInfo.InvariantCulture) : null));
+        }
+    }
+
+    private static async Task<(IRenderedComponent<ShelfPage> Page, Shelf Shelf, WebViewNavigation Navigation)> RenderInWebViewAsync(BunitContext context)
+    {
+        var navigation = new WebViewNavigation("shelf/1");
+        context.Services.AddScoped<Shelf>();
+        context.Services.AddSingleton<NavigationManager>(navigation);
+        context.Services.AddSingleton<TimeProvider>(navigation.Clock);
+        navigation.Page = context.Render<ShelfPage>(parameters => parameters.Add(p => p.Id, 1));
+        await navigation.AnswerAsync();
+        return (navigation.Page, context.Services.GetRequiredService<Shelf>(), navigation);
+    }
+
     private static (IRenderedComponent<ThingsPage> Page, Things Things, NavigationManager Navigation) Render(BunitContext context, int? id)
     {
         context.Services.AddScoped<Things>();
@@ -181,6 +313,27 @@ public class RecordViewBaseTests
         navigation.NavigateTo(id is { } at ? $"things/{at}" : "things");
         var page = context.Render<ThingsPage>(parameters => parameters.Add(p => p.Id, id));
         return (page, context.Services.GetRequiredService<Things>(), navigation);
+    }
+
+    /// <summary>
+    /// Waits until <paramref name="assertion"/> passes, looking again every few milliseconds. bUnit's WaitForAssertion looks again
+    /// only as the page is drawn, which a move of the address, or a read that failed, doesn't do.
+    /// </summary>
+    private static async Task EventuallyAsync(Action assertion)
+    {
+        var started = TimeProvider.System.GetTimestamp();
+        while (true)
+        {
+            try
+            {
+                assertion();
+                return;
+            }
+            catch (AwesomeAssertions.Execution.AssertionFailedException) when (TimeProvider.System.GetElapsedTime(started) < TimeSpan.FromSeconds(10))
+            {
+                await Task.Delay(5);
+            }
+        }
     }
 
     [Test]
@@ -243,10 +396,10 @@ public class RecordViewBaseTests
         navigation.Uri.Should().EndWith($"/things/new/{blank.Number}", "the view's bare address takes its tab's");
 
         await page.InvokeAsync(() => things.OpenKept(26));
-        await page.WaitForAssertionAsync(() => navigation.Uri.Should().EndWith("/things/26"));
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/things/26"));
 
         await page.InvokeAsync(() => things.Show(things.Tabs.All.Single(tab => tab.Form.RecordId == 0)));
-        await page.WaitForAssertionAsync(() => navigation.Uri.Should().EndWith($"/things/new/{blank.Number}"));
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith($"/things/new/{blank.Number}"));
     }
 
     // A link, Back or the activity bar has left the view while its tabs still change (a load running, a pick's details read):
@@ -271,12 +424,12 @@ public class RecordViewBaseTests
         await using var context = AppServices.NewContext();
         var (page, shelf, navigation) = RenderShelf(context, 99);
 
-        await page.WaitForAssertionAsync(() => navigation.Uri.Should().EndWith("/shelf"));
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf"));
         shelf.Tabs.All.Should().BeEmpty();
 
         await page.InvokeAsync(() => shelf.Pick(2));
 
-        await page.WaitForAssertionAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
     }
 
     [Test]
@@ -287,7 +440,7 @@ public class RecordViewBaseTests
 
         GoTo(page, navigation, 99);
 
-        await page.WaitForAssertionAsync(() => navigation.Uri.Should().EndWith("/shelf/1"));
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/1"));
         shelf.IsOpeningRecord.Should().BeFalse();
         shelf.Form!.RecordId.Should().Be(1);
     }
@@ -301,7 +454,7 @@ public class RecordViewBaseTests
 
         GoTo(page, navigation, 3);
 
-        await page.WaitForAssertionAsync(() => shelf.Form!.RecordId.Should().Be(3));
+        await EventuallyAsync(() => shelf.Form!.RecordId.Should().Be(3));
         navigation.Uri.Should().EndWith("/shelf/3");
     }
 
@@ -318,7 +471,57 @@ public class RecordViewBaseTests
 
         await page.InvokeAsync(() => shelf.Pick(2));
 
-        await page.WaitForAssertionAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
+    }
+
+    // Nothing else changes: the tab picked is the one showing already.
+    [Test]
+    public async Task After_a_load_that_failed_picking_the_record_showing_takes_the_address_back_to_it()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = RenderShelf(context, 1);
+        shelf.LoadFails = true;
+        GoTo(page, navigation, 99);
+
+        await page.InvokeAsync(() => shelf.Pick(1));
+
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/1"));
+    }
+
+    [Test]
+    public async Task After_a_load_that_failed_closing_the_tab_showing_leaves_the_address_to_the_next()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = RenderShelf(context, 1);
+        shelf.LoadFails = true;
+        GoTo(page, navigation, 99);
+
+        await page.InvokeAsync(() => shelf.CloseTabAsync(shelf.Tabs.Active!));
+
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf"));
+    }
+
+    [Test]
+    public async Task A_record_picked_while_a_linked_one_is_looked_for_stays_shown_once_the_load_is_back()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = RenderShelf(context, 1);
+        var reading = new TaskCompletionSource();
+        await page.InvokeAsync(() =>
+        {
+            shelf.Stored.Add(3);
+            shelf.Merging = reading.Task;
+        });
+        GoTo(page, navigation, 3);
+
+        await page.InvokeAsync(() => shelf.Pick(2));
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
+        GoTo(page, navigation, 2);
+        await page.InvokeAsync(reading.SetResult);
+
+        await EventuallyAsync(() => shelf.LoadCommand.IsRunning.Should().BeFalse());
+        shelf.Form!.RecordId.Should().Be(2);
+        navigation.Uri.Should().EndWith("/shelf/2");
     }
 
     // TinapayanBMS's Plan opens the table this PC kept as it first loads.
@@ -328,7 +531,7 @@ public class RecordViewBaseTests
         await using var context = AppServices.NewContext();
         var (page, shelf, navigation) = RenderShelf(context, 2, shelf => shelf.KeptByTheView = 1);
 
-        await page.WaitForAssertionAsync(() => shelf.Form!.RecordId.Should().Be(2));
+        await EventuallyAsync(() => shelf.Form!.RecordId.Should().Be(2));
         shelf.Tabs.All.Select(tab => tab.Form.RecordId).Should().Equal(1, 2);
         navigation.Uri.Should().EndWith("/shelf/2");
     }
@@ -354,15 +557,47 @@ public class RecordViewBaseTests
 
     // The load running when the link is followed read the list before the record was added.
     [Test]
+    public async Task A_record_one_load_finds_gone_is_given_up_when_the_other_fails()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = RenderShelf(context, 1);
+        var (failing, looking) = (new TaskCompletionSource(), new TaskCompletionSource());
+        var (started, merged) = (shelf.LoadsStarted, shelf.LoadsMerged);
+        var loading = page.InvokeAsync(() =>
+        {
+            shelf.Merging = failing.Task;
+            var load = shelf.LoadCommand.ExecuteAsync();
+            shelf.Merging = looking.Task;
+            return load;
+        });
+        GoTo(page, navigation, 99);
+        await EventuallyAsync(() => shelf.LoadsStarted.Should().Be(started + 2));
+
+        looking.SetResult();
+        await EventuallyAsync(() => shelf.LoadsMerged.Should().Be(merged + 1));
+        shelf.IsOpeningRecord.Should().BeTrue("the other load is still to say");
+        await page.InvokeAsync(() => { shelf.LoadFails = true; });
+        failing.SetResult();
+        await loading;
+
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/1"));
+        shelf.IsOpeningRecord.Should().BeFalse();
+    }
+
+    [Test]
     public async Task A_link_followed_while_an_older_load_runs_opens_the_record_the_newer_one_reads()
     {
         await using var context = AppServices.NewContext();
         var (page, shelf, navigation) = RenderShelf(context, 1);
         var (older, newer) = (new TaskCompletionSource(), new TaskCompletionSource());
-        shelf.Merging = older.Task;
-        var loading = page.InvokeAsync(() => shelf.LoadCommand.ExecuteAsync());
-        shelf.Stored.Add(3);
-        shelf.Merging = newer.Task;
+        var loading = page.InvokeAsync(() =>
+        {
+            shelf.Merging = older.Task;
+            var load = shelf.LoadCommand.ExecuteAsync();
+            shelf.Stored.Add(3);
+            shelf.Merging = newer.Task;
+            return load;
+        });
         GoTo(page, navigation, 3);
 
         older.SetResult();
@@ -370,8 +605,242 @@ public class RecordViewBaseTests
         navigation.Uri.Should().EndWith("/shelf/3", "the newer load is still to say");
         newer.SetResult();
 
-        await page.WaitForAssertionAsync(() => shelf.Form!.RecordId.Should().Be(3));
+        await EventuallyAsync(() => shelf.Form!.RecordId.Should().Be(3));
         navigation.Uri.Should().EndWith("/shelf/3");
+    }
+
+    // Each change of the tab before the web view answered added the record again, so Back stayed on it.
+    [Test]
+    public async Task A_record_picked_is_in_the_history_once_and_Back_returns_to_the_one_before()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+
+        await page.InvokeAsync(() => shelf.Pick(2));
+        await navigation.FollowedAsync();
+        await page.InvokeAsync(() => shelf.Keep(shelf.Tabs.Active!));
+        await navigation.AnswerAsync();
+        navigation.History.Should().Equal("shelf/1", "shelf/2");
+
+        await navigation.BackAsync();
+
+        shelf.Form!.RecordId.Should().Be(1);
+        navigation.History.Should().Equal("shelf/1", "shelf/2");
+    }
+
+    // The first one's address comes back to a page that shows the second already.
+    [Test]
+    public async Task Two_records_picked_before_the_web_view_answers_leave_the_second_showing_and_both_in_the_history()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+        shelf.Stored.Add(3);
+        await page.InvokeAsync(() => shelf.LoadCommand.ExecuteAsync());
+
+        await page.InvokeAsync(() => shelf.Pick(2));
+        await navigation.FollowedAsync();
+        await page.InvokeAsync(() => shelf.Pick(3));
+        await navigation.FollowedAsync();
+        navigation.AnswerNext();
+        shelf.Form!.RecordId.Should().Be(3);
+        await navigation.AnswerAsync();
+
+        shelf.Form!.RecordId.Should().Be(3);
+        navigation.History.Should().Equal("shelf/1", "shelf/2", "shelf/3");
+
+        await navigation.BackAsync();
+        shelf.Form!.RecordId.Should().Be(2);
+        await navigation.BackAsync();
+        shelf.Form!.RecordId.Should().Be(1);
+    }
+
+    // The tab is added before it's shown, so the one before was still showing as the address followed.
+    [Test]
+    public async Task A_record_opened_in_a_tab_of_its_own_adds_only_itself_to_the_history()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+        await page.InvokeAsync(() => shelf.Keep(shelf.Tabs.Active!));
+
+        await page.InvokeAsync(() => shelf.Pick(2));
+        await navigation.AnswerAsync();
+        await navigation.BackAsync();
+        await page.InvokeAsync(() => shelf.CloseTabAsync(shelf.Tabs.Holding(1)!));
+        await navigation.AnswerAsync();
+
+        navigation.History.Should().Equal("shelf/1", "shelf/2");
+        shelf.Form!.RecordId.Should().Be(2);
+    }
+
+    // The window locked as a load ended: the move is refused, and nothing says so.
+    [Test]
+    public async Task A_move_thats_refused_is_made_again_at_the_next_change_and_Back_still_opens_its_record()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+        navigation.Refuses = true;
+        await page.InvokeAsync(() => shelf.Pick(2));
+        await navigation.AnswerAsync();
+        navigation.Refuses = false;
+        navigation.Clock.Pass(TimeSpan.FromSeconds(3));
+
+        await page.InvokeAsync(() => shelf.Keep(shelf.Tabs.Active!));
+        await navigation.AnswerAsync();
+        navigation.History.Should().Equal("shelf/1", "shelf/2");
+
+        await navigation.BackAsync();
+        shelf.Form!.RecordId.Should().Be(1);
+    }
+
+    [Test]
+    public async Task A_move_refused_just_before_another_change_is_made_again_once_its_time_is_up()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+        navigation.Refuses = true;
+        await page.InvokeAsync(() => shelf.Pick(2));
+        await navigation.AnswerAsync();
+        navigation.Refuses = false;
+
+        await page.InvokeAsync(() => shelf.Keep(shelf.Tabs.Active!));
+        await navigation.AnswerAsync();
+        navigation.History.Should().Equal("shelf/1");
+        navigation.Clock.Pass(TimeSpan.FromSeconds(3));
+
+        // The clock's timers run in real time: a little over two seconds.
+        await EventuallyAsync(() => navigation.IsAsked.Should().BeTrue());
+        await navigation.AnswerAsync();
+        navigation.History.Should().Equal("shelf/1", "shelf/2");
+    }
+
+    // Every tab closed, a link to a record added on another PC, and a click in the list while it's looked for.
+    [Test]
+    public async Task A_record_picked_with_no_tab_open_stays_when_the_load_finds_the_linked_one()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = RenderShelf(context, 1);
+        await page.InvokeAsync(() => shelf.CloseTabAsync(shelf.Tabs.Active!));
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf"));
+        var reading = new TaskCompletionSource();
+        await page.InvokeAsync(() =>
+        {
+            shelf.Stored.Add(3);
+            shelf.Merging = reading.Task;
+        });
+        GoTo(page, navigation, 3);
+
+        await page.InvokeAsync(() => shelf.Pick(2));
+        await page.InvokeAsync(reading.SetResult);
+
+        await EventuallyAsync(() => shelf.LoadCommand.IsRunning.Should().BeFalse());
+        shelf.Form!.RecordId.Should().Be(2);
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/2"));
+    }
+
+    // SMS's Customers and Sales Orders and BMS's Orders say which record they hold only once it's read.
+    [Test]
+    public async Task A_record_double_clicked_before_its_read_opens_in_one_tab()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+        var reading = new TaskCompletionSource();
+
+        await page.InvokeAsync(() =>
+        {
+            shelf.ReadingRecord = reading.Task;
+            shelf.Pick(2);
+            shelf.Pick(2, keep: true);
+        });
+        await page.InvokeAsync(reading.SetResult);
+        await navigation.AnswerAsync();
+
+        shelf.Tabs.All.Should().ContainSingle().Which.IsPreview.Should().BeFalse();
+        shelf.Form!.RecordId.Should().Be(2);
+        navigation.History.Should().Equal("shelf/1", "shelf/2");
+    }
+
+    [Test]
+    public async Task A_record_that_couldnt_be_read_is_read_again_when_its_picked_again()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+        await page.InvokeAsync(() =>
+        {
+            shelf.ReadingRecord = Task.FromException(new System.IO.IOException("The connection dropped."));
+            shelf.Pick(2);
+        });
+        await EventuallyAsync(() => shelf.Tabs.Active!.RecordId.Should().Be(1, "its form still shows it"));
+        await navigation.AnswerAsync();
+        navigation.Uri.Should().EndWith("/shelf/1");
+
+        await page.InvokeAsync(() =>
+        {
+            shelf.ReadingRecord = Task.CompletedTask;
+            shelf.Pick(2);
+        });
+        await navigation.AnswerAsync();
+
+        shelf.Form!.RecordId.Should().Be(2);
+        navigation.Uri.Should().EndWith("/shelf/2");
+    }
+
+    // Its address stayed in the history: Back came to it, failed to read it again and added to the history again.
+    [Test]
+    public async Task Back_gets_past_a_record_that_couldnt_be_read()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+        var reading = new TaskCompletionSource();
+        await page.InvokeAsync(() =>
+        {
+            shelf.Keep(shelf.Tabs.Active!);
+            shelf.ReadingRecord = reading.Task;
+            shelf.Pick(2);
+        });
+        await navigation.AnswerAsync();
+        navigation.History.Should().Equal("shelf/1", "shelf/2");
+
+        await page.InvokeAsync(() => reading.SetException(new System.IO.IOException("The connection dropped.")));
+        await EventuallyAsync(() => shelf.Tabs.Active!.IsOpening.Should().BeFalse());
+        await navigation.AnswerAsync();
+        navigation.History.Should().Equal("shelf/1", $"shelf/new/{shelf.Tabs.Active!.Number}");
+
+        await navigation.BackAsync();
+        shelf.Form!.RecordId.Should().Be(1);
+        navigation.Uri.Should().EndWith("/shelf/1");
+    }
+
+    [Test]
+    public async Task Back_to_a_record_still_being_read_keeps_the_history()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+        await page.InvokeAsync(() => shelf.Pick(2));
+        await navigation.AnswerAsync();
+        var reading = new TaskCompletionSource();
+        await page.InvokeAsync(() => { shelf.ReadingRecord = reading.Task; });
+
+        await navigation.BackAsync();
+        await page.InvokeAsync(reading.SetResult);
+        await navigation.AnswerAsync();
+
+        shelf.Form!.RecordId.Should().Be(1);
+        navigation.History.Should().Equal("shelf/1", "shelf/2");
+    }
+
+    // A new record's address gives way to its saved one's, asked for before the web view answered the first.
+    [Test]
+    public async Task A_new_record_saved_takes_its_own_addresss_place_in_the_history()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+
+        await page.InvokeAsync(shelf.StartNew);
+        await navigation.FollowedAsync();
+        await page.InvokeAsync(() => shelf.Form!.RecordId = 7);
+        await navigation.AnswerAsync();
+
+        navigation.History.Should().Equal("shelf/1", "shelf/7");
     }
 
     [Test]
@@ -382,7 +851,7 @@ public class RecordViewBaseTests
 
         await page.InvokeAsync(() => things.CloseTabAsync(things.Tabs.Active!));
 
-        await page.WaitForAssertionAsync(() => navigation.Uri.Should().EndWith("/things"));
+        await EventuallyAsync(() => navigation.Uri.Should().EndWith("/things"));
         things.Form.Should().BeNull();
     }
 }

@@ -245,17 +245,21 @@ public sealed class SaveKeyTests(EdgeBrowser edge)
             () => {
                 window.order = [];
                 document.getElementById("name").addEventListener("change", () => setTimeout(() => window.order.push("landed"), 60));
-                window.dotNetAnswers["save-one"] = () => { window.order.push("save"); };
+                window.dotNetAnswers["save-one"] = () => { window.order.push("save"); return new Promise(done => window.saved = done); };
             }
             """);
         await page.Page.ClickAsync("#name");
         await page.Keyboard.TypeAsync("Ube");
 
+        // Under way until told, however late the second press comes: once it's done, another press saves again, rightly.
         await page.Keyboard.PressAsync("Control+s");
         await page.Keyboard.PressAsync("Control+s");
         await page.Page.WaitForTimeoutAsync(300);
+        await page.Page.WaitForFunctionAsync("() => window.saved");
         (await page.EvaluateAsync<string[]>("window.order")).Should().Equal("landed", "save");
 
+        await page.EvaluateAsync("() => window.saved()");
+        await page.Page.WaitForFunctionAsync("() => document.activeElement?.id === 'name'");
         await page.Keyboard.PressAsync("Control+s");
         await page.Page.WaitForFunctionAsync("() => window.order.length === 3");
     }

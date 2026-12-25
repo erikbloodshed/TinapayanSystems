@@ -53,6 +53,33 @@ public sealed class RecordTab<TForm> : ObservableState
     /// </summary>
     public int Number { get; }
 
+    /// <summary>
+    /// The saved record the tab shows or is opening, by its id; 0 for a new one. A form that says which record it holds only
+    /// once it's read would otherwise be taken for the one before meanwhile: a double-click opened the record in two tabs, and
+    /// Back put the address of the one it had left in the place of the one it came to.
+    /// </summary>
+    public int RecordId => _opening ?? Form.RecordId;
+
+    /// <summary>The record its form was given to read (<see cref="Open"/>), until the form says it holds one.</summary>
+    private int? _opening;
+
+    /// <summary>Has the form open the saved record <paramref name="recordId"/> (0 for none) with <paramref name="load"/>.</summary>
+    internal void Open(int recordId, Action<TForm> load)
+    {
+        _opening = recordId > 0 ? recordId : null;
+        load(Form);
+        if (Form.RecordId == recordId)
+        {
+            _opening = null;
+        }
+    }
+
+    /// <summary>Whether its form is still reading the record it was given.</summary>
+    public bool IsOpening => _opening is not null;
+
+    /// <summary>The form holds a record now, or a new one, or couldn't read it: what it says is what the tab shows.</summary>
+    internal void Opened() => _opening = null;
+
     private bool _isPreview;
     /// <summary>
     /// Whether this is the view's preview tab: the next record opened from the list takes its place while its form holds
@@ -101,8 +128,8 @@ public sealed class RecordTabs<TForm> : ObservableState
     /// </summary>
     public event Action? Changed;
 
-    /// <summary>The tab holding the saved record <paramref name="recordId"/>; null for none, or for 0.</summary>
-    public RecordTab<TForm>? Holding(int recordId) => recordId > 0 ? _all.FirstOrDefault(tab => tab.Form.RecordId == recordId) : null;
+    /// <summary>The tab holding the saved record <paramref name="recordId"/>, or opening it; null for none, or for 0.</summary>
+    public RecordTab<TForm>? Holding(int recordId) => recordId > 0 ? _all.FirstOrDefault(tab => tab.RecordId == recordId) : null;
 
     /// <summary>The tab numbered <paramref name="number"/> (<see cref="RecordTab{TForm}.Number"/>), if it's still open.</summary>
     public RecordTab<TForm>? Numbered(int number) => _all.FirstOrDefault(tab => tab.Number == number);
@@ -126,6 +153,22 @@ public sealed class RecordTabs<TForm> : ObservableState
             Active = tab;
             Changed?.Invoke();
         }
+    }
+
+    /// <summary>
+    /// The form of <paramref name="tab"/> is done reading. One that couldn't read its record, or found it gone, holds what it
+    /// did before, so the tab no longer claims the record: picked again, it's read again. False when it did hold it.
+    /// </summary>
+    internal bool EndOpening(RecordTab<TForm> tab)
+    {
+        if (!tab.IsOpening)
+        {
+            return false;
+        }
+
+        tab.Opened();
+        Changed?.Invoke();
+        return true;
     }
 
     /// <summary>Takes <paramref name="tab"/> off the strip. The one showing gives way to the tab before it, or else the one after.</summary>
@@ -152,6 +195,11 @@ public sealed class RecordTabs<TForm> : ObservableState
 
     private void OnFormChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(ITabForm.RecordId))
+        {
+            _all.FirstOrDefault(tab => tab.Form == sender)?.Opened();
+        }
+
         if (e.PropertyName is nameof(ITabForm.TabTitle) or nameof(ITabForm.RecordId) or nameof(IUnsavedChangesScreen.HasUnsavedChanges))
         {
             Changed?.Invoke();
