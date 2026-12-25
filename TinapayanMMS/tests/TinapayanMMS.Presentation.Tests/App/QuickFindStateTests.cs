@@ -30,6 +30,17 @@ public class QuickFindStateTests
     }
 
     [Test]
+    public async Task A_screen_is_found_by_its_name_among_the_records()
+    {
+        var find = new QuickFindState(new Stand(), new LoggerConfiguration().CreateLogger()) { Screens = [new("reports/low-stock", "Low Stock", "Screen", "Reports")] };
+        await find.LoadCommand.ExecuteAsync();
+
+        find.Query = "low";
+
+        find.Results.Select(r => r.Address).Should().Contain("reports/low-stock");
+    }
+
+    [Test]
     public async Task Nothing_found_says_so_and_nothing_typed_says_nothing()
     {
         var find = new QuickFindState(new Stand(), new LoggerConfiguration().CreateLogger());

@@ -3,9 +3,10 @@
 @inject QuickFindState Find
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject IServiceProvider Provider
 
-@* Find: Ctrl+K from anywhere, or the title bar's magnifier, opens a box over the names of every item and supplier and
-   the numbers of every form (PO-2026-0001, MRS-…), read afresh each time it opens. Every word typed has to be in a
+@* Find: Ctrl+K from anywhere, or the title bar's magnifier, opens a box over the names of every item, supplier and
+   screen and the numbers of every form (PO-2026-0001, MRS-…), read afresh each time it opens. Every word typed has to be in a
    name, in any order, ignoring capitals and accents; the best matches come first. The keyboard stays in the box: Up and
    Down (and Page Up and Page Down) move the pick, Enter opens it on its own screen, as a link from another screen opens
    one, and Esc closes Find: at the first press with the Vim keys on too, typing or not (its dialog's
@@ -85,6 +86,7 @@
     private async Task OpenAsync()
     {
         _open = true;
+        Find.Screens = AppMenu.FoundScreens(Provider);
         StateHasChanged();
         await Find.LoadCommand.ExecuteAsync();
     }

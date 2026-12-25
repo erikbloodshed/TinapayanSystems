@@ -10,6 +10,7 @@ using TinapayanMMS.Presentation.Items;
 using TinapayanMMS.Presentation.Purchasing;
 using TinapayanMMS.Presentation.Reports;
 using TinapayanMMS.Presentation.Suppliers;
+using TinapayanMMS.UseCases.QuickFind;
 
 namespace TinapayanMMS.Components.Layout;
 
@@ -34,10 +35,16 @@ public sealed record MenuEntry(string Label, AppIcon Icon)
     /// <summary>Whether it's a filter of the list above it, set in under it.</summary>
     public bool IsFilter { get; private init; }
 
+    /// <summary>Whether Home has a shortcut to it.</summary>
+    public bool OnHome { get; init; }
+
     /// <summary>The right it takes, for a screen: to see it, or for New to change what's in it.</summary>
     private AccessArea? Area { get; init; }
 
     private bool TakesEdit { get; init; }
+
+    /// <summary>The first screen, for everyone.</summary>
+    public static MenuEntry Home { get; } = new("Home", AppIcon.Home) { Address = "home", IsScreen = true };
 
     /// <summary>A screen, for whoever may see <paramref name="area"/>.</summary>
     public static MenuEntry Screen(string label, AppIcon icon, string address, AccessArea area, Func<IServiceProvider, Task>? start = null) =>
@@ -75,9 +82,8 @@ public sealed record MenuEntry(string Label, AppIcon Icon)
 public sealed record MenuModule(string Label, AppIcon Icon, string Tint, IReadOnlyList<IReadOnlyList<MenuEntry>> Groups);
 
 /// <summary>
-/// What the app can do, by module, as inFlow's menu has it: the one list the Menu is drawn from, and the window's tabs are named
-/// from. A new screen is a line here,
-/// in the module its work belongs to.
+/// What the app can do, by module, as inFlow's menu has it: the one list the Menu, Home's shortcuts and Find's
+/// screens are read from, and the window's tabs named from. A new screen is a line here, in the module its work belongs to.
 /// </summary>
 public static class AppMenu
 {
@@ -85,14 +91,15 @@ public static class AppMenu
     [
         new("General", AppIcon.Home, "tint-general",
         [
+            [MenuEntry.Home],
             [MenuEntry.Setting(SettingsPages.ImportAndExport, AppIcon.Upload)],
             [MenuEntry.Setting(SettingsPages.Backups, AppIcon.Save), MenuEntry.Setting(SettingsPages.MasterReset, AppIcon.Reset)],
         ]),
         new("Purchasing", AppIcon.PurchaseOrders, "tint-purchasing",
         [
             [
-                MenuEntry.New("New Purchase Order", "purchase-orders", AccessArea.PurchaseOrders, s => s.GetRequiredService<PurchaseOrdersState>().NewCommand.ExecuteAsync()),
-                MenuEntry.Screen("Purchase Order List", AppIcon.PurchaseOrders, "purchase-orders", AccessArea.PurchaseOrders, s => FilterOrders(s, _ => null)),
+                MenuEntry.New("New Purchase Order", "purchase-orders", AccessArea.PurchaseOrders, s => s.GetRequiredService<PurchaseOrdersState>().NewCommand.ExecuteAsync()) with { OnHome = true },
+                MenuEntry.Screen("Purchase Order List", AppIcon.PurchaseOrders, "purchase-orders", AccessArea.PurchaseOrders, s => FilterOrders(s, _ => null)) with { OnHome = true },
                 MenuEntry.Filter("Unreceived", AppIcon.Receiving, "purchase-orders", AccessArea.PurchaseOrders, s => FilterOrders(s, orders => orders.Unreceived)),
                 MenuEntry.Filter("Recent", AppIcon.Restore, "purchase-orders", AccessArea.PurchaseOrders, s => FilterOrders(s, orders => orders.Recent)),
             ],
@@ -100,27 +107,27 @@ public static class AppMenu
                 MenuEntry.New("New Supplier", "suppliers", AccessArea.Suppliers, NewSupplierAsync),
                 MenuEntry.Screen("Supplier List", AppIcon.Suppliers, "suppliers", AccessArea.Suppliers),
             ],
-            [MenuEntry.Screen("Reorder Stock", AppIcon.Calculate, "reorder-stock", AccessArea.PurchaseOrders)],
+            [MenuEntry.Screen("Reorder Stock", AppIcon.Calculate, "reorder-stock", AccessArea.PurchaseOrders) with { OnHome = true }],
         ]),
         new("Inventory", AppIcon.Items, "tint-inventory",
         [
             [
                 MenuEntry.New("New Item", "items", AccessArea.Items, s => s.GetRequiredService<ItemsState>().NewCommand.ExecuteAsync()),
-                MenuEntry.Screen("Item List", AppIcon.Items, "items", AccessArea.Items),
+                MenuEntry.Screen("Item List", AppIcon.Items, "items", AccessArea.Items) with { OnHome = true },
                 MenuEntry.Setting(SettingsPages.Categories, AppIcon.Folder),
             ],
             [
-                MenuEntry.AlsoHere(ReportsState.StockOnHandTitle, AppIcon.Stock, "reports/stock-on-hand", AccessArea.Reports),
+                MenuEntry.AlsoHere(ReportsState.StockOnHandTitle, AppIcon.Stock, "reports/stock-on-hand", AccessArea.Reports) with { OnHome = true },
                 MenuEntry.AlsoHere(ReportsState.StockCardTitle, AppIcon.StockControl, "reports/stock-card", AccessArea.Reports),
             ],
             [
-                MenuEntry.Screen("Material Transfers", AppIcon.Requisitions, "material-transfers", AccessArea.MaterialTransfers),
-                MenuEntry.Screen("Returns", AppIcon.Returns, "returns", AccessArea.Returns),
+                MenuEntry.Screen("Material Transfers", AppIcon.Requisitions, "material-transfers", AccessArea.MaterialTransfers) with { OnHome = true },
+                MenuEntry.Screen("Returns", AppIcon.Returns, "returns", AccessArea.Returns) with { OnHome = true },
             ],
             [
                 MenuEntry.Screen("Wastage", AppIcon.Warning, "stock-control/wastage", AccessArea.StockControl),
                 MenuEntry.Screen("Adjustments", AppIcon.Edit, "stock-control/adjustments", AccessArea.StockControl),
-                MenuEntry.Screen("Count Sheets", AppIcon.Calculate, "stock-control/counts", AccessArea.StockControl),
+                MenuEntry.Screen("Count Sheets", AppIcon.Calculate, "stock-control/counts", AccessArea.StockControl) with { OnHome = true },
                 MenuEntry.Screen("Transfers", AppIcon.Move, "stock-control/transfers", AccessArea.StockControl),
             ],
         ]),
@@ -159,6 +166,14 @@ public static class AppMenu
     /// <summary>The screen at <paramref name="path"/>, or whose record is; null for none of the Menu's.</summary>
     public static MenuEntry? ScreenAt(string path) =>
         Modules.SelectMany(module => module.Groups).SelectMany(group => group).FirstOrDefault(entry => entry.IsAt(path));
+
+    /// <summary>The screens whoever is signed in may see, as Find lists them.</summary>
+    public static IReadOnlyList<FoundRecord> FoundScreens(IServiceProvider services) =>
+    [
+        .. Modules.SelectMany(module => module.Groups.SelectMany(entries => entries)
+            .Where(entry => entry.IsScreen && entry.IsListed(services))
+            .Select(entry => new FoundRecord(entry.Address!, entry.Label, "Screen", module.Label))),
+    ];
 
     /// <summary>The module <paramref name="entry"/> is in.</summary>
     public static MenuModule ModuleOf(MenuEntry entry) => Modules.First(module => module.Groups.Any(group => group.Contains(entry)));

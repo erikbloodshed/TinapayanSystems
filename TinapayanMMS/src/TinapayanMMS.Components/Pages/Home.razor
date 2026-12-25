@@ -1,7 +1,85 @@
-@page "/"
-@inject NavigationManager Navigation
+@page "/home"
+@using TinapayanMMS.Components.Layout
+@using TinapayanMMS.UseCases.Purchasing
+@using TinapayanMMS.UseCases.Reports
+@inherits ScreenBase<HomeState>
+@implements IReloadsOnChanges
+@inject IServiceProvider Provider
+@inject MainMenuState Menu
+
+<PageTitle>Home · TinapayanMMS</PageTitle>
+
+@* Home, the first screen: shortcuts to what's used most, each in its module's colour (AppMenu's entries with OnHome), then
+   what's waiting: the items low on stock and the orders with goods still to come. Each only for whoever may see it. *@
+<div class="home">
+    <nav class="home-shortcuts" aria-label="Shortcuts">
+        @foreach (var (module, entry) in _shortcuts)
+        {
+            <button @key="entry" type="button" class="home-shortcut @module.Tint" @onclick="() => Menu.ChooseAsync(entry)">
+                <Icon Of="entry.Icon" />
+                <span>@entry.Label</span>
+            </button>
+        }
+    </nav>
+    <div class="home-tables">
+        @if (State!.CanSeeLowStock)
+        {
+            <section class="card home-low-stock">
+                <h2 class="section-header">Low Stock</h2>
+                <div class="table-card-lines">
+                    <LineGrid TRow="LowStockRow" Items="State.LowStock" Columns="LowStockColumns" ReadOnly="true" RowHeaders="false" Fills="true" />
+                </div>
+            </section>
+        }
+        @if (State.CanSeeOrders)
+        {
+            <section class="card home-to-receive">
+                <h2 class="section-header">To Receive</h2>
+                <div class="table-card-lines history-lines">
+                    <LineGrid TRow="PurchaseOrderSummary" Items="State.ToReceive" Columns="_orderColumns" ReadOnly="true" RowHeaders="false" Fills="true" />
+                </div>
+            </section>
+        }
+    </div>
+</div>
 
 @code {
-    // The app opens on Items, the first screen on the activity bar.
-    protected override void OnInitialized() => Navigation.NavigateTo("items", replace: true);
+    private static readonly IReadOnlyList<LineColumn<LowStockRow>> LowStockColumns =
+    [
+        new("Item", r => r.Item) { Show = row => @<a href="@FormattableString.Invariant($"items/{row.ItemId}")">@row.Item</a> },
+        new("On Hand", r => r.OnHand) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.####" },
+        new("On Order", r => r.OnOrder) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.####" },
+        new("Reorder Point", r => r.ReorderPoint) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.####" },
+        new("Unit", r => r.Unit) { CssClass = "col-unit" },
+    ];
+
+    private IReadOnlyList<LineColumn<PurchaseOrderSummary>> _orderColumns = [];
+
+    private IReadOnlyList<(MenuModule Module, MenuEntry Entry)> _shortcuts = [];
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
+        [ChangeArea.Stock, ChangeArea.Items, ChangeArea.UnitsOfMeasure, ChangeArea.Suppliers, ChangeArea.PurchaseOrders, ChangeArea.Receiving];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _shortcuts =
+        [
+            .. AppMenu.Modules.SelectMany(module => module.Groups.SelectMany(group => group).Select(entry => (Module: module, Entry: entry)))
+                .Where(shortcut => shortcut.Entry.OnHome && shortcut.Entry.IsListed(Provider)),
+        ];
+        _orderColumns =
+        [
+            new("Order", o => o.Number) { CssClass = "col-kind", Show = order => @<a href="@FormattableString.Invariant($"purchase-orders/{order.Id}")">@(order.Number ?? "Draft")</a> },
+            new("Supplier", o => o.Supplier),
+            new("Expected", o => o.ExpectedOn)
+            {
+                CssClass = "col-on", Format = DateField.Format,
+                Show = order => @<span class="@(State!.IsLate(order) ? "home-late" : null)">@order.ExpectedOn?.ToString(DateField.Format, System.Globalization.CultureInfo.CurrentCulture)</span>
+            },
+            new("Received %", o => o.ReceivedPercent) { CssClass = "col-price", IsNumber = true, Format = "N0" },
+        ];
+    }
 }

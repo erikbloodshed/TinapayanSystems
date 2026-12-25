@@ -58,6 +58,9 @@ it, so everyone sees the same stock.
   as you look at it. A form you're typing into keeps what you typed; if the record was changed meanwhile, its **Save**
   says so, and you open it again to see what was saved. After MMS Server was away, your screens catch up by themselves
   within some 10 seconds of its being back.
+- **Home** is what the app opens on, and the first entry in the Menu. Along the top are shortcuts to what's used most. Under them,
+  **Low Stock** lists the items at or below their reorder point, and **To Receive** the purchase orders with goods still to
+  come, the soonest expected first, a date gone by in red. Click an item or an order to open it. Both keep up by themselves.
 - **The Menu** (the three lines at the left, under the title bar, or **F10** anywhere) has everything the app does, by module:
   **General**, **Purchasing**, **Inventory**, **Reports** and **Settings**. It opens on the module of the screen you're on.
   Point at a module to see what's in it, and click an entry to open it. From the keyboard, Up and Down move, Right goes to
@@ -70,7 +73,7 @@ it, so everyone sees the same stock.
   turn the mouse wheel over them. The arrows before them, or **Alt+Left** and **Alt+Right**, go back and forward through what
   you've looked at.
 - **What you see depends on your rights.** A screen you have no right to see isn't in the Menu or on the bar down the left.
-- **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's or supplier's name, or of a
+- **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's, supplier's or screen's name, or of a
   form's number (PO-2026, MT-0012), and press **Enter** to open the best match on its own screen. Up and Down pick
   another.
 - **Print**: every form has a printer button beside its Save. It shows the form's slip as it is on the screen now, with

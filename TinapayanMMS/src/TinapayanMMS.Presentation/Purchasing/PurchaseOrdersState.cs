@@ -42,7 +42,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         _clock = clock;
         _logger = logger;
         List = new FormsList(this, viewStateStore, "PurchaseOrders", "New order");
-        Unreceived = new FormsFilter("Unreceived", order => order.Step is OpenStep or PartlyReceivedStep);
+        Unreceived = new FormsFilter("Unreceived", order => IsUnreceived(order.Step));
         Recent = new FormsFilter("Recent", order => order.Date > Today.AddDays(-RecentDays));
         Reorder = new ReorderState(queries, _editor, this, logger);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
@@ -107,6 +107,11 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
     // The steps as an order goes through them: what's still open comes first.
     private const int OpenStep = 0;
     private const int PartlyReceivedStep = 1;
+
+    /// <summary>Whether <paramref name="order"/> has goods still to come.</summary>
+    internal static bool IsUnreceived(PurchaseOrderSummary order) => IsUnreceived(StepOf(order));
+
+    private static bool IsUnreceived(int step) => step is OpenStep or PartlyReceivedStep;
 
     private static int StepOf(PurchaseOrderSummary o) => PurchaseOrderRules.Now(o.Status) switch
     {

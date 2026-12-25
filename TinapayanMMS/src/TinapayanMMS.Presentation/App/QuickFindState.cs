@@ -8,7 +8,7 @@ namespace TinapayanMMS.Presentation.App;
 
 
 /// <summary>
-/// Find (Ctrl+K): one box over the names of every item and supplier and the numbers of every form the user may see,
+/// Find (Ctrl+K): one box over the names of every item, supplier and screen and the numbers of every form the user may see,
 /// whatever screen is showing, and the record picked opened at its own address, as a link from another screen opens one.
 /// The records are read each time the dialog opens (<see cref="LoadCommand"/>),
 /// so a name or number saved since is found.
@@ -29,6 +29,9 @@ public sealed class QuickFindState : ScreenState
         _queries = queries;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
     }
+
+    /// <summary>The app's screens, found by name as the records are.</summary>
+    public IReadOnlyList<FoundRecord> Screens { get; set; } = [];
 
     /// <summary>Reads every record's name, then lists what <see cref="Query"/> matches.</summary>
     public ScreenCommand LoadCommand { get; }
@@ -109,7 +112,7 @@ public sealed class QuickFindState : ScreenState
 
     private void Filter()
     {
-        var matches = Match(_records, Query);
+        var matches = Match([.. Screens, .. _records], Query);
         Results.Clear();
         foreach (var match in matches.Take(MostShown))
         {

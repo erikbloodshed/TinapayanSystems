@@ -28,6 +28,9 @@ changes is what lies behind them: the app holds no database, and signing in is a
   takes, or a page of Settings, and a module with none the user may see isn't shown. A new screen is a line there. An entry
   may do something in its screen too, on the screen's state: New, or a filter of its list (`FormsFilter`), which the list's card
   names above its table. Only the screen's own entry (`IsScreen`) names its tab. It's to take the activity bar's place.
+- **Home is the first screen** (`Pages/Home.razor`, `HomeState`): shortcuts, the entries of `AppMenu` with `OnHome`, in their
+  module's colour; the items low on stock, with Reports' right; and the orders to receive, with Purchase Orders'. Low stock is read
+  from the stock as kept, not from every movement, as every PC reads it each time stock moves. Find lists the screens too.
 - **Each report is a screen of its own** (`reports/low-stock`), listed once in `ReportsState.Reports`; only the one showing is
   read. `reports` alone goes to the first.
 - **No zoom and no drops from outside the window**, as TinapayanRMS's.

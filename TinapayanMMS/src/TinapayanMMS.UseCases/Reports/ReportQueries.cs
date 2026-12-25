@@ -57,7 +57,7 @@ public interface IReportQueries
 
 /// <inheritdoc cref="IReportQueries"/>
 internal sealed class ReportQueries(
-    IReportReads reads, IPurchaseOrderRepository orders, ICurrentUser current) : IReportQueries
+    IReportReads reads, IStockReads stock, IPurchaseOrderRepository orders, ICurrentUser current) : IReportQueries
 {
     public async Task<IReadOnlyList<ReportItemChoice>> ItemsAsync(CancellationToken cancellationToken)
     {
@@ -114,8 +114,8 @@ internal sealed class ReportQueries(
     public async Task<IReadOnlyList<LowStockRow>> LowStockAsync(CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Reports);
-        var onHand = ReportRules.OnHand(await reads.MovementsAsync(DateTime.MaxValue, null, cancellationToken))
-            .GroupBy(b => b.ItemId).ToDictionary(g => g.Key, g => g.Sum(b => b.Quantity));
+        // As kept, not added up from every movement: Home reads this on every PC, each time stock moves.
+        var onHand = await stock.OnHandAsync(cancellationToken);
         var onOrder = await orders.OnOrderAsync(cancellationToken);
         return [.. (await reads.ItemsAsync(cancellationToken))
             .Where(i => i.IsActive && i.IsStocked && ReportRules.IsLow(onHand.GetValueOrDefault(i.Id), i.ReorderPoint))

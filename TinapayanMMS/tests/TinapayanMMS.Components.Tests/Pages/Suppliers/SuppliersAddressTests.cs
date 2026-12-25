@@ -74,8 +74,8 @@ public class SuppliersAddressTests
     {
         var context = AppServices.NewContext();
         context.Services.AddSingleton<ISupplierEditor>(new TwoSuppliers());
-        context.Services.AddSingleton(EmptyServer.Of<IItemQueries>());
-        context.Services.AddSingleton(EmptyServer.Of<ITaxingSchemeEditor>());
+        context.Services.AddSingleton(StandInServer.Of<IItemQueries>());
+        context.Services.AddSingleton(StandInServer.Of<ITaxingSchemeEditor>());
         return context.RenderingAsTheWebView();
     }
 

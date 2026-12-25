@@ -1140,6 +1140,90 @@ textarea.e-input::placeholder,
     font-weight: 600;
 }
 
+/* ---- Home (Pages/Home.razor): a row of shortcuts, then its tables side by side, each scrolling across where it's narrow. */
+.home {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 12px;
+}
+
+.home-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+}
+
+.home-shortcut {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 84px;
+    padding: 8px;
+    border: none;
+    border-radius: 6px;
+    background: var(--menu-tint);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.home-shortcut .glyph {
+    font-size: 22px;
+}
+
+.home-shortcut:hover {
+    filter: brightness(0.97);
+}
+
+.home-shortcut:focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
+.home-tables {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    gap: 12px;
+}
+
+.home-tables > .card {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+.home-tables .table-card-lines {
+    margin-top: 8px;
+    margin-bottom: 0;
+}
+
+.home-tables .line-grid {
+    min-width: 520px;
+}
+
+.home-low-stock th.col-quantity {
+    width: 96px;
+}
+
+.home-low-stock th.col-unit {
+    width: 56px;
+}
+
+.home-to-receive .line-grid th.col-kind {
+    width: 120px;
+}
+
+.home-late {
+    color: var(--danger-foreground, #d20f39);
+}
+
 /* ---- The Menu (Layout/MainMenu.razor), as inFlow's: a panel under the row's button, over the screen, always the same
    size: the modules down its left, the entries of the one showing on the right. Each module has its colour (AppMenu's tint-…),
    which it and its entries share, so the two read as one shape. ---- */
@@ -1170,6 +1254,11 @@ textarea.e-input::placeholder,
 .workspace-tabs .record-tab-link .glyph {
     margin-right: 6px;
     font-size: 13px;
+}
+
+/* The only tab has no ✕ after its name. */
+.workspace-tabs .record-tab-link:last-child {
+    padding-right: 12px;
 }
 
 /* What's behind takes the click that closes the Menu (main-menu.js), and nothing else does. */

@@ -78,6 +78,7 @@ public static class ServiceRegistration
         services.AddScoped<ReportsState>();
         services.AddScoped<BackupWatchState>();
         services.AddScoped<QuickFindState>();
+        services.AddScoped<HomeState>();
 
         // The screens whose forms the window has tabs for, and asks about as it closes.
         services.AddRecordView<ItemsState, ItemForm>("items");

@@ -214,7 +214,7 @@ public class MainMenuTests
 
         var menu = await OpenAsync(context);
 
-        Modules(menu).Should().Equal("Inventory", "Settings");
+        Modules(menu).Should().Equal("General", "Inventory", "Settings");
         Entries(menu).Should().Equal(["Item List", "Categories", "Material Transfers"], "New takes the right to change items");
 
         await ShowAsync(menu, "Settings");

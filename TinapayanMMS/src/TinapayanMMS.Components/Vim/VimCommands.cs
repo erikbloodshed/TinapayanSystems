@@ -14,6 +14,7 @@ public static class VimCommands
         new("edit", 1, VimCommandKind.Open, null, true, ":e name", "Open the one whose name matches, from the screen's list"),
         new("revert", 3, VimCommandKind.Revert, null, false, ":revert", "Throw away the changes since the last Save"),
         new("print", 3, VimCommandKind.Print, null, false, ":print", "Print the form open"),
+        new("home", 2, VimCommandKind.Screen, "home", false, ":home", "Home"),
         new("items", 2, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.Items), false, ":items", "Items"),
         new("suppliers", 3, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.Suppliers), false, ":suppliers", "Suppliers"),
         new("purchases", 2, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.PurchaseOrders), false, ":purchases", "Purchase Orders"),
