@@ -325,9 +325,9 @@ public class ScreenBaseTests
                 Loads++;
                 Running++;
                 MostAtOnce = Math.Max(MostAtOnce, Running);
-                if (Running == 2)
+                if (Loads == 3)
                 {
-                    TwoRun.TrySetResult();
+                    ThirdLoad.TrySetResult();
                 }
 
                 await _done.Task;
@@ -345,8 +345,8 @@ public class ScreenBaseTests
 
         public int MostAtOnce { get; private set; }
 
-        /// <summary>Done as two loads run side by side, which nothing on the screen shows.</summary>
-        public TaskCompletionSource TwoRun { get; } = new();
+        /// <summary>Done as the third load starts, which nothing on the screen shows while the second still runs.</summary>
+        public TaskCompletionSource ThirdLoad { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <summary>Ends the load that runs; the next one waits again.</summary>
         public void EndLoad()
@@ -419,14 +419,16 @@ public class ScreenBaseTests
         var screen = context.Render<LoadingScreen>();
         var state = context.Services.GetRequiredService<Loading>();
         await screen.InvokeAsync(state.EndLoad);
+        await screen.WaitForAssertionAsync(() => (state.Loads, state.Running).Should().Be((1, 0)));
         screen.Instance.Turn = TimeSpan.FromMilliseconds(200);
 
         news.Reload();
         await screen.WaitForAssertionAsync(() => state.Loads.Should().Be(2));
         news.Reload();
 
-        await state.TwoRun.Task.WaitAsync(TimeSpan.FromSeconds(15));
-        state.Loads.Should().Be(3, "the one that hangs was cut off with the line");
+        // The second is never ended: a third starts only once it's no longer waited for.
+        await state.ThirdLoad.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        state.Loads.Should().Be(3);
     }
 
     [Test]
@@ -439,6 +441,7 @@ public class ScreenBaseTests
         var screen = context.Render<LoadingScreen>();
         var state = context.Services.GetRequiredService<Loading>();
         await screen.InvokeAsync(state.EndLoad);
+        await screen.WaitForAssertionAsync(() => (state.Loads, state.Running).Should().Be((1, 0)));
         news.Reload();
         await screen.WaitForAssertionAsync(() => state.Loads.Should().Be(2));
         news.Reload();
