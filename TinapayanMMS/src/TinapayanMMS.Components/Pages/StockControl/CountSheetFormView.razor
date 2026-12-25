@@ -64,8 +64,7 @@
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
-        <div class="tab-card">
-            <h2 class="section-header">Lines</h2>
+        <div class="tab-card tab-card-fill">
             @if (State!.IsOpen && State!.CanEdit)
             {
                 @* What Add by Item and Add by Location add: helpers, not saved, with no undo step of their own. *@
@@ -84,37 +83,18 @@
                 </CascadingValue>
             }
             <div class="table-card-lines count-lines">
-                <LineGrid TRow="CountSheetLineRow" Items="State!.Lines" ReadOnly="!State!.CanTypeCounts" @bind-SelectedItem="State!.SelectedLine">
-                    <Header>
-                        <th class="col-item">Item</th>
-                        <th class="col-location">Place</th>
-                        @if (State!.IsCounting)
-                        {
-                            <th class="col-number" data-title="At count start">Expected</th>
-                            <th class="col-number" data-title="In standard unit">Counted</th>
-                            <th class="col-number" data-title="Counted − Expected">Difference</th>
-                        }
-                        <th class="col-unit">Unit</th>
-                    </Header>
-                    <Row Context="row">
-                        <td class="cell-text">@(row.Item?.Name ?? "?")</td>
-                        <td class="cell-text">@CountSheetForm.PlaceOf(row.Place)</td>
-                        @if (State!.IsCounting)
-                        {
-                            <td class="cell-text muted col-number">@(row.Snapshot?.ToString("#,0.####") ?? "")</td>
-                            <td><NumberField TValue="decimal?" Value="row.Counted" ValueChanged="@(Cells.Of(row, nameof(CountSheetLineRow.Counted), static (CountSheetLineRow r, decimal? v) => r.Counted = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
-                            <td class="cell-text col-number @(row.Difference < 0 ? "warn-text" : "")">@(row.Difference?.ToString("+#,0.####;-#,0.####;0") ?? "")</td>
-                        }
-                        <td class="cell-text muted">@State!.UnitOf(row.Place.ItemId)</td>
-                    </Row>
-                </LineGrid>
+                @* Its lines come from Add by Item and Add by Location, so the empty rows to the foot of the card take no typing. *@
+                <LineGrid @ref="_lines" TRow="CountSheetLineRow" Items="State!.Lines" Columns="@(State!.IsCounting ? _columnsCounting : _columns)" Fills="true" ReadOnly="!State!.CanTypeCounts" @bind-SelectedItem="State!.SelectedLine" />
             </div>
-            @if (State!.IsOpen && State!.CanEdit)
-            {
-                <div class="button-row form-extra">
-                    <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+            <div class="lines-footer">
+                <div class="button-row">
+                    @if (State!.IsOpen && State!.CanEdit)
+                    {
+                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
+                    }
+                    <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name)" Disabled="State!.Lines.Count == 0" />
                 </div>
-            }
+            </div>
         </div>
     </section>
 </CascadingValue>
@@ -122,9 +102,43 @@
 @code {
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);
-}
 
-@code {
+    private LineGrid<CountSheetLineRow>? _lines;
+
+    // The lines' columns: what was expected and what's counted show once the count has started, Counted a box until it's completed.
+    private readonly IReadOnlyList<LineColumn<CountSheetLineRow>> _columns;
+    private readonly IReadOnlyList<LineColumn<CountSheetLineRow>> _columnsCounting;
+
+    public CountSheetFormView()
+    {
+        LineColumn<CountSheetLineRow> item = new("Item", l => l.Item?.Name ?? "?") { CssClass = "col-item" };
+        LineColumn<CountSheetLineRow> place = new("Place", l => CountSheetForm.PlaceOf(l.Place)) { CssClass = "col-location" };
+        LineColumn<CountSheetLineRow> unit = new("Unit", l => State!.UnitOf(l.Place.ItemId)) { CssClass = "col-unit", Show = row => @<span class="muted">@State!.UnitOf(row.Place.ItemId)</span> };
+        _columns = [item, place, unit];
+        _columnsCounting =
+        [
+            item,
+            place,
+            new("Expected", l => l.Snapshot)
+            {
+                CssClass = "col-number", IsNumber = true, Tooltip = "At count start", Excel = l => l.Snapshot is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+                Show = row => @<span class="muted">@row.Snapshot?.ToString("#,0.####", System.Globalization.CultureInfo.CurrentCulture)</span>,
+            },
+            new("Counted", l => l.Counted)
+            {
+                CssClass = "col-number", IsNumber = true, Format = "#,0.####", Tooltip = "In standard unit", Excel = l => l.Counted is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+                Edit = row => @<NumberField TValue="decimal?" Value="row.Counted" ValueChanged="@(Cells.Of(row, nameof(CountSheetLineRow.Counted), static (CountSheetLineRow r, decimal? v) => r.Counted = v))"
+                                            Format="#,0.####" Min="0" CssClass="cell-field" />,
+            },
+            new("Difference", l => l.Difference)
+            {
+                CssClass = "col-number", IsNumber = true, Tooltip = "Counted − Expected", Excel = l => l.Difference is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+                Show = row => @<span class="@(row.Difference < 0 ? "warn-text" : "")">@row.Difference?.ToString("+#,0.####;-#,0.####;0", System.Globalization.CultureInfo.CurrentCulture)</span>,
+            },
+            unit,
+        ];
+    }
+
     // Print: the form's slip as it shows now (a count sheet's blind or with what the system holds).
     private void Print() => Previews.Show(FormPrints.Of(State, DateTime.Now));
 }

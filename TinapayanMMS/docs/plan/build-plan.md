@@ -225,6 +225,7 @@ against a server on a scratch database.
 | 2026-12-25 | **One order for every form's buttons, and keys for the tabs: the last of the six steps.** `FormToolbar` draws the buttons of all seven forms, their own step last. Ctrl+Tab and Ctrl+Shift+Tab go through the window's tabs, and Ctrl+W closes the one showing. |
 | 2026-12-25 | **A + after the window's tabs opens another Home, and what's picked on a Home takes its tab**, as inFlow's (ADR 0056). |
 | 2026-12-25 | **A preview tab has an eye after its name**, in place of italics (ADR 0056). |
+| 2026-12-25 | **Stock Control's forms and Returns have a purchase order's lines table** (the owner: "some forms such as wastage, count sheet, stock transfer, etc. does not follow the pattern we have created for purchase order"). Wastage, Adjustments, Count Sheets and Transfers give the shared `LineGrid` its `Columns`: empty rows to the foot of the card, text to read and sort once posted, and Excel. Every form's lines have **Insert Line** and **Remove Line**, and a row left blank between two others is refused by its row (`FormLines.ToSave`), as an order's. A count sheet's lines still come only from Add by Item and Add by Location. |
 
 ## Open items (for later phases)
 

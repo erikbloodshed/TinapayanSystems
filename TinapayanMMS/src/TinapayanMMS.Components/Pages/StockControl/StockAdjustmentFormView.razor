@@ -64,91 +64,116 @@
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
-        <div class="tab-card">
-            <h2 class="section-header">Lines</h2>
+        <div class="tab-card tab-card-fill">
             <div class="table-card-lines @(State!.IsWastage ? "wastage-lines" : "adjustment-lines")">
-                <LineGrid TRow="StockAdjustmentLineRow" Items="State!.Lines" NewItem="@(State!.IsEditable ? State!.NewLine : null)" ReadOnly="!State!.IsEditable" @bind-SelectedItem="State!.SelectedLine">
-                    <Header>
-                        <th class="col-item">Item</th>
-                        <th class="col-place" data-title="@PlaceTitle">Place</th>
-                        @if (!State!.IsWastage)
-                        {
-                            <th class="col-location">Location</th>
-                            <th class="col-sublocation">Shelf</th>
-                        }
-                        <th class="col-number">On Hand</th>
-                        @if (State!.IsWastage)
-                        {
-                            <th class="col-number" data-title="In standard unit">Wasted</th>
-                            <th class="col-unit">Unit</th>
-                            <th class="col-reason">Reason</th>
-                        }
-                        else
-                        {
-                            <th class="col-number" data-title="Difference is calculated">New Qty</th>
-                            <th class="col-number" data-title="+ in, − out, in standard unit">Difference</th>
-                            <th class="col-unit">Unit</th>
-                        }
-                    </Header>
-                    <Row Context="row">
-                        <td>
-                            <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px"
-                                       Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Item), static (StockAdjustmentLineRow r, ReceivingItemChoice? v) => r.Item = v))">
-                            </PickField>
-                        </td>
-                        <td>
-                            <PickField TItem="StockAtPlace" Items="State!.PlacesFor(row)" TextOf="State!.PlaceText" CssClass="cell-field" Deferred="true" PopupWidth="340px" AllowEmpty="@(!State!.IsWastage)"
-                                       Value="row.Place" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Place), static (StockAdjustmentLineRow r, StockAtPlace? v) => r.Place = v))" />
-                        </td>
-                        @if (!State!.IsWastage)
-                        {
-                            <td>
-                                <PickField TItem="LocationDetail" Items="State!.LocationsFor(row)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="@(!row.IsNewPlace)"
-                                           Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Location), static (StockAdjustmentLineRow r, LocationDetail? v) => r.Location = v))" />
-                            </td>
-                            <td><TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Sublocation), static (StockAdjustmentLineRow r, string v) => r.Sublocation = v))" ReadOnly="@(!State!.IsEditable || !row.IsNewPlace)" CssClass="cell-field" /></td>
-                        }
-                        <td class="cell-text muted col-number">@row.OnHand.ToString("#,0.####")</td>
-                        @if (State!.IsWastage)
-                        {
-                            <td><NumberField TValue="decimal?" Value="row.Wasted" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Wasted), static (StockAdjustmentLineRow r, decimal? v) => r.Wasted = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
-                            <td class="cell-text muted">@State!.UnitOf(row.Item?.Id)</td>
-                            <td>
-                                <PickField TItem="WastageReason?" Items="Reasons" TextOf="r => r?.ToString() ?? string.Empty" CssClass="cell-field" Deferred="true"
-                                           Value="row.Reason" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Reason), static (StockAdjustmentLineRow r, WastageReason? v) => r.Reason = v))" />
-                            </td>
-                        }
-                        else
-                        {
-                            <td><NumberField TValue="decimal?" Value="row.After" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.After), static (StockAdjustmentLineRow r, decimal? v) => r.After = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
-                            <td><NumberField TValue="decimal?" Value="row.Change" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Change), static (StockAdjustmentLineRow r, decimal? v) => r.Change = v))" Format="+#,0.####;-#,0.####;0" CssClass="cell-field" /></td>
-                            <td class="cell-text muted">@State!.UnitOf(row.Item?.Id)</td>
-                        }
-                    </Row>
-                </LineGrid>
+                @* As a purchase order's lines: empty rows to the foot of the card, the next opening once the line above it has its item. *@
+                <LineGrid @ref="_lines" TRow="StockAdjustmentLineRow" Items="State!.Lines" Columns="Columns" NewItem="@(State!.IsEditable ? State!.NewLine : null)" Fills="true" ReadOnly="!State!.IsEditable"
+                          Reorderable="State!.IsEditable" InsertKey="State!.IsEditable" OpensAddRow="@(static (StockAdjustmentLineRow line) => line.Item is not null)" @bind-SelectedItem="State!.SelectedLine" />
             </div>
-            @if (State!.IsEditable)
-            {
-                <div class="button-row form-extra">
-                    <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+            <div class="lines-footer">
+                <div class="button-row">
+                    @if (State!.IsEditable)
+                    {
+                        <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync" Tooltip="Insert key" />
+                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
+                    }
+                    <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                 </div>
-            }
+            </div>
         </div>
     </section>
 </CascadingValue>
 
 @code {
-    private static readonly WastageReason?[] Reasons = [.. StockAdjustmentForm.Reasons.Select(r => (WastageReason?)r)];
-
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);
 
-    private string PlaceTitle => State!.IsWastage
-        ? "A place the item has stock at."
-        : "A place the item is at. Leave it empty for a new place, typed beside it: stock found, or opening stock.";
-}
+    private static readonly WastageReason?[] Reasons = [.. StockAdjustmentForm.Reasons.Select(r => (WastageReason?)r)];
 
-@code {
-    // Print: the form's slip as it shows now (a count sheet's blind or with what the system holds).
+    private LineGrid<StockAdjustmentLineRow>? _lines;
+
+    // The lines' columns: each a box while the form takes typing, and text to read once it's posted.
+    private IReadOnlyList<LineColumn<StockAdjustmentLineRow>> Columns => State!.IsWastage ? _wastageColumns : _adjustmentColumns;
+
+    private readonly IReadOnlyList<LineColumn<StockAdjustmentLineRow>> _wastageColumns;
+    private readonly IReadOnlyList<LineColumn<StockAdjustmentLineRow>> _adjustmentColumns;
+
+    public StockAdjustmentFormView()
+    {
+        LineColumn<StockAdjustmentLineRow> item = new("Item", l => l.Item?.Name)
+        {
+            CssClass = "col-item",
+            Edit = row => @<PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px"
+                                          Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Item), static (StockAdjustmentLineRow r, ReceivingItemChoice? v) => r.Item = v))" />,
+        };
+        LineColumn<StockAdjustmentLineRow> onHand = new("On Hand", l => l.Item is null ? null : l.OnHand)
+        {
+            CssClass = "col-number", IsNumber = true, Excel = l => l.Item is null ? null : ExportTableButton.QuantityCell(l.OnHand),
+            Show = row => @<span class="muted">@(row.Item is null ? null : row.OnHand.ToString("#,0.####", System.Globalization.CultureInfo.CurrentCulture))</span>,
+        };
+        LineColumn<StockAdjustmentLineRow> unit = new("Unit", l => State!.UnitOf(l.Item?.Id)) { CssClass = "col-unit", Show = row => @<span class="muted">@State!.UnitOf(row.Item?.Id)</span> };
+        _wastageColumns =
+        [
+            item,
+            PlaceColumn("A place the item has stock at.", allowEmpty: false),
+            onHand,
+            new("Wasted", l => l.Wasted)
+            {
+                CssClass = "col-number", IsNumber = true, Format = "#,0.####", Tooltip = "In standard unit", Excel = l => l.Wasted is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+                Edit = row => @<NumberField TValue="decimal?" Value="row.Wasted" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Wasted), static (StockAdjustmentLineRow r, decimal? v) => r.Wasted = v))"
+                                            Format="#,0.####" Min="0" CssClass="cell-field" />,
+            },
+            unit,
+            new("Reason", l => l.Reason?.ToString())
+            {
+                CssClass = "col-reason",
+                Edit = row => @<PickField TItem="WastageReason?" Items="Reasons" TextOf="r => r?.ToString() ?? string.Empty" CssClass="cell-field" Deferred="true"
+                                          Value="row.Reason" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Reason), static (StockAdjustmentLineRow r, WastageReason? v) => r.Reason = v))" />,
+            },
+        ];
+        _adjustmentColumns =
+        [
+            item,
+            PlaceColumn("A place the item is at. Leave it empty for a new place, typed beside it: stock found, or opening stock.", allowEmpty: true),
+            new("Location", l => l.Location?.Name)
+            {
+                CssClass = "col-location",
+                Edit = row => @<PickField TItem="LocationDetail" Items="State!.LocationsFor(row)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true" Disabled="@(!row.IsNewPlace)"
+                                          Value="row.Location" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Location), static (StockAdjustmentLineRow r, LocationDetail? v) => r.Location = v))" />,
+            },
+            new("Shelf", l => l.Sublocation)
+            {
+                CssClass = "col-sublocation",
+                Edit = row => @<TextField Value="@row.Sublocation" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Sublocation), static (StockAdjustmentLineRow r, string v) => r.Sublocation = v))"
+                                          ReadOnly="@(!row.IsNewPlace)" CssClass="cell-field" />,
+            },
+            onHand,
+            new("New Qty", l => l.After)
+            {
+                CssClass = "col-number", IsNumber = true, Format = "#,0.####", Tooltip = "Difference is calculated", Excel = l => l.After is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+                Edit = row => @<NumberField TValue="decimal?" Value="row.After" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.After), static (StockAdjustmentLineRow r, decimal? v) => r.After = v))"
+                                            Format="#,0.####" Min="0" CssClass="cell-field" />,
+            },
+            new("Difference", l => l.Change)
+            {
+                CssClass = "col-number", IsNumber = true, Format = "+#,0.####;-#,0.####;0", Tooltip = "+ in, − out, in standard unit", Excel = l => l.Change is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+                Edit = row => @<NumberField TValue="decimal?" Value="row.Change" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Change), static (StockAdjustmentLineRow r, decimal? v) => r.Change = v))"
+                                            Format="+#,0.####;-#,0.####;0" CssClass="cell-field" />,
+            },
+            unit,
+        ];
+    }
+
+    private LineColumn<StockAdjustmentLineRow> PlaceColumn(string tooltip, bool allowEmpty) => new("Place", l => l.Place?.Place)
+    {
+        CssClass = "col-place", Tooltip = tooltip,
+        Edit = row => @<PickField TItem="StockAtPlace" Items="State!.PlacesFor(row)" TextOf="State!.PlaceText" CssClass="cell-field" Deferred="true" PopupWidth="340px" AllowEmpty="allowEmpty"
+                                          Value="row.Place" ValueChanged="@(Cells.Of(row, nameof(StockAdjustmentLineRow.Place), static (StockAdjustmentLineRow r, StockAtPlace? v) => r.Place = v))" />,
+    };
+
+    // Insert Line: a blank line above the one picked, or at the bottom, its Item taking the cursor; one undo step.
+    private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;
+
+    // Print: the form's slip as it shows now.
     private void Print() => Previews.Show(FormPrints.Of(State, DateTime.Now));
 }

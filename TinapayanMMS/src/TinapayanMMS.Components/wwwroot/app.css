@@ -99,6 +99,9 @@ textarea.e-input::placeholder,
 .line-grid td .date-field .e-input-group.e-control-wrapper {
     height: calc(var(--line-row) - 1px);
     min-height: 0;
+    border: none !important;
+    border-radius: 0;
+    background: transparent;
 }
 
 .line-grid td .e-input-group input.e-input,
@@ -743,18 +746,24 @@ textarea.e-input::placeholder,
     min-width: 900px;
 }
 
-/* An order's Purchase and Receive tabs and a material transfer show whole: their rows take what's under them leaves (the
+/* An order's Purchase and Receive tabs, a material transfer, a return and Stock Control's forms show whole: their rows take what's under them leaves (the
    VAT, remarks and totals; what has come and the slips; the remarks), five rows at the least, and scroll by
    themselves past that. A window too low for those scrolls the card. */
 .order-lines,
 .receipt-lines,
-.material-lines {
+.material-lines,
+.return-lines,
+.wastage-lines,
+.adjustment-lines,
+.count-lines,
+.transfer-lines {
     flex: 1 0 0px;
     min-height: calc(6 * var(--line-row));
     margin-bottom: 0;
 }
 
-.material-lines ~ .form-row:last-child {
+.material-lines ~ .form-row:last-child,
+.return-lines ~ .form-row:last-child {
     margin-bottom: 0;
 }
 
@@ -894,9 +903,18 @@ textarea.e-input::placeholder,
     min-width: 900px;
 }
 
-/* What it takes back reads "PO-2026-0001 · Bread Flour" in 240px; the card scrolls sideways under that. */
+/* What it takes back reads "PO-2026-0001 · Bread Flour" in 240px; the card scrolls sideways under that, sooner with the
+   shelf's column (Settings) and what has been returned. */
 .return-lines .line-grid {
-    min-width: 1080px;
+    min-width: calc(910px + var(--shelf-column, 0px) + var(--moved-column, 0px));
+}
+
+.return-lines:has(th.col-sublocation) {
+    --shelf-column: 89px;
+}
+
+.return-lines:has(th.col-moved) {
+    --moved-column: 107px;
 }
 
 .receipt-lines .line-grid th.col-number,
@@ -1011,7 +1029,11 @@ textarea.e-input::placeholder,
 .order-lines .line-grid td.cell-text,
 .receipt-lines .line-grid td.cell-text,
 .material-lines .line-grid td.cell-text,
-.return-lines .line-grid td.cell-text {
+.return-lines .line-grid td.cell-text,
+.wastage-lines .line-grid td.cell-text,
+.adjustment-lines .line-grid td.cell-text,
+.count-lines .line-grid td.cell-text,
+.transfer-lines .line-grid td.cell-text {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1048,8 +1070,18 @@ textarea.e-input::placeholder,
     width: 240px;
 }
 
+/* Every column shows beside the list in the window at its usual size; the card scrolls sideways under that, rather than
+   squeeze the item to nothing. */
+.wastage-lines .line-grid {
+    min-width: 900px;
+}
+
+.transfer-lines .line-grid {
+    min-width: 870px;
+}
+
 .adjustment-lines .line-grid {
-    min-width: 1200px;
+    min-width: 920px;
 }
 
 .wastage-lines .line-grid th.col-number,
@@ -1071,27 +1103,39 @@ textarea.e-input::placeholder,
     width: 120px;
 }
 
-/* A count sheet's table fits beside the list with nothing to scroll: its columns narrower than the forms' typed ones. */
+.adjustment-lines .line-grid th.col-location {
+    width: 100px;
+}
+
+/* A count sheet's table fits beside the list with nothing to scroll: its columns narrower than the forms' typed ones; so do an
+   adjustment's, which has the most. */
 .count-lines .line-grid th.col-location {
     width: 140px;
 }
 
+.adjustment-lines .line-grid th.col-number,
 .count-lines .line-grid th.col-number {
     width: 76px;
+}
+
+.adjustment-lines .line-grid th.col-place {
+    width: 170px;
 }
 
 .count-lines .line-grid th.col-unit {
     width: 48px;
 }
 
-.adjustment-lines .line-grid th.col-date,
-.count-lines .line-grid th.col-date {
-    width: 130px;
-}
-
-.adjustment-lines .line-grid th.col-sublocation,
 .transfer-lines .line-grid th.col-sublocation {
     width: 80px;
+}
+
+.adjustment-lines .line-grid th.col-sublocation {
+    width: 56px;
+}
+
+.adjustment-lines .line-grid th.col-unit {
+    width: 40px;
 }
 
 .wastage-lines .line-grid th.col-reason {

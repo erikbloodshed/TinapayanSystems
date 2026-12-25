@@ -635,8 +635,9 @@ it, or **+** for a new one.
   **Date** on the slip, the **Location** its lines are taken from (your own default location to start with, else the
   shop's) and who took the materials (**Received By**). Then its lines, typed straight into the table as an order's
   Receive tab is: empty rows wait under them to the foot of the table, the next opening once the row above has its
-  item. The **Insert** key puts a blank row in above the one picked, **Remove** takes the row picked away, and a row is
-  dragged by its row header. With more lines than fit, the table scrolls by itself. **Excel**, under it, saves the lines
+  item. **Insert Line** (or the **Insert** key) puts a blank row in above the one picked, **Remove Line** takes the row picked
+  away, and a row is dragged by its row header. A row left blank between two others isn't passed by: Save asks for its
+  item. With more lines than fit, the table scrolls by itself. **Excel**, under it, saves the lines
   as a workbook.
   - **Item**: pick it, and the line starts in its issuing unit (a bag, say); switch the **Unit** to another of its units
     if you like, and type the **Quantity**.
@@ -693,6 +694,13 @@ Stock control is four screens, in the Menu under **Inventory** and a click apart
 Purchase Orders' is (section 6): **Number** (a dash while a draft has none yet), **Status** and **Date**. Point at a number to
 see who made a wastage report or an adjustment, or a count sheet's or a transfer's remarks. Click one to open it, or **+**
 for a new one. Every change to stock here is in the item's standard unit (kg, say).
+
+The lines of a wastage report, an adjustment and a transfer are typed straight into the table, as a purchase order's are
+(section 6): empty rows wait under them to the foot of the card, the next opening once the row above has its item.
+**Insert Line** (or the **Insert** key) puts a blank row in above the one picked, **Remove Line** takes the row picked away,
+and a row is dragged by its row header to another place. A row left blank between two others isn't passed by: Save asks for
+its item. **Excel**, under the lines of all four, saves them as a workbook. Once a form is posted, a click on a heading
+sorts its lines.
 
 - **Wastage** records stock that's spoiled, spilled or past its date. For each line, pick the item, then the place it's
   at (each shows how much is there), type how much was wasted, and pick why: Expired, Damaged, Spoiled, Spilled,

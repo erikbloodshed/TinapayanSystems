@@ -4,6 +4,7 @@ using System.Globalization;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Purchasing;
 using TinapayanMMS.UseCases.Settings;
 
@@ -43,7 +44,7 @@ public sealed partial class PurchaseOrderForm
     public ObservableCollection<ReceivedLineRow> ReceiveLines { get; } = [];
 
     /// <summary>
-    /// The Receive tab's add rows and Insert Line's: empty, as the table's ten empty rows are drawn, each taking the day and
+    /// The Receive tab's add rows and Insert Line's: empty, as the table's empty rows are drawn, each taking the day and
     /// the DR of the row above it, or today, as it's first typed into (StartReceiveRow). Made with the day, the ten made at
     /// once would all have today's, though the row above them was typed another.
     /// </summary>
@@ -404,7 +405,7 @@ public sealed partial class PurchaseOrderForm
 
     // The tab's rows as Save sends them. A field whose column is left out sends what the row would start with.
     private IReadOnlyList<ReceivedLineDetail> ReceivedPart() =>
-        [.. ToSave(ReceiveLines, static l => l.IsBlank).Select(l => new ReceivedLineDetail(
+        [.. ReceiveLines.ToSave(static l => l.IsBlank).Select(l => new ReceivedLineDetail(
             l.Id, l.OrderLineId ?? 0, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.Location?.Id ?? 0, SublocationSent(l),
             l.ReceivedOn ?? _view.Today, Kept(l.Reference)))];
 

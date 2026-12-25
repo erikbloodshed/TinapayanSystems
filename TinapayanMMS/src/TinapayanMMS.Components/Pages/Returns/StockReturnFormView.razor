@@ -77,10 +77,9 @@
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
-        <div class="tab-card">
-            <h2 class="section-header">Lines</h2>
+        <div class="tab-card tab-card-fill">
             <div class="table-card-lines return-lines">
-                <LineGrid @ref="_lines" TRow="ReturnLineRow" Items="State!.Lines" Columns="Columns" NewItem="State!.NewLine" BlankRows="10" ReadOnly="@(!State!.CanEditLines)" ClosedRows="true"
+                <LineGrid @ref="_lines" TRow="ReturnLineRow" Items="State!.Lines" Columns="Columns" NewItem="State!.NewLine" Fills="true" ReadOnly="@(!State!.CanEditLines)" ClosedRows="true"
                           Reorderable="State!.CanEditLines" InsertKey="State!.CanEditLines" OpensAddRow="@(static (ReturnLineRow row) => row.SourceLineId is not null)"
                           @bind-SelectedItem="State!.SelectedLine" />
             </div>
@@ -89,7 +88,8 @@
                 <div class="button-row">
                     @if (State!.CanEditLines)
                     {
-                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                        <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync" Tooltip="Insert key" />
+                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
                     }
                     <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                 </div>
@@ -108,6 +108,9 @@
     private ReceivingFields Fields => State!.Choices.Fields;
 
     private LineGrid<ReturnLineRow>? _lines;
+
+    // Insert Line: a blank line above the one picked, or at the bottom, its Item taking the cursor; one undo step.
+    private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;
 
     // The lines' columns: each a box while the return takes typing, and text to read once it's returned. What it takes back,
     // and where, is headed by the way it goes.

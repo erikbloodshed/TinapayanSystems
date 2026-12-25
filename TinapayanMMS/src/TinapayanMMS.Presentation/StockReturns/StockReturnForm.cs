@@ -44,7 +44,7 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
         _queries = queries;
         _editor = editor;
         _user = user;
-        NewLine = () => Watched(new ReturnLineRow(), started: false);
+        NewLine = () => Watched(new ReturnLineRow());
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(Direction) or nameof(Supplier) or nameof(Department) && !IsBusyApplying)
@@ -414,8 +414,10 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
         SelectedLine = null;
     }
 
-    private ReturnLineRow Watched(ReturnLineRow row, bool started = true)
+    // A blank row, new or put back by Undo, is started by the first thing typed into it.
+    private ReturnLineRow Watched(ReturnLineRow row)
     {
+        var started = !row.IsBlank;
         row.PropertyChanged += (_, e) =>
         {
             if (!started && !IsBusyApplying)
@@ -463,7 +465,7 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
     public StockReturnFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override StockReturnFormSnapshot CaptureSnapshot() =>
-        new(EditingId, Direction, Supplier?.Id, Department?.Id, _returnedOn, Reference, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]);
+        new(EditingId, Direction, Supplier?.Id, Department?.Id, _returnedOn, Reference, Remarks, [.. Lines.ToSave(static l => l.IsBlank).Select(l => l.ToSnapshot())]);
 
     protected override void RestoreSnapshot(StockReturnFormSnapshot snapshot, StockReturnFormSnapshot? settledThen)
     {
@@ -503,7 +505,7 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
             new StockReturnDetail(
                 EditingId, Number ?? string.Empty, Direction, Status, _returnedOn, toSupplier ? Supplier?.Id : null, toSupplier ? null : Department?.Id,
                 Kept(Reference), Kept(Remarks), 0, null, null,
-                [.. Lines.Where(l => !l.IsBlank).Select(l => new StockReturnLineDetail(
+                [.. Lines.ToSave(static l => l.IsBlank).Select(l => new StockReturnLineDetail(
                     l.Id, toSupplier ? l.SourceLineId : null, toSupplier ? null : l.SourceLineId, l.Quantity ?? 0m, l.Location?.Id ?? 0, l.Sublocation,
                     l.ReturnedOn ?? _returnedOn, Kept(l.Reason)))]),
             SavedVersionToSend, SaveKeyToSend);

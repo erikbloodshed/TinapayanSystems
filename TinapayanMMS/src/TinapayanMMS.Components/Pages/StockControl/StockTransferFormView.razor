@@ -51,8 +51,7 @@
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
-        <div class="tab-card">
-            <h2 class="section-header">Lines</h2>
+        <div class="tab-card tab-card-fill">
             @if (Editable)
             {
                 @* From and To are helpers, not saved: no undo step of their own. *@
@@ -72,42 +71,20 @@
                 </CascadingValue>
             }
             <div class="table-card-lines transfer-lines">
-                <LineGrid TRow="StockTransferLineRow" Items="State!.Lines" NewItem="@(Editable ? State!.NewLine : null)" ReadOnly="!Editable" @bind-SelectedItem="State!.SelectedLine">
-                    <Header>
-                        <th class="col-item">Item</th>
-                        <th class="col-place">From</th>
-                        <th class="col-location">To</th>
-                        <th class="col-sublocation">Shelf</th>
-                        <th class="col-number" data-title="In standard unit">Quantity</th>
-                        <th class="col-unit">Unit</th>
-                    </Header>
-                    <Row Context="row">
-                        <td>
-                            <PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px"
-                                       Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.Item), static (StockTransferLineRow r, ReceivingItemChoice? v) => r.Item = v))">
-                            </PickField>
-                        </td>
-                        <td>
-                            <PickField TItem="StockAtPlace" Items="State!.PlacesFor(row)" TextOf="State!.PlaceText" CssClass="cell-field" Deferred="true" PopupWidth="340px"
-                                       Value="row.Place" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.Place), static (StockTransferLineRow r, StockAtPlace? v) => r.Place = v))" />
-                        </td>
-                        <td>
-                            <PickField TItem="LocationDetail" Items="State!.LocationsFor(row.To)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true"
-                                       Value="row.To" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.To), static (StockTransferLineRow r, LocationDetail? v) => r.To = v))" />
-                        </td>
-                        <td><TextField Value="@row.ToSublocation" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.ToSublocation), static (StockTransferLineRow r, string v) => r.ToSublocation = v))" CssClass="cell-field"
-                                       Tooltip="@(row.To is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" /></td>
-                        <td><NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.Quantity), static (StockTransferLineRow r, decimal? v) => r.Quantity = v))" Format="#,0.####" Min="0" CssClass="cell-field" /></td>
-                        <td class="cell-text muted">@State!.UnitOf(row.Item?.Id)</td>
-                    </Row>
-                </LineGrid>
+                @* As a purchase order's lines: empty rows to the foot of the card, the next opening once the line above it has its item. *@
+                <LineGrid @ref="_lines" TRow="StockTransferLineRow" Items="State!.Lines" Columns="_columns" NewItem="@(Editable ? State!.NewLine : null)" Fills="true" ReadOnly="!Editable"
+                          Reorderable="Editable" InsertKey="Editable" OpensAddRow="@(static (StockTransferLineRow line) => line.Item is not null)" @bind-SelectedItem="State!.SelectedLine" />
             </div>
-            @if (Editable)
-            {
-                <div class="button-row form-extra">
-                    <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+            <div class="lines-footer">
+                <div class="button-row">
+                    @if (Editable)
+                    {
+                        <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync" Tooltip="Insert key" />
+                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
+                    }
+                    <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                 </div>
-            }
+            </div>
         </div>
     </section>
 </CascadingValue>
@@ -117,9 +94,50 @@
     private RowHandlers Cells => _cells ??= new(this);
 
     private bool Editable => CurrentUser.CanEdit(AccessArea.StockControl) && !State!.IsPosted;
-}
 
-@code {
-    // Print: the form's slip as it shows now (a count sheet's blind or with what the system holds).
+    private LineGrid<StockTransferLineRow>? _lines;
+
+    // The lines' columns: each a box while the transfer takes typing, and text to read once it's posted.
+    private readonly IReadOnlyList<LineColumn<StockTransferLineRow>> _columns;
+
+    public StockTransferFormView() => _columns =
+    [
+        new("Item", l => l.Item?.Name)
+        {
+            CssClass = "col-item",
+            Edit = row => @<PickField TItem="ReceivingItemChoice" Items="State!.ItemsFor(row)" TextOf="i => i.Name" CssClass="cell-field" Deferred="true" PopupWidth="340px"
+                                          Value="row.Item" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.Item), static (StockTransferLineRow r, ReceivingItemChoice? v) => r.Item = v))" />,
+        },
+        new("From", l => l.Place?.Place)
+        {
+            CssClass = "col-place",
+            Edit = row => @<PickField TItem="StockAtPlace" Items="State!.PlacesFor(row)" TextOf="State!.PlaceText" CssClass="cell-field" Deferred="true" PopupWidth="340px"
+                                          Value="row.Place" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.Place), static (StockTransferLineRow r, StockAtPlace? v) => r.Place = v))" />,
+        },
+        new("To", l => l.To?.Name)
+        {
+            CssClass = "col-location",
+            Edit = row => @<PickField TItem="LocationDetail" Items="State!.LocationsFor(row.To)" TextOf="l => l.Name" CssClass="cell-field" Deferred="true"
+                                          Value="row.To" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.To), static (StockTransferLineRow r, LocationDetail? v) => r.To = v))" />,
+        },
+        new("Shelf", l => l.ToSublocation)
+        {
+            CssClass = "col-sublocation",
+            Edit = row => @<TextField Value="@row.ToSublocation" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.ToSublocation), static (StockTransferLineRow r, string v) => r.ToSublocation = v))" CssClass="cell-field"
+                                      Tooltip="@(row.To is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null)" />,
+        },
+        new("Quantity", l => l.Quantity)
+        {
+            CssClass = "col-number", IsNumber = true, Format = "#,0.####", Tooltip = "In standard unit", Excel = l => l.Quantity is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+            Edit = row => @<NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(StockTransferLineRow.Quantity), static (StockTransferLineRow r, decimal? v) => r.Quantity = v))"
+                                            Format="#,0.####" Min="0" CssClass="cell-field" />,
+        },
+        new("Unit", l => State!.UnitOf(l.Item?.Id)) { CssClass = "col-unit", Show = row => @<span class="muted">@State!.UnitOf(row.Item?.Id)</span> },
+    ];
+
+    // Insert Line: a blank line above the one picked, or at the bottom, its Item taking the cursor; one undo step.
+    private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;
+
+    // Print: the form's slip as it shows now.
     private void Print() => Previews.Show(FormPrints.Of(State, DateTime.Now));
 }

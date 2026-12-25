@@ -1,5 +1,6 @@
 using System.Globalization;
 using TinapayanMMS.ApplicationCore.Rules;
+using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Purchasing;
 
 namespace TinapayanMMS.Presentation.Purchasing;
@@ -52,7 +53,7 @@ public sealed partial class PurchaseOrderForm
     // Save settles the tab with stock (docs/adr/0045), warning first of what comes to more than was ordered.
     private async Task SaveStockAsync(bool completes = false)
     {
-        var over = CanReceive && !completes ? OverText(TypedOf(ToSave(ReceiveLines, static l => l.IsBlank))) ?? string.Empty : string.Empty;
+        var over = CanReceive && !completes ? OverText(TypedOf(ReceiveLines.ToSave(static l => l.IsBlank))) ?? string.Empty : string.Empty;
         if (over.Length > 0)
         {
             await RunWithConfirmationAsync($"{over}Save it into stock?", () => SendStockAsync(completes));

@@ -84,7 +84,8 @@
                 <div class="button-row">
                     @if (State!.CanEditLines)
                     {
-                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
+                        <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync" Tooltip="Insert key" />
+                        <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
                     }
                     <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                 </div>
@@ -101,6 +102,9 @@
     private RowHandlers Cells => _cells ??= new(this);
 
     private LineGrid<TransferLineRow>? _lines;
+
+    // Insert Line: a blank line above the one picked, or at the bottom, its Item taking the cursor; one undo step.
+    private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;
 
     // The lines' columns: each a box while the transfer takes typing, and text to read once it's transferred. Transferred
     // shows once something has been.

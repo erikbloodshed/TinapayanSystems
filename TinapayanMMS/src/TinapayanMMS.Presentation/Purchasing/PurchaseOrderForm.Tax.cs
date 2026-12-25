@@ -2,6 +2,7 @@ using System.Globalization;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.Presentation.Purchasing;
@@ -195,7 +196,7 @@ public sealed partial class PurchaseOrderForm
     // A price the form took off a line, with none known in its place, isn't one given free: that's a 0 typed.
     private void EnsurePricesKnown()
     {
-        if (ToSave(Lines, static l => l.IsBlank).Select((line, i) => (Line: line, At: i + 1)).FirstOrDefault(l => l.Line is { IsFilled: true, UnitPrice: null }) is { Line: { } none } found)
+        if (Lines.ToSave(static l => l.IsBlank).Select((line, i) => (Line: line, At: i + 1)).FirstOrDefault(l => l.Line is { IsFilled: true, UnitPrice: null }) is { Line: { } none } found)
         {
             throw new BusinessRuleException($"Line {found.At}: no price is known for {none.Item?.Name}. Type its price, or 0 if it's free.");
         }

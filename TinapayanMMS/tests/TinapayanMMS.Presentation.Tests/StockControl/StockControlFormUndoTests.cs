@@ -142,6 +142,84 @@ public class StockControlFormUndoTests
         return Task.CompletedTask;
     });
 
+    // The table's first empty row is made as it's drawn, before To is picked.
+    [Test]
+    public Task A_transfers_new_line_goes_where_To_says_once_its_typed_into() => UiThread.RunAsync(() =>
+    {
+        using var view = new StockTransfersState(Stand.In, Stand.In, Stand.In, new InMemoryViewStateStore(), Clock(), Logger);
+        Open(view, () => view.List.NewInList());
+        var form = view.Form!;
+        var (first, itsOwn) = (form.NewLine(), form.NewLine());
+        form.To = Stand.Choices.Locations[1];
+        form.ToSublocation = "C1";
+        (first.To, first.ToSublocation).Should().Be((null, string.Empty));
+
+        first.Item = Stand.Choices.Items[0];
+        itsOwn.To = Stand.Choices.Locations[0];
+        itsOwn.Item = Stand.Choices.Items[1];
+
+        (first.To, first.ToSublocation).Should().Be((Stand.Choices.Locations[1], "C1"));
+        (itsOwn.To, itsOwn.ToSublocation).Should().Be((Stand.Choices.Locations[0], string.Empty), "it was given a place of its own first");
+        return Task.CompletedTask;
+    });
+
+    [Test]
+    public Task A_transfers_line_with_its_shelf_typed_first_still_goes_where_To_says() => UiThread.RunAsync(() =>
+    {
+        using var view = new StockTransfersState(Stand.In, Stand.In, Stand.In, new InMemoryViewStateStore(), Clock(), Logger);
+        Open(view, () => view.List.NewInList());
+        var form = view.Form!;
+        form.To = Stand.Choices.Locations[0];
+        form.ToSublocation = "A1";
+        var line = form.NewLine();
+
+        line.ToSublocation = "B2";
+
+        (line.To, line.ToSublocation).Should().Be((Stand.Choices.Locations[0], "B2"));
+        return Task.CompletedTask;
+    });
+
+    // Undo draws every line anew, a blank one between two others with them.
+    [Test]
+    public Task A_blank_line_put_back_by_Undo_still_goes_where_To_says() => UiThread.RunAsync(() =>
+    {
+        using var view = new StockTransfersState(Stand.In, Stand.In, Stand.In, new InMemoryViewStateStore(), Clock(), Logger);
+        Open(view, () => view.List.NewInList());
+        var form = view.Form!;
+        Edit(form, () => Apply(form, new AddByLocation(0)));
+        form.To = Stand.Choices.Locations[1];
+        Edit(form, () => form.Lines.Insert(1, form.NewLine()));
+        Edit(form, () => form.Lines[0].Quantity = 1m);
+        form.TryUndo().Should().BeTrue();
+        var blank = form.Lines[1];
+        blank.IsBlank.Should().BeTrue();
+
+        blank.Item = Stand.Choices.Items[0];
+
+        blank.To.Should().Be(Stand.Choices.Locations[1]);
+        return Task.CompletedTask;
+    });
+
+    // Left out, the lines under it would be numbered one short of the table's rows.
+    [Test]
+    public Task A_row_left_blank_between_two_others_is_saved_to_be_refused_by_its_number() => UiThread.RunAsync(() =>
+    {
+        using var view = new AdjustmentsState(new StockAdjustmentServices(Stand.In, Stand.In, Stand.In), Keeper(), new InMemoryViewStateStore(), Clock(), Logger);
+        Open(view, () => view.List.NewInList());
+        var form = view.Form!;
+        Edit(form, () => Apply(form, new PickPlace(0, 5)));
+        Edit(form, () => Apply(form, new PickPlace(1, 6)));
+
+        Edit(form, () => form.Lines.Insert(1, form.NewLine()));
+        form.Snapshot().Lines.Select(l => l.ItemId).Should().Equal(1, null, 1);
+
+        form.TryUndo().Should().BeTrue();
+        form.Lines.Should().OnlyContain(l => !l.IsBlank).And.HaveCount(2);
+        form.Lines.Add(form.NewLine());
+        form.Snapshot().Lines.Should().HaveCount(2, "one left blank at the bottom is no line");
+        return Task.CompletedTask;
+    });
+
     // A wastage report has no Location column: a line whose place has nothing left now (all of it wasted, here) still
     // names its place, at 0, on the screen and on the printout.
     [Test]

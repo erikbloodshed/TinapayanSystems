@@ -469,7 +469,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
     public StockAdjustmentFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override StockAdjustmentFormSnapshot CaptureSnapshot() =>
-        new(EditingId, _adjustedOn, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]);
+        new(EditingId, _adjustedOn, Remarks, [.. Lines.ToSave(static l => l.IsBlank).Select(l => l.ToSnapshot())]);
 
     protected override void RestoreSnapshot(StockAdjustmentFormSnapshot snapshot, StockAdjustmentFormSnapshot? settledThen)
     {
@@ -502,7 +502,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
     private StockAdjustmentSaveRequest Request() => new(
         new StockAdjustmentDetail(
             EditingId, Kind, null, AdjustmentStatus.Draft, _adjustedOn, Remarks.Trim(), null, 0, null, null, null, null,
-            [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot()).Select(l => new StockAdjustmentLineDetail(
+            [.. Lines.ToSave(static l => l.IsBlank).Select(l => l.ToSnapshot()).Select(l => new StockAdjustmentLineDetail(
                 l.ItemId ?? 0, l.LocationId ?? 0, l.Sublocation.Trim(), 0m, l.Change ?? 0m, IsWastage ? l.Reason : null,
                 l.TypedInUnitId))]),
         SavedVersionToSend, SaveKeyToSend);

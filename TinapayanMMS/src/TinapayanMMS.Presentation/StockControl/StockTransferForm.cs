@@ -16,69 +16,6 @@ using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Presentation.StockControl;
 
-/// <summary>A transfer's line, typed straight into its table: the item, one of its places with stock (docs/adr/0049), where it goes, how much.</summary>
-public sealed class StockTransferLineRow : ObservableRow
-{
-    private ReceivingItemChoice? _item;
-
-    public ReceivingItemChoice? Item
-    {
-        get => _item;
-        set
-        {
-            var was = _item?.Id;
-            if (RaiseAndSetIfChanged(ref _item, value) && Place is { } place && place.ItemId != value?.Id)
-            {
-                Place = null;
-            }
-
-            if (was != value?.Id)
-            {
-                TypedInUnitId = value?.StandardUnitId;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Its item's standard unit as its quantity was typed (docs/adr/0044): the item read again in another, the save refuses
-    /// the line until it's typed again.
-    /// </summary>
-    public int? TypedInUnitId { get; set; }
-
-    private StockAtPlace? _place;
-
-    /// <summary>Where it comes from: one of the item's places with stock.</summary>
-    public StockAtPlace? Place { get => _place; set => RaiseAndSetIfChanged(ref _place, value); }
-
-    private decimal? _quantity;
-
-    public decimal? Quantity
-    {
-        get => _quantity;
-        set
-        {
-            if (RaiseAndSetIfChanged(ref _quantity, value))
-            {
-                TypedInUnitId = Item?.StandardUnitId;
-            }
-        }
-    }
-
-    private LocationDetail? _to;
-
-    public LocationDetail? To { get => _to; set => RaiseAndSetIfChanged(ref _to, value); }
-
-    private string _toSublocation = string.Empty;
-
-    public string ToSublocation { get => _toSublocation; set => RaiseAndSetIfChanged(ref _toSublocation, value ?? string.Empty); }
-
-    /// <summary>Blank while nothing of its own is typed: where it goes comes from the form's To, for every new line.</summary>
-    public bool IsBlank => Item is null && Place is null && Quantity is null;
-
-    public StockTransferLineSnapshot ToSnapshot() =>
-        new(Item?.Id, Place?.LocationId, Place?.Sublocation, To?.Id, ToSublocation, Quantity, TypedInUnitId);
-}
-
 public sealed record StockTransferLineSnapshot(
     int? ItemId, int? LocationId, string? Sublocation, int? ToLocationId, string ToSublocation, decimal? Quantity, int? TypedInUnitId = null);
 
@@ -113,7 +50,7 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
         _view = view;
         _queries = queries;
         _editor = editor;
-        NewLine = () => Watched(new StockTransferLineRow { To = To, ToSublocation = ToSublocation });
+        NewLine = () => Watched(new StockTransferLineRow());
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is not (nameof(HasUnsavedChanges) or nameof(TabTitle)))
@@ -270,6 +207,10 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
 
     public ObservableCollection<StockTransferLineRow> Lines { get; } = [];
 
+    /// <summary>
+    /// The table's add rows and Insert Line's: empty, as its empty rows are drawn, each going to the form's To as it's first
+    /// typed into. Made with it, the first would miss a To picked after the table was drawn.
+    /// </summary>
     public Func<StockTransferLineRow> NewLine { get; }
 
     private StockTransferLineRow? _selectedLine;
@@ -426,16 +367,43 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
             ?? new StockAtPlace(
                 itemId, locationId, Choices.Locations.FirstOrDefault(l => l.Id == locationId)?.Name ?? "its place", line.Sublocation ?? string.Empty, 0m);
 
+    // A blank row, new or put back by Undo, is started by the first thing typed into it.
     private StockTransferLineRow Watched(StockTransferLineRow row)
     {
-        row.PropertyChanged += (_, _) => History.RefreshDirty();
+        var started = !row.IsBlank;
+        row.PropertyChanged += (_, e) =>
+        {
+            if (!started && !IsBusyApplying)
+            {
+                started = true;
+                StartRow(row, e.PropertyName);
+            }
+
+            History.RefreshDirty();
+        };
         return row;
+    }
+
+    // A row first typed into goes to the form's To, and its shelf, unless that's what was typed: a location of the row's own
+    // keeps the form's shelf off it.
+    private void StartRow(StockTransferLineRow row, string? typed)
+    {
+        if (typed == nameof(StockTransferLineRow.To) || row.To is not null)
+        {
+            return;
+        }
+
+        row.To = To;
+        if (typed != nameof(StockTransferLineRow.ToSublocation) && row.ToSublocation.Length == 0)
+        {
+            row.ToSublocation = ToSublocation;
+        }
     }
 
     public StockTransferFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override StockTransferFormSnapshot CaptureSnapshot() =>
-        new(EditingId, _transferredOn, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]);
+        new(EditingId, _transferredOn, Remarks, [.. Lines.ToSave(static l => l.IsBlank).Select(l => l.ToSnapshot())]);
 
     protected override void RestoreSnapshot(StockTransferFormSnapshot snapshot, StockTransferFormSnapshot? settledThen)
     {
@@ -468,7 +436,7 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
     private StockTransferSaveRequest Request() => new(
         new StockTransferDetail(
             EditingId, null, ReceiptStatus.Draft, _transferredOn, Remarks.Trim(), null, null, null,
-            [.. Lines.Where(l => !l.IsBlank).Select(l => new StockTransferLineDetail(
+            [.. Lines.ToSave(static l => l.IsBlank).Select(l => new StockTransferLineDetail(
                 l.Item?.Id ?? 0, l.Place?.LocationId ?? 0, l.Place?.Sublocation ?? string.Empty, l.To?.Id ?? 0, l.ToSublocation.Trim(), l.Quantity ?? 0m,
                 TypedInUnitId: l.TypedInUnitId))]),
         SavedVersionToSend, SaveKeyToSend);

@@ -43,7 +43,7 @@ public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFor
         _queries = queries;
         _editor = editor;
         _user = user;
-        NewLine = () => Watched(new TransferLineRow(), started: false);
+        NewLine = () => Watched(new TransferLineRow());
         DepartmentPicker = new CategoryPicker<DepartmentDetail>(
             () => Department, department => AsUndoStep(() => Department = department), () => Departments, d => d.Name,
             () => DepartmentSearchText, text => DepartmentSearchText = text, AskToAddDepartmentAsync, view.AddDepartmentAsync, RunSafelyAsync,
@@ -238,7 +238,7 @@ public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFor
     public ObservableCollection<TransferLineRow> Lines { get; } = [];
 
     /// <summary>
-    /// The table's add rows and Insert Line's: empty, as its ten empty rows are drawn, each taking the day of the row above it,
+    /// The table's add rows and Insert Line's: empty, as its empty rows are drawn, each taking the day of the row above it,
     /// or the transfer's, as it's first typed into.
     /// </summary>
     public Func<TransferLineRow> NewLine { get; }
@@ -498,8 +498,10 @@ public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFor
         SelectedLine = null;
     }
 
-    private TransferLineRow Watched(TransferLineRow row, bool started = true)
+    // A blank row, new or put back by Undo, is started by the first thing typed into it.
+    private TransferLineRow Watched(TransferLineRow row)
     {
+        var started = !row.IsBlank;
         row.PropertyChanged += (_, e) =>
         {
             if (!started && !IsBusyApplying)
@@ -533,7 +535,7 @@ public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFor
     public MaterialTransferFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override MaterialTransferFormSnapshot CaptureSnapshot() =>
-        new(EditingId, _transferredOn, Department?.Id, Location?.Id, SlipNumber, ReceivedBy, Remarks, [.. Lines.Where(l => !l.IsBlank).Select(l => l.ToSnapshot())]);
+        new(EditingId, _transferredOn, Department?.Id, Location?.Id, SlipNumber, ReceivedBy, Remarks, [.. Lines.ToSave(static l => l.IsBlank).Select(l => l.ToSnapshot())]);
 
     protected override void RestoreSnapshot(MaterialTransferFormSnapshot snapshot, MaterialTransferFormSnapshot? settledThen)
     {
@@ -569,7 +571,7 @@ public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFor
         new MaterialTransferDetail(
             EditingId, Number ?? string.Empty, Status, _transferredOn, Department?.Id ?? 0, Location?.Id ?? 0, Kept(SlipNumber), Kept(ReceivedBy), Kept(Remarks),
             0, null, null,
-            [.. Lines.Where(l => !l.IsBlank).Select(l => new IssuedLineDetail(
+            [.. Lines.ToSave(static l => l.IsBlank).Select(l => new IssuedLineDetail(
                 l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.Place?.LocationId ?? 0, l.Place?.Sublocation ?? string.Empty,
                 l.IssuedOn ?? _transferredOn))]),
         SavedVersionToSend, SaveKeyToSend);
