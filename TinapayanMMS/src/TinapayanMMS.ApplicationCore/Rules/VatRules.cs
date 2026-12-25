@@ -4,16 +4,9 @@ using TinapayanMMS.Domain.Enums;
 
 namespace TinapayanMMS.ApplicationCore.Rules;
 
-/// <summary>A VAT type to pick, in words.</summary>
-public sealed record VatChoice(VatType Type, string Name);
-
 /// <summary>How prices stand to VAT (docs/adr/0051): none, added on top, or in the price already.</summary>
 public static class VatRules
 {
-    public static IReadOnlyList<VatType> Types { get; } = [VatType.NoVat, VatType.Inclusive, VatType.Exclusive];
-
-    public static IReadOnlyList<VatChoice> Choices { get; } = [.. Types.Select(t => new VatChoice(t, Words(t)))];
-
     /// <summary>A type as the screens and the files say it.</summary>
     public static string Words(VatType type) => type switch
     {

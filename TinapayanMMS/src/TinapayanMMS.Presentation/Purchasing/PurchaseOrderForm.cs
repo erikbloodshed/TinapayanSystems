@@ -21,7 +21,7 @@ namespace TinapayanMMS.Presentation.Purchasing;
 /// Approve right; an approved one's prices confirmed (one above the approved price sends it back) and it's placed; a placed
 /// one completed (asking why while some is still to come), and a completed one reopened; one nothing has come against
 /// cancelled. A reason is asked for (AskReason) where a step needs one.
-/// Each line has its discount, and the order its taxing scheme and its Subtotal, Discount, tax and Total (docs/adr/0027,
+/// Each line has its discount, and the order its VAT and its Subtotal, Discount, tax and Total (docs/adr/0027,
 /// 0042); Copy starts a new order like it.
 /// </summary>
 public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
@@ -29,7 +29,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     private static readonly string[] SavedProperties =
     [
         nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(TabTitle),
-        nameof(CanEditOrder), nameof(TaxRate), nameof(VatType), nameof(TaxText), nameof(Totals),
+        nameof(CanEditOrder), nameof(TaxRate), nameof(VatType), nameof(VatChoices), nameof(Vat), nameof(TaxText), nameof(Totals),
         nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(ReceiveNotYetText), nameof(CanReceive),
     ];
 
@@ -163,7 +163,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
     public bool CanEdit => _user.CanEdit(AccessArea.PurchaseOrders);
 
     /// <summary>
-    /// It can be typed into, its lines, supplier, dates, taxing scheme, prices and the rest: a new order, or a saved one at
+    /// It can be typed into, its lines, supplier, dates, VAT, prices and the rest: a new order, or a saved one at
     /// any step but cancelled, partly received and completed among them (docs/adr/0043), for someone with Edit.
     /// </summary>
     public bool CanEditOrder => CanEdit && (EditingId == 0 || PurchaseOrderRules.CanEdit(Status));

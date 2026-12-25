@@ -88,6 +88,16 @@ public class OrderTablesTests
     }
 
     [Test]
+    public async Task An_order_has_one_VAT_box_and_no_tax_among_its_totals_with_none()
+    {
+        await using var context = AppServices.NewContext().RenderingAsTheWebView();
+        var tab = PurchaseTabOf(context, await NewOrderAsync(context, Line(1, "Flour", 2m, 1250m)));
+
+        tab.FindAll(".order-remarks input").Should().ContainSingle().Which.Id.Should().Be("po-vat");
+        tab.FindAll(".order-totals span:not(.total-value)").Select(s => s.TextContent).Should().Equal("Subtotal", "Total");
+    }
+
+    [Test]
     public async Task What_came_is_read_by_its_items_name_and_sorted_while_nothing_can_be_received()
     {
         await using var context = AppServices.NewContext();

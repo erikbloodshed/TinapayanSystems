@@ -161,14 +161,14 @@ The places stock is kept, each with its **Sublocations** (a shelf, a bin), a com
 
 What a purchase order is taxed at: each scheme's **Name** (*VAT*, *No Tax*), the **Tax Name** the order's totals and its
 slip show (*VAT*), and its **Rate %**, from 0 to 100. **VAT** at 12% and **No Tax** at 0% are there to start with. A
-purchase order picks one under its lines, and its rate is charged on every line's amount after discount; a supplier can
-name the one their orders start on.
+purchase order's **VAT** box, under its lines, offers each one with a rate, and that rate is charged on every line's amount after
+discount; a supplier can name the one their orders start on.
 
 - An order takes its scheme's rate each time it's saved until something is received on it, then keeps it: changing a
   rate here changes only the orders nothing has come against, at their next save.
 - **Remove** and **Save** delete a scheme no supplier or order names. One that's named can't be deleted: untick
   **Active** to take it out of use. A scheme out of use isn't offered on a new order or supplier; those that name it keep it.
-- The order's **✎** beside its Taxing Scheme opens this page over the order, what you've typed on it kept.
+- The order's **✎** beside its VAT opens this page over the order, what you've typed on it kept.
 
 ### Units of Measure
 
@@ -508,10 +508,14 @@ Receive once the order's completed).
   click a heading to sort by it, again to turn the order about, and once more for the lines' own order, and Excel saves
   the order shown. A table you can type into keeps the order its lines are saved in.
 
-  Under the lines, beside the **Remarks**, say what the order's prices are, in **VAT**:
-  - **VAT Exclusive**: the prices are without VAT, and it's added on top.
-  - **VAT Inclusive**: VAT is in the prices already. The totals show how much of them it is, and don't add it.
+  Under the lines, over the **Remarks**, **VAT** says what the order is charged and what its prices are:
   - **No VAT**: the supplier charges none.
+  - **VAT 12% Inclusive**: VAT is in the prices already. The totals show how much of them it is, under **Total**, and don't add it.
+  - **VAT 12% Exclusive**: the prices are without VAT, and it's added on top.
+
+  The rate is a taxing scheme's (Settings → Taxing Schemes), and each scheme with one is offered both ways; two that read the
+  same have their names after them. **✎** beside the box opens that page, to add one or change a rate, and what you've typed
+  on the order stays.
 
   It's one for the whole order. Changing it leaves the prices you typed as they are. A price the order filled in by itself is
   worked out again for it, with any amount off it: the last price it comes from has any VAT in it, so one of 1,120 comes as 1,000 on a VAT Exclusive order at 12%.
@@ -520,15 +524,14 @@ Receive once the order's completed).
   they have none for takes the price it was last ordered at from anyone, with any VAT in it too, or is left blank: type its price before you save, or 0 if it's free. Prices you typed, and lines already saved, stay as they are, and
   so do discounts: **Save** asks you to lower an amount off that's above the new price.
 
-  **Taxing Scheme**, beside it, says the rate. Picking the supplier puts the order on theirs, with the VAT
-  their last order had, or on No VAT if they have none. Switching the supplier does the same until the order is completed. No VAT leaves it blank, and either of the others picks one when it's blank. **✎** beside it opens Settings → Taxing
-  Schemes, to add one or change a rate, and what you've typed on the order stays. The totals add it up: **Subtotal**
-  (every line before discount), **Discount** (when there is one), the tax at the scheme's rate on every line's amount
-  (*VAT 12%*, or *Includes VAT 12%* when it's in the prices), and **Total**. **Save** numbers it
+  Picking the supplier puts the order on their taxing scheme, with the VAT in the prices or on top as their last order had it,
+  or on No VAT if they have none. Switching the supplier does the same until the order is completed. The totals add it up:
+  **Subtotal** (every line before discount), **Discount** (when there is one), *VAT 12%* on every line's amount when it's on
+  top, and **Total**, with *Includes VAT 12%* under it when it's in the prices. **Save** numbers it
   (PO-2026-0001) and it's open: goods can come against it at once. The supplier's products (section 5) take its items and
   their prices as they're received. **Copy** starts a new order with the order's supplier and lines, dated today.
 - **An order can be changed and saved again at every step but cancelled** (reopen a cancelled one first): open, partly received or completed. Its
-  supplier, dates, taxing scheme, prices, discounts and the rest change, and its lines too: add one, change a quantity,
+  supplier, dates, VAT, prices, discounts and the rest change, and its lines too: add one, change a quantity,
   or change or **Remove** a line nothing has come against. A line goods have come in on
   keeps its item and unit, can't be removed, and can't be lowered below what came. A price or discount
   changed after goods came reprices what came on that line, at the new price after discount.
@@ -540,7 +543,7 @@ Receive once the order's completed).
   completed order whose change leaves more to come (a line added, a
   quantity raised) is open again, **Partly received**, to receive the rest; one completed short whose change leaves
   nothing short reads completed. An open order is still completed only by Complete Order. Its tax is at its scheme's rate
-  each time it's saved, until something is received or it's completed; then it keeps its rate until another scheme is
+  each time it's saved, until something is received or it's completed; then it keeps its rate until another VAT is
   picked, or comes with another supplier. Changed lines
   and the rows typed on its tabs are saved together by **Save**, the order's own changes first.
 - **Receive** an open order's goods on its **Receive** tab. There's no receiving report of its own: what came in is

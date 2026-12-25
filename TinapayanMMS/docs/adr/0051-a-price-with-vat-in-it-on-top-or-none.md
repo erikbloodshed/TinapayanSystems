@@ -7,6 +7,7 @@ Suppliers tab. Amends ADR 0039 and 0042.
 Its change by hand on the item's Suppliers tab superseded by ADR 0052, 2026-12-22: the orders alone write it.
 What it says of a product's price superseded by ADR 0053, 2026-12-23: that is what was paid, any VAT in it, and has no type; an
 item's Order History and Reorder Stock show theirs so too.
+Its picker beside the Taxing Scheme's amended by ADR 0055, 2026-12-25: the two are one box, and no scheme is taken for the user.
 
 ## Context
 

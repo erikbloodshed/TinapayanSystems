@@ -58,3 +58,7 @@ price list told TinapayanRMS. inFlow has no tax column on the lines: the order p
 
 ADR 0051: an order's prices have the scheme's tax added on top, as here, or in them already, and an order on No VAT names no
 scheme with a rate.
+
+## Amended 2026-12-25: picked in the order's VAT box
+
+ADR 0055: an order has no Taxing Scheme box. Its VAT box offers each scheme with a rate, in the prices or on top.

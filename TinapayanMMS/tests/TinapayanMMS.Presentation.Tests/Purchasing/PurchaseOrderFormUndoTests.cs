@@ -3,7 +3,6 @@ using CsCheck;
 using Serilog;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Testing.Screens;
-using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Purchasing;
@@ -19,7 +18,7 @@ namespace TinapayanMMS.Presentation.Tests.Purchasing;
 
 /// <summary>
 /// A purchase order's form and its undo history, by CsCheck's random sequences with no database: lines added, their
-/// quantities, units, prices and discounts typed, a discount made a percentage, VAT ticked, lines taken out, the supplier,
+/// quantities, units, prices and discounts typed, a discount made a percentage, VAT picked, lines taken out, the supplier,
 /// place and supplier's reference changed, Undo and Redo, beside a model of the history.
 /// </summary>
 public class PurchaseOrderFormUndoTests
@@ -33,8 +32,7 @@ public class PurchaseOrderFormUndoTests
         Gen.Int[0, 1].Select(s => (Step)new PickSupplier(s)),
         Gen.Select(Gen.Int[0, 3], Gen.Int[0, 3]).Select((r, d) => (Step)new TypeDiscount(r, d)),
         Gen.Int[0, 3].Select(r => (Step)new FlipPercent(r)),
-        Gen.Int[0, 2].Select(t => (Step)new PickScheme(t)),
-        Gen.Int[0, 2].Select(t => (Step)new PickVat(VatRules.Types[t])),
+        Gen.Int[0, 4].Select(c => (Step)new PickVat(c)),
         Gen.Const<Step>(new Undo()),
         Gen.Const<Step>(new Redo()));
 
@@ -124,9 +122,9 @@ public class PurchaseOrderFormUndoTests
         typed.Discount = 10m;
         form.Lines.Add(typed);
 
-        form.VatType = VatType.Exclusive;
+        form.Vat = form.VatChoices.Single(c => c.Name == "VAT 12% Exclusive");
         (line.UnitPrice, line.Discount, form.Total).Should().Be((1116.0714m, 111.6071m, 1125m), "it's worth what it was");
-        form.VatType = VatType.Inclusive;
+        form.Vat = form.VatChoices.Single(c => c.Name == "VAT 12% Inclusive");
         (line.UnitPrice, decimal.Round(line.Discount!.Value, 2), form.Total).Should().Be((1250m, 125m, 1125m));
         (typed.UnitPrice, typed.Discount).Should().Be((100m, 10m));
         return Task.CompletedTask;
@@ -165,12 +163,10 @@ public class PurchaseOrderFormUndoTests
             case FlipPercent(var r) when r < form.Lines.Count:
                 form.Lines[r].IsDiscountPercent = !form.Lines[r].IsDiscountPercent;
                 break;
-            case PickScheme(var t):
-                form.TaxingScheme = t < form.Choices.TaxingSchemes.Count ? form.Choices.TaxingSchemes[t] : null;
-                break;
-            case PickVat(var vat):
-                form.VatType = vat;
-                form.VatType.Should().Be(vat);
+            case PickVat(var c):
+                var vat = form.VatChoices[c];
+                form.Vat = vat;
+                (form.Vat, form.TaxingScheme is { Rate: > 0m } rated ? rated.Id : (int?)null).Should().Be((vat, vat.SchemeId), "the scheme and how the prices stand to it are picked as one");
                 break;
         }
     }
@@ -204,8 +200,7 @@ public class PurchaseOrderFormUndoTests
 
     private sealed record FlipPercent(int Row) : Step;
 
-    private sealed record PickScheme(int Scheme) : Step;
-    private sealed record PickVat(VatType Type) : Step;
+    private sealed record PickVat(int Choice) : Step;
 
     private sealed record Undo : Step;
 
@@ -213,7 +208,7 @@ public class PurchaseOrderFormUndoTests
 
     /// <summary>
     /// Purchasing's use cases with nothing saved: flour bought in sacks, sugar, two suppliers, one with a price and the other
-    /// registered for VAT, two places, sugar's price last ordered at, and VAT at 12%.
+    /// registered for VAT, two places, sugar's price last ordered at, and VAT at 12% and at 5%.
     /// </summary>
     private sealed class InMemoryOrders : IPurchaseOrderQueries, IPurchaseOrderEditor, IPurchaseOrderStockEditor
     {
@@ -227,7 +222,7 @@ public class PurchaseOrderFormUndoTests
             [new CatalogPrice(1, 1, 1250m, 25m)],
             [new LocationDetail(1, "Warehouse", true, ["A1"]), new LocationDetail(2, "Bakery store", true, [])],
             [new LastOrderedPrice(2, 68m)],
-            [new TaxingSchemeDetail(1, "VAT", "VAT", 12m, true), new TaxingSchemeDetail(2, "No Tax", "Tax", 0m, true)],
+            [new TaxingSchemeDetail(1, "VAT", "VAT", 12m, true), new TaxingSchemeDetail(2, "No Tax", "Tax", 0m, true), new TaxingSchemeDetail(3, "Reduced", "VAT", 5m, true)],
             [new SupplierTaxingScheme(1, 2), new SupplierTaxingScheme(2, 1)],
             new ReceivingFields(Sublocation: true),
             AllowsNegativeStock: false);

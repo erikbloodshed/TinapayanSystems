@@ -11,7 +11,7 @@
 @* One tab of the Purchase Orders view, laid out as inFlow's purchase order: its buttons (those its step and the user's
    rights allow), its header (the supplier and when it's expected on the left; its number, date, status and who raised it
    on the right), then its tabs along the foot, each with its light: its lines typed straight into, as
-   TinapayanRMS's tables are, with the taxing scheme, remarks and totals under them; what came, received a row at a time;
+   TinapayanRMS's tables are, with its VAT, remarks and totals under them; what came, received a row at a time;
    what went back.
    An open order is typed into until a receipt is posted against it, then its prices and discounts, expected day and
    remarks; the rest only show (docs/adr/0027, 0041). *@
@@ -123,14 +123,11 @@
                 @{ var totals = State!.Totals; }
                 <div class="order-footer">
                     <div class="order-remarks">
-                        <div class="order-scheme">
-                            <label class="form-label" for="po-vat">VAT</label>
-                            <label class="form-label" for="po-taxing-scheme">Taxing Scheme</label>
-                            <PickField TItem="VatType" ID="po-vat" Items="VatRules.Types" Value="State!.VatType" ValueChanged="v => State!.VatType = v" TextOf="VatRules.Words"
+                        @* One box for the taxing scheme and whether the prices have it in them (docs/adr/0055). *@
+                        <label class="form-label" for="po-vat">VAT</label>
+                        <div class="order-vat">
+                            <PickField TItem="VatChoice" ID="po-vat" Items="State!.VatChoices" Value="State!.Vat" ValueChanged="v => State!.Vat = v!" TextOf="c => c.Name"
                                        Disabled="!State!.CanEditOrder" CssClass="field"
-                                       Tooltip="Whether prices include VAT" />
-                            <PickField TItem="TaxingSchemeDetail" ID="po-taxing-scheme" Items="State!.TaxingSchemeChoices" Value="State!.TaxingScheme"
-                                       ValueChanged="v => State!.TaxingScheme = v" TextOf="t => t.Name" Disabled="!State!.CanEditOrder" Placeholder="None" CssClass="field"
                                        Tooltip="Keeps its rate once received or completed" />
                             @if (State!.CanEdit)
                             {
@@ -151,10 +148,19 @@
                                 <span>Discount</span>
                                 <span class="total-value">@totals.Discount.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</span>
                             }
-                            <span>@State!.TaxText</span>
-                            <span class="total-value">@totals.Tax.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</span>
+                            @* VAT on top is added up to the total; VAT in the prices is under it, as it adds nothing. *@
+                            @if (State!.VatType == VatType.Exclusive)
+                            {
+                                <span>@State!.TaxText</span>
+                                <span class="total-value">@totals.Tax.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</span>
+                            }
                             <span class="grand">Total</span>
                             <span class="total-value grand">@totals.Total.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</span>
+                            @if (State!.VatType == VatType.Inclusive)
+                            {
+                                <span>@State!.TaxText</span>
+                                <span class="total-value">@totals.Tax.ToString("N2", System.Globalization.CultureInfo.CurrentCulture)</span>
+                            }
                         </div>
                         <div class="button-row">
                             @if (State!.CanReceive && State!.CanEdit)

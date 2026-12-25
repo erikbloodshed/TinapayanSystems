@@ -736,7 +736,7 @@ textarea.e-input::placeholder,
 }
 
 /* An order's Purchase and Receive tabs and a material transfer show whole: their rows take what's under them leaves (the
-   taxing scheme, remarks and totals; what has come and the slips; the remarks), five rows at the least, and scroll by
+   VAT, remarks and totals; what has come and the slips; the remarks), five rows at the least, and scroll by
    themselves past that. A window too low for those scrolls the card. */
 .order-lines,
 .receipt-lines,
@@ -812,19 +812,14 @@ textarea.e-input::placeholder,
     gap: 4px;
 }
 
-/* The order's VAT and taxing scheme over its remarks, each under its label, and the button that opens Settings → Taxing
-   Schemes. */
-.order-scheme {
+/* The order's VAT over its remarks, and the button that opens Settings → Taxing Schemes. */
+.order-vat {
     display: grid;
-    grid-template-columns: 150px minmax(0, 240px) auto;
+    grid-template-columns: minmax(0, 240px) auto;
     justify-content: start;
     align-items: center;
-    gap: 4px 8px;
+    gap: 8px;
     margin-bottom: 8px;
-}
-
-.order-scheme > label:nth-of-type(2) {
-    grid-column: 2 / -1;
 }
 
 .order-side {

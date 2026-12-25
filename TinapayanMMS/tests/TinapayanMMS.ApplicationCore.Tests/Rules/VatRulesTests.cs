@@ -34,7 +34,7 @@ public class VatRulesTests
     [Test]
     public async Task A_type_reads_back_from_its_words_and_anything_else_is_refused()
     {
-        VatRules.Types.Should().OnlyContain(t => VatRules.TypeOf("VAT", VatRules.Words(t)) == t);
+        Enum.GetValues<VatType>().Should().OnlyContain(t => VatRules.TypeOf("VAT", VatRules.Words(t)) == t);
         VatRules.TypeOf("VAT", " inclusive ").Should().Be(VatType.Inclusive);
         VatRules.TypeOf("VAT", " ").Should().BeNull("it follows the supplier's scheme");
         var other = () => VatRules.TypeOf("VAT", "12%");
