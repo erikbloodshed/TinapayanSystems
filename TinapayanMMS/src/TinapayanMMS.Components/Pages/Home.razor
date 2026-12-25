@@ -1,4 +1,5 @@
 @page "/home"
+@page "/home/{Number:int}"
 @using TinapayanMMS.Components.Layout
 @using TinapayanMMS.UseCases.Purchasing
 @using TinapayanMMS.UseCases.Reports
@@ -6,18 +7,20 @@
 @implements IReloadsOnChanges
 @inject IServiceProvider Provider
 @inject MainMenuState Menu
+@inject WorkspaceState Workspace
 @inject CurrentUserState CurrentUser
 @inject Serilog.ILogger Logger
 
 <PageTitle>Home · TinapayanMMS</PageTitle>
 
 @* Home, the first screen: shortcuts to what's used most, each in its module's colour (AppMenu's entries with OnHome), then
-   what's waiting: the items low on stock and the orders with goods still to come. Each only for whoever may see it. *@
+   what's waiting: the items low on stock and the orders with goods still to come. Each only for whoever may see it.
+   What's picked takes the place of this Home in its tab (WorkspaceState). *@
 <div class="home">
     <nav class="home-shortcuts" aria-label="Shortcuts">
         @foreach (var (module, entry) in Shortcuts)
         {
-            <button @key="entry" type="button" class="home-shortcut @module.Tint" @onclick="() => Menu.ChooseAsync(entry)">
+            <button @key="entry" type="button" class="home-shortcut @module.Tint" @onclick="() => ChooseAsync(entry)">
                 <Icon Of="entry.Icon" />
                 <span>@entry.Label</span>
             </button>
@@ -29,7 +32,7 @@
             <section class="card home-low-stock">
                 <h2 class="section-header">Low Stock</h2>
                 <div class="table-card-lines">
-                    <LineGrid TRow="LowStockRow" Items="State.LowStock" Columns="LowStockColumns" ReadOnly="true" RowHeaders="false" Fills="true" />
+                    <LineGrid TRow="LowStockRow" Items="State.LowStock" Columns="_lowStockColumns" ReadOnly="true" RowHeaders="false" Fills="true" />
                 </div>
             </section>
         }
@@ -46,16 +49,12 @@
 </div>
 
 @code {
-    private static readonly IReadOnlyList<LineColumn<LowStockRow>> LowStockColumns =
-    [
-        new("Item", r => r.Item) { Show = row => @<a href="@FormattableString.Invariant($"items/{row.ItemId}")">@row.Item</a> },
-        new("On Hand", r => r.OnHand) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.####" },
-        new("On Order", r => r.OnOrder) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.####" },
-        new("Reorder Point", r => r.ReorderPoint) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.####" },
-        new("Unit", r => r.Unit) { CssClass = "col-unit" },
-    ];
+    private IReadOnlyList<LineColumn<LowStockRow>> _lowStockColumns = [];
 
     private IReadOnlyList<LineColumn<PurchaseOrderSummary>> _orderColumns = [];
+
+    /// <summary>Which of the Home tabs it is, by its address; every one shows the same.</summary>
+    [Parameter] public int? Number { get; set; }
 
     private IEnumerable<(MenuModule Module, MenuEntry Entry)> Shortcuts =>
         AppMenu.Modules.SelectMany(module => module.Groups.SelectMany(group => group).Select(entry => (Module: module, Entry: entry)))
@@ -73,9 +72,17 @@
         // The same user, unlocking the window, may come back with other rights: the page stays, with other shortcuts and tables.
         CurrentUser.Changed += OnUserChanged;
         AddSubscription(System.Reactive.Disposables.Disposable.Create(() => CurrentUser.Changed -= OnUserChanged));
+        _lowStockColumns =
+        [
+            new("Item", r => r.Item) { Show = row => CurrentUser.CanView(AccessArea.Items) ? @<a href="@FormattableString.Invariant($"items/{row.ItemId}")" @onclick="Workspace.LeaveHome">@row.Item</a> : @<text>@row.Item</text> },
+            new("On Hand", r => r.OnHand) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.####" },
+            new("On Order", r => r.OnOrder) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.####" },
+            new("Reorder Point", r => r.ReorderPoint) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.####" },
+            new("Unit", r => r.Unit) { CssClass = "col-unit" },
+        ];
         _orderColumns =
         [
-            new("Order", o => o.Number) { CssClass = "col-kind", Show = order => @<a href="@FormattableString.Invariant($"purchase-orders/{order.Id}")">@(order.Number ?? "Draft")</a> },
+            new("Order", o => o.Number) { CssClass = "col-kind", Show = order => @<a href="@FormattableString.Invariant($"purchase-orders/{order.Id}")" @onclick="Workspace.LeaveHome">@(order.Number ?? "Draft")</a> },
             new("Supplier", o => o.Supplier),
             new("Expected", o => o.ExpectedOn)
             {
@@ -84,6 +91,12 @@
             },
             new("Received %", o => o.ReceivedPercent) { CssClass = "col-price", IsNumber = true, Format = "N0" },
         ];
+    }
+
+    private Task ChooseAsync(MenuEntry entry)
+    {
+        Workspace.LeaveHome();
+        return Menu.ChooseAsync(entry);
     }
 
     private void OnUserChanged() => InvokeAsync(async () =>

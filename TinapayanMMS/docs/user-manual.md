@@ -61,6 +61,7 @@ it, so everyone sees the same stock.
 - **Home** is what the app opens on, and the first entry in the Menu. Along the top are shortcuts to what's used most. Under them,
   **Low Stock** lists the items at or below their reorder point, and **To Receive** the purchase orders with goods still to
   come, the soonest expected first, a date gone by in red. Click an item or an order to open it. Both keep up by themselves.
+  What you pick on Home takes the place of Home in its tab. If it has a tab already, you go to that one, and this Home closes.
 - **The Menu** (the three lines at the left, under the title bar, or **F10** anywhere) has everything the app does, by module:
   **General**, **Purchasing**, **Inventory**, **Reports** and **Settings**. It opens on the module of the screen you're on.
   Point at a module to see what's in it, and click an entry to open it. From the keyboard, Up and Down move, Right goes to
@@ -68,7 +69,7 @@ it, so everyone sees the same stock.
   A **New** entry starts a blank record from whatever screen you're on. An entry set in under a list opens it with only some
   of its records, and the list says which above its table; the **✕** there, or the list's own entry, brings them all back.
 - **Tabs.** Whatever is open has a tab along the top, beside the Menu: an item, an order, a report, whichever screen it belongs
-  to. Click one to go to it. A name in slanted letters is a tab the next one you pick in that list takes over; double-click
+  to. Click one to go to it. The **+** after the last one opens another **Home**, as many as you like, to pick from. A name in slanted letters is a tab the next one you pick in that list takes over; double-click
   it to keep it. A dot means unsaved changes. **✕** closes a tab, asking first if it holds changes. From the keyboard, **Ctrl+Tab** goes to the next tab, **Ctrl+Shift+Tab** to the
   one before, and **Ctrl+W** closes the one showing. With more tabs than fit,
   turn the mouse wheel over them. The arrows before them, or **Alt+Left** and **Alt+Right**, go back and forward through what

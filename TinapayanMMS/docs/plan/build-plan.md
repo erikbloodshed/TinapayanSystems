@@ -223,6 +223,7 @@ against a server on a scratch database.
 | 2026-12-25 | **Home is the first screen: the fourth of the six steps**, in place of Items. Shortcuts to what's used most, the items low on stock, and the orders with goods still to come, a late one in red. The Low Stock report's query reads the stock as kept instead of adding up every movement, as every PC now reads it each time stock moves. Find opens a screen by its name too. |
 | 2026-12-25 | **The bar down the left is gone: the fifth of the six steps.** The Menu, Home and the window's tabs reach every screen, and the screens are 32 px wider. The Vim keys' `gt` and `gT` go through the window's tabs. |
 | 2026-12-25 | **One order for every form's buttons, and keys for the tabs: the last of the six steps.** `FormToolbar` draws the buttons of all seven forms, their own step last. Ctrl+Tab and Ctrl+Shift+Tab go through the window's tabs, and Ctrl+W closes the one showing. |
+| 2026-12-25 | **A + after the window's tabs opens another Home, and what's picked on a Home takes its tab**, as inFlow's (ADR 0056). |
 
 ## Open items (for later phases)
 

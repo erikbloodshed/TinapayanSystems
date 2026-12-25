@@ -5,19 +5,27 @@ using Tinapayan.Shared.Presentation.Screens;
 
 namespace TinapayanMMS.Components.Layout;
 
+/// <summary>A screen open in the window: once each, but Home, which is open as often as there are Home tabs, each at an address of its own.</summary>
+/// <param name="Entry">The screen, as the Menu lists it.</param>
+/// <param name="Address">Its address, or this Home's: "home", "home/2".</param>
+public sealed record OpenScreen(MenuEntry Entry, string Address)
+{
+    public bool IsHome => Entry == MenuEntry.Home;
+}
+
 /// <summary>A tab of the window: a screen, or a record open in one.</summary>
 /// <param name="Module">The module it belongs to, whose icon it has.</param>
-/// <param name="Screen">The screen, as the Menu lists it.</param>
+/// <param name="Screen">The screen.</param>
 /// <param name="Record">The record; null for the screen itself, while none is open in it.</param>
 /// <param name="Form">The form that may hold unsaved changes, if it has one.</param>
 /// <param name="IsShowing">Whether it's the one the window shows.</param>
-public sealed record WorkspaceTab(MenuModule Module, MenuEntry Screen, WorkspaceRecord? Record, IUnsavedChangesScreen? Form, bool IsShowing)
+public sealed record WorkspaceTab(MenuModule Module, OpenScreen Screen, WorkspaceRecord? Record, IUnsavedChangesScreen? Form, bool IsShowing)
 {
-    public object Key => Record?.Key ?? Screen;
+    public object Key => Record?.Key ?? Screen.Address;
 
-    public string Title => Record?.Title ?? Screen.Label;
+    public string Title => Record?.Title ?? Screen.Entry.Label;
 
-    public string Address => Record?.Address ?? Screen.Address!;
+    public string Address => Record?.Address ?? Screen.Address;
 
     public bool IsDirty => Form is { HasUnsavedChanges: true };
 
@@ -34,7 +42,11 @@ public sealed class WorkspaceState : IDisposable
     private readonly NavigationManager _navigation;
     private readonly Confirmations _confirmations;
     private readonly IReadOnlyList<IWorkspaceView> _views;
-    private readonly List<MenuEntry> _open = [];
+    private readonly List<OpenScreen> _open = [];
+
+    // The screen the address said last, and the Home being left for what's picked on it.
+    private OpenScreen? _at;
+    private OpenScreen? _leaving;
 
     // What opens a screen can come on any thread (a load's end); the tabs are read on the page's.
     private readonly Lock _gate = new();
@@ -50,7 +62,11 @@ public sealed class WorkspaceState : IDisposable
             view.Changed += OnViewsChanged;
         }
 
-        OpenShowing();
+        _at = Showing;
+        if (_at is { } screen)
+        {
+            Open(screen);
+        }
     }
 
     /// <summary>Raised when the tabs change, or whether there's a screen to go back or forward to; on any thread.</summary>
@@ -90,6 +106,8 @@ public sealed class WorkspaceState : IDisposable
     /// <summary>Shows <paramref name="tab"/>, by its address.</summary>
     public void Show(WorkspaceTab tab)
     {
+        _leaving = null;
+
         // A view that isn't showing has no page to follow its address yet: made the one it shows now, its page opens on it, not on
         // the one it showed last until its load is done.
         if (tab.Screen != Showing)
@@ -102,6 +120,24 @@ public sealed class WorkspaceState : IDisposable
             _navigation.NavigateTo(tab.Address);
         }
     }
+
+    /// <summary>Opens another Home, in a tab after the rest: the strip's +.</summary>
+    public void OpenHome()
+    {
+        OpenScreen home;
+        lock (_gate)
+        {
+            var addresses = Enumerable.Range(1, _open.Count + 1).Select(n => n == 1 ? HomeAddress : FormattableString.Invariant($"{HomeAddress}/{n}"));
+            home = new(MenuEntry.Home, addresses.First(address => _open.All(screen => screen.Address != address)));
+            _open.Add(home);
+        }
+
+        _navigation.NavigateTo(home.Address);
+        Changed?.Invoke();
+    }
+
+    /// <summary>What's opened next takes the place of the Home showing: something was picked on it.</summary>
+    public void LeaveHome() => _leaving = Showing is { IsHome: true } home ? home : null;
 
     /// <summary>
     /// Shows the tab <paramref name="by"/> along from the one showing, round from the last to the first, and waits for it to. False when
@@ -212,7 +248,7 @@ public sealed class WorkspaceState : IDisposable
     }
 
     // The tab before it shows in its place, or else the one after, as a view's tabs do.
-    private void Leave(MenuEntry screen)
+    private void Leave(OpenScreen screen)
     {
         var at = Tabs.ToList().FindIndex(tab => tab.Screen == screen);
         lock (_gate)
@@ -228,13 +264,18 @@ public sealed class WorkspaceState : IDisposable
         Changed?.Invoke();
     }
 
-    private MenuEntry? Showing => AppMenu.ScreenAt(_navigation.ScreenPath());
+    private static string HomeAddress => MenuEntry.Home.Address!;
 
-    private IWorkspaceView? ViewOf(MenuEntry screen) => _views.FirstOrDefault(view => view.Address == screen.Address);
+    private OpenScreen? Showing => At(_navigation.ScreenPath());
 
-    private IEnumerable<WorkspaceTab> TabsOf(MenuEntry screen, bool isShowing)
+    private static OpenScreen? At(string path) =>
+        AppMenu.ScreenAt(path) is { } entry ? new(entry, entry == MenuEntry.Home ? path.ToLowerInvariant() : entry.Address!) : null;
+
+    private IWorkspaceView? ViewOf(OpenScreen screen) => _views.FirstOrDefault(view => view.Address == screen.Address);
+
+    private IEnumerable<WorkspaceTab> TabsOf(OpenScreen screen, bool isShowing)
     {
-        var module = AppMenu.ModuleOf(screen);
+        var module = AppMenu.ModuleOf(screen.Entry);
         var view = ViewOf(screen);
         return view is { Records: { Count: > 0 } records }
             ? records.Select(record => new WorkspaceTab(module, screen, record, record.Form, isShowing && record.IsActive))
@@ -243,19 +284,56 @@ public sealed class WorkspaceState : IDisposable
 
     private void OnMoved(object? sender, LocationChangedEventArgs e)
     {
-        OpenShowing();
+        // Home, as the Menu, Find and Back have it, is one open already, whichever: only the + opens another.
+        if (Showing is { IsHome: true } home && OpenHomeBut(home) is { } other)
+        {
+            _navigation.NavigateTo(other.Address, replace: true);
+            return;
+        }
+
+        // Said by what's picked, not read from the event: the web view tells of Back as it does of a link.
+        var left = _leaving is { } picked && picked == _at ? picked : null;
+        (_at, _leaving) = (Showing, null);
+        if (_at is { } screen)
+        {
+            if (left is not null && !screen.IsHome)
+            {
+                TakePlace(left, screen);
+            }
+
+            Open(screen);
+        }
+
         Changed?.Invoke();
     }
 
-    private void OpenShowing()
+    // The Home to show for one that isn't open: the one showing, or else the first; null when it's open itself, or none is.
+    private OpenScreen? OpenHomeBut(OpenScreen home)
     {
-        if (Showing is { } screen)
+        lock (_gate)
         {
-            Open(screen);
+            return _open.Contains(home) ? null : _at is { IsHome: true } at && _open.Contains(at) ? at : _open.Find(screen => screen.IsHome);
         }
     }
 
-    private void Open(MenuEntry screen)
+    // The Home's tab is the screen's now; one open already has its own, and the Home's just goes.
+    private void TakePlace(OpenScreen home, OpenScreen screen)
+    {
+        lock (_gate)
+        {
+            var at = _open.IndexOf(home);
+            if (at >= 0 && _open.Contains(screen))
+            {
+                _open.RemoveAt(at);
+            }
+            else if (at >= 0)
+            {
+                _open[at] = screen;
+            }
+        }
+    }
+
+    private void Open(OpenScreen screen)
     {
         lock (_gate)
         {
@@ -272,7 +350,7 @@ public sealed class WorkspaceState : IDisposable
     {
         foreach (var view in _views.Where(view => view.Records.Any(record => !record.IsPreview)))
         {
-            if (AppMenu.ScreenAt(view.Address) is { } screen)
+            if (At(view.Address) is { } screen)
             {
                 Open(screen);
             }

@@ -1249,6 +1249,9 @@ textarea.e-input::placeholder,
     box-sizing: border-box;
     border-radius: 0;
     scrollbar-width: none;
+
+    /* The tab scrolled to stops short of the + over the row's end. */
+    scroll-padding-right: 44px;
 }
 
 .workspace-tabs .record-tab-link .glyph {
@@ -1259,6 +1262,25 @@ textarea.e-input::placeholder,
 /* The only tab has no ✕ after its name. */
 .workspace-tabs .record-tab-link:last-child {
     padding-right: 12px;
+}
+
+/* After the last tab, and in reach at the row's end when there are more than fit. */
+.workspace-new-tab {
+    position: sticky;
+    right: 0;
+    flex: none;
+    align-self: stretch;
+    height: auto;
+    background: var(--card-border);
+}
+
+/* Pointed at or pressed, its tint lies over its own colour: no tab under it shows through. */
+.workspace-tabs .workspace-new-tab:hover:not(:disabled) {
+    background: linear-gradient(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.06)) var(--card-border);
+}
+
+.workspace-tabs .workspace-new-tab:active:not(:disabled) {
+    background: linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12)) var(--card-border);
 }
 
 /* What's behind takes the click that closes the Menu (main-menu.js), and nothing else does. */

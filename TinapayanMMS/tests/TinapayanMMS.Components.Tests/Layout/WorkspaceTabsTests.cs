@@ -236,6 +236,101 @@ public class WorkspaceTabsTests
         workspace.Tabs.Single(tab => tab.IsShowing).Address.Should().Be("suppliers");
     }
 
+    [Test]
+    public async Task Plus_opens_another_Home_each_time_and_theyre_told_apart()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "home", "suppliers");
+
+        await PlusAsync(strip);
+        await PlusAsync(strip);
+
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Home", "Supplier List", "Home", "Home"));
+        strip.FindAll(".record-tab-link").Select(tab => tab.GetAttribute("href")).Should().Equal("home", "suppliers", "home/2", "home/3");
+        strip.FindAll(".record-tab.active").Should().ContainSingle();
+
+        await strip.FindAll(".record-tab-close")[2].ClickAsync(new MouseEventArgs());
+        await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab-link").Select(tab => tab.GetAttribute("href")).Should().Equal("home", "suppliers", "home/3"));
+        await PlusAsync(strip);
+        Navigation(context).Uri.Should().EndWith("/home/2", "the address left free is given again");
+    }
+
+    [Test]
+    public async Task Whats_picked_on_a_Home_takes_its_tab()
+    {
+        await using var context = AppServices.NewContext();
+        var workspace = context.Services.GetRequiredService<WorkspaceState>();
+        var strip = await OpenAsync(context, "home", "suppliers");
+        await strip.InvokeAsync(() => Navigation(context).NavigateTo("home"));
+
+        await PickAsync("reorder-stock");
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Reorder Stock", "Supplier List"));
+        Showing(strip).Should().Be("Reorder Stock");
+
+        await PlusAsync(strip);
+        await PickAsync("suppliers");
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal(["Reorder Stock", "Supplier List"], "one open already has its own tab"));
+        Showing(strip).Should().Be("Supplier List");
+
+        Task PickAsync(string address) => strip.InvokeAsync(() =>
+        {
+            workspace.LeaveHome();
+            Navigation(context).NavigateTo(address);
+        });
+    }
+
+    [Test]
+    public async Task Going_to_another_tab_or_opening_from_the_Menu_leaves_Home()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "suppliers", "home");
+
+        await ClickAsync(strip, "Supplier List");
+        Titles(strip).Should().Equal("Supplier List", "Home");
+
+        await ClickAsync(strip, "Home");
+        await strip.InvokeAsync(() => context.Services.GetRequiredService<MainMenuState>().ChooseAsync(AppMenu.ScreenAt("reorder-stock")!));
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Supplier List", "Home", "Reorder Stock"));
+    }
+
+    [Test]
+    public async Task Home_from_the_Menu_goes_to_a_Home_open_already()
+    {
+        await using var context = AppServices.NewContext();
+        var menu = context.Services.GetRequiredService<MainMenuState>();
+        var strip = await OpenAsync(context, "suppliers");
+        await strip.InvokeAsync(() => menu.ChooseAsync(MenuEntry.Home));
+        await PlusAsync(strip);
+        await strip.FindAll(".record-tab-close")[1].ClickAsync(new MouseEventArgs());
+
+        await strip.InvokeAsync(() => menu.ChooseAsync(MenuEntry.Home));
+        Navigation(context).Uri.Should().EndWith("/home/2", "it's showing already");
+        await ClickAsync(strip, "Supplier List");
+        await strip.InvokeAsync(() => menu.ChooseAsync(MenuEntry.Home));
+
+        Navigation(context).Uri.Should().EndWith("/home/2");
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Supplier List", "Home"));
+        Showing(strip).Should().Be("Home");
+    }
+
+    // The web view tells of Back as of a link clicked.
+    [Test]
+    public async Task Back_from_a_Home_leaves_its_tab()
+    {
+        await using var context = AppServices.NewContext();
+        var navigation = new LateNavigation();
+        using var workspace = new WorkspaceState(navigation, [], context.Services.GetRequiredService<Confirmations>());
+        foreach (var address in (string[])["suppliers", "home", "suppliers"])
+        {
+            navigation.NavigateTo(address);
+            navigation.Arrive(isLink: true);
+        }
+
+        workspace.Tabs.Select(tab => tab.Title).Should().Equal("Supplier List", "Home");
+    }
+
+    private static Task PlusAsync(IRenderedComponent<WorkspaceTabs> strip) => strip.Find(".workspace-new-tab").ClickAsync(new MouseEventArgs());
+
     private sealed class LateNavigation : NavigationManager
     {
         private string _asked = "http://localhost/";
@@ -244,10 +339,10 @@ public class WorkspaceTabsTests
 
         protected override void NavigateToCore(string uri, NavigationOptions options) => _asked = ToAbsoluteUri(uri).ToString();
 
-        public void Arrive()
+        public void Arrive(bool isLink = false)
         {
             Uri = _asked;
-            NotifyLocationChanged(isInterceptedLink: false);
+            NotifyLocationChanged(isInterceptedLink: isLink);
         }
     }
 }

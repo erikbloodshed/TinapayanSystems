@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using TinapayanMMS.Components.Layout;
 using TinapayanMMS.Components.Pages;
 using TinapayanMMS.Components.Tests.Fixtures;
 using TinapayanMMS.Domain.Enums;
@@ -41,6 +42,23 @@ public class HomeTests
     }
 
     [Test]
+    public async Task An_order_clicked_takes_the_tab_of_the_Home_its_on()
+    {
+        await using var context = NewContext();
+        var navigation = context.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("home");
+        var workspace = context.Services.GetRequiredService<WorkspaceState>();
+        var home = context.Render<Home>();
+        await home.WaitForAssertionAsync(() => home.FindAll(".home-to-receive tbody a").Should().HaveCount(3));
+
+        // The page's link does the move, which here is only told of.
+        await home.Find(".home-to-receive tbody a").ClickAsync(new());
+        await home.InvokeAsync(() => navigation.NavigateTo("purchase-orders/3"));
+
+        workspace.Tabs.Should().ContainSingle().Which.Screen.Address.Should().Be("purchase-orders");
+    }
+
+    [Test]
     public async Task A_user_sees_only_what_their_rights_let_them()
     {
         await using var context = NewContext().SignedInAs(new SignedInUser(2, "line", "Line Lead", false, [new(AccessArea.MaterialTransfers, true, true)]));
@@ -63,6 +81,8 @@ public class HomeTests
         await home.WaitForAssertionAsync(() => home.FindAll(".home-shortcut").Select(s => s.TextContent.Trim()).Should().Equal("Stock on Hand"));
         home.FindAll(".home-to-receive").Should().BeEmpty();
         home.FindAll(".home-low-stock").Should().HaveCount(1);
+        await home.WaitForAssertionAsync(() => home.Find(".home-low-stock tbody").TextContent.Should().Contain("Flour"));
+        home.FindAll(".home-low-stock tbody a").Should().BeEmpty("its item is a screen they may not see");
     }
 
     private static BunitContext NewContext()

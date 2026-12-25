@@ -18,6 +18,11 @@ module, and one strip of tabs for whatever is open.
 - **One strip for the window** (`WorkspaceTabs`): the screens in the order they were opened, each as the records open in it, side by
   side. **A screen has a tab of its own only while no record is open in it**: its list stands beside every record of its, so a tab for
   the list would show the same twice.
+- **The strip's + opens another Home, and what's picked on a Home takes its tab** (the owner, 2026-12-25: "I can span multiple home tab
+  which changes or switches to another page name", as inFlow's). Home is the one screen open more than once, each at its own address
+  (`home`, `home/2`). Any other has one state, so one picked that's open already is gone to, and the Home closes. The Menu, Find and
+  the other tabs leave Home where it is. Only the +
+  opens another Home: Home in the Menu or Find, and Back after a pick, go to one that's open, and open one when none is.
 - **`WorkspaceState` only orders the tabs.** Each screen's state still owns its forms, their edits, undo and saving, and tells of them
   through `IWorkspaceView`: a record view's by `RecordWorkspaceView`, Suppliers' one form by its own.
 - **The address says what shows**, as before, so Back, Forward, Find and links are unchanged. A tab in another screen is made the one that
