@@ -24,8 +24,9 @@ public sealed class ReportQueriesClient(ServerConnection server) : IReportQuerie
     public Task<IReadOnlyList<LowStockRow>> LowStockAsync(CancellationToken cancellationToken) =>
         server.GetAsync("/api/v1/reports/low-stock", ReportsWireJson.Default.IReadOnlyListLowStockRow, cancellationToken);
 
-    public Task<IReadOnlyList<OrderStatusRow>> PurchaseOrderStatusAsync(CancellationToken cancellationToken) =>
-        server.GetAsync("/api/v1/reports/purchase-order-status", ReportsWireJson.Default.IReadOnlyListOrderStatusRow, cancellationToken);
+    public Task<IReadOnlyList<OrderStatusRow>> PurchaseOrderStatusAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        server.GetAsync(
+            $"/api/v1/reports/purchase-order-status?from={Day(from)}&to={Day(to)}", ReportsWireJson.Default.IReadOnlyListOrderStatusRow, cancellationToken);
 
     private static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

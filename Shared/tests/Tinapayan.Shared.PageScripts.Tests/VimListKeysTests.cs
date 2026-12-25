@@ -46,6 +46,68 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
         </div>
         """;
 
+    // A grid of 500 rows that draws 40 of them at a time, a moment after it's scrolled, forgetting the row picked (Syncfusion's
+    // EnableVirtualization, with no key column).
+    private const string DrawnInView =
+        """
+        <span id="vim-mode" hidden></span>
+        <div class="app-page"><div class="e-grid"><div class="e-gridcontent">
+            <div class="e-content" style="height: 240px; overflow-y: auto">
+                <div class="e-virtualtable" style="height: 12000px; position: relative">
+                    <table style="position: absolute; border-spacing: 0"><tbody></tbody></table>
+                </div>
+            </div>
+        </div></div></div>
+        """;
+
+    private const string DrawsItsBlocks =
+        """
+        () => {
+            const content = document.querySelector(".e-content"), table = content.querySelector("table"), body = table.tBodies[0];
+            body.innerHTML = '<tr class="e-row" style="height: 24px"><td class="e-rowcell" tabindex="-1" style="padding: 0"></td></tr>'.repeat(40);
+            let first = -1;
+            const draw = () => {
+                const from = Math.min(Math.max(Math.floor(content.scrollTop / 24 / 20) * 20 - 10, 0), 460);
+                if (from === first) { return; }
+                first = from;
+                table.style.top = `${from * 24}px`;
+                [...body.rows].forEach((row, i) => {
+                    row.setAttribute("aria-rowindex", from + i + 1);
+                    row.removeAttribute("aria-selected");
+                    row.cells[0].textContent = from + i + 1;
+                });
+            };
+            draw();
+            content.addEventListener("scroll", () => setTimeout(draw, 80));
+            body.addEventListener("click", e => {
+                body.querySelectorAll("[aria-selected]").forEach(row => row.removeAttribute("aria-selected"));
+                e.target.closest("tr").setAttribute("aria-selected", "true");
+            });
+            body.querySelector("td").click();
+            body.querySelector("td").focus();
+        }
+        """;
+
+    [Test]
+    [Arguments("G", 0, "500")]
+    [Arguments("j", 120, "121")]
+    [Arguments("Gk", 0, "499")]
+    [Arguments("Ggg", 0, "1")]
+    public async Task In_a_grid_that_draws_the_rows_in_view_the_keys_go_by_the_whole_list(string keys, int times, string picks)
+    {
+        await using var page = await OpenAsync(DrawnInView);
+        await page.EvaluateAsync($"({DrawsItsBlocks})()");
+
+        await page.Keyboard.TypeAsync(times == 0 ? keys : string.Concat(Enumerable.Repeat(keys, times)), new() { Delay = 15 });
+
+        await page.Page.WaitForFunctionAsync("number => document.querySelector('tr[aria-selected]')?.getAttribute('aria-rowindex') === number", picks);
+        await page.Page.WaitForTimeoutAsync(800);
+        (await page.EvaluateAsync<string>("document.querySelector('tr[aria-selected]')?.getAttribute('aria-rowindex')")).Should().Be(picks, "no block drawn later forgets it");
+        (await page.EvaluateAsync<bool>(
+            "(() => { const r = document.querySelector('tr[aria-selected]').getBoundingClientRect(), v = document.querySelector('.e-content').getBoundingClientRect(); return r.top >= v.top - 1 && r.bottom <= v.bottom + 1; })()"))
+            .Should().BeTrue("it's in view");
+    }
+
     [Test]
     [Arguments("j", "r2c1")]
     [Arguments("k", "r0c1")]

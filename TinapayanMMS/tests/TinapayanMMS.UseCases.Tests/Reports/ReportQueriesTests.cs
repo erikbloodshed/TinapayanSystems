@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Rules;
@@ -69,7 +70,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var card = await reports.StockCardAsync(w.Flour, Today, Today, Cancellation);
         var consumed = await reports.ConsumptionAsync(Today, Today, Cancellation);
         var low = await reports.LowStockAsync(Cancellation);
-        var orders = await reports.PurchaseOrderStatusAsync(Cancellation);
+        var orders = await reports.PurchaseOrderStatusAsync(Today, Today, Cancellation);
         var backwards = () => reports.StockCardAsync(w.Flour, Today, Today.AddDays(-1), Cancellation);
         var noRight = () => UseCase<IReportQueries>(manager).LowStockAsync(Cancellation);
 
@@ -89,6 +90,64 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         await backwards.Should().ThrowAsync<BusinessRuleException>().WithMessage("The last day comes before the first: select the days again.");
         await noRight.Should().ThrowAsync<NoRightException>();
     }
+
+    [Test]
+    public async Task Purchase_Order_Status_shows_every_open_order_and_the_rest_ordered_between_the_days()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        using var manager = w.Manager;
+        var (from, to) = (Today.AddDays(-30), Today.AddDays(-1));
+        var stillOpen = await OrderAsync(w, Today.AddDays(-400));
+        var completedBefore = await OrderAsync(w, from.AddDays(-1));
+        var completedOnTheFirst = await OrderAsync(w, from);
+        var cancelledOnTheLast = await OrderAsync(w, to);
+        var completedAfter = await OrderAsync(w, Today);
+        var editor = UseCase<IPurchaseOrderEditor>(keeper);
+        foreach (var id in new[] { completedBefore, completedOnTheFirst, completedAfter })
+        {
+            await editor.CompleteAsync(new PurchaseOrderStep(id, await SavedAtAsync(keeper, id), "Out at the mill"), Cancellation);
+        }
+
+        await editor.CancelAsync(new PurchaseOrderStep(cancelledOnTheLast, await SavedAtAsync(keeper, cancelledOnTheLast), "Not needed"), Cancellation);
+        var reports = UseCase<IReportQueries>(keeper);
+
+        var shown = await reports.PurchaseOrderStatusAsync(from, to, Cancellation);
+        var backwards = () => reports.PurchaseOrderStatusAsync(to, from, Cancellation);
+
+        shown.Select(o => (o.PurchaseOrderId, o.Step)).Should().Equal((cancelledOnTheLast, "Cancelled"), (completedOnTheFirst, "Completed"), (stillOpen, "Open"));
+        await backwards.Should().ThrowAsync<BusinessRuleException>().WithMessage("The last day comes before the first: select the days again.");
+    }
+
+    [Test]
+    public async Task Consumption_counts_what_moved_from_the_first_day_to_the_end_of_the_last()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        using var manager = w.Manager;
+        await using (var dbContext = CreateDbContext())
+        {
+            var first = Today.AddDays(-10).ToDateTime(TimeOnly.MinValue);
+            var user = await dbContext.Users.Select(u => u.Id).FirstAsync(Cancellation);
+            dbContext.StockMovements.AddRange(
+                Issue(first.AddSeconds(-1), 1m), Issue(first, 10m), Issue(first.AddDays(3).AddSeconds(-1), 100m), Issue(first.AddDays(3), 1000m));
+            await dbContext.SaveChangesAsync(Cancellation);
+
+            StockMovement Issue(DateTime at, decimal kilos) => new()
+            {
+                OccurredAt = at, Type = StockMovementType.Release, ItemId = w.Flour, Quantity = kilos, FromLocationId = Location.WarehouseId, FromSublocation = "A1",
+                FormType = "MT", FormId = 1, FormNumber = "MT-1", UserId = user, DepartmentId = w.Production,
+            };
+        }
+
+        var consumed = await UseCase<IReportQueries>(keeper).ConsumptionAsync(Today.AddDays(-10), Today.AddDays(-8), Cancellation);
+
+        consumed.Single().Should().Match<ConsumptionRow>(c => c.Department == "Production" && c.Released == 110m && c.Consumed == 110m);
+    }
+
+    private static Task<int> OrderAsync(World w, DateOnly orderedOn) => UseCase<IPurchaseOrderEditor>(w.Keeper).SaveAsync(
+        new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, orderedOn, w.Mills, null, null, null, 0, null, null, [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]), null), Cancellation);
 
     private static async Task<DateTime?> SavedAtAsync(ServiceProvider user, int order) =>
         (await UseCase<IPurchaseOrderQueries>(user).GetAsync(order, Cancellation)).UpdatedAt;

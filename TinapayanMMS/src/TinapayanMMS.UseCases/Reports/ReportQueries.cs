@@ -52,7 +52,8 @@ public interface IReportQueries
 
     Task<IReadOnlyList<LowStockRow>> LowStockAsync(CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<OrderStatusRow>> PurchaseOrderStatusAsync(CancellationToken cancellationToken);
+    /// <summary>The lines of every open order, whenever it was ordered, and of the rest ordered between the two days, both included.</summary>
+    Task<IReadOnlyList<OrderStatusRow>> PurchaseOrderStatusAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 }
 
 /// <inheritdoc cref="IReportQueries"/>
@@ -82,11 +83,7 @@ internal sealed class ReportQueries(
     public async Task<StockCardReport> StockCardAsync(int itemId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Reports);
-        if (to < from)
-        {
-            throw new BusinessRuleException("The last day comes before the first: select the days again.");
-        }
-
+        EnsureInOrder(from, to);
         var item = (await ItemsByIdAsync(cancellationToken)).GetValueOrDefault(itemId) ?? throw new BusinessRuleException("That item no longer exists.");
         var (opening, lines) = ReportRules.Card(await reads.MovementsAsync(EndOf(to), itemId, cancellationToken), StartOf(from));
         return new(
@@ -102,8 +99,7 @@ internal sealed class ReportQueries(
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Reports);
         var items = await ItemsByIdAsync(cancellationToken);
-        var start = StartOf(from);
-        var movements = (await reads.MovementsAsync(EndOf(to), null, cancellationToken)).Where(m => m.OccurredAt >= start);
+        var movements = await reads.DepartmentMovementsAsync(StartOf(from), EndOf(to), cancellationToken);
         return [.. ReportRules.Consumption(movements).Select(u =>
         {
             var item = items[u.ItemId];
@@ -124,11 +120,12 @@ internal sealed class ReportQueries(
                 i.Supplier))];
     }
 
-    public async Task<IReadOnlyList<OrderStatusRow>> PurchaseOrderStatusAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<OrderStatusRow>> PurchaseOrderStatusAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanView(current.User, AccessArea.Reports);
+        EnsureInOrder(from, to);
         var items = await ItemsByIdAsync(cancellationToken);
-        var lines = await reads.OrderLinesAsync(cancellationToken);
+        var lines = await reads.OrderLinesAsync(from, to, cancellationToken);
         var allIn = lines.GroupBy(l => l.PurchaseOrderId)
             .Where(o => o.All(l => PurchaseOrderRules.Remaining(l.StandardQuantity, l.ReceivedStandardQuantity) == 0m))
             .Select(o => o.Key)
@@ -145,6 +142,14 @@ internal sealed class ReportQueries(
 
     private async Task<Dictionary<int, ReportItem>> ItemsByIdAsync(CancellationToken cancellationToken) =>
         (await reads.ItemsAsync(cancellationToken)).ToDictionary(i => i.Id);
+
+    private static void EnsureInOrder(DateOnly from, DateOnly to)
+    {
+        if (to < from)
+        {
+            throw new BusinessRuleException("The last day comes before the first: select the days again.");
+        }
+    }
 
     private static DateTime StartOf(DateOnly day) => day.ToDateTime(TimeOnly.MinValue);
 

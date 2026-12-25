@@ -226,6 +226,7 @@ against a server on a scratch database.
 | 2026-12-25 | **A + after the window's tabs opens another Home, and what's picked on a Home takes its tab**, as inFlow's (ADR 0056). |
 | 2026-12-25 | **A preview tab has an eye after its name**, in place of italics (ADR 0056). |
 | 2026-12-25 | **Stock Control's forms and Returns have a purchase order's lines table** (the owner: "some forms such as wastage, count sheet, stock transfer, etc. does not follow the pattern we have created for purchase order"). Wastage, Adjustments, Count Sheets and Transfers give the shared `LineGrid` its `Columns`: empty rows to the foot of the card, text to read and sort once posted, and Excel. Every form's lines have **Insert Line** and **Remove Line**, and a row left blank between two others is refused by its row (`FormLines.ToSave`), as an order's. A count sheet's lines still come only from Add by Item and Add by Location. |
+| 2026-12-26 | **Purchase Order Status shows the open orders and the last 30 days' others, and Consumption reads only its days** (the owner asked for what could be faster). Measured on two years of made-up records (3,600 orders, 69,200 movements): the report drew all 21,600 lines and held the window for minutes. It takes **From** and **To**, by the day ordered, for the orders no longer open, and its table draws only the rows in view, so two years shows within a second. Consumption read every movement since the first: the server's part of a month went from 233 ms to 67. |
 
 ## Open items (for later phases)
 

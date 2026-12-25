@@ -36,7 +36,8 @@ changes is what lies behind them: the app holds no database, and signing in is a
   module's colour; the items low on stock, with Reports' right; and the orders to receive, with Purchase Orders'. Low stock is read
   from the stock as kept, not from every movement, as every PC reads it each time stock moves. Find lists the screens too.
 - **Each report is a screen of its own** (`reports/low-stock`), listed once in `ReportsState.Reports`; only the one showing is
-  read. `reports` alone goes to the first.
+  read. `reports` alone goes to the first. Purchase Order Status shows the open orders and, of the rest, those ordered
+  between two days, and draws only the rows in view: two years of orders drawn whole held the window for minutes.
 - **No zoom and no drops from outside the window**, as TinapayanRMS's.
 - **It opens at 1400×800**, centred on the monitor the mouse is on; laid out for 1,366 px.
 - **Closing the window asks about unsaved changes**, then ends the process there and then.

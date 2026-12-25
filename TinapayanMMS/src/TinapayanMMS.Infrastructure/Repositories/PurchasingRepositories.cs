@@ -32,13 +32,6 @@ public sealed class FormNumberSource(IDbContextFactory<TinapayanMMSDbContext> db
 /// </summary>
 public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory) : IPurchaseOrderRepository
 {
-    // Open, and the steps from before that read as open.
-    private static readonly PurchaseOrderStatus[] OnOrderSteps =
-    [
-        PurchaseOrderStatus.Draft, PurchaseOrderStatus.Submitted, PurchaseOrderStatus.Approved,
-        PurchaseOrderStatus.Placed, PurchaseOrderStatus.PartlyReceived,
-    ];
-
     public async Task<IReadOnlyList<ListedOrder>> ListAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -119,7 +112,7 @@ public sealed class PurchaseOrderRepository(IDbContextFactory<TinapayanMMSDbCont
         var rows = await (
                 from line in dbContext.Set<PurchaseOrderLine>()
                 join order in dbContext.PurchaseOrders on line.PurchaseOrderId equals order.Id
-                where OnOrderSteps.Contains(order.Status) && line.StandardQuantity > line.ReceivedStandardQuantity
+                where PurchaseOrderRules.OpenAsStored.Contains(order.Status) && line.StandardQuantity > line.ReceivedStandardQuantity
                 group line by line.ItemId into byItem
                 select new { ItemId = byItem.Key, Quantity = byItem.Sum(l => l.StandardQuantity - l.ReceivedStandardQuantity) })
             .ToListAsync(cancellationToken);

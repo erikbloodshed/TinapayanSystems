@@ -739,8 +739,10 @@ Order Status, its order).
   less what came back to storage.
 - **Low Stock**: the items at or below their reorder point, with what's on order. Purchase Orders' **Reorder Stock** makes
   the orders.
-- **Purchase Order Status**: every line of every numbered order: ordered, received, what of it went back to the
-  supplier on returns (Return), and still to come while it's on order.
+- **Purchase Order Status**: every line of every open order, whenever it was ordered, and of the completed and cancelled
+  ones ordered between two days, the last 30 to start with: ordered, received, what of it went back to the supplier on
+  returns (Return), and still to come while it's on order. For older orders, change **From** first: Excel, CSV and
+  Print take what's shown.
 
 ## 11. Installing and updating
 

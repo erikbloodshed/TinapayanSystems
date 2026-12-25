@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 
 namespace TinapayanMMS.Infrastructure.Repositories;
@@ -25,11 +26,25 @@ public sealed class ReportReads(IDbContextFactory<TinapayanMMSDbContext> dbConte
     public async Task<IReadOnlyList<ReportMovement>> MovementsAsync(DateTime before, int? itemId, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await NamedAsync(
+            dbContext, dbContext.StockMovements.Where(m => m.OccurredAt < before && (itemId == null || m.ItemId == itemId)), cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ReportMovement>> DepartmentMovementsAsync(DateTime from, DateTime before, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        return await NamedAsync(
+            dbContext, dbContext.StockMovements.Where(m => m.DepartmentId != null && m.OccurredAt >= from && m.OccurredAt < before), cancellationToken);
+    }
+
+    // The movements, oldest first, with their places and departments by name.
+    private static async Task<IReadOnlyList<ReportMovement>> NamedAsync(
+        TinapayanMMSDbContext dbContext, IQueryable<StockMovement> movements, CancellationToken cancellationToken)
+    {
         var locations = await dbContext.Locations.AsNoTracking().ToDictionaryAsync(l => l.Id, l => l.Name, cancellationToken);
         var departments = await dbContext.Departments.AsNoTracking().ToDictionaryAsync(d => d.Id, d => d.Name, cancellationToken);
         var rows = await (
-                from movement in dbContext.StockMovements.AsNoTracking()
-                where movement.OccurredAt < before && (itemId == null || movement.ItemId == itemId)
+                from movement in movements.AsNoTracking()
                 orderby movement.OccurredAt, movement.Id
                 select new
                 {
@@ -44,7 +59,7 @@ public sealed class ReportReads(IDbContextFactory<TinapayanMMSDbContext> dbConte
             r.DepartmentId is { } d ? departments.GetValueOrDefault(d) : null))];
     }
 
-    public async Task<IReadOnlyList<ReportOrderLine>> OrderLinesAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ReportOrderLine>> OrderLinesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
         return await (
@@ -52,6 +67,7 @@ public sealed class ReportReads(IDbContextFactory<TinapayanMMSDbContext> dbConte
                 join order in dbContext.PurchaseOrders on line.PurchaseOrderId equals order.Id
                 join supplier in dbContext.Suppliers on order.SupplierId equals supplier.Id
                 where order.Number != null
+                    && (PurchaseOrderRules.OpenAsStored.Contains(order.Status) || (order.OrderedOn >= @from && order.OrderedOn <= to))
                 orderby order.OrderedOn descending, order.Id descending, line.SortOrder
                 select new ReportOrderLine(
                     order.Id, order.Number!, order.Status, order.OrderedOn, order.ExpectedOn, supplier.Name, line.ItemId, line.StandardQuantity,

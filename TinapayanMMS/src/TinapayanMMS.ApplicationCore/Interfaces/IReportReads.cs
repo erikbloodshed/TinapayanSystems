@@ -31,6 +31,12 @@ public interface IReportReads
     /// <summary>The movements before <paramref name="before"/>, of one item or every one, oldest first.</summary>
     Task<IReadOnlyList<ReportMovement>> MovementsAsync(DateTime before, int? itemId, CancellationToken cancellationToken);
 
-    /// <summary>The lines of every purchase order that has a number, newest order first.</summary>
-    Task<IReadOnlyList<ReportOrderLine>> OrderLinesAsync(CancellationToken cancellationToken);
+    /// <summary>The movements to and from a department from <paramref name="from"/> and before <paramref name="before"/>, oldest first.</summary>
+    Task<IReadOnlyList<ReportMovement>> DepartmentMovementsAsync(DateTime from, DateTime before, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The lines of every purchase order with a number that's open, whenever it was ordered, or was ordered from
+    /// <paramref name="from"/> to <paramref name="to"/>, both included; newest order first.
+    /// </summary>
+    Task<IReadOnlyList<ReportOrderLine>> OrderLinesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 }

@@ -42,7 +42,7 @@ public class ReportsWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         card.Lines.Single().Should().Match<StockCardRow>(l => l.Type == StockMovementType.Opening && l.What == "Opening" && l.Balance == 40m && l.FormNumber == $"ADJ-{today.Year}-0001");
         low.Single().OnHand.Should().Be(40m);
         (await reports.ConsumptionAsync(today, today, Cancellation)).Should().BeEmpty();
-        (await reports.PurchaseOrderStatusAsync(Cancellation)).Should().BeEmpty();
+        (await reports.PurchaseOrderStatusAsync(today, today, Cancellation)).Should().BeEmpty();
         exported.Text.Should().Contain("\"Flour, bread\",");
         await clerkExport.Should().ThrowAsync<NoRightException>();
     }

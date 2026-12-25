@@ -110,6 +110,9 @@ public static class PurchaseOrderRules
             : PurchaseOrderStatus.Received;
     }
 
+    /// <summary>The steps an open order may be stored at (<see cref="Now"/>), for a query to pick them by.</summary>
+    public static IReadOnlyList<PurchaseOrderStatus> OpenAsStored { get; } = [.. Enum.GetValues<PurchaseOrderStatus>().Where(s => IsOpen(Now(s)))];
+
     /// <summary>Whether goods can still come against it.</summary>
     public static bool IsOpen(PurchaseOrderStatus status) => status is PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived;
 

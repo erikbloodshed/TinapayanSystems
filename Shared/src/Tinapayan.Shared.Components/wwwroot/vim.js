@@ -335,12 +335,17 @@ window.tinapayanVim = (() => {
             return;
         }
 
-        const rows = [...grid.querySelectorAll(".e-gridcontent tr.e-row")];
+        const rows = gridRows(grid);
         if (rows.length === 0) {
             return;
         }
 
-        const current = rows.findIndex(row => row.getAttribute("aria-selected") === "true" || row.querySelector("td.e-selectionbackground"));
+        if (grid.querySelector(".e-gridcontent .e-virtualtable")) {
+            pickDrawnInViewKey(grid, rows, action);
+            return;
+        }
+
+        const current = rows.findIndex(isPickedRow);
         let next;
         switch (action) {
             case "Down": next = Math.min(current + 1, rows.length - 1); break;
@@ -350,12 +355,86 @@ window.tinapayanVim = (() => {
             default: return;
         }
 
-        const cell = rows[next].querySelector("td.e-rowcell:not(.e-hide)");
+        pickGridRow(rows[next]);
+    }
+
+    function gridRows(grid) {
+        return [...grid.querySelectorAll(".e-gridcontent tr.e-row")];
+    }
+
+    function pickGridRow(row) {
+        const cell = row.querySelector("td.e-rowcell:not(.e-hide)");
         if (cell) {
             cell.click();
             cell.focus({ preventScroll: true });
-            rows[next].scrollIntoView({ block: "nearest" });
+            row.scrollIntoView({ block: "nearest" });
         }
+    }
+
+    function isPickedRow(row) {
+        return row.getAttribute("aria-selected") === "true" || row.querySelector("td.e-selectionbackground") !== null;
+    }
+
+    // A table that draws only the rows in view, a block at a time (EnableVirtualization): a row goes by its number in the
+    // whole list (aria-rowindex), it's scrolled to and picked once it's drawn, and picked again if the next block drawn
+    // forgets it, as the grid does. The last row picked is kept a grid, for a key pressed while its row isn't drawn.
+    const placesInGrids = new WeakMap();
+
+    function pickDrawnInViewKey(grid, rows, action) {
+        const content = grid.querySelector(".e-gridcontent .e-content");
+        const height = rows[0].offsetHeight;
+        const total = Math.round(content.scrollHeight / height);
+        const place = placesInGrids.get(grid);
+        const picked = rows.find(isPickedRow);
+        const current = picked && !place?.isWaiting ? numberOf(picked) : place?.number ?? 0;
+        let number;
+        switch (action) {
+            case "Down": number = Math.min(current + 1, total); break;
+            case "Up": number = Math.max(current - 1, 1); break;
+            case "First": number = 1; break;
+            case "Last": number = total; break;
+            default: return;
+        }
+
+        const wanted = { number, isWaiting: true };
+        placesInGrids.set(grid, wanted);
+        const top = (number - 1) * height;
+        if (top < content.scrollTop) {
+            content.scrollTop = top;
+        } else if (top + height > content.scrollTop + content.clientHeight) {
+            content.scrollTop = top + height - content.clientHeight;
+        }
+
+        const giveUpAt = Date.now() + 3000;
+        let watchUntil = null;
+        const look = () => {
+            // A later key, or the table gone.
+            if (placesInGrids.get(grid) !== wanted || !grid.isConnected) {
+                return;
+            }
+
+            const drawn = gridRows(grid);
+            const row = drawn.find(r => numberOf(r) === number);
+            if (row && !drawn.some(isPickedRow) || row && wanted.isWaiting && !isPickedRow(row)) {
+                pickGridRow(row);
+            }
+
+            if (row && wanted.isWaiting) {
+                wanted.isWaiting = false;
+                watchUntil = Date.now() + 600;
+            }
+
+            if (Date.now() < (watchUntil ?? giveUpAt)) {
+                setTimeout(look, 50);
+            } else {
+                wanted.isWaiting = false;
+            }
+        };
+        look();
+    }
+
+    function numberOf(row) {
+        return Number(row.getAttribute("aria-rowindex"));
     }
 
     // ---- Search, screens, undo. ----

@@ -11,8 +11,8 @@ public sealed record ReportExport(string Title, bool AsCsv);
 
 /// <summary>
 /// The reports: five tables, each a screen of its own (<see cref="Reports"/>), worked out on the server from the movement log
-/// (IReportQueries). Stock on Hand is as of a day; the Stock Card is of an item between two days, and Consumption per Job
-/// Order between two days; a new day or item reads that table again, a newer one cancelling a read still running.
+/// (IReportQueries). Stock on Hand is as of a day; the Stock Card is of an item between two days, Consumption per
+/// Department between two days, and Purchase Order Status of the open orders and the rest ordered between two days; a new day or item reads that table again, a newer one cancelling a read still running.
 /// </summary>
 public sealed class ReportsState : ScreenState, IDisposable
 {
@@ -30,15 +30,18 @@ public sealed class ReportsState : ScreenState, IDisposable
     ];
 
     private readonly IReportQueries _queries;
+    private readonly TimeProvider _clock;
     private readonly Subject<Unit> _stockOnHandWanted = new();
     private readonly Subject<Unit> _stockCardWanted = new();
     private readonly Subject<Unit> _consumptionWanted = new();
+    private readonly Subject<Unit> _orderStatusWanted = new();
 
     public ReportsState(IReportQueries queries, TimeProvider clock, ILogger logger)
         : base(logger)
     {
         _queries = queries;
-        var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+        _clock = clock;
+        var today = Today;
         var monthStart = new DateOnly(today.Year, today.Month, 1);
         _asOf = today;
         (_cardFrom, _cardTo) = (monthStart, today);
@@ -46,6 +49,7 @@ public sealed class ReportsState : ScreenState, IDisposable
         LoadLatest(_stockOnHandWanted, (_, ct) => LoadStockOnHandAsync(ct));
         LoadLatest(_stockCardWanted, (_, ct) => LoadStockCardAsync(ct));
         LoadLatest(_consumptionWanted, (_, ct) => LoadConsumptionAsync(ct));
+        LoadLatest(_orderStatusWanted, (_, ct) => LoadOrderStatusAsync(ct));
         ExportCommand = new ScreenCommand<ReportExport>(ExportAsync);
         _loads = new()
         {
@@ -57,7 +61,7 @@ public sealed class ReportsState : ScreenState, IDisposable
             })),
             [ConsumptionTitle] = ScreenCommand.Of(() => _consumptionWanted.OnNext(Unit.Default)),
             [LowStockTitle] = new ScreenCommand(() => LoadSafelyAsync(async () => LowStock.ReplaceWith(await _queries.LowStockAsync(CancellationToken.None)))),
-            [OrderStatusTitle] = new ScreenCommand(() => LoadSafelyAsync(async () => OrderStatus.ReplaceWith(await _queries.PurchaseOrderStatusAsync(CancellationToken.None)))),
+            [OrderStatusTitle] = ScreenCommand.Of(() => _orderStatusWanted.OnNext(Unit.Default)),
         };
     }
 
@@ -90,6 +94,9 @@ public sealed class ReportsState : ScreenState, IDisposable
     public TableRows<LowStockRow> LowStock { get; } = [];
 
     public TableRows<OrderStatusRow> OrderStatus { get; } = [];
+
+    /// <summary>The days <see cref="OrderStatus"/>'s rows were read for, which a read that failed leaves behind the ones picked; null before the first.</summary>
+    public (DateOnly From, DateOnly To)? OrderStatusDays { get; private set; }
 
     private DateOnly _asOf;
 
@@ -185,6 +192,43 @@ public sealed class ReportsState : ScreenState, IDisposable
         }
     }
 
+    private DateOnly? _ordersFrom;
+
+    /// <summary>
+    /// The first day Purchase Order Status shows the orders no longer open of, by the day ordered; the open ones always show.
+    /// 30 days ago until it's picked, moving on with the day in an app left open.
+    /// </summary>
+    public DateOnly OrdersFrom
+    {
+        get => _ordersFrom ?? Today.AddDays(-30);
+        set
+        {
+            if (value != OrdersFrom)
+            {
+                RaiseAndSetIfChanged(ref _ordersFrom, value);
+                _orderStatusWanted.OnNext(Unit.Default);
+            }
+        }
+    }
+
+    private DateOnly? _ordersTo;
+
+    /// <summary>The last day, as <see cref="OrdersFrom"/> is the first: today until it's picked.</summary>
+    public DateOnly OrdersTo
+    {
+        get => _ordersTo ?? Today;
+        set
+        {
+            if (value != OrdersTo)
+            {
+                RaiseAndSetIfChanged(ref _ordersTo, value);
+                _orderStatusWanted.OnNext(Unit.Default);
+            }
+        }
+    }
+
+    private DateOnly Today => DateOnly.FromDateTime(_clock.GetLocalNow().DateTime);
+
     private async Task LoadStockOnHandAsync(CancellationToken cancellationToken)
     {
         var rows = await _queries.StockOnHandAsync(AsOf, cancellationToken);
@@ -214,6 +258,15 @@ public sealed class ReportsState : ScreenState, IDisposable
         Consumption.ReplaceWith(rows);
     }
 
+    private async Task LoadOrderStatusAsync(CancellationToken cancellationToken)
+    {
+        var (from, to) = (OrdersFrom, OrdersTo);
+        var rows = await _queries.PurchaseOrderStatusAsync(from, to, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        OrderStatusDays = (from, to);
+        OrderStatus.ReplaceWith(rows);
+    }
+
     private Task ExportAsync(ReportExport export) => RunSafelyAsync(async () =>
     {
         var path = await Export.Handle(export);
@@ -230,5 +283,6 @@ public sealed class ReportsState : ScreenState, IDisposable
         _stockOnHandWanted.Dispose();
         _stockCardWanted.Dispose();
         _consumptionWanted.Dispose();
+        _orderStatusWanted.Dispose();
     }
 }

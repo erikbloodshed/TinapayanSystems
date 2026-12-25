@@ -14,7 +14,8 @@ internal static class ReportEndpoints
             queries.StockCardAsync(itemId, from, to, ct));
         reports.MapGet("/consumption", (DateOnly from, DateOnly to, IReportQueries queries, CancellationToken ct) => queries.ConsumptionAsync(from, to, ct));
         reports.MapGet("/low-stock", (IReportQueries queries, CancellationToken ct) => queries.LowStockAsync(ct));
-        reports.MapGet("/purchase-order-status", (IReportQueries queries, CancellationToken ct) => queries.PurchaseOrderStatusAsync(ct));
+        reports.MapGet("/purchase-order-status", (DateOnly from, DateOnly to, IReportQueries queries, CancellationToken ct) =>
+            queries.PurchaseOrderStatusAsync(from, to, ct));
         return endpoints;
     }
 }

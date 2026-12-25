@@ -75,7 +75,7 @@ public class StockReturnEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         (await OnHandAsync(w)).Should().Be(30m);
         (await UseCase<IStockQueries>(keeper).GetStockCardAsync(w.Flour, Cancellation)).Where(c => c.Type == StockMovementType.SupplierReturn)
             .Select(c => (c.FormNumber, c.Out)).Should().Equal(("RTN-2026-0001", 20m));
-        (await UseCase<IReportQueries>(keeper).PurchaseOrderStatusAsync(Cancellation)).Single()
+        (await UseCase<IReportQueries>(keeper).PurchaseOrderStatusAsync(new(2000, 1, 1), new(2100, 1, 1), Cancellation)).Single()
             .Should().Match<OrderStatusRow>(r => r.Received == 50m && r.Returned == 20m);
         changes.Published.Skip(before).Should().Contain([(ChangeArea.Returns, id), (ChangeArea.PurchaseOrders, came.FormId), (ChangeArea.Stock, 0), (ChangeArea.Items, w.Flour)]);
         await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("RTN-2026-0001 is returned, so it doesn't change: reopen it first.");
@@ -113,7 +113,7 @@ public class StockReturnEditorTests(DatabaseFixture fixture) : PersistenceTestBa
 
         (await OnHandAsync(w)).Should().Be(46m, "6 kg of the first line and the 5 of the one taken off came back");
         (await Get(w, id)).Lines.Single().SettledStandardQuantity.Should().Be(4m);
-        (await UseCase<IReportQueries>(keeper).PurchaseOrderStatusAsync(Cancellation)).Single().Returned.Should().Be(4m);
+        (await UseCase<IReportQueries>(keeper).PurchaseOrderStatusAsync(new(2000, 1, 1), new(2100, 1, 1), Cancellation)).Single().Returned.Should().Be(4m);
     }
 
     [Test]

@@ -1,5 +1,8 @@
 @page "/reports"
 @page "/reports/{Name}"
+@using System.Collections
+@using System.Collections.Specialized
+@using System.Reactive.Disposables
 @using Tinapayan.Shared.Core.Interfaces
 @inherits ScreenBase<ReportsState>
 @implements IReloadsOnChanges
@@ -7,6 +10,7 @@
 @inject IFileDialogs Dialogs
 @inject NavigationManager Navigation
 @inject PrintPreviews Previews
+@inject IJSRuntime JS
 
 <PageTitle>@(Title ?? "Reports") · TinapayanMMS</PageTitle>
 
@@ -141,11 +145,15 @@
         <div class="report">
             <div class="report-heading">
                 <h2 class="section-header">@ReportsState.OrderStatusTitle</h2>
+                <label class="report-field" data-title="Open orders always show">From <DateField ID="report-orders-from" Value="State!.OrdersFrom" ValueChanged="d => State!.OrdersFrom = d ?? State!.OrdersFrom" /></label>
+                <label class="report-field" data-title="Open orders always show">To <DateField ID="report-orders-to" Value="State!.OrdersTo" ValueChanged="d => State!.OrdersTo = d ?? State!.OrdersTo" /></label>
                 @ExportButtons(ReportsState.OrderStatusTitle)
             </div>
-            <SelfDrawn>
-                <SfGrid @ref="_orderStatus" ID="report-order-status" TValue="OrderStatusRow" DataSource="State!.OrderStatus" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
-                        AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
+            @* Only the rows in view are drawn: two years of orders held the window for minutes. *@
+            <SelfDrawn @key="_orderStatusMade">
+                <SfGrid @ref="_orderStatus" ID="@OrderStatusId" TValue="OrderStatusRow" DataSource="State!.OrderStatus" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="OrderStatusRowHeight"
+                        EnableVirtualization="true" AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
+                    <GridPageSettings PageSize="100" />
                     <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
                     <GridEvents TValue="OrderStatusRow" OnRecordDoubleClick="OpenOrder" Created="() => RestoreAsync(_orderStatus, OrderStatusKey)"
                                 OnActionComplete="e => SaveAsync(_orderStatus, OrderStatusKey, e.RequestType)" />
@@ -173,12 +181,13 @@
     // What each table's kept layout is filed under. A table whose columns change takes a new key: a layout kept against
     // the old columns would bring a column that's gone back, empty, or be thrown away as it's read. ".2": the Code
     // column went with the item code (docs/adr/0046); ".3" and Stock Card's ".2": the Lot and Expiry columns went with the
-    // lots (docs/adr/0049).
+    // lots (docs/adr/0049). Purchase Order Status's ".3": a layout keeps the table's page size too, and an older one's 12
+    // would draw 12 rows at a time.
     private const string StockOnHandKey = "Reports.StockOnHand.3";
     private const string StockCardKey = "Reports.StockCard.2";
     private const string ConsumptionKey = "Reports.Consumption.2";
     private const string LowStockKey = "Reports.LowStock.2";
-    private const string OrderStatusKey = "Reports.OrderStatus.2";
+    private const string OrderStatusKey = "Reports.OrderStatus.3";
 
     private SfGrid<StockOnHandRow>? _stockOnHand;
     private SfGrid<StockCardRow>? _stockCard;
@@ -236,6 +245,7 @@
             ReportsState.StockOnHandTitle => [$"As of the end of {day(State!.AsOf)}"],
             ReportsState.StockCardTitle => [$"{CardItem?.Name}, {day(State!.CardFrom)} to {day(State!.CardTo)}", State!.CardSummary],
             ReportsState.ConsumptionTitle => [$"{day(State!.ConsumptionFrom)} to {day(State!.ConsumptionTo)}"],
+            ReportsState.OrderStatusTitle when State!.OrderStatusDays is { } days => [$"Open, and ordered {day(days.From)} to {day(days.To)}"],
             _ => [],
         };
         try
@@ -265,10 +275,53 @@
 
     [Inject] private Notices PrintNotices { get; set; } = null!;
 
+    // Purchase Order Status's table draws only the rows in view, and one scrolled past the end of a list that got shorter goes
+    // on showing the rows it had: it's made again then, and left where it is otherwise.
+    private const string OrderStatusId = "report-order-status";
+    private const int OrderStatusRowHeight = 24;
+    private int _orderStatusMade;
+    private bool _orderStatusChanged;
+
+    private void OnOrderStatusChanged(object? sender, NotifyCollectionChangedEventArgs e) => _orderStatusChanged = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (!_orderStatusChanged)
+        {
+            return;
+        }
+
+        _orderStatusChanged = false;
+        if (Title == ReportsState.OrderStatusTitle && _orderStatus is { } grid && await IsPastItsEndAsync(grid))
+        {
+            _orderStatusMade++;
+            StateHasChanged();
+        }
+    }
+
+    // Whether the first row in view is past the last of those its filters leave.
+    private async Task<bool> IsPastItsEndAsync(SfGrid<OrderStatusRow> grid)
+    {
+        try
+        {
+            await using var content = await JS.InvokeAsync<IJSObjectReference?>("document.querySelector", $"#{OrderStatusId} .e-content");
+            var top = content is null ? 0d : await JS.InvokeAsync<double>("Reflect.get", content, "scrollTop");
+            return top > 0d && top >= ((IEnumerable)await grid.GetFilteredRecordsAsync()).Cast<OrderStatusRow>().Count() * OrderStatusRowHeight;
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or ObjectDisposedException)
+        {
+            // The table went meanwhile, with its place.
+            return false;
+        }
+    }
+
     protected override void OnInitialized()
     {
         base.OnInitialized();
         _read = Title;
+        State!.OrderStatus.CollectionChanged += OnOrderStatusChanged;
+        AddSubscription(Disposable.Create(() => State!.OrderStatus.CollectionChanged -= OnOrderStatusChanged));
 
         // The table titled, as it's shown, under "<title> yyyy-MM-dd.xlsx" (or .csv), where the Save dialog says. The grid
         // writes the file itself, as it shows the table.
