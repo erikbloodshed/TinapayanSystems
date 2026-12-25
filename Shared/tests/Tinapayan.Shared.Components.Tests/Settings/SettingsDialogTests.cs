@@ -161,7 +161,8 @@ public sealed class SettingsDialogTests : IAsyncDisposable
 
         // NavigateTo is back before the answer is taken in: until then the question counts as open, and a move is refused unasked.
         var moves = ((BunitNavigationManager)navigation).History;
-        await _dialog.EventuallyAsync(() => moves.Should().ContainSingle().Which.State.Should().Be(NavigationState.Prevented));
+        await _dialog.EventuallyAsync(() => moves.Count.Should().Be(1, "bUnit adds it on another thread, so it's only counted until it's there"));
+        moves.Single().State.Should().Be(NavigationState.Prevented);
         navigation.Uri.Should().NotEndWith("reports", "Cancel stays, on the page and at the address");
         _sections.Showing.Should().Be(TestPages.Rates);
 
