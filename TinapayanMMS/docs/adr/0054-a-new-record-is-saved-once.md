@@ -13,7 +13,8 @@ of opening stock.
 ## Decision
 
 - **The app gives each new form a key** (`SaveKeyToSend`, a random `Guid`), the same for as long as the form holds it, and sends it
-  with every try. Reorder Stock has one for the rows it read, and the opening stock import one until it's answered, whichever file is picked.
+  with every try. Reorder Stock and the opening stock import each have one until it's answered, whichever rows are read or file is picked
+  meanwhile: the first try may still be running.
 - **MMS Server keeps the key in the save's own transaction** (`SaveOnce`, table `save_keys`), with what the save told: one stands
   exactly when the other does. Writes take turns, so a try sent while the first still runs waits for it.
 - **The same thing sent again is told the first answer**, and nothing is done.

@@ -282,13 +282,13 @@ public sealed class ReorderState : ScreenState
 
     public IReadOnlyList<ReorderRow> Rows { get => _rows; private set => RaiseAndSetIfChanged(ref _rows, value); }
 
-    // These rows' own, the same each time they're sent: orders whose answer was lost aren't made again (docs/adr/0054).
+    // The same until MMS Server has answered, though the rows are read again meanwhile: orders whose answer was lost, or that are
+    // still being made, aren't made again (docs/adr/0054).
     private Guid _saveKey = Guid.NewGuid();
 
     private async Task LoadAsync()
     {
         Rows = [.. (await _queries.ReorderAsync(CancellationToken.None)).Select(l => new ReorderRow(l))];
-        _saveKey = Guid.NewGuid();
     }
 
     /// <summary>Orders made already without what was changed since: the rows are read again, as what was ordered is on order now.</summary>
@@ -296,6 +296,7 @@ public sealed class ReorderState : ScreenState
     {
         if (failure is SavedSinceException)
         {
+            _saveKey = Guid.NewGuid();
             await LoadCommand.ExecuteAsync();
         }
 
@@ -313,6 +314,7 @@ public sealed class ReorderState : ScreenState
         var ids = await _editor.MakeOrdersAsync(
             new MakeOrdersRequest([.. picked.Select(r => new MakeOrderLine(r.Line.ItemId, r.Line.SupplierId!.Value, r.Line.UnitId, r.Quantity ?? r.Line.Suggested, r.Line.UnitPrice ?? 0m))], _saveKey),
             CancellationToken.None);
+        _saveKey = Guid.NewGuid();
         await LoadCommand.ExecuteAsync();
         await _view.OpenMadeAsync(ids);
         SuccessMessage = ids.Count == 1 ? "1 purchase order created." : $"{ids.Count} purchase orders created.";

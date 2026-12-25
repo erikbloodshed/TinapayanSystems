@@ -157,6 +157,38 @@ public class SentAgainTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     });
 
     [Test]
+    public Task Reorder_Stock_read_again_after_a_lost_answer_still_makes_its_orders_once() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var admin = w.Admin;
+        await UseCase<IDataTransfer>(admin).ImportAsync(new(DataKind.Catalog, "Supplier,Item,Last Price\r\nMills Co,Flour,50\r\n"), Cancellation);
+        var (orders, network) = LosesAnswers.Before<IPurchaseOrderEditor>(UseCase<IPurchaseOrderEditor>(admin));
+        using var view = new PurchaseOrdersState(
+            UseCase<IPurchaseOrderQueries>(admin), new PurchaseOrderEditors(orders, UseCase<IPurchaseOrderStockEditor>(admin), UseCase<IItemEditor>(admin)),
+            w.User, new InMemoryViewStateStore(), Clock, Logger);
+        await view.LoadCommand.ExecuteAsync();
+        await view.Reorder.LoadCommand.ExecuteAsync();
+        network.Loses = true;
+        await view.Reorder.MakeCommand.ExecuteAsync();
+        network.Loses = false;
+
+        // Still due when it's read again, as it is while the first try hasn't been saved yet.
+        var flour = await UseCase<IItemQueries>(admin).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(admin).SaveAsync(new ItemSaveRequest(flour with { ReorderPoint = 5000m }, flour.UpdatedAt), Cancellation);
+        await view.Reorder.LoadCommand.ExecuteAsync();
+        view.Reorder.Rows.Should().ContainSingle();
+        await view.Reorder.MakeCommand.ExecuteAsync();
+        (await PlacedAsync()).Should().Be(1, "the first try made it");
+
+        await view.Reorder.LoadCommand.ExecuteAsync();
+        await view.Reorder.MakeCommand.ExecuteAsync();
+        view.Reorder.ErrorMessage.Should().BeNull();
+        (await PlacedAsync()).Should().Be(2, "that one was answered, so this is another");
+
+        async Task<int> PlacedAsync() => (await UseCase<IPurchaseOrderQueries>(admin).ListAsync(Cancellation)).Count(o => o.Status == PurchaseOrderStatus.Placed);
+    });
+
+    [Test]
     public Task Opening_stock_picked_again_as_its_answer_was_lost_is_posted_once_and_picked_again_after_that_twice() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
