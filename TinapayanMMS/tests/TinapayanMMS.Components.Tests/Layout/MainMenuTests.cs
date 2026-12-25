@@ -149,7 +149,7 @@ public class MainMenuTests
 
         await menu.FindAll(".main-menu-module").Single(m => m.TextContent.Trim() == "Purchasing").TriggerEventAsync("onmouseenter", new MouseEventArgs());
 
-        await menu.WaitForAssertionAsync(() => Entries(menu).Should().Equal("Purchase Orders", "Suppliers"));
+        await menu.WaitForAssertionAsync(() => Entries(menu).Should().Equal("Purchase Orders", "Suppliers", "Reorder Stock"));
     }
 
     [Test]

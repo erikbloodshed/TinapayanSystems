@@ -186,7 +186,8 @@ lost its answer, it's told the first one. `SaveOnceTests` and `SentAgainTests` (
 **A record view** (Items; later the forms) is TinapayanRMS's: a `RecordViewState<TForm>` holding the lists every form
 reads and a tab per record, each a `RecordScreenState<TSnapshot>` with its own undo over a snapshot record of the form; a
 `RecordList` with its rows (`TreeRows`, `TreeLeaves`, `FolderMemory`) for the list; and the pages `RecordViewBase`,
-`RecordTabStrip`, a list card over `FolderTree`, and a `FormBase` form view. `Items/` in Presentation and Components is
+a list card over `FolderTree`, and a `FormBase` form view. Its tabs are the window's (`WorkspaceTabs`, ADR 0056), not a
+`RecordTabStrip`: `AddRecordView` in `ServiceRegistration` gives it them, and `AppMenu` their names. `Items/` in Presentation and Components is
 the one to copy.
 
 **A list card is a table**, not TinapayanRMS's tree of folders: a flat row per record, with a column each for what tells one

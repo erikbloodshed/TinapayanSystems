@@ -1118,7 +1118,7 @@ textarea.e-input::placeholder,
     overflow: auto;
 }
 
-/* ---- The Menu (Layout/MainMenu.razor), as inFlow's: a panel under the title bar's button, over the screen, always the same
+/* ---- The Menu (Layout/MainMenu.razor), as inFlow's: a panel under the row's button, over the screen, always the same
    size: the modules down its left, the entries of the one showing on the right. Each module has its colour (AppMenu's tint-…),
    which it and its entries share, so the two read as one shape. ---- */
 .tint-general { --menu-tint: var(--tile-yellow); }
@@ -1127,8 +1127,27 @@ textarea.e-input::placeholder,
 .tint-reports { --menu-tint: var(--tile-mauve); }
 .tint-settings { --menu-tint: var(--card-border); }
 
-.menu-button + .app-heading {
-    margin-left: 6px;
+/* The row over the screen (Layout/WorkspaceBar.razor): the Menu's button, Back and Forward, then the window's tabs, which look as a
+   record view's strip does (base.css). More than fit scroll, by
+   the wheel (workspace-tabs.js): a scroll bar would make the row taller. */
+.workspace-bar {
+    display: flex;
+    flex: none;
+    background: var(--card-border);
+}
+
+.workspace-tabs {
+    flex: 1;
+    min-width: 0;
+    min-height: 32px;
+    box-sizing: border-box;
+    border-radius: 0;
+    scrollbar-width: none;
+}
+
+.workspace-tabs .record-tab-link .glyph {
+    margin-right: 6px;
+    font-size: 13px;
 }
 
 /* What's behind takes the click that closes the Menu (main-menu.js), and nothing else does. */

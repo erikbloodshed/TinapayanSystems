@@ -7,47 +7,36 @@
 
 <PageTitle>@(State!.Form?.Number ?? "Purchase Orders") · TinapayanMMS</PageTitle>
 
-@* The Purchase Orders view: the orders in a table beside a strip of tabs, an order open in each
-   (PurchaseOrderFormView), as Receiving has them. Reorder Stock shows its panel in the tabs' place. *@
+@* The Purchase Orders view: the orders in a table beside the form of the one showing, each open in a tab of the window
+   (PurchaseOrderFormView), as Receiving has them. Reorder Stock is a screen of its own (ReorderStock). *@
 <div class="record-screen">
     <FormsListCard List="State!.List" Title="Purchase Orders" NewTooltip="New Purchase Order" CanEdit="_canEdit"
                    SearchHint="Search orders or supplier" NumberHeading="PO Number" DateHeading="Date Created">
         <Toolbar>
-            <ActionButton Icon="AppIcon.Calculate" Tooltip="Reorder Stock" Flat="true" OnClick="ShowReorder" />
+            <ActionButton Icon="AppIcon.Calculate" Tooltip="Reorder Stock" Flat="true" OnClick="@(() => MoveAddressTo("reorder-stock"))" />
         </Toolbar>
     </FormsListCard>
 
     <div class="record-details">
-        @if (_reordering)
+        @if (State!.Form is { } form)
         {
-            <ReorderPanel Reorder="State!.Reorder" CanEdit="_canEdit" OnClose="() => _reordering = false" />
+            <PurchaseOrderFormView @key="form" Form="form" />
         }
         else
         {
-            <RecordTabStrip TForm="PurchaseOrderForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Purchase orders open" />
-
-            @if (State!.Form is { } form)
-            {
-                <PurchaseOrderFormView @key="form" Form="form" />
-            }
-            else
-            {
-                <section class="card empty-record">
-                    <p>No purchase order open.</p>
-                    @if (_canEdit)
-                    {
-                        <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Purchase Order" />
-                    }
-                </section>
-            }
+            <section class="card empty-record">
+                <p>No purchase order open.</p>
+                @if (_canEdit)
+                {
+                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Purchase Order" />
+                }
+            </section>
         }
     </div>
 </div>
 
 @code {
     private bool _canEdit;
-
-    private bool _reordering;
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 
@@ -61,11 +50,5 @@
     {
         _canEdit = CurrentUser.CanEdit(AccessArea.PurchaseOrders);
         base.OnInitialized();
-    }
-
-    private async Task ShowReorder()
-    {
-        _reordering = true;
-        await State!.Reorder.LoadCommand.ExecuteAsync();
     }
 }

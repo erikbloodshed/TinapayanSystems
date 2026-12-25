@@ -37,6 +37,11 @@
     {
         <BackupBanners />
     }
+    @if (_signedIn && !_locked)
+    {
+        @* What it holds stays as the window locks: the tabs are WorkspaceState's. *@
+        <WorkspaceBar TabsInert="@(Settings.Showing is not null)" />
+    }
     <div class="app-body">
         @* The window opens locked (AppLock), and nothing of the screens is drawn, or loaded, until the password is given.
            Locked again after that, by the title bar's Lock or the auto-lock, the screens stay as they were, unsaved edits
@@ -60,7 +65,7 @@
 
             @if (!_locked)
             {
-                @* Over the screen, from the title bar's button; it goes as the window locks. *@
+                @* Over the screen, from the row's button; it goes as the window locks. *@
                 <MainMenu />
             }
         }

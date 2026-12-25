@@ -12,7 +12,7 @@ namespace TinapayanMMS.Presentation.Suppliers;
 /// more is made inactive, never deleted, so its receipts keep its name. Another PC's save shows in the list at once, and
 /// in the form only while nothing is typed there (docs/adr/0012).
 /// </summary>
-public sealed class SuppliersState : ScreenState
+public sealed class SuppliersState : ScreenState, IUnsavedChangesScreen, IOpenForms
 {
     private readonly ISupplierEditor _editor;
     private readonly IItemQueries _items;
@@ -26,7 +26,7 @@ public sealed class SuppliersState : ScreenState
         _schemes = schemes;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(StartNew);
-        SaveCommand = new ScreenCommand(() => RunSafelyAsync(SaveAsync), () => HasEdits);
+        SaveCommand = new ScreenCommand(() => _saving = RunSafelyAsync(SaveAsync), () => HasEdits);
     }
 
     public ScreenCommand LoadCommand { get; }
@@ -182,6 +182,47 @@ public sealed class SuppliersState : ScreenState
     }
 
     public bool HasEdits => Picked is { } picked ? Typed(picked.Id, picked.UpdatedAt) != picked : Typed(0, null) != Blank;
+
+    bool IUnsavedChangesScreen.HasUnsavedChanges => HasEdits;
+
+    IReadOnlyList<IUnsavedChangesScreen> IOpenForms.OpenForms => [this];
+
+    /// <summary>The last Save, done or still running.</summary>
+    private Task _saving = Task.CompletedTask;
+
+    /// <inheritdoc/>
+    /// <remarks>Waits for a Save still running first, as RecordScreenState does: asked meanwhile, its Yes would save a second time.</remarks>
+    public async Task<bool> ResolveUnsavedChangesAsync(bool revert)
+    {
+        if (HasEdits)
+        {
+            await _saving;
+        }
+
+        return await AskAboutUnsavedChangesAsync(
+            HasEdits,
+            Name.Trim() is { Length: > 0 } name ? name : "New Supplier",
+            async () =>
+            {
+                await SaveCommand.ExecuteAsync();
+                return !HasEdits;
+            },
+            revert ? RevertAsync : null);
+    }
+
+    private Task RevertAsync()
+    {
+        if (Picked is { } picked)
+        {
+            Show(picked);
+        }
+        else
+        {
+            StartNew();
+        }
+
+        return Task.CompletedTask;
+    }
 
     private static readonly SupplierDetail Blank = new(0, string.Empty, null, null, null, null, null, null, null, null, true, null);
 

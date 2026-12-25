@@ -100,10 +100,7 @@ public sealed class UnsavedChangesGuard : IDisposable
     private async Task<bool> ResolveAsync(IUnsavedChangesScreen form)
     {
         var screen = form as ScreenState;
-        using var unsaved = screen?.ConfirmUnsavedChanges.RegisterHandler(async question =>
-            question.SetOutput(await _confirmations.AskAboutUnsavedChangesAsync(question.Input)));
-        using var confirm = screen?.ConfirmDelete.RegisterHandler(async question =>
-            question.SetOutput(await _confirmations.AskAsync(question.Input)));
+        using var answers = screen is null ? null : _confirmations.AnswerFor(screen);
         if (await form.ResolveUnsavedChangesAsync(revert: false))
         {
             return true;

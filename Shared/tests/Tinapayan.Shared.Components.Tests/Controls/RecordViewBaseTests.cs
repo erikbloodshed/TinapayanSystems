@@ -504,6 +504,29 @@ public class RecordViewBaseTests
         navigation.Uri.Should().EndWith("/shelf/2");
     }
 
+    // TinapayanMMS's window goes to a tab with changes to ask about it, and its No can come before the view it opened has loaded.
+    [Test]
+    public async Task A_record_closed_while_the_load_that_was_to_open_it_runs_stays_closed()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = RenderShelf(context, 1);
+        var reading = new TaskCompletionSource();
+        await page.InvokeAsync(() => shelf.Pick(2, keep: true));
+        var loading = page.InvokeAsync(() =>
+        {
+            shelf.OpenRecordOnLoad(2);
+            shelf.Merging = reading.Task;
+            return shelf.LoadCommand.ExecuteAsync();
+        });
+
+        await page.InvokeAsync(() => shelf.CloseTabAsync(shelf.Tabs.Holding(2)!));
+        reading.SetResult();
+        await loading;
+
+        shelf.Tabs.Holding(2).Should().BeNull();
+        await page.EventuallyAsync(() => navigation.Uri.Should().EndWith("/shelf/1"));
+    }
+
     // TinapayanBMS's Plan opens the table this PC kept as it first loads.
     [Test]
     public async Task A_tab_the_load_opens_itself_leaves_the_record_in_the_address_to_open_after_it()

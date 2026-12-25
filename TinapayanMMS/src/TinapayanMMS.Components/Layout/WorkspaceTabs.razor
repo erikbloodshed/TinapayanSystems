@@ -1,0 +1,75 @@
+@implements IDisposable
+@inject WorkspaceState Workspace
+@inject IJSRuntime JS
+
+@* The window's tabs (docs/adr/0056): a tab a record open, in every screen, or a tab for a screen with none open in it, each with
+   its module's icon and the one showing marked. They look and work as a record view's own strip does in the other apps
+   (RecordTabStrip, whose styles they have): the preview's name in italics until a double-click or an edit keeps it, a dot for
+   unsaved changes where the ✕ is, the ✕ coming back under the pointer. *@
+@{
+    // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
+    _redraws?.Drawn();
+    var tabs = Workspace.Tabs;
+}
+<nav @ref="_strip" class="record-tabs workspace-tabs" aria-label="Open tabs" inert="@Inert">
+    @foreach (var tab in tabs)
+    {
+        <div @key="tab.Key" id="@(tab.IsShowing ? ShowingId : null)" data-title="@TooltipOf(tab)" @ondblclick="() => tab.Record?.Keep()"
+             class="record-tab @(tab.IsShowing ? "active" : null) @(tab.IsPreview ? "preview" : null) @(tab.IsDirty ? "dirty" : null)">
+            <a class="record-tab-link" href="@tab.Address" aria-current="@(tab.IsShowing ? "page" : null)" @onclick="() => Workspace.Show(tab)" @onclick:preventDefault>
+                <Icon Of="tab.Module.Icon" />
+                @tab.Title
+            </a>
+            @if (WorkspaceState.CanClose(tab, tabs))
+            {
+                <button type="button" class="record-tab-close" aria-label="Close @tab.Title" @onclick="() => Workspace.CloseAsync(tab)">
+                    <span class="record-tab-dot" aria-hidden="true"></span>
+                    <Icon Of="AppIcon.Cancel" />
+                </button>
+            }
+        </div>
+    }
+</nav>
+
+@code {
+    private const string ShowingId = "workspace-tab-showing";
+
+    private RedrawGate? _redraws;
+    private ElementReference _strip;
+    private object? _scrolledTo;
+
+    /// <summary>Whether the tabs are out of reach: Settings is open over the screen.</summary>
+    [Parameter] public bool Inert { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _redraws = new RedrawGate(InvokeAsync, StateHasChanged);
+        Workspace.Changed += OnChanged;
+    }
+
+    // With more tabs than fit, the one showing is scrolled to as it comes to show.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && await JS.InvokeAsync<IJSObjectReference>("import", "./_content/TinapayanMMS.Components/workspace-tabs.js") is { } script)
+        {
+            await script.InvokeVoidAsync("scrollByWheel", _strip);
+            await script.DisposeAsync();
+        }
+
+        var showing = Workspace.Tabs.FirstOrDefault(tab => tab.IsShowing)?.Key;
+        if (showing != _scrolledTo)
+        {
+            _scrolledTo = showing;
+            await JS.InvokeVoidAsync("tinapayan.scrollIntoView", ShowingId);
+        }
+    }
+
+    private static string TooltipOf(WorkspaceTab tab) =>
+        tab.IsDirty ? $"{tab.Title}: unsaved changes"
+        : tab.IsPreview ? $"{tab.Title}: the next one picked in the list takes this tab's place; double-click to keep it open"
+        : tab.Title;
+
+    private void OnChanged() => _redraws?.Request();
+
+    public void Dispose() => Workspace.Changed -= OnChanged;
+}

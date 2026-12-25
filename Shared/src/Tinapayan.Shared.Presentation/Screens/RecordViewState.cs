@@ -291,8 +291,9 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// <summary>Takes <paramref name="tab"/> away with its form, asking nothing: its record is gone, or its changes were dealt with.</summary>
     protected void Drop(RecordTab<TForm> tab)
     {
-        // Left waiting by a load that failed: the address is the next tab's. One a load still looks for opens yet.
-        if (!LoadCommand.IsRunning)
+        // Left waiting by a load that failed: the address is the next tab's. One a load still looks for opens yet, but not the tab's
+        // own record: closed while its view was still loading, it would open again at the load's end.
+        if (!LoadCommand.IsRunning || RecordToOpen == tab.RecordId)
         {
             StopOpeningRecord();
         }

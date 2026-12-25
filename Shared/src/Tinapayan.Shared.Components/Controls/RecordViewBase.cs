@@ -58,15 +58,9 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
     protected abstract string AddressRoot { get; }
 
     /// <summary>The address of <paramref name="tab"/>, or the view's own with none.</summary>
-    protected string AddressOf(RecordTab<TForm>? tab) => tab switch
-    {
-        null => AddressRoot,
-        { RecordId: > 0 and var id } => AddressOf(id, null),
-        _ => AddressOf(null, tab.Number),
-    };
+    protected string AddressOf(RecordTab<TForm>? tab) => RecordAddress.Of(AddressRoot, tab);
 
-    private string AddressOf(int? id, int? number) =>
-        id is not null ? $"{AddressRoot}/{id}" : number is not null ? $"{AddressRoot}/new/{number}" : AddressRoot;
+    private string AddressOf(int? id, int? number) => RecordAddress.Of(AddressRoot, id, number);
 
     /// <summary>A tab's ✕ on the strip (RecordTabStrip): asks about its changes first, showing it, and stays on Cancel.</summary>
     protected Task CloseTabAsync(RecordTab<TForm> tab) => State!.CloseTabAsync(tab);

@@ -15,7 +15,7 @@ namespace TinapayanMMS.Components.Tests.Layout;
 public class TitleBarTests
 {
     [Test]
-    public async Task It_has_the_Menu_and_the_heading_then_the_windows_buttons_on_the_right()
+    public async Task It_has_the_heading_then_the_windows_buttons_on_the_right()
     {
         await using var context = AppServices.NewContext().RenderingAsTheWebView();
 
@@ -23,7 +23,7 @@ public class TitleBarTests
 
         bar.Find(".app-heading").TextContent.Should().Be("TINAPAYAN FESTIVAL BAKESHOPPE — MATERIALS MANAGEMENT");
         bar.FindAll("button").Select(b => b.GetAttribute("aria-label")).Should().Equal(
-            "Menu", "Find", "Lock", "Back", "Forward", "Minimize", "Maximize", "Close");
+            "Find", "Lock", "Minimize", "Maximize", "Close");
     }
 
     [Test]
@@ -79,13 +79,16 @@ public class TitleBarTests
     {
         await using var context = AppServices.NewContext().RenderingAsTheWebView();
         var bar = context.Render<TitleBar>();
+        var row = context.Render<WorkspaceBar>();
+        row.FindAll("button").Take(3).Select(b => b.GetAttribute("aria-label")).Should().Equal("Menu", "Back", "Forward");
 
+        // app.js tells the title bar, whose row this is.
         await bar.InvokeAsync(() => bar.Instance.HistoryChanged(canGoBack: true, canGoForward: false));
 
-        await bar.WaitForAssertionAsync(() =>
+        await row.WaitForAssertionAsync(() =>
         {
-            bar.Find("button[aria-label='Back']").HasAttribute("disabled").Should().BeFalse();
-            bar.Find("button[aria-label='Forward']").HasAttribute("disabled").Should().BeTrue();
+            row.Find("button[aria-label='Back']").HasAttribute("disabled").Should().BeFalse();
+            row.Find("button[aria-label='Forward']").HasAttribute("disabled").Should().BeTrue();
         });
     }
 }

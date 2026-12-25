@@ -18,6 +18,7 @@ using TinapayanMMS.Presentation.MaterialTransfers;
 using TinapayanMMS.Presentation.Purchasing;
 using TinapayanMMS.Presentation.Reports;
 using TinapayanMMS.Presentation.Settings;
+using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.Presentation.StockControl;
 using TinapayanMMS.Presentation.StockReturns;
 using TinapayanMMS.Presentation.Suppliers;
@@ -78,19 +79,22 @@ public static class ServiceRegistration
         services.AddScoped<BackupWatchState>();
         services.AddScoped<QuickFindState>();
 
-        // The record views' tabs, which the window asks about as it closes (UnsavedChangesGuard).
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ItemsState>());
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<PurchaseOrdersState>());
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<MaterialTransfersState>());
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<StockReturnsState>());
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<WastageState>());
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<AdjustmentsState>());
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<CountSheetsState>());
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<StockTransfersState>());
+        // The screens whose forms the window has tabs for, and asks about as it closes.
+        services.AddRecordView<ItemsState, ItemForm>("items");
+        services.AddRecordView<PurchaseOrdersState, PurchaseOrderForm>("purchase-orders");
+        services.AddRecordView<MaterialTransfersState, MaterialTransferForm>("material-transfers");
+        services.AddRecordView<StockReturnsState, StockReturnForm>("returns");
+        services.AddRecordView<WastageState, StockAdjustmentForm>("stock-control/wastage");
+        services.AddRecordView<AdjustmentsState, StockAdjustmentForm>("stock-control/adjustments");
+        services.AddRecordView<CountSheetsState, CountSheetForm>("stock-control/counts");
+        services.AddRecordView<StockTransfersState, StockTransferForm>("stock-control/transfers");
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<SuppliersState>());
+        services.AddScoped<IWorkspaceView, SuppliersWorkspaceView>();
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<MainWindowState>();
         services.AddScoped<MainMenuState>();
+        services.AddScoped<WorkspaceState>();
 
         // Whether the window is locked, one for the process, so the page loading again keeps it.
         services.AddSingleton(new AppLock(TimeProvider.System));
@@ -112,6 +116,18 @@ public static class ServiceRegistration
         services.AddScoped<PrintingState>();
 
         return services;
+    }
+
+    /// <summary>
+    /// A record view at <paramref name="address"/>: its records have tabs in the window (WorkspaceState), which asks about each one's
+    /// unsaved changes as it closes (UnsavedChangesGuard).
+    /// </summary>
+    private static void AddRecordView<TView, TForm>(this IServiceCollection services, string address)
+        where TView : RecordViewState<TForm>
+        where TForm : ScreenState, ITabForm, IDisposable
+    {
+        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<TView>());
+        services.AddScoped<IWorkspaceView>(provider => new RecordWorkspaceView<TForm>(address, provider.GetRequiredService<TView>()));
     }
 
     /// <summary>The server the app talks to: Server:Address and Server:Fingerprint, from installation.ini or appsettings.json.</summary>

@@ -213,14 +213,19 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         }
     }
 
-    /// <summary>The orders Make Purchase Orders made, each opened in a tab of its own.</summary>
-    internal async Task OpenMadeAsync(IReadOnlyList<int> ids)
+    /// <summary>
+    /// The orders Make Purchase Orders made, each opened in a tab of its own. False when the list couldn't be read, so they weren't all
+    /// opened: Reorder Stock says so, as no page of this view's is up to.
+    /// </summary>
+    internal async Task<bool> OpenMadeAsync(IReadOnlyList<int> ids)
     {
         await LoadCommand.ExecuteAsync();
         foreach (var id in ids)
         {
             OpenFromList(id, keep: true);
         }
+
+        return ids.All(id => Tabs.Holding(id) is not null);
     }
 
     int? IFormsListHost.ShowingId => Form?.SelectedId;
@@ -286,9 +291,13 @@ public sealed class ReorderState : ScreenState
     // still being made, aren't made again (docs/adr/0054).
     private Guid _saveKey = Guid.NewGuid();
 
+    // A row whose figures are as they were keeps its tick and the quantity typed over the suggestion: the screen is left and come back
+    // to, and reads again after a save on any PC. One that changed starts from its new suggestion.
     private async Task LoadAsync()
     {
-        Rows = [.. (await _queries.ReorderAsync(CancellationToken.None)).Select(l => new ReorderRow(l))];
+        var lines = await _queries.ReorderAsync(CancellationToken.None);
+        var shown = Rows.ToDictionary(r => r.Line);
+        Rows = [.. lines.Select(l => shown.GetValueOrDefault(l) ?? new ReorderRow(l))];
     }
 
     /// <summary>Orders made already without what was changed since: the rows are read again, as what was ordered is on order now.</summary>
@@ -316,8 +325,15 @@ public sealed class ReorderState : ScreenState
             CancellationToken.None);
         _saveKey = Guid.NewGuid();
         await LoadCommand.ExecuteAsync();
-        await _view.OpenMadeAsync(ids);
-        SuccessMessage = ids.Count == 1 ? "1 purchase order created." : $"{ids.Count} purchase orders created.";
+        var made = ids.Count == 1 ? "1 purchase order created" : $"{ids.Count} purchase orders created";
+        if (await _view.OpenMadeAsync(ids))
+        {
+            SuccessMessage = $"{made}.";
+        }
+        else
+        {
+            ErrorMessage = $"{made}, but not opened. See Purchase Orders.";
+        }
     }
 }
 

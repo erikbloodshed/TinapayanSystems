@@ -1,13 +1,17 @@
+@page "/reorder-stock"
 @inherits ScreenBase<ReorderState>
+@implements IReloadsOnChanges
+@inject PurchaseOrdersState Orders
+@inject CurrentUserState CurrentUser
+
+<PageTitle>Reorder Stock · TinapayanMMS</PageTitle>
 
 @* Reorder Stock: the items at or below their reorder point, counting what's on order, each with a suggestion in its
    purchasing unit from its preferred (or last) supplier at their last price, any VAT in it. The ticked ones become an open
-   purchase order per supplier, which open in tabs. *@
+   purchase order per supplier, each open in a tab. *@
 <section class="card fixed-card reorder-panel">
     <div class="button-row">
         <h2 class="section-header">Reorder Stock</h2>
-        <span class="titlebar-fill"></span>
-        <button type="button" class="e-btn e-flat" @onclick="OnClose">Close</button>
     </div>
     @if (State!.Rows.Count == 0)
     {
@@ -26,14 +30,14 @@
                 @foreach (var row in State!.Rows)
                 {
                     <tr @key="row.Line.ItemId">
-                        <td><SfCheckBox @bind-Checked="row.IsPicked" Disabled="@(!CanEdit || row.Line.SupplierId is null)" /></td>
+                        <td><SfCheckBox @bind-Checked="row.IsPicked" Disabled="@(!_canEdit || row.Line.SupplierId is null)" /></td>
                         <td>@row.Line.Name</td>
                         <td class="col-number">@Quantity(row.Line.OnHand) @row.Line.StandardUnit</td>
                         <td class="col-number">@Quantity(row.Line.OnOrder) @row.Line.StandardUnit</td>
                         <td class="col-number">@Quantity(row.Line.ReorderPoint) @row.Line.StandardUnit</td>
                         <td class="col-number reorder-quantity">
                             <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-                                <NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="v => row.Quantity = v" Format="#,0.####" Min="0" ReadOnly="!CanEdit" />
+                                <NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="v => row.Quantity = v" Format="#,0.####" Min="0" ReadOnly="!_canEdit" />
                             </CascadingValue>
                         </td>
                         <td>@row.Line.Unit</td>
@@ -44,7 +48,7 @@
             </tbody>
         </table>
     }
-    @if (CanEdit)
+    @if (_canEdit)
     {
         <div class="button-row form-extra">
             <CommandButton Command="State!.MakeCommand" Icon="AppIcon.Add" Label="Make Purchase Orders" Primary="true" />
@@ -53,15 +57,20 @@
 </section>
 
 @code {
-    [Parameter, EditorRequired] public ReorderState Reorder { get; set; } = null!;
+    private bool _canEdit;
 
-    [Parameter] public bool CanEdit { get; set; }
+    protected override ReorderState ResolveState() => Orders.Reorder;
 
-    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
-    protected override ReorderState ResolveState() => Reorder;
+    public IReadOnlyCollection<ChangeArea> ReloadsOn { get; } =
+        [ChangeArea.PurchaseOrders, ChangeArea.Receiving, ChangeArea.Items, ChangeArea.Suppliers, ChangeArea.UnitsOfMeasure, ChangeArea.Stock, ChangeArea.StoresSettings];
 
-    protected override ScreenCommand? LoadCommand => null;
+    protected override void OnInitialized()
+    {
+        _canEdit = CurrentUser.CanEdit(AccessArea.PurchaseOrders);
+        base.OnInitialized();
+    }
 
     private static string Quantity(decimal value) => value.ToString("#,0.####", System.Globalization.CultureInfo.CurrentCulture);
 }

@@ -7,7 +7,7 @@
 
 <PageTitle>@(State!.Form?.Number ?? "Transfers") · TinapayanMMS</PageTitle>
 
-@* The Transfers view (ST): the transfers in a table beside a strip of tabs, one open in each. *@
+@* The Transfers view (ST): the transfers in a table beside the form of the one showing, each open in a tab of the window. *@
 <div class="record-screen">
     <FormsListCard List="State!.List" Title="Transfers" NewTooltip="New Transfer" CanEdit="_canEdit">
         <Toolbar>
@@ -16,8 +16,6 @@
     </FormsListCard>
 
     <div class="record-details">
-        <RecordTabStrip TForm="StockTransferForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Transfers open" />
-
         @if (State!.Form is { } form)
         {
             <StockTransferFormView @key="form" Form="form" />

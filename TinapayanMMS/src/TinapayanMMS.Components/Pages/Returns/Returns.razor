@@ -8,14 +8,12 @@
 <PageTitle>@(State!.Form?.Number ?? "Returns") · TinapayanMMS</PageTitle>
 
 @* The Returns view (docs/adr/0050): goods back to a supplier, of what came on its purchase orders, and materials back to
-   storage, of what a department's transfers took; the returns in a table beside a strip of tabs, a
-   return open in each (StockReturnFormView), as Purchase Orders has them. *@
+   storage, of what a department's transfers took; the returns in a table beside the form of the one showing, each
+   open in a tab of the window (StockReturnFormView), as Purchase Orders has them. *@
 <div class="record-screen">
     <FormsListCard List="State!.List" Title="Returns" NewTooltip="New Return" CanEdit="_canEdit" SearchHint="Search returns" />
 
     <div class="record-details">
-        <RecordTabStrip TForm="StockReturnForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Returns open" />
-
         @if (State!.Form is { } form)
         {
             <StockReturnFormView @key="form" Form="form" />

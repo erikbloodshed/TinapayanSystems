@@ -1,0 +1,186 @@
+using AwesomeAssertions;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Tinapayan.Shared.Components.Controls;
+using Tinapayan.Shared.Presentation.Screens;
+using TinapayanMMS.Components.Layout;
+using TinapayanMMS.Components.Tests.Fixtures;
+using TinapayanMMS.Presentation.Items;
+using TinapayanMMS.Presentation.Suppliers;
+
+namespace TinapayanMMS.Components.Tests.Layout;
+
+/// <summary>WorkspaceState and its strip: which tabs there are, what shows as one is picked or closed, and what's asked first.</summary>
+public class WorkspaceTabsTests
+{
+    private static string[] Titles(IRenderedComponent<WorkspaceTabs> strip) => [.. strip.FindAll(".record-tab-link").Select(t => t.TextContent.Trim())];
+
+    private static string? Showing(IRenderedComponent<WorkspaceTabs> strip) => strip.FindAll(".record-tab.active .record-tab-link").SingleOrDefault()?.TextContent.Trim();
+
+    private static NavigationManager Navigation(BunitContext context) => context.Services.GetRequiredService<NavigationManager>();
+
+    /// <summary>The strip, once each of <paramref name="addresses"/> has shown, the last of them still.</summary>
+    private static async Task<IRenderedComponent<WorkspaceTabs>> OpenAsync(BunitContext context, params string[] addresses)
+    {
+        Navigation(context).NavigateTo(addresses[0]);
+        var strip = context.Render<WorkspaceTabs>();
+        foreach (var address in addresses.Skip(1))
+        {
+            await strip.InvokeAsync(() => Navigation(context).NavigateTo(address));
+        }
+
+        await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab").Should().HaveCount(addresses.Length));
+        return strip;
+    }
+
+    private static Task ClickAsync(IRenderedComponent<WorkspaceTabs> strip, string title) =>
+        strip.FindAll(".record-tab-link").Single(t => t.TextContent.Trim() == title).ClickAsync(new MouseEventArgs());
+
+    private static Task CloseAsync(IRenderedComponent<WorkspaceTabs> strip, string title) =>
+        strip.Find($"button[aria-label='Close {title}']").ClickAsync(new MouseEventArgs());
+
+    private static ItemForm BlankItem(BunitContext context) => context.Services.GetRequiredService<ItemsState>().Form!;
+
+    [Test]
+    public async Task Each_screen_opened_has_a_tab_in_the_order_they_were_and_the_one_showing_is_marked()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "reports", "suppliers", "purchase-orders");
+
+        await strip.InvokeAsync(() => Navigation(context).NavigateTo("suppliers"));
+
+        await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("Suppliers"));
+        Titles(strip).Should().Equal("All Reports", "Suppliers", "Purchase Orders");
+    }
+
+    [Test]
+    public async Task A_record_open_in_a_screen_has_the_tab_in_the_screens_place()
+    {
+        await using var context = AppServices.NewContext();
+
+        var strip = await OpenAsync(context, "reports", "items");
+
+        Titles(strip).Should().Equal("All Reports", "New item");
+        Showing(strip).Should().Be("New item");
+        strip.FindAll(".record-tab")[1].ClassList.Should().Contain("preview");
+    }
+
+    [Test]
+    public async Task A_tab_picked_goes_to_its_address()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "items", "reports");
+
+        await ClickAsync(strip, "New item");
+
+        Navigation(context).Uri.Should().EndWith("/items/new/1");
+        await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("New item"));
+    }
+
+    [Test]
+    public async Task The_screen_showing_closed_gives_way_to_the_tab_before_it()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "reports", "suppliers", "purchase-orders");
+
+        await CloseAsync(strip, "Purchase Orders");
+
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("All Reports", "Suppliers"));
+        Showing(strip).Should().Be("Suppliers");
+        Navigation(context).Uri.Should().EndWith("/suppliers");
+    }
+
+    [Test]
+    public async Task A_screen_thats_the_only_tab_cant_be_closed()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "suppliers", "reports");
+        strip.FindAll(".record-tab-close").Should().HaveCount(2);
+
+        await CloseAsync(strip, "Suppliers");
+
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("All Reports"));
+        strip.FindAll(".record-tab-close").Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task The_last_record_closed_leaves_its_screen_while_it_shows_and_takes_it_along_otherwise()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "reports", "items");
+
+        await CloseAsync(strip, "New item");
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("All Reports", "Items"));
+
+        await strip.InvokeAsync(() => context.Services.GetRequiredService<ItemsState>().NewCommand.ExecuteAsync());
+        await strip.InvokeAsync(() => Navigation(context).NavigateTo("reports"));
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("All Reports", "New item"));
+        await CloseAsync(strip, "New item");
+
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("All Reports"));
+    }
+
+    [Test]
+    public async Task A_record_with_changes_closed_from_another_screen_is_shown_then_asked_about()
+    {
+        await using var context = AppServices.NewContext();
+        var questions = context.Services.GetRequiredService<Confirmations>();
+        var strip = await OpenAsync(context, "items", "reports");
+        await strip.InvokeAsync(() => BlankItem(context).Name = "Cake Flour");
+        await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab.dirty").Should().HaveCount(1));
+        var title = strip.Find(".record-tab.dirty .record-tab-link").TextContent.Trim();
+
+        var closing = CloseAsync(strip, title);
+        await strip.WaitForAssertionAsync(() => questions.Question.Should().NotBeNull());
+        Navigation(context).Uri.Should().EndWith("/items/new/1", "it's asked of the form in view");
+        await strip.InvokeAsync(() => questions.Answer(UnsavedChangesAnswer.Cancel));
+        await closing;
+        strip.FindAll(".record-tab.dirty").Should().HaveCount(1, "Cancel keeps it");
+
+        closing = CloseAsync(strip, title);
+        await strip.WaitForAssertionAsync(() => questions.Question.Should().NotBeNull());
+        await strip.InvokeAsync(() => questions.Answer(UnsavedChangesAnswer.DontSave));
+        await closing;
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Items", "All Reports"));
+    }
+
+    [Test]
+    public async Task Suppliers_with_changes_is_asked_about_and_starts_blank_when_theyre_thrown_away()
+    {
+        await using var context = AppServices.NewContext();
+        var questions = context.Services.GetRequiredService<Confirmations>();
+        var suppliers = context.Services.GetRequiredService<SuppliersState>();
+        var strip = await OpenAsync(context, "reports", "suppliers");
+        await strip.InvokeAsync(() => suppliers.Name = "Mills Co");
+        await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab.dirty").Should().HaveCount(1));
+
+        var closing = CloseAsync(strip, "Suppliers");
+        await strip.WaitForAssertionAsync(() => questions.Question.Should().Be("Save changes to Mills Co?"));
+        await strip.InvokeAsync(() => questions.Answer(UnsavedChangesAnswer.DontSave));
+        await closing;
+
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("All Reports"));
+        (suppliers.Name, suppliers.HasEdits).Should().Be((string.Empty, false));
+    }
+
+    [Test]
+    public async Task A_double_click_keeps_the_preview()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "items");
+
+        await strip.Find(".record-tab").DoubleClickAsync(new MouseEventArgs());
+
+        await strip.WaitForAssertionAsync(() => strip.Find(".record-tab").ClassList.Should().NotContain("preview"));
+    }
+
+    [Test]
+    public async Task Every_screen_with_forms_is_one_the_Menu_lists()
+    {
+        await using var context = AppServices.NewContext();
+
+        context.Services.GetServices<IWorkspaceView>().Select(view => AppMenu.ScreenAt(view.Address)?.Address)
+            .Should().Equal(context.Services.GetServices<IWorkspaceView>().Select(view => view.Address), "its tabs are named from the Menu's list");
+    }
+}

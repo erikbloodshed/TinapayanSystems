@@ -28,9 +28,9 @@ public sealed class MainMenuState(NavigationManager navigation, SettingsSections
         [.. module.Groups.Select(group => group.Where(entry => entry.IsListed(services)).ToList()).Where(group => group.Count > 0)];
 
     /// <summary>Whether <paramref name="entry"/> is the screen showing, a record of its own included.</summary>
-    public bool IsShowing(MenuEntry entry) => entry.IsAt(navigation.ToBaseRelativePath(navigation.Uri).Split('?', '#')[0].Trim('/'));
+    public bool IsShowing(MenuEntry entry) => entry.IsAt(navigation.ScreenPath());
 
-    private MenuEntry? ScreenShowing => AppMenu.Modules.SelectMany(module => module.Groups).SelectMany(group => group).FirstOrDefault(IsShowing);
+    private MenuEntry? ScreenShowing => AppMenu.ScreenAt(navigation.ScreenPath());
 
     public void Toggle()
     {

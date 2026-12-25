@@ -3,13 +3,12 @@
 @inject MainWindowState Shell
 @inject AppLock Lock
 @inject IJSRuntime JS
-@inject MainMenuState Menu
+@inject WorkspaceState Workspace
 
-@* The window's title bar, drawn by the page: the window has none of Windows' (IAppWindow). On the left, the Menu's button
-   (MainMenu, which draws the Menu itself under the bar) and the heading;
-   on the right, the Vim keys' mode, Find, Lock, Back and Forward, then Minimize, Maximize (Restore while maximized) and
+@* The window's title bar, drawn by the page: the window has none of Windows' (IAppWindow). On the left, the heading;
+   on the right, the Vim keys' mode, Find and Lock, then Minimize, Maximize (Restore while maximized) and
    Close. The rest of the bar is the window's caption, which Windows itself drags, double-clicks and right-clicks
-   (wwwroot/app.js, watchTitleBar). The screens are reached from the Menu and the activity bar down the left edge (ActivityBar).
+   (wwwroot/app.js, watchTitleBar). The Menu, Back and Forward are in the row under it (WorkspaceBar).
    Lock puts the sign-in panel over the window (AppLock); while it's locked the bar keeps only the app's name and the
    window's own buttons, so the window can still be moved, sized and closed. *@
 @{
@@ -17,13 +16,6 @@
     _redraws?.Drawn();
 }
 <header class="app-titlebar" @ref="_bar">
-    @if (!Locked)
-    {
-        <button type="button" id="@MainMenu.ButtonId" class="titlebar-button menu-button" data-title="Menu (F10)" aria-label="Menu"
-                aria-haspopup="true" aria-expanded="@(Menu.IsOpen ? "true" : "false")" @onclick="Menu.Toggle">
-            <Icon Of="AppIcon.Menu" />
-        </button>
-    }
     <span class="app-heading">@(Locked ? Shell.Title : Shell.Heading)</span>
 
     <span class="titlebar-fill"></span>
@@ -62,13 +54,11 @@
     private bool _disposed;
     private bool _maximized;
     private RedrawGate? _redraws;
-    private bool _canGoBack;
-    private bool _canGoForward;
 
     /// <summary>Whether the window is locked (AppLock): the bar keeps only the app's name and the window's buttons.</summary>
     [Parameter] public bool Locked { get; set; }
 
-    // The Vim keys' mode, Find, Lock, Back and Forward, which a locked window leaves out: the Vim keys and Find's key go
+    // The Vim keys' mode, Find and Lock, which a locked window leaves out: the Vim keys and Find's key go
     // with their components.
     private RenderFragment RightOfHeading => __builder =>
     {
@@ -78,16 +68,6 @@
                 aria-label="Lock" @onclick="Lock.Lock">
             <Icon Of="AppIcon.Lock" />
         </button>
-        @* Back and Forward between the screens' addresses (a record's included), as Alt+Left and Alt+Right, and the Vim keys'
-           H and L, go. The screen being left asks about its unsaved changes first. *@
-        <button type="button" class="titlebar-button titlebar-small-glyph" data-title="Back (Alt+Left)" aria-label="Back"
-                disabled="@(!_canGoBack)" @onclick="GoBackAsync">
-            <Icon Of="AppIcon.Back" />
-        </button>
-        <button type="button" class="titlebar-button titlebar-small-glyph" data-title="Forward (Alt+Right)" aria-label="Forward"
-                disabled="@(!_canGoForward)" @onclick="GoForwardAsync">
-            <Icon Of="AppIcon.Forward" />
-        </button>
     };
 
     protected override void OnInitialized()
@@ -95,7 +75,6 @@
         _maximized = Window.IsMaximized;
         Window.StateChanged += OnWindowStateChanged;
         Shell.PropertyChanged += OnShellChanged;
-        Menu.Changed += OnMenuChanged;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -111,17 +90,9 @@
     [JSInvokable]
     public void SetTitleBar(DeviceRect titleBar, DeviceRect[] buttons) => Window.SetTitleBar(titleBar, buttons);
 
-    /// <summary>Whether the web view's history has an address before and after the one showing, each time it moves.</summary>
+    /// <summary>Whether the web view's history has an address before and after the one showing, each time it moves: WorkspaceBar's Back and Forward.</summary>
     [JSInvokable]
-    public Task HistoryChanged(bool canGoBack, bool canGoForward) => InvokeAsync(() =>
-    {
-        (_canGoBack, _canGoForward) = (canGoBack, canGoForward);
-        StateHasChanged();
-    });
-
-    private async Task GoBackAsync() => await JS.InvokeVoidAsync("history.back");
-
-    private async Task GoForwardAsync() => await JS.InvokeVoidAsync("history.forward");
+    public Task HistoryChanged(bool canGoBack, bool canGoForward) => InvokeAsync(() => Workspace.SetHistory(canGoBack, canGoForward));
 
     private void OnWindowStateChanged() => InvokeAsync(() =>
     {
@@ -133,9 +104,6 @@
     // screen state's changes are.
     private void OnShellChanged(object? sender, PropertyChangedEventArgs e) => Redraws.Request();
 
-    // Its button says whether the Menu is open.
-    private void OnMenuChanged() => Redraws.Request();
-
     private RedrawGate Redraws => _redraws ??= new RedrawGate(InvokeAsync, StateHasChanged);
 
     public async ValueTask DisposeAsync()
@@ -143,7 +111,6 @@
         _disposed = true;
         Window.StateChanged -= OnWindowStateChanged;
         Shell.PropertyChanged -= OnShellChanged;
-        Menu.Changed -= OnMenuChanged;
         await _watch.StopAsync();
         _self?.Dispose();
     }

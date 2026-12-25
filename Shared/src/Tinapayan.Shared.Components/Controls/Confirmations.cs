@@ -1,3 +1,4 @@
+using System.Reactive.Disposables;
 using Tinapayan.Shared.Presentation.Screens;
 
 namespace Tinapayan.Shared.Components.Controls;
@@ -25,6 +26,14 @@ public sealed class Confirmations
 
     /// <summary>Save the changes (Yes), throw them away (No), or stay (Cancel, or the dialog closed any other way).</summary>
     public Task<UnsavedChangesAnswer> AskAboutUnsavedChangesAsync(string question) => OpenAsync(question, hasCancel: true);
+
+    /// <summary>
+    /// Answers what <paramref name="screen"/> asks, until what's returned is disposed, as its own page would: for a form whose page
+    /// isn't showing it.
+    /// </summary>
+    public IDisposable AnswerFor(ScreenState screen) => new CompositeDisposable(
+        screen.ConfirmUnsavedChanges.RegisterHandler(async question => question.SetOutput(await AskAboutUnsavedChangesAsync(question.Input))),
+        screen.ConfirmDelete.RegisterHandler(async question => question.SetOutput(await AskAsync(question.Input))));
 
     private Task<UnsavedChangesAnswer> OpenAsync(string question, bool hasCancel)
     {

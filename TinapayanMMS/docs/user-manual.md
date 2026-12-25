@@ -58,10 +58,15 @@ it, so everyone sees the same stock.
   as you look at it. A form you're typing into keeps what you typed; if the record was changed meanwhile, its **Save**
   says so, and you open it again to see what was saved. After MMS Server was away, your screens catch up by themselves
   within some 10 seconds of its being back.
-- **The Menu** (the three lines at the left of the title bar, or **F10** anywhere) has everything the app does, by module:
+- **The Menu** (the three lines at the left, under the title bar, or **F10** anywhere) has everything the app does, by module:
   **General**, **Purchasing**, **Inventory**, **Reports** and **Settings**. It opens on the module of the screen you're on.
   Point at a module to see what's in it, and click an entry to open it. From the keyboard, Up and Down move, Right goes to
   the entries, Left goes back, **Enter** opens one and **Esc** closes the Menu; so does a click anywhere else.
+- **Tabs.** Whatever is open has a tab along the top, beside the Menu: an item, an order, a report, whichever screen it belongs
+  to. Click one to go to it. A name in slanted letters is a tab the next one you pick in that list takes over; double-click
+  it to keep it. A dot means unsaved changes. **✕** closes a tab, asking first if it holds changes. With more tabs than fit,
+  turn the mouse wheel over them. The arrows before them, or **Alt+Left** and **Alt+Right**, go back and forward through what
+  you've looked at.
 - **What you see depends on your rights.** A screen you have no right to see isn't in the Menu or on the bar down the left.
 - **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's or supplier's name, or of a
   form's number (PO-2026, MT-0012), and press **Enter** to open the best match on its own screen. Up and Down pick
@@ -313,7 +318,7 @@ unit (**Non-stocked** for an item whose stock isn't kept). Type part of a name i
 
 - **The order.** Click a column's header to put the table in its order, and click it again to turn it about (the arrow
   says which way). It opens in order of name, and keeps whichever order you left it in.
-- **Opening items.** Click an item to open it in a tab beside the list. The next item you click takes the same tab's
+- **Opening items.** Click an item to open it beside the list, in a tab along the top. The next item you click takes the same tab's
   place, unless you changed something in it: then it keeps its tab, marked with a dot, and the next opens in a new one.
   Double-click an item to keep it open in a tab of its own. Close a tab with its ✕; if it holds changes, you're asked
   whether to save them.
@@ -601,9 +606,9 @@ Receive once the order's completed).
 - **An administrator can Delete any order nothing has come in on**, open or cancelled, with the rows typed on its Receive tab.
   Its number isn't used again. Once anything has come in on it, it's kept: complete it or cancel it instead.
 
-**Reorder Stock** (the calculator above the list) lists the items due: what's on hand plus what's on order is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
+**Reorder Stock** (in the Menu under Purchasing, or the calculator above the list) lists the items due: what's on hand plus what's on order is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
 one it came from) at their last price, or else the price it was last ordered at, with any VAT in it. Change a quantity, untick what to leave, and click **Make Purchase Orders**: an
-order for each supplier is saved, numbered and open, and opens in a tab. Its prices are as that supplier's orders have them: 1,120 here is 1,000 on a VAT Exclusive order at 12%. An item with no price known isn't ordered: it's named, and no
+order for each supplier is saved, numbered and open, and opens in a tab. You can leave the screen and come back: your quantities and ticks stay, but for an item whose figures have changed. Its prices are as that supplier's orders have them: 1,120 here is 1,000 on a VAT Exclusive order at 12%. An item with no price known isn't ordered: it's named, and no
 order is made until you untick it. Order it on a new purchase order, where you can type its price.
 
 ## 7. Material Transfers

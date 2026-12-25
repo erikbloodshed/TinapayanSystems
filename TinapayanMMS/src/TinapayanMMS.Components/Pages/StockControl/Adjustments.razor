@@ -7,7 +7,7 @@
 
 <PageTitle>@(State!.Form?.Number ?? "Adjustments") · TinapayanMMS</PageTitle>
 
-@* The Adjustments view (ADJ): the adjustments in a table beside a strip of tabs, one open in each. An adjustment changes stock as it's posted. *@
+@* The Adjustments view (ADJ): the adjustments in a table beside the form of the one showing, each open in a tab of the window. An adjustment changes stock as it's posted. *@
 <div class="record-screen">
     <FormsListCard List="State!.List" Title="Adjustments" NewTooltip="New Adjustment" CanEdit="_canEdit" SearchHint="Search by number or name">
         <Toolbar>
@@ -16,8 +16,6 @@
     </FormsListCard>
 
     <div class="record-details">
-        <RecordTabStrip TForm="StockAdjustmentForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Adjustments open" />
-
         @if (State!.Form is { } form)
         {
             <StockAdjustmentFormView @key="form" Form="form" />

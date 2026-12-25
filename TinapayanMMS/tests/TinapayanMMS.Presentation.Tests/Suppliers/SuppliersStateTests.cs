@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Serilog;
+using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Testing.Screens;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Suppliers;
@@ -36,6 +37,29 @@ public class SuppliersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         (state.Picked.TaxingSchemeId, state.TaxingScheme?.Name).Should().Be(((int?)1, "VAT"), "their orders start on VAT");
         (state.Phone, state.LeadTimeDays, state.HasEdits).Should().Be(("555", (decimal?)3m, false));
         state.SuccessMessage.Should().Be("Mills Co is saved.");
+    });
+
+    [Test]
+    public Task Closed_while_its_save_runs_the_form_waits_for_it_and_asks_nothing() => UiThread.RunAsync(async () =>
+    {
+        using var services = UseCasesAs(await SeedUserAsync("buyer", rights: [Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Items)]));
+        var state = new SuppliersState(UseCase<ISupplierEditor>(services), UseCase<IItemQueries>(services), UseCase<ITaxingSchemeEditor>(services), Logger);
+        var asked = 0;
+        state.ConfirmUnsavedChanges.RegisterHandler(question =>
+        {
+            asked++;
+            question.SetOutput(UnsavedChangesAnswer.Cancel);
+        });
+        await state.LoadCommand.ExecuteAsync();
+        state.Name = "Mills Co";
+
+        var saving = state.SaveCommand.ExecuteAsync();
+        state.HasEdits.Should().BeTrue("the save isn't back yet");
+        var mayClose = await state.ResolveUnsavedChangesAsync(revert: true);
+        await saving;
+
+        (mayClose, asked).Should().Be((true, 0));
+        state.Suppliers.Should().ContainSingle(s => s.Name == "Mills Co");
     });
 
     [Test]

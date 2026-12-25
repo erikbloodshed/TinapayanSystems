@@ -7,15 +7,13 @@
 
 <PageTitle>@(State!.Form?.Number ?? "Material Transfers") · TinapayanMMS</PageTitle>
 
-@* The Material Transfers view (docs/adr/0050): the transfers in a table beside a strip of tabs, a
-   transfer open in each (MaterialTransferFormView), as Purchase Orders has them. The search finds a department's
+@* The Material Transfers view (docs/adr/0050): the transfers in a table beside the form of the one showing, each
+   open in a tab of the window (MaterialTransferFormView), as Purchase Orders has them. The search finds a department's
    transfers by its name. *@
 <div class="record-screen">
     <FormsListCard List="State!.List" Title="Material Transfers" NewTooltip="New Material Transfer" CanEdit="_canEdit" SearchHint="Search department or slip" />
 
     <div class="record-details">
-        <RecordTabStrip TForm="MaterialTransferForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Material transfers open" />
-
         @if (State!.Form is { } form)
         {
             <MaterialTransferFormView @key="form" Form="form" />

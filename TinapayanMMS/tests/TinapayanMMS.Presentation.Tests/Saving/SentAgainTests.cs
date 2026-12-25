@@ -157,6 +157,27 @@ public class SentAgainTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     });
 
     [Test]
+    public Task Reorder_Stock_says_when_the_orders_it_made_couldnt_be_opened() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var admin = w.Admin;
+        await UseCase<IDataTransfer>(admin).ImportAsync(new(DataKind.Catalog, "Supplier,Item,Last Price\r\nMills Co,Flour,50\r\n"), Cancellation);
+        var (queries, network) = LosesAnswers.Before<IPurchaseOrderQueries>(UseCase<IPurchaseOrderQueries>(admin));
+        using var view = new PurchaseOrdersState(
+            queries, new PurchaseOrderEditors(UseCase<IPurchaseOrderEditor>(admin), UseCase<IPurchaseOrderStockEditor>(admin), UseCase<IItemEditor>(admin)),
+            w.User, new InMemoryViewStateStore(), Clock, Logger);
+        await view.LoadCommand.ExecuteAsync();
+        await view.Reorder.LoadCommand.ExecuteAsync();
+
+        network.Loses = true;
+        await view.Reorder.MakeCommand.ExecuteAsync();
+
+        view.Reorder.ErrorMessage.Should().Be("1 purchase order created, but not opened. See Purchase Orders.");
+        view.Reorder.SuccessMessage.Should().BeNull();
+        (await UseCase<IPurchaseOrderQueries>(admin).ListAsync(Cancellation)).Count(o => o.Status == PurchaseOrderStatus.Placed).Should().Be(1);
+    });
+
+    [Test]
     public Task Reorder_Stock_read_again_after_a_lost_answer_still_makes_its_orders_once() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();

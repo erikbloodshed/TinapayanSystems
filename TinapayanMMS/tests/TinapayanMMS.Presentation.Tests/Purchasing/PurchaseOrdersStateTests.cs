@@ -1012,6 +1012,28 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task Reorder_stock_read_again_keeps_what_was_unticked_and_typed_on_a_row_that_hasnt_changed() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var flour = await UseCase<IItemQueries>(buyer).GetAsync(w.Flour, Cancellation);
+        var yeast = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(flour with { Id = 0, Name = "Yeast", Suppliers = [] }, null), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        await view.Reorder.LoadCommand.ExecuteAsync();
+        foreach (var row in view.Reorder.Rows)
+        {
+            (row.IsPicked, row.Quantity) = (false, 9m);
+        }
+
+        var saved = await UseCase<IItemQueries>(buyer).GetAsync(yeast, Cancellation);
+        await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(saved with { Name = "Dry Yeast" }, null), Cancellation);
+        await view.Reorder.LoadCommand.ExecuteAsync();
+
+        view.Reorder.Rows.Single(r => r.Line.ItemId == w.Flour).Should().Match<ReorderRow>(r => !r.IsPicked && r.Quantity == 9m);
+        view.Reorder.Rows.Single(r => r.Line.ItemId == yeast).Should().Match<ReorderRow>(r => r.Line.Name == "Dry Yeast" && r.Quantity == r.Line.Suggested);
+    });
+
+    [Test]
     public Task Reorder_stock_makes_an_open_order_that_opens_and_its_Receive_tab_brings_part_in_and_a_return_counts_on_its_line() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();

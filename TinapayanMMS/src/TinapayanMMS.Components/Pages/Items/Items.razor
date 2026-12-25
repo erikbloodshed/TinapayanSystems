@@ -8,8 +8,8 @@
 
 <PageTitle>@(State!.Form?.SelectedItem?.Name ?? "Items") · TinapayanMMS</PageTitle>
 
-@* The Items view (docs/adr/0021): the items, in a list beside a strip of tabs, an item open in each, as Visual
-   Studio Code's editors are; under it, the form of the tab showing (ItemFormView), drawn afresh as another tab shows, each
+@* The Items view (docs/adr/0021): the items, in a list, beside the form of the one showing, each open in a tab of the
+   window (WorkspaceTabs). The form (ItemFormView), is drawn afresh as another tab shows, each
    keeping what's typed into it. An item picked in the list opens in the preview tab, which the next one picked replaces
    while it holds nothing unsaved. The list is a table of the items, so stock posted elsewhere reloads it too
    (ChangeArea.Stock), and an order or a material transfer saved elsewhere reloads the open item's Order History
@@ -18,8 +18,6 @@
     <ItemsListCard List="State!.List" CanEdit="_canEdit" />
 
     <div class="record-details">
-        <RecordTabStrip TForm="ItemForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Items open" />
-
         @if (State!.Form is { } form)
         {
             <ItemFormView @key="form" Form="form" CanEdit="_canEdit" CanEditStock="_canEditStock" />

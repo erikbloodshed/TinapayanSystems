@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using Tinapayan.Shared.Components.Settings;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.Components.Pages.Settings;
@@ -44,7 +45,8 @@ public sealed record MenuEntry(string Label, AppIcon Icon)
 public sealed record MenuModule(string Label, AppIcon Icon, string Tint, IReadOnlyList<IReadOnlyList<MenuEntry>> Groups);
 
 /// <summary>
-/// What the app can do, by module, as inFlow's menu has it: the one list the Menu is drawn from. A new screen is a line here,
+/// What the app can do, by module, as inFlow's menu has it: the one list the Menu is drawn from, and the window's tabs are named
+/// from. A new screen is a line here,
 /// in the module its work belongs to.
 /// </summary>
 public static class AppMenu
@@ -60,6 +62,7 @@ public static class AppMenu
         [
             [MenuEntry.Screen("Purchase Orders", AppIcon.PurchaseOrders, "purchase-orders", AccessArea.PurchaseOrders)],
             [MenuEntry.Screen("Suppliers", AppIcon.Suppliers, "suppliers", AccessArea.Suppliers)],
+            [MenuEntry.Screen("Reorder Stock", AppIcon.Calculate, "reorder-stock", AccessArea.PurchaseOrders)],
         ]),
         new("Inventory", AppIcon.Items, "tint-inventory",
         [
@@ -94,4 +97,15 @@ public static class AppMenu
             [MenuEntry.Setting(SettingsPages.About, AppIcon.About)],
         ]),
     ];
+
+    /// <summary>The screen at <paramref name="path"/>, or whose record is; null for none of the Menu's.</summary>
+    public static MenuEntry? ScreenAt(string path) =>
+        Modules.SelectMany(module => module.Groups).SelectMany(group => group).FirstOrDefault(entry => entry.IsAt(path));
+
+    /// <summary>The module <paramref name="entry"/> is in.</summary>
+    public static MenuModule ModuleOf(MenuEntry entry) => Modules.First(module => module.Groups.Any(group => group.Contains(entry)));
+
+    /// <summary>The address showing, from the app's root and with nothing after it: "items/42".</summary>
+    public static string ScreenPath(this NavigationManager navigation) =>
+        navigation.ToBaseRelativePath(navigation.Uri).Split('?', '#')[0].Trim('/');
 }
