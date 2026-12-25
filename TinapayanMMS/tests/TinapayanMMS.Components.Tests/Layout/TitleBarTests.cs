@@ -15,7 +15,7 @@ namespace TinapayanMMS.Components.Tests.Layout;
 public class TitleBarTests
 {
     [Test]
-    public async Task It_has_the_heading_then_the_windows_buttons_on_the_right()
+    public async Task It_has_the_Menu_and_the_heading_then_the_windows_buttons_on_the_right()
     {
         await using var context = AppServices.NewContext().RenderingAsTheWebView();
 
@@ -23,7 +23,7 @@ public class TitleBarTests
 
         bar.Find(".app-heading").TextContent.Should().Be("TINAPAYAN FESTIVAL BAKESHOPPE — MATERIALS MANAGEMENT");
         bar.FindAll("button").Select(b => b.GetAttribute("aria-label")).Should().Equal(
-            "Find", "Lock", "Back", "Forward", "Minimize", "Maximize", "Close");
+            "Menu", "Find", "Lock", "Back", "Forward", "Minimize", "Maximize", "Close");
     }
 
     [Test]

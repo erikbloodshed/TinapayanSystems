@@ -12,13 +12,18 @@ changes is what lies behind them: the app holds no database, and signing in is a
 
 ## The window
 
-- **Chromeless**, as TinapayanRMS's: the page draws the title bar (the heading on the left; on the right the Vim keys'
+- **Chromeless**, as TinapayanRMS's: the page draws the title bar (the Menu's button and the heading on the left; on the right the Vim keys'
   mode, Find, Lock, Back, Forward, then Minimize, Maximize and Close), and
   Windows takes the gaps between its buttons as the caption. Anything clickable added to the bar must be a `button`,
   `a` or `input`, or it's taken as caption.
 - **An activity bar** down the left edge, as Visual Studio Code's: Items, Suppliers, Purchase Orders,
   Material Transfers, Returns, Stock Control and Reports, then Settings at the foot. A screen the signed-in user has no View
   right for isn't shown.
+- **The Menu**, as inFlow's (`Layout/MainMenu.razor`): one panel over the screen, from the title bar's button or F10, with
+  the modules down its left and the entries of the one showing on the right, both in the module's colour. It opens on the
+  module of the screen showing. **What's in it is one list, `Layout/AppMenu.cs`**: an entry is a screen with the right it
+  takes, or a page of Settings, and a module with none the user may see isn't shown. A new screen is a line there. It's to
+  take the activity bar's place.
 - **No zoom and no drops from outside the window**, as TinapayanRMS's.
 - **It opens at 1400×800**, centred on the monitor the mouse is on; laid out for 1,366 px.
 - **Closing the window asks about unsaved changes**, then ends the process there and then.

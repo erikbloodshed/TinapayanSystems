@@ -57,6 +57,12 @@
 
                 <SettingsDialog />
             </div>
+
+            @if (!_locked)
+            {
+                @* Over the screen, from the title bar's button; it goes as the window locks. *@
+                <MainMenu />
+            }
         }
         @if (_locked)
         {

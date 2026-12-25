@@ -144,4 +144,19 @@ public enum AppIcon
     Returns,
 
     StockControl,
+
+    // TinapayanMMS's Menu.
+
+    /// <summary>The Menu itself, from the title bar.</summary>
+    Menu,
+
+    Home,
+
+    /// <summary>Puts the app back as it was installed: Master Reset.</summary>
+    Reset,
+
+    /// <summary>The person signed in: My Account.</summary>
+    Account,
+
+    About,
 }

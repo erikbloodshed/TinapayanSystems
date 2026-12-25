@@ -1117,3 +1117,125 @@ textarea.e-input::placeholder,
     max-height: 240px;
     overflow: auto;
 }
+
+/* ---- The Menu (Layout/MainMenu.razor), as inFlow's: a panel under the title bar's button, over the screen, always the same
+   size: the modules down its left, the entries of the one showing on the right. Each module has its colour (AppMenu's tint-…),
+   which it and its entries share, so the two read as one shape. ---- */
+.tint-general { --menu-tint: var(--tile-yellow); }
+.tint-purchasing { --menu-tint: var(--tile-rosewater); }
+.tint-inventory { --menu-tint: var(--tile-sky); }
+.tint-reports { --menu-tint: var(--tile-mauve); }
+.tint-settings { --menu-tint: var(--card-border); }
+
+.menu-button + .app-heading {
+    margin-left: 6px;
+}
+
+/* What's behind takes the click that closes the Menu (main-menu.js), and nothing else does. */
+.main-menu-behind {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+}
+
+.main-menu {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 21;
+    display: flex;
+    box-sizing: border-box;
+    width: 440px;
+    height: min(440px, 100%);
+    padding: 10px;
+    border: 1px solid var(--color-sf-border-dark);
+    border-top: none;
+    background: var(--list-background);
+    box-shadow: 0 6px 18px rgba(76, 79, 105, 0.25);
+    outline: none;
+    user-select: none;
+}
+
+.main-menu-modules {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: 170px;
+}
+
+.main-menu-module,
+.main-menu-entry {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    border: none;
+    background: none;
+    color: var(--heading-foreground);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.main-menu-module {
+    flex: 1;
+    gap: 12px;
+    padding: 0 14px;
+    border-radius: 6px 0 0 6px;
+    font-size: 16px;
+}
+
+.main-menu-module .glyph {
+    font-size: 20px;
+}
+
+.main-menu-module.active,
+.main-menu-entries {
+    background: var(--menu-tint);
+}
+
+.main-menu-entries {
+    flex: 1;
+    min-width: 0;
+    padding: 8px;
+    border-radius: 0 6px 6px 0;
+    overflow: auto;
+}
+
+.main-menu-group + .main-menu-group {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 2px solid var(--list-background);
+}
+
+.main-menu-entry {
+    gap: 12px;
+    width: 100%;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.main-menu-entry .glyph {
+    font-size: 16px;
+}
+
+.main-menu-entry:hover,
+.main-menu-entry:focus-visible {
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.main-menu-entry[aria-current] {
+    font-weight: 600;
+}
+
+.main-menu-module:focus-visible,
+.main-menu-entry:focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
+/* The button's tooltip, up since the pointer came to it, would lie over the Menu it opened; nothing in the Menu has one. */
+body:has(.main-menu) .e-tooltip-wrap.app-tooltip {
+    display: none;
+}

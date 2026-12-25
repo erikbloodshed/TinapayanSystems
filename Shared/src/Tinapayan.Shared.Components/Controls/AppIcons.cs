@@ -91,6 +91,11 @@ public static class AppIcons
         AppIcon.Requisitions => IconName.Checklist,
         AppIcon.Returns => IconName.ReplyArrow,
         AppIcon.StockControl => IconName.Adjustment,
+        AppIcon.Menu => IconName.Menu,
+        AppIcon.Home => IconName.Home,
+        AppIcon.Reset => IconName.Reset,
+        AppIcon.Account => IconName.User,
+        AppIcon.About => IconName.CircleInfo,
         _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, null),
     };
 

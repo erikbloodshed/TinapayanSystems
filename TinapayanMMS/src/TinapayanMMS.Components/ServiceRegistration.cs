@@ -7,6 +7,7 @@ using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Components.App;
 using TinapayanMMS.Client;
 using TinapayanMMS.Client.Connection;
+using TinapayanMMS.Components.Layout;
 using TinapayanMMS.Components.Printing;
 using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Vim;
@@ -89,6 +90,7 @@ public static class ServiceRegistration
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<MainWindowState>();
+        services.AddScoped<MainMenuState>();
 
         // Whether the window is locked, one for the process, so the page loading again keeps it.
         services.AddSingleton(new AppLock(TimeProvider.System));

@@ -58,7 +58,11 @@ it, so everyone sees the same stock.
   as you look at it. A form you're typing into keeps what you typed; if the record was changed meanwhile, its **Save**
   says so, and you open it again to see what was saved. After MMS Server was away, your screens catch up by themselves
   within some 10 seconds of its being back.
-- **What you see depends on your rights.** A screen you have no right to see isn't on the bar down the left.
+- **The Menu** (the three lines at the left of the title bar, or **F10** anywhere) has everything the app does, by module:
+  **General**, **Purchasing**, **Inventory**, **Reports** and **Settings**. It opens on the module of the screen you're on.
+  Point at a module to see what's in it, and click an entry to open it. From the keyboard, Up and Down move, Right goes to
+  the entries, Left goes back, **Enter** opens one and **Esc** closes the Menu; so does a click anywhere else.
+- **What you see depends on your rights.** A screen you have no right to see isn't in the Menu or on the bar down the left.
 - **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's or supplier's name, or of a
   form's number (PO-2026, MT-0012), and press **Enter** to open the best match on its own screen. Up and Down pick
   another.
@@ -69,7 +73,7 @@ it, so everyone sees the same stock.
 
 ## 3. Settings
 
-Click the gear at the bottom of the bar down the left. Its pages are listed down its left in five groups, the same ones in
+Click the gear at the bottom of the bar down the left, or **All Settings** in the Menu, which has some of the pages by name too. Its pages are listed down its left in five groups, the same ones in
 TinapayanRMS and TinapayanSMS:
 
 | Group | Pages |
