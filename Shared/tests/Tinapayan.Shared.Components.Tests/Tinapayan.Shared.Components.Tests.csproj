@@ -12,11 +12,10 @@
 
   <ItemGroup>
     <Compile Include="..\..\testing\Components\*.cs" LinkBase="Testing" />
-    <!-- AppIconsTests: the theme the apps' pages link, which defines Syncfusion's icons. -->
-    <Content Include="$(NuGetPackageRoot)syncfusion.blazor.themes\$(SyncfusionVersion)\staticwebassets\tailwind3-lite.css" Link="tailwind3-lite.css">
+    <!-- AppIconsTests: the stylesheet that defines the apps' icons. -->
+    <Content Include="..\..\src\Tinapayan.Shared.Components\wwwroot\bootstrap-icons\bootstrap-icons.min.css" Link="bootstrap-icons.min.css">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <PackageDownload Include="Syncfusion.Blazor.Themes" Version="[$(SyncfusionVersion)]" />
   </ItemGroup>
 
   <ItemGroup>

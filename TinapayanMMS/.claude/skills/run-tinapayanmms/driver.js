@@ -194,7 +194,7 @@ async function smoke(page, quiet) {
           return null;
         }
         // A closed folder with something in it: an empty one's expander draws no icon. The click reaches its row.
-        const expander = document.querySelector(".tree-row[aria-expanded='false'] > .tree-expander.e-icons");
+        const expander = document.querySelector(".tree-row[aria-expanded='false'] > .tree-expander.bi");
         expander?.click();
         return expander ? expander.parentElement.textContent.trim() : null;
       });

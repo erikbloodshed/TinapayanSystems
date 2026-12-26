@@ -5,21 +5,21 @@ using Tinapayan.Shared.Presentation.Screens;
 namespace Tinapayan.Shared.Components.Tests.Controls;
 
 /// <summary>
-/// Each of the app's icons is one of Syncfusion's, which the theme the page links draws: checked against the theme at
-/// SyncfusionVersion, so an upgrade that renames or drops an icon fails here, not as a blank on a screen.
+/// Each of the app's icons is one of Bootstrap's: checked against the stylesheet the page loads, so a name mistyped, or one
+/// a newer version renames or drops, fails here, not as a blank on a screen.
 /// </summary>
 public class AppIconsTests
 {
     [Test]
-    public void Every_icon_is_one_the_theme_draws()
+    public void Every_icon_is_one_the_stylesheet_draws()
     {
-        var theme = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "tailwind3-lite.css"));
+        var icons = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "bootstrap-icons.min.css"));
 
         Enum.GetValues<AppIcon>().Should().AllSatisfy(icon =>
         {
             var css = AppIcons.CssOf(icon);
-            css.Should().StartWith("glyph e-icons e-");
-            theme.Should().MatchRegex($@"\.{css.Split(' ')[^1]}::?before\b", $"the theme draws {icon}");
+            css.Should().StartWith("glyph bi bi-");
+            icons.Should().Contain($".{css.Split(' ')[^1]}::before{{", $"the stylesheet draws {icon}");
         });
     }
 }

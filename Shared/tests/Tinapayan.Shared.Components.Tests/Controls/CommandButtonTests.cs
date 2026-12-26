@@ -72,7 +72,7 @@ public class CommandButtonTests
         var button = context.Render<CommandButton>(parameters => parameters.Add(b => b.Command, command).Add(b => b.Icon, AppIcon.Add).Add(b => b.Flat, true));
 
         button.Find("button").ClassList.Should().Contain(["icon-only", "e-flat"]);
-        button.Find("button .glyph").ClassList.Should().Contain(["e-icons", "e-plus"], "Syncfusion's icon draws it");
+        button.Find("button .glyph").ClassList.Should().Contain(["bi", "bi-plus-lg"], "Bootstrap's icon draws it");
         button.FindAll(".command-label").Should().BeEmpty();
     }
 

@@ -1,6 +1,10 @@
 /* The look the shop's apps share: Syncfusion's Tailwind 3.4, light, recoloured to Catppuccin Latte, and the parts every app's
    screens are made of. Each app's page links this before its own app.css, which has its accent's colours and its own screens'
    styles (docs/adr/0008-one-stylesheet.md). */
+
+/* The apps' icons (AppIcons), kept as Bootstrap gives them. */
+@import url("bootstrap-icons/bootstrap-icons.min.css");
+
 :root {
     --color-sf-primary-text-color: #dce0e8;
     --color-sf-primary-text: #dce0e8;
@@ -117,16 +121,11 @@ html, body {
     background: var(--page-background);
 }
 
-/* An icon (Shared/Icon.razor, AppIcons): Syncfusion's, drawn in the theme's icon font. It takes the size of where it sits,
-   as the rules below give it, and not SfIcon's own (e-medium, 16px); so a rule that sizes an icon by a class of its own
-   names .glyph with it, to outweigh this one. */
+/* An icon (Icon.razor, AppIcons): Bootstrap's, drawn in its icon font. It takes the size of where it sits, as the rules
+   below give it; Bootstrap's own drop of an eighth of that centres it on the text beside it. */
 .glyph {
     font-style: normal;
     line-height: 1;
-}
-
-.glyph.e-medium {
-    font-size: inherit;
 }
 
 .muted {
@@ -919,7 +918,6 @@ html, body {
 
 .e-btn .glyph {
     font-size: 14px;
-    vertical-align: -2px;
 }
 
 .e-btn .glyph + .command-label {

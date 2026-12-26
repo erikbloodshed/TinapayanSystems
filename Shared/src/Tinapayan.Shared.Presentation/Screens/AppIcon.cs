@@ -2,8 +2,7 @@ namespace Tinapayan.Shared.Presentation.Screens;
 
 /// <summary>
 /// The apps' icons, by what each stands for. A screen state names one (a menu item's, a tree row's, a tab's); the screens
-/// draw it from Syncfusion's own icons (AppIcons picks the icon for each), so an action
-/// shows the same icon wherever it's offered.
+/// draw it from Bootstrap Icons (AppIcons picks the icon for each), so an action shows the same icon wherever it's offered.
 /// </summary>
 public enum AppIcon
 {
