@@ -70,10 +70,10 @@ it, so everyone sees the same stock.
   of its records, and the list says which above its table; the **✕** there, or the list's own entry, brings them all back.
 - **Tabs.** Whatever is open has a tab along the top, beside the Menu: an item, an order, a report, whichever screen it belongs
   to. Click one to go to it. A screen with nothing open shows a new form, ready to type in; click a record in the list to open it
-  instead. The **+** after the last one opens another **Home**, as many as you like, to pick from. An eye after the name marks a preview: a tab the next one you pick in that list takes over; double-click
+  instead. The **+** after the last one opens another **Home**, to pick from. An eye after the name marks a preview: a tab the next one you pick in that list takes over; double-click
   it to keep it. A dot means unsaved changes. **✕** closes a tab, asking first if it holds changes. From the keyboard, **Ctrl+Tab** goes to the next tab, **Ctrl+Shift+Tab** to the
-  one before, and **Ctrl+W** closes the one showing. With more tabs than fit,
-  turn the mouse wheel over them. The arrows before them, or **Alt+Left** and **Alt+Right**, go back and forward through what
+  one before, and **Ctrl+W** closes the one showing. The tabs get narrower as you open more, so they
+  all fit; point at one to read its whole name. At most **9** can be open: for another, close one first. The arrows before them, or **Alt+Left** and **Alt+Right**, go back and forward through what
   you've looked at.
 - **What you see depends on your rights.** A screen you have no right to see isn't in the Menu, on Home or in Find.
 - **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's, supplier's or screen's name, or of a

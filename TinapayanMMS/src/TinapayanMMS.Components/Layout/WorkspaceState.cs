@@ -39,8 +39,15 @@ public sealed record WorkspaceTab(MenuModule Module, OpenScreen Screen, Workspac
 /// </summary>
 public sealed class WorkspaceState : IDisposable
 {
+    /// <summary>The most tabs open at once (docs/adr/0057): with more, an order's number no longer shows whole across the shop's screens.</summary>
+    public const int MostTabs = 9;
+
+    private static readonly string NoRoom = FormattableString.Invariant($"Limit of {MostTabs} tabs reached. Close one first.");
+
     private readonly NavigationManager _navigation;
     private readonly Confirmations _confirmations;
+    private readonly Notices _notices;
+    private readonly IDisposable _moves;
     private readonly IReadOnlyList<IWorkspaceView> _views;
     private readonly List<OpenScreen> _open = [];
 
@@ -48,18 +55,25 @@ public sealed class WorkspaceState : IDisposable
     private OpenScreen? _at;
     private OpenScreen? _leaving;
 
+    // Whether the error showing is NoRoom, which goes once there's room.
+    private bool _saysNoRoom;
+
     // What opens a screen can come on any thread (a load's end); the tabs are read on the page's.
     private readonly Lock _gate = new();
 
-    public WorkspaceState(NavigationManager navigation, IEnumerable<IWorkspaceView> views, Confirmations confirmations)
+    public WorkspaceState(NavigationManager navigation, IEnumerable<IWorkspaceView> views, Confirmations confirmations, Notices notices)
     {
         _navigation = navigation;
         _confirmations = confirmations;
+        _notices = notices;
         _views = [.. views];
+        notices.Changed += OnNotice;
         navigation.LocationChanged += OnMoved;
+        _moves = navigation.RegisterLocationChangingHandler(OnMoving);
         foreach (var view in _views)
         {
             view.Changed += OnViewsChanged;
+            view.HasRoomFor = records => At(view.Address) is not { } screen || HasRoomFor(screen, records);
         }
 
         _at = Showing;
@@ -124,9 +138,68 @@ public sealed class WorkspaceState : IDisposable
         }
     }
 
+    /// <summary>
+    /// Whether there's room for the screen at <paramref name="address"/>: it's open already, or there are fewer than
+    /// <see cref="MostTabs"/>; and for a new record in it, with <paramref name="forNew"/>. Says so when there isn't.
+    /// </summary>
+    public bool HasRoomAt(string address, bool forNew = false)
+    {
+        // A bare address its page moves on from (stock-control, reports) opens one of those under it.
+        var screen = At(address) ?? (address.Length > 0 && AppMenu.ScreenUnder(address) is { Address: { } under } ? At(under) : null);
+        return screen is null || HasRoomFor(screen, forNew ? ViewOf(screen)?.TabsWithNew ?? 1 : 1);
+    }
+
+    // Whether the screen may have that many tabs. Home is gone to where one is open already, and the Home something was picked on
+    // gives its tab up.
+    private bool HasRoomFor(OpenScreen screen, int count)
+    {
+        var tabs = Tabs;
+        var own = tabs.Count(tab => screen.IsHome ? tab.Screen.IsHome : tab.Screen == screen);
+        var others = tabs.Count(tab => tab.Screen != screen && !(tab.Screen == _leaving && _leaving == _at));
+        if (count <= own || others + count <= MostTabs)
+        {
+            return true;
+        }
+
+        SayNoRoom();
+        return false;
+    }
+
+    private void SayNoRoom()
+    {
+        _notices.ShowError(NoRoom);
+        _saysNoRoom = true;
+    }
+
+    private void OnNotice(NoticeKind kind, string? message)
+    {
+        if (kind == NoticeKind.Error)
+        {
+            _saysNoRoom = false;
+        }
+    }
+
+    // While no screen shows, the window is on its way to one: the first, or from a bare address.
+    private ValueTask OnMoving(LocationChangingContext context)
+    {
+        if (Showing is not null && !HasRoomAt(_navigation.ScreenPath(context.TargetLocation)))
+        {
+            _leaving = null;
+            context.PreventNavigation();
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
     /// <summary>Opens another Home, in a tab after the rest: the strip's +.</summary>
     public void OpenHome()
     {
+        if (Tabs.Count >= MostTabs)
+        {
+            SayNoRoom();
+            return;
+        }
+
         OpenScreen home;
         lock (_gate)
         {
@@ -260,6 +333,15 @@ public sealed class WorkspaceState : IDisposable
         }
     }
 
+    // There's room again: what said there wasn't goes.
+    private void ClearNoRoom()
+    {
+        if (_saysNoRoom && Tabs.Count < MostTabs)
+        {
+            _notices.ShowError(null);
+        }
+    }
+
     // The tab before it shows in its place, or else the one after, as a view's tabs do.
     private void Leave(OpenScreen screen)
     {
@@ -274,6 +356,7 @@ public sealed class WorkspaceState : IDisposable
             Show(left[Math.Max(at - 1, 0)]);
         }
 
+        ClearNoRoom();
         Changed?.Invoke();
     }
 
@@ -369,15 +452,19 @@ public sealed class WorkspaceState : IDisposable
             }
         }
 
+        ClearNoRoom();
         Changed?.Invoke();
     }
 
     public void Dispose()
     {
+        _moves.Dispose();
+        _notices.Changed -= OnNotice;
         _navigation.LocationChanged -= OnMoved;
         foreach (var view in _views)
         {
             view.Changed -= OnViewsChanged;
+            view.HasRoomFor = null;
         }
     }
 }

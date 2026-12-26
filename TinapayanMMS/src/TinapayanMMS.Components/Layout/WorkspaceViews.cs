@@ -36,6 +36,12 @@ public interface IWorkspaceView
     /// <summary>The form of a screen that opens no records in tabs; null for one that does.</summary>
     IUnsavedChangesScreen? Form { get; }
 
+    /// <summary>How many tabs it would have with a new record started in it.</summary>
+    int TabsWithNew { get; }
+
+    /// <summary>What it asks before it has more tabs (<see cref="RecordViewState{TForm, TCheck}.HasRoomFor"/>); one that opens no records asks nothing.</summary>
+    Func<int, bool>? HasRoomFor { set; }
+
     /// <summary>Raised when anything its tabs show has changed, on whichever thread changed it.</summary>
     event Action? Changed;
 }
@@ -51,6 +57,10 @@ public sealed class RecordWorkspaceView<TForm>(string address, RecordViewState<T
         () => view.Show(tab), () => view.Keep(tab), () => view.CloseTabAsync(tab)))];
 
     public IUnsavedChangesScreen? Form => null;
+
+    public int TabsWithNew => view.TabsWithNew;
+
+    public Func<int, bool>? HasRoomFor { set => view.HasRoomFor = value; }
 
     public event Action? Changed
     {
@@ -75,6 +85,13 @@ public sealed class SuppliersWorkspaceView : IWorkspaceView, IDisposable
     public IReadOnlyList<WorkspaceRecord> Records => [];
 
     public IUnsavedChangesScreen Form => _state;
+
+    public int TabsWithNew => 1;
+
+    public Func<int, bool>? HasRoomFor
+    {
+        set { }
+    }
 
     public event Action? Changed;
 

@@ -18,7 +18,7 @@ public interface IFormsListHost : IRecordListHost
 
     void KeepOpen(int id);
 
-    void StartNew();
+    bool StartNew();
 
     /// <summary>Deletes a draft, once it's confirmed.</summary>
     Task DeleteAsync(int id);
@@ -169,7 +169,11 @@ public sealed class FormsList : RecordList, IListTreeScreen
     public void NewInList()
     {
         SearchText = string.Empty;
-        _host.StartNew();
+        if (!_host.StartNew())
+        {
+            return;
+        }
+
         EndNewRow();
         _pending = FormListRow.New(_newTitle);
         Rows.Insert(0, _pending);

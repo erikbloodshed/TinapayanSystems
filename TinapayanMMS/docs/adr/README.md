@@ -65,7 +65,8 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0053](0053-a-suppliers-price-is-what-was-paid.md) | A supplier's last price is what was paid, written as goods come in | Accepted 2026-12-23 |
 | [0054](0054-a-new-record-is-saved-once.md) | A new record is saved once, however often it's sent | Accepted 2026-12-25 |
 | [0055](0055-one-vat-box-on-an-order.md) | An order's VAT is one box: the scheme, and whether the prices have it in them | Accepted 2026-12-25 |
-| [0056](0056-one-strip-of-tabs-for-the-window.md) | The Menu, and one strip of tabs for the window | Accepted 2026-12-25 |
+| [0056](0056-one-strip-of-tabs-for-the-window.md) | The Menu, and one strip of tabs for the window | Accepted 2026-12-25; amended by 0057 |
+| [0057](0057-nine-tabs-that-fit.md) | At most nine tabs, narrowed to fit | Accepted 2026-12-27 |
 
 ## Writing one
 

@@ -8,6 +8,7 @@ using TinapayanMMS.Components.Layout;
 using TinapayanMMS.Components.Tests.Fixtures;
 using TinapayanMMS.Presentation.Items;
 using TinapayanMMS.Presentation.Suppliers;
+using TinapayanMMS.UseCases.Items;
 
 namespace TinapayanMMS.Components.Tests.Layout;
 
@@ -274,7 +275,7 @@ public class WorkspaceTabsTests
     {
         await using var context = AppServices.NewContext();
         var navigation = new LateNavigation();
-        using var workspace = new WorkspaceState(navigation, [], context.Services.GetRequiredService<Confirmations>());
+        using var workspace = new WorkspaceState(navigation, [], context.Services.GetRequiredService<Confirmations>(), new Notices());
         foreach (var address in (string[])["suppliers", "home"])
         {
             navigation.NavigateTo(address);
@@ -373,7 +374,7 @@ public class WorkspaceTabsTests
     {
         await using var context = AppServices.NewContext();
         var navigation = new LateNavigation();
-        using var workspace = new WorkspaceState(navigation, [], context.Services.GetRequiredService<Confirmations>());
+        using var workspace = new WorkspaceState(navigation, [], context.Services.GetRequiredService<Confirmations>(), new Notices());
         foreach (var address in (string[])["suppliers", "home", "suppliers"])
         {
             navigation.NavigateTo(address);
@@ -383,6 +384,101 @@ public class WorkspaceTabsTests
         workspace.Tabs.Select(tab => tab.Title).Should().Equal("Supplier List", "Home");
     }
 
+    /// <summary>The strip with as many tabs as there can be: <paramref name="addresses"/>, then Homes.</summary>
+    private static async Task<IRenderedComponent<WorkspaceTabs>> OpenAllAsync(BunitContext context, params string[] addresses)
+    {
+        var strip = await OpenAsync(context, addresses);
+        for (var i = addresses.Length; i < WorkspaceState.MostTabs; i++)
+        {
+            await PlusAsync(strip);
+        }
+
+        await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab").Should().HaveCount(WorkspaceState.MostTabs));
+        return strip;
+    }
+
+    /// <summary>The error the window shows, as it changes.</summary>
+    private static Func<string?> ErrorOf(BunitContext context)
+    {
+        string? showing = null;
+        context.Services.GetRequiredService<Notices>().Changed += (kind, message) => showing = kind == NoticeKind.Error ? message : showing;
+        return () => showing;
+    }
+
+    [Test]
+    public async Task With_the_most_tabs_open_another_is_refused_until_one_closes()
+    {
+        await using var context = AppServices.NewContext();
+        var error = ErrorOf(context);
+        var strip = await OpenAllAsync(context, "suppliers");
+        var at = Navigation(context).Uri;
+        error().Should().BeNull();
+
+        await PlusAsync(strip);
+        error().Should().StartWith("Limit of 9 tabs");
+        foreach (var address in (string[])["reorder-stock", "purchase-orders", "stock-control"])
+        {
+            await strip.InvokeAsync(() => Navigation(context).NavigateTo(address));
+        }
+
+        await strip.InvokeAsync(() => context.Services.GetRequiredService<MainMenuState>().ChooseAsync(AppMenu.ScreenAt("reorder-stock")!));
+        (Navigation(context).Uri, strip.FindAll(".record-tab").Count).Should().Be((at, WorkspaceState.MostTabs));
+
+        await strip.InvokeAsync(() => Navigation(context).NavigateTo("suppliers"));
+        await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("Supplier List", "it's open already"));
+
+        await strip.FindAll(".record-tab-close")[^1].ClickAsync(new MouseEventArgs());
+        await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab").Should().HaveCount(WorkspaceState.MostTabs - 1));
+        error().Should().BeNull("there's room again");
+        await strip.InvokeAsync(() => Navigation(context).NavigateTo("reorder-stock"));
+        await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("Reorder Stock"));
+    }
+
+    [Test]
+    public async Task With_the_most_tabs_open_whats_picked_on_a_Home_still_takes_its_tab()
+    {
+        await using var context = AppServices.NewContext();
+        var error = ErrorOf(context);
+        var strip = await OpenAllAsync(context, "suppliers");
+
+        await strip.InvokeAsync(() =>
+        {
+            context.Services.GetRequiredService<WorkspaceState>().LeaveHome();
+            Navigation(context).NavigateTo("reorder-stock");
+        });
+
+        await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("Reorder Stock"));
+        (strip.FindAll(".record-tab").Count, error()).Should().Be((WorkspaceState.MostTabs, null));
+    }
+
+    [Test]
+    public async Task With_the_most_tabs_open_New_leaves_a_form_with_changes_as_it_is()
+    {
+        await using var context = AppServices.NewContext();
+        var error = ErrorOf(context);
+        var strip = await OpenAllAsync(context, "items");
+        var items = context.Services.GetRequiredService<ItemsState>();
+        var form = BlankItem(context);
+
+        await strip.InvokeAsync(() => form.Name = "Cake Flour");
+        await strip.InvokeAsync(() => items.NewCommand.ExecuteAsync());
+
+        error().Should().StartWith("Limit of 9 tabs");
+        (items.Form, form.Name, items.Tabs.All.Count).Should().Be((form, "Cake Flour", 1));
+
+        // Nor does Copy put the cursor in the name of the one showing.
+        var isCopied = false;
+        items.List.Copied += () => isCopied = true;
+        await strip.InvokeAsync(() => items.List.CopyItemCommand.ExecuteAsync(new ItemRow(new ItemSummary(5, "Sugar", null, null, string.Empty, 0m, true, null, null))));
+        (items.Form, form.Name, isCopied).Should().Be((form, "Cake Flour", false));
+
+        // From another screen, the Menu's New doesn't leave it for one it can't start.
+        await strip.InvokeAsync(() => Navigation(context).NavigateTo("home"));
+        var at = Navigation(context).Uri;
+        await strip.InvokeAsync(() => context.Services.GetRequiredService<MainMenuState>().ChooseAsync(AppMenu.Modules.SelectMany(m => m.Groups).SelectMany(g => g).Single(e => e.Label == "New Item")));
+        Navigation(context).Uri.Should().Be(at);
+    }
+
     private static Task PlusAsync(IRenderedComponent<WorkspaceTabs> strip) => strip.Find(".workspace-new-tab").ClickAsync(new MouseEventArgs());
 
     private sealed class LateNavigation : NavigationManager
@@ -390,6 +486,10 @@ public class WorkspaceTabsTests
         private string _asked = "http://localhost/";
 
         public LateNavigation() => Initialize("http://localhost/", "http://localhost/");
+
+        protected override void SetNavigationLockState(bool value)
+        {
+        }
 
         protected override void NavigateToCore(string uri, NavigationOptions options) => _asked = ToAbsoluteUri(uri).ToString();
 

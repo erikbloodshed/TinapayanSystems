@@ -150,7 +150,7 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
 
     void IFormsListHost.KeepOpen(int id) => OpenFromList(id, keep: true);
 
-    void IFormsListHost.StartNew() => OpenDraft(form => form.StartNew());
+    bool IFormsListHost.StartNew() => OpenDraft(form => form.StartNew());
 
     Task IFormsListHost.DeleteAsync(int id) => DeleteAsync(id, Form);
 }

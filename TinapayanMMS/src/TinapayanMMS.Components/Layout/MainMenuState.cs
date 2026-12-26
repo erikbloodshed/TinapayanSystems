@@ -86,6 +86,12 @@ public sealed class MainMenuState(NavigationManager navigation, SettingsSections
         Close();
         if (entry.Address is { } address)
         {
+            // Before anything is left for it: with no room for its tab, the screen showing and what's typed in Settings stay.
+            if (!services.GetRequiredService<WorkspaceState>().HasRoomAt(address, entry.IsNew))
+            {
+                return;
+            }
+
             if (entry.Start is not { } start)
             {
                 navigation.NavigateTo(address);

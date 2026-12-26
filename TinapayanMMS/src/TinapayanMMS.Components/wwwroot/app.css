@@ -1278,8 +1278,9 @@ textarea.e-input::placeholder,
 .tint-settings { --menu-tint: var(--card-border); }
 
 /* The row over the screen (Layout/WorkspaceBar.razor): the Menu's button, Back and Forward, then the window's tabs, which look as a
-   record view's strip does (base.css). More than fit scroll, by
-   the wheel (workspace-tabs.js): a scroll bar would make the row taller. */
+   record view's strip does (base.css), but each in a shade of its own with a gap beside it. More than fit narrow together, as
+   inFlow's do; in a window too small even for that they scroll, by the wheel (workspace-tabs.js): a scroll bar would make the
+   row taller. */
 .workspace-bar {
     display: flex;
     flex: none;
@@ -1288,6 +1289,7 @@ textarea.e-input::placeholder,
 
 .workspace-tabs {
     flex: 1;
+    gap: 4px;
     min-width: 0;
     min-height: 32px;
     box-sizing: border-box;
@@ -1298,14 +1300,52 @@ textarea.e-input::placeholder,
     scroll-padding-right: 44px;
 }
 
+.workspace-tabs .record-tab {
+    flex: 0 1 auto;
+    min-width: 72px;
+}
+
+.workspace-tabs .record-tab:not(.active, :hover) {
+    background: color-mix(in srgb, var(--card-background) 45%, var(--card-border));
+}
+
 .workspace-tabs .record-tab-link .glyph {
+    flex: none;
     margin-right: 6px;
     font-size: 13px;
+}
+
+/* From seven tabs on they're drawn closer, so nine orders' numbers show whole across the shop's screens: a name has the room its
+   hidden ✕ had, and the ✕ comes over the name's end under the pointer. */
+.workspace-tabs:has(.record-tab:nth-child(7)) .record-tab {
+    position: relative;
+    font-size: 13px;
+}
+
+.workspace-tabs:has(.record-tab:nth-child(7)) .record-tab-link {
+    padding-right: 2px;
+    padding-left: 6px;
+}
+
+.workspace-tabs:has(.record-tab:nth-child(7)) .record-tab-link .glyph:first-child {
+    margin-right: 4px;
+}
+
+.workspace-tabs:has(.record-tab:nth-child(7)) .record-tab:not(.active, .dirty) .record-tab-close {
+    position: absolute;
+    right: 0;
+    background: var(--card-background);
+    opacity: 1;
+}
+
+.workspace-tabs:has(.record-tab:nth-child(7)) .record-tab:not(.active, .dirty) .record-tab-close:hover {
+    background: color-mix(in srgb, rgb(76, 79, 105) 14%, var(--card-background));
 }
 
 /* The preview says so with an eye after its name, in reach however long the name is; its name is as the others'. */
 .workspace-tabs .record-tab-link {
     display: flex;
+    flex: 1;
     align-items: center;
 }
 

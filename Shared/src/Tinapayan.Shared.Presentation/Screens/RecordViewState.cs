@@ -127,6 +127,15 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
         }
     }
 
+    /// <summary>
+    /// Asks the window whether there's room for as many tabs as the view would have, where the window has a most; it says so
+    /// itself when there isn't. Null where there's none: as many as are opened.
+    /// </summary>
+    public Func<int, bool>? HasRoomFor { get; set; }
+
+    /// <summary>How many tabs the view would have with a new record started in it: one more, unless a tab is free to take it.</summary>
+    public int TabsWithNew => Tabs.All.Count + (BlankTab is not null || Tabs.Preview is { Form.HasUnsavedChanges: false } ? 0 : 1);
+
     /// <summary>What else ties <paramref name="form"/> to the view (its requests to other screens), let go of as its tab closes.</summary>
     protected virtual IDisposable Wire(TForm form) => Disposable.Empty;
 
@@ -148,9 +157,9 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// <summary>
     /// The tab to open a record in that has no tab of its own: the blank one that shows while nothing is open, even kept by a
     /// double-click, or the preview tab while it holds nothing unsaved, else (keeping that one, now it holds changes) a new
-    /// preview tab.
+    /// preview tab. Null with no room for one (<see cref="HasRoomFor"/>).
     /// </summary>
-    protected RecordTab<TForm> PreviewSlot()
+    private RecordTab<TForm>? PreviewSlot()
     {
         if (BlankTab is { } blank)
         {
@@ -158,16 +167,18 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
             return blank;
         }
 
-        if (Tabs.Preview is { } preview)
+        var preview = Tabs.Preview;
+        if (preview is { Form.HasUnsavedChanges: false })
         {
-            if (!preview.Form.HasUnsavedChanges)
-            {
-                return preview;
-            }
-
-            preview.IsPreview = false;
+            return preview;
         }
 
+        if (HasRoomFor?.Invoke(Tabs.All.Count + 1) == false)
+        {
+            return null;
+        }
+
+        preview?.IsPreview = false;
         return AddTab(isPreview: true);
     }
 
@@ -176,9 +187,10 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// else the preview slot (<see cref="PreviewSlot"/>), or a kept tab of its own with <paramref name="keep"/>, which
     /// <paramref name="load"/> fills. Returns the form that shows it. A record still
     /// waiting for a load to open it no longer is: this one is the later word. But for a view's first tab, a kept one its load
-    /// opens on the way (a table kept from the last time), which the record it was asked for follows.
+    /// opens on the way (a table kept from the last time), which the record it was asked for follows. Null when it needs a tab
+    /// there's no room for (<see cref="HasRoomFor"/>): what shows stays, and the list's row goes back to it.
     /// </summary>
-    protected TForm OpenInTab(int recordId, bool keep, Action<TForm> load)
+    protected TForm? OpenInTab(int recordId, bool keep, Action<TForm> load)
     {
         var isOpenedByLoad = keep && Tabs.All.Count == 0 && LoadCommand.IsRunning;
         if (!isOpenedByLoad)
@@ -198,7 +210,13 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
         }
 
         // One kept takes the place of the blank record that shows while nothing is open, as a pick does.
-        var tab = !keep ? PreviewSlot() : BlankTab ?? AddTab(isPreview: false);
+        var tab = keep ? KeptSlot() : PreviewSlot();
+        if (tab is null)
+        {
+            _ = SyncOnceDoneAsync();
+            return null;
+        }
+
         tab.Open(recordId, load);
         if (keep)
         {
@@ -214,6 +232,20 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
         return tab.Form;
     }
 
+    // The blank one's place counts too: in a view the window has no tab of yet, the record kept in it gives it one.
+    private RecordTab<TForm>? KeptSlot()
+    {
+        var blank = BlankTab;
+        return HasRoomFor?.Invoke(blank is null ? Tabs.All.Count + 1 : 1) == false ? null : blank ?? AddTab(isPreview: false);
+    }
+
+    // Not in the middle of the click that picked the row: the rows picked can't be changed while they're changing.
+    private async Task SyncOnceDoneAsync()
+    {
+        await Task.Yield();
+        ViewList?.SyncTreeSelection();
+    }
+
     private async Task EndOpeningAsync(RecordTab<TForm> tab)
     {
         await tab.Form.WhenIdleAsync();
@@ -225,14 +257,20 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
 
     /// <summary>
     /// New, or a copy: a fresh form in the preview tab, which <paramref name="start"/> fills, and shown. A record still
-    /// waiting for the load to open it no longer is: New is the later word.
+    /// waiting for the load to open it no longer is: New is the later word. False when it needs a tab there's no room for
+    /// (<see cref="HasRoomFor"/>): nothing is started.
     /// </summary>
-    protected void OpenDraft(Action<TForm> start)
+    protected bool OpenDraft(Action<TForm> start)
     {
+        if (PreviewSlot() is not { } tab)
+        {
+            return false;
+        }
+
         RecordToOpen = null;
-        var tab = PreviewSlot();
         tab.Open(0, start);
         Show(tab);
+        return true;
     }
 
     /// <summary>

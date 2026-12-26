@@ -20,7 +20,8 @@ changes is what lies behind them: the app holds no database, and signing in is a
   a record open, whichever screen it's in, or a tab for a screen that opens none. A record screen with nothing open shows a new form
   (the repository's ADR 0017), whose tab stands for the screen: its ✕ closes the screen. `WorkspaceState` orders them; each screen's
   state owns its forms and tells of them through `IWorkspaceView`. Their icon is their module's. The + after them opens another Home
-  (`home/2`), and what's picked on a Home takes its place in the strip. A locked window hasn't got it. Ctrl+Tab,
+  (`home/2`), and what's picked on a Home takes its place in the strip. They narrow
+  to fit, and a tenth is refused (ADR 0057): what would add a tab asks `WorkspaceState` for room first. A locked window hasn't got it. Ctrl+Tab,
   Ctrl+Shift+Tab and Ctrl+W (`workspace-tabs.js`) leave the field with the cursor first, as Ctrl+S does, and do nothing under a dialog
   or the Menu.
 - **A form's buttons** are `Shared/FormToolbar.razor`'s, in one order on every form: the form gives the commands its step and the

@@ -162,9 +162,9 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
 
     void IItemsListHost.KeepOpen(ItemSummary item) => OpenFromList(item, keep: true);
 
-    void IItemsListHost.StartNew(int? categoryId) => OpenDraft(form => form.StartNew(categoryId));
+    bool IItemsListHost.StartNew(int? categoryId) => OpenDraft(form => form.StartNew(categoryId));
 
-    void IItemsListHost.StartCopyOf(ItemSummary item) => OpenDraft(form => form.StartCopyOf(item));
+    bool IItemsListHost.StartCopyOf(ItemSummary item) => OpenDraft(form => form.StartCopyOf(item));
 
     void IItemsListHost.NameNew(string name) => Form?.NameNew(name);
 

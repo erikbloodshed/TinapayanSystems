@@ -649,7 +649,7 @@ public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IF
 
     void IFormsListHost.KeepOpen(int id) => OpenFromList(id, keep: true);
 
-    void IFormsListHost.StartNew() => OpenDraft(form => form.StartNew());
+    bool IFormsListHost.StartNew() => OpenDraft(form => form.StartNew());
 
     Task IFormsListHost.DeleteAsync(int id) => DeleteAsync(id, Form);
 }

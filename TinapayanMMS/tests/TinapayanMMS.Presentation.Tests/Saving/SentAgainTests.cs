@@ -172,7 +172,7 @@ public class SentAgainTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         network.Loses = true;
         await view.Reorder.MakeCommand.ExecuteAsync();
 
-        view.Reorder.ErrorMessage.Should().Be("1 purchase order created, but not opened. See Purchase Orders.");
+        view.Reorder.ErrorMessage.Should().Be("1 purchase order created, but not all opened. See Purchase Orders.");
         view.Reorder.SuccessMessage.Should().BeNull();
         (await UseCase<IPurchaseOrderQueries>(admin).ListAsync(Cancellation)).Count(o => o.Status == PurchaseOrderStatus.Placed).Should().Be(1);
     });

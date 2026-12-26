@@ -41,7 +41,8 @@ public sealed record MenuEntry(string Label, AppIcon Icon)
     /// <summary>The right it takes, for a screen: to see it, or for New to change what's in it.</summary>
     private AccessArea? Area { get; init; }
 
-    private bool TakesEdit { get; init; }
+    /// <summary>Whether it starts a new record in its screen, which takes the right to change what's in it.</summary>
+    public bool IsNew { get; private init; }
 
     /// <summary>The first screen, for everyone.</summary>
     public static MenuEntry Home { get; } = new("Home", AppIcon.Home) { Address = "home", IsScreen = true };
@@ -55,7 +56,7 @@ public sealed record MenuEntry(string Label, AppIcon Icon)
 
     /// <summary>A new record in the screen at <paramref name="address"/>, for whoever may change what's in it.</summary>
     public static MenuEntry New(string label, string address, AccessArea area, Func<IServiceProvider, Task> start) =>
-        new(label, AppIcon.Add) { Address = address, Area = area, TakesEdit = true, Start = start };
+        new(label, AppIcon.Add) { Address = address, Area = area, IsNew = true, Start = start };
 
     /// <summary>The list above it with only some of its records.</summary>
     public static MenuEntry Filter(string label, AppIcon icon, string address, AccessArea area, Func<IServiceProvider, Task> start) =>
@@ -66,7 +67,7 @@ public sealed record MenuEntry(string Label, AppIcon Icon)
 
     /// <summary>Whether whoever is signed in has it in their Menu.</summary>
     public bool IsListed(IServiceProvider services) =>
-        Area is { } area ? services.GetRequiredService<CurrentUserState>() is var user && (TakesEdit ? user.CanEdit(area) : user.CanView(area)) : Page?.IsListed(services) ?? true;
+        Area is { } area ? services.GetRequiredService<CurrentUserState>() is var user && (IsNew ? user.CanEdit(area) : user.CanView(area)) : Page?.IsListed(services) ?? true;
 
     /// <summary>Whether it's the screen at <paramref name="path"/>, or whose record is.</summary>
     public bool IsAt(string path) =>
@@ -167,6 +168,11 @@ public static class AppMenu
     public static MenuEntry? ScreenAt(string path) =>
         Modules.SelectMany(module => module.Groups).SelectMany(group => group).FirstOrDefault(entry => entry.IsAt(path));
 
+    /// <summary>The first screen under <paramref name="path"/>, a bare address no screen is at: "stock-control".</summary>
+    public static MenuEntry? ScreenUnder(string path) =>
+        Modules.SelectMany(module => module.Groups).SelectMany(group => group)
+            .FirstOrDefault(entry => entry.Address?.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase) == true);
+
     /// <summary>The screens whoever is signed in may see, as Find lists them.</summary>
     public static IReadOnlyList<FoundRecord> FoundScreens(IServiceProvider services) =>
     [
@@ -179,6 +185,12 @@ public static class AppMenu
     public static MenuModule ModuleOf(MenuEntry entry) => Modules.First(module => module.Groups.Any(group => group.Contains(entry)));
 
     /// <summary>The address showing, from the app's root and with nothing after it: "items/42".</summary>
-    public static string ScreenPath(this NavigationManager navigation) =>
-        navigation.ToBaseRelativePath(navigation.Uri).Split('?', '#')[0].Trim('/');
+    public static string ScreenPath(this NavigationManager navigation) => navigation.ScreenPath(navigation.Uri);
+
+    /// <summary><paramref name="address"/>, wherever it's from, as <see cref="ScreenPath(NavigationManager)"/> has the one showing; empty for one outside the app.</summary>
+    public static string ScreenPath(this NavigationManager navigation, string address)
+    {
+        var uri = navigation.ToAbsoluteUri(address).ToString();
+        return uri.StartsWith(navigation.BaseUri, StringComparison.OrdinalIgnoreCase) ? navigation.ToBaseRelativePath(uri).Split('?', '#')[0].Trim('/') : string.Empty;
+    }
 }

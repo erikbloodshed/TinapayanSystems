@@ -1401,6 +1401,16 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         // A click opens the order in its form.
         list.SelectedTreeNode = list.Find(second);
         await Settle.UntilAsync(view.Form!, () => view.Form!.AreDetailsReady && view.Form.EditingId == second);
+
+        // With changes in it and no room for another tab, a click or New leaves it showing, and the row picked goes back to it.
+        var form = view.Form!;
+        form.Remarks = "Call first";
+        view.HasRoomFor = _ => false;
+        list.SelectedTreeNode = list.Find(third);
+        await Settle.UntilAsync(form, () => list.SelectedTreeNode == list.Find(second));
+        await list.NewFormCommand.ExecuteAsync();
+        (view.Form, form.EditingId, form.Remarks).Should().Be((form, second, "Call first"));
+        Shown().Should().Equal([first, second, third], "no new order's row");
     });
 
     [Test]

@@ -67,6 +67,8 @@ public class RecordViewStateTests
 
         public void OpenKept(int id) => OpenInTab(id, keep: true, note => note.RecordId = id);
 
+        public bool StartNew() => OpenDraft(static note => note.StartNew());
+
         public Task DeleteAsync(int id)
         {
             ConfirmDelete.RegisterHandler(question => question.SetOutput(true));
@@ -178,6 +180,38 @@ public class RecordViewStateTests
 
         notes.Tabs.All.Should().ContainSingle().Which.Should().BeSameAs(blank);
         (blank.RecordId, blank.IsPreview).Should().Be((7, !keep));
+    }
+
+    [Test]
+    public void With_no_room_for_another_tab_what_shows_stays_and_a_free_one_is_still_used()
+    {
+        using var notes = new Notes();
+        List<int> asked = [];
+        notes.HasRoomFor = count =>
+        {
+            asked.Add(count);
+            return count <= 2;
+        };
+
+        notes.TabsWithNew.Should().Be(1);
+        notes.OpenRecord(7);
+        asked.Should().BeEmpty("the untouched one's tab is free");
+        notes.OpenKept(8);
+        var showing = notes.Form!;
+        showing.HasUnsavedChanges = true;
+
+        notes.OpenKept(9);
+        notes.Tabs.All.Select(tab => tab.RecordId).Should().Equal(7, 8);
+        notes.OpenRecord(9);
+        (notes.Tabs.Active!.RecordId, notes.Tabs.All.Count).Should().Be((9, 2), "the preview's is free too");
+
+        notes.Form!.HasUnsavedChanges = true;
+        notes.TabsWithNew.Should().Be(3);
+        notes.StartNew().Should().BeFalse();
+        notes.OpenRecord(10);
+        notes.Tabs.All.Select(tab => (tab.RecordId, tab.IsPreview)).Should().Equal((9, true), (8, false));
+        notes.OpenRecord(8);
+        notes.Form.Should().BeSameAs(showing, "one open already needs no room");
     }
 
     [Test]

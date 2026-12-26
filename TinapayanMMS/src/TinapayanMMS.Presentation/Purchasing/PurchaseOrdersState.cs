@@ -237,8 +237,8 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
     }
 
     /// <summary>
-    /// The orders Make Purchase Orders made, each opened in a tab of its own. False when the list couldn't be read, so they weren't all
-    /// opened: Reorder Stock says so, as no page of this view's is up to.
+    /// The orders Make Purchase Orders made, each opened in a tab of its own. False when the list couldn't be read, or the window has no
+    /// room for more tabs, so they weren't all opened: Reorder Stock says so, as no page of this view's is up to.
     /// </summary>
     internal async Task<bool> OpenMadeAsync(IReadOnlyList<int> ids)
     {
@@ -257,7 +257,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     void IFormsListHost.KeepOpen(int id) => OpenFromList(id, keep: true);
 
-    void IFormsListHost.StartNew() => OpenDraft(form =>
+    bool IFormsListHost.StartNew() => OpenDraft(form =>
     {
         if (_copying is { } copy)
         {
@@ -360,7 +360,7 @@ public sealed class ReorderState : ScreenState
         }
         else
         {
-            ErrorMessage = $"{made}, but not opened. See Purchase Orders.";
+            ErrorMessage = $"{made}, but not all opened. See Purchase Orders.";
         }
     }
 }
