@@ -490,7 +490,7 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
     }
 
     /// <summary>
-    /// New, from the list or the empty view, in this form. A sub-recipe still waiting for the load to open it is no longer
+    /// New, from the list, or as nothing is open in the view, in this form. A sub-recipe still waiting for the load to open it is no longer
     /// opened: it would load over the new form, and a name typed into it since would then be saved as that sub-recipe's.
     /// </summary>
     internal void StartNew(SubRecipeRole? role)

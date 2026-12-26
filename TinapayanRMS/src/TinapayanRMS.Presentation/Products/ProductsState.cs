@@ -189,6 +189,8 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
     protected override RecordList ViewList => List;
 
+    protected override Action<ProductForm> StartBlank => static form => form.StartNew();
+
     protected override ProductForm NewForm() => new(this, _queries, _editor, _categoryEditor, _logger);
 
     protected override IDisposable Wire(ProductForm form) => new CompositeDisposable(

@@ -55,7 +55,7 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// <summary>The view's tabs, and the one showing.</summary>
     public RecordTabs<TForm> Tabs { get; } = new();
 
-    /// <summary>The form of the tab showing; null while no tab is open.</summary>
+    /// <summary>The form of the tab showing; null while no tab is open, which is never in a view with a <see cref="StartBlank"/>.</summary>
     public TForm? Form => Tabs.Active?.Form;
 
     /// <summary>Reads the view's lists again and merges them into the list and every open form: as the view shows, and after a save.</summary>
@@ -94,6 +94,39 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// <summary>A form for a new tab, tied to the view, holding nothing yet: a blank new record.</summary>
     protected abstract TForm NewForm();
 
+    /// <summary>
+    /// How the view starts the new record it shows while nothing is open in it, as New does, in a view that shows one
+    /// (docs/adr/0017-a-new-form-while-nothing-is-open.md); null in one that shows none.
+    /// </summary>
+    protected virtual Action<TForm>? StartBlank => null;
+
+    /// <summary>
+    /// Whether <paramref name="tab"/> is what the view shows while nothing is open in it (<see cref="StartBlank"/>): its only tab,
+    /// a new record with nothing typed. There's nothing in it to close.
+    /// </summary>
+    public bool IsBlank(RecordTab<TForm> tab)
+    {
+        ArgumentNullException.ThrowIfNull(tab);
+        return StartBlank is not null && Tabs.All is [var only] && only == tab && tab.RecordId == 0 && !tab.Form.HasUnsavedChanges;
+    }
+
+    /// <summary>The tab that is what the view shows while nothing is open (<see cref="IsBlank"/>), kept or not; null while something is.</summary>
+    private RecordTab<TForm>? BlankTab => Tabs.All is [var only] && IsBlank(only) ? only : null;
+
+    /// <summary>Whether a tab's ✕ has something to close: any but <see cref="IsBlank"/>.</summary>
+    public bool CanClose(RecordTab<TForm> tab) => !IsBlank(tab);
+
+    /// <summary>With no tab open, shows a new record in the preview tab (<see cref="StartBlank"/>): as the view is made, and once its last tab has closed.</summary>
+    protected void OpenBlank()
+    {
+        if (StartBlank is { } start && Tabs.All.Count == 0)
+        {
+            var tab = AddTab(isPreview: true);
+            tab.Open(0, start);
+            Tabs.Activate(tab);
+        }
+    }
+
     /// <summary>What else ties <paramref name="form"/> to the view (its requests to other screens), let go of as its tab closes.</summary>
     protected virtual IDisposable Wire(TForm form) => Disposable.Empty;
 
@@ -113,11 +146,18 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     }
 
     /// <summary>
-    /// The tab to open a record in that has no tab of its own: the preview tab while it holds nothing unsaved, else (keeping
-    /// that one, now it holds changes) a new preview tab.
+    /// The tab to open a record in that has no tab of its own: the blank one that shows while nothing is open, even kept by a
+    /// double-click, or the preview tab while it holds nothing unsaved, else (keeping that one, now it holds changes) a new
+    /// preview tab.
     /// </summary>
     protected RecordTab<TForm> PreviewSlot()
     {
+        if (BlankTab is { } blank)
+        {
+            blank.IsPreview = true;
+            return blank;
+        }
+
         if (Tabs.Preview is { } preview)
         {
             if (!preview.Form.HasUnsavedChanges)
@@ -157,8 +197,14 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
             return open.Form;
         }
 
-        var tab = keep ? AddTab(isPreview: false) : PreviewSlot();
+        // One kept takes the place of the blank record that shows while nothing is open, as a pick does.
+        var tab = !keep ? PreviewSlot() : BlankTab ?? AddTab(isPreview: false);
         tab.Open(recordId, load);
+        if (keep)
+        {
+            tab.IsPreview = false;
+        }
+
         Tabs.Activate(tab);
         if (tab.IsOpening)
         {
@@ -305,6 +351,7 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
         }
 
         tab.Form.Dispose();
+        OpenBlank();
     }
 
     /// <summary>

@@ -625,6 +625,11 @@ public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFor
     internal void TakeLoad(Load load)
     {
         ArgumentNullException.ThrowIfNull(load);
+        KeepNewFormCurrent(SelectedId is null, () =>
+        {
+            TransferredOnValue = _view.Today;
+            Location = _user.StartingLocation(Choices.Locations);
+        });
         Department = Department is { } d ? Choices.Departments.FirstOrDefault(x => x.Id == d.Id) : null;
         Location = Location is { } l ? Choices.Locations.FirstOrDefault(x => x.Id == l.Id) : null;
         foreach (var row in Lines)

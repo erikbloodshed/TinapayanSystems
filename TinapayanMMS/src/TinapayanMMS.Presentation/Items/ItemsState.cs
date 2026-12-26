@@ -42,9 +42,7 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
 
-        // The view opens on a blank new item: the first one picked takes its place.
-        Show(AddTab(isPreview: true));
-        Form!.StartNew(null);
+        OpenBlank();
     }
 
     public ItemsList List { get; }
@@ -60,6 +58,8 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
     public override ScreenCommand NewCommand { get; }
 
     protected override RecordList ViewList => List;
+
+    protected override Action<ItemForm> StartBlank => static form => form.StartNew(null);
 
     protected override ItemForm NewForm() => new(this, _queries, _editor, _stock, _logger);
 

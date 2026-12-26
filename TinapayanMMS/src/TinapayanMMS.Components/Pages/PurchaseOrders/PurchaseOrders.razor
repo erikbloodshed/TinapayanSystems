@@ -22,16 +22,6 @@
         {
             <PurchaseOrderFormView @key="form" Form="form" />
         }
-        else
-        {
-            <section class="card empty-record">
-                <p>No purchase order open.</p>
-                @if (_canEdit)
-                {
-                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Purchase Order" />
-                }
-            </section>
-        }
     </div>
 </div>
 

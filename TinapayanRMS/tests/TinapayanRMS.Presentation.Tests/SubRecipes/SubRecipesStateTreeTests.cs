@@ -554,8 +554,8 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.SubRecipeTree.Find(pandesalId)).Single(i => i.Header == "Delete"));
 
         state.View.List.Rows.Should().BeEmpty();
-        state.View.Tabs.All.Should().BeEmpty("the tab holding the one deleted closed, as it's gone");
-        state.View.Form.Should().BeNull();
+        state.View.IsBlank(state.View.Tabs.Active!).Should().BeTrue("the tab holding the one deleted closed, and a new one shows");
+        state.View.Form!.ErrorMessage.Should().BeNull();
     });
 
     [Test]

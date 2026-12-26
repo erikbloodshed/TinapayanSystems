@@ -482,6 +482,7 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
 
     internal void TakeLoad(Load load)
     {
+        KeepNewFormCurrent(SelectedId is null, () => CountedOnValue = _view.Today);
         AddItem = AddItem is { } i ? Choices.Items.FirstOrDefault(x => x.Id == i.Id) : null;
         AddLocation = AddLocation is { } at ? Choices.Locations.FirstOrDefault(x => x.Id == at.Id) : null;
         var showing = _view.Summaries.FirstOrDefault(r => r.Id == load.SelectedId);
@@ -542,6 +543,7 @@ public sealed class CountSheetsState : RecordViewState<CountSheetForm>, IFormsLi
         List = new FormsList(this, viewStateStore, "CountSheets", "New count sheet");
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
+        OpenBlank();
     }
 
     public FormsList List { get; }
@@ -559,6 +561,8 @@ public sealed class CountSheetsState : RecordViewState<CountSheetForm>, IFormsLi
     public override ScreenCommand NewCommand { get; }
 
     protected override RecordList ViewList => List;
+
+    protected override Action<CountSheetForm> StartBlank => static form => form.StartNew();
 
     protected override CountSheetForm NewForm() => new(this, _queries, _editor, _user, _logger);
 

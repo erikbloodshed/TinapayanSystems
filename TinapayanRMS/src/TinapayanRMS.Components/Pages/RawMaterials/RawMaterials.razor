@@ -15,18 +15,11 @@
     <RawMaterialsListCard List="State!.List" />
 
     <div class="record-details">
-        <RecordTabStrip TForm="RawMaterialForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Raw materials open" />
+        <RecordTabStrip TForm="RawMaterialForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" CanClose="State!.CanClose" Keep="State!.Keep" Label="Raw materials open" />
 
         @if (State!.Form is { } form)
         {
             <RawMaterialFormView @key="form" Form="form" />
-        }
-        else
-        {
-            <section class="card empty-record">
-                <p>No raw material open.</p>
-                <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" />
-            </section>
         }
     </div>
 </div>

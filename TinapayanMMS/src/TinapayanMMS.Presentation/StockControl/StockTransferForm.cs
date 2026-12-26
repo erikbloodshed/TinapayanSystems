@@ -477,6 +477,7 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
 
     internal void TakeLoad(Load load)
     {
+        KeepNewFormCurrent(SelectedId is null, () => TransferredOnValue = _view.Today);
         From = From is { } f ? Choices.Locations.FirstOrDefault(x => x.Id == f.Id) : null;
         To = To is { } t ? Choices.Locations.FirstOrDefault(x => x.Id == t.Id) : null;
         foreach (var row in Lines)
@@ -545,6 +546,7 @@ public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IF
         List = new FormsList(this, viewStateStore, "StockTransfers", "New transfer");
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
+        OpenBlank();
     }
 
     public FormsList List { get; }
@@ -562,6 +564,8 @@ public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IF
     public override ScreenCommand NewCommand { get; }
 
     protected override RecordList ViewList => List;
+
+    protected override Action<StockTransferForm> StartBlank => static form => form.StartNew();
 
     protected override StockTransferForm NewForm() => new(this, _queries, _editor, _logger);
 

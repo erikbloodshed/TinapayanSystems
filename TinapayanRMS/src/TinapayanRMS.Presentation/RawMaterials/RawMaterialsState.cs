@@ -139,6 +139,8 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
 
     protected override RecordList ViewList => List;
 
+    protected override Action<RawMaterialForm> StartBlank => static form => form.StartNew();
+
     protected override RawMaterialForm NewForm() => new(this, _queries, _editor, _categoryEditor, _logger);
 
     protected override IDisposable Wire(RawMaterialForm form) => new CompositeDisposable(

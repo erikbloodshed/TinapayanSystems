@@ -1756,8 +1756,8 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.ErrorMessage.Should().BeNull();
         state.View.ErrorMessage.Should().BeNull();
         state.View.RawMaterials.Should().BeEmpty();
-        state.View.Tabs.All.Should().BeEmpty("the deleted material's details don't stay in a tab");
-        state.View.Form.Should().BeNull();
+        state.View.IsBlank(state.View.Tabs.Active!).Should().BeTrue("the deleted material's details don't stay in a tab, and a new one shows");
+        state.View.Form!.ErrorMessage.Should().BeNull();
     });
 
     [Test]

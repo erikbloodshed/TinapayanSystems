@@ -16,7 +16,7 @@ public sealed record OpenScreen(MenuEntry Entry, string Address)
 /// <summary>A tab of the window: a screen, or a record open in one.</summary>
 /// <param name="Module">The module it belongs to, whose icon it has.</param>
 /// <param name="Screen">The screen.</param>
-/// <param name="Record">The record; null for the screen itself, while none is open in it.</param>
+/// <param name="Record">The record; null for the screen itself, of one that opens none.</param>
 /// <param name="Form">The form that may hold unsaved changes, if it has one.</param>
 /// <param name="IsShowing">Whether it's the one the window shows.</param>
 public sealed record WorkspaceTab(MenuModule Module, OpenScreen Screen, WorkspaceRecord? Record, IUnsavedChangesScreen? Form, bool IsShowing)
@@ -33,8 +33,8 @@ public sealed record WorkspaceTab(MenuModule Module, OpenScreen Screen, Workspac
 }
 
 /// <summary>
-/// The window's tabs (docs/adr/0056): the screens opened, in the order they were, each as the records open in it, or as itself
-/// while it has none. It only orders them: the address says which one shows, and each screen's state owns its forms. One per
+/// The window's tabs (docs/adr/0056): the screens opened, in the order they were, each as the records open in it, a new one while
+/// it has none, or as itself when it has no records. It only orders them: the address says which one shows, and each screen's state owns its forms. One per
 /// page the window loads.
 /// </summary>
 public sealed class WorkspaceState : IDisposable
@@ -101,7 +101,10 @@ public sealed class WorkspaceState : IDisposable
     /// Whether <paramref name="tab"/> may be closed: any but a screen with nothing open in it that's the only one, as there'd be
     /// nothing to show.
     /// </summary>
-    public static bool CanClose(WorkspaceTab tab, IReadOnlyList<WorkspaceTab> tabs) => tab.Record is not null || tabs.Count > 1;
+    public static bool CanClose(WorkspaceTab tab, IReadOnlyList<WorkspaceTab> tabs) => !IsScreen(tab) || tabs.Count > 1;
+
+    /// <summary>Whether <paramref name="tab"/> stands for its screen: one with no records, or whose only one is new and untouched.</summary>
+    private static bool IsScreen(WorkspaceTab tab) => tab.Record is null or { IsBlank: true };
 
     /// <summary>Shows <paramref name="tab"/>, by its address.</summary>
     public void Show(WorkspaceTab tab)
@@ -221,6 +224,16 @@ public sealed class WorkspaceState : IDisposable
             return;
         }
 
+        // Its form goes too, for a fresh one the next time: what's picked in it but isn't a change to save would still be there.
+        // Once the window has moved on, so its page doesn't put the fresh one's address in the history.
+        if (tab.Record is { IsBlank: true } blank)
+        {
+            Leave(tab.Screen);
+            await ArriveAsync(_ => true);
+            await blank.CloseAsync();
+            return;
+        }
+
         // In the screen showing, its page follows the tab the view shows as it asks: a move from here as well would put the address in the
         // history twice.
         if (tab.IsDirty && tab.Screen != Showing)
@@ -240,8 +253,8 @@ public sealed class WorkspaceState : IDisposable
             }
         }
 
-        // The screen showing stays once its last record has closed, its list there to pick another from.
-        if (tab.Record is null || (tab.Screen != Showing && ViewOf(tab.Screen) is not { Records.Count: > 0 }))
+        // The screen showing stays once its last record has closed, on a new one, its list there to pick another from.
+        if (IsScreen(tab) || (tab.Screen != Showing && ViewOf(tab.Screen)?.Records.All(record => record.IsBlank) != false))
         {
             Leave(tab.Screen);
         }
@@ -345,10 +358,10 @@ public sealed class WorkspaceState : IDisposable
     }
 
     // A record kept open in a screen that hasn't been opened (the orders Reorder Stock makes) opens its screen's tabs. The preview
-    // doesn't: Items has a blank one from the start.
+    // doesn't, nor a blank one kept: every record screen has a blank one from the start.
     private void OnViewsChanged()
     {
-        foreach (var view in _views.Where(view => view.Records.Any(record => !record.IsPreview)))
+        foreach (var view in _views.Where(view => view.Records.Any(record => record is { IsPreview: false, IsBlank: false })))
         {
             if (At(view.Address) is { } screen)
             {

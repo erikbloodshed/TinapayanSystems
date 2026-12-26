@@ -95,6 +95,66 @@ public class MaterialTransferFormUndoTests
         return Task.CompletedTask;
     });
 
+    // It's made before the view has loaded, and may be left open overnight.
+    [Test]
+    public Task The_new_form_the_view_opens_on_takes_the_users_location_and_each_days_date_until_its_typed_into() => UiThread.RunAsync(async () =>
+    {
+        var clock = new TestClock(new DateTime(2026, 12, 9));
+        using var view = Opened(clock, startsNew: false);
+        var form = view.Form!;
+        view.IsBlank(view.Tabs.Active!).Should().BeTrue();
+        (form.TransferredOnValue, form.Location?.Name, form.HasUnsavedChanges).Should().Be((new DateOnly(2026, 12, 9), "Warehouse", false));
+
+        clock.Advance(TimeSpan.FromDays(1));
+        await view.LoadCommand.ExecuteAsync();
+        (form.TransferredOnValue, form.HasUnsavedChanges).Should().Be((new DateOnly(2026, 12, 10), false));
+
+        form.SlipNumber = "118";
+        clock.Advance(TimeSpan.FromDays(1));
+        await view.LoadCommand.ExecuteAsync();
+        (view.Form, form.TransferredOnValue, form.SlipNumber, form.HasUnsavedChanges).Should().Be((form, new DateOnly(2026, 12, 10), "118", true));
+    });
+
+    [Test]
+    public Task The_untouched_new_form_follows_the_default_location_even_one_removed() => UiThread.RunAsync(async () =>
+    {
+        var transfers = new InMemoryTransfers();
+        using var view = Opened(startsNew: false, transfers: transfers);
+        var form = view.Form!;
+        form.Location?.Name.Should().Be("Warehouse");
+
+        transfers.Locations = [new LocationDetail(1, "Warehouse", true, []), new LocationDetail(2, "Annex", true, []) { IsDefault = true }];
+        await view.LoadCommand.ExecuteAsync();
+        (form.Location?.Name, form.HasUnsavedChanges).Should().Be(("Annex", false));
+
+        transfers.Locations = [new LocationDetail(1, "Warehouse", true, [])];
+        await view.LoadCommand.ExecuteAsync();
+        (form.Location?.Name, form.HasUnsavedChanges).Should().Be(("Warehouse", false));
+    });
+
+    [Test]
+    public Task Redo_doesnt_bring_back_the_day_before_in_a_new_form_put_right_for_today() => UiThread.RunAsync(async () =>
+    {
+        var clock = new TestClock(new DateTime(2026, 12, 9));
+        using var view = Opened(clock, startsNew: false);
+        var form = view.Form!;
+        IUndoRecorder recorder = form;
+        recorder.BeginUndoStep();
+        form.SlipNumber = "118";
+        recorder.EndUndoStep();
+        form.TryUndo().Should().BeTrue();
+        form.HasUnsavedChanges.Should().BeFalse();
+
+        await view.LoadCommand.ExecuteAsync();
+        form.RedoCommand.CanExecute().Should().BeTrue("the same day changes nothing in it");
+
+        clock.Advance(TimeSpan.FromDays(1));
+        await view.LoadCommand.ExecuteAsync();
+
+        form.RedoCommand.CanExecute().Should().BeFalse();
+        (form.TransferredOnValue, form.SlipNumber, form.HasUnsavedChanges).Should().Be((new DateOnly(2026, 12, 10), string.Empty, false));
+    });
+
     private static void Apply(MaterialTransferForm form, Step step)
     {
         switch (step)
@@ -125,14 +185,18 @@ public class MaterialTransferFormUndoTests
         }
     }
 
-    private static MaterialTransfersState Opened()
+    private static MaterialTransfersState Opened(TestClock? clock = null, bool startsNew = true, InMemoryTransfers? transfers = null)
     {
-        var transfers = new InMemoryTransfers();
+        transfers ??= new InMemoryTransfers();
         var user = new CurrentUserState();
         user.Set(new SignedInUser(1, "keeper", "Keeper", false, [new AreaRight(AccessArea.MaterialTransfers, true, true)]));
-        var view = new MaterialTransfersState(new Transferring(transfers, transfers, transfers), user, new InMemoryViewStateStore(), new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
+        var view = new MaterialTransfersState(new Transferring(transfers, transfers, transfers), user, new InMemoryViewStateStore(), clock ?? new TestClock(new DateTime(2026, 12, 9)), new LoggerConfiguration().CreateLogger());
         view.LoadCommand.ExecuteAsync().IsCompleted.Should().BeTrue("the stand-ins answer at once");
-        view.List.NewInList();
+        if (startsNew)
+        {
+            view.List.NewInList();
+        }
+
         return view;
     }
 
@@ -169,11 +233,13 @@ public class MaterialTransferFormUndoTests
             ReceivingFields.Default,
             false);
 
+        public IReadOnlyList<LocationDetail> Locations { get; set; } = All.Locations;
+
         public Task<IReadOnlyList<MaterialTransferSummary>> ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<MaterialTransferSummary>>([]);
 
         public Task<MaterialTransferDetail> GetAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<MaterialTransferChoices> GetChoicesAsync(CancellationToken cancellationToken) => Task.FromResult(All);
+        public Task<MaterialTransferChoices> GetChoicesAsync(CancellationToken cancellationToken) => Task.FromResult(All with { Locations = Locations });
 
         public Task<int> SaveAsync(MaterialTransferSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 

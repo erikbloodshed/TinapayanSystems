@@ -39,6 +39,7 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
         List = new FormsList(this, viewStateStore, name, newTitle);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
+        OpenBlank();
     }
 
     public AdjustmentKind Kind { get; }
@@ -58,6 +59,8 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
     public override ScreenCommand NewCommand { get; }
 
     protected override RecordList ViewList => List;
+
+    protected override Action<StockAdjustmentForm> StartBlank => static form => form.StartNew();
 
     protected override StockAdjustmentForm NewForm() => new(this, _queries, _editor, _user, _logger);
 

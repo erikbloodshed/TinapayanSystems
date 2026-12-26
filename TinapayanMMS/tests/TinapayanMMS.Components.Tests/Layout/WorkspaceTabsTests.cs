@@ -51,11 +51,11 @@ public class WorkspaceTabsTests
         await strip.InvokeAsync(() => Navigation(context).NavigateTo("suppliers"));
 
         await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("Supplier List"));
-        Titles(strip).Should().Equal("Low Stock", "Supplier List", "Purchase Order List");
+        Titles(strip).Should().Equal("Low Stock", "Supplier List", "New order");
     }
 
     [Test]
-    public async Task A_record_open_in_a_screen_has_the_tab_in_the_screens_place()
+    public async Task A_screen_with_records_opens_on_a_new_one_whose_tab_it_has()
     {
         await using var context = AppServices.NewContext();
 
@@ -84,7 +84,7 @@ public class WorkspaceTabsTests
         await using var context = AppServices.NewContext();
         var strip = await OpenAsync(context, "reports/low-stock", "suppliers", "purchase-orders");
 
-        await CloseAsync(strip, "Purchase Order List");
+        await CloseAsync(strip, "New order");
 
         await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock", "Supplier List"));
         Showing(strip).Should().Be("Supplier List");
@@ -105,20 +105,72 @@ public class WorkspaceTabsTests
     }
 
     [Test]
-    public async Task The_last_record_closed_leaves_its_screen_while_it_shows_and_takes_it_along_otherwise()
+    public async Task The_last_record_closed_leaves_its_screen_on_a_new_one_while_it_shows_and_takes_it_along_otherwise()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "reports/low-stock", "items");
+        await TypeAsync();
+
+        await CloseAnywayAsync();
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock", "New item"));
+        BlankItem(context).Name.Should().BeEmpty();
+        Navigation(context).Uri.Should().Contain("/items");
+
+        // From another screen, where it's shown to be asked about, then left again before the answer.
+        await TypeAsync();
+        await strip.InvokeAsync(() => Navigation(context).NavigateTo("reports/low-stock"));
+        var questions = context.Services.GetRequiredService<Confirmations>();
+        var closing = CloseAsync(strip, DirtyTitle());
+        await strip.WaitForAssertionAsync(() => questions.Question.Should().NotBeNull());
+        await strip.InvokeAsync(() => Navigation(context).NavigateTo("reports/low-stock"));
+        await strip.InvokeAsync(() => questions.Answer(UnsavedChangesAnswer.DontSave));
+        await closing;
+
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock"));
+
+        async Task TypeAsync()
+        {
+            await strip.InvokeAsync(() => BlankItem(context).Name = "Cake Flour");
+            await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab.dirty").Should().HaveCount(1));
+        }
+
+        string DirtyTitle() => strip.Find(".record-tab.dirty .record-tab-link").TextContent.Trim();
+
+        async Task CloseAnywayAsync()
+        {
+            var asking = context.Services.GetRequiredService<Confirmations>();
+            var closed = CloseAsync(strip, DirtyTitle());
+            await strip.WaitForAssertionAsync(() => asking.Question.Should().NotBeNull());
+            await strip.InvokeAsync(() => asking.Answer(UnsavedChangesAnswer.DontSave));
+            await closed;
+        }
+    }
+
+    [Test]
+    public async Task A_new_record_untouched_closes_with_its_screen_and_cant_be_closed_as_the_only_tab()
     {
         await using var context = AppServices.NewContext();
         var strip = await OpenAsync(context, "reports/low-stock", "items");
 
+        // Its form goes with it: what isn't a change to save, a transfer's From, would still be picked the next time.
+        var untouched = BlankItem(context);
         await CloseAsync(strip, "New item");
-        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock", "Item List"));
-
-        await strip.InvokeAsync(() => context.Services.GetRequiredService<ItemsState>().NewCommand.ExecuteAsync());
-        await strip.InvokeAsync(() => Navigation(context).NavigateTo("reports/low-stock"));
-        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock", "New item"));
-        await CloseAsync(strip, "New item");
-
         await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock"));
+        Navigation(context).Uri.Should().EndWith("/reports/low-stock");
+        BlankItem(context).Should().NotBeSameAs(untouched);
+
+        // Kept by a double-click, it's still its screen's: nothing brings it back.
+        await strip.InvokeAsync(() => Navigation(context).NavigateTo("items"));
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock", "New item"));
+        await strip.FindAll(".record-tab")[1].DoubleClickAsync(new MouseEventArgs());
+        await CloseAsync(strip, "Low Stock");
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("New item"));
+        strip.FindAll(".record-tab-close").Should().BeEmpty();
+        await strip.InvokeAsync(() => Navigation(context).NavigateTo("suppliers"));
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("New item", "Supplier List"));
+        await CloseAsync(strip, "New item");
+        await strip.InvokeAsync(() => context.Services.GetRequiredService<ItemsState>().List.SearchText = "x");
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Supplier List"));
     }
 
     [Test]
@@ -142,7 +194,7 @@ public class WorkspaceTabsTests
         await strip.WaitForAssertionAsync(() => questions.Question.Should().NotBeNull());
         await strip.InvokeAsync(() => questions.Answer(UnsavedChangesAnswer.DontSave));
         await closing;
-        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Item List", "Low Stock"));
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("New item", "Low Stock"));
     }
 
     [Test]

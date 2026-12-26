@@ -33,6 +33,28 @@ public abstract class RecordScreenState<TSnapshot>(ILogger logger) : RecordScree
         }
     }
 
+    /// <summary>
+    /// As the view loads: a new form open with nothing typed in it is put as New would start it now (<paramref name="renew"/>), so
+    /// one left open overnight isn't saved with yesterday's date. What was typed and undone goes from the undo when that changes it:
+    /// Redo would bring the old date back. <paramref name="isNew"/> is false while a saved record shows or
+    /// is being read.
+    /// </summary>
+    protected void KeepNewFormCurrent(bool isNew, Action renew)
+    {
+        ArgumentNullException.ThrowIfNull(renew);
+        if (isNew && ShowingRecordId == 0 && !HasUnsavedChanges)
+        {
+            var before = CaptureSnapshot();
+            renew();
+            if (!before.ShowsSameAs(CaptureSnapshot()))
+            {
+                History.Clear();
+            }
+
+            History.MarkClean();
+        }
+    }
+
     protected override DateTime? VersionToSend(DateTime? taken) => SavedVersionRules.OpenedAs(taken);
 
     protected override SavedVersionCheck? CheckOf(int recordId, DateTime? taken) => new(recordId, SavedVersionRules.OpenedAs(taken));

@@ -661,8 +661,8 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.RawMaterialTree.Find(breadFlourId)).Single(i => i.Header == "Delete"));
 
         state.View.RawMaterials.Should().BeEmpty();
-        state.View.Tabs.All.Should().BeEmpty("the tab holding the one deleted closed, as it's gone");
-        state.View.Form.Should().BeNull();
+        state.View.IsBlank(state.View.Tabs.Active!).Should().BeTrue("the tab holding the one deleted closed, and a new one shows");
+        state.View.Form!.ErrorMessage.Should().BeNull();
     });
 
     [Test]
@@ -682,9 +682,9 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
             recipeId = (await dbContext.RawMaterials.SingleAsync(m => m.Id == syrupId, Cancellation)).SubRecipeId!.Value;
         }
 
-        // The tab holding the one deleted closes, so the next pick opens in a new tab, made after the view's load.
+        // The tab holding the one deleted closes, so the next pick opens in the new record's tab, made after the view's load.
         await RunAsync(view.List.TreeMenuFor(view.List.RawMaterialTree.Find(breadFlourId)).Single(i => i.Header == "Delete"));
-        view.Tabs.All.Should().BeEmpty();
+        view.IsBlank(view.Tabs.Active!).Should().BeTrue();
         Click(state, view.List.RawMaterialTree.Find(syrupId)!);
         var syrup = view.Form!;
         await Settle.UntilAsync(syrup, () => syrup.SelectedRawMaterial?.Id == syrupId && syrup.AreDetailsReady);

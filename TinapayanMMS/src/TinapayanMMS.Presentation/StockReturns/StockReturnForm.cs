@@ -568,6 +568,7 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
     internal void TakeLoad(Load load)
     {
         ArgumentNullException.ThrowIfNull(load);
+        KeepNewFormCurrent(SelectedId is null, () => ReturnedOnValue = _view.Today);
         Supplier = Supplier is { } s ? Choices.Suppliers.FirstOrDefault(x => x.Id == s.Id) : null;
         Department = Department is { } d ? Choices.Departments.FirstOrDefault(x => x.Id == d.Id) : null;
         foreach (var row in Lines)

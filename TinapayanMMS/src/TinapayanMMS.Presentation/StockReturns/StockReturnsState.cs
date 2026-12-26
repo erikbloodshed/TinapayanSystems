@@ -36,6 +36,7 @@ public sealed class StockReturnsState : RecordViewState<StockReturnForm>, IForms
         List = new FormsList(this, viewStateStore, "Returns", "New return");
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
+        OpenBlank();
     }
 
     public FormsList List { get; }
@@ -53,6 +54,8 @@ public sealed class StockReturnsState : RecordViewState<StockReturnForm>, IForms
     public override ScreenCommand NewCommand { get; }
 
     protected override RecordList ViewList => List;
+
+    protected override Action<StockReturnForm> StartBlank => static form => form.StartNew();
 
     protected override StockReturnForm NewForm() => new(this, _queries, _editor, _user, _logger);
 

@@ -47,6 +47,7 @@ public sealed class MaterialTransfersState : RecordViewState<MaterialTransferFor
         List = new FormsList(this, viewStateStore, "MaterialTransfers", "New transfer");
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
+        OpenBlank();
     }
 
     public FormsList List { get; }
@@ -64,6 +65,8 @@ public sealed class MaterialTransfersState : RecordViewState<MaterialTransferFor
     public override ScreenCommand NewCommand { get; }
 
     protected override RecordList ViewList => List;
+
+    protected override Action<MaterialTransferForm> StartBlank => static form => form.StartNew();
 
     protected override MaterialTransferForm NewForm() => new(this, _transferring.Queries, _transferring.Editor, _user, _logger);
 

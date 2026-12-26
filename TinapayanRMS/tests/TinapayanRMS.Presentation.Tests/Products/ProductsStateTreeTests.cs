@@ -452,7 +452,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         breads.Products.Select(l => l.Title).Should().Equal("Pan de Coco");
         state.NewProductTag.Should().BeNull("a saved product shows no tag");
 
-        // The view's New (the empty view's, :new) starts one in the stage Settings gives a new product: Production, to start with.
+        // The view's New (:new) starts one in the stage Settings gives a new product: Production, to start with.
         await state.NewCommand.ExecuteAsync();
         state.NewProductTag.Should().Be("Goes in Production");
         state.View.List.CancelTreeName();
@@ -914,8 +914,8 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.View.Products.Should().BeEmpty();
         TitlesIn(state.View.List.ProductTree.DeletedFolder).Should().Equal("Ensaymada", "Mamon");
-        state.View.Tabs.All.Should().BeEmpty("the tab holding the one deleted closed, as it's gone");
-        state.View.Form.Should().BeNull();
+        state.View.IsBlank(state.View.Tabs.Active!).Should().BeTrue("the tab holding the one deleted closed, and a new one shows");
+        state.View.Form!.ErrorMessage.Should().BeNull();
     });
 
     [Test]

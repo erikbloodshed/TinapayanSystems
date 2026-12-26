@@ -47,6 +47,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         Reorder = new ReorderState(queries, _editor, this, logger);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
         NewCommand = ScreenCommand.Of(() => List.NewInList());
+        OpenBlank();
     }
 
     public FormsList List { get; }
@@ -77,6 +78,8 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
     public override ScreenCommand NewCommand { get; }
 
     protected override RecordList ViewList => List;
+
+    protected override Action<PurchaseOrderForm> StartBlank => static form => form.StartNew();
 
     protected override PurchaseOrderForm NewForm() => new(this, _queries, _editor, _stock, _user, _logger);
 

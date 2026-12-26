@@ -15,18 +15,11 @@
 
     <div class="record-details">
         <TagsDialog @ref="_tagsDialog" ListTags="State!.ListTags" />
-        <RecordTabStrip TForm="ProductForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Products open" />
+        <RecordTabStrip TForm="ProductForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" CanClose="State!.CanClose" Keep="State!.Keep" Label="Products open" />
 
         @if (State!.Form is { } form)
         {
             <ProductFormView @key="form" Form="form" />
-        }
-        else
-        {
-            <section class="card empty-record">
-                <p>No product open.</p>
-                <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" />
-            </section>
         }
     </div>
 </div>

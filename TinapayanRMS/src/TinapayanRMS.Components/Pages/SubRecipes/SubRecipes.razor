@@ -14,18 +14,11 @@
     <SubRecipesListCard List="State!.List" />
 
     <div class="record-details">
-        <RecordTabStrip TForm="SubRecipeForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" Keep="State!.Keep" Label="Sub-recipes open" />
+        <RecordTabStrip TForm="SubRecipeForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" CanClose="State!.CanClose" Keep="State!.Keep" Label="Sub-recipes open" />
 
         @if (State!.Form is { } form)
         {
             <SubRecipeFormView @key="form" Form="form" />
-        }
-        else
-        {
-            <section class="card empty-record">
-                <p>No sub-recipe open.</p>
-                <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" />
-            </section>
         }
     </div>
 </div>

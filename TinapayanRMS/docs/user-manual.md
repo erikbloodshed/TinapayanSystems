@@ -343,7 +343,7 @@ Two cards: **Costing Defaults** is what a new product or raw material starts wit
 
 **Costing Defaults**
 
-**New Products In** is where **New** on the Products screen files a product when you name it: **Production** (the default) or **Innovation**. That's the **New** shown while no product is open, and **New Product** under the list's search box while nothing in the list is highlighted. Like **Type** on Material Categories, it's a picker you can type into to narrow its list, as on the screens. **New Product Here**, and **New Product** with a folder or product highlighted, still file it in that folder, and a clone or variant still goes in Innovation, in the folder with the same path as its source's.
+**New Products In** is where **New** on the Products screen files a product when you name it: **Production** (the default) or **Innovation**. That's the blank form shown while no product is open, and **New Product** under the list's search box while nothing in the list is highlighted. Like **Type** on Material Categories, it's a picker you can type into to narrow its list, as on the screens. **New Product Here**, and **New Product** with a folder or product highlighted, still file it in that folder, and a clone or variant still goes in Innovation, in the folder with the same path as its source's.
 
 Under it are the four percentages a **new** product's costing starts with, unless its category sets its own (Settings → [Product Categories](#product-categories)):
 
@@ -544,7 +544,7 @@ The Raw Materials screen has the list of materials on the left, and to its right
 - **To keep a tab open**, double-click the material in the list, or double-click its tab. A tab you type into is kept too: the next click in the list opens in a new preview tab beside it.
 - **New Raw Material** and **Copy** start the new material in the preview tab, so a tab with changes stays as it is. The screen opens on a blank new material, in the preview tab, as it always has.
 - **A dot (●) on a tab** means it has changes you haven't saved. Its **✕** comes back when you point at it.
-- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it.
+- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it. Closing the last one leaves a blank new one, which has no ✕ until you type in it.
 - **Back** and **Forward** go through the tabs you've shown, like a web browser. Going back to a material whose tab you've closed opens it again, in the preview tab.
 - **Delete** closes the deleted material's tab.
 - With every tab closed, the screen says so, with **New** beside it. Click a material in the list to open it.
@@ -730,7 +730,7 @@ The list is on the left. To its right, **each sub-recipe you open has a tab of i
 - **To keep a tab open**, double-click the sub-recipe in the list, or double-click its tab. A tab you type into is kept too: the next click in the list opens in a new preview tab beside it.
 - **New Sub-Recipe** starts a blank new sub-recipe in the preview tab, so a tab with changes stays as it is. The screen opens on a blank new one, in the preview tab, as it always has.
 - **A dot (●) on a tab** means it has changes you haven't saved. Its **✕** comes back when you point at it.
-- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it.
+- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it. Closing the last one leaves a blank new one, which has no ✕ until you type in it.
 - **Back** and **Forward** go through the tabs you've shown, like a web browser. Going back to a sub-recipe whose tab you've closed opens it again, in the preview tab.
 - **Delete** closes the deleted sub-recipe's tab.
 - With every tab closed, the screen says so, with **New** beside it. Click a sub-recipe in the list to open it.
@@ -821,7 +821,7 @@ The Products screen has the product list on the left, and to its right a tab for
 - **New Product** and **New Composite Product** start the new product in the preview tab, so a tab with changes stays as it is. So does Sub-Recipes' **New Product**. The screen opens on a blank new product, in the preview tab, as it always has.
 - **Clone** and **Create Variant** open the new product in a tab of its own, beside the one it came from.
 - **A dot (●) on a tab** means it has changes you haven't saved. Its **✕** comes back when you point at it.
-- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it.
+- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it. Closing the last one leaves a blank new one, which has no ✕ until you type in it.
 - **Back** and **Forward** go through the tabs you've shown, like a web browser. Going back to a product whose tab you've closed opens it again, in the preview tab.
 - **Delete** closes the deleted product's tab. **Restore** opens the product it brings back in the preview tab.
 - With every tab closed, the screen says so, with **New** beside it. Click a product in the list to open it.

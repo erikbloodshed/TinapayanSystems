@@ -633,6 +633,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     internal void TakeLoad(Load load)
     {
+        KeepNewFormCurrent(SelectedId is null, () => OrderedOnValue = _view.Today);
         var before = CaptureSnapshot();
         Supplier = Supplier is { } s ? Choices.Suppliers.FirstOrDefault(x => x.Id == s.Id) : null;
         TaxingScheme = TaxingScheme is { } t ? Choices.TaxingSchemes.FirstOrDefault(x => x.Id == t.Id) : null;

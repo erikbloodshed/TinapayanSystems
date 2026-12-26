@@ -19,10 +19,13 @@
         <div @key="tab" class="record-tab @(showing ? "active" : null) @(tab.IsPreview && !dirty ? "preview" : null) @(dirty ? "dirty" : null)"
              data-title="@TooltipOf(tab, dirty)" @ondblclick="events.Keep">
             <a class="record-tab-link" href="@AddressOf(tab)" aria-current="@(showing ? "page" : null)">@tab.Form.TabTitle</a>
-            <button type="button" class="record-tab-close" aria-label="Close @tab.Form.TabTitle" @onclick="events.Close">
-                <span class="record-tab-dot" aria-hidden="true"></span>
-                <Icon Of="AppIcon.Cancel" />
-            </button>
+            @if (CanClose?.Invoke(tab) != false)
+            {
+                <button type="button" class="record-tab-close" aria-label="Close @tab.Form.TabTitle" @onclick="events.Close">
+                    <span class="record-tab-dot" aria-hidden="true"></span>
+                    <Icon Of="AppIcon.Cancel" />
+                </button>
+            }
         </div>
     }
 </nav>
@@ -43,6 +46,9 @@
 
     /// <summary>Closes a tab, asking about its unsaved changes first (RecordViewState.CloseTabAsync).</summary>
     [Parameter, EditorRequired] public Func<RecordTab<TForm>, Task> Close { get; set; } = null!;
+
+    /// <summary>Whether a tab has a ✕ (RecordViewState.CanClose); every tab, unless it's given.</summary>
+    [Parameter] public Func<RecordTab<TForm>, bool>? CanClose { get; set; }
 
     /// <summary>Keeps a tab open: it's no longer the preview tab (RecordViewState.Keep).</summary>
     [Parameter, EditorRequired] public Action<RecordTab<TForm>> Keep { get; set; } = null!;

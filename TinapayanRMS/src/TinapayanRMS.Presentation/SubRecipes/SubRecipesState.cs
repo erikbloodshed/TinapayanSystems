@@ -104,6 +104,8 @@ public sealed class SubRecipesState : RecordViewState<SubRecipeForm>, ISubRecipe
 
     protected override RecordList ViewList => List;
 
+    protected override Action<SubRecipeForm> StartBlank => static form => form.StartNew(null);
+
     protected override SubRecipeForm NewForm() => new(this, _editor, _queries, _logger);
 
     protected override IDisposable Wire(SubRecipeForm form) => new CompositeDisposable(

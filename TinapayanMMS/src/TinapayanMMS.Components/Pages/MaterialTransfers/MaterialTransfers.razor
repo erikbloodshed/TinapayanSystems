@@ -18,16 +18,6 @@
         {
             <MaterialTransferFormView @key="form" Form="form" />
         }
-        else
-        {
-            <section class="card empty-record">
-                <p>No material transfer open.</p>
-                @if (_canEdit)
-                {
-                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Material Transfer" />
-                }
-            </section>
-        }
     </div>
 </div>
 

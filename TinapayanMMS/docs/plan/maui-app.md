@@ -17,7 +17,8 @@ changes is what lies behind them: the app holds no database, and signing in is a
   Windows takes the gaps between its buttons as the caption. Anything clickable added to the bar must be a `button`,
   `a` or `input`, or it's taken as caption.
 - **A row under it** (`Layout/WorkspaceBar.razor`, ADR 0056) with the Menu's button, Back, Forward and **the window's tabs**: a tab
-  a record open, whichever screen it's in, or a tab for a screen with none open. `WorkspaceState` orders them; each screen's
+  a record open, whichever screen it's in, or a tab for a screen that opens none. A record screen with nothing open shows a new form
+  (the repository's ADR 0017), whose tab stands for the screen: its ✕ closes the screen. `WorkspaceState` orders them; each screen's
   state owns its forms and tells of them through `IWorkspaceView`. Their icon is their module's. The + after them opens another Home
   (`home/2`), and what's picked on a Home takes its place in the strip. A locked window hasn't got it. Ctrl+Tab,
   Ctrl+Shift+Tab and Ctrl+W (`workspace-tabs.js`) leave the field with the cursor first, as Ctrl+S does, and do nothing under a dialog

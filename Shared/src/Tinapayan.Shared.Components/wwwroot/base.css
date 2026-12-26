@@ -1861,7 +1861,7 @@ input.e-input {
     display: inline;
 }
 
-/* The view with no tab open: what to do, and New. */
+/* The view with no tab open, in an app whose views start no new record then: what to do, and New (docs/adr/0017). */
 .empty-record {
     flex: 1;
     display: flex;

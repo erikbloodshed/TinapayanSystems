@@ -105,6 +105,7 @@ public static class ServiceRegistration
             provider.GetRequiredService<IViewStateStore>(), provider.GetRequiredService<VimKeysState>().Set));
 
         services.AddScreenReloads<ChangeReloads>();
+        services.AddScreenReloads<DayReloads>();
         services.AddSharedComponents<VimKeysState>("TinapayanMMS", "A form or an item has changes you haven't saved.");
         services.AddSettingsDialog(Pages.Settings.SettingsPages.All);
         services.AddAbout(viewStateFile);

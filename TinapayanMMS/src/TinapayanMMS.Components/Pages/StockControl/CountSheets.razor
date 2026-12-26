@@ -20,16 +20,6 @@
         {
             <CountSheetFormView @key="form" Form="form" />
         }
-        else
-        {
-            <section class="card empty-record">
-                <p>No count sheet open.</p>
-                @if (_canEdit)
-                {
-                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Count Sheet" />
-                }
-            </section>
-        }
     </div>
 </div>
 

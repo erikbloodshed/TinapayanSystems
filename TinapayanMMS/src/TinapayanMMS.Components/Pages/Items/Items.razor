@@ -22,16 +22,6 @@
         {
             <ItemFormView @key="form" Form="form" CanEdit="_canEdit" CanEditStock="_canEditStock" />
         }
-        else
-        {
-            <section class="card empty-record">
-                <p>No item open.</p>
-                @if (_canEdit)
-                {
-                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New" />
-                }
-            </section>
-        }
     </div>
 </div>
 

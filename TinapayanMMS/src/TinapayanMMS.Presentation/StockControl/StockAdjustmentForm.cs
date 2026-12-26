@@ -543,6 +543,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     internal void TakeLoad(Load load)
     {
+        KeepNewFormCurrent(SelectedId is null, () => AdjustedOnValue = _view.Today);
         foreach (var row in Lines)
         {
             row.Item = row.Item is { } i ? Choices.Items.FirstOrDefault(x => x.Id == i.Id) : null;

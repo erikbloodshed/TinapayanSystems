@@ -22,6 +22,7 @@ public class RecordTabStripTests
                 closed.Add(tab);
                 return Task.CompletedTask;
             })
+            .Add(s => s.CanClose, view.CanClose)
             .Add(s => s.Keep, view.Keep));
 
     [Test]
@@ -36,6 +37,19 @@ public class RecordTabStripTests
         tab.ClassList.Should().Contain(["active", "preview"]);
         strip.Find(".record-tab-link").TextContent.Should().Be("New sub-recipe");
         strip.Find(".record-tab-link").GetAttribute("href").Should().Be("sub-recipes/new/1");
+    }
+
+    [Test]
+    public async Task The_blank_form_has_no_cross_until_its_typed_into()
+    {
+        await using var context = AppServices.NewContext();
+        var view = context.Services.GetRequiredService<SubRecipesState>();
+        var strip = Render(context, view, []);
+        strip.FindAll(".record-tab-close").Should().BeEmpty();
+
+        await strip.InvokeAsync(() => view.Form!.EditingName = "Sweet Dough");
+
+        await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab-close").Should().ContainSingle());
     }
 
     [Test]
@@ -71,7 +85,11 @@ public class RecordTabStripTests
         view.Tabs.Active!.IsPreview.Should().BeFalse();
         await strip.WaitForAssertionAsync(() => strip.Find(".record-tab").ClassList.Should().NotContain("preview"));
 
+        // Untouched, there's nothing in it to close.
+        strip.FindAll(".record-tab-close").Should().BeEmpty();
+        await strip.InvokeAsync(() => view.Form!.EditingName = "Sweet Dough");
+        await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab-close").Should().ContainSingle());
         await strip.Find(".record-tab-close").ClickAsync(new());
-        closed.Should().Equal(view.Tabs.Active);
+        closed.Should().Equal(view.Tabs.Active!);
     }
 }

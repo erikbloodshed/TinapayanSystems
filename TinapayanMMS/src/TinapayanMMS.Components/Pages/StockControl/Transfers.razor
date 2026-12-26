@@ -20,16 +20,6 @@
         {
             <StockTransferFormView @key="form" Form="form" />
         }
-        else
-        {
-            <section class="card empty-record">
-                <p>No transfer open.</p>
-                @if (_canEdit)
-                {
-                    <CommandButton Command="State!.NewCommand" Icon="AppIcon.Add" Label="New Transfer" />
-                }
-            </section>
-        }
     </div>
 </div>
 
