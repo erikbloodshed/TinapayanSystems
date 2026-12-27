@@ -7,7 +7,6 @@
 @implements IReloadsOnChanges
 @inject IServiceProvider Provider
 @inject MainMenuState Menu
-@inject WorkspaceState Workspace
 @inject CurrentUserState CurrentUser
 @inject Serilog.ILogger Logger
 
@@ -20,7 +19,7 @@
     <nav class="home-shortcuts" aria-label="Shortcuts">
         @foreach (var (module, entry) in Shortcuts)
         {
-            <button @key="entry" type="button" class="home-shortcut @module.Tint" @onclick="() => ChooseAsync(entry)">
+            <button @key="entry" type="button" class="home-shortcut @module.Tint" @onclick="() => Menu.ChooseAsync(entry)">
                 <Icon Of="entry.Icon" />
                 <span>@entry.Label</span>
             </button>
@@ -74,7 +73,7 @@
         AddSubscription(System.Reactive.Disposables.Disposable.Create(() => CurrentUser.Changed -= OnUserChanged));
         _lowStockColumns =
         [
-            new("Item", r => r.Item) { Show = row => CurrentUser.CanView(AccessArea.Items) ? @<a href="@FormattableString.Invariant($"items/{row.ItemId}")" @onclick="Workspace.LeaveHome">@row.Item</a> : @<text>@row.Item</text> },
+            new("Item", r => r.Item) { Show = row => CurrentUser.CanView(AccessArea.Items) ? @<a href="@FormattableString.Invariant($"items/{row.ItemId}")">@row.Item</a> : @<text>@row.Item</text> },
             new("On Hand", r => r.OnHand) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.####" },
             new("On Order", r => r.OnOrder) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.####" },
             new("Reorder Point", r => r.ReorderPoint) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.####" },
@@ -82,7 +81,7 @@
         ];
         _orderColumns =
         [
-            new("Order", o => o.Number) { CssClass = "col-kind", Show = order => @<a href="@FormattableString.Invariant($"purchase-orders/{order.Id}")" @onclick="Workspace.LeaveHome">@(order.Number ?? "Draft")</a> },
+            new("Order", o => o.Number) { CssClass = "col-kind", Show = order => @<a href="@FormattableString.Invariant($"purchase-orders/{order.Id}")">@(order.Number ?? "Draft")</a> },
             new("Supplier", o => o.Supplier),
             new("Expected", o => o.ExpectedOn)
             {
@@ -91,12 +90,6 @@
             },
             new("Received %", o => o.ReceivedPercent) { CssClass = "col-price", IsNumber = true, Format = "N0" },
         ];
-    }
-
-    private Task ChooseAsync(MenuEntry entry)
-    {
-        Workspace.LeaveHome();
-        return Menu.ChooseAsync(entry);
     }
 
     private void OnUserChanged() => InvokeAsync(async () =>

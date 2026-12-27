@@ -3,7 +3,6 @@
 @inject MainWindowState Shell
 @inject AppLock Lock
 @inject IJSRuntime JS
-@inject WorkspaceState Workspace
 
 @* The window's title bar, drawn by the page: the window has none of Windows' (IAppWindow). On the left, the heading;
    on the right, the Vim keys' mode, Find and Lock, then Minimize, Maximize (Restore while maximized) and
@@ -82,17 +81,13 @@
         if (firstRender)
         {
             _self = DotNetObjectReference.Create(this);
-            _watch = await JS.InvokeAsync<IJSObjectReference>("tinapayan.watchTitleBar", _bar, _self).KeepUnlessGoneAsync(() => _disposed);
+            _watch = await JS.InvokeAsync<IJSObjectReference>("tinapayan.watchTitleBar", _bar, _self, false).KeepUnlessGoneAsync(() => _disposed);
         }
     }
 
     /// <summary>Where the bar and its buttons are, in device pixels, each time either moves or changes size.</summary>
     [JSInvokable]
     public void SetTitleBar(DeviceRect titleBar, DeviceRect[] buttons) => Window.SetTitleBar(titleBar, buttons);
-
-    /// <summary>Whether the web view's history has an address before and after the one showing, each time it moves: WorkspaceBar's Back and Forward.</summary>
-    [JSInvokable]
-    public Task HistoryChanged(bool canGoBack, bool canGoForward) => InvokeAsync(() => Workspace.SetHistory(canGoBack, canGoForward));
 
     private void OnWindowStateChanged() => InvokeAsync(() =>
     {

@@ -9,6 +9,7 @@
 @inject IViewStateStore ViewState
 @inject IFileDialogs Dialogs
 @inject NavigationManager Navigation
+@inject TinapayanMMS.Components.Layout.WorkspaceState Workspace
 @inject PrintPreviews Previews
 @inject IJSRuntime JS
 
@@ -371,7 +372,7 @@
     {
         if (itemId is { } id)
         {
-            Navigation.NavigateTo(FormattableString.Invariant($"items/{id}"));
+            Workspace.OpenBeside(FormattableString.Invariant($"items/{id}"));
         }
     }
 
@@ -379,7 +380,7 @@
     {
         if (args.RowData is { } row)
         {
-            Navigation.NavigateTo(FormattableString.Invariant($"purchase-orders/{row.PurchaseOrderId}"));
+            Workspace.OpenBeside(FormattableString.Invariant($"purchase-orders/{row.PurchaseOrderId}"));
         }
     }
 }

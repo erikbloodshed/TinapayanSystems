@@ -75,7 +75,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         CancelOrderCommand = new ScreenCommand(
             () => AskedAsync("Cancel Order", "Why is it cancelled?", reason => StepAsync(_editor.CancelAsync, reason, "cancelled")),
             () => !History.IsDirty && CanCancel);
-        CopyCommand = ScreenCommand.Of(() => _view.StartCopyOf(Snapshot()), () => AreDetailsReady && EditingId != 0 && _user.CanEdit(AccessArea.PurchaseOrders));
+        CopyCommand = new ScreenCommand(() => _view.CopyAsync(Snapshot()), () => AreDetailsReady && EditingId != 0 && _user.CanEdit(AccessArea.PurchaseOrders));
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, this), () => EditingId != 0 && CanEdit && (Number is null || (_user.IsAdministrator && NothingHasCome)));
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
         RemoveLineCommand = ScreenCommand.Of(() => Lines.Remove(SelectedLine!), () => SelectedLine is { } line && CanEditOrder && !HasCome(line));

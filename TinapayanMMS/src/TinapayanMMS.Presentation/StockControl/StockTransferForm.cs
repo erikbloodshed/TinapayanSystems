@@ -545,7 +545,7 @@ public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IF
         _logger = logger;
         List = new FormsList(this, viewStateStore, "StockTransfers", "New transfer");
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
-        NewCommand = ScreenCommand.Of(() => List.NewInList());
+        NewCommand = new ScreenCommand(() => AfterUnsavedChangesAsync(() => List.NewInList()));
         OpenBlank();
     }
 
@@ -647,9 +647,7 @@ public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IF
 
     void IFormsListHost.Pick(int id) => OpenFromList(id);
 
-    void IFormsListHost.KeepOpen(int id) => OpenFromList(id, keep: true);
-
-    bool IFormsListHost.StartNew() => OpenDraft(form => form.StartNew());
+    void IFormsListHost.StartNew() => OpenDraft(form => form.StartNew());
 
     Task IFormsListHost.DeleteAsync(int id) => DeleteAsync(id, Form);
 }

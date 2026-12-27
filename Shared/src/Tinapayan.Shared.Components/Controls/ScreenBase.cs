@@ -11,6 +11,13 @@ using Tinapayan.Shared.Presentation.Screens;
 
 namespace Tinapayan.Shared.Components.Controls;
 
+/// <summary>What a screen's move of its own address says of itself, in the address's state (NavigationOptions.HistoryEntryState).</summary>
+public static class AddressMove
+{
+    /// <summary>The address took the place of the one before it.</summary>
+    public const string Replaced = "replaced";
+}
+
 /// <summary>
 /// What every screen does with its state: shows its ErrorMessage and
 /// SuccessMessage as toasts (<see cref="Notices"/>), answers its ConfirmDelete and ConfirmUnsavedChanges with a dialog
@@ -130,9 +137,11 @@ public abstract class ScreenBase<TState> : ComponentBase, IDisposable
 
     /// <summary>
     /// Moves the screen's address to <paramref name="path"/>, as it shows another tab or record. With
-    /// <paramref name="replace"/>, it takes the place of the address in the history, so Back doesn't come back to it.
+    /// <paramref name="replace"/>, it takes the place of the address in the history, so Back doesn't come back to it; the move says so
+    /// (<see cref="AddressMove.Replaced"/>), for an app that keeps a history of its own.
     /// </summary>
-    protected void MoveAddressTo(string path, bool replace = false) => Navigator.NavigateTo(path, replace: replace);
+    protected void MoveAddressTo(string path, bool replace = false) =>
+        Navigator.NavigateTo(path, new NavigationOptions { ReplaceHistoryEntry = replace, HistoryEntryState = replace ? AddressMove.Replaced : null });
 
     /// <summary>
     /// A redraw asked for while one is queued is left to it, whoever asks: Blazor asks after each event the screen

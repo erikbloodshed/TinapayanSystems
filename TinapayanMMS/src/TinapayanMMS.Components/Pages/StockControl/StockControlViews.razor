@@ -1,10 +1,10 @@
-@inject NavigationManager Navigation
+@inject TinapayanMMS.Components.Layout.WorkspaceState Workspace
 
 @* The toolbar of each Stock Control view: a button for each of the others (Wastage, Adjustments, Count Sheets,
    Transfers). *@
 @foreach (var view in Views.Where(v => v.Address != Showing))
 {
-    <ActionButton Icon="view.Icon" Tooltip="@view.Tooltip" Flat="true" OnClick="@(() => Navigation.NavigateTo(view.Address))" />
+    <ActionButton Icon="view.Icon" Tooltip="@view.Tooltip" Flat="true" OnClick="@(() => Workspace.OpenAsync(view.Address))" />
 }
 
 @code {

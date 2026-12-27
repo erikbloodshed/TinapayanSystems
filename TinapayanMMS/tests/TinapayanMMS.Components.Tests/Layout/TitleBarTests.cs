@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Components.App;
@@ -75,20 +76,23 @@ public class TitleBarTests
     }
 
     [Test]
-    public async Task Back_and_Forward_follow_the_web_views_history()
+    public async Task Back_and_Forward_follow_the_tab_showing()
     {
         await using var context = AppServices.NewContext().RenderingAsTheWebView();
-        var bar = context.Render<TitleBar>();
+        var navigation = context.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("home");
         var row = context.Render<WorkspaceBar>();
         row.FindAll("button").Take(3).Select(b => b.GetAttribute("aria-label")).Should().Equal("Menu", "Back", "Forward");
+        await CanGoAsync(back: false, forward: false);
 
-        // app.js tells the title bar, whose row this is.
-        await bar.InvokeAsync(() => bar.Instance.HistoryChanged(canGoBack: true, canGoForward: false));
+        await row.InvokeAsync(() => navigation.NavigateTo("suppliers"));
+        await CanGoAsync(back: true, forward: false);
 
-        await row.WaitForAssertionAsync(() =>
-        {
-            row.Find("button[aria-label='Back']").HasAttribute("disabled").Should().BeFalse();
-            row.Find("button[aria-label='Forward']").HasAttribute("disabled").Should().BeTrue();
-        });
+        await row.Find("button[aria-label='Back']").ClickAsync(new());
+        navigation.Uri.Should().EndWith("/home");
+        await CanGoAsync(back: false, forward: true);
+
+        Task CanGoAsync(bool back, bool forward) => row.WaitForAssertionAsync(() =>
+            (row.Find("button[aria-label='Back']").HasAttribute("disabled"), row.Find("button[aria-label='Forward']").HasAttribute("disabled")).Should().Be((!back, !forward)));
     }
 }

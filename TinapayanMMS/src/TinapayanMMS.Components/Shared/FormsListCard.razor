@@ -3,8 +3,8 @@
 
 @* A record view's list of numbered forms (FormsList): a search box; New and the screen's own buttons; then the forms as a
    table, a row each with its number, its status and its date, what it's about in the row's tooltip. A column's header puts
-   the table in its order, and turns it about when it's in it already. A click opens a form in the preview tab, a
-   double-click in a tab of its own; a draft's menu deletes it. Drawn as the Items list is (ItemsListCard): FolderTree's rows
+   the table in its order, and turns it about when it's in it already. A click opens a form in the place of the one
+   showing; a draft's menu deletes it. Drawn as the Items list is (ItemsListCard): FolderTree's rows
    with no folders in them, the columns the row's own. *@
 <section class="card list-card columns-card forms-card">
     <div class="list-heading">
@@ -47,8 +47,7 @@
                     KeyOf="@(r => "form-" + r.Entry.Id)"
                     CanDrag="_ => false"
                     MenuFor="r => CanEdit ? List.TreeMenuFor(r) : []"
-                    Shortcut="g => CanEdit ? List.TreeShortcut(g) : null"
-                    DoubleClick="List.KeepOpen">
+                    Shortcut="g => CanEdit ? List.TreeShortcut(g) : null">
             <RowTemplate Context="row">
                 <span class="col-first" data-title="@row.Entry.About">@RowContent(row, List)</span>
                 <span class="col-status" data-title="@row.Entry.StatusNote">@row.Entry.Status</span>

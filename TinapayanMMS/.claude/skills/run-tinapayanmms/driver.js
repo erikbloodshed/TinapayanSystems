@@ -135,14 +135,6 @@ async function smoke(page, quiet) {
   };
 
   const open = async address => {
-    // The window has room for 9 tabs, and what's opened here is more: the last one goes to make room, unless it holds changes.
-    await page.evaluate(() => {
-      const tabs = [...document.querySelectorAll('.workspace-tabs .record-tab')];
-      if (tabs.length > 8) {
-        tabs.findLast(tab => !tab.matches('.active, .dirty'))?.querySelector('.record-tab-close')?.click();
-      }
-    });
-    await settle();
     if (!(await visit(page, address))) {
       console.log(`FAIL ${address} didn't open: its address never showed`);
       failures++;

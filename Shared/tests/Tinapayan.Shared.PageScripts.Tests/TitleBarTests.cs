@@ -55,10 +55,19 @@ public sealed class TitleBarTests(EdgeBrowser edge)
         (await page.EvaluateAsync<int>("window.dotNetCalls.filter(call => call.name === 'SetTitleBar')[1].args[1].length")).Should().Be(2);
     }
 
-    private async Task<ScriptPage> OpenAsync()
+    [Test]
+    public async Task An_app_with_a_history_of_its_own_isnt_told_of_the_web_views()
+    {
+        await using var page = await OpenAsync(followsHistory: false);
+        await page.Page.WaitForFunctionAsync("() => window.dotNetCalls.some(call => call.name === 'SetTitleBar')");
+
+        (await page.CallsAsync()).Should().NotContain("HistoryChanged");
+    }
+
+    private async Task<ScriptPage> OpenAsync(bool followsHistory = true)
     {
         var page = await ScriptPage.OpenAsync(edge, Markup);
-        await page.EvaluateAsync("window.titleBar = tinapayan.watchTitleBar(document.getElementById('bar'), window.dotNet)");
+        await page.EvaluateAsync($"window.titleBar = tinapayan.watchTitleBar(document.getElementById('bar'), window.dotNet, {(followsHistory ? "undefined" : "false")})");
         return page;
     }
 }

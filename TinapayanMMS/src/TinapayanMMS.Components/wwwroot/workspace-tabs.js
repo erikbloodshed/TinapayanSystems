@@ -1,18 +1,22 @@
 // The window's tabs' keys, from anywhere, a field included: Ctrl+Tab and Ctrl+Shift+Tab go to the next one and the one before, and
-// Ctrl+W closes the one showing. Under a dialog, the Menu or what the Vim keys lay over the page (the cheat sheet, the command line)
-// they do nothing. On the window, so before the Vim keys. Returns an object whose dispose() stops them.
+// Ctrl+W closes the one showing. Alt+Left and Alt+Right, a mouse's Back and Forward buttons, and the Vim keys' H and L
+// (window.tinapayanHistory) go through what the one showing has shown, from under the Menu too. Under a dialog, and the first three
+// under the Menu or what the Vim keys lay over the page (the cheat sheet, the command line), they do nothing. On the window, so
+// before the Vim keys. Returns an object whose dispose() stops them.
 export function watchTabKeys(dotNet) {
     const stopping = new AbortController();
     const pause = ms => new Promise(done => setTimeout(done, ms));
     const dialog = () => document.querySelector(".e-dialog.e-popup-open");
-    const covering = () => dialog() ?? document.querySelector(".main-menu, .vim-layer:not(.vim-flash)");
+    const coveringTabs = () => dialog() ?? document.querySelector(".main-menu, .vim-layer:not(.vim-flash)");
     const hasCursor = () => (document.activeElement ?? document.body) !== document.body;
 
     // Each press waits for the one before it to have got where it goes: the next is from there.
     let last = Promise.resolve();
     let waiting = 0;
 
+    const step = "StepHistoryFromKeyAsync";
     const press = async (method, ...args) => {
+        const covering = method === step ? dialog : coveringTabs;
         if (stopping.signal.aborted || covering()) {
             return;
         }
@@ -55,11 +59,43 @@ export function watchTabKeys(dotNet) {
         setTimeout(() => watching.abort(), 1000);
     };
 
+    const pressInTurn = (method, ...args) => {
+        waiting++;
+        last = last.then(() => press(method, ...args))
+            .catch(error => console.error("The tabs weren't told.", error))
+            .finally(() => { waiting--; });
+    };
+
+    const goThrough = by => {
+        if (!dialog()) {
+            pressInTurn(step, by);
+        }
+    };
+    const through = { back: () => goThrough(-1), forward: () => goThrough(1) };
+    window.tinapayanHistory = through;
+    const buttons = { 3: -1, 4: 1 };
+    window.addEventListener("mouseup", e => {
+        if (buttons[e.button]) {
+            e.preventDefault();
+            goThrough(buttons[e.button]);
+        }
+    }, { capture: true, signal: stopping.signal });
+
+    const keys = { ArrowLeft: -1, ArrowRight: 1 };
     window.addEventListener("keydown", e => {
+        if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && keys[e.key]) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!(e.repeat && waiting > 0)) {
+                goThrough(keys[e.key]);
+            }
+            return;
+        }
+
         const closes = e.key?.toLowerCase() === "w" && !e.shiftKey;
         if (!e.ctrlKey || e.altKey || e.metaKey || !(closes || e.key === "Tab")) {
             // Until a press is done, what's typed has no field to go to, and the Vim keys would take it for commands.
-            if (waiting > 0 && !e.ctrlKey && !e.altKey && !e.metaKey && !hasCursor() && !covering()) {
+            if (waiting > 0 && !e.ctrlKey && !e.altKey && !e.metaKey && !hasCursor() && !coveringTabs()) {
                 e.preventDefault();
                 e.stopImmediatePropagation();
             }
@@ -68,16 +104,24 @@ export function watchTabKeys(dotNet) {
 
         e.preventDefault();
         e.stopPropagation();
-        if (covering() || (e.repeat && (closes || waiting > 0))) {
+        if (coveringTabs() || (e.repeat && (closes || waiting > 0))) {
             return;
         }
 
-        waiting++;
-        last = last.then(() => closes ? press("CloseFromKeyAsync") : press("StepFromKeyAsync", e.shiftKey ? -1 : 1))
-            .catch(error => console.error("The tabs weren't told.", error))
-            .finally(() => { waiting--; });
+        if (closes) {
+            pressInTurn("CloseFromKeyAsync");
+        } else {
+            pressInTurn("StepFromKeyAsync", e.shiftKey ? -1 : 1);
+        }
     }, { capture: true, signal: stopping.signal });
-    return { dispose: () => stopping.abort() };
+    return {
+        dispose: () => {
+            stopping.abort();
+            if (window.tinapayanHistory === through) {
+                delete window.tinapayanHistory;
+            }
+        },
+    };
 }
 
 // The window's tabs (Layout/WorkspaceTabs.razor), when there are more than fit: the wheel over them scrolls them sideways, as they

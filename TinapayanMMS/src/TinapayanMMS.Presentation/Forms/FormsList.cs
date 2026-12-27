@@ -16,9 +16,7 @@ public interface IFormsListHost : IRecordListHost
 
     void Pick(int id);
 
-    void KeepOpen(int id);
-
-    bool StartNew();
+    void StartNew();
 
     /// <summary>Deletes a draft, once it's confirmed.</summary>
     Task DeleteAsync(int id);
@@ -28,7 +26,7 @@ public interface IFormsListHost : IRecordListHost
 /// A record view's list of numbered forms (Purchase Orders, Material Transfers, Returns and Stock Control's four;
 /// FormsListCard draws it): a table, a row each with its number, status and date, searched by any of them or what it's
 /// about, in the order of whichever column was last sorted by, which is remembered between visits; the newest first to start
-/// with. A click opens a form in the preview tab, a double-click in a tab of its own. A form isn't renamed or moved: its
+/// with. A click opens a form in the place of the one showing. A form isn't renamed or moved: its
 /// number and step are its own. A draft can be deleted from its menu.
 /// </summary>
 public sealed class FormsList : RecordList, IListTreeScreen
@@ -165,15 +163,11 @@ public sealed class FormsList : RecordList, IListTreeScreen
             ? (sorted, saved.Contains("down"))
             : (FormsColumn.Date, true);
 
-    /// <summary>New: a fresh form in a tab, and its row first in the table until it's saved.</summary>
+    /// <summary>New, once what shows may go (<see cref="NewFormCommand"/>): a fresh form in its place, and its row first in the table until it's saved.</summary>
     public void NewInList()
     {
         SearchText = string.Empty;
-        if (!_host.StartNew())
-        {
-            return;
-        }
-
+        _host.StartNew();
         EndNewRow();
         _pending = FormListRow.New(_newTitle);
         Rows.Insert(0, _pending);
@@ -186,14 +180,6 @@ public sealed class FormsList : RecordList, IListTreeScreen
         {
             _pending = null;
             Rows.Remove(row);
-        }
-    }
-
-    public void KeepOpen(FormListRow row)
-    {
-        if (!row.IsNew)
-        {
-            _host.KeepOpen(row.Entry.Id);
         }
     }
 

@@ -86,35 +86,11 @@ public sealed class MainMenuState(NavigationManager navigation, SettingsSections
         Close();
         if (entry.Address is { } address)
         {
-            // Before anything is left for it: with no room for its tab, the screen showing and what's typed in Settings stay.
-            if (!services.GetRequiredService<WorkspaceState>().HasRoomAt(address, entry.IsNew))
+            // Nothing starts in a screen the tab showing wasn't left for.
+            if (await services.GetRequiredService<WorkspaceState>().OpenAsync(address) && entry.Start is { } start)
             {
-                return;
+                await start(services);
             }
-
-            if (entry.Start is not { } start)
-            {
-                navigation.NavigateTo(address);
-                return;
-            }
-
-            // Settings is left before anything starts behind it: a move asks about its changes too, but only once this has gone on.
-            if (settings.IsOpen && !await LeaveSettingsAsync())
-            {
-                return;
-            }
-
-            // The screen showing already is left where it is: what it does there moves the address, if anything does.
-            if (ScreenShowing?.Address == address)
-            {
-                settings.Close();
-            }
-            else
-            {
-                navigation.NavigateTo(address);
-            }
-
-            await start(services);
         }
         else if (entry.Page is { } page)
         {
@@ -124,16 +100,5 @@ public sealed class MainMenuState(NavigationManager navigation, SettingsSections
         {
             settings.Open();
         }
-    }
-
-    private async Task<bool> LeaveSettingsAsync()
-    {
-        if (settings.IsAtWork)
-        {
-            settings.SayAtWork();
-            return false;
-        }
-
-        return await settings.MayLeaveAsync();
     }
 }

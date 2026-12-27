@@ -168,11 +168,6 @@ public static class AppMenu
     public static MenuEntry? ScreenAt(string path) =>
         Modules.SelectMany(module => module.Groups).SelectMany(group => group).FirstOrDefault(entry => entry.IsAt(path));
 
-    /// <summary>The first screen under <paramref name="path"/>, a bare address no screen is at: "stock-control".</summary>
-    public static MenuEntry? ScreenUnder(string path) =>
-        Modules.SelectMany(module => module.Groups).SelectMany(group => group)
-            .FirstOrDefault(entry => entry.Address?.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase) == true);
-
     /// <summary>The screens whoever is signed in may see, as Find lists them.</summary>
     public static IReadOnlyList<FoundRecord> FoundScreens(IServiceProvider services) =>
     [

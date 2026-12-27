@@ -61,20 +61,25 @@ it, so everyone sees the same stock.
 - **Home** is what the app opens on, and the first entry in the Menu. Along the top are shortcuts to what's used most. Under them,
   **Low Stock** lists the items at or below their reorder point, and **To Receive** the purchase orders with goods still to
   come, the soonest expected first, a date gone by in red. Click an item or an order to open it. Both keep up by themselves.
-  What you pick on Home takes the place of Home in its tab. If it has a tab already, you go to that one, and this Home closes.
+  What you pick on Home takes the place of Home in its tab. If another tab has it already, you go to that one, and this Home closes.
 - **The Menu** (the three lines at the left, under the title bar, or **F10** anywhere) has everything the app does, by module:
   **General**, **Purchasing**, **Inventory**, **Reports** and **Settings**. It opens on the module of the screen you're on.
   Point at a module to see what's in it, and click an entry to open it. From the keyboard, Up and Down move, Right goes to
   the entries, Left goes back, **Enter** opens one and **Esc** closes the Menu; so does a click anywhere else.
   A **New** entry starts a blank record from whatever screen you're on. An entry set in under a list opens it with only some
   of its records, and the list says which above its table; the **✕** there, or the list's own entry, brings them all back.
-- **Tabs.** Whatever is open has a tab along the top, beside the Menu: an item, an order, a report, whichever screen it belongs
-  to. Click one to go to it. A screen with nothing open shows a new form, ready to type in; click a record in the list to open it
-  instead. The **+** after the last one opens another **Home**, to pick from. An eye after the name marks a preview: a tab the next one you pick in that list takes over; double-click
-  it to keep it. A dot means unsaved changes. **✕** closes a tab, asking first if it holds changes. From the keyboard, **Ctrl+Tab** goes to the next tab, **Ctrl+Shift+Tab** to the
-  one before, and **Ctrl+W** closes the one showing. The tabs get narrower as you open more, so they
-  all fit; point at one to read its whole name. At most **9** can be open: for another, close one first. The arrows before them, or **Alt+Left** and **Alt+Right**, go back and forward through what
-  you've looked at.
+- **Tabs.** The tabs are along the top, beside the Menu. Whatever you pick, in the Menu, in Find, on Home or in a list, opens in the tab
+  you're on, in place of what it shows. To keep what's there and open something else, click the **+** after the last tab first: it adds a
+  tab with **Home** in it, to pick from. Click a tab to go to it: each stays as you left it, with what you've typed.
+  - If the tab holds changes you haven't saved (a dot on it), you're asked before something else takes its place: **Yes** saves them, **No** throws them
+    away, and **Cancel** stays.
+  - An item or order you open from inside another screen, such as an item's order in its history or a row of a report, gets a tab of its own beside it.
+  - A record is open in one tab at a time. Pick one that another tab has, and you go to that tab.
+  - The arrows before the tabs, or **Alt+Left** and **Alt+Right**, go back and forward through what the tab you're on has shown.
+  - **✕** closes a tab, asking first if it holds changes, and the one after it shows. The only tab has no ✕. From the keyboard, **Ctrl+Tab** goes to the next
+    tab, **Ctrl+Shift+Tab** to the one before, and **Ctrl+W** closes the one showing.
+  - The tabs get narrower as you open more, so they all fit; point at one to read its whole name. At most **9** can be open: for another, close one first.
+- **A record screen opens on a new form**, ready to type in. Click a record in its list to open that instead.
 - **What you see depends on your rights.** A screen you have no right to see isn't in the Menu, on Home or in Find.
 - **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's, supplier's or screen's name, or of a
   form's number (PO-2026, MT-0012), and press **Enter** to open the best match on its own screen. Up and Down pick
@@ -328,10 +333,9 @@ unit (**Non-stocked** for an item whose stock isn't kept). Type part of a name i
 
 - **The order.** Click a column's header to put the table in its order, and click it again to turn it about (the arrow
   says which way). It opens in order of name, and keeps whichever order you left it in.
-- **Opening items.** Click an item to open it beside the list, in a tab along the top. The next item you click takes the same tab's
-  place, unless you changed something in it: then it keeps its tab, marked with a dot, and the next opens in a new one.
-  Double-click an item to keep it open in a tab of its own. Close a tab with its ✕; if it holds changes, you're asked
-  whether to save them.
+- **Opening items.** Click an item to open it beside the list. The next one you click takes its place; if you changed something in
+  it, you're asked first whether to save it. To have two open at once, click the **+** after the tabs, open the Item List there, and
+  click the other.
 - **New Item** (the **+** above the list, or on the right-click menu) adds a row at the top of the list: type the item's
   name there and press Enter, then fill in the rest and click **Save** (the disk icon). The new item starts in the
   category of the row it was started from, or of the row picked at the time.
@@ -619,7 +623,7 @@ Receive once the order's completed).
 
 **Reorder Stock** (in the Menu under Purchasing, or the calculator above the list) lists the items due: what's on hand plus what's on order is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
 one it came from) at their last price, or else the price it was last ordered at, with any VAT in it. Change a quantity, untick what to leave, and click **Make Purchase Orders**: an
-order for each supplier is saved, numbered and open, and opens in a tab. You can leave the screen and come back: what you unticked stays unticked and the quantities you typed stay. Its prices are as that supplier's orders have them: 1,120 here is 1,000 on a VAT Exclusive order at 12%. An item with no price known isn't ordered: it's named, and no
+order for each supplier is saved, numbered and open, and opens in a tab of its own. You can leave the screen and come back: what you unticked stays unticked and the quantities you typed stay. Its prices are as that supplier's orders have them: 1,120 here is 1,000 on a VAT Exclusive order at 12%. An item with no price known isn't ordered: it's named, and no
 order is made until you untick it. Order it on a new purchase order, where you can type its price.
 
 ## 7. Material Transfers

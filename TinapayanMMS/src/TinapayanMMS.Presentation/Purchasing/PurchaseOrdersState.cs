@@ -46,7 +46,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         Recent = new FormsFilter("Recent", order => order.Date > Today.AddDays(-RecentDays));
         Reorder = new ReorderState(queries, _editor, this, logger);
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
-        NewCommand = ScreenCommand.Of(() => List.NewInList());
+        NewCommand = new ScreenCommand(() => AfterUnsavedChangesAsync(() => List.NewInList()));
         OpenBlank();
     }
 
@@ -223,7 +223,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
     private PurchaseOrderFormSnapshot? _copying;
 
     /// <summary>Copy: a new order like <paramref name="copy"/>, in the list as New does.</summary>
-    internal void StartCopyOf(PurchaseOrderFormSnapshot copy)
+    internal Task CopyAsync(PurchaseOrderFormSnapshot copy) => AfterUnsavedChangesAsync(() =>
     {
         _copying = copy;
         try
@@ -234,7 +234,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         {
             _copying = null;
         }
-    }
+    });
 
     /// <summary>
     /// The orders Make Purchase Orders made, each opened in a tab of its own. False when the list couldn't be read, or the window has no
@@ -255,9 +255,7 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     void IFormsListHost.Pick(int id) => OpenFromList(id);
 
-    void IFormsListHost.KeepOpen(int id) => OpenFromList(id, keep: true);
-
-    bool IFormsListHost.StartNew() => OpenDraft(form =>
+    void IFormsListHost.StartNew() => OpenDraft(form =>
     {
         if (_copying is { } copy)
         {

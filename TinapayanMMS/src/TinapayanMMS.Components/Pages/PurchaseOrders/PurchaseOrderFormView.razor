@@ -4,7 +4,7 @@
 @using TinapayanMMS.Components.Pages.Settings
 @inject SettingsSections Settings
 @using TinapayanMMS.ApplicationCore.Rules
-@inject NavigationManager Navigation
+@inject TinapayanMMS.Components.Layout.WorkspaceState Workspace
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
@@ -219,10 +219,10 @@
 
     private static string InUnit(decimal quantity, string unit) => $"{quantity.ToString("#,0.####", System.Globalization.CultureInfo.CurrentCulture)} {unit}";
 
-    // On the Items screen; the order stays as it's typed. Made once, so a line's cell isn't drawn again for a new one.
+    // On the Items screen, in a tab beside; the order stays as it's typed. Made once, so a line's cell isn't drawn again for a new one.
     private readonly EventCallback<ReceivingItemChoice> _openItem;
 
-    private void OpenItem(ReceivingItemChoice item) => Navigation.NavigateTo(FormattableString.Invariant($"items/{item.Id}"));
+    private void OpenItem(ReceivingItemChoice item) => Workspace.OpenBeside(FormattableString.Invariant($"items/{item.Id}"));
 
     private EventCallback<string> AddItemTo(PurchaseOrderLineRow row) =>
         Cells.OfAsync(row, "AddItem", static (PurchaseOrderFormView view, PurchaseOrderLineRow r, string typed) => view.State!.AddItemAsync(r, typed));

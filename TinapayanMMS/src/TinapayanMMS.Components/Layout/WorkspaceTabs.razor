@@ -3,11 +3,10 @@
 @inject IJSRuntime JS
 @inject Serilog.ILogger Logger
 
-@* The window's tabs (docs/adr/0056): a tab a record open, in every screen, a new one in a screen with none, each with
-   its module's icon and the one showing marked. They look and work as a record view's own strip does in the other apps
-   (RecordTabStrip, whose styles they have): an eye after the preview's name until a double-click or an edit keeps it, a dot for
-   unsaved changes where the ✕ is, the ✕ coming back under the pointer. Ctrl+Tab and Ctrl+Shift+Tab go through them, and Ctrl+W closes the one showing. The + after them opens
-   another Home, whose tab what's picked on it takes. *@
+@* The window's tabs (docs/adr/0058), each with the icon of the module of what it shows and the one showing marked. They look as a
+   record view's own strip does in the other apps (RecordTabStrip, whose styles they have): a dot for unsaved changes where the ✕ is,
+   the ✕ coming back under the pointer. Ctrl+Tab and Ctrl+Shift+Tab go through them, Ctrl+W closes the one showing, and Alt+Left and
+   Alt+Right (a mouse's own buttons too) go back and forward in it. The + after them opens a Home in another. *@
 @{
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
     _redraws?.Drawn();
@@ -16,17 +15,13 @@
 <nav @ref="_strip" class="record-tabs workspace-tabs" aria-label="Open tabs" inert="@Inert">
     @foreach (var tab in tabs)
     {
-        <div @key="tab.Key" id="@(tab.IsShowing ? ShowingId : null)" data-title="@TooltipOf(tab)" @ondblclick="() => tab.Record?.Keep()"
-             class="record-tab @(tab.IsShowing ? "active" : null) @(tab.IsPreview ? "preview" : null) @(tab.IsDirty ? "dirty" : null)">
+        <div @key="tab.Key" id="@(tab.IsShowing ? ShowingId : null)" data-title="@TooltipOf(tab)"
+             class="record-tab @(tab.IsShowing ? "active" : null) @(tab.IsDirty ? "dirty" : null)">
             <a class="record-tab-link" href="@tab.Address" aria-current="@(tab.IsShowing ? "page" : null)" @onclick="() => Workspace.Show(tab)" @onclick:preventDefault>
                 <Icon Of="tab.Module.Icon" />
                 <span class="workspace-tab-title">@tab.Title</span>
-                @if (tab.IsPreview)
-                {
-                    <Icon Of="AppIcon.Preview" CssClass="preview-glyph" />
-                }
             </a>
-            @if (WorkspaceState.CanClose(tab, tabs))
+            @if (WorkspaceState.CanClose(tabs))
             {
                 <button type="button" class="record-tab-close" aria-label="Close @tab.Title" @onclick="() => Workspace.CloseAsync(tab)">
                     <span class="record-tab-dot" aria-hidden="true"></span>
@@ -79,9 +74,7 @@
     }
 
     private static string TooltipOf(WorkspaceTab tab) =>
-        tab.IsDirty ? $"{tab.Title}: unsaved changes"
-        : tab.IsPreview ? $"{tab.Title}: the next one picked in the list takes this tab's place; double-click to keep it open"
-        : tab.Title;
+        tab.IsDirty ? $"{tab.Title}: unsaved changes" : tab.Title;
 
     private void OnChanged() => _redraws?.Request();
 
@@ -92,6 +85,10 @@
     /// <summary>Ctrl+W, done once what the tab's form asks is answered. The page puts the cursor back when it's false: the tab stays.</summary>
     [JSInvokable]
     public Task<bool> CloseFromKeyAsync() => Logged(Workspace.CloseShowingAsync());
+
+    /// <summary>Alt+Left and Alt+Right, a mouse's Back and Forward, and the Vim keys' H and L.</summary>
+    [JSInvokable]
+    public Task<bool> StepHistoryFromKeyAsync(int by) => Logged(Workspace.StepHistoryAsync(by));
 
     // A failure goes back to the page, which can only say it to its console.
     private Task<bool> Logged(Task<bool> work)

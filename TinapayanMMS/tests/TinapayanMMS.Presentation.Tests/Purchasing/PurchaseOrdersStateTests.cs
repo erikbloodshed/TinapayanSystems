@@ -1402,15 +1402,32 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         list.SelectedTreeNode = list.Find(second);
         await Settle.UntilAsync(view.Form!, () => view.Form!.AreDetailsReady && view.Form.EditingId == second);
 
-        // With changes in it and no room for another tab, a click or New leaves it showing, and the row picked goes back to it.
+        // As in the window's tabs: with changes in it, a click and New ask first. On Cancel it stays, and the row picked goes back to it.
         var form = view.Form!;
+        view.OpensInPlace = true;
+        var (answer, asked) = (UnsavedChangesAnswer.Cancel, 0);
+        using var answers = view.ConfirmUnsavedChanges.RegisterHandler(question =>
+        {
+            asked++;
+            question.SetOutput(answer);
+        });
         form.Remarks = "Call first";
-        view.HasRoomFor = _ => false;
         list.SelectedTreeNode = list.Find(third);
-        await Settle.UntilAsync(form, () => list.SelectedTreeNode == list.Find(second));
+        await Settle.UntilAsync(form, () => asked == 1 && list.SelectedTreeNode == list.Find(second));
         await list.NewFormCommand.ExecuteAsync();
-        (view.Form, form.EditingId, form.Remarks).Should().Be((form, second, "Call first"));
+        (view.Form, form.EditingId, form.Remarks, asked).Should().Be((form, second, "Call first", 2));
         Shown().Should().Equal([first, second, third], "no new order's row");
+
+        // Thrown away, the one picked takes the same form, and one kept has a tab of its own, unless there's no room.
+        answer = UnsavedChangesAnswer.DontSave;
+        list.SelectedTreeNode = list.Find(third);
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.EditingId == third);
+        (view.Tabs.All.Count, form.HasUnsavedChanges).Should().Be((1, false));
+        view.MayAddTab = () => false;
+        (await view.OpenMadeAsync([first])).Should().BeFalse();
+        view.MayAddTab = null;
+        (await view.OpenMadeAsync([first])).Should().BeTrue();
+        view.Tabs.All.Select(tab => tab.RecordId).Should().Equal(third, first);
     });
 
     [Test]

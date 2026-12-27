@@ -1,7 +1,6 @@
 @implements IDisposable
 @inject MainMenuState Menu
 @inject WorkspaceState Workspace
-@inject IJSRuntime JS
 
 @* The row over the screen, as inFlow's: the Menu's button (MainMenu draws the Menu itself, under it), Back and Forward, then the
    window's tabs. A locked window hasn't got it. *@
@@ -14,13 +13,13 @@
             aria-haspopup="true" aria-expanded="@(Menu.IsOpen ? "true" : "false")" @onclick="Menu.Toggle">
         <Icon Of="AppIcon.Menu" />
     </button>
-    @* Between the addresses the window has shown (a record's included), as Alt+Left and Alt+Right, and the Vim keys' H and L, go. *@
+    @* Through what the tab showing has shown (a record included), as Alt+Left and Alt+Right, and the Vim keys' H and L, go. *@
     <button type="button" class="titlebar-button titlebar-small-glyph" data-title="Back (Alt+Left)" aria-label="Back"
-            disabled="@(!Workspace.CanGoBack)" @onclick="GoBackAsync">
+            disabled="@(!Workspace.CanGoBack)" @onclick="() => Workspace.StepHistoryAsync(-1)">
         <Icon Of="AppIcon.Back" />
     </button>
     <button type="button" class="titlebar-button titlebar-small-glyph" data-title="Forward (Alt+Right)" aria-label="Forward"
-            disabled="@(!Workspace.CanGoForward)" @onclick="GoForwardAsync">
+            disabled="@(!Workspace.CanGoForward)" @onclick="() => Workspace.StepHistoryAsync(1)">
         <Icon Of="AppIcon.Forward" />
     </button>
     <WorkspaceTabs Inert="TabsInert" />
@@ -38,10 +37,6 @@
         Menu.Changed += OnChanged;
         Workspace.Changed += OnChanged;
     }
-
-    private async Task GoBackAsync() => await JS.InvokeVoidAsync("history.back");
-
-    private async Task GoForwardAsync() => await JS.InvokeVoidAsync("history.forward");
 
     private void OnChanged() => _redraws?.Request();
 

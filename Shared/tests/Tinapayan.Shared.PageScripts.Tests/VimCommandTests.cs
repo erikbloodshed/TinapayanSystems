@@ -185,6 +185,18 @@ public sealed class VimCommandTests(EdgeBrowser edge)
         (await page.EvaluateAsync<string[]>("window.opened")).Should().Equal(opened);
     }
 
+    [Test]
+    public async Task H_and_L_go_through_the_apps_own_history_where_it_keeps_one()
+    {
+        await using var page = await ScriptPage.OpenAsync(edge, "<p>Home</p>");
+        await page.EnableVimKeysAsync();
+        await page.EvaluateAsync("() => { window.went = []; window.tinapayanHistory = { back: () => window.went.push('back'), forward: () => window.went.push('forward') }; }");
+
+        await page.Keyboard.TypeAsync("HL");
+
+        (await page.EvaluateAsync<string[]>("window.went")).Should().Equal("back", "forward");
+    }
+
     // Settings' tabs as SettingsDialog draws them, over the screen.
     private const string SettingsDialog =
         """

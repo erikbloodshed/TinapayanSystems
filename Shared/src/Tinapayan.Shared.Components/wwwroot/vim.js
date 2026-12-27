@@ -780,8 +780,8 @@ window.tinapayanVim = (() => {
             case "Search": search(); return;
             case "NextTab": stepScreen(1); return;
             case "PreviousTab": stepScreen(-1); return;
-            case "Back": history.back(); return;
-            case "Forward": history.forward(); return;
+            case "Back": (window.tinapayanHistory ?? history).back(); return;
+            case "Forward": (window.tinapayanHistory ?? history).forward(); return;
             case "Undo": undo(false); return;
             case "CommandLine": openBar(); return;
             case "CheatSheet": showSheet(); return;

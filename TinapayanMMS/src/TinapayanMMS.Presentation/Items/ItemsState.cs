@@ -40,7 +40,7 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
         // Runs each time the page opens (ScreenBase), on every change elsewhere, and after the forms' own saves. It merges
         // rather than replaces, so each form keeps what's typed; it runs as the form showing does (Runner).
         LoadCommand = new ScreenCommand(() => Runner.RunLoadAsync(LoadAsync));
-        NewCommand = ScreenCommand.Of(() => List.NewInList());
+        NewCommand = new ScreenCommand(() => AfterUnsavedChangesAsync(() => List.NewInList()));
 
         OpenBlank();
     }
@@ -160,11 +160,9 @@ public sealed class ItemsState : RecordViewState<ItemForm>, IItemsListHost
 
     void IItemsListHost.Pick(ItemSummary item) => OpenFromList(item);
 
-    void IItemsListHost.KeepOpen(ItemSummary item) => OpenFromList(item, keep: true);
+    void IItemsListHost.StartNew(int? categoryId) => OpenDraft(form => form.StartNew(categoryId));
 
-    bool IItemsListHost.StartNew(int? categoryId) => OpenDraft(form => form.StartNew(categoryId));
-
-    bool IItemsListHost.StartCopyOf(ItemSummary item) => OpenDraft(form => form.StartCopyOf(item));
+    void IItemsListHost.StartCopyOf(ItemSummary item) => OpenDraft(form => form.StartCopyOf(item));
 
     void IItemsListHost.NameNew(string name) => Form?.NameNew(name);
 

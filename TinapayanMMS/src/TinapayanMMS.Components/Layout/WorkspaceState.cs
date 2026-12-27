@@ -1,11 +1,13 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Tinapayan.Shared.Components.Controls;
+using Tinapayan.Shared.Components.Settings;
 using Tinapayan.Shared.Presentation.Screens;
 
 namespace TinapayanMMS.Components.Layout;
 
-/// <summary>A screen open in the window: once each, but Home, which is open as often as there are Home tabs, each at an address of its own.</summary>
+/// <summary>A screen a tab shows. Only Home may show in several at once, each at an address of its own.</summary>
 /// <param name="Entry">The screen, as the Menu lists it.</param>
 /// <param name="Address">Its address, or this Home's: "home", "home/2".</param>
 public sealed record OpenScreen(MenuEntry Entry, string Address)
@@ -13,28 +15,28 @@ public sealed record OpenScreen(MenuEntry Entry, string Address)
     public bool IsHome => Entry == MenuEntry.Home;
 }
 
-/// <summary>A tab of the window: a screen, or a record open in one.</summary>
-/// <param name="Module">The module it belongs to, whose icon it has.</param>
-/// <param name="Screen">The screen.</param>
-/// <param name="Record">The record; null for the screen itself, of one that opens none.</param>
+/// <summary>A tab of the window, as the strip draws it.</summary>
+/// <param name="Key">What tells it from the others, whatever it shows.</param>
+/// <param name="Module">The module of what it shows, whose icon it has.</param>
+/// <param name="Screen">The screen it shows.</param>
+/// <param name="Record">The record it shows; null in a screen that opens none.</param>
 /// <param name="Form">The form that may hold unsaved changes, if it has one.</param>
+/// <param name="Waiting">The address of the record it has yet to open; null once it's open.</param>
 /// <param name="IsShowing">Whether it's the one the window shows.</param>
-public sealed record WorkspaceTab(MenuModule Module, OpenScreen Screen, WorkspaceRecord? Record, IUnsavedChangesScreen? Form, bool IsShowing)
+public sealed record WorkspaceTab(object Key, MenuModule Module, OpenScreen Screen, WorkspaceRecord? Record, IUnsavedChangesScreen? Form, string? Waiting, bool IsShowing)
 {
-    public object Key => Record?.Key ?? Screen.Address;
-
     public string Title => Record?.Title ?? Screen.Entry.Label;
 
-    public string Address => Record?.Address ?? Screen.Address;
+    public string Address => Waiting ?? Record?.Address ?? Screen.Address;
 
     public bool IsDirty => Form is { HasUnsavedChanges: true };
-
-    public bool IsPreview => Record is { IsPreview: true } && !IsDirty;
 }
 
 /// <summary>
-/// The window's tabs (docs/adr/0056): the screens opened, in the order they were, each as the records open in it, a new one while
-/// it has none, or as itself when it has no records. It only orders them: the address says which one shows, and each screen's state owns its forms. One per
+/// The window's tabs, as inFlow's (docs/adr/0058). What's picked, wherever (the Menu, Find, a Home, a list, New), takes the place of
+/// what the tab showing has, asking first about its unsaved changes. A tab is added only by the strip's + and for a record opened
+/// from inside another, beside it. Each has a history of its own, which Back and Forward go through. A screen, or a saved record, that
+/// another tab has is gone to there: each has one state. The address says what shows, and each screen's state owns its forms. One per
 /// page the window loads.
 /// </summary>
 public sealed class WorkspaceState : IDisposable
@@ -47,25 +49,35 @@ public sealed class WorkspaceState : IDisposable
     private readonly NavigationManager _navigation;
     private readonly Confirmations _confirmations;
     private readonly Notices _notices;
+    private readonly SettingsSections _settings;
     private readonly IDisposable _moves;
     private readonly IReadOnlyList<IWorkspaceView> _views;
-    private readonly List<OpenScreen> _open = [];
+    private readonly List<Tab> _tabs = [];
 
-    // The screen the address said last, and the Home being left for what's picked on it.
-    private OpenScreen? _at;
-    private OpenScreen? _leaving;
+    // Moves asked for that the web view hasn't made yet, oldest first. A refused one goes with the next that's made.
+    private readonly List<Move> _asked = [];
+
+    private Tab? _active;
+
+    // What the move about to be asked for is to do, where it isn't what its address alone says.
+    private Intent _intent;
+    private int? _step;
+
+    // The address the tabs last followed.
+    private string? _arrivedAt;
 
     // Whether the error showing is NoRoom, which goes once there's room.
     private bool _saysNoRoom;
 
-    // What opens a screen can come on any thread (a load's end); the tabs are read on the page's.
+    // What opens a tab can come on any thread (a load's end); the tabs are read on the page's.
     private readonly Lock _gate = new();
 
-    public WorkspaceState(NavigationManager navigation, IEnumerable<IWorkspaceView> views, Confirmations confirmations, Notices notices)
+    public WorkspaceState(NavigationManager navigation, IEnumerable<IWorkspaceView> views, Confirmations confirmations, Notices notices, SettingsSections settings)
     {
         _navigation = navigation;
         _confirmations = confirmations;
         _notices = notices;
+        _settings = settings;
         _views = [.. views];
         notices.Changed += OnNotice;
         navigation.LocationChanged += OnMoved;
@@ -73,63 +85,136 @@ public sealed class WorkspaceState : IDisposable
         foreach (var view in _views)
         {
             view.Changed += OnViewsChanged;
-            view.HasRoomFor = records => At(view.Address) is not { } screen || HasRoomFor(screen, records);
+            view.MayAddTab = HasRoom;
         }
 
-        _at = Showing;
-        if (_at is { } screen)
-        {
-            Open(screen);
-        }
+        Arrive(_navigation.ScreenPath(), isReplaced: false);
     }
 
-    /// <summary>Raised when the tabs change, or whether there's a screen to go back or forward to; on any thread.</summary>
+    /// <summary>What a move does to the tabs.</summary>
+    private enum Intent
+    {
+        /// <summary>Not said: a link opens beside, and any other move takes the tab showing, unless changes would go with it.</summary>
+        Unsaid,
+
+        /// <summary>It takes the tab showing, whose unsaved changes have been asked about.</summary>
+        InPlace,
+
+        /// <summary>It opens in a tab of its own beside the one showing.</summary>
+        Beside,
+
+        /// <summary>It opens in a tab of its own after the rest.</summary>
+        Last,
+    }
+
+    /// <summary>A tab: the screen it shows, the record it has there, and where it has been.</summary>
+    private sealed class Tab(OpenScreen screen)
+    {
+        public OpenScreen Screen { get; set; } = screen;
+
+        /// <summary>The key of its record in its screen's view (<see cref="WorkspaceRecord.Key"/>); null in a screen that opens none.</summary>
+        public object? Record { get; set; }
+
+        /// <summary>
+        /// The addresses it has shown, a new record's as its screen's and any Home's as "home": neither is there to come back to as it was.
+        /// </summary>
+        public List<string> History { get; } = [];
+
+        /// <summary>Which of them shows.</summary>
+        public int At { get; set; } = -1;
+
+        public bool IsClosed { get; set; }
+    }
+
+    /// <summary>A move asked for: where to, and the tab that will show it.</summary>
+    /// <param name="Path">The address.</param>
+    /// <param name="Tab">The tab, which is new when the strip hasn't got it yet.</param>
+    /// <param name="Record">The record it will have.</param>
+    /// <param name="IsLast">Whether a new tab goes after the rest, not beside the one showing.</param>
+    /// <param name="Closes">The Home something open already was picked on, which closes.</param>
+    /// <param name="Step">Where in the tab's history the address is, for Back and Forward.</param>
+    private sealed record Move(string Path, Tab Tab, object? Record, bool IsLast, Tab? Closes, int? Step);
+
+    /// <summary>Raised when the tabs change, or whether there's anything to go back or forward to; on any thread.</summary>
     public event Action? Changed;
 
-    /// <summary>Whether the web view's history has an address before the one showing, and after it.</summary>
-    public bool CanGoBack { get; private set; }
+    /// <summary>Whether the tab showing has something before what it shows, and after it.</summary>
+    public bool CanGoBack => StepTo(-1) is not null;
 
     /// <inheritdoc cref="CanGoBack"/>
-    public bool CanGoForward { get; private set; }
-
-    public void SetHistory(bool canGoBack, bool canGoForward)
-    {
-        (CanGoBack, CanGoForward) = (canGoBack, canGoForward);
-        Changed?.Invoke();
-    }
+    public bool CanGoForward => StepTo(1) is not null;
 
     /// <summary>The tabs, in their order along the strip.</summary>
     public IReadOnlyList<WorkspaceTab> Tabs
     {
         get
         {
-            var showing = Showing;
             lock (_gate)
             {
-                return [.. _open.SelectMany(screen => TabsOf(screen, screen == showing))];
+                return [.. _tabs.Select(Drawn)];
             }
         }
     }
 
+    /// <summary>Whether a tab may be closed: any but the only one, as there'd be nothing to show.</summary>
+    public static bool CanClose(IReadOnlyList<WorkspaceTab> tabs) => tabs.Count > 1;
+
     /// <summary>
-    /// Whether <paramref name="tab"/> may be closed: any but a screen with nothing open in it that's the only one, as there'd be
-    /// nothing to show.
+    /// Shows <paramref name="address"/> in the tab showing, once Settings and that tab's unsaved changes are dealt with; or goes to the tab
+    /// that has it. False when it stays. A screen showing already is left where it is, whichever record it's on.
     /// </summary>
-    public static bool CanClose(WorkspaceTab tab, IReadOnlyList<WorkspaceTab> tabs) => !IsScreen(tab) || tabs.Count > 1;
+    public async Task<bool> OpenAsync(string address)
+    {
+        if (_settings.IsOpen && !await MayLeaveSettingsAsync())
+        {
+            return false;
+        }
 
-    /// <summary>Whether <paramref name="tab"/> stands for its screen: one with no records, or whose only one is new and untouched.</summary>
-    private static bool IsScreen(WorkspaceTab tab) => tab.Record is null or { IsBlank: true };
+        var path = _navigation.ScreenPath(address);
+        if (At(path) is not { } screen)
+        {
+            _navigation.NavigateTo(address);
+            return true;
+        }
 
-    /// <summary>Shows <paramref name="tab"/>, by its address.</summary>
+        if (_active is { } active)
+        {
+            if (active.Screen == screen ? path == screen.Address : active.Screen.IsHome && screen.IsHome)
+            {
+                _settings.Close();
+                return true;
+            }
+
+            if (active.Screen != screen && (screen.IsHome || TabAt(path) is null) && !await MayReplaceAsync(active, isKept: false))
+            {
+                return false;
+            }
+        }
+
+        Go(screen.IsHome ? FreeHome() : address, Intent.InPlace);
+        return true;
+    }
+
+    /// <summary>Shows <paramref name="address"/>, a record opened from inside another, in a tab beside the one showing; or goes to the tab that has it.</summary>
+    public void OpenBeside(string address) => Go(address, Intent.Beside);
+
+    /// <summary>Opens a Home in a tab after the rest: the strip's +.</summary>
+    public void OpenHome()
+    {
+        if (HasRoom())
+        {
+            Go(FreeHome(), Intent.Last);
+        }
+    }
+
+    /// <summary>Shows <paramref name="tab"/>.</summary>
     public void Show(WorkspaceTab tab)
     {
-        _leaving = null;
-
         // A view that isn't showing has no page to follow its address yet: made the one it shows now, its page opens on it, not on
         // the one it showed last until its load is done.
-        if (tab.Screen != Showing)
+        if (tab.Screen != _active?.Screen)
         {
-            tab.Record?.Activate();
+            tab.Record?.Activate(null);
         }
 
         if (!string.Equals(_navigation.ScreenPath(), tab.Address, StringComparison.OrdinalIgnoreCase))
@@ -137,83 +222,6 @@ public sealed class WorkspaceState : IDisposable
             _navigation.NavigateTo(tab.Address);
         }
     }
-
-    /// <summary>
-    /// Whether there's room for the screen at <paramref name="address"/>: it's open already, or there are fewer than
-    /// <see cref="MostTabs"/>; and for a new record in it, with <paramref name="forNew"/>. Says so when there isn't.
-    /// </summary>
-    public bool HasRoomAt(string address, bool forNew = false)
-    {
-        // A bare address its page moves on from (stock-control, reports) opens one of those under it.
-        var screen = At(address) ?? (address.Length > 0 && AppMenu.ScreenUnder(address) is { Address: { } under } ? At(under) : null);
-        return screen is null || HasRoomFor(screen, forNew ? ViewOf(screen)?.TabsWithNew ?? 1 : 1);
-    }
-
-    // Whether the screen may have that many tabs. Home is gone to where one is open already, and the Home something was picked on
-    // gives its tab up.
-    private bool HasRoomFor(OpenScreen screen, int count)
-    {
-        var tabs = Tabs;
-        var own = tabs.Count(tab => screen.IsHome ? tab.Screen.IsHome : tab.Screen == screen);
-        var others = tabs.Count(tab => tab.Screen != screen && !(tab.Screen == _leaving && _leaving == _at));
-        if (count <= own || others + count <= MostTabs)
-        {
-            return true;
-        }
-
-        SayNoRoom();
-        return false;
-    }
-
-    private void SayNoRoom()
-    {
-        _notices.ShowError(NoRoom);
-        _saysNoRoom = true;
-    }
-
-    private void OnNotice(NoticeKind kind, string? message)
-    {
-        if (kind == NoticeKind.Error)
-        {
-            _saysNoRoom = false;
-        }
-    }
-
-    // While no screen shows, the window is on its way to one: the first, or from a bare address.
-    private ValueTask OnMoving(LocationChangingContext context)
-    {
-        if (Showing is not null && !HasRoomAt(_navigation.ScreenPath(context.TargetLocation)))
-        {
-            _leaving = null;
-            context.PreventNavigation();
-        }
-
-        return ValueTask.CompletedTask;
-    }
-
-    /// <summary>Opens another Home, in a tab after the rest: the strip's +.</summary>
-    public void OpenHome()
-    {
-        if (Tabs.Count >= MostTabs)
-        {
-            SayNoRoom();
-            return;
-        }
-
-        OpenScreen home;
-        lock (_gate)
-        {
-            var addresses = Enumerable.Range(1, _open.Count + 1).Select(n => n == 1 ? HomeAddress : FormattableString.Invariant($"{HomeAddress}/{n}"));
-            home = new(MenuEntry.Home, addresses.First(address => _open.All(screen => screen.Address != address)));
-            _open.Add(home);
-        }
-
-        _navigation.NavigateTo(home.Address);
-        Changed?.Invoke();
-    }
-
-    /// <summary>What's opened next takes the place of the Home showing: something was picked on it.</summary>
-    public void LeaveHome() => _leaving = Showing is { IsHome: true } home ? home : null;
 
     /// <summary>
     /// Shows the tab <paramref name="by"/> along from the one showing, round from the last to the first, and waits for it to. False when
@@ -235,24 +243,127 @@ public sealed class WorkspaceState : IDisposable
         }
 
         Show(next);
-        return await ArriveAsync(tab => tab.Key.Equals(next.Key));
+        return await ArriveAsync(tab => tab.Key == next.Key);
     }
 
-    /// <summary>Closes the tab showing, as its ✕ does, and waits for another to show. False when it stays.</summary>
-    public async Task<bool> CloseShowingAsync()
+    /// <summary>
+    /// Back (<paramref name="by"/> -1) and Forward (1): shows what the tab showing had before, or after, once its unsaved changes are
+    /// dealt with, and waits for it to. False when it stays.
+    /// </summary>
+    public async Task<bool> StepHistoryAsync(int by)
     {
-        if (Tabs.FirstOrDefault(tab => tab.IsShowing) is not { } showing)
+        if (_active is not { } tab || StepTo(by) is not { } wanted || (_settings.IsOpen && !await MayLeaveSettingsAsync())
+            || !await MayReplaceAsync(tab, isKept: ScreenOf(tab.History[wanted]) == tab.Screen) || StepTo(by) is not { } at || tab != _active)
         {
             return false;
         }
 
-        await CloseAsync(showing);
-        if (Tabs.Any(tab => tab.Key.Equals(showing.Key)))
+        var entry = tab.History[at];
+        _step = at;
+        Go(entry == HomeAddress ? FreeHome() : entry, Intent.InPlace);
+        return await ArriveAsync(shown => shown.Key == tab && tab.At == at);
+    }
+
+    /// <summary>Closes the tab showing, as its ✕ does. False when it stays.</summary>
+    public async Task<bool> CloseShowingAsync() => Tabs.FirstOrDefault(tab => tab.IsShowing) is { } showing && await CloseAsync(showing);
+
+    /// <summary>
+    /// Closes <paramref name="tab"/>, the one after it (or else before it) showing in its place. One with unsaved changes is shown first,
+    /// then asked about. False when it stays: on Cancel, when its Save is refused, or as the only one.
+    /// </summary>
+    public async Task<bool> CloseAsync(WorkspaceTab tab)
+    {
+        if (tab.Key is not Tab closing || !CanClose(Tabs))
         {
             return false;
         }
 
-        await ArriveAsync(_ => true);
+        if (tab.IsDirty && closing != _active)
+        {
+            Show(tab);
+            await ArriveAsync(shown => shown.Key == closing);
+        }
+
+        if (!await MayReplaceAsync(closing, isKept: false))
+        {
+            return false;
+        }
+
+        // The window moves on first, so the closing one's page doesn't put another record's address in its place.
+        if (closing == _active)
+        {
+            var tabs = Tabs.ToList();
+            var at = tabs.FindIndex(shown => shown.Key == closing);
+            if (at < 0 || tabs.Count < 2)
+            {
+                return false;
+            }
+
+            var next = tabs[at + 1 < tabs.Count ? at + 1 : at - 1];
+            Show(next);
+            if (!await ArriveAsync(shown => shown.Key == next.Key))
+            {
+                return false;
+            }
+        }
+
+        lock (_gate)
+        {
+            _tabs.Remove(closing);
+            closing.IsClosed = true;
+        }
+
+        Release(closing.Screen, closing.Record);
+        ClearNoRoom();
+        Changed?.Invoke();
+        return true;
+    }
+
+    private async Task<bool> MayLeaveSettingsAsync()
+    {
+        if (_settings.IsAtWork)
+        {
+            _settings.SayAtWork();
+            return false;
+        }
+
+        return await _settings.MayLeaveAsync();
+    }
+
+    /// <summary>
+    /// Whether what <paramref name="tab"/> has may go: it has no unsaved changes, or the user, asked, had them saved or thrown away.
+    /// </summary>
+    /// <param name="tab">The tab.</param>
+    /// <param name="isKept">Whether its form is there yet once it's gone, for what comes next in its view: it's put back as it was saved.</param>
+    private async Task<bool> MayReplaceAsync(Tab tab, bool isKept)
+    {
+        WorkspaceTab before;
+        lock (_gate)
+        {
+            before = Drawn(tab);
+        }
+
+        if (before is not { IsDirty: true, Form: { } form })
+        {
+            return true;
+        }
+
+        // Its page may not be up yet to answer what its form asks.
+        using (form is ScreenState screen ? _confirmations.AnswerFor(screen) : null)
+        {
+            // A screen that opens no records has the one form.
+            if (!await form.ResolveUnsavedChangesAsync(revert: isKept || before.Record is null))
+            {
+                return false;
+            }
+        }
+
+        // A new record saved moves its page to its own address. Until that's done, it would take the window back from where it goes next.
+        if (tab == _active && tab.Record is not null)
+        {
+            await ArriveAsync(shown => string.Equals(shown.Address, _navigation.ScreenPath(), StringComparison.OrdinalIgnoreCase));
+        }
+
         return true;
     }
 
@@ -286,50 +397,26 @@ public sealed class WorkspaceState : IDisposable
         }
     }
 
-    /// <summary>
-    /// Closes <paramref name="tab"/>. One with unsaved changes is shown first, then asked about, and stays on Cancel or when its
-    /// Save is refused.
-    /// </summary>
-    public async Task CloseAsync(WorkspaceTab tab)
+    private bool HasRoom()
     {
-        if (!CanClose(tab, Tabs))
+        lock (_gate)
         {
-            return;
-        }
-
-        // Its form goes too, for a fresh one the next time: what's picked in it but isn't a change to save would still be there.
-        // Once the window has moved on, so its page doesn't put the fresh one's address in the history.
-        if (tab.Record is { IsBlank: true } blank)
-        {
-            Leave(tab.Screen);
-            await ArriveAsync(_ => true);
-            await blank.CloseAsync();
-            return;
-        }
-
-        // In the screen showing, its page follows the tab the view shows as it asks: a move from here as well would put the address in the
-        // history twice.
-        if (tab.IsDirty && tab.Screen != Showing)
-        {
-            Show(tab);
-        }
-
-        // Its page may not be up yet to answer what its form asks.
-        using (tab.Form is ScreenState screen ? _confirmations.AnswerFor(screen) : null)
-        {
-            var isClosed = tab.Record is { } record
-                ? await record.CloseAsync()
-                : tab.Form is not { } form || await form.ResolveUnsavedChangesAsync(revert: true);
-            if (!isClosed)
+            if (_tabs.Count < MostTabs)
             {
-                return;
+                return true;
             }
         }
 
-        // The screen showing stays once its last record has closed, on a new one, its list there to pick another from.
-        if (IsScreen(tab) || (tab.Screen != Showing && ViewOf(tab.Screen)?.Records.All(record => record.IsBlank) != false))
+        _notices.ShowError(NoRoom);
+        _saysNoRoom = true;
+        return false;
+    }
+
+    private void OnNotice(NoticeKind kind, string? message)
+    {
+        if (kind == NoticeKind.Error)
         {
-            Leave(tab.Screen);
+            _saysNoRoom = false;
         }
     }
 
@@ -342,113 +429,312 @@ public sealed class WorkspaceState : IDisposable
         }
     }
 
-    // The tab before it shows in its place, or else the one after, as a view's tabs do.
-    private void Leave(OpenScreen screen)
+    private void Go(string address, Intent intent)
     {
-        var at = Tabs.ToList().FindIndex(tab => tab.Screen == screen);
-        lock (_gate)
+        _intent = intent;
+        try
         {
-            _open.Remove(screen);
+            _navigation.NavigateTo(address);
+        }
+        finally
+        {
+            (_intent, _step) = (Intent.Unsaid, null);
+        }
+    }
+
+    // Before the window moves, so the page that opens finds the record its tab has.
+    private ValueTask OnMoving(LocationChangingContext context)
+    {
+        // The router hears of a move before this does, and the page it opens may move on at once.
+        if (_arrivedAt != _navigation.ScreenPath())
+        {
+            Arrive(_navigation.ScreenPath(), isReplaced: false);
         }
 
-        if (screen == Showing && Tabs is { Count: > 0 } left)
+        var path = _navigation.ScreenPath(context.TargetLocation);
+        if (At(path) is { } screen)
         {
-            Show(left[Math.Max(at - 1, 0)]);
+            if (Plan(path, screen, context.IsNavigationIntercepted) is { } move)
+            {
+                _asked.Add(move);
+            }
+            else
+            {
+                context.PreventNavigation();
+            }
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    /// <summary>What a move to <paramref name="path"/> does to the tabs; null when it needs one there's no room for, which is said.</summary>
+    private Move? Plan(string path, OpenScreen screen, bool isLink)
+    {
+        var active = _active;
+        if (TabAt(path) is { } open)
+        {
+            return MoveTo(open, path, isLink);
+        }
+
+        // Within a record screen the record showing gives way: its view asks about it.
+        var isBeside = _intent is Intent.Beside or Intent.Last
+            || (_intent == Intent.Unsaid && active is not null && active.Screen != screen && !active.Screen.IsHome && (isLink || IsDirty(active)));
+        if (isBeside && _intent != Intent.Last && active?.Screen == screen)
+        {
+            isBeside = false;
+        }
+
+        if (isBeside && !HasRoom())
+        {
+            return null;
+        }
+
+        var tab = isBeside || active is null ? new Tab(screen) : active;
+        var record = tab == active && tab.Screen == screen ? tab.Record : ViewOf(screen)?.ShowBlank(IsTaken);
+        return new(path, tab, record, _intent == Intent.Last, null, _step);
+    }
+
+    /// <summary>A move to <paramref name="open"/>, the tab that has <paramref name="path"/> already.</summary>
+    private Move MoveTo(Tab open, string path, bool isLink)
+    {
+        var active = _active;
+        // Left before its record was read, it opens it now.
+        if (open != active && WaitingOf(open) is { } waiting)
+        {
+            RecordOf(open)?.Activate(int.Parse(waiting[(waiting.LastIndexOf('/') + 1)..], CultureInfo.InvariantCulture));
+        }
+
+        var isPicked = _intent == Intent.InPlace || (_intent == Intent.Unsaid && isLink);
+        return new(path, open, open.Record, false, open != active && isPicked && active is { Screen.IsHome: true } ? active : null, open == active ? _step : null);
+    }
+
+    private bool IsTaken(object record)
+    {
+        lock (_gate)
+        {
+            return _tabs.Exists(tab => tab.Record == record) || _asked.Exists(move => move.Record == record);
+        }
+    }
+
+    private void OnMoved(object? sender, LocationChangedEventArgs e) => Arrive(_navigation.ScreenPath(), e.HistoryEntryState == AddressMove.Replaced);
+
+    // The window shows path now. While it's a bare address no screen is at (stock-control), its page moves on from it.
+    private void Arrive(string path, bool isReplaced)
+    {
+        _arrivedAt = path;
+        if (At(path) is { } screen)
+        {
+            var asked = _asked.FindLastIndex(move => string.Equals(move.Path, path, StringComparison.OrdinalIgnoreCase));
+            var move = asked < 0 ? null : _asked[asked];
+            _asked.RemoveRange(0, asked + 1);
+
+            // Not told of beforehand, or the tab has closed meanwhile: as the address alone says.
+            if (move is null or { Tab.IsClosed: true })
+            {
+                move = Plan(path, screen, isLink: false);
+            }
+
+            if (move is not null)
+            {
+                Take(move, screen, isReplaced);
+            }
         }
 
         ClearNoRoom();
         Changed?.Invoke();
     }
 
+    private void Take(Move move, OpenScreen screen, bool isReplaced)
+    {
+        var tab = move.Tab;
+        (OpenScreen Screen, object? Record) left;
+        lock (_gate)
+        {
+            if (!_tabs.Contains(tab))
+            {
+                _tabs.Insert(move.IsLast || _active is null ? _tabs.Count : _tabs.IndexOf(_active) + 1, tab);
+            }
+
+            if (move.Closes is { } home)
+            {
+                _tabs.Remove(home);
+                home.IsClosed = true;
+            }
+
+            left = (tab.Screen, tab.Record);
+            (tab.Screen, tab.Record) = (screen, move.Record);
+            Remember(tab, EntryOf(move.Path, screen), move.Step, isReplaced || tab != _active);
+            _active = tab;
+        }
+
+        if (left.Record != move.Record)
+        {
+            Release(left.Screen, left.Record);
+        }
+    }
+
+    // A new record's place is the next one's in its screen: it's gone from its form by then.
+    private void Remember(Tab tab, string entry, int? step, bool isReplaced)
+    {
+        var history = tab.History;
+        if (step is { } at && at < history.Count)
+        {
+            tab.At = at;
+            isReplaced = true;
+        }
+
+        if (tab.At < 0)
+        {
+            history.Add(entry);
+            tab.At = 0;
+            return;
+        }
+
+        if (isReplaced || history[tab.At] == entry || (IsNew(history[tab.At]) && ScreenOf(history[tab.At]) == tab.Screen))
+        {
+            history[tab.At] = entry;
+        }
+        else
+        {
+            history.RemoveRange(tab.At + 1, history.Count - tab.At - 1);
+            history.Add(entry);
+            tab.At++;
+        }
+
+        // One that couldn't be read gave its place back to the one before it.
+        if (tab.At > 0 && history[tab.At - 1] == entry)
+        {
+            history.RemoveAt(tab.At--);
+        }
+    }
+
+    private string EntryOf(string path, OpenScreen screen) =>
+        screen.IsHome ? HomeAddress
+        : ViewOf(screen) is { Form: null } && path.StartsWith(screen.Address + "/new", StringComparison.OrdinalIgnoreCase) ? screen.Address
+        : path;
+
+    /// <summary>Whether <paramref name="entry"/> is a new record's.</summary>
+    private bool IsNew(string entry) => ScreenOf(entry) is { } screen && ViewOf(screen) is { Form: null } && entry == screen.Address;
+
+    private static OpenScreen? ScreenOf(string entry) => At(entry);
+
+    /// <summary>
+    /// Where in the history of the tab showing Back or Forward goes; null when there's nothing that way. Past what another tab has, and past
+    /// a new record in the screen showing, which is no longer there.
+    /// </summary>
+    private int? StepTo(int by)
+    {
+        if (_active is not { } tab)
+        {
+            return null;
+        }
+
+        lock (_gate)
+        {
+            for (var at = tab.At + by; at >= 0 && at < tab.History.Count; at += by)
+            {
+                var entry = tab.History[at];
+                if (entry == HomeAddress ? !tab.Screen.IsHome : (TabAt(entry) is not { } open || open == tab) && !(IsNew(entry) && ScreenOf(entry) == tab.Screen))
+                {
+                    return at;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private void Release(OpenScreen screen, object? record)
+    {
+        if (record is not null && !IsTaken(record))
+        {
+            ViewOf(screen)?.Records.FirstOrDefault(open => open.Key == record)?.Release();
+        }
+    }
+
     private static string HomeAddress => MenuEntry.Home.Address!;
 
-    private OpenScreen? Showing => At(_navigation.ScreenPath());
+    // The first of home, home/2, home/3… that no tab is at.
+    private string FreeHome()
+    {
+        lock (_gate)
+        {
+            return Enumerable.Range(1, _tabs.Count + 1).Select(n => n == 1 ? HomeAddress : FormattableString.Invariant($"{HomeAddress}/{n}"))
+                .First(address => !_tabs.Exists(tab => tab.Screen.Address == address));
+        }
+    }
 
     private static OpenScreen? At(string path) =>
         AppMenu.ScreenAt(path) is { } entry ? new(entry, entry == MenuEntry.Home ? path.ToLowerInvariant() : entry.Address!) : null;
 
     private IWorkspaceView? ViewOf(OpenScreen screen) => _views.FirstOrDefault(view => view.Address == screen.Address);
 
-    private IEnumerable<WorkspaceTab> TabsOf(OpenScreen screen, bool isShowing)
-    {
-        var module = AppMenu.ModuleOf(screen.Entry);
-        var view = ViewOf(screen);
-        return view is { Records: { Count: > 0 } records }
-            ? records.Select(record => new WorkspaceTab(module, screen, record, record.Form, isShowing && record.IsActive))
-            : [new WorkspaceTab(module, screen, null, view?.Form, isShowing)];
-    }
+    private WorkspaceRecord? RecordOf(Tab tab) => tab.Record is { } key ? ViewOf(tab.Screen)?.Records.FirstOrDefault(record => record.Key == key) : null;
 
-    private void OnMoved(object? sender, LocationChangedEventArgs e)
-    {
-        // Home, as the Menu, Find and Back have it, is one open already, whichever: only the + opens another.
-        if (Showing is { IsHome: true } home && OpenHomeBut(home) is { } other)
-        {
-            _navigation.NavigateTo(other.Address, replace: true);
-            return;
-        }
-
-        // Said by what's picked, not read from the event: the web view tells of Back as it does of a link.
-        var left = _leaving is { } picked && picked == _at ? picked : null;
-        (_at, _leaving) = (Showing, null);
-        if (_at is { } screen)
-        {
-            if (left is not null && !screen.IsHome)
-            {
-                TakePlace(left, screen);
-            }
-
-            Open(screen);
-        }
-
-        Changed?.Invoke();
-    }
-
-    // The Home to show for one that isn't open: the one showing, or else the first; null when it's open itself, or none is.
-    private OpenScreen? OpenHomeBut(OpenScreen home)
+    private bool IsDirty(Tab tab)
     {
         lock (_gate)
         {
-            return _open.Contains(home) ? null : _at is { IsHome: true } at && _open.Contains(at) ? at : _open.Find(screen => screen.IsHome);
+            return Drawn(tab).IsDirty;
         }
     }
 
-    // The Home's tab is the screen's now; one open already has its own, and the Home's just goes.
-    private void TakePlace(OpenScreen home, OpenScreen screen)
+    private WorkspaceTab Drawn(Tab tab)
+    {
+        var record = RecordOf(tab);
+        return new(tab, AppMenu.ModuleOf(tab.Screen.Entry), tab.Screen, record, record?.Form ?? ViewOf(tab.Screen)?.Form, WaitingOf(tab), tab == _active);
+    }
+
+    /// <summary>
+    /// The address of the saved record <paramref name="tab"/> was to show and never got to, as another tab showed before its view had read
+    /// it; null for any other, or once another tab has the record.
+    /// </summary>
+    private string? WaitingOf(Tab tab)
     {
         lock (_gate)
         {
-            var at = _open.IndexOf(home);
-            if (at >= 0 && _open.Contains(screen))
-            {
-                _open.RemoveAt(at);
-            }
-            else if (at >= 0)
-            {
-                _open[at] = screen;
-            }
+            return RecordOf(tab) is { IsBlank: true } && tab.At >= 0 && tab.History[tab.At] is var entry && ScreenOf(entry) == tab.Screen && !IsNew(entry)
+                && !_tabs.Exists(other => HasRecordAt(other, entry)) ? entry : null;
         }
     }
 
-    private void Open(OpenScreen screen)
+    private bool HasRecordAt(Tab tab, string path) => string.Equals(RecordOf(tab)?.Address, path, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The tab that shows <paramref name="path"/>: a record's, or a screen's that opens none. A record screen's bare address is the tab
+    /// showing's, if it's at that screen: any other tab there has a record of its own.
+    /// </summary>
+    private Tab? TabAt(string path)
     {
+        if (At(path) is not { } screen)
+        {
+            return null;
+        }
+
         lock (_gate)
         {
-            if (!_open.Contains(screen))
-            {
-                _open.Add(screen);
-            }
+            return ViewOf(screen) is not { Form: null } ? _tabs.Find(tab => tab.Screen == screen)
+                : string.Equals(path, screen.Address, StringComparison.OrdinalIgnoreCase) ? (_active?.Screen == screen ? _active : null)
+                : _tabs.Find(tab => tab.Screen == screen && HasRecordAt(tab, path))
+                    ?? _tabs.Find(tab => tab.Screen == screen && string.Equals(WaitingOf(tab), path, StringComparison.OrdinalIgnoreCase));
         }
     }
 
-    // A record kept open in a screen that hasn't been opened (the orders Reorder Stock makes) opens its screen's tabs. The preview
-    // doesn't, nor a blank one kept: every record screen has a blank one from the start.
+    // A record its view opened to be kept (the orders Reorder Stock makes) has a tab, beside the others of its screen or the one showing.
     private void OnViewsChanged()
     {
-        foreach (var view in _views.Where(view => view.Records.Any(record => record is { IsPreview: false, IsBlank: false })))
+        foreach (var view in _views)
         {
-            if (At(view.Address) is { } screen)
+            foreach (var record in view.Records.Where(record => record.IsKept && !IsTaken(record.Key)))
             {
-                Open(screen);
+                var screen = At(view.Address)!;
+                var tab = new Tab(screen) { Record = record.Key, At = 0 };
+                tab.History.Add(record.Address);
+                lock (_gate)
+                {
+                    var last = _tabs.FindLastIndex(open => open.Screen == screen);
+                    _tabs.Insert((last >= 0 ? last : _active is null ? _tabs.Count - 1 : _tabs.IndexOf(_active)) + 1, tab);
+                }
             }
         }
 
@@ -464,7 +750,7 @@ public sealed class WorkspaceState : IDisposable
         foreach (var view in _views)
         {
             view.Changed -= OnViewsChanged;
-            view.HasRoomFor = null;
+            view.MayAddTab = null;
         }
     }
 }

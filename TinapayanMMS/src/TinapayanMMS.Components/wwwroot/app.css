@@ -1342,27 +1342,16 @@ textarea.e-input::placeholder,
     background: color-mix(in srgb, rgb(76, 79, 105) 14%, var(--card-background));
 }
 
-/* The preview says so with an eye after its name, in reach however long the name is; its name is as the others'. */
 .workspace-tabs .record-tab-link {
     display: flex;
     flex: 1;
     align-items: center;
 }
 
-.workspace-tabs .record-tab.preview .record-tab-link {
-    font-style: normal;
-}
-
 .workspace-tab-title {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-.workspace-tabs .record-tab-link .preview-glyph {
-    flex: none;
-    margin: 0 2px 0 6px;
-    color: var(--muted-foreground);
 }
 
 /* The only tab has no ✕ after its name. */

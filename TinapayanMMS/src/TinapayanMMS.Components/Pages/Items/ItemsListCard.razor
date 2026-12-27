@@ -43,8 +43,7 @@
                     CanDrag="_ => false"
                     IsEditing="IsEditing"
                     MenuFor="r => CanEdit ? List.TreeMenuFor(r) : []"
-                    Shortcut="g => CanEdit ? List.TreeShortcut(g) : null"
-                    DoubleClick="List.KeepOpen">
+                    Shortcut="g => CanEdit ? List.TreeShortcut(g) : null">
             <RowTemplate Context="row">
                 <span class="col-first">@RowContent(row, List, InactiveMark(row))</span>
                 <span class="col-category" data-title="@(row.IsNew ? null : row.Item.CategoryName)">@(row.IsNew ? null : row.Item.CategoryName ?? "—")</span>

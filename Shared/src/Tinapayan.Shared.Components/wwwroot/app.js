@@ -1419,8 +1419,9 @@ window.tinapayan = {
     // its buttons are, in device pixels, so Windows takes the rest of the bar as the window's caption (IAppWindow): told
     // again whenever the bar or anything in it moves or changes size, as the window is resized or maximized, the heading
     // changes, or the Vim keys' mode shows. And Back and Forward follow the web view's history (the Navigation API), on
-    // every move from one address to another. Returns an object whose dispose() stops both.
-    watchTitleBar(bar, dotNet) {
+    // every move from one address to another, but with followsHistory false: the app keeps its own (window.tinapayanHistory, which the
+    // Vim keys' H and L go by). Returns an object whose dispose() stops both.
+    watchTitleBar(bar, dotNet, followsHistory = true) {
         let queued = false;
         const device = r => {
             const scale = window.devicePixelRatio || 1;
@@ -1472,8 +1473,10 @@ window.tinapayan = {
         const history = () => dotNet.invokeMethodAsync(
             "HistoryChanged", window.navigation?.canGoBack ?? true, window.navigation?.canGoForward ?? true)
             .catch(error => console.error("Back and Forward weren't updated.", error));
-        window.navigation?.addEventListener("currententrychange", history);
-        history();
+        if (followsHistory) {
+            window.navigation?.addEventListener("currententrychange", history);
+            history();
+        }
 
         return {
             dispose: () => {

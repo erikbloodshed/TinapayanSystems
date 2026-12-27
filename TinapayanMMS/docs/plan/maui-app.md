@@ -16,14 +16,15 @@ changes is what lies behind them: the app holds no database, and signing in is a
   mode, Find and Lock, then Minimize, Maximize and Close), and
   Windows takes the gaps between its buttons as the caption. Anything clickable added to the bar must be a `button`,
   `a` or `input`, or it's taken as caption.
-- **A row under it** (`Layout/WorkspaceBar.razor`, ADR 0056) with the Menu's button, Back, Forward and **the window's tabs**: a tab
-  a record open, whichever screen it's in, or a tab for a screen that opens none. A record screen with nothing open shows a new form
-  (the repository's ADR 0017), whose tab stands for the screen: its ✕ closes the screen. `WorkspaceState` orders them; each screen's
-  state owns its forms and tells of them through `IWorkspaceView`. Their icon is their module's. The + after them opens another Home
-  (`home/2`), and what's picked on a Home takes its place in the strip. They narrow
-  to fit, and a tenth is refused (ADR 0057): what would add a tab asks `WorkspaceState` for room first. A locked window hasn't got it. Ctrl+Tab,
-  Ctrl+Shift+Tab and Ctrl+W (`workspace-tabs.js`) leave the field with the cursor first, as Ctrl+S does, and do nothing under a dialog
-  or the Menu.
+- **A row under it** (`Layout/WorkspaceBar.razor`, ADR 0056) with the Menu's button, Back, Forward and **the window's tabs**, as inFlow's
+  (ADR 0058). A tab is a place: it shows a screen, has a record of its own there, and a history of its own. `WorkspaceState` has them, and each screen's
+  state owns its forms and tells of them through `IWorkspaceView`. **Whatever opens a screen says how**: `OpenAsync` takes the tab showing, asking first
+  about its changes (the Menu, Find, Home's shortcuts, a screen's button); `OpenBeside` adds a tab beside it (a record from inside a screen), as an `<a href>`
+  does by itself. A record, or a screen that opens none, is in one tab, which is gone to. `StepHistoryAsync` is Back and Forward, wherever they're
+  asked for: the web view keeps no history. A record screen with nothing open shows a new form (the repository's ADR 0017). Each tab's icon is its
+  module's. The + after them adds a Home (`home/2`). They narrow to fit, and a tenth is refused (ADR 0057). A locked window hasn't got them. Ctrl+Tab,
+  Ctrl+Shift+Tab, Ctrl+W, Alt+Left and Alt+Right (`workspace-tabs.js`) leave the field with the cursor first, as Ctrl+S does, and do nothing under a
+  dialog, nor the first three under the Menu.
 - **A form's buttons** are `Shared/FormToolbar.razor`'s, in one order on every form: the form gives the commands its step and the
   user's rights allow, and its own buttons as content, the one in the accent last.
 - **The Menu**, as inFlow's (`Layout/MainMenu.razor`): one panel over the screen, from the row's button or F10, with

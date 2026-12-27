@@ -1,7 +1,7 @@
 @using System.Reactive.Linq
 @implements IAsyncDisposable
 @inject QuickFindState Find
-@inject NavigationManager Navigation
+@inject WorkspaceState Workspace
 @inject IJSRuntime JS
 @inject IServiceProvider Provider
 
@@ -37,7 +37,7 @@
                         {
                             var result = Find.Results[row];
                             <tr @key="result" id="@RowId(row)" class="@(ReferenceEquals(result, Find.SelectedResult) ? "selected" : "")"
-                                @onclick="() => Find.SelectedResult = result" @ondblclick="() => OpenResult(result)">
+                                @onclick="() => Find.SelectedResult = result" @ondblclick="() => OpenResultAsync(result)">
                                 <td class="cell-text">@result.Name</td>
                                 <td class="cell-text muted">@result.Kind</td>
                                 <td class="cell-text muted">@result.Group</td>
@@ -53,7 +53,7 @@
         </Content>
     </DialogTemplates>
     <DialogButtons>
-        <DialogButton Content="Open" IsPrimary="true" Disabled="Find.SelectedResult is null" OnClick="() => OpenResult(Find.SelectedResult)" />
+        <DialogButton Content="Open" IsPrimary="true" Disabled="Find.SelectedResult is null" OnClick="() => OpenResultAsync(Find.SelectedResult)" />
         <DialogButton Content="Close" OnClick="Close" />
     </DialogButtons>
 </SfDialog>
@@ -99,7 +99,7 @@
     {
         if (e.Key == "Enter")
         {
-            OpenResult(Find.SelectedResult);
+            await OpenResultAsync(Find.SelectedResult);
             return;
         }
 
@@ -122,8 +122,8 @@
         await JS.InvokeVoidAsync("tinapayan.scrollIntoView", RowId(next));
     }
 
-    // The match opens on its own screen at its own address: the screen being left asks about its unsaved changes first.
-    private void OpenResult(FoundRecord? result)
+    // The match takes the tab showing, which asks about its unsaved changes first, or is gone to in the tab that has it.
+    private async Task OpenResultAsync(FoundRecord? result)
     {
         if (result is null)
         {
@@ -131,7 +131,7 @@
         }
 
         _open = false;
-        Navigation.NavigateTo(result.Address);
+        await Workspace.OpenAsync(result.Address);
     }
 
     // A row's id, by its place in the list: an order and what came in on it share one address (docs/adr/0027, 0045).

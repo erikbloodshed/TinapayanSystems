@@ -52,7 +52,6 @@ public class HomeTests
         await home.WaitForAssertionAsync(() => home.FindAll(".home-to-receive tbody a").Should().HaveCount(3));
 
         // The page's link does the move, which here is only told of.
-        await home.Find(".home-to-receive tbody a").ClickAsync(new());
         await home.InvokeAsync(() => navigation.NavigateTo("purchase-orders/3"));
 
         workspace.Tabs.Should().ContainSingle().Which.Screen.Address.Should().Be("purchase-orders");

@@ -4,6 +4,7 @@
 @inherits RecordViewBase<PurchaseOrdersState, PurchaseOrderForm>
 @implements IReloadsOnChanges
 @inject CurrentUserState CurrentUser
+@inject TinapayanMMS.Components.Layout.WorkspaceState Workspace
 
 <PageTitle>@(State!.Form?.Number ?? "Purchase Orders") · TinapayanMMS</PageTitle>
 
@@ -13,7 +14,7 @@
     <FormsListCard List="State!.List" Title="Purchase Orders" NewTooltip="New Purchase Order" CanEdit="_canEdit"
                    SearchHint="Search orders or supplier" NumberHeading="PO Number" DateHeading="Date Created">
         <Toolbar>
-            <ActionButton Icon="AppIcon.Calculate" Tooltip="Reorder Stock" Flat="true" OnClick="@(() => MoveAddressTo("reorder-stock"))" />
+            <ActionButton Icon="AppIcon.Calculate" Tooltip="Reorder Stock" Flat="true" OnClick="@(() => Workspace.OpenAsync("reorder-stock"))" />
         </Toolbar>
     </FormsListCard>
 

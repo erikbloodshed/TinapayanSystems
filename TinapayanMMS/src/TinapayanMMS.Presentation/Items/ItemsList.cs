@@ -21,11 +21,9 @@ public interface IItemsListHost : IRecordListHost
 
     void Pick(ItemSummary item);
 
-    void KeepOpen(ItemSummary item);
+    void StartNew(int? categoryId);
 
-    bool StartNew(int? categoryId);
-
-    bool StartCopyOf(ItemSummary item);
+    void StartCopyOf(ItemSummary item);
 
     void NameNew(string name);
 
@@ -68,7 +66,11 @@ public sealed class ItemsList : RecordList, IListTreeScreen
         CopyItemCommand = new ScreenCommand<ItemRow>(async row =>
         {
             var isStarted = false;
-            await host.AfterUnsavedChangesAsync(() => isStarted = host.StartCopyOf(row.Item));
+            await host.AfterUnsavedChangesAsync(() =>
+            {
+                host.StartCopyOf(row.Item);
+                isStarted = true;
+            });
             if (isStarted)
             {
                 Copied?.Invoke();
@@ -193,14 +195,6 @@ public sealed class ItemsList : RecordList, IListTreeScreen
         }
     }
 
-    public void KeepOpen(ItemRow row)
-    {
-        if (!row.IsNew)
-        {
-            _host.KeepOpen(row.Item);
-        }
-    }
-
     private async Task MoveItemsAsync(IReadOnlyList<ItemMove> moves, bool isUndo)
     {
         if (moves.Count == 0)
@@ -306,11 +300,7 @@ public sealed class ItemsList : RecordList, IListTreeScreen
     {
         CancelTreeName();
         SearchText = string.Empty;
-        if (!_host.StartNew(categoryId))
-        {
-            return;
-        }
-
+        _host.StartNew(categoryId);
         const string title = "New item";
         var row = Table.BeginNewItem(new ItemSummary(0, title, _host.EditingCategoryId, CategoryNameOf(_host.EditingCategoryId), string.Empty, 0m, true, null, null));
         ListNaming.Start(row, title);

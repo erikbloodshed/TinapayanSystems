@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Serilog;
 using Tinapayan.Shared.Presentation.Screens;
+using Tinapayan.Shared.Testing.Screens;
 using ILogger = Serilog.ILogger;
 
 namespace Tinapayan.Shared.Presentation.Tests.Screens;
@@ -33,7 +34,14 @@ public class RecordViewStateTests
             Starts++;
         }
 
-        public Task<bool> ResolveUnsavedChangesAsync(bool revert) => Task.FromResult(true);
+        /// <summary>Whether what's typed may go; asked, it's thrown away.</summary>
+        public bool MayGo { get; set; } = true;
+
+        public Task<bool> ResolveUnsavedChangesAsync(bool revert)
+        {
+            HasUnsavedChanges &= !MayGo;
+            return Task.FromResult(MayGo);
+        }
 
         public void FollowOwnSaveOf(IEnumerable<int> ids)
         {
@@ -67,7 +75,7 @@ public class RecordViewStateTests
 
         public void OpenKept(int id) => OpenInTab(id, keep: true, note => note.RecordId = id);
 
-        public bool StartNew() => OpenDraft(static note => note.StartNew());
+        public Task StartNewAsync() => AfterUnsavedChangesAsync(() => OpenDraft(static note => note.StartNew()));
 
         public Task DeleteAsync(int id)
         {
@@ -183,35 +191,48 @@ public class RecordViewStateTests
     }
 
     [Test]
-    public void With_no_room_for_another_tab_what_shows_stays_and_a_free_one_is_still_used()
+    public async Task Opening_in_place_whats_picked_and_New_take_the_form_showing_once_its_changes_may_go()
     {
-        using var notes = new Notes();
-        List<int> asked = [];
-        notes.HasRoomFor = count =>
-        {
-            asked.Add(count);
-            return count <= 2;
-        };
-
-        notes.TabsWithNew.Should().Be(1);
+        using var notes = new Notes { OpensInPlace = true };
+        var form = notes.Form!;
         notes.OpenRecord(7);
-        asked.Should().BeEmpty("the untouched one's tab is free");
-        notes.OpenKept(8);
-        var showing = notes.Form!;
-        showing.HasUnsavedChanges = true;
+        form.HasUnsavedChanges = true;
+        form.MayGo = false;
 
-        notes.OpenKept(9);
-        notes.Tabs.All.Select(tab => tab.RecordId).Should().Equal(7, 8);
-        notes.OpenRecord(9);
-        (notes.Tabs.Active!.RecordId, notes.Tabs.All.Count).Should().Be((9, 2), "the preview's is free too");
-
-        notes.Form!.HasUnsavedChanges = true;
-        notes.TabsWithNew.Should().Be(3);
-        notes.StartNew().Should().BeFalse();
-        notes.OpenRecord(10);
-        notes.Tabs.All.Select(tab => (tab.RecordId, tab.IsPreview)).Should().Equal((9, true), (8, false));
         notes.OpenRecord(8);
-        notes.Form.Should().BeSameAs(showing, "one open already needs no room");
+        await notes.StartNewAsync();
+        await form.WhenIdleAsync();
+        (form.RecordId, form.HasUnsavedChanges).Should().Be((7, true));
+
+        form.MayGo = true;
+        notes.OpenRecord(8);
+        await Settle.UntilAsync(form, () => form.RecordId == 8);
+        await notes.StartNewAsync();
+        (notes.Form, form.RecordId, notes.Tabs.All.Count).Should().Be((form, 0, 1));
+
+        notes.OpenRecord(8);
+        await notes.DeleteAsync(8);
+        (notes.Form, form.RecordId, form.IsDisposed).Should().Be((form, 0, false), "its tab is the window's");
+    }
+
+    [Test]
+    public void The_window_has_a_new_record_for_each_tab_that_comes_to_the_view_and_lets_go_of_one()
+    {
+        using var notes = new Notes { OpensInPlace = true };
+        var first = notes.ShowBlank(_ => false);
+        notes.Tabs.All.Should().ContainSingle("the one it opened on is free").Which.Should().BeSameAs(first);
+
+        var second = notes.ShowBlank(tab => tab == first);
+        (notes.Tabs.Active, second.Form.Starts, notes.Tabs.All.Count).Should().Be((second, 1, 2));
+        notes.OpenRecord(7);
+        notes.ShowBlank(tab => tab == second).Should().BeSameAs(first);
+        notes.OpenRecord(7);
+        (notes.Tabs.Active, first.RecordId).Should().Be((second, 0), "a record shows in one tab");
+
+        second.Form.HasUnsavedChanges = true;
+        notes.Release(second);
+        second.Form.IsDisposed.Should().BeTrue("the window has asked");
+        notes.Tabs.All.Should().Equal(first);
     }
 
     [Test]
