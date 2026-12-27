@@ -64,6 +64,8 @@ public static class AppIcons
         AppIcon.Warning => "exclamation-triangle",
         AppIcon.Back => "arrow-left",
         AppIcon.Forward => "arrow-right",
+        AppIcon.ScrollLeft => "chevron-left",
+        AppIcon.ScrollRight => "chevron-right",
         AppIcon.Download => "download",
         AppIcon.Upload => "upload",
         AppIcon.Lock => "lock",

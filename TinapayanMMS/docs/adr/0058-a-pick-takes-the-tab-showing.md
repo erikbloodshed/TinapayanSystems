@@ -3,7 +3,7 @@
 **Status:** Accepted, 2026-12-27, the owner: "as long as you didn't add a tab using the "+" tab. All other views will reuse the open tab.
 If you use the navigation to select the item you want to open it will reuse the active open tab … I want it to be similar to how inflow tabs
 work." Amends ADR 0056 (which tab a thing opens in, the preview tab, Back and Forward) and ADR 0057 (what's refused with nine open).
-Amended the same day (below).
+Amended the same day (below). Twenty can be open, not nine, by ADR 0059.
 
 ## Context
 

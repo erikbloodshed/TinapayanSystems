@@ -45,8 +45,8 @@ public sealed record WorkspaceTab(object Key, MenuModule Module, OpenScreen Scre
 /// </summary>
 public sealed class WorkspaceState : IDisposable
 {
-    /// <summary>The most tabs open at once (docs/adr/0057): about as many as show their whole names across the shop's screens.</summary>
-    public const int MostTabs = 9;
+    /// <summary>The most tabs open at once (docs/adr/0059).</summary>
+    public const int MostTabs = 20;
 
     private static readonly string NoRoom = FormattableString.Invariant($"Limit of {MostTabs} tabs reached. Close one first.");
 

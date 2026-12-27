@@ -1,6 +1,7 @@
 # 0057. At most nine tabs, narrowed to fit
 
-**Status:** Accepted, 2026-12-27, the owner: "in Inflow the behavior is when the tabs does not fit the tab bar, the tabs is resized so
+**Status:** Superseded by [ADR 0059](0059-twenty-tabs-scrolled-by-buttons.md), 2026-12-27.
+Accepted, 2026-12-27, the owner: "in Inflow the behavior is when the tabs does not fit the tab bar, the tabs is resized so
 that all the tabs does fit", "the tabs has a narrow space between them so that tabs can be distinguishable to each other", and "the tabs
 open should have a maximum number so that the user can close some when the tabs does not fit the tab bar". Amends ADR 0056.
 

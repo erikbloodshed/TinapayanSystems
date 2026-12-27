@@ -79,7 +79,8 @@ it, so everyone sees the same stock.
   - **✕** closes a tab, asking first if it holds changes, and the one after it shows. The only tab has no ✕. From the keyboard, **Ctrl+Tab** goes to the next
     tab, **Ctrl+Shift+Tab** to the one before, and **Ctrl+W** closes the one showing.
   - A tab keeps its screen's name, such as **Purchase Orders** or **Items**, whichever record you open in it. Point at it to see which one that is.
-  - The tabs get narrower as you open more, so they all fit. At most **9** can be open: for another, close one first.
+  - With more tabs than fit, **‹** and **›** show after them: click one to scroll to the rest, or roll the mouse wheel over the tabs. At most
+    **20** can be open: for another, close one first.
 - **A record screen opens on a new form**, ready to type in. Click a record in its list to open that instead.
 - **What you see depends on your rights.** A screen you have no right to see isn't in the Menu, on Home or in Find.
 - **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's, supplier's or screen's name, or of a

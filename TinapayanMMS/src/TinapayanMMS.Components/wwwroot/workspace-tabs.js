@@ -124,13 +124,51 @@ export function watchTabKeys(dotNet) {
     };
 }
 
-// The window's tabs (Layout/WorkspaceTabs.razor), when there are more than fit: the wheel over them scrolls them sideways, as they
-// show no scroll bar. The listener goes with the strip.
-export function scrollByWheel(strip) {
+// The window's tabs (Layout/WorkspaceTabs.razor), when there are more than fit: the two buttons after them scroll them sideways, four
+// fifths of what shows at a press, and so does the wheel, as they show no scroll bar. The buttons show only then, the one with nothing
+// further its way greyed out, and leave the cursor in its field. As the room for the tabs changes, the one showing is kept in view.
+// All of it goes with the strip.
+export function scrollTabs(strip) {
+    const view = strip.querySelector(".workspace-tabs-view");
+    const row = view.firstElementChild;
+    const buttons = strip.querySelector(".workspace-tabs-scroll");
+    const [left, right] = buttons.children;
+    const add = strip.querySelector(".workspace-new-tab");
+
+    // Where a press is scrolling to: one more before it's there goes on from that.
+    let goal = null;
+    const scroll = by => {
+        const furthest = view.scrollWidth - view.clientWidth;
+        goal = Math.min(Math.max((goal ?? view.scrollLeft) + by * 0.8 * view.clientWidth, 0), furthest);
+        view.scrollTo({ left: goal, behavior: "smooth" });
+    };
+    left.addEventListener("click", () => scroll(-1));
+    right.addEventListener("click", () => scroll(1));
+    buttons.addEventListener("mousedown", e => e.preventDefault());
+    view.addEventListener("scrollend", () => { goal = null; });
     strip.addEventListener("wheel", e => {
-        if (e.deltaY !== 0 && strip.scrollWidth > strip.clientWidth) {
-            strip.scrollLeft += e.deltaY;
+        if (e.deltaY !== 0 && view.scrollWidth > view.clientWidth) {
+            view.scrollLeft += e.deltaY;
             e.preventDefault();
         }
     }, { passive: false });
+
+    const greyOut = () => {
+        left.disabled = view.scrollLeft < 1;
+        right.disabled = view.scrollLeft > view.scrollWidth - view.clientWidth - 1;
+    };
+    view.addEventListener("scroll", greyOut, { passive: true });
+
+    let room = 0;
+    const sizes = new ResizeObserver(() => {
+        // Against the room there is without them, or they'd be what they're needed for.
+        buttons.hidden = row.offsetWidth <= strip.clientWidth - add.offsetWidth;
+        if (view.clientWidth !== room) {
+            room = view.clientWidth;
+            row.querySelector(".active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+        greyOut();
+    });
+    sizes.observe(strip);
+    sizes.observe(row);
 }

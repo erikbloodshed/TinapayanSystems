@@ -1249,9 +1249,8 @@ textarea.e-input::placeholder,
 .tint-settings { --menu-tint: var(--card-border); }
 
 /* The row over the screen (Layout/WorkspaceBar.razor): the Menu's button, Back and Forward, then the window's tabs, which look as a
-   record view's strip does (base.css), but each in a shade of its own with a gap beside it. More than fit narrow together, as
-   inFlow's do; in a window too small even for that they scroll, by the wheel (workspace-tabs.js): a scroll bar would make the
-   row taller. */
+   record view's strip does (base.css), but each in a shade of its own with a gap beside it, and as wide as its name. More than
+   fit scroll, by the two buttons after them or the wheel (workspace-tabs.js): a scroll bar would make the row taller. */
 .workspace-bar {
     display: flex;
     flex: none;
@@ -1259,21 +1258,31 @@ textarea.e-input::placeholder,
 }
 
 .workspace-tabs {
+    display: flex;
     flex: 1;
-    gap: 4px;
     min-width: 0;
+}
+
+.workspace-tabs-view {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    /* The row's own padding, so the first tab scrolled to is at the row's start, and the last at its end. */
+    scroll-padding: 0 4px;
+}
+
+.workspace-tabs .record-tabs {
+    gap: 4px;
+    width: max-content;
     min-height: 32px;
     box-sizing: border-box;
     border-radius: 0;
-    scrollbar-width: none;
-
-    /* The tab scrolled to stops short of the + over the row's end. */
-    scroll-padding-right: 44px;
+    overflow: visible;
 }
 
 .workspace-tabs .record-tab {
-    flex: 0 1 auto;
-    min-width: 72px;
+    max-width: none;
 }
 
 .workspace-tabs .record-tab:not(.active, :hover) {
@@ -1286,8 +1295,8 @@ textarea.e-input::placeholder,
     font-size: 13px;
 }
 
-/* From seven tabs on they're drawn closer, so nine tabs' names show whole across the shop's screens: a name has the room its
-   hidden ✕ had, and the ✕ comes over the name's end under the pointer. */
+/* From seven tabs on they're drawn closer, so more of them show at once: a name has the room its hidden ✕ had, and the ✕ comes over
+   the name's end under the pointer. */
 .workspace-tabs:has(.record-tab:nth-child(7)) .record-tab {
     position: relative;
     font-size: 13px;
@@ -1319,34 +1328,29 @@ textarea.e-input::placeholder,
     align-items: center;
 }
 
-.workspace-tab-title {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 /* The only tab has no ✕ after its name. */
 .workspace-tabs .record-tab-link:last-child {
     padding-right: 12px;
 }
 
-/* After the last tab, and in reach at the row's end when there are more than fit. */
-.workspace-new-tab {
-    position: sticky;
-    right: 0;
+/* After the tabs, while there are more than fit, then the +, all as high as the row. */
+.workspace-tabs-scroll:not([hidden]) {
+    display: flex;
     flex: none;
-    align-self: stretch;
+}
+
+.workspace-tabs .titlebar-button {
     height: auto;
-    background: var(--card-border);
 }
 
-/* Pointed at or pressed, its tint lies over its own colour: no tab under it shows through. */
-.workspace-tabs .workspace-new-tab:hover:not(:disabled) {
-    background: linear-gradient(rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0.06)) var(--card-border);
+.workspace-tabs-scroll .titlebar-button {
+    width: 28px;
 }
 
-.workspace-tabs .workspace-new-tab:active:not(:disabled) {
-    background: linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12)) var(--card-border);
+/* A press on the one greyed out goes to the box they're in, so the cursor stays in its field (workspace-tabs.js): on a disabled
+   button it would take the cursor away, with nothing in the page told of it. */
+.workspace-tabs-scroll .titlebar-button:disabled {
+    pointer-events: none;
 }
 
 /* What's behind takes the click that closes the Menu (main-menu.js), and nothing else does. */

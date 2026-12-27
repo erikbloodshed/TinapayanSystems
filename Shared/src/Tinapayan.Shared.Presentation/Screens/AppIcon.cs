@@ -88,6 +88,12 @@ public enum AppIcon
     Warning,
     Back,
     Forward,
+
+    /// <summary>Scrolls tabs there's no room for into view: those before the ones showing.</summary>
+    ScrollLeft,
+
+    /// <summary>The same for those after them.</summary>
+    ScrollRight,
     Download,
     Upload,
 

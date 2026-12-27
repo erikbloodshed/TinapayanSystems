@@ -116,6 +116,37 @@ public class WorkspaceTabsTests
     }
 
     [Test]
+    public async Task The_buttons_that_scroll_the_tabs_are_the_pages_to_show()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await StartAsync(context, "home");
+
+        // Where workspace-tabs.js looks for the tabs, the buttons and the +.
+        strip.FindAll("nav.workspace-tabs > .workspace-tabs-view > .record-tabs:first-child > .record-tab").Should().ContainSingle();
+        var buttons = strip.Find("nav.workspace-tabs > .workspace-tabs-scroll");
+        buttons.HasAttribute("hidden").Should().BeTrue("only the page knows whether the tabs fit");
+        buttons.Children.Select(b => b.GetAttribute("aria-label")).Should().Equal("Scroll Left", "Scroll Right");
+        buttons.NextElementSibling!.ClassList.Should().Contain("workspace-new-tab");
+    }
+
+    [Test]
+    public async Task The_tab_showing_is_scrolled_to_as_it_comes_to_show_and_as_its_name_changes_and_not_as_another_closes()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "suppliers", "reports/low-stock");
+        int Scrolls() => context.JSInterop.Invocations["tinapayan.scrollIntoView"].Count;
+        var before = Scrolls();
+
+        await PlusAsync(strip);
+        await strip.WaitForAssertionAsync(() => Scrolls().Should().Be(before + 1));
+
+        await CloseAsync(strip, "Suppliers");
+        await PickAsync(context, strip, "purchase-orders");
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock", "Purchase Orders"));
+        await strip.WaitForAssertionAsync(() => Scrolls().Should().Be(before + 2, "its longer name's end and its ✕ could be out of sight"));
+    }
+
+    [Test]
     public async Task Only_the_plus_adds_a_tab_a_Home_after_the_rest()
     {
         await using var context = AppServices.NewContext();
@@ -723,7 +754,7 @@ public class WorkspaceTabsTests
 
         var at = At(context);
         await PlusAsync(strip);
-        error().Should().StartWith("Limit of 9 tabs");
+        error().Should().StartWith("Limit of 20 tabs");
         await PickAsync(context, strip, "reorder-stock");
         await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("Reorder Stock"));
         await strip.InvokeAsync(() => Workspace(context).OpenBeside("items/5"));
