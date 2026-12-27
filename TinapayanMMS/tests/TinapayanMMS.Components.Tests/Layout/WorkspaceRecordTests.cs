@@ -373,4 +373,23 @@ public class WorkspaceRecordTests
         await window.DoAsync(() => workspace.StepHistoryAsync(-1), "items/50", ["*Note 50"]);
         await window.DoAsync(() => workspace.StepHistoryAsync(-1), "items/6", ["*Note 6"]);
     }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task A_new_record_saved_as_a_pick_or_New_takes_its_form_is_there_to_go_back_to(bool isPick)
+    {
+        await using var window = new Window();
+        var (notes, workspace) = (window.Notes, window.Workspace);
+        await window.DoAsync(() => workspace.OpenAsync("items/5"), "items/5", ["*Note 5"]);
+        await window.DoAsync(notes.NewAsync, "items/new/1", ["*New note"]);
+        notes.Form!.HasUnsavedChanges = true;
+
+        await (isPick
+            ? window.DoAsync(() => notes.OpenRecord(6), "items/6", ["*Note 6"], UnsavedChangesAnswer.Save)
+            : window.DoAsync(notes.NewAsync, "items/new/1", ["*New note"], UnsavedChangesAnswer.Save));
+
+        await window.DoAsync(() => workspace.StepHistoryAsync(-1), "items/50", ["*Note 50"]);
+        await window.DoAsync(() => workspace.StepHistoryAsync(-1), "items/5", ["*Note 5"]);
+    }
 }

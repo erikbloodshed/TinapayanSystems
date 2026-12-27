@@ -42,9 +42,16 @@ public class RecordViewBaseTests
             }
         });
 
-        public bool HasUnsavedChanges => false;
+        /// <summary>The record a new one with unsaved changes becomes, once they're asked about; none, unless a test says so.</summary>
+        public int? SavesAs { get; set; }
 
-        public Task<bool> ResolveUnsavedChangesAsync(bool revert) => Task.FromResult(true);
+        public bool HasUnsavedChanges => SavesAs is not null;
+
+        public Task<bool> ResolveUnsavedChangesAsync(bool revert)
+        {
+            (RecordId, SavesAs) = (SavesAs ?? RecordId, null);
+            return Task.FromResult(true);
+        }
 
         public void FollowOwnSaveOf(IEnumerable<int> ids)
         {
@@ -881,6 +888,28 @@ public class RecordViewBaseTests
         await navigation.AnswerAsync();
 
         navigation.History.Should().Equal("shelf/1", "shelf/7");
+    }
+
+    // Saved and gone from its form in one turn, it never had an address.
+    [Test]
+    public async Task A_new_record_saved_as_another_takes_its_form_is_in_the_history_before_it()
+    {
+        await using var context = AppServices.NewContext();
+        var (page, shelf, navigation) = await RenderInWebViewAsync(context);
+        shelf.OpensInPlace = true;
+        await page.InvokeAsync(shelf.StartNew);
+        await navigation.AnswerAsync();
+        shelf.Form!.SavesAs = 7;
+
+        await page.InvokeAsync(() =>
+        {
+            shelf.Pick(2);
+            return shelf.WhenIdleAsync();
+        });
+        await navigation.AnswerAsync();
+
+        shelf.Form!.RecordId.Should().Be(2);
+        navigation.History.Should().Equal("shelf/1", "shelf/7", "shelf/2");
     }
 
     [Test]

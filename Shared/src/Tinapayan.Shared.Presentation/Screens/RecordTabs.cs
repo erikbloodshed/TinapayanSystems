@@ -129,6 +129,14 @@ public sealed class RecordTabs<TForm> : ObservableState
     /// </summary>
     public event Action? Changed;
 
+    /// <summary>
+    /// Raised as the record showing is about to give its form to another (<see cref="RecordViewState{TForm, TCheck}.OpensInPlace"/>): a
+    /// new one just saved goes to its own address before that, to come back to.
+    /// </summary>
+    public event Action? GivingWay;
+
+    internal void GiveWay() => GivingWay?.Invoke();
+
     /// <summary>The tab holding the saved record <paramref name="recordId"/>, or opening it; null for none, or for 0.</summary>
     public RecordTab<TForm>? Holding(int recordId) => recordId > 0 ? _all.FirstOrDefault(tab => tab.RecordId == recordId) : null;
 

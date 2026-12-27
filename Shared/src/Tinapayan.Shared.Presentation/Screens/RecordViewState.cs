@@ -281,7 +281,7 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
         {
             await Task.Yield();
             ViewList?.SyncTreeSelection();
-            if (await showing.ResolveUnsavedChangesAsync(revert: true) && showing == Form)
+            if (await MayGiveWayAsync(showing))
             {
                 open();
             }
@@ -292,6 +292,18 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
         }
     });
 
+    // Its unsaved changes are saved or thrown away first.
+    private async Task<bool> MayGiveWayAsync(TForm showing)
+    {
+        if (!await showing.ResolveUnsavedChangesAsync(revert: true) || showing != Form)
+        {
+            return false;
+        }
+
+        Tabs.GiveWay();
+        return true;
+    }
+
     /// <summary>The tab what's opened next goes in: the one showing (<see cref="OpensInPlace"/>), or the preview's.</summary>
     private RecordTab<TForm> Slot() => OpensInPlace && Tabs.Active is { } showing ? showing : PreviewSlot();
 
@@ -301,7 +313,7 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// </summary>
     protected async Task AfterUnsavedChangesAsync(Action then)
     {
-        if (!OpensInPlace || Form is not { } showing || (await showing.ResolveUnsavedChangesAsync(revert: true) && showing == Form))
+        if (!OpensInPlace || Form is not { } showing || await MayGiveWayAsync(showing))
         {
             then();
         }

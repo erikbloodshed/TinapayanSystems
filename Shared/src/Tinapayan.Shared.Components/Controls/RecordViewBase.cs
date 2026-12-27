@@ -71,7 +71,12 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
         base.OnInitialized();
         var view = State!;
         view.Tabs.Changed += OnTabsChanged;
-        AddSubscription(Disposable.Create(() => view.Tabs.Changed -= OnTabsChanged));
+        view.Tabs.GivingWay += OnGivingWay;
+        AddSubscription(Disposable.Create(() =>
+        {
+            view.Tabs.Changed -= OnTabsChanged;
+            view.Tabs.GivingWay -= OnGivingWay;
+        }));
 
         // What Settings changed (a unit, a role, a default) reaches the view and every tab as Settings closes over it.
         _settings = PageServices.GetService<ISettingsDialog>();
@@ -182,6 +187,9 @@ public abstract class RecordViewBase<TView, TForm> : ScreenBase<TView>
 
     // The tab showing changed, or its record did: on whichever thread changed it.
     private void OnTabsChanged() => FollowOnceDone(replace: false);
+
+    // Now: by the next turn the tab has another record.
+    private void OnGivingWay() => FollowTab(replace: false);
 
     private ISettingsDialog? _settings;
 
