@@ -6,9 +6,9 @@
    A tick shows in the table at once; with none ticked every line shows (LineView.FilterBy), which All says and goes back
    to. While something's searched, All found adds that to what shows, and Enter shows only that and closes the list. Either
    goes by the text (ColumnFilter), which the list opens with again. The list is a popover of the browser's own, drawn while
-   it's open: over the page, under the funnel (base.css), and closed by Escape or a click elsewhere. The page opens it, moves
-   through it on Down and Up and says when it has closed (app.js's showFilter); marked open-list, it gets Esc, Ctrl+J and
-   Ctrl+K from the Vim keys as a picker's list does. *@
+   it's open: over the page, under the funnel (base.css), and closed by Escape or a click elsewhere. The page opens it and
+   says when it has closed (app.js's showFilter). Marked open-list, it's moved through on Down and Up (app.js), and the Vim
+   keys' Esc, Ctrl+J and Ctrl+K go to it as to a picker's list. *@
 <div @ref="_list" id="@ID" popover="auto" class="line-filter open-list" role="dialog" aria-label="@($"Filter {Title}")">
     <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
         <TextField Value="@_search" ValueChanged="Find" Placeholder="Search" OnEnter="ShowFoundAsync" />
@@ -20,22 +20,11 @@
         }
         else
         {
-            <div class="e-checkbox-wrapper">
-                <label>
-                    @* All can't be unticked while it's every line that shows: the browser leaves its tick as it is. *@
-                    <input type="checkbox" class="e-checkbox" checked="@IsAllTicked" @onchange="TickAllAsync" @onclick:preventDefault="@(IsAllTicked && !IsSearching)" />
-                    <span class="@FrameClass(IsAllTicked)"></span><span class="e-label">@(IsSearching ? "All found" : "All")</span>
-                </label>
-            </div>
+            @* All stays ticked while it's every line that shows. *@
+            <LineTick Label="@(IsSearching ? "All found" : "All")" IsTicked="IsAllTicked" StaysTicked="IsAllTicked && !IsSearching" Toggled="TickAllAsync" />
             @foreach (var value in _found.Take(Drawn))
             {
-                var isTicked = Filter.Shows(value);
-                <div @key="value" class="e-checkbox-wrapper">
-                    <label>
-                        <input type="checkbox" class="e-checkbox" checked="@isTicked" @onchange="() => TickAsync(value)" />
-                        <span class="@FrameClass(isTicked)"></span><span class="e-label">@ColumnFilter.LabelOf(value)</span>
-                    </label>
-                </div>
+                <LineTick @key="value" Label="@ColumnFilter.LabelOf(value)" IsTicked="Filter.Shows(value)" Toggled="() => TickAsync(value)" />
             }
             @if (_found.Count > Drawn)
             {
@@ -84,8 +73,6 @@
 
     // The text the lines are filtered by, when it's that alone: the list opens with it in its search, to be seen and changed there.
     private string FilteredBy => Filter is { Texts: [var text], Ticked.Count: 0 } ? text : "";
-
-    private static string FrameClass(bool isTicked) => isTicked ? "e-frame e-icons e-check" : "e-frame e-icons";
 
     protected override void OnInitialized() => Find(FilteredBy);
 

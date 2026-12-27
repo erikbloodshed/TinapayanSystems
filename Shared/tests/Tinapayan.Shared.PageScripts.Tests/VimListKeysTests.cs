@@ -6,8 +6,8 @@ namespace Tinapayan.Shared.PageScripts.Tests;
 /// <summary>
 /// The Vim keys in a list (vim.js): a table typed straight into (LineGrid's <c>.line-grid</c>), where j, k, h and l move
 /// between its cells, passing its closed rows by, o types in the row typing goes to next and dd removes a line; one only to
-/// read, where they move between its links, or from row to row where it has none, and gg and G go to the first and last of all
-/// its rows, drawn or not; a grid of rows to pick from (PickGrid, an <c>.e-grid</c>), where j and k pick the next row; and the
+/// read, where they move between its links, or from row to row where it has none, picking the row where several can be, and gg
+/// and G go to the first and last of all its rows, drawn or not; a grid of rows to pick from (PickGrid, an <c>.e-grid</c>), where j and k pick the next row; and the
 /// lists of records (FolderTree's <c>.folder-tree</c>), where each key presses the arrow or the key it stands for, for the
 /// tree to answer.
 /// </summary>
@@ -309,6 +309,85 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
 
         (await page.FocusedIdAsync()).Should().Be(landsOn);
         (await page.EvaluateAsync<int>("window.removed")).Should().Be(0);
+    }
+
+    // A table whose rows are picked, several at a time (LineGrid's SelectedItems): each click is kept, and whether a hand made it.
+    private const string PicksSeveral =
+        """
+        <span id="vim-mode" hidden></span>
+        <div class="app-page">
+            <button id="print">Print</button>
+            <table class="line-grid picks-several"><thead><tr><th><button class="sort-heading" id="material">Raw Material</button></th></tr></thead><tbody>
+                <tr id="row-1" tabindex="-1"><td>Butter</td></tr>
+                <tr id="row-2" tabindex="-1"><td>Eggs</td></tr>
+                <tr id="row-3" tabindex="-1"><td>Flour</td></tr>
+                <tr id="row-4" tabindex="-1"><td>Sugar</td></tr>
+                <tr class="fill-row" inert><td></td></tr>
+            </tbody></table>
+        </div>
+        """;
+
+    private const string KeepsTheClicks =
+        """
+        () => {
+            window.clicked = [];
+            document.querySelector("tbody").addEventListener("click", event => window.clicked.push(`${event.target.id || event.target.dataset.at}${event.detail === 0 ? "" : " by hand"}`));
+        }
+        """;
+
+    /// <summary>
+    /// Where several rows can be picked the cursor alone picks none (it comes back with the window, too), so the keys click the
+    /// row they come to, and not the one they're on.
+    /// </summary>
+    [Test]
+    [Arguments("j", "row-1", "row-1")]
+    [Arguments("jj", "row-2", "row-1 row-2")]
+    [Arguments("jk", "row-1", "row-1")]
+    [Arguments("j0", "row-1", "row-1")]
+    [Arguments("G", "row-4", "row-4")]
+    [Arguments("Gj", "row-4", "row-4")]
+    [Arguments("Ggg", "row-1", "row-4 row-1")]
+    [Arguments("jK", "print", "row-1")]
+    public async Task Where_several_rows_can_be_picked_the_keys_pick_the_one_they_come_to(string keys, string landsOn, string clicked)
+    {
+        await using var page = await OpenAsync(PicksSeveral);
+        await page.EvaluateAsync(KeepsTheClicks);
+        await page.Page.FocusAsync("#material");
+
+        await page.Keyboard.TypeAsync(keys);
+
+        (await page.FocusedIdAsync()).Should().Be(landsOn);
+        (await page.EvaluateAsync<string>("window.clicked.join(' ')")).Should().Be(clicked);
+    }
+
+    [Test]
+    public async Task In_a_long_table_whose_rows_are_picked_G_picks_the_last_once_it_is_drawn()
+    {
+        await using var page = await OpenAsync(DrawnInView.Replace("rows-in-view", "rows-in-view picks-several", StringComparison.Ordinal));
+        await page.EvaluateAsync($"({DrawsItsRows})()");
+        await page.EvaluateAsync(KeepsTheClicks);
+
+        await page.Keyboard.TypeAsync("Gk");
+
+        await page.Page.WaitForFunctionAsync("() => document.activeElement.id === 'row-499'");
+        (await page.EvaluateAsync<string>("window.clicked.join(' ')")).Should().Be("499 498");
+    }
+
+    [Test]
+    public async Task A_label_on_a_row_that_can_be_picked_picks_it()
+    {
+        await using var page = await OpenAsync(PicksSeveral);
+        await page.EvaluateAsync(KeepsTheClicks);
+        await page.EvaluateAsync("""window.dotNetAnswers.HintLabelsFor = count => [..."asdfgh"].slice(0, count)""");
+        await page.Page.FocusAsync("#print");
+
+        await page.Keyboard.PressAsync("f");
+        await page.Page.WaitForSelectorAsync(".vim-hint");
+        (await page.EvaluateAsync<int>("document.querySelectorAll('.vim-hint').length")).Should().Be(6, "the two buttons and the four rows");
+        await page.Keyboard.PressAsync("g");
+
+        (await page.FocusedIdAsync()).Should().Be("row-3");
+        (await page.EvaluateAsync<string>("window.clicked.join(' ')")).Should().Be("row-3");
     }
 
     /// <summary>Undo takes the cursor away for a moment and puts it back (holdCursor), on a row or a heading as in a field.</summary>

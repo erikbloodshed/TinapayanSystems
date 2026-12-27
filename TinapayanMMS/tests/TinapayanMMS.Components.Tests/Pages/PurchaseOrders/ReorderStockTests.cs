@@ -62,8 +62,8 @@ public class ReorderStockTests
 
         rows[1].QuerySelector("input[type=checkbox]")!.HasAttribute("disabled").Should().BeTrue();
         rows[1].TextContent.Should().Contain("No supplier");
-        await rows[0].QuerySelector(".number-field input")!.InputAsync(new() { Value = "12" });
-        await rows[0].QuerySelector("input[type=checkbox]")!.ClickAsync(new());
+        await page.InvokeAsync(() => page.FindAll(".reorder-lines .number-field input")[0].InputAsync(new() { Value = "12" }));
+        await page.InvokeAsync(() => page.FindAll(".reorder-lines tbody input[type=checkbox]")[0].ClickAsync(new()));
 
         state.Rows.Select(r => (r.IsPicked, r.Quantity)).Should().Equal((false, 12m), (false, 6m));
         Make().HasAttribute("disabled").Should().BeTrue("nothing is ticked");
@@ -95,8 +95,8 @@ public class ReorderStockTests
         var (page, _) = await ShowAsync(context);
         var state = context.Services.GetRequiredService<PurchaseOrdersState>().Reorder;
         var box = page.FindComponents<NumberField<decimal?>>()[0].Instance;
-        await page.FindAll(".reorder-lines .number-field input")[0].FocusAsync(new());
-        await page.FindAll(".reorder-lines .number-field input")[0].InputAsync(new() { Value = "12" });
+        await page.InvokeAsync(() => page.FindAll(".reorder-lines .number-field input")[0].FocusAsync(new()));
+        await page.InvokeAsync(() => page.FindAll(".reorder-lines .number-field input")[0].InputAsync(new() { Value = "12" }));
         state.Rows[0].IsPicked = false;
 
         due[0] = due[0] with { UnitId = 1, Unit = "kg", UnitFactor = 1m, Suggested = 1000m };

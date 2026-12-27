@@ -9,6 +9,9 @@ public interface ILineColumn
 {
     string Title { get; }
 
+    /// <summary>What the table knows it by, and what's kept of its order, filters and hidden columns: its title, unless another column has the same.</summary>
+    string Key { get; }
+
     /// <summary>Whether it's a figure, kept to the right.</summary>
     bool IsNumber { get; }
 
@@ -28,6 +31,8 @@ public sealed class LineColumn<TRow>(string title, Func<TRow, object?> value) : 
 {
     public string Title { get; } = title;
 
+    public string Key { get; init; } = title;
+
     public Func<TRow, object?> Value { get; } = value;
 
     /// <summary>The heading's class, which gives the column its width.</summary>
@@ -44,6 +49,9 @@ public sealed class LineColumn<TRow>(string title, Func<TRow, object?> value) : 
 
     /// <summary>Whether its heading has a filter, a list of its values to tick, while the table takes no typing.</summary>
     public bool Filters { get; init; }
+
+    /// <summary>Whether it can't be hidden, and the list of the table's columns leaves it out: what says which line is which.</summary>
+    public bool AlwaysShows { get; init; }
 
     /// <summary>The cell to read, in place of the value as text (a link).</summary>
     public RenderFragment<TRow>? Show { get; init; }

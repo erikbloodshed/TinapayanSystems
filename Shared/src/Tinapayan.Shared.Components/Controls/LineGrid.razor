@@ -26,10 +26,12 @@
    read: a column's box while it takes typing, its value as text while it doesn't (ReadOnly). Taking none, it also sorts
    by a click on a heading: up, down, then back to the lines' own order; and it filters from the funnel in the heading of a
    column that Filters (LineFilter). Only what's drawn is sorted and filtered, never Items, whose order is saved; a table
-   that takes typing shows them all, in it. Its order and filters can be kept between visits (Layout). It can fill its box
-   with empty rows to the foot (Fills), draw only the rows in view of a long list (RowHeight), open a line by a double-click
-   (DoubleClick), and give its lines as they're shown (LinesShown), as an Excel workbook too (Workbook). *@
-<table @ref="_table" id="@_id" class="line-grid typed-into @(InsertKey ? "inserts-lines" : "") @(Fills ? "fills" : "") @(DrawsInView ? "rows-in-view" : "")"
+   that takes typing shows them all, in it. Its columns can be hidden, from a list that a button on the page opens
+   (ColumnsList), and several of its lines picked (SelectedItems). Its order, filters and hidden columns can be kept between
+   visits (Layout). It can fill its box with empty rows to the foot (Fills), draw only the rows in view of a long list
+   (RowHeight), open a line by a double-click (DoubleClick), and give its lines as they're shown (LinesShown), as an Excel
+   sheet or workbook too (Sheet, Workbook). *@
+<table @ref="_table" id="@_id" class="line-grid typed-into @(InsertKey ? "inserts-lines" : "") @(Fills ? "fills" : "") @(DrawsInView ? "rows-in-view" : "") @(PicksSeveral ? "picks-several" : "")"
        aria-rowcount="@(DrawsInView ? Lines.Count + 1 : null)" @onkeydown="OnKeyDownAsync">
     <thead>
         <tr>
@@ -43,15 +45,15 @@
             }
             else
             {
-                @foreach (var column in Columns)
+                @foreach (var column in ColumnsShown)
                 {
-                    <th @key="column.Title" class="@HeadingClass(column)" data-title="@column.Tooltip" aria-sort="@SortOf(column)">
+                    <th @key="column.Key" class="@HeadingClass(column)" data-title="@column.Tooltip" aria-sort="@SortOf(column)">
                         @if (IsSortable)
                         {
                             <button type="button" class="sort-heading" @onclick="() => SortByAsync(column)">@column.Title<span class="sort-arrow">@(IsSortedBy(column) ? _view.IsReversed ? "▾" : "▴" : null)</span></button>
                             @if (column.Filters)
                             {
-                                @FunnelOf(column, _view.FilterOf(column.Title).LeavesLinesOut, _filtering == column.Title)
+                                @FunnelOf(column, _view.FilterOf(column.Key).LeavesLinesOut, _filtering == column.Key)
                             }
                         }
                         else
@@ -85,8 +87,8 @@
             var events = EventsOf(row);
             @* Keyed by its handlers, one to a row, not by the row itself: two lines of a report can be equal records. One only to
                read can have the cursor itself, by a click or the Vim keys, as it may have nothing else that can. *@
-            <tr @key="events" class="@(isDraft ? "add-row" : "") @(ReferenceEquals(row, next) ? "next-input" : "") @(ReferenceEquals(row, SelectedItem) ? "selected" : "")"
-                aria-rowindex="@(DrawsInView ? at + 1 : null)" inert="@isClosed" tabindex="@(IsSortable ? -1 : null)" @onfocusin="events.Select" @onclick="events.Select" @ondblclick="events.Open">
+            <tr @key="events" class="@(isDraft ? "add-row" : "") @(ReferenceEquals(row, next) ? "next-input" : "") @(ReferenceEquals(row, SelectedItem) || _picked.Contains(row) ? "selected" : "")"
+                aria-rowindex="@(DrawsInView ? at + 1 : null)" inert="@isClosed" tabindex="@(IsSortable ? -1 : null)" @onfocusin="events.Focus" @onclick="events.Click" @ondblclick="events.Open">
                 @if (RowHeaders)
                 {
                     <td class="row-header" data-drag="@(Reorderable && !isDraft ? "true" : null)">
@@ -114,7 +116,7 @@
                 }
                 else
                 {
-                    @foreach (var column in Columns)
+                    @foreach (var column in ColumnsShown)
                     {
                         @CellOf(column, row)
                     }
@@ -132,10 +134,14 @@
         }
     </tbody>
 </table>
-@if (IsSortable && Columns!.FirstOrDefault(c => c.Filters && c.Title == _filtering) is { } filtered)
+@if (IsSortable && Columns!.FirstOrDefault(c => c.Filters && c.Key == _filtering) is { } filtered)
 {
-    <LineFilter @key="filtered.Title" ID="@FilterId" Title="@filtered.Title" Values="_filterValues" Filter="_view.FilterOf(filtered.Title)"
-                FilterChanged="filter => FilterAsync(filtered, filter)" Closed="() => CloseFilter(filtered.Title)" />
+    <LineFilter @key="filtered.Key" ID="@FilterId" Title="@filtered.Title" Values="_filterValues" Filter="_view.FilterOf(filtered.Key)"
+                FilterChanged="filter => FilterAsync(filtered, filter)" Closed="() => CloseFilter(filtered.Key)" />
+}
+@if (HidesColumns)
+{
+    <LineColumnsList ID="@ColumnsList" Columns="[.. Columns!.Where(c => !c.AlwaysShows)]" Hidden="_view.Hidden" HiddenChanged="HideAsync" />
 }
 
 @code {
@@ -166,10 +172,14 @@
     // recreating delegates for many repeated elements). A line that's gone loses its own after the next drawing.
     private readonly Dictionary<object, RowEvents> _rowEvents = new(ReferenceEqualityComparer.Instance);
 
-    // A drag is the page's own (watchLineDrag), so a row's handlers are its pick and its double-click.
-    private sealed class RowEvents(Func<Task> select, Func<Task> open)
+    // A drag is the page's own (watchLineDrag), so a row's handlers are its pick and its double-click. The cursor picks the row
+    // it comes to as a click does, but where several can be picked: there it'd leave one of them picked as it came back to the
+    // window. With no handler for it, the table isn't drawn again either.
+    private sealed class RowEvents(EventCallback focus, Func<MouseEventArgs, Task> click, Func<Task> open)
     {
-        public Func<Task> Select { get; } = select;
+        public EventCallback Focus { get; } = focus;
+
+        public Func<MouseEventArgs, Task> Click { get; } = click;
 
         public Func<Task> Open { get; } = open;
     }
@@ -178,7 +188,10 @@
     {
         if (!_rowEvents.TryGetValue(row, out var events))
         {
-            events = new RowEvents(() => SelectAsync(row), () => IsDraft(row) ? Task.CompletedTask : DoubleClick.InvokeAsync(row));
+            events = PicksSeveral
+                ? new RowEvents(default, e => PickAsync(row, e), () => OpenPickedAsync(row))
+                : new RowEvents(EventCallback.Factory.Create(this, () => SelectAsync(row)), _ => SelectAsync(row),
+                    () => IsDraft(row) ? Task.CompletedTask : DoubleClick.InvokeAsync(row));
             _rowEvents[row] = events;
         }
 
@@ -231,6 +244,15 @@
 
     [Parameter] public EventCallback<TRow?> SelectedItemChanged { get; set; }
 
+    /// <summary>
+    /// The lines picked, in place of <see cref="SelectedItem"/>, of a table only to read where several can be: null where they
+    /// can't. A click picks a line alone, or none once it's the only one picked; with Ctrl it picks or unpicks it beside the
+    /// others; with Shift it picks every line from the last one clicked. One that a filter leaves out is picked no more.
+    /// </summary>
+    [Parameter] public IReadOnlyList<TRow>? SelectedItems { get; set; }
+
+    [Parameter] public EventCallback<IReadOnlyList<TRow>> SelectedItemsChanged { get; set; }
+
     /// <summary>The headings' cells, for a table that draws its own (with Row); one given its Columns has none.</summary>
     [Parameter] public RenderFragment? Header { get; set; }
 
@@ -238,9 +260,15 @@
     [Parameter] public RenderFragment<TRow>? Row { get; set; }
 
     /// <summary>
-    /// The columns, for the table to draw, sort and export by, each titled apart from the others; in place of Header and Row.
+    /// The columns, for the table to draw, sort and export by, each with a key of its own; in place of Header and Row.
     /// </summary>
     [Parameter] public IReadOnlyList<LineColumn<TRow>>? Columns { get; set; }
+
+    /// <summary>
+    /// The id for the list of the columns to show or hide, for the button on the page that opens it (ActionButton's Opens); none
+    /// for a table that shows them all. For a table only to read, given its Columns.
+    /// </summary>
+    [Parameter] public string? ColumnsList { get; set; }
 
     /// <summary>
     /// Whether empty rows go on down to the foot of the box the table is in, whatever its height, which has to be one of its
@@ -258,12 +286,12 @@
     [Parameter] public EventCallback<TRow> DoubleClick { get; set; }
 
     /// <summary>
-    /// The order and the filters to start with, as <see cref="LayoutChanged"/> gave them on an earlier visit; read once, as the
-    /// table is first drawn. It needs Columns.
+    /// The order, the filters and the hidden columns to start with, as <see cref="LayoutChanged"/> gave them on an earlier
+    /// visit; read once, as the table is first drawn. It needs Columns.
     /// </summary>
     [Parameter] public IReadOnlyList<string>? Layout { get; set; }
 
-    /// <summary>The order or a filter was changed: both, as lines of text to keep between visits.</summary>
+    /// <summary>The order, a filter or the columns shown were changed: all three, as lines of text to keep between visits.</summary>
     [Parameter] public EventCallback<IReadOnlyList<string>> LayoutChanged { get; set; }
 
     [Parameter] public bool Reorderable { get; set; }
@@ -318,7 +346,15 @@
             throw new InvalidOperationException("A LineGrid draws only the rows in view (RowHeight) of a table that Fills and is ReadOnly, with no rows but its lines.");
         }
 
+        if (PicksSeveral && !IsSortable)
+        {
+            throw new InvalidOperationException("Several of a LineGrid's lines are picked (SelectedItems) only in a table to read, given its Columns.");
+        }
+
         _shown = null;
+        _columnsShown = null;
+        _picked.Clear();
+        _picked.UnionWith(SelectedItems ?? []);
         if (NewItem is null)
         {
             UnwatchAll();
@@ -406,26 +442,45 @@
         }
     }
 
-    // The order and the filters the lines are drawn with. Kept while the table takes typing, when they aren't used.
+    // The order, the filters and the columns the lines are drawn with. Kept while the table takes typing, when they aren't used.
     private readonly LineView<TRow> _view = new();
 
     private bool IsSortable => ReadOnly && Columns is not null;
 
-    private bool IsSortedBy(LineColumn<TRow> column) => IsSortable && column.Title == _view.SortedBy;
+    private bool IsSortedBy(LineColumn<TRow> column) => IsSortable && column.Key == _view.SortedBy;
 
     private string? SortOf(LineColumn<TRow> column) => !IsSortedBy(column) ? null : _view.IsReversed ? "descending" : "ascending";
 
     private Task SortByAsync(LineColumn<TRow> column)
     {
-        _view.SortBy(column.Title);
+        _view.SortBy(column.Key);
         return ViewChangedAsync();
     }
 
-    private Task FilterAsync(LineColumn<TRow> column, ColumnFilter filter)
+    // What's done to the lines picked isn't done to one that no longer shows.
+    private async Task FilterAsync(LineColumn<TRow> column, ColumnFilter filter)
     {
         _view.FilterBy(column, filter, Items);
+        await ViewChangedAsync();
+        if (_picked.Count > 0 && Lines.Where(_picked.Contains).ToList() is var left && left.Count < _picked.Count)
+        {
+            await SelectedItemsChanged.InvokeAsync(left);
+        }
+    }
+
+    private bool HidesColumns => IsSortable && ColumnsList is not null;
+
+    private Task HideAsync(IReadOnlySet<string> columns)
+    {
+        _view.Hide(columns);
+        _columnsShown = null;
         return ViewChangedAsync();
     }
+
+    private IReadOnlyList<LineColumn<TRow>>? _columnsShown;
+
+    /// <summary>The columns showing, left to right: all of its <see cref="Columns"/> but those hidden from its list of them.</summary>
+    public IReadOnlyList<LineColumn<TRow>> ColumnsShown => _columnsShown ??= HidesColumns ? _view.ColumnsShown(Columns!) : Columns!;
 
     private Task ViewChangedAsync()
     {
@@ -433,7 +488,7 @@
         return LayoutChanged.InvokeAsync(_view.Kept());
     }
 
-    // The column whose filter is open, by its title, and the values its list has: those as it was opened, so a tick moves none.
+    // The column whose filter is open, by its key, and the values its list has: those as it was opened, so a tick moves none.
     private string? _filtering;
     private IReadOnlyList<string> _filterValues = [];
 
@@ -449,13 +504,13 @@
     // The funnel clicked: its list opens, or closes if it's the one open.
     private void OpenFilter(LineColumn<TRow> column)
     {
-        if (_filtering == column.Title)
+        if (_filtering == column.Key)
         {
             _filtering = null;
             return;
         }
 
-        _filtering = column.Title;
+        _filtering = column.Key;
         _filterValues = _view.ValuesOf(column, Items, Columns!);
     }
 
@@ -482,8 +537,8 @@
 
     // A line's cell: the column's box while the table takes typing, else its value to read. An add row has none to read.
     private RenderFragment CellOf(LineColumn<TRow> column, TRow row) =>
-        !ReadOnly && column.Edit is { } edit ? @<td @key="column.Title">@edit(row)</td>
-        : @<td @key="column.Title" class="@(column.IsNumber ? "cell-number" : "cell-text")">@if (!IsDraft(row))
+        !ReadOnly && column.Edit is { } edit ? @<td @key="column.Key">@edit(row)</td>
+        : @<td @key="column.Key" class="@(column.IsNumber ? "cell-number" : "cell-text")">@if (!IsDraft(row))
         {
             @if (column.Show is { } show)
             {
@@ -496,15 +551,17 @@
         }</td>;
 
     /// <summary>
-    /// The lines as an Excel workbook of one sheet, <paramref name="name"/>: every column, in the order shown, numbers as
+    /// The lines as a sheet of an Excel workbook, <paramref name="name"/>: the columns showing, in the order shown, numbers as
     /// numbers and days as dates. A table given its Columns only. Lines <paramref name="isBlank"/> says are left empty stay
     /// out, as they do of a form's Save.
     /// </summary>
-    public byte[] Workbook(string name, Func<TRow, bool>? isBlank = null)
-    {
-        var columns = Columns ?? throw new InvalidOperationException("A LineGrid needs its Columns to make a workbook.");
-        return ExcelWorkbook.Build(ExcelSheet.Of(name, LinesShown().Where(line => isBlank?.Invoke(line) != true), [.. columns.Select(c => new ExcelColumn<TRow>(c.Title, c.ExcelOf, c.ExcelFormat))]));
-    }
+    public ExcelSheet Sheet(string name, Func<TRow, bool>? isBlank = null) =>
+        Columns is null
+            ? throw new InvalidOperationException("A LineGrid needs its Columns to make a workbook.")
+            : ExcelSheet.Of(name, LinesShown().Where(line => isBlank?.Invoke(line) != true), [.. ColumnsShown.Select(c => new ExcelColumn<TRow>(c.Title, c.ExcelOf, c.ExcelFormat))]);
+
+    /// <summary>A workbook of that sheet alone.</summary>
+    public byte[] Workbook(string name, Func<TRow, bool>? isBlank = null) => ExcelWorkbook.Build(Sheet(name, isBlank));
 
     private bool IsDraft(TRow row) => _drafts.Exists(d => ReferenceEquals(d, row));
 
@@ -545,9 +602,9 @@
             {
                 <td class="row-header"></td>
             }
-            @foreach (var column in Columns!)
+            @foreach (var column in ColumnsShown)
             {
-                <td @key="column.Title"></td>
+                <td @key="column.Key"></td>
             }
         </text>;
 
@@ -567,6 +624,70 @@
         {
             await SelectedItemChanged.InvokeAsync(row);
         }
+    }
+
+    private bool PicksSeveral => SelectedItems is not null;
+
+    // The lines picked where several can be (SelectedItems): the page has them, and is told as they change.
+    private readonly HashSet<TRow> _picked = new(ReferenceEqualityComparer.Instance);
+
+    // The last line clicked, which a click with Shift picks from.
+    private TRow? _pickedFrom;
+
+    private Task PickAsync(TRow row, MouseEventArgs e)
+    {
+        // The second click of a double-click, which opens the line: the first picked it.
+        if (e.Detail > 1)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (e.ShiftKey && LinesUpTo(row) is { } range)
+        {
+            return SelectedItemsChanged.InvokeAsync(range);
+        }
+
+        _pickedFrom = row;
+        var isPicked = _picked.Contains(row);
+
+        // A click no hand made (Detail 0) is the Vim keys coming to the row, which never leave it unpicked.
+        IEnumerable<TRow> picked =
+            !e.CtrlKey ? isPicked && _picked.Count == 1 && e.Detail > 0 ? [] : [row]
+            : isPicked ? _picked.Where(line => !ReferenceEquals(line, row))
+            : _picked.Append(row);
+        return SelectedItemsChanged.InvokeAsync([.. picked]);
+    }
+
+    // The lines from the last one clicked to this one, as they're shown; from the first still picked, once that one has gone
+    // (the table filled again). Null with none to go from.
+    private IReadOnlyList<TRow>? LinesUpTo(TRow row)
+    {
+        var lines = Lines;
+        var to = PlaceOf(line => ReferenceEquals(line, row));
+        var from = PlaceOf(line => ReferenceEquals(line, _pickedFrom)) is >= 0 and var last ? last : PlaceOf(_picked.Contains);
+        return from < 0 ? null : [.. lines.Skip(Math.Min(from, to)).Take(Math.Abs(to - from) + 1)];
+
+        int PlaceOf(Func<TRow, bool> isIt)
+        {
+            var at = 0;
+            while (at < lines.Count && !isIt(lines[at]))
+            {
+                at++;
+            }
+
+            return at < lines.Count ? at : -1;
+        }
+    }
+
+    // A line opened stays picked, though the first click of the two unpicked it: it was the only one, or Ctrl was held.
+    private async Task OpenPickedAsync(TRow row)
+    {
+        if (!_picked.Contains(row))
+        {
+            await SelectedItemsChanged.InvokeAsync([.. _picked, row]);
+        }
+
+        await DoubleClick.InvokeAsync(row);
     }
 
     /// <summary>

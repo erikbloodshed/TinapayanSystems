@@ -1,5 +1,6 @@
-@* A button for something a CommandButton can't bind: a command with a parameter, or a screen's own action. *@
-<SfButton CssClass="@Css" Disabled="Disabled" @onclick="OnClick" data-title="@Tooltip" aria-label="@(Label is null ? Tooltip : null)" IsPrimary="Primary">
+@* A button for something a CommandButton can't bind: a command with a parameter, a screen's own action, or a list to open. *@
+<SfButton CssClass="@Css" Disabled="Disabled" @onclick="OnClick" data-title="@Tooltip" aria-label="@(Label is null ? Tooltip : null)" IsPrimary="Primary"
+          popovertarget="@Opens" aria-haspopup="@(Opens is null ? null : "dialog")">
     @if (Icon is { } icon)
     {
         <Icon Of="icon" />
@@ -26,6 +27,9 @@
     [Parameter] public string? CssClass { get; set; }
 
     [Parameter] public EventCallback OnClick { get; set; }
+
+    /// <summary>The id of a popover on the page for the browser to open and close by it: the list of a table's columns (LineGrid's ColumnsList).</summary>
+    [Parameter] public string? Opens { get; set; }
 
     private string Css => string.Join(' ', new[] { Flat ? "e-flat" : null, Label is null ? "icon-only" : null, CssClass }.Where(c => c is not null));
 }

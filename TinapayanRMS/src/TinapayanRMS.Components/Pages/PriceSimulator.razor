@@ -107,37 +107,10 @@
                 <CommandButton Command="State!.ExportCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
             </div>
         </div>
-        @* In a SelfDrawn, as Reports' grids are: it draws itself as its rows change, which they do in one change
-           (TableRows), so the page drawing again for a change typed or a button's state doesn't draw it again. *@
-        <SelfDrawn>
-            <SfGrid @ref="_products" TValue="PriceSimulatorProductRow" DataSource="State!.Products" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
-                    AllowSorting="true" AllowFiltering="true" AllowTextWrap="true" AllowResizing="true">
-                <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
-                <GridSelectionSettings Mode="SelectionMode.Row" Type="SelectionType.Multiple" />
-                <GridTextWrapSettings WrapMode="WrapMode.Header" />
-                <GridEvents TValue="PriceSimulatorProductRow" RowSelected="SyncSelectionAsync" RowDeselected="SyncSelectionAsync"
-                            OnRecordDoubleClick="OpenProductAsync" DataBound="RememberShownAsync" />
-                @* An empty table is blank: Syncfusion's "No records to display" only said what the table showed. *@
-                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
-                <GridColumns>
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.ProductId)" IsPrimaryKey="true" Visible="false" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.ProductName)" HeaderText="Product" Width="220" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.Category)" HeaderText="Category" MinWidth="120" Width="130" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.RawMaterialCost)" HeaderText="Raw Material Cost" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.SimulatedRawMaterialCost)" HeaderText="Simulated Raw Material Cost" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.RawMaterialChangePercent)" HeaderText="Change %" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.BaseCost)" HeaderText="Base Cost" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.SimulatedBaseCost)" HeaderText="Simulated Base Cost" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.ChangePercent)" HeaderText="Change %" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.SuggestedPrice)" HeaderText="Suggested Price" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.SimulatedSuggestedPrice)" HeaderText="Simulated Suggested Price" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.CurrentPrice)" HeaderText="Current Price" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.MarkupPercent)" HeaderText="Markup %" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.SimulatedMarkupPercent)" HeaderText="Simulated Markup %" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                    <GridColumn Field="@nameof(PriceSimulatorProductRow.PriceToKeepMarkup)" HeaderText="Price to Keep Markup" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                </GridColumns>
-            </SfGrid>
-        </SelfDrawn>
+        <div class="table-card-lines report-lines simulator-lines wrapped-headings">
+            <LineGrid @ref="_products" TRow="PriceSimulatorProductRow" Items="State!.Products" Columns="ProductColumns" ReadOnly="true" RowHeaders="false" Fills="true" RowHeight="24"
+                      @bind-SelectedItems="State!.SelectedProducts" DoubleClick="row => Commands.Run(State!.OpenProductCommand, row.ProductId)" />
+        </div>
     </section>
 </div>
 
@@ -146,10 +119,25 @@
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);
 
-    private SfGrid<PriceSimulatorProductRow>? _products;
+    private LineGrid<PriceSimulatorProductRow>? _products;
 
-    /// <summary>The products as the table last showed them, in its sort and with its filters; null until it has.</summary>
-    private IReadOnlyList<PriceSimulatorProductRow>? _shown;
+    private static readonly IReadOnlyList<LineColumn<PriceSimulatorProductRow>> ProductColumns =
+    [
+        new("Product", r => r.ProductName) { Filters = true },
+        new("Category", r => r.Category) { CssClass = "col-category", Filters = true },
+        FigureColumn.Money<PriceSimulatorProductRow>("Raw Material Cost", r => r.RawMaterialCost),
+        FigureColumn.Money<PriceSimulatorProductRow>("Simulated Raw Material Cost", r => r.SimulatedRawMaterialCost, "col-material-cost"),
+        FigureColumn.Money<PriceSimulatorProductRow>("Change %", r => r.RawMaterialChangePercent, key: "Raw Material Change %"),
+        FigureColumn.Money<PriceSimulatorProductRow>("Base Cost", r => r.BaseCost),
+        FigureColumn.Money<PriceSimulatorProductRow>("Simulated Base Cost", r => r.SimulatedBaseCost, "col-simulated"),
+        FigureColumn.Money<PriceSimulatorProductRow>("Change %", r => r.ChangePercent, key: "Base Cost Change %"),
+        FigureColumn.Money<PriceSimulatorProductRow>("Suggested Price", r => r.SuggestedPrice, "col-simulated"),
+        FigureColumn.Money<PriceSimulatorProductRow>("Simulated Suggested Price", r => r.SimulatedSuggestedPrice, "col-simulated"),
+        FigureColumn.Money<PriceSimulatorProductRow>("Current Price", r => r.CurrentPrice),
+        FigureColumn.Money<PriceSimulatorProductRow>("Markup %", r => r.MarkupPercent),
+        FigureColumn.Money<PriceSimulatorProductRow>("Simulated Markup %", r => r.SimulatedMarkupPercent, "col-simulated"),
+        FigureColumn.Money<PriceSimulatorProductRow>("Price to Keep Markup", r => r.PriceToKeepMarkup),
+    ];
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 
@@ -163,7 +151,7 @@
 
         // What Print Report's All products shown prints, and the order it prints them in: the table's, lent to the
         // screen state while the screen shows it and taken back as it goes, since the screen state outlives every visit.
-        AddSubscription(state.ShowProductsFrom(() => _shown is { } shown && shown.All(state.Products.Contains) ? shown : state.Products));
+        AddSubscription(state.ShowProductsFrom(() => _products?.LinesShown() ?? state.Products));
 
         // Save Scenario's name, the open scenario's to start with.
         AddSubscription(state.PromptForName.RegisterHandler(async interaction =>
@@ -183,21 +171,7 @@
         {
             var fileName = $"{interaction.Input} {DateTime.Today:yyyy-MM-dd}.xlsx";
             var workbook = ExcelWorkbook.Build(
-                ExcelSheet.Of(state.IsUnbuffered ? "Products (Unbuffered)" : "Products", state.ShownProducts(),
-                    new ExcelColumn<PriceSimulatorProductRow>("Product", r => r.ProductName),
-                    new("Category", r => r.Category),
-                    new("Raw Material Cost", r => r.RawMaterialCost, ExcelWorkbook.Money),
-                    new("Simulated Raw Material Cost", r => r.SimulatedRawMaterialCost, ExcelWorkbook.Money),
-                    new("Change %", r => r.RawMaterialChangePercent, ExcelWorkbook.Money),
-                    new("Base Cost", r => r.BaseCost, ExcelWorkbook.Money),
-                    new("Simulated Base Cost", r => r.SimulatedBaseCost, ExcelWorkbook.Money),
-                    new("Change %", r => r.ChangePercent, ExcelWorkbook.Money),
-                    new("Suggested Price", r => r.SuggestedPrice, ExcelWorkbook.Money),
-                    new("Simulated Suggested Price", r => r.SimulatedSuggestedPrice, ExcelWorkbook.Money),
-                    new("Current Price", r => r.CurrentPrice, ExcelWorkbook.Money),
-                    new("Markup %", r => r.MarkupPercent, ExcelWorkbook.Money),
-                    new("Simulated Markup %", r => r.SimulatedMarkupPercent, ExcelWorkbook.Money),
-                    new("Price to Keep Markup", r => r.PriceToKeepMarkup, ExcelWorkbook.Money)),
+                _products!.Sheet(state.IsUnbuffered ? "Products (Unbuffered)" : "Products"),
                 ExcelSheet.Of("Price Changes", state.Changes.Where(c => c.Material is not null),
                     new ExcelColumn<SimulatedPriceChange>("Raw Material", c => c.Material?.Name),
                     new("Per", c => c.UnitName),
@@ -206,33 +180,5 @@
                     new("Change %", c => c.ChangePercent, ExcelWorkbook.Money)));
             interaction.SetOutput(await Dialogs.SaveAsync(fileName, ExcelWorkbook.Kind, workbook));
         }));
-    }
-
-    private Task OpenProductAsync(RecordDoubleClickEventArgs<PriceSimulatorProductRow> args) =>
-        args.RowData is { } row ? Commands.Run(State!.OpenProductCommand, row.ProductId) : Task.CompletedTask;
-
-    // The table without paging shows every row its filters leave, in its sort: what "the products shown" are.
-    private async Task RememberShownAsync(object args)
-    {
-        if (_products is not null)
-        {
-            _shown = [.. await _products.GetCurrentViewRecordsAsync()];
-        }
-    }
-
-    // The rows picked in the table, which Print Report offers first.
-    private async Task SyncSelectionAsync(object args)
-    {
-        if (_products is null)
-        {
-            return;
-        }
-
-        var picked = await _products.GetSelectedRecordsAsync();
-        State!.SelectedProducts.Clear();
-        foreach (var row in picked)
-        {
-            State.SelectedProducts.Add(row);
-        }
     }
 }

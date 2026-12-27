@@ -1189,7 +1189,9 @@ A production plan prints from the shop's planning app: see [Production Plan](#11
 
 ## 9. Reports
 
-Reports has five tabs along the bottom: **Product Cost Summary**, **Raw Materials Price Summary**, **Cost Buffers**, **Cost Drivers** and **Margin Erosion**. Each is a table you can read but not edit (Cost Buffers has one button that changes buffered costs, after asking). Click a column's heading to sort by it, and click it again to reverse the order. The figures are worked out again each time you open Reports, so they always use today's prices.
+Reports has five tabs along the top: **Product Cost Summary**, **Raw Materials Price Summary**, **Cost Buffers**, **Cost Drivers** and **Margin Erosion**. Each is a table you can read but not edit (Cost Buffers has one button that changes buffered costs, after asking). The figures are worked out again each time you open Reports, so they always use today's prices.
+
+Click a heading to sort by it, again to turn the order about, and once more to put the rows back. The funnel in a heading filters: tick the values to show, or type in its search and press **Enter** to show only the rows with that text there, any that come later included. A filled funnel marks a column that's filtered; **All** in its list shows every row again. The order and the filters stay as you left them, for you on this computer: Reports opens with them the next time you open the app.
 
 ### Product Cost Summary
 
@@ -1211,9 +1213,9 @@ One row for every product, as it's saved:
 
 Sort by **Markup %** to see which products earn the least, or by **Short By** to see which fall furthest short of what you're aiming for. Sort by **No Piece Size** to bring the products missing a piece size together.
 
-To show only some products, click the funnel in the **Product**, **Stage** or **Category** heading. Untick what you don't want to see, or untick **(Select All)** and tick only what you do, then click **OK**. The search box at the top finds a name in a long list. A funnel with a dot shows that its column is filtered, and filters in more than one column work together: **Stage** set to Production and **Category** set to Breads shows only the breads in production. **Clear Filter** at the top of the list shows everything in that column again. The filters stay as you set them, for you on this computer: Reports opens with them the next time you open the app.
+To show only some products, use the funnel in the **Product**, **Stage**, **Category** or **No Piece Size** heading. Filters in more than one column work together: **Stage** set to Production and **Category** set to Breads shows only the breads in production.
 
-To choose which columns show, click **Columns** at the top right and untick the ones you don't need, such as **Labor Cost**, **Overhead Cost** and **Admin Cost**. Tick one again to bring it back. Press **OK** to apply your choice. **Product** is always shown, so it isn't in the list. A hidden column's filter still applies: you can filter **Stage** to Production and then hide the Stage column. Like the filters, your choice of columns, and the column you sorted by, are kept for you on this computer: Reports opens with them the next time you open the app.
+To choose which columns show, click **Columns** at the top right and untick the ones you don't need, such as **Labor Cost**, **Overhead Cost** and **Admin Cost**. Tick one again to bring it back, or **All** for every one. The table changes with each tick, and a click elsewhere closes the list. **Product** is always shown, so it isn't in the list. A hidden column's filter still applies: you can filter **Stage** to Production and then hide the Stage column. Your choice of columns is kept like the order and the filters.
 
 The headings wrap onto two lines to leave room for all the columns. On a smaller screen, such as a 1366-pixel laptop, the table scrolls sideways, and the **Product** column stays in place.
 
@@ -1244,7 +1246,7 @@ Every purchased material with a price, and how its fixed **buffered cost** stand
 
 **Only below target**, ticked to start with, shows only the materials at least a tenth of a point under their target. Untick it to see them all.
 
-**Re-apply Target Buffer** puts each material's target buffer back on top of the brand it's costed at: its buffered cost becomes that brand's price plus the target. It does this for the materials you've picked (click one, or several with **Ctrl** or **Shift**), or with none picked, for every one shown that's below target. It asks first. The new buffered costs reach every made and linked ingredient, recipe and product using them, as a Save on Raw Materials does. Double-click a material to open it on Raw Materials.
+**Re-apply Target Buffer** puts each material's target buffer back on top of the brand it's costed at: its buffered cost becomes that brand's price plus the target. It does this for the materials you've picked (click one, or several with **Ctrl** or **Shift**), or with none picked, for every one shown that's below target. To pick none again, click the only one picked. It asks first. The new buffered costs reach every made and linked ingredient, recipe and product using them, as a Save on Raw Materials does. Double-click a material to open it on Raw Materials.
 
 ### Cost Drivers
 

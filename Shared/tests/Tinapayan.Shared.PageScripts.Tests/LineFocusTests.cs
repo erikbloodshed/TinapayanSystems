@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.Playwright;
 using Tinapayan.Shared.PageScripts.Tests.Fixtures;
 
 namespace Tinapayan.Shared.PageScripts.Tests;
@@ -7,7 +8,8 @@ namespace Tinapayan.Shared.PageScripts.Tests;
 /// Where the cursor goes in a table typed into (app.js). A line just inserted takes it in its first cell (focusLineCell),
 /// counted among the table's lines: a row drawn above them (LineGrid's Leading) is a row of the table, not a line. A click
 /// on a closed row (LineGrid's empty rows under the one typing goes to, inert) puts it in the first cell of that row,
-/// marked next-input: no row is passed by, as in inFlow.
+/// marked next-input: no row is passed by, as in inFlow. In a table whose rows are picked, a click puts it on the row, with
+/// Shift too.
 /// </summary>
 [ClassDataSource<EdgeBrowser>(Shared = SharedType.PerTestSession)]
 public sealed class LineFocusTests(EdgeBrowser edge)
@@ -40,6 +42,16 @@ public sealed class LineFocusTests(EdgeBrowser edge)
             <tr class="next-input"><td class="row-header"></td><td><input id="sugar"></td><td><input id="sugar-qty" value="5"></td></tr>
             <tr class="add-row" inert><td class="row-header"></td><td><input id="closed-item"></td><td><input id="closed-qty"></td></tr>
             <tr class="add-row" inert><td class="row-header"></td><td><input id="last-item"></td><td><input id="last-qty"></td></tr>
+        </tbody></table>
+        """;
+
+    // A table only to read where several rows can be picked (LineGrid's SelectedItems).
+    private const string Picking =
+        """
+        <table class="line-grid picks-several"><tbody>
+            <tr id="butter" tabindex="-1"><td>Butter</td><td>120.00</td></tr>
+            <tr id="eggs" tabindex="-1"><td>Eggs</td><td>8.50</td></tr>
+            <tr id="flour" tabindex="-1"><td>Flour</td><td>45.00</td></tr>
         </tbody></table>
         """;
 
@@ -77,6 +89,21 @@ public sealed class LineFocusTests(EdgeBrowser edge)
         await page.Page.Mouse.ClickAsync(x, y);
 
         (await page.FocusedIdAsync()).Should().Be("sugar");
+    }
+
+    /// <summary>The rows from the last one clicked are picked by it, and the text there would be selected as well.</summary>
+    [Test]
+    public async Task A_click_with_Shift_where_several_rows_are_picked_selects_no_text()
+    {
+        await using var page = await ScriptPage.OpenAsync(edge, Picking);
+        await page.EvaluateAsync("() => { window.shifted = 0; document.addEventListener('click', event => window.shifted += event.shiftKey ? 1 : 0); }");
+
+        await page.Page.ClickAsync("#butter td");
+        await page.Page.ClickAsync("#flour td", new() { Modifiers = [KeyboardModifier.Shift] });
+
+        (await page.EvaluateAsync<string>("getSelection().toString()")).Should().BeEmpty();
+        (await page.FocusedIdAsync()).Should().Be("flour");
+        (await page.EvaluateAsync<int>("window.shifted")).Should().Be(1, "the table hears the click as any other");
     }
 
     [Test]

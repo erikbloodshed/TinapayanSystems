@@ -6,17 +6,17 @@ namespace Tinapayan.Shared.Presentation.Screens;
 
 /// <summary>
 /// A table's rows, replaced all together as one change (<see cref="ReplaceWith"/>): a single Reset, where Clear and an
-/// Add for each row are a change each. A grid drawn over the list (Syncfusion's SfGrid) refreshes and draws every row
-/// again for each change it hears of, so Reports' tables, filled a row at a time, were drawn some 330 times a visit,
-/// each time with more rows, and held the window for 7 seconds of its 9 (2026-11-07). DynamicData's AddRange adds a row
-/// at a time to an ObservableCollection, and so does ObservableCollectionExtended's.
+/// Add for each row are a change each. A screen asks to be drawn again for each change it hears of, and a Syncfusion grid
+/// (SfGrid) draws every row again there and then: Reports' tables, such grids filled a row at a time, were drawn some 330
+/// times a visit, each time with more rows, and held the window for 7 seconds of its 9 (2026-11-07). DynamicData's AddRange
+/// adds a row at a time to an ObservableCollection, and so does ObservableCollectionExtended's.
 /// </summary>
 public sealed class TableRows<T> : ObservableCollection<T>
 {
     /// <summary>
     /// Makes the table hold <paramref name="rows"/>, in their order, and says so once. Rows the same as those it holds,
-    /// value for value and in order, change nothing: it keeps its own and says nothing, since the grid would draw every
-    /// row again for the same figures, as most of Reports' visits found them.
+    /// value for value and in order, change nothing: it keeps its own and says nothing, since the table would be drawn
+    /// again for the same figures, as most of Reports' visits found them.
     /// </summary>
     /// <returns>Whether the table changed.</returns>
     public bool ReplaceWith(IEnumerable<T> rows)

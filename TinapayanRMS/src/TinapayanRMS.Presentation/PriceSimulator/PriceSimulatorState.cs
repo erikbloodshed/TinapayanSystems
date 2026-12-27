@@ -95,14 +95,16 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
         private set => RaiseAndSetIfChanged(ref _materials, value);
     }
 
-    /// <summary>
-    /// The products, all of them or only those a change reaches, replaced all together (TableRows): its grid draws every row
-    /// again for each change to the list, so filled a row at a time it held the window over a second for each change typed.
-    /// </summary>
+    /// <summary>The products, all of them or only those a change reaches, replaced all together (TableRows).</summary>
     public TableRows<PriceSimulatorProductRow> Products { get; } = [];
 
+    private IReadOnlyList<PriceSimulatorProductRow> _selectedProducts = [];
     /// <summary>The Products table's picked rows (its SelectedItems), Ctrl or Shift held for several: what Print Report's Selected products prints.</summary>
-    public ObservableCollection<object> SelectedProducts { get; } = [];
+    public IReadOnlyList<PriceSimulatorProductRow> SelectedProducts
+    {
+        get => _selectedProducts;
+        set => RaiseAndSetIfChanged(ref _selectedProducts, value);
+    }
 
     private Func<IReadOnlyList<PriceSimulatorProductRow>>? _tableShown;
 
@@ -116,7 +118,7 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
     /// <summary>
     /// Has <see cref="ShownProducts"/> read the screen's table until what this returns is disposed, as the screen is left.
     /// The screen state lives as long as the window's page, and the screen is drawn afresh on each visit: a table it kept
-    /// past its screen would hold that screen, its grid and the rows it last showed until the next visit.
+    /// past its screen would hold that screen and the rows it last showed until the next visit.
     /// </summary>
     public IDisposable ShowProductsFrom(Func<IReadOnlyList<PriceSimulatorProductRow>> table)
     {
@@ -494,14 +496,9 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
     /// </summary>
     private void ShowRows()
     {
-        HashSet<int> picked = [.. SelectedProducts.OfType<PriceSimulatorProductRow>().Select(r => r.ProductId)];
+        HashSet<int> picked = [.. SelectedProducts.Select(r => r.ProductId)];
         Products.ReplaceWith(_allRows.Where(row => (!OnlyAffected || row.IsAffected) && TagFilter.Shows(row.TagIds)));
-
-        SelectedProducts.Clear();
-        foreach (var row in Products.Where(r => picked.Contains(r.ProductId)))
-        {
-            SelectedProducts.Add(row);
-        }
+        SelectedProducts = [.. Products.Where(r => picked.Contains(r.ProductId))];
     }
 
     /// <summary>
@@ -537,7 +534,7 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
     public IReadOnlyList<PrintChoice> PrintChoices(DateTime printedAt)
     {
         var shown = ShownProducts();
-        HashSet<int> picked = [.. SelectedProducts.OfType<PriceSimulatorProductRow>().Select(r => r.ProductId)];
+        HashSet<int> picked = [.. SelectedProducts.Select(r => r.ProductId)];
         List<PriceSimulatorProductRow> selected = [.. shown.Where(r => picked.Contains(r.ProductId))];
 
         List<PrintChoice> choices = [];

@@ -2,21 +2,17 @@
 @using Syncfusion.Blazor.Calendars
 @using TinapayanRMS.Components.Printing
 @inherits ScreenBase<ReportsState>
-@inject IViewStateStore ViewState
 @inject IFileDialogs Dialogs
 
 <PageTitle>Reports · TinapayanRMS</PageTitle>
 
-@* Reports: five tables in tabs. Each sorts by a click on a heading and filters from the funnel in
-   it; a double-click on a row opens its product or material; and Export to Excel saves the table as it's shown, in its
-   order, with its filters and only the columns showing (the grid's own export, saved where Windows' Save dialog says). Product Cost
-   Summary's Columns button chooses which columns show. Each table's filters, sort and columns are as they were left,
-   kept for the Windows user (GridLayouts). Cost Buffers' Re-apply Target Buffer changes the buffered costs of the materials
-   picked, or of every one shown below target, after asking. A tab's table is built the first time its tab is shown
-   (ContentLoad.Demand), then kept: the page opens with one table to draw, not five, each drawn twice a visit, with the
-   last visit's rows and then the new ones. A grid draws all its rows for each change to its list, so each table's rows
-   come in one change (TableRows), and none when they show the same; and each grid is in a SelfDrawn, since it draws
-   itself as they change, so the page drawing again (a button, a toast, a grid's event) doesn't draw the grids again. *@
+@* Reports: five tables in tabs (ReportTable). Each sorts by a click on a heading and filters from the funnel in it; a
+   double-click on a row opens its product or material; and Export to Excel saves the table as it's shown, in its order, with
+   its filters and only the columns showing, where Windows' Save dialog says. Product Cost Summary's Columns button lists its
+   columns, to show or hide. Each table's order, filters and columns are as they were left, kept for the Windows user. Cost
+   Buffers' Re-apply Target Buffer changes the buffered costs of the materials picked, or of every one shown below target,
+   after asking. A tab's table is made the first time its tab is shown (ContentLoad.Demand), then kept: the page opens with
+   one table to draw, not five, each drawn twice a visit, with the last visit's rows and then the new ones. *@
 <section class="card tabs-card report-card">
     <SfTab LoadOn="ContentLoad.Demand" CssClass="details-tabs report-tabs">
         <TabItems>
@@ -29,41 +25,12 @@
                             <div class="button-row">
                                 <CommandButton Command="State!.ExportProductCostsCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
                                 <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_productCosts, ReportsState.ProductCostSummaryTitle, ProductCostsCaption)" />
-                                <ActionButton Icon="AppIcon.Columns" Label="Columns" OnClick="OpenColumnChooserAsync" />
+                                <ActionButton Icon="AppIcon.Columns" Label="Columns" Opens="@ProductCostColumnsList" />
                             </div>
                         </div>
-                        <SelfDrawn>
-                            <SfGrid @ref="_productCosts" ID="report-product-costs" TValue="ProductCostRow" DataSource="State!.ProductCosts" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
-                                    AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" ShowColumnChooser="true" AllowTextWrap="true" AllowResizing="true">
-                                <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
-                                <GridTextWrapSettings WrapMode="WrapMode.Header" />
-                                <GridEvents TValue="ProductCostRow" OnRecordDoubleClick="OpenProductAsync" Created="() => RestoreAsync(_productCosts, ProductCostsKey)"
-                                            OnActionComplete="e => SaveAsync(_productCosts, ProductCostsKey, e.RequestType)" />
-                                @* An empty table is blank: Syncfusion's "No records to display" only said what the table showed. *@
-                                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
-                                <GridColumns>
-                                    <GridColumn Field="@nameof(ProductCostRow.ProductId)" IsPrimaryKey="true" Visible="false" ShowInColumnChooser="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.ProductName)" HeaderText="Product" Width="260" ShowInColumnChooser="false" IsFrozen="true" />
-                                    <GridColumn Field="@nameof(ProductCostRow.Stage)" HeaderText="Stage" Width="180" />
-                                    <GridColumn Field="@nameof(ProductCostRow.Category)" HeaderText="Category" Width="140" />
-                                    <GridColumn Field="@nameof(ProductCostRow.Pieces)" HeaderText="Pieces" Width="80" Format="N0" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.IngredientsCost)" HeaderText="Ingredients Cost" Format="N2" TextAlign="TextAlign.Right" Width="106" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.WastageCost)" HeaderText="Wastage Cost" Format="N2" TextAlign="TextAlign.Right" Width="96" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.PackagingCost)" HeaderText="Packaging Cost" Format="N2" TextAlign="TextAlign.Right" Width="104" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.LaborCost)" HeaderText="Labor Cost" Format="N2" TextAlign="TextAlign.Right" Width="90" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.OverheadCost)" HeaderText="Overhead Cost" Format="N2" TextAlign="TextAlign.Right" Width="98" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.AdministrativeCost)" HeaderText="Admin Cost" Format="N2" TextAlign="TextAlign.Right" Width="90" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.BaseCost)" HeaderText="Base Cost" Format="N2" TextAlign="TextAlign.Right" Width="90" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.SuggestedPrice)" HeaderText="Suggested Price" Format="N2" TextAlign="TextAlign.Right" Width="104" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.RoundedPrice)" HeaderText="Rounded Price" Format="N2" TextAlign="TextAlign.Right" Width="98" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.CurrentPrice)" HeaderText="Current Price" Format="N2" TextAlign="TextAlign.Right" Width="92" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.MarkupPercent)" HeaderText="Markup %" Format="N2" TextAlign="TextAlign.Right" Width="88" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.TargetMarkupPercent)" HeaderText="Target Markup %" Format="N2" TextAlign="TextAlign.Right" Width="96" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.ShortOfTargetMarkup)" HeaderText="Short By" Format="N2" TextAlign="TextAlign.Right" Width="84" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(ProductCostRow.NoPieceSize)" HeaderText="No Piece Size" Width="140" />
-                                </GridColumns>
-                            </SfGrid>
-                        </SelfDrawn>
+                        <ReportTable @ref="_productCosts" TRow="ProductCostRow" Rows="State!.ProductCosts" Columns="ProductCostColumns" Key="reports-product-costs-grid"
+                                     CssClass="report-product-costs wrapped-headings" ColumnsList="@ProductCostColumnsList"
+                                     Open="row => Commands.Run(State!.OpenProductCommand, row.ProductId)" />
                     </div>
                 </ContentTemplate>
             </TabItem>
@@ -78,25 +45,8 @@
                                 <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_rawMaterialPrices, ReportsState.RawMaterialPriceSummaryTitle, RawMaterialPricesCaption)" />
                             </div>
                         </div>
-                        <SelfDrawn>
-                            <SfGrid @ref="_rawMaterialPrices" ID="report-raw-material-prices" TValue="RawMaterialPriceSummaryRow" DataSource="State!.RawMaterialPrices" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
-                                    AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
-                                <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
-                                <GridEvents TValue="RawMaterialPriceSummaryRow" OnRecordDoubleClick="OpenRawMaterialAsync" Created="() => RestoreAsync(_rawMaterialPrices, RawMaterialPricesKey)"
-                                            OnActionComplete="e => SaveAsync(_rawMaterialPrices, RawMaterialPricesKey, e.RequestType)" />
-                                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
-                                <GridColumns>
-                                    <GridColumn Field="@nameof(RawMaterialPriceSummaryRow.RawMaterialId)" IsPrimaryKey="true" Visible="false" />
-                                    <GridColumn Field="@nameof(RawMaterialPriceSummaryRow.Name)" HeaderText="Raw Material" Width="280" />
-                                    <GridColumn Field="@nameof(RawMaterialPriceSummaryRow.Type)" HeaderText="Type" />
-                                    <GridColumn Field="@nameof(RawMaterialPriceSummaryRow.Category)" HeaderText="Category" />
-                                    <GridColumn Field="@nameof(RawMaterialPriceSummaryRow.UnitName)" HeaderText="Unit" />
-                                    <GridColumn Field="@nameof(RawMaterialPriceSummaryRow.Price)" HeaderText="Price" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(RawMaterialPriceSummaryRow.ChangePercent)" HeaderText="Change %" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(RawMaterialPriceSummaryRow.PriceDate)" HeaderText="Since" Format="MMM d, yyyy" Type="ColumnType.Date" AllowFiltering="false" />
-                                </GridColumns>
-                            </SfGrid>
-                        </SelfDrawn>
+                        <ReportTable @ref="_rawMaterialPrices" TRow="RawMaterialPriceSummaryRow" Rows="State!.RawMaterialPrices" Columns="RawMaterialPriceColumns" Key="reports-raw-material-prices-grid"
+                                     CssClass="report-raw-material-prices" Open="row => Commands.Run(State!.OpenRawMaterialCommand, row.RawMaterialId)" />
                     </div>
                 </ContentTemplate>
             </TabItem>
@@ -108,34 +58,16 @@
                             <h2 class="section-header">Cost Buffers</h2>
                             <div class="button-row">
                                 <SfCheckBox Label="Only below target" @bind-Checked="State!.OnlyBelowTarget" />
-                                <CommandButton Command="State!.ReapplyTargetBuffersCommand" Icon="AppIcon.Apply" Label="Re-apply Target Buffer"
-                                               Tooltip="Selected materials, or all shown below target" />
+                                <ActionButton Icon="AppIcon.Apply" Label="Re-apply Target Buffer" Tooltip="Selected materials, or all shown below target"
+                                              Disabled="State!.ReapplyTargetBuffersCommand.IsRunning"
+                                              OnClick="() => Commands.Run(State!.ReapplyTargetBuffersCommand, _costBuffers!.LinesShown())" />
                                 <CommandButton Command="State!.ExportCostBuffersCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
                                 <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_costBuffers, ReportsState.CostBuffersTitle, CostBuffersCaption)" />
                             </div>
                         </div>
-                        <SelfDrawn>
-                            <SfGrid @ref="_costBuffers" ID="report-cost-buffers" TValue="CostBufferRow" DataSource="State!.CostBuffers" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
-                                    AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
-                                <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
-                                <GridSelectionSettings Mode="SelectionMode.Row" Type="SelectionType.Multiple" />
-                                <GridEvents TValue="CostBufferRow" OnRecordDoubleClick="OpenCostBufferMaterialAsync" RowSelected="SyncCostBuffersAsync" RowDeselected="SyncCostBuffersAsync"
-                                            Created="() => RestoreAsync(_costBuffers, CostBuffersKey)" OnActionComplete="e => SaveAsync(_costBuffers, CostBuffersKey, e.RequestType)" />
-                                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
-                                <GridColumns>
-                                    <GridColumn Field="@nameof(CostBufferRow.RawMaterialId)" IsPrimaryKey="true" Visible="false" />
-                                    <GridColumn Field="@nameof(CostBufferRow.Name)" HeaderText="Raw Material" Width="280" />
-                                    <GridColumn Field="@nameof(CostBufferRow.Type)" HeaderText="Type" />
-                                    <GridColumn Field="@nameof(CostBufferRow.Category)" HeaderText="Category" />
-                                    <GridColumn Field="@nameof(CostBufferRow.Per)" HeaderText="Per" Width="70" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(CostBufferRow.DearestCost)" HeaderText="Brand Cost" Format="N4" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(CostBufferRow.BufferedCost)" HeaderText="Buffered Cost" Format="N4" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(CostBufferRow.BufferPercent)" HeaderText="Buffer %" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(CostBufferRow.TargetPercent)" HeaderText="Target %" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(CostBufferRow.ShortBy)" HeaderText="Short By" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                </GridColumns>
-                            </SfGrid>
-                        </SelfDrawn>
+                        <ReportTable @ref="_costBuffers" TRow="CostBufferRow" Rows="State!.CostBuffers" Columns="CostBufferColumns" Key="reports-cost-buffers-grid"
+                                     CssClass="report-cost-buffers" @bind-SelectedItems="State!.SelectedCostBuffers"
+                                     Open="row => Commands.Run(State!.OpenRawMaterialCommand, row.RawMaterialId)" />
                     </div>
                 </ContentTemplate>
             </TabItem>
@@ -150,26 +82,8 @@
                                 <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_costDrivers, ReportsState.CostDriversTitle, CostDriversCaption)" />
                             </div>
                         </div>
-                        <SelfDrawn>
-                            <SfGrid @ref="_costDrivers" ID="report-cost-drivers" TValue="CostDriverRow" DataSource="State!.CostDrivers" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
-                                    AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowResizing="true">
-                                <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
-                                <GridEvents TValue="CostDriverRow" OnRecordDoubleClick="OpenCostDriverMaterialAsync" Created="() => RestoreAsync(_costDrivers, CostDriversKey)"
-                                            OnActionComplete="e => SaveAsync(_costDrivers, CostDriversKey, e.RequestType)" />
-                                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
-                                <GridColumns>
-                                    <GridColumn Field="@nameof(CostDriverRow.RawMaterialId)" IsPrimaryKey="true" Visible="false" />
-                                    <GridColumn Field="@nameof(CostDriverRow.Name)" HeaderText="Raw Material" Width="260" />
-                                    <GridColumn Field="@nameof(CostDriverRow.Category)" HeaderText="Category" />
-                                    <GridColumn Field="@nameof(CostDriverRow.Products)" HeaderText="Products" Format="N0" TextAlign="TextAlign.Right" Width="90" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(CostDriverRow.CostInProducts)" HeaderText="Cost in Products" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(CostDriverRow.ShareOfAll)" HeaderText="Share %" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(CostDriverRow.CumulativeShare)" HeaderText="Cumulative %" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(CostDriverRow.LargestShare)" HeaderText="Largest Share %" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(CostDriverRow.LargestIn)" HeaderText="Largest In" Width="220" />
-                                </GridColumns>
-                            </SfGrid>
-                        </SelfDrawn>
+                        <ReportTable @ref="_costDrivers" TRow="CostDriverRow" Rows="State!.CostDrivers" Columns="CostDriverColumns" Key="reports-cost-drivers-grid"
+                                     CssClass="report-cost-drivers" Open="row => Commands.Run(State!.OpenRawMaterialCommand, row.RawMaterialId)" />
                     </div>
                 </ContentTemplate>
             </TabItem>
@@ -188,31 +102,8 @@
                                 <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_marginErosion, ReportsState.MarginErosionTitle, MarginErosionCaption)" />
                             </div>
                         </div>
-                        <SelfDrawn>
-                            <SfGrid @ref="_marginErosion" ID="report-margin-erosion" TValue="MarginErosionRow" DataSource="State!.MarginErosion" GridLines="GridLine.Both" Height="100%" Width="100%" RowHeight="24"
-                                    AllowSorting="true" AllowFiltering="true" AllowExcelExport="true" AllowTextWrap="true" AllowResizing="true">
-                                <GridFilterSettings Type="Syncfusion.Blazor.Grids.FilterType.Excel" />
-                                <GridTextWrapSettings WrapMode="WrapMode.Header" />
-                                <GridEvents TValue="MarginErosionRow" OnRecordDoubleClick="OpenErodedProductAsync" Created="() => RestoreAsync(_marginErosion, MarginErosionKey)"
-                                            OnActionComplete="e => SaveAsync(_marginErosion, MarginErosionKey, e.RequestType)" />
-                                <GridTemplates><EmptyRecordTemplate></EmptyRecordTemplate></GridTemplates>
-                                <GridColumns>
-                                    <GridColumn Field="@nameof(MarginErosionRow.ProductId)" IsPrimaryKey="true" Visible="false" />
-                                    <GridColumn Field="@nameof(MarginErosionRow.ProductName)" HeaderText="Product" Width="240" />
-                                    <GridColumn Field="@nameof(MarginErosionRow.Stage)" HeaderText="Stage" />
-                                    <GridColumn Field="@nameof(MarginErosionRow.Category)" HeaderText="Category" />
-                                    <GridColumn Field="@nameof(MarginErosionRow.VersionNumber)" HeaderText="Version" Format="N0" TextAlign="TextAlign.Right" Width="80" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(MarginErosionRow.VersionSavedAt)" HeaderText="Saved" Format="MMM d, yyyy" Type="ColumnType.Date" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(MarginErosionRow.BaseCostThen)" HeaderText="Base Cost Then" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(MarginErosionRow.BaseCostNow)" HeaderText="Base Cost Now" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(MarginErosionRow.CurrentPriceThen)" HeaderText="Price Then" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(MarginErosionRow.CurrentPriceNow)" HeaderText="Price Now" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(MarginErosionRow.MarkupThen)" HeaderText="Markup % Then" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(MarginErosionRow.MarkupNow)" HeaderText="Markup % Now" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                    <GridColumn Field="@nameof(MarginErosionRow.Change)" HeaderText="Change" Format="N2" TextAlign="TextAlign.Right" AllowFiltering="false" />
-                                </GridColumns>
-                            </SfGrid>
-                        </SelfDrawn>
+                        <ReportTable @ref="_marginErosion" TRow="MarginErosionRow" Rows="State!.MarginErosion" Columns="MarginErosionColumns" Key="reports-margin-erosion-grid"
+                                     CssClass="report-margin-erosion wrapped-headings" Open="row => Commands.Run(State!.OpenProductCommand, row.ProductId)" />
                     </div>
                 </ContentTemplate>
             </TabItem>
@@ -221,17 +112,90 @@
 </section>
 
 @code {
-    private const string ProductCostsKey = "reports-product-costs-grid";
-    private const string RawMaterialPricesKey = "reports-raw-material-prices-grid";
-    private const string CostBuffersKey = "reports-cost-buffers-grid";
-    private const string CostDriversKey = "reports-cost-drivers-grid";
-    private const string MarginErosionKey = "reports-margin-erosion-grid";
+    private const string DayFormat = "MMM d, yyyy";
 
-    private SfGrid<ProductCostRow>? _productCosts;
-    private SfGrid<RawMaterialPriceSummaryRow>? _rawMaterialPrices;
-    private SfGrid<CostBufferRow>? _costBuffers;
-    private SfGrid<CostDriverRow>? _costDrivers;
-    private SfGrid<MarginErosionRow>? _marginErosion;
+    private const string ProductCostColumnsList = "product-cost-columns";
+
+    // Each tab's table, as it's shown; none until the tab has been.
+    private IReportTable? _productCosts;
+    private IReportTable? _rawMaterialPrices;
+    private ReportTable<CostBufferRow>? _costBuffers;
+    private IReportTable? _costDrivers;
+    private IReportTable? _marginErosion;
+
+    private static readonly IReadOnlyList<LineColumn<ProductCostRow>> ProductCostColumns =
+    [
+        new("Product", r => r.ProductName) { CssClass = "col-name", Filters = true, AlwaysShows = true },
+        new("Stage", r => r.Stage) { CssClass = "col-stage", Filters = true },
+        new("Category", r => r.Category) { CssClass = "col-category", Filters = true },
+        FigureColumn.Count<ProductCostRow>("Pieces", r => r.Pieces),
+        FigureColumn.Money<ProductCostRow>("Ingredients Cost", r => r.IngredientsCost),
+        FigureColumn.Money<ProductCostRow>("Wastage Cost", r => r.WastageCost),
+        FigureColumn.Money<ProductCostRow>("Packaging Cost", r => r.PackagingCost),
+        FigureColumn.Money<ProductCostRow>("Labor Cost", r => r.LaborCost),
+        FigureColumn.Money<ProductCostRow>("Overhead Cost", r => r.OverheadCost),
+        FigureColumn.Money<ProductCostRow>("Admin Cost", r => r.AdministrativeCost),
+        FigureColumn.Money<ProductCostRow>("Base Cost", r => r.BaseCost),
+        FigureColumn.Money<ProductCostRow>("Suggested Price", r => r.SuggestedPrice),
+        FigureColumn.Money<ProductCostRow>("Rounded Price", r => r.RoundedPrice),
+        FigureColumn.Money<ProductCostRow>("Current Price", r => r.CurrentPrice),
+        FigureColumn.Money<ProductCostRow>("Markup %", r => r.MarkupPercent),
+        FigureColumn.Money<ProductCostRow>("Target Markup %", r => r.TargetMarkupPercent),
+        FigureColumn.Money<ProductCostRow>("Short By", r => r.ShortOfTargetMarkup),
+        new("No Piece Size", r => r.NoPieceSize) { CssClass = "col-no-size", Filters = true },
+    ];
+
+    private static readonly IReadOnlyList<LineColumn<RawMaterialPriceSummaryRow>> RawMaterialPriceColumns =
+    [
+        new("Raw Material", r => r.Name) { CssClass = "col-name", Filters = true },
+        new("Type", r => r.Type) { Filters = true },
+        new("Category", r => r.Category) { Filters = true },
+        new("Unit", r => r.UnitName) { Filters = true },
+        FigureColumn.Money<RawMaterialPriceSummaryRow>("Price", r => r.Price),
+        FigureColumn.Money<RawMaterialPriceSummaryRow>("Change %", r => r.ChangePercent),
+        new("Since", r => r.PriceDate) { CssClass = "col-on", Format = DayFormat },
+    ];
+
+    private static readonly IReadOnlyList<LineColumn<CostBufferRow>> CostBufferColumns =
+    [
+        new("Raw Material", r => r.Name) { CssClass = "col-name", Filters = true },
+        new("Type", r => r.Type) { Filters = true },
+        new("Category", r => r.Category) { Filters = true },
+        new("Per", r => r.Per) { CssClass = "col-per" },
+        FigureColumn.Rate<CostBufferRow>("Brand Cost", r => r.DearestCost),
+        FigureColumn.Rate<CostBufferRow>("Buffered Cost", r => r.BufferedCost),
+        FigureColumn.Money<CostBufferRow>("Buffer %", r => r.BufferPercent),
+        FigureColumn.Money<CostBufferRow>("Target %", r => r.TargetPercent),
+        FigureColumn.Money<CostBufferRow>("Short By", r => r.ShortBy),
+    ];
+
+    private static readonly IReadOnlyList<LineColumn<CostDriverRow>> CostDriverColumns =
+    [
+        new("Raw Material", r => r.Name) { CssClass = "col-name", Filters = true },
+        new("Category", r => r.Category) { Filters = true },
+        FigureColumn.Count<CostDriverRow>("Products", r => r.Products),
+        FigureColumn.Money<CostDriverRow>("Cost in Products", r => r.CostInProducts),
+        FigureColumn.Money<CostDriverRow>("Share %", r => r.ShareOfAll),
+        FigureColumn.Money<CostDriverRow>("Cumulative %", r => r.CumulativeShare),
+        FigureColumn.Money<CostDriverRow>("Largest Share %", r => r.LargestShare),
+        new("Largest In", r => r.LargestIn) { CssClass = "col-largest-in", Filters = true },
+    ];
+
+    private static readonly IReadOnlyList<LineColumn<MarginErosionRow>> MarginErosionColumns =
+    [
+        new("Product", r => r.ProductName) { CssClass = "col-name", Filters = true },
+        new("Stage", r => r.Stage) { Filters = true },
+        new("Category", r => r.Category) { Filters = true },
+        FigureColumn.Count<MarginErosionRow>("Version", r => r.VersionNumber),
+        new("Saved", r => r.VersionSavedAt) { CssClass = "col-on", Format = DayFormat },
+        FigureColumn.Money<MarginErosionRow>("Base Cost Then", r => r.BaseCostThen),
+        FigureColumn.Money<MarginErosionRow>("Base Cost Now", r => r.BaseCostNow),
+        FigureColumn.Money<MarginErosionRow>("Price Then", r => r.CurrentPriceThen),
+        FigureColumn.Money<MarginErosionRow>("Price Now", r => r.CurrentPriceNow),
+        FigureColumn.Money<MarginErosionRow>("Markup % Then", r => r.MarkupThen),
+        FigureColumn.Money<MarginErosionRow>("Markup % Now", r => r.MarkupNow),
+        FigureColumn.Money<MarginErosionRow>("Change", r => r.Change),
+    ];
 
     // What each printed table is, under its title.
     private const string ProductCostsCaption = "Every product as it's saved, costed at today's prices, for one sellable unit of the pieces shown.";
@@ -247,11 +211,11 @@
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 
-    // Print: the table as it's shown, in the Print dialog, on Settings → Printing's page as it's saved now. A grid that
-    // can't be read says so in a toast.
-    private async Task PrintAsync<TRow>(SfGrid<TRow>? grid, string title, string caption)
+    // Print: the table as it's shown, in the Print dialog, on Settings → Printing's page as it's saved now. One that can't be
+    // printed says so in a toast.
+    private async Task PrintAsync(IReportTable? table, string title, string caption)
     {
-        if (grid is null)
+        if (table is null)
         {
             return;
         }
@@ -259,7 +223,7 @@
         try
         {
             await PageSetup.RefreshAsync(CancellationToken.None);
-            Previews.ShowTables(await GridPrints.PrintoutAsync(grid, title, caption, DateTime.Now));
+            Previews.ShowTables(table.Printout(title, caption, DateTime.Now));
         }
         catch (Exception exception)
         {
@@ -272,91 +236,34 @@
     {
         base.OnInitialized();
 
-        // The page's grids are new, with nothing picked: Cost Buffers' picks went with the grid they were made in.
-        State!.SelectedCostBuffers.Clear();
+        // Cost Buffers' picks are for the visit they're made on.
+        State!.SelectedCostBuffers = [];
 
         // What Settings changed (the wastage, the VAT, a category) reaches the tables as Settings closes over them.
         AddSubscription(Settings.OnClosed(() => State!.LoadCommand.ExecuteAsync()));
 
-        // Export to Excel: the table named, as it's shown, under "<title> yyyy-MM-dd.xlsx", where the Save dialog
-        // says. The grid makes the workbook itself, as it shows the table.
+        // Export to Excel: the table named, as it's shown, under "<title> yyyy-MM-dd.xlsx", where the Save dialog says.
         AddSubscription(State!.ExportToExcel.RegisterHandler(async interaction =>
         {
-            var fileName = $"{interaction.Input} {DateTime.Today:yyyy-MM-dd}.xlsx";
-            var path = await Dialogs.ChooseSaveFileAsync(fileName, ExcelWorkbook.Kind);
-            if (path is null)
+            var title = interaction.Input;
+            var table = title switch
             {
-                interaction.SetOutput(null);
-                return;
-            }
-
-            var properties = new ExcelExportProperties { FileName = fileName };
-            var workbook = interaction.Input switch
-            {
-                ReportsState.ProductCostSummaryTitle => await WorkbookOfAsync(_productCosts, properties),
-                ReportsState.CostBuffersTitle => await WorkbookOfAsync(_costBuffers, properties),
-                ReportsState.CostDriversTitle => await WorkbookOfAsync(_costDrivers, properties),
-                ReportsState.MarginErosionTitle => await WorkbookOfAsync(_marginErosion, properties),
-                ReportsState.RawMaterialPriceSummaryTitle => await WorkbookOfAsync(_rawMaterialPrices, properties),
+                ReportsState.ProductCostSummaryTitle => _productCosts,
+                ReportsState.CostBuffersTitle => _costBuffers,
+                ReportsState.CostDriversTitle => _costDrivers,
+                ReportsState.MarginErosionTitle => _marginErosion,
+                ReportsState.RawMaterialPriceSummaryTitle => _rawMaterialPrices,
                 _ => null,
             };
-            if (workbook is null)
+            var path = await Dialogs.ChooseSaveFileAsync($"{title} {DateTime.Today:yyyy-MM-dd}.xlsx", ExcelWorkbook.Kind);
+            if (table is null || path is null)
             {
                 interaction.SetOutput(null);
                 return;
             }
 
-            await File.WriteAllBytesAsync(path, workbook);
+            await File.WriteAllBytesAsync(path, table.Workbook(title));
             interaction.SetOutput(path);
         }));
-    }
-
-    // The grid's own Excel export, the table as it's shown (GridExports).
-    private static async Task<byte[]?> WorkbookOfAsync<TRow>(SfGrid<TRow>? grid, ExcelExportProperties properties) =>
-        grid is null ? null : await GridExports.WorkbookAsync(grid, properties);
-
-    // A table as it was left, for the Windows user: its sort, filters and columns.
-    private Task RestoreAsync<TRow>(SfGrid<TRow>? grid, string key) => GridLayouts.RestoreAsync(grid, ViewState, key);
-
-    private Task SaveAsync<TRow>(SfGrid<TRow>? grid, string key, Syncfusion.Blazor.Grids.Action action) =>
-        GridLayouts.SaveAfterAsync(grid, ViewState, key, action);
-
-    private Task OpenProductAsync(RecordDoubleClickEventArgs<ProductCostRow> args) =>
-        args.RowData is { } row ? Commands.Run(State!.OpenProductCommand, row.ProductId) : Task.CompletedTask;
-
-    private Task OpenRawMaterialAsync(RecordDoubleClickEventArgs<RawMaterialPriceSummaryRow> args) =>
-        args.RowData is { } row ? Commands.Run(State!.OpenRawMaterialCommand, row.RawMaterialId) : Task.CompletedTask;
-
-    private Task OpenCostBufferMaterialAsync(RecordDoubleClickEventArgs<CostBufferRow> args) =>
-        args.RowData is { } row ? Commands.Run(State!.OpenRawMaterialCommand, row.RawMaterialId) : Task.CompletedTask;
-
-    private Task OpenCostDriverMaterialAsync(RecordDoubleClickEventArgs<CostDriverRow> args) =>
-        args.RowData is { } row ? Commands.Run(State!.OpenRawMaterialCommand, row.RawMaterialId) : Task.CompletedTask;
-
-    private Task OpenErodedProductAsync(RecordDoubleClickEventArgs<MarginErosionRow> args) =>
-        args.RowData is { } row ? Commands.Run(State!.OpenProductCommand, row.ProductId) : Task.CompletedTask;
-
-    // The materials picked in Cost Buffers, which Re-apply Target Buffer takes.
-    private async Task SyncCostBuffersAsync(object args)
-    {
-        if (_costBuffers is null)
-        {
-            return;
-        }
-
-        var picked = await _costBuffers.GetSelectedRecordsAsync();
-        State!.SelectedCostBuffers.Clear();
-        foreach (var row in picked)
-        {
-            State.SelectedCostBuffers.Add(row);
-        }
-    }
-
-    private async Task OpenColumnChooserAsync()
-    {
-        if (_productCosts is not null)
-        {
-            await _productCosts.OpenColumnChooserAsync(null, null);
-        }
     }
 }

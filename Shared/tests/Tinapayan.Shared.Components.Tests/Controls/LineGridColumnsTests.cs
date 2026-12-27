@@ -98,6 +98,23 @@ public class LineGridColumnsTests
         _lines.Select(l => l.Name).Should().Equal(["flour", "Eggs", "Water", "Sugar"], "only what's drawn is sorted");
     }
 
+    /// <summary>The Price Simulator's two Change %: each after another figure.</summary>
+    [Test]
+    public async Task Two_columns_titled_alike_are_told_apart_by_their_keys()
+    {
+        await using var context = AppServices.NewContext();
+        IReadOnlyList<string>? kept = null;
+        IReadOnlyList<LineColumn<Line>> alike = [new("Name", l => l.Name), new("Change", l => l.Cost), new("Change", l => l.On) { Key = "Date Change" }];
+        var grid = context.Render<LineGrid<Line>>(parameters => parameters
+            .Add(g => g.Items, _lines).Add(g => g.Columns, alike).Add(g => g.ReadOnly, true).Add(g => g.LayoutChanged, layout => kept = layout));
+
+        await SortByAsync(grid, 2);
+
+        Column(grid, 1).Should().Equal("flour", "Water", "Sugar", "Eggs");
+        grid.FindAll("th[aria-sort]").Should().ContainSingle();
+        kept.Should().Equal("sort\tDate Change");
+    }
+
     [Test]
     public async Task A_sorted_table_that_starts_to_take_typing_is_in_the_lines_own_order()
     {

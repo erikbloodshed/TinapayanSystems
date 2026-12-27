@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
@@ -185,13 +184,13 @@ public sealed class CostBufferRow(RawMaterial material)
 /// </summary>
 public sealed class ReportsState : ScreenState, IDisposable
 {
-    /// <summary>The Product Cost Summary's name, which its export file takes and the screen picks its grid by.</summary>
+    /// <summary>The Product Cost Summary's name, which its export file takes and the screen finds its table by.</summary>
     public const string ProductCostSummaryTitle = "Product Cost Summary";
 
-    /// <summary>The Raw Materials Price Summary's name, which its export file takes and the screen picks its grid by.</summary>
+    /// <summary>The Raw Materials Price Summary's name, which its export file takes and the screen finds its table by.</summary>
     public const string RawMaterialPriceSummaryTitle = "Raw Materials Price Summary";
 
-    /// <summary>The Cost Buffers tab's name, which its export file takes and the screen picks its grid by.</summary>
+    /// <summary>The Cost Buffers tab's name, which its export file takes and the screen finds its table by.</summary>
     public const string CostBuffersTitle = "Cost Buffers";
 
     public const string CostDriversTitle = "Cost Drivers";
@@ -243,8 +242,13 @@ public sealed class ReportsState : ScreenState, IDisposable
     /// <summary>Every purchased material with a price and a buffered cost, or only those whose buffer is below target.</summary>
     public TableRows<CostBufferRow> CostBuffers { get; } = [];
 
-    /// <summary>The Cost Buffers rows picked (its SelectedItems): what Re-apply Target Buffer puts back, when any are.</summary>
-    public ObservableCollection<object> SelectedCostBuffers { get; } = [];
+    private IReadOnlyList<CostBufferRow> _selectedCostBuffers = [];
+    /// <summary>The Cost Buffers rows picked (its table's SelectedItems): what Re-apply Target Buffer puts back, when any are.</summary>
+    public IReadOnlyList<CostBufferRow> SelectedCostBuffers
+    {
+        get => _selectedCostBuffers;
+        set => RaiseAndSetIfChanged(ref _selectedCostBuffers, value);
+    }
 
     private bool _onlyBelowTarget = true;
     /// <summary>Cost Buffers shows only the materials whose buffer is below target; on to start with.</summary>
@@ -259,12 +263,13 @@ public sealed class ReportsState : ScreenState, IDisposable
     }
 
     /// <summary>
-    /// Puts the target buffer back on top of the dearest brand for the materials picked, or for every one shown that's below
-    /// target, once it's confirmed (IRawMaterialEditor.ReapplyTargetBuffersAsync, with the cascade a Save runs).
+    /// Puts the target buffer back on top of the dearest brand for the materials picked, or with none picked for those below
+    /// target among the rows it's given, the ones the table shows, once it's confirmed
+    /// (IRawMaterialEditor.ReapplyTargetBuffersAsync, with the cascade a Save runs).
     /// </summary>
-    public ScreenCommand ReapplyTargetBuffersCommand { get; }
+    public ScreenCommand<IReadOnlyList<CostBufferRow>> ReapplyTargetBuffersCommand { get; }
 
-    /// <summary>The Cost Buffers table to an Excel workbook, as its grid shows it.</summary>
+    /// <summary>The Cost Buffers table to an Excel workbook, as it's shown.</summary>
     public ScreenCommand ExportCostBuffersCommand { get; }
 
     private readonly IReportQueries _queries;
@@ -296,10 +301,10 @@ public sealed class ReportsState : ScreenState, IDisposable
     /// <summary>Runs whenever the screen is opened (ScreenBase), so both summaries are from current prices.</summary>
     public ScreenCommand LoadCommand { get; }
 
-    /// <summary>The Product Cost Summary to an Excel workbook, as its grid shows it: sorted, filtered and with its shown columns.</summary>
+    /// <summary>The Product Cost Summary to an Excel workbook, as it's shown: in its order, filtered and with only the columns showing.</summary>
     public ScreenCommand ExportProductCostsCommand { get; }
 
-    /// <summary>The Raw Materials Price Summary to an Excel workbook, as its grid shows it.</summary>
+    /// <summary>The Raw Materials Price Summary to an Excel workbook, as it's shown.</summary>
     public ScreenCommand ExportRawMaterialPricesCommand { get; }
 
     public ReportsState(IReportQueries queries, IRawMaterialEditor rawMaterials, ILogger logger)
@@ -313,7 +318,7 @@ public sealed class ReportsState : ScreenState, IDisposable
         // A new day to compare with reads the versions again; a newer one cancels a read still running.
         LoadLatest(_marginErosionWanted, (_, cancellationToken) => LoadMarginErosionAsync(cancellationToken));
         ExportCostBuffersCommand = new ScreenCommand(() => ExportToExcelAsync(CostBuffersTitle));
-        ReapplyTargetBuffersCommand = new ScreenCommand(ReapplyTargetBuffersAsync);
+        ReapplyTargetBuffersCommand = new ScreenCommand<IReadOnlyList<CostBufferRow>>(ReapplyTargetBuffersAsync);
 
         OpenProductCommand = ScreenCommand.Of<int>(_productOpenRequests.OnNext);
         OpenRawMaterialCommand = ScreenCommand.Of<int>(_rawMaterialOpenRequests.OnNext);
@@ -325,7 +330,7 @@ public sealed class ReportsState : ScreenState, IDisposable
             // Read, priced and worked into the tables off the UI thread, as Products and Raw Materials read their details.
             var read = await Task.Run(async () => Tabulate(await _queries.ReadAsync(CancellationToken.None)));
 
-            // Each table in one change (TableRows), so its grid draws it once.
+            // Each table in one change (TableRows), and none when it'd show the same.
             ProductCosts.ReplaceWith(read.ProductCosts);
             RawMaterialPrices.ReplaceWith(read.RawMaterialPrices);
             _allCostBuffers = read.CostBuffers;
@@ -396,20 +401,18 @@ public sealed class ReportsState : ScreenState, IDisposable
 
     private void ShowCostBuffers()
     {
-        // The rows picked go with the rows they were picked from: the grid unpicks them as it takes new rows, and keeps
-        // them when the same rows come again (TableRows), so the picks here follow it.
+        // The rows picked go with the rows they were picked from, which stay when the same come again (TableRows).
         if (CostBuffers.ReplaceWith(OnlyBelowTarget ? _allCostBuffers.Where(r => r.IsBelowTarget) : _allCostBuffers))
         {
-            SelectedCostBuffers.Clear();
+            SelectedCostBuffers = [];
         }
     }
 
-    private async Task ReapplyTargetBuffersAsync()
+    private async Task ReapplyTargetBuffersAsync(IReadOnlyList<CostBufferRow> shown)
     {
         ErrorMessage = null;
         SuccessMessage = null;
-        List<CostBufferRow> picked = [.. SelectedCostBuffers.OfType<CostBufferRow>()];
-        List<CostBufferRow> rows = [.. (picked.Count > 0 ? picked : CostBuffers.ToList()).Where(r => r.IsBelowTarget)];
+        List<CostBufferRow> rows = [.. (SelectedCostBuffers.Count > 0 ? SelectedCostBuffers : shown).Where(r => r.IsBelowTarget)];
         if (rows.Count == 0)
         {
             ErrorMessage = "No material shown has a buffer below its target.";

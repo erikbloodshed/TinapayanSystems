@@ -12,12 +12,15 @@ using Tinapayan.Shared.Testing.Screens;
 namespace Tinapayan.Shared.Components.Tests.Controls;
 
 /// <summary>
-/// A report's table (ReportTable), a LineGrid only to read: its order and filters are kept under its key between visits, and
-/// what's made of it (IReportTable) is every row as it's shown, drawn or not. The table itself is LineGrid's tests'.
+/// A report's table (ReportTable), a LineGrid only to read: its order, filters and hidden columns are kept under its key
+/// between visits, and what's made of it (IReportTable) is every row as it's shown, drawn or not. The table itself is
+/// LineGrid's tests'.
 /// </summary>
 public class ReportTableTests
 {
     private sealed record Line(string Item, string Category, DateOnly On, decimal? Cost);
+
+    private const string ColumnsList = "costs-columns";
 
     private static readonly DateOnly Day = new(2026, 12, 9);
 
@@ -46,7 +49,7 @@ public class ReportTableTests
     }
 
     private IRenderedComponent<ReportTable<Line>> Show(BunitContext context, string key = "costs") => context.Render<ReportTable<Line>>(parameters => parameters
-        .Add(t => t.Rows, _rows).Add(t => t.Columns, _columns).Add(t => t.Key, key).Add(t => t.CssClass, "report-costs"));
+        .Add(t => t.Rows, _rows).Add(t => t.Columns, _columns).Add(t => t.Key, key).Add(t => t.CssClass, "report-costs").Add(t => t.ColumnsList, ColumnsList));
 
     private static string[] Items(IRenderedComponent<ReportTable<Line>> table) => [.. table.FindAll("tbody tr:not(.fill-row)").Select(row => row.Children[0].TextContent)];
 
@@ -91,6 +94,36 @@ public class ReportTableTests
         using var file = new MemoryStream(report.Workbook("Costs"));
         var sheet = engine.Excel.Workbooks.Open(file).Worksheets[0];
         (sheet.Name, sheet.Range[2, 1].Text, sheet.Range[203, 1].Text).Should().Be(("Costs", "Butter", "Eggs"));
+    }
+
+    [Test]
+    public async Task What_is_made_of_it_has_only_the_columns_showing()
+    {
+        await using var context = NewContext();
+        var table = Show(context);
+
+        await table.FindAll($"#{ColumnsList} input")[2].ChangeAsync(new() { Value = false });
+
+        IReportTable report = table.Instance;
+        report.Columns.Select(c => c.Title).Should().Equal("Item", "On", "Cost");
+        report.Cells()[1].Should().Equal("Eggs", Day.AddDays(1).ToString("MMM d, yyyy", CultureInfo.CurrentCulture), "");
+        ((IReportTable)Show(context).Instance).Columns.Should().HaveCount(3, "it's as it was left");
+    }
+
+    [Test]
+    public async Task Its_lines_are_picked_and_told_as_the_tables()
+    {
+        await using var context = NewContext();
+        IReadOnlyList<Line>? picked = null;
+        var table = context.Render<ReportTable<Line>>(parameters => parameters
+            .Add(t => t.Rows, _rows).Add(t => t.Columns, _columns).Add(t => t.Key, "costs").Add(t => t.CssClass, "report-costs")
+            .Add(t => t.SelectedItems, [_rows[0]]).Add(t => t.SelectedItemsChanged, lines => picked = lines));
+        table.FindAll("tr.selected").Should().ContainSingle();
+
+        await table.FindAll("tbody tr")[1].ClickAsync(new() { Detail = 1, CtrlKey = true });
+
+        picked.Should().Equal(_rows[0], _rows[1]);
+        table.Instance.LinesShown().Should().Equal(_rows);
     }
 
     [Test]

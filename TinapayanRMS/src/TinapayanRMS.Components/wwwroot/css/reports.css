@@ -1,4 +1,4 @@
-/* Reports and the Price Simulator: tables that fill their cards, under a heading with its commands. */
+/* Reports and the Price Simulator: tables that fill their cards (LineGrid), under a heading with its commands. */
 .report-card {
     flex: 1;
     min-height: 0;
@@ -12,9 +12,137 @@
     box-sizing: border-box;
 }
 
-.report .e-grid {
-    flex: 1;
-    min-height: 0;
+/* A table's figures and days are as wide as they need, and its texts share the rest; in a window too narrow for them it scrolls
+   sideways. A width leaves out the cell's padding and borders, 17px, or 35 with a funnel in the heading. */
+.report-lines .line-grid th.figure {
+    width: 78px;
+}
+
+.report-lines .line-grid th.col-count {
+    width: 58px;
+}
+
+.report-lines .line-grid th.col-on {
+    width: 88px;
+}
+
+.report-lines .line-grid th.col-name {
+    width: 24%;
+}
+
+.report-raw-material-prices .line-grid {
+    min-width: 1000px;
+}
+
+.report-cost-buffers .line-grid {
+    min-width: 1080px;
+}
+
+.report-cost-buffers .line-grid th.figure {
+    width: 90px;
+}
+
+.report-cost-buffers .line-grid th.col-per {
+    width: 44px;
+}
+
+.report-cost-drivers .line-grid {
+    min-width: 1240px;
+}
+
+.report-cost-drivers .line-grid th.figure:not(.col-count) {
+    width: 108px;
+}
+
+.report-cost-drivers .line-grid th.col-name {
+    width: 18%;
+}
+
+.report-cost-drivers .line-grid th.col-largest-in {
+    width: 17%;
+}
+
+.report-margin-erosion .line-grid {
+    min-width: 1250px;
+}
+
+.report-margin-erosion .line-grid th.col-name {
+    width: 19%;
+}
+
+.report-margin-erosion .line-grid th.figure:not(.col-count) {
+    width: 66px;
+}
+
+/* Headings on two lines, over figures narrower than their titles, or on three (the Price Simulator's); a row scrolled to stops
+   under them (base.css). */
+.wrapped-headings {
+    --heading-height: 42px;
+    scroll-padding-top: var(--heading-height);
+}
+
+.wrapped-headings .line-grid thead tr {
+    height: var(--heading-height);
+}
+
+.wrapped-headings .line-grid th,
+.wrapped-headings .line-grid .sort-heading {
+    white-space: normal;
+}
+
+/* Product Cost Summary is wider than its card: every column has a width of its own, so one hidden makes the table narrower, and
+   Product stays in place while the rest scroll under it. */
+.report-product-costs .line-grid th.col-name {
+    width: 250px;
+}
+
+.report-product-costs .line-grid th.col-stage {
+    width: 60px;
+}
+
+.report-product-costs .line-grid th.col-category {
+    width: 85px;
+}
+
+.report-product-costs .line-grid th.col-no-size {
+    width: 105px;
+}
+
+.report-product-costs .line-grid tr > :first-child {
+    position: sticky;
+    left: 0;
+}
+
+.report-product-costs .line-grid thead th:first-child {
+    z-index: 1;
+}
+
+:where(.report-product-costs .line-grid tbody td:first-child) {
+    background: var(--list-background);
+}
+
+.simulator-lines {
+    --heading-height: 58px;
+}
+
+.simulator-lines .line-grid {
+    min-width: 1240px;
+}
+
+.simulator-lines .line-grid th.figure {
+    width: 56px;
+}
+
+.simulator-lines .line-grid th.col-simulated {
+    width: 70px;
+}
+
+.simulator-lines .line-grid th.col-material-cost {
+    width: 84px;
+}
+
+.simulator-lines .line-grid th.col-category {
+    width: 75px;
 }
 
 .report-heading .section-header {

@@ -6,8 +6,8 @@ using Tinapayan.Shared.Presentation.Screens;
 namespace Tinapayan.Shared.Presentation.Tests.Screens;
 
 /// <summary>
-/// A table's rows replaced as one change: a grid drawn over the list draws all its rows again for each change it hears of,
-/// and Reports' tables, filled a row at a time, held the window for seconds. Rows the same as before are no change at all.
+/// A table's rows replaced as one change: what's drawn over the list is drawn again for each change it hears of, and
+/// Reports' tables, filled a row at a time, held the window for seconds. Rows the same as before are no change at all.
 /// </summary>
 public class TableRowsTests
 {
@@ -27,7 +27,7 @@ public class TableRowsTests
         _table.ReplaceWith(["Ensaymada", "Pandesal", "Spanish Bread"]).Should().BeTrue();
 
         _table.Should().Equal("Ensaymada", "Pandesal", "Spanish Bread");
-        _changes.Should().Equal([NotifyCollectionChangedAction.Reset], "the grid draws its rows once for the lot");
+        _changes.Should().Equal([NotifyCollectionChangedAction.Reset], "the table is drawn once for the lot");
         _properties.Should().Equal("Count", "Item[]");
     }
 
@@ -53,7 +53,7 @@ public class TableRowsTests
     [Test]
     public void Rows_showing_the_same_as_before_change_nothing()
     {
-        // Each load makes new rows: the grid would draw every one again for the same figures.
+        // Each load makes new rows: the table would be drawn again for the same figures.
         TableRows<PriceRow> prices = [new("Flour", 60m), new("Salt", 5m)];
         var flour = prices[0];
         List<NotifyCollectionChangedAction> changes = [];

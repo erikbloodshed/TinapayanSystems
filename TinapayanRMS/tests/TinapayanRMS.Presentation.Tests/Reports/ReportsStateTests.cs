@@ -172,8 +172,8 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task A_load_fills_each_table_in_one_change() => UiThread.RunAsync(async () =>
     {
-        // A grid draws all its rows again for each change to its list: filled a row at a time, the tables were drawn some
-        // 330 times a visit and held the window for seconds.
+        // The screen draws its tables again for each change to their rows: filled a row at a time, they were drawn some 330
+        // times a visit and held the window for seconds.
         await AddProductAsync("Pandesal");
         await AddProductAsync("Ensaymada");
         await AddIngredientAsync("Flour", costPerGram: 0.05m, bufferedCostPerGram: 0.04m);
@@ -200,13 +200,13 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task A_load_that_finds_nothing_new_leaves_the_tables_alone() => UiThread.RunAsync(async () =>
     {
-        // What most visits to Reports find: the grids would draw every row again for the same figures.
+        // What most visits to Reports find: the tables would be drawn again for the same figures.
         await AddProductAsync("Pandesal");
         await AddIngredientAsync("Flour", costPerGram: 0.05m, bufferedCostPerGram: 0.04m);
         using var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
         var pandesal = state.ProductCosts.Single();
-        state.SelectedCostBuffers.Add(state.CostBuffers.Single());
+        state.SelectedCostBuffers = [state.CostBuffers.Single()];
         List<NotifyCollectionChangedAction> changes = [];
         state.ProductCosts.CollectionChanged += (_, e) => changes.Add(e.Action);
         state.RawMaterialPrices.CollectionChanged += (_, e) => changes.Add(e.Action);
@@ -216,7 +216,7 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
 
         changes.Should().BeEmpty();
         state.ProductCosts.Single().Should().BeSameAs(pandesal);
-        state.SelectedCostBuffers.Should().ContainSingle("the grid keeps the row picked, as it keeps the row");
+        state.SelectedCostBuffers.Should().Equal([state.CostBuffers.Single()], "the row picked is there still");
     });
 
     [Test]
@@ -226,7 +226,7 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         await AddIngredientAsync("Flour", costPerGram: 0.05m, bufferedCostPerGram: 0.04m);
         using var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
-        state.SelectedCostBuffers.Add(state.CostBuffers.Single());
+        state.SelectedCostBuffers = [state.CostBuffers.Single()];
         List<NotifyCollectionChangedAction> productCosts = [];
         List<NotifyCollectionChangedAction> costBuffers = [];
         state.ProductCosts.CollectionChanged += (_, e) => productCosts.Add(e.Action);
@@ -239,7 +239,7 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         state.ProductCosts.Select(r => r.ProductName).Should().Equal("Ensaymada", "Pandesal");
         productCosts.Should().Equal(NotifyCollectionChangedAction.Reset);
         costBuffers.Should().Equal(NotifyCollectionChangedAction.Reset);
-        state.SelectedCostBuffers.Should().BeEmpty("the grid unpicks its rows as it takes new ones");
+        state.SelectedCostBuffers.Should().BeEmpty("the rows picked went with the rows they were among");
     });
 
     [Test]
@@ -294,7 +294,7 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
 
         await state.ExportProductCostsCommand.ExecuteAsync();
 
-        asked.Should().Be(ReportsState.ProductCostSummaryTitle, "the page picks the grid by the title, and the file is named after it");
+        asked.Should().Be(ReportsState.ProductCostSummaryTitle, "the page finds the table by the title, and the file is named after it");
         state.SuccessMessage.Should().Be(@"Saved Product Cost Summary 2026-10-03.xlsx in C:\Reports.");
         state.ErrorMessage.Should().BeNull();
     });

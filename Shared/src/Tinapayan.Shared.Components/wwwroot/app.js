@@ -144,6 +144,34 @@ document.addEventListener("mousedown", e => {
     }
 }, true);
 
+// A click with Shift, in a table where several rows can be picked (LineGrid's SelectedItems), picks every row from the last one
+// clicked: left to itself, the browser would also select the text from there. The row takes the cursor as on any click.
+document.addEventListener("mousedown", e => {
+    const row = e.button === 0 && e.shiftKey && e.target instanceof Element ? e.target.closest(".line-grid.picks-several > tbody > tr") : null;
+    if (row) {
+        e.preventDefault();
+        row.focus({ preventScroll: true });
+    }
+}, true);
+
+// A list of ticks open over the page (LineFilter, LineColumnsList): Down and Up move through its boxes, and Escape closes it.
+// The browser closes it itself on a hand's Escape, not on the one the Vim keys press. Heard before anything around the list
+// does, or a dialog there would close on that Escape too.
+document.addEventListener("keydown", e => {
+    const list = e.target.closest?.(".open-list:popover-open");
+    if (!list || !["Escape", "ArrowDown", "ArrowUp"].includes(e.key)) {
+        return;
+    }
+    if (e.key === "Escape") {
+        list.hidePopover();
+    } else {
+        const stops = [...list.querySelectorAll("input")];
+        stops[stops.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
+    }
+    e.preventDefault();
+    e.stopPropagation();
+}, true);
+
 // A MenuButton's list (Shared/MenuButton.razor), its own buttons in Syncfusion's dropdown: Syncfusion moves through only
 // the items it draws itself, and closes the list on Tab, so a list opened by Enter had no way to its buttons. Down, Up,
 // Home and End move the cursor among them, from the list or from its button as Enter leaves it (the button names its open
@@ -617,32 +645,18 @@ window.tinapayan = {
     },
 
     // A column's filter list (LineFilter), opened over the page as it's drawn, the cursor in its search and what's there
-    // selected, to type over. Down and Up move through the search and the ticks. Escape closes the list here too: the browser
-    // does so itself on a hand's Escape, not on the one the Vim keys press. The browser also closes it on a press elsewhere,
-    // and puts the cursor back on the funnel after an Escape; C# is told however it closed. Returns an object whose close()
-    // closes it and whose dispose() stops it.
+    // selected, to type over. The browser closes it on Escape (above) or a press elsewhere, and puts the cursor back on the
+    // funnel after an Escape; C# is told however it closed. Returns an object whose close() closes it and whose dispose()
+    // stops it.
     showFilter(list, dotNet) {
         if (!list) {
             return { close() { }, dispose() { } };
         }
-        const onKey = e => {
-            if (e.key === "Escape") {
-                list.hidePopover();
-            } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                const stops = [...list.querySelectorAll("input")];
-                stops[stops.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
-            } else {
-                return;
-            }
-            e.preventDefault();
-            e.stopPropagation();
-        };
         const onToggle = e => {
             if (e.newState === "closed") {
                 dotNet.invokeMethodAsync("Closed").catch(() => { });
             }
         };
-        list.addEventListener("keydown", onKey);
         list.addEventListener("toggle", onToggle);
         list.showPopover();
         const search = list.querySelector("input");
@@ -653,7 +667,6 @@ window.tinapayan = {
                 list.hidePopover();
             },
             dispose() {
-                list.removeEventListener("keydown", onKey);
                 list.removeEventListener("toggle", onToggle);
             },
         };

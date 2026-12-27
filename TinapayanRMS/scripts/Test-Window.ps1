@@ -15,12 +15,13 @@ The window's checks no test makes (the suite never opens the app's window), run 
 3. The run-tinapayanrms driver's smoke run: every screen and Settings' tabs, then a record of each record screen; a step
    fails on the page's error bar, a screen's error panel, a red toast or a page error.
 4. The soak run (-Rounds, 4 by default; 0 leaves it out): the smoke run's walk again and again, quietly. After two
-   rounds to warm up, the app's live heap is counted by dotnet-dump on the Not found page, which has no grid, then
-   again halfway through the rounds and after the last. A type of the app's own (a screen state, a page, a component, a
-   row) or a Syncfusion grid with more live instances in both halves fails: something that outlives a screen keeps
-   hold of one more each visit. A count that rises once and holds isn't a leak: a screen keeps a second copy of what it
-   shows after its second load (TableRows keeps the rows it had when new ones show the same). The record picks
-   alternate between two records a screen, so each half's rounds are made even, and every count has the same ones open.
+   rounds to warm up, the app's live heap is counted by dotnet-dump on the Not found page, which has no table, then
+   again halfway through the rounds and after the last. A type of the app's own or of the apps' shared ones (a screen
+   state, a page, a component, a table, a row) or a Syncfusion grid with more live instances in both halves fails:
+   something that outlives a screen keeps hold of one more each visit. A count that rises once and holds isn't a leak: a
+   screen keeps a second copy of what it shows after its second load (TableRows keeps the rows it had when new ones show
+   the same). The record picks alternate between two records a screen, so each half's rounds are made even, and every
+   count has the same ones open.
 5. The close question, both ways: a raw material renamed, then Close answered Cancel (the window and the edit stay)
    and Close answered No (the window goes); then the scratch database is read to see No saved nothing.
 6. The app's log: an error or a fatal line it gained during the run fails; its warnings are listed.
@@ -243,7 +244,7 @@ try {
     if ($smoke.ExitCode -ne 0) { $failures.Add('the smoke run') }
 
     if ($Rounds -gt 0) {
-        # Counted on a page with no grid, so a grid still alive is one something kept.
+        # Counted on a page with no table, so a table still alive is one something kept.
         function Get-LiveCounts([string]$Name) {
             [void](Invoke-Driver @('go', 'not-found') -Quiet)
             Start-Sleep -Seconds 3
@@ -258,9 +259,9 @@ try {
             foreach ($line in $analyze.Output) {
                 if ($line -match '^\s*[0-9a-fA-F]{8,}\s+([\d,]+)\s+([\d,]+)\s+(\S.*?)\s*$') {
                     $type = $Matches[3]
-                    # The app's own types and Syncfusion's grids; not the compiler's closures and caches, which come and go
+                    # The app's own types, the shared ones and Syncfusion's grids; not the compiler's closures and caches, which come and go
                     # with the calls that make them.
-                    if (($type -like 'TinapayanRMS.*' -or $type -like 'Syncfusion.Blazor.Grids.SfGrid*') -and
+                    if (($type -like 'TinapayanRMS.*' -or $type -like 'Tinapayan.Shared.*' -or $type -like 'Syncfusion.Blazor.Grids.SfGrid*') -and
                         $type -notmatch '\+<>c|DisplayClass|Choice\[\]|Comparer') {
                         $live[$type] = [long]($Matches[1] -replace ',', '')
                     }
@@ -302,7 +303,7 @@ try {
         }
         else {
             $once = @($counts[2].Keys | Where-Object { $counts[2][$_] -gt (& $of $counts[0] $_) }).Count
-            Write-Output "ok   no live instance of the app's types or a grid kept growing over $Rounds rounds ($($counts[2].Count) types counted; $once grew in one half only)."
+            Write-Output "ok   no live instance of the app's types, the shared ones or a grid kept growing over $Rounds rounds ($($counts[2].Count) types counted; $once grew in one half only)."
         }
     }
 

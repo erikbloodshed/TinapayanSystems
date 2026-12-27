@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using AngleSharp.Dom;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Components.App;
@@ -58,6 +59,11 @@ public class ReportTablesTests
     private static string Shown(decimal value) => value.ToString("#,0.####", CultureInfo.CurrentCulture);
 
     private static string Shown(DateOnly day) => day.ToString(DateField.Format, CultureInfo.CurrentCulture);
+
+    // Finds an element and sends it an event in one turn of the page's dispatcher: a redraw the screen has queued, which makes
+    // its handlers anew, then can't come between the two.
+    private static Task OnAsync(IRenderedComponent<ReportsPage> page, string selector, Func<IElement, Task> send, int index = 0) =>
+        page.InvokeAsync(() => send(page.FindAll(selector)[index]));
 
     [Test]
     public async Task Stock_on_Hand_is_every_item_at_every_place()
@@ -124,12 +130,12 @@ public class ReportTablesTests
 
         var page = await ShowAsync(context, "stock-on-hand", 3);
         page.Find(".report-lines tbody a").GetAttribute("href").Should().Be("items/1");
-        await page.FindAll(".report-lines tbody tr")[1].DoubleClickAsync(new());
+        await OnAsync(page, ".report-lines tbody tr", row => row.DoubleClickAsync(new()), 1);
         workspace.Tabs.Should().Contain(tab => tab.Address == "items/2");
 
         page = await ShowAsync(context, "purchase-order-status", 1);
         page.Find(".report-lines tbody a").GetAttribute("href").Should().Be("purchase-orders/7");
-        await page.Find(".report-lines tbody tr").DoubleClickAsync(new());
+        await OnAsync(page, ".report-lines tbody tr", row => row.DoubleClickAsync(new()));
         workspace.Tabs.Should().Contain(tab => tab.Address == "purchase-orders/7");
     }
 
@@ -141,7 +147,7 @@ public class ReportTablesTests
         var tabs = context.Services.GetRequiredService<WorkspaceState>().Tabs.Count;
 
         page.FindAll(".report-lines tbody a").Should().BeEmpty();
-        await page.FindAll(".report-lines tbody tr")[1].DoubleClickAsync(new());
+        await OnAsync(page, ".report-lines tbody tr", row => row.DoubleClickAsync(new()), 1);
 
         context.Services.GetRequiredService<WorkspaceState>().Tabs.Should().HaveCount(tabs);
     }
@@ -151,9 +157,9 @@ public class ReportTablesTests
     {
         await using var context = NewContext((object)OnHand);
         var page = await ShowAsync(context, "stock-on-hand", 3);
-        await page.FindAll(".report-lines .sort-heading")[3].ClickAsync(new());
-        await page.Find("button[aria-label='Filter Category']").ClickAsync(new());
-        await page.FindAll(".line-filter input[type=checkbox]")[1].ChangeAsync(new() { Value = true });
+        await OnAsync(page, ".report-lines .sort-heading", quantity => quantity.ClickAsync(new()), 3);
+        await OnAsync(page, "button[aria-label='Filter Category']", funnel => funnel.ClickAsync(new()));
+        await OnAsync(page, ".line-filter input[type=checkbox]", dairy => dairy.ChangeAsync(new() { Value = true }), 1);
         Items(page).Should().Equal(["Butter \"Gold\"", "Eggs"], "the dairy, the least first");
 
         var again = await ShowAsync(context, "stock-on-hand", 2);
@@ -167,7 +173,7 @@ public class ReportTablesTests
     {
         await using var context = NewContext((object)OnHand);
         var page = await ShowAsync(context, "stock-on-hand", 3);
-        await page.FindAll(".report-lines .sort-heading")[0].ClickAsync(new());
+        await OnAsync(page, ".report-lines .sort-heading", item => item.ClickAsync(new()));
 
         Encoding.UTF8.GetString(await FileOfAsync(context, page, "CSV")).Should().Be(
             "\uFEFFItem,Category,Place,Quantity,Unit,Bought In\n"
@@ -175,7 +181,7 @@ public class ReportTablesTests
             + "Eggs,Dairy,\"Cold Room, Shelf 2\",30,pc,\n"
             + $"Flour,Dry Goods,Warehouse,\"{Shown(1250.5m)}\",kg,50.02 sk\n");
 
-        await page.FindAll(".report-buttons button")[2].ClickAsync(new());
+        await OnAsync(page, ".report-buttons button", print => print.ClickAsync(new()), 2);
         var printout = context.Services.GetRequiredService<PrintPreviews>().Choices.Single().Printout;
         printout.Title.Should().Be("Stock on Hand");
         printout.Lines.Should().HaveCount(2).And.HaveElementAt(1, "3 rows");
@@ -205,7 +211,7 @@ public class ReportTablesTests
         ((FakeFileDialogs)context.Services.GetRequiredService<IFileDialogs>()).SaveAnswer = file;
         try
         {
-            await page.FindAll(".report-buttons button").Single(b => b.TextContent.Trim() == button).ClickAsync(new());
+            await page.InvokeAsync(() => page.FindAll(".report-buttons button").Single(b => b.TextContent.Trim() == button).ClickAsync(new()));
             await page.WaitForAssertionAsync(() => context.Services.GetRequiredService<ReportsState>().SuccessMessage.Should().Contain(Path.GetFileName(file)));
             return await File.ReadAllBytesAsync(file);
         }

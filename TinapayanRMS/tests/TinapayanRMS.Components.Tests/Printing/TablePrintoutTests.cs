@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Syncfusion.XlsIO;
 using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Components.Controls;
 using Tinapayan.Shared.Testing.Components;
 using TinapayanRMS.Components.Printing;
 using TinapayanRMS.Components.Tests.Fixtures;
@@ -12,8 +13,8 @@ namespace TinapayanRMS.Components.Tests.Printing;
 
 /// <summary>
 /// Printouts of tables (a Reports table, a sub-recipe) and a product's costing to Excel: the table printed under its
-/// title with its figures at the right and its total once; a grid's cells in their columns' formats; the preview's bar
-/// for tables; and the costing workbook's sheets.
+/// title with its figures at the right and its total once; a report's table made into one (ReportPrints); the preview's bar for
+/// tables; and the costing workbook's sheets.
 /// </summary>
 public class TablePrintoutTests
 {
@@ -60,13 +61,34 @@ public class TablePrintoutTests
     }
 
     [Test]
-    public void A_grid_cell_prints_in_its_columns_format()
+    public void A_reports_table_prints_its_columns_and_rows_under_what_it_is_and_how_many_they_are()
     {
-        GridPrints.Cell(1234.5m, "N2").Should().Be("1,234.50");
-        GridPrints.Cell(new DateTime(2026, 11, 19), "MMM d, yyyy").Should().Be("Nov 19, 2026");
-        GridPrints.Cell(null, "N2").Should().Be("");
-        GridPrints.Cell(true, null).Should().Be("Yes");
-        GridPrints.Cell("Flour", null).Should().Be("Flour");
+        var expected = Printout();
+        var table = new ReportStandIn(
+            [
+                new LineColumn<string>("Raw Material", _ => null),
+                new LineColumn<string>("Price", _ => null) { IsNumber = true, Format = "N2" },
+                new LineColumn<string>("Since", _ => null) { Format = "MMM d, yyyy" },
+            ],
+            expected.Tables[0].Rows);
+
+        var printout = table.Printout(expected.Title, expected.Lines[0], expected.PrintedAt);
+
+        (printout.Title, printout.PrintedAt).Should().Be((expected.Title, expected.PrintedAt));
+        printout.Lines.Should().Equal(expected.Lines);
+        printout.Tables.Single().Columns.Should().Equal(expected.Tables[0].Columns, "a day keeps to one line, as a figure does");
+        printout.Tables.Single().Rows.Should().BeSameAs(expected.Tables[0].Rows);
+
+        new ReportStandIn(table.Columns, [["Flour", "1,200.00", ""]]).Printout("Prices", "", expected.PrintedAt).Lines[1].Should().Be("1 row");
+    }
+
+    private sealed class ReportStandIn(IReadOnlyList<ILineColumn> columns, IReadOnlyList<IReadOnlyList<string>> cells) : IReportTable
+    {
+        public IReadOnlyList<ILineColumn> Columns => columns;
+
+        public IReadOnlyList<IReadOnlyList<string>> Cells() => cells;
+
+        public byte[] Workbook(string title) => throw new NotSupportedException();
     }
 
     [Test]

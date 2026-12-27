@@ -1476,8 +1476,7 @@ input.e-input {
 
 /* A grid that fills its card: its heading stays put and its rows scroll under it. Syncfusion sizes the rows' scroller
    from the Height it's given, which a percentage of a flex item doesn't settle, so the grid is laid out as a column. */
-.list-card .e-grid,
-.report .e-grid {
+.list-card .e-grid {
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -1485,20 +1484,17 @@ input.e-input {
     height: auto !important;
 }
 
-.list-card .e-grid > .e-gridheader,
-.report .e-grid > .e-gridheader {
+.list-card .e-grid > .e-gridheader {
     flex: none;
 }
 
-.list-card .e-grid > .e-gridcontent,
-.report .e-grid > .e-gridcontent {
+.list-card .e-grid > .e-gridcontent {
     flex: 1;
     min-height: 0;
     display: flex;
 }
 
-.list-card .e-grid > .e-gridcontent > .e-content,
-.report .e-grid > .e-gridcontent > .e-content {
+.list-card .e-grid > .e-gridcontent > .e-content {
     flex: 1;
     height: auto !important;
     overflow: auto !important;
@@ -2501,14 +2497,24 @@ input.e-input {
     visibility: visible;
 }
 
-/* The line picked, or in a table only to read the one with the cursor: clicked, or moved to with the Vim keys. */
+/* The line picked, or in a table only to read the one with the cursor: clicked, or moved to with the Vim keys. Where several can
+   be picked, the one with the cursor needn't be, and only has a line round it. */
 .line-grid tr.selected td,
-.line-grid tr:focus td {
+.line-grid:not(.picks-several) tr:focus td {
     background: var(--accent-soft);
 }
 
 .line-grid tr:focus {
     outline: 0;
+}
+
+.line-grid.picks-several tr:focus {
+    outline: 1px solid var(--color-sf-primary);
+    outline-offset: -1px;
+}
+
+.line-grid.picks-several tbody tr {
+    cursor: default;
 }
 
 /* A row above the lines (LineGrid's Leading): what's done, its cells as text on the list's background, padded as a line's
@@ -2614,6 +2620,13 @@ input.e-input {
     background: var(--list-background);
     color: inherit;
     box-shadow: 0 4px 12px rgba(76, 79, 105, 0.18);
+}
+
+/* The list of a table's columns (LineColumnsList): under the button that opened it, from that button's right side. */
+.line-columns {
+    position-anchor: auto;
+    position-area: bottom span-left;
+    outline: 0;
 }
 
 .line-filter:popover-open {

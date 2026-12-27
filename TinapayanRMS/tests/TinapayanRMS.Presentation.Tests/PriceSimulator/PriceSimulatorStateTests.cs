@@ -109,13 +109,12 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
 
         state.TagFilters.Select(f => f.Label).Should().Equal("All tags", "Gift", "Holiday", "Untagged");
         Row(state, bakery.MeringueId)!.TagIds.Should().BeEquivalentTo([holiday.Id, gift.Id]);
-        state.SelectedProducts.Add(Row(state, bakery.MeringueId)!);
-        state.SelectedProducts.Add(Row(state, bakery.PandesalId)!);
+        state.SelectedProducts = [Row(state, bakery.MeringueId)!, Row(state, bakery.PandesalId)!];
 
         state.TagFilter = state.TagFilters.Single(f => f.Label == "Holiday");
 
         state.Products.Select(r => r.ProductId).Should().BeEquivalentTo([bakery.MeringueId, bakery.BoxId]);
-        state.SelectedProducts.OfType<PriceSimulatorProductRow>().Select(r => r.ProductId).Should().Equal([bakery.MeringueId], "a pick the filter hides goes");
+        state.SelectedProducts.Select(r => r.ProductId).Should().Equal([bakery.MeringueId], "a pick the filter hides goes");
 
         state.TagFilter = new ProductTagFilter.Untagged();
         state.Products.Select(r => r.ProductId).Should().Equal(bakery.PandesalId);
@@ -136,7 +135,7 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
         await state.LoadCommand.ExecuteAsync();
         await Settle.UntilAsync(state, () => state.Products.Count == 3, () => $"{state.Products.Count} rows");
 
-        // Its grid draws every row again for each change it hears of: a row at a time, a change held the window over a second.
+        // The screen draws it again for each change it hears of: filled a row at a time, a change typed held the window over a second.
         List<NotifyCollectionChangedAction> heard = [];
         state.Products.CollectionChanged += (_, e) => heard.Add(e.Action);
 
@@ -246,8 +245,7 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
         await state.LoadCommand.ExecuteAsync();
         await Settle.UntilAsync(state, () => state.Products.Count == 3, () => $"{state.Products.Count} rows");
 
-        state.SelectedProducts.Add(Row(state, bakery.PandesalId)!);
-        state.SelectedProducts.Add(Row(state, bakery.MeringueId)!);
+        state.SelectedProducts = [Row(state, bakery.PandesalId)!, Row(state, bakery.MeringueId)!];
         await state.PrintCommand.ExecuteAsync();
 
         printed.Should().NotBeNull();

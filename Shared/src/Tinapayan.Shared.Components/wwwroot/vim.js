@@ -30,7 +30,9 @@ window.tinapayanVim = (() => {
     const EDITABLE_TYPES = new Set(["", "text", "search", "number", "password", "email", "tel", "url"]);
     const KEY_CODES = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Home: 36, End: 35, Enter: 13, Escape: 27, Delete: 46, F2: 113, z: 90, y: 89 };
     const TREE_KEYS = { Down: "ArrowDown", Up: "ArrowUp", Left: "ArrowLeft", Right: "ArrowRight", First: "Home", Last: "End", Open: "Enter", Delete: "Delete", Rename: "F2" };
-    const HINT_TARGETS = "a[href], button, summary, input, select, textarea, [role=tab], [role=treeitem], .e-toolbar-item, .e-checkbox-wrapper, .e-grid tr.e-row, .e-popup-open .e-list-item, .tree-menu li";
+    // The rows of a table where several can be picked (LineGrid's SelectedItems).
+    const PICKED_ROWS = ".line-grid.picks-several > tbody > tr";
+    const HINT_TARGETS = `a[href], button, summary, input, select, textarea, [role=tab], [role=treeitem], .e-toolbar-item, .e-checkbox-wrapper, .e-grid tr.e-row, ${PICKED_ROWS}, .e-popup-open .e-list-item, .tree-menu li`;
     const HINT_WRAPPERS = "a[href], button, [role=tab], .e-toolbar-item, .e-checkbox-wrapper";
     const CONTEXT_NAMES = { Field: "in a field", Table: "in a table", Tree: "in a list", Other: "on a button, a tab or a check box" };
 
@@ -93,11 +95,11 @@ window.tinapayanVim = (() => {
         return element.closest("#blazor-error-ui, .vim-layer, [inert]") !== null;
     }
 
-    // An open list: Syncfusion's, or one a component draws itself under its box and marks open-list. While one is up, Esc
-    // goes to it to close it, and Ctrl+J and Ctrl+K move through it. Unmarked, a component's own list stayed open on Esc,
-    // which only stopped the typing.
+    // An open list: Syncfusion's, or one a component draws itself and marks open-list, under its box while it's open or as a
+    // popover, on the page all along. While one is up, Esc goes to it to close it, and Ctrl+J and Ctrl+K move through it.
+    // Unmarked, a component's own list stayed open on Esc, which only stopped the typing.
     function popupIsOpen() {
-        return document.querySelector(".e-popup.e-popup-open .e-list-item, .e-popup.e-popup-open .e-nodata, .open-list") !== null;
+        return document.querySelector(".e-popup.e-popup-open .e-list-item, .e-popup.e-popup-open .e-nodata, .open-list:not([popover]), .open-list:popover-open") !== null;
     }
 
     // ---- The mode. ----
@@ -335,7 +337,18 @@ window.tinapayanVim = (() => {
         }
 
         if (target) {
-            focusQuietly(target);
+            goToCell(target);
+        }
+    }
+
+    // The cursor to a table's row, or to a control in it. Where several rows can be picked (LineGrid's SelectedItems) the row it
+    // comes to is, as by a click, since there the cursor alone picks none.
+    function goToCell(target) {
+        const row = target.closest("tr");
+        const isNew = !row.contains(document.activeElement);
+        focusQuietly(target);
+        if (isNew && row.matches(PICKED_ROWS)) {
+            row.click();
         }
     }
 
@@ -359,7 +372,7 @@ window.tinapayanVim = (() => {
 
         const target = inRow(lineRows(grid).at(isLast ? -1 : 0));
         if (target) {
-            focusQuietly(target);
+            goToCell(target);
         }
     }
 
@@ -398,7 +411,7 @@ window.tinapayanVim = (() => {
                 return;
             }
 
-            focusQuietly(target);
+            goToCell(target);
             for (const action of going.keys) {
                 run(action, contextOf(document.activeElement), document.activeElement);
             }
@@ -654,6 +667,9 @@ window.tinapayanVim = (() => {
             (element.querySelector(".e-tab-wrap") || element).click();
         } else if (element.matches("tr.e-row")) {
             (element.querySelector("td.e-rowcell:not(.e-hide)") || element).click();
+        } else if (element.matches(PICKED_ROWS)) {
+            focusQuietly(element);
+            element.click();
         } else if (element.matches("[role=treeitem]")) {
             element.click();
             const tree = element.closest(".folder-tree");
