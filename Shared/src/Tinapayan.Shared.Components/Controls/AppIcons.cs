@@ -59,6 +59,8 @@ public static class AppIcons
         AppIcon.CurrentRow => "caret-right-fill",
         AppIcon.DragHandle => "grip-vertical",
         AppIcon.Search => "search",
+        AppIcon.Filter => "funnel",
+        AppIcon.Filtered => "funnel-fill",
         AppIcon.Warning => "exclamation-triangle",
         AppIcon.Back => "arrow-left",
         AppIcon.Forward => "arrow-right",

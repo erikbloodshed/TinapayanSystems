@@ -93,6 +93,9 @@ public sealed class ScriptPage : IAsyncDisposable
         }
     }
 
+    /// <summary>Gives the page the shared stylesheet, base.css, for what's placed or sized by it.</summary>
+    public Task AddStylesAsync() => Page.AddStyleTagAsync(new PageAddStyleTagOptions { Path = ScriptPath("base.css") });
+
     /// <summary>Turns the Vim keys on with the app's own key table and command list, as the VimKeys component does.</summary>
     public async Task EnableVimKeysAsync()
     {

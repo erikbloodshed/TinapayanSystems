@@ -161,17 +161,8 @@
     /// </summary>
     [Parameter] public float? RowHeight { get; set; }
 
-    // A flat list's rows in view, as the page last said (app.js's watchRows): the first one's place, and how many. Until it
-    // has, enough of the first ones to fill most lists.
-    private int _firstInView;
-    private int _countInView = 40;
-
-    // Drawn beyond each edge of the view, for the page to scroll into; more are drawn once fewer than RowsLeft are.
-    private const int RowsAround = 20;
-    private const int RowsLeft = 12;
-
-    // The rows drawn: from this place, up to that one.
-    private (int From, int To) _drawnRows;
+    // A flat list's rows in view, and so those drawn.
+    private readonly RowsInView _inView = new();
 
     // A flat list is as high as all its rows from the first drawing, so it can be scrolled to a row not drawn yet.
     private string? FlatStyle => RowHeight is { } height
@@ -185,16 +176,7 @@
     /// </summary>
     private RenderFragment FlatRows(float height) => builder =>
     {
-        // The list may have grown shorter since the page last said.
-        var first = Math.Clamp(_firstInView, 0, Math.Max(0, _visible.Count - _countInView));
-        var from = Math.Max(0, first - RowsAround);
-        var to = Math.Min(_visible.Count, first + _countInView + RowsAround);
-        if (IsEditing is not null && _visible.FindIndex(n => IsEditing(n)) is >= 0 and var named)
-        {
-            (from, to) = (Math.Min(from, named), Math.Max(to, named + 1));
-        }
-
-        _drawnRows = (from, to);
+        var (from, to) = _inView.Draw(_visible.Count, IsEditing is not null && _visible.FindIndex(n => IsEditing(n)) is >= 0 and var named ? named : null);
         builder.OpenElement(0, "div");
         builder.AddAttribute(1, "aria-hidden", "true");
         builder.AddAttribute(2, "style", string.Create(CultureInfo.InvariantCulture, $"height:{from * height}px"));
@@ -211,9 +193,7 @@
     /// <summary>The rows a flat list has in view now (app.js's watchRows): it draws more as they near the last drawn.</summary>
     internal void ShowRows(int first, int count)
     {
-        (_firstInView, _countInView) = (first, count);
-        if ((_drawnRows.From > 0 && first < _drawnRows.From + RowsLeft)
-            || (_drawnRows.To < _visible.Count && first + count > _drawnRows.To - RowsLeft))
+        if (_inView.Show(first, count))
         {
             StateHasChanged();
         }
@@ -368,7 +348,7 @@
 
         var before = _drawn;
         _drawn = (_visible.Count, picked is null ? -1 : _visible.IndexOf(picked));
-        return _drawn.Count != before.Count && _drawn.Place >= 0 && before.Place >= _firstInView && before.Place < _firstInView + _countInView;
+        return _drawn.Count != before.Count && _drawn.Place >= 0 && _inView.Has(before.Place);
     }
 
     // A flat list's row may not be drawn yet: it's scrolled to by its place.

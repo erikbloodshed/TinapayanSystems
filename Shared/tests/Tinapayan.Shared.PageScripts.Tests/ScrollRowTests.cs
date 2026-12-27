@@ -4,9 +4,9 @@ using Tinapayan.Shared.PageScripts.Tests.Fixtures;
 namespace Tinapayan.Shared.PageScripts.Tests;
 
 /// <summary>
-/// A flat list that draws only the rows in view (FolderTree's RowHeight): the page tells it which they are (app.js's
-/// watchRows), and scrolls to a row by its place, as it may not be drawn (scrollRowIntoView): no further than it needs, and
-/// clear of the heading kept at the list's top.
+/// A flat list that draws only the rows in view (FolderTree's RowHeight, and LineGrid's): the page tells it which they are
+/// (app.js's watchRows), and scrolls to a row by its place, as it may not be drawn (scrollRowIntoView): no further than it
+/// needs, and clear of the heading kept at the list's top.
 /// </summary>
 [ClassDataSource<EdgeBrowser>(Shared = SharedType.PerTestSession)]
 public sealed class ScrollRowTests(EdgeBrowser edge)
@@ -71,6 +71,27 @@ public sealed class ScrollRowTests(EdgeBrowser edge)
         await page.EvaluateAsync("window.watch.dispose()");
         await ScrollAsync(page, 0);
         (await page.CallsOfAsync("InView")).Should().HaveCount(5);
+    }
+
+    [Test]
+    public async Task A_tables_rows_are_counted_from_its_body_whatever_is_drawn_of_them()
+    {
+        await using var page = await ScriptPage.OpenAsync(
+            edge,
+            """
+            <div id="sheet" style="height: 222px; overflow: auto; scroll-padding-top: 22px">
+              <table style="border-spacing: 0">
+                <thead><tr style="height: 22px"><th style="position: sticky; top: 0; padding: 0">Item</th></tr></thead>
+                <tbody id="rows"><tr style="height: 2200px"><td></td></tr><tr style="height: 19800px"><td></td></tr></tbody>
+              </table>
+            </div>
+            """);
+
+        await page.EvaluateAsync("tinapayan.watchRows(document.getElementById('rows'), window.dotNet, 22)");
+        await ScrollAsync(page, 2200);
+        await ScrollAsync(page, 1_000_000);
+
+        (await page.CallsOfAsync("InView")).Should().Equal("[0,10]", "[100,10]", "[990,10]");
     }
 
     [Test]

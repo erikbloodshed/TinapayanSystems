@@ -6,7 +6,7 @@ namespace Tinapayan.Shared.Components.Controls;
 
 /// <summary>
 /// A column of a <see cref="LineGrid{TRow}"/> that's given its columns: its heading, each row's value, and how that shows. The
-/// table draws its headings and cells from it, sorts by its value and writes it to Excel. A cell is
+/// table draws its headings and cells from it, sorts and filters by its value and writes it to Excel. A cell is
 /// <see cref="Edit"/>'s while the table takes typing, and otherwise the value to read.
 /// </summary>
 /// <param name="title">The heading, here and in the workbook.</param>
@@ -30,6 +30,9 @@ public sealed class LineColumn<TRow>(string title, Func<TRow, object?> value)
     /// <summary>How a number or a date shows ("#,0.####").</summary>
     public string? Format { get; init; }
 
+    /// <summary>Whether its heading has a filter, a list of its values to tick, while the table takes no typing.</summary>
+    public bool Filters { get; init; }
+
     /// <summary>The cell to read, in place of the value as text (a link).</summary>
     public RenderFragment<TRow>? Show { get; init; }
 
@@ -43,7 +46,7 @@ public sealed class LineColumn<TRow>(string title, Func<TRow, object?> value)
     public string? ExcelFormat { get; init; }
 
     /// <summary>The value as a cell to read shows it.</summary>
-    internal string? TextOf(TRow row) => Value(row) switch
+    public string? TextOf(TRow row) => Value(row) switch
     {
         null => null,
         IFormattable figure => figure.ToString(Format, CultureInfo.CurrentCulture),

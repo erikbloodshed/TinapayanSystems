@@ -1,5 +1,5 @@
-/* Reports: a card of tabs that fills the page, each tab a report (Pages/Reports/Reports.razor): a heading with what it's
-   for and its commands, a caption, and a table that fills the rest. */
+/* Reports: a card that fills the page with the report showing (Pages/Reports/Reports.razor): a heading with what it's
+   for and its commands, and a table that fills the rest (ReportTable). Reorder Stock is laid out the same. */
 .report-card {
     flex: 1;
     min-height: 0;
@@ -13,9 +13,91 @@
     box-sizing: border-box;
 }
 
-.report .e-grid {
-    flex: 1;
-    min-height: 0;
+/* The table: its text columns share what the fixed ones leave, and the card scrolls sideways in a window too narrow for it. A
+   width leaves out the cell's padding and borders, 17px, or 35 with a funnel in the heading. */
+.report-lines {
+    margin-bottom: 0;
+}
+
+.report-stock-on-hand .line-grid {
+    min-width: 760px;
+}
+
+.report-stock-card .line-grid {
+    min-width: 1120px;
+}
+
+.report-consumption .line-grid {
+    min-width: 700px;
+}
+
+.report-low-stock .line-grid {
+    min-width: 980px;
+}
+
+.report-order-status .line-grid {
+    min-width: 1260px;
+}
+
+.reorder-lines .line-grid {
+    min-width: 1000px;
+}
+
+.report-lines .line-grid th.col-when {
+    width: 150px;
+}
+
+.report-lines .line-grid th.col-on {
+    width: 88px;
+}
+
+.report-lines .line-grid th.col-what {
+    width: 100px;
+}
+
+.report-lines .line-grid th.col-step {
+    width: 80px;
+}
+
+.report-lines .line-grid th.col-form {
+    width: 90px;
+}
+
+.report-lines .line-grid th.col-quantity {
+    width: 84px;
+}
+
+/* "Reorder Point"; and with four of them beside the days, an order's names have what they need. */
+.report-low-stock .line-grid th.col-quantity {
+    width: 96px;
+}
+
+.report-order-status .line-grid th.col-quantity {
+    width: 72px;
+}
+
+.report-lines .line-grid th.col-unit {
+    width: 56px;
+}
+
+.report-lines .line-grid th.col-bought,
+.report-lines .line-grid th.col-stock {
+    width: 110px;
+}
+
+/* Reorder Stock is read by its ticks, so an unticked one shows on every row. */
+.reorder-lines {
+    --idle-tick: visible;
+}
+
+.reorder-lines .line-grid td:has(.e-checkbox-wrapper) {
+    text-align: center;
+}
+
+.reorder-lines .line-grid td.cell-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .report-heading .section-header {

@@ -1051,7 +1051,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         ReorderRow Row(int item) => view.Reorder.Rows.Single(r => r.Line.ItemId == item);
         Row(w.Flour).Quantity = 9m;
         Row(yeast).IsPicked = false;
-        var suggested = Row(yeast).Line.Suggested;
+        var (typedIn, suggested) = (Row(w.Flour), Row(yeast).Line.Suggested);
 
         foreach (var item in (int[])[w.Flour, yeast])
         {
@@ -1063,6 +1063,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         Row(w.Flour).Should().Match<ReorderRow>(r => r.IsPicked && r.Quantity == 9m && r.Line.Suggested != suggested);
         Row(yeast).Should().Match<ReorderRow>(r => !r.IsPicked && r.Quantity == r.Line.Suggested && r.Line.Suggested != suggested);
+        Row(w.Flour).Should().BeSameAs(typedIn, "the table goes by the row: with another in its place, the box typed in would be gone");
     });
 
     [Test]

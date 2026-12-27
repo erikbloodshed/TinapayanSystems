@@ -22,6 +22,9 @@
     <Content Include="..\..\src\Tinapayan.Shared.Components\wwwroot\vim.js" Link="Scripts\vim.js">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\..\src\Tinapayan.Shared.Components\wwwroot\base.css" Link="Scripts\base.css">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\src\Tinapayan.Shared.Components\wwwroot\syncfusion-grid.js" Link="Scripts\syncfusion-grid.js">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

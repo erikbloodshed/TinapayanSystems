@@ -62,10 +62,12 @@ public class LineGridColumnsTests
         var typed = Render(context, readOnly: false, p => p.Add(g => g.NewItem, () => new Line()));
         typed.FindAll("tbody input").Should().HaveCount(5, "each line's, and the add row's");
         typed.FindAll(".sort-heading").Should().BeEmpty("the lines' order is saved, so a table that takes typing keeps it");
+        typed.FindAll("tbody tr[tabindex]").Should().BeEmpty("the cursor goes in its boxes");
         typed.FindAll("tbody tr")[0].Children[2].TextContent.Should().Be(10m.ToString("0.00", CultureInfo.CurrentCulture), "a column with no box is read");
 
         var read = Render(context);
         read.FindAll("tbody input").Should().BeEmpty();
+        read.FindAll("tbody tr[tabindex='-1']").Should().HaveCount(4, "a row with nothing else to hold the cursor holds it itself");
         Column(read, 1).Should().Equal("flour", "Eggs", "Water", "Sugar");
         Column(read, 3).Should().Equal("9", "21", "10", "11");
         read.FindAll("th.col-name").Should().ContainSingle();

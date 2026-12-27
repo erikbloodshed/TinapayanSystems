@@ -269,9 +269,10 @@ const scrollingPane = from => {
     return null;
 };
 
-// Where a flat list's rows are (FolderTree's RowHeight): the pane that scrolls them, the tree itself or one it's in; where
-// the first row starts in it, which the tree's first element does, the space above the rows drawn; and what the pane keeps
-// clear at its top and bottom (scroll-padding), a heading's room. Null when nothing scrolls it, or the tree has gone.
+// Where a flat list's rows are (the RowHeight of a FolderTree, or of a LineGrid, whose tbody is the tree here): the pane that
+// scrolls them, the tree itself or one it's in; where the first row starts in it, which the tree's first element does, the
+// space above the rows drawn; and what the pane keeps clear at its top and bottom (scroll-padding), a heading's room. Null
+// when nothing scrolls it, or the tree has gone.
 const rowsIn = tree => {
     let pane = tree;
     while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) {
@@ -579,9 +580,9 @@ window.tinapayan = {
         tree.__rowsMoved?.();
     },
 
-    // Tells a flat list (FolderTree's RowHeight) which of its rows are in view, as it's scrolled or its pane changes size,
-    // for it to draw those and a few around them: its InView, given the first one's place and how many, each time they
-    // change. Returns an object whose dispose() stops it.
+    // Tells a flat list (a FolderTree's or a LineGrid's RowHeight) which of its rows are in view, as it's scrolled or its pane
+    // changes size, for it to draw those and a few around them: its InView, given the first one's place and how many, each
+    // time they change. Returns an object whose dispose() stops it.
     watchRows(tree, dotNet, rowHeight) {
         const { pane } = rowsIn(tree) ?? {};
         if (!pane) {
@@ -611,6 +612,49 @@ window.tinapayan = {
                 delete tree.__rowsMoved;
                 pane.removeEventListener("scroll", tell);
                 sizes.disconnect();
+            },
+        };
+    },
+
+    // A column's filter list (LineFilter), opened over the page as it's drawn, the cursor in its search and what's there
+    // selected, to type over. Down and Up move through the search and the ticks. Escape closes the list here too: the browser
+    // does so itself on a hand's Escape, not on the one the Vim keys press. The browser also closes it on a press elsewhere,
+    // and puts the cursor back on the funnel after an Escape; C# is told however it closed. Returns an object whose close()
+    // closes it and whose dispose() stops it.
+    showFilter(list, dotNet) {
+        if (!list) {
+            return { close() { }, dispose() { } };
+        }
+        const onKey = e => {
+            if (e.key === "Escape") {
+                list.hidePopover();
+            } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                const stops = [...list.querySelectorAll("input")];
+                stops[stops.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
+            } else {
+                return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+        };
+        const onToggle = e => {
+            if (e.newState === "closed") {
+                dotNet.invokeMethodAsync("Closed").catch(() => { });
+            }
+        };
+        list.addEventListener("keydown", onKey);
+        list.addEventListener("toggle", onToggle);
+        list.showPopover();
+        const search = list.querySelector("input");
+        search.focus();
+        search.select();
+        return {
+            close() {
+                list.hidePopover();
+            },
+            dispose() {
+                list.removeEventListener("keydown", onKey);
+                list.removeEventListener("toggle", onToggle);
             },
         };
     },

@@ -79,6 +79,12 @@ public enum AppIcon
     /// <summary>Where a row is dragged by to move it.</summary>
     DragHandle,
     Search,
+
+    /// <summary>A column's filter, in a table's heading.</summary>
+    Filter,
+
+    /// <summary>The same while it leaves rows out.</summary>
+    Filtered,
     Warning,
     Back,
     Forward,

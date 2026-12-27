@@ -304,25 +304,24 @@ public sealed class ReorderState : ScreenState
 
     public ScreenCommand MakeCommand { get; }
 
-    private IReadOnlyList<ReorderRow> _rows = [];
-
-    public IReadOnlyList<ReorderRow> Rows { get => _rows; private set => RaiseAndSetIfChanged(ref _rows, value); }
+    public TableRows<ReorderRow> Rows { get; } = [];
 
     // The same until MMS Server has answered, though the rows are read again meanwhile: orders whose answer was lost, or that are
     // still being made, aren't made again (docs/adr/0054).
     private Guid _saveKey = Guid.NewGuid();
 
-    // An item still due keeps the tick taken off it and the quantity typed over the suggestion, whatever else changed: the screen is
-    // left and come back to, and reads again after a save on any PC. One not touched follows its new suggestion.
+    // An item still due keeps its row, whatever changed but its unit: the screen is left and come back to, and reads again after a
+    // save on any PC, often while a quantity is typed. The table goes by the row, so another in its place would take the box and the
+    // cursor away.
     private async Task LoadAsync()
     {
         var lines = await _queries.ReorderAsync(CancellationToken.None);
         var shown = Rows.ToDictionary(r => r.Line.ItemId);
-        Rows = [.. lines.Select(l => shown.GetValueOrDefault(l.ItemId) is not { } before ? new ReorderRow(l) : before.Line == l ? before : new ReorderRow(l, before))];
+        Rows.ReplaceWith(lines.Select(l => shown.GetValueOrDefault(l.ItemId)?.ReadAgain(l) ?? new ReorderRow(l)));
     }
 
     // What was ordered starts afresh, if it's still due; what was left out stays left out.
-    private void ForgetOrdered() => Rows = [.. Rows.Where(r => !r.IsPicked)];
+    private void ForgetOrdered() => Rows.ReplaceWith(Rows.Where(r => !r.IsPicked));
 
     /// <summary>Orders made already without what was changed since: the rows are read again, as what was ordered is on order now.</summary>
     protected override async Task<Exception> OnActionFailedAsync(Exception failure)
@@ -363,19 +362,37 @@ public sealed class ReorderState : ScreenState
     }
 }
 
-/// <summary>
-/// An item due in Reorder Stock, ticked to order it, its quantity typed over the suggestion. Read again with other figures, it has
-/// what was done to the row <paramref name="before"/> it.
-/// </summary>
-public sealed class ReorderRow(ReorderLine line, ReorderRow? before = null) : ObservableRow
+/// <summary>An item due in Reorder Stock, ticked to order it, its quantity typed over the suggestion.</summary>
+public sealed class ReorderRow(ReorderLine line) : ObservableRow
 {
-    public ReorderLine Line { get; } = line;
+    private ReorderLine _line = line;
 
-    private bool _isPicked = line.SupplierId is not null && before is not { IsPicked: false, Line.SupplierId: not null };
+    public ReorderLine Line { get => _line; private set => RaiseAndSetIfChanged(ref _line, value); }
+
+    private bool _isPicked = line.SupplierId is not null;
 
     public bool IsPicked { get => _isPicked; set => RaiseAndSetIfChanged(ref _isPicked, value); }
 
-    private decimal? _quantity = before is not null && before.Quantity != before.Line.Suggested && before.Line.UnitId == line.UnitId ? before.Quantity : line.Suggested;
+    private decimal? _quantity = line.Suggested;
 
     public decimal? Quantity { get => _quantity; set => RaiseAndSetIfChanged(ref _quantity, value); }
+
+    /// <summary>
+    /// The row, with the item's figures as they are now. A tick taken off it stays off, and a quantity typed over the suggestion
+    /// stays; one not touched follows the new suggestion. An item bought in another unit now has a new row: what was typed was in
+    /// the old one, and what's still in the box goes with the box.
+    /// </summary>
+    internal ReorderRow ReadAgain(ReorderLine line)
+    {
+        var isPicked = line.SupplierId is not null && (IsPicked || Line.SupplierId is null);
+        if (line.UnitId != Line.UnitId)
+        {
+            return new(line) { IsPicked = isPicked };
+        }
+
+        IsPicked = isPicked;
+        Quantity = Quantity == Line.Suggested ? line.Suggested : Quantity;
+        Line = line;
+        return this;
+    }
 }

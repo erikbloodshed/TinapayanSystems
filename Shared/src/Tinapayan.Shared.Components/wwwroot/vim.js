@@ -11,6 +11,9 @@ window.tinapayanVim = (() => {
     let mode = "NORMAL";
     let pending = "";
 
+    // A table on its way to its first or last row (goToEnd): { keys }, what was typed for it since, to run once it's there.
+    let goingToEnd = null;
+
     // A cursor move the keys made themselves: it doesn't start typing, as a click or Tab into a field does.
     let selfFocus = false;
 
@@ -40,8 +43,9 @@ window.tinapayanVim = (() => {
         return element instanceof HTMLElement && element.isContentEditable;
     }
 
+    // The table an element is in, among its rows or in its headings: in one only to read those are buttons, to sort and filter by.
     function lineGridOf(element) {
-        return element.closest(".line-grid tbody") ? element.closest(".line-grid") : null;
+        return element.closest(".line-grid :is(thead, tbody)")?.closest(".line-grid") ?? null;
     }
 
     function pickGridOf(element) {
@@ -226,11 +230,24 @@ window.tinapayanVim = (() => {
         }
     }
 
-    // ---- A table typed straight into (LineGrid). ----
+    // ---- A table typed straight into, or only to read (LineGrid). ----
 
+    // What the cursor can be in, in a row: its fields, or in one with none its links, or a heading's buttons. A row only to read
+    // that has nothing of the kind has the cursor itself (LineGrid gives it a tabindex).
     function cellControls(row) {
-        return [...row.querySelectorAll("td input, td textarea, td select")].filter(element =>
-            !element.disabled && element.type !== "hidden" && isVisible(element));
+        for (const selector of ["td input, td textarea, td select", "td a[href]", "th button"]) {
+            const shown = [...row.querySelectorAll(selector)].filter(element =>
+                !element.disabled && element.type !== "hidden" && isVisible(element));
+            if (shown.length > 0) {
+                return shown;
+            }
+        }
+        return row.hasAttribute("tabindex") ? [row] : [];
+    }
+
+    // The place of the column a control is in; -1 for a row that has the cursor itself.
+    function columnOf(control) {
+        return control.closest("td, th")?.cellIndex ?? -1;
     }
 
     // The rows the cursor can be in: a closed row (LineGrid's add rows under the first, inert) takes none, so j, k and G
@@ -242,7 +259,7 @@ window.tinapayanVim = (() => {
     // The control in `row` under the column the cursor is in, or the nearest it has.
     function controlInColumn(row, column, fallbackIndex) {
         const controls = cellControls(row);
-        return controls.find(control => control.closest("td").cellIndex === column) || controls[Math.min(fallbackIndex, controls.length - 1)];
+        return controls.find(control => columnOf(control) === column) || controls[Math.min(fallbackIndex, controls.length - 1)];
     }
 
     function lineGridKey(grid, element, action) {
@@ -251,15 +268,22 @@ window.tinapayanVim = (() => {
         const rowIndex = rows.indexOf(row);
         const controls = cellControls(row);
         const index = controls.indexOf(element);
-        const column = element.closest("td").cellIndex;
+        const column = columnOf(element);
         const inRow = target => target ? controlInColumn(target, column, Math.max(index, 0)) : null;
 
         let target = null;
         switch (action) {
-            case "Down": target = inRow(rows[rowIndex + 1]); break;
+            case "Down":
+                // From a heading, down is to the first row.
+                if (rowIndex < 0) {
+                    goToEnd(grid, element, inRow, false);
+                    return;
+                }
+                target = inRow(rows[rowIndex + 1]);
+                break;
             case "Up": target = inRow(rows[rowIndex - 1]); break;
-            case "First": target = inRow(rows[0]); break;
-            case "Last": target = inRow(rows[rows.length - 1]); break;
+            case "First": goToEnd(grid, element, inRow, false); return;
+            case "Last": goToEnd(grid, element, inRow, true); return;
             case "Left": target = controls[index - 1]; break;
             case "Right": target = controls[index + 1]; break;
             case "LineStart": target = controls[0]; break;
@@ -284,7 +308,12 @@ window.tinapayanVim = (() => {
                 }
                 return;
             }
-            case "Delete": removeLine(grid, row, rowIndex, column); return;
+            case "Delete":
+                // A row only to read is no line to remove: the button found would be another table's.
+                if (controls.some(control => control.matches("input, textarea, select"))) {
+                    removeLine(grid, row, rowIndex, column);
+                }
+                return;
             case "NextControl": stepControl(element, 1, grid); return;
             case "PreviousControl": stepControl(element, -1, grid); return;
         }
@@ -292,6 +321,44 @@ window.tinapayanVim = (() => {
         if (target) {
             focusQuietly(target);
         }
+    }
+
+    // The cursor to the first or the last row, in its column. A table that draws only the rows in view (LineGrid's RowHeight) is
+    // scrolled to that end first, until the room it keeps there for the rows not drawn has gone: its row is drawn then. What's
+    // typed for the table meanwhile waits (run), and the cursor taken elsewhere meanwhile, by a click or another key, stays there.
+    function goToEnd(grid, from, inRow, isLast) {
+        const going = { keys: [] };
+        const giveUpAt = Date.now() + 3000;
+        goingToEnd = going;
+        const look = () => {
+            if (goingToEnd !== going) {
+                return;
+            }
+
+            // The row the cursor was in goes as it's scrolled out of view, and the page has the cursor then.
+            if (!grid.isConnected || (document.activeElement !== from && document.activeElement !== document.body)) {
+                goingToEnd = null;
+                return;
+            }
+
+            const room = grid.tBodies[0].querySelector(isLast ? ":scope > .space-below" : ":scope > .space-above");
+            if (room && Date.now() < giveUpAt) {
+                room.scrollIntoView({ block: isLast ? "end" : "start" });
+                grid.tBodies[0].__rowsMoved?.();
+                requestAnimationFrame(look);
+                return;
+            }
+
+            goingToEnd = null;
+            const target = inRow(lineRows(grid).at(isLast ? -1 : 0));
+            if (target) {
+                focusQuietly(target);
+            }
+            for (const action of going.keys) {
+                run(action, contextOf(document.activeElement), document.activeElement);
+            }
+        };
+        look();
     }
 
     // The nearest Remove button after the table, which takes the line picked: the one with the cursor.
@@ -327,7 +394,7 @@ window.tinapayanVim = (() => {
         }, 200);
     }
 
-    // ---- A grid of rows to pick from (PickGrid, the reports). ----
+    // ---- A grid of rows to pick from (PickGrid, an SfGrid). ----
 
     function pickGridKey(grid, element, action) {
         if (action === "NextControl" || action === "PreviousControl") {
@@ -337,11 +404,6 @@ window.tinapayanVim = (() => {
 
         const rows = gridRows(grid);
         if (rows.length === 0) {
-            return;
-        }
-
-        if (grid.querySelector(".e-gridcontent .e-virtualtable")) {
-            pickDrawnInViewKey(grid, rows, action);
             return;
         }
 
@@ -373,68 +435,6 @@ window.tinapayanVim = (() => {
 
     function isPickedRow(row) {
         return row.getAttribute("aria-selected") === "true" || row.querySelector("td.e-selectionbackground") !== null;
-    }
-
-    // A table that draws only the rows in view, a block at a time (EnableVirtualization): a row goes by its number in the
-    // whole list (aria-rowindex), it's scrolled to and picked once it's drawn, and picked again if the next block drawn
-    // forgets it, as the grid does. The last row picked is kept a grid, for a key pressed while its row isn't drawn.
-    const placesInGrids = new WeakMap();
-
-    function pickDrawnInViewKey(grid, rows, action) {
-        const content = grid.querySelector(".e-gridcontent .e-content");
-        const height = rows[0].offsetHeight;
-        const total = Math.round(content.scrollHeight / height);
-        const place = placesInGrids.get(grid);
-        const picked = rows.find(isPickedRow);
-        const current = picked && !place?.isWaiting ? numberOf(picked) : place?.number ?? 0;
-        let number;
-        switch (action) {
-            case "Down": number = Math.min(current + 1, total); break;
-            case "Up": number = Math.max(current - 1, 1); break;
-            case "First": number = 1; break;
-            case "Last": number = total; break;
-            default: return;
-        }
-
-        const wanted = { number, isWaiting: true };
-        placesInGrids.set(grid, wanted);
-        const top = (number - 1) * height;
-        if (top < content.scrollTop) {
-            content.scrollTop = top;
-        } else if (top + height > content.scrollTop + content.clientHeight) {
-            content.scrollTop = top + height - content.clientHeight;
-        }
-
-        const giveUpAt = Date.now() + 3000;
-        let watchUntil = null;
-        const look = () => {
-            // A later key, or the table gone.
-            if (placesInGrids.get(grid) !== wanted || !grid.isConnected) {
-                return;
-            }
-
-            const drawn = gridRows(grid);
-            const row = drawn.find(r => numberOf(r) === number);
-            if (row && !drawn.some(isPickedRow) || row && wanted.isWaiting && !isPickedRow(row)) {
-                pickGridRow(row);
-            }
-
-            if (row && wanted.isWaiting) {
-                wanted.isWaiting = false;
-                watchUntil = Date.now() + 600;
-            }
-
-            if (Date.now() < (watchUntil ?? giveUpAt)) {
-                setTimeout(look, 50);
-            } else {
-                wanted.isWaiting = false;
-            }
-        };
-        look();
-    }
-
-    function numberOf(row) {
-        return Number(row.getAttribute("aria-rowindex"));
     }
 
     // ---- Search, screens, undo. ----
@@ -775,6 +775,8 @@ window.tinapayanVim = (() => {
     // ---- Reading the keys. ----
 
     function run(action, context, element) {
+        const going = goingToEnd;
+        goingToEnd = null;
         switch (action) {
             case "Hints": showHints(); return;
             case "Search": search(); return;
@@ -785,6 +787,13 @@ window.tinapayanVim = (() => {
             case "Undo": undo(false); return;
             case "CommandLine": openBar(); return;
             case "CheatSheet": showSheet(); return;
+        }
+
+        // For a table still on its way to its first or last row: it waits until that has the cursor.
+        if (going) {
+            going.keys.push(action);
+            goingToEnd = going;
+            return;
         }
 
         if (context === "Tree") {
@@ -974,8 +983,9 @@ window.tinapayanVim = (() => {
             return;
         }
 
+        // A table on its way to its first or last row has the keys, though the row that had the cursor may be gone.
         swallow(event);
-        feed(event.key, contextOf(element), element);
+        feed(event.key, goingToEnd && element === document.body ? "Table" : contextOf(element), element);
     }
 
     // A field that takes the cursor by a click or Tab is typed into; anything else ends the typing.
@@ -1012,6 +1022,7 @@ window.tinapayanVim = (() => {
     }
 
     function closeEverything() {
+        goingToEnd = null;
         closeHints();
         closeSheet();
         clearFlash();
@@ -1048,7 +1059,7 @@ window.tinapayanVim = (() => {
             const place = grid && {
                 grid: [...document.querySelectorAll(".line-grid")].indexOf(grid),
                 row: [...grid.tBodies[0].rows].indexOf(element.closest("tr")),
-                column: element.closest("td").cellIndex,
+                column: columnOf(element),
             };
             return () => {
                 let target = element instanceof HTMLElement && element !== document.body && document.body.contains(element) ? element : null;

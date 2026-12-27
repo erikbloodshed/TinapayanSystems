@@ -1,4 +1,5 @@
 @page "/reorder-stock"
+@using System.Globalization
 @inherits ScreenBase<ReorderState>
 @implements IReloadsOnChanges
 @inject PurchaseOrdersState Orders
@@ -8,56 +9,37 @@
 
 @* Reorder Stock: the items at or below their reorder point, counting what's on order, each with a suggestion in its
    purchasing unit from its preferred (or last) supplier at their last price, any VAT in it. The ticked ones become an open
-   purchase order per supplier, each open in a tab. *@
-<section class="card fixed-card reorder-panel">
-    <div class="button-row">
-        <h2 class="section-header">Reorder Stock</h2>
-    </div>
-    @if (State!.Rows.Count == 0)
-    {
-        <p class="caption">Nothing due for reorder.</p>
-    }
-    else
-    {
-        <table class="sheet-table stock-table">
-            <thead>
-                <tr>
-                    <th></th><th>Item</th><th class="col-number">On Hand</th><th class="col-number">On Order</th><th class="col-number">Reorder Point</th>
-                    <th class="col-number">Order</th><th>Unit</th><th>Supplier</th><th class="col-number" data-title="Before discount, VAT included">Unit Price</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var row in State!.Rows)
-                {
-                    <tr @key="row.Line.ItemId">
-                        <td><SfCheckBox @bind-Checked="row.IsPicked" Disabled="@(!_canEdit || row.Line.SupplierId is null)" /></td>
-                        <td>@row.Line.Name</td>
-                        <td class="col-number">@Quantity(row.Line.OnHand) @row.Line.StandardUnit</td>
-                        <td class="col-number">@Quantity(row.Line.OnOrder) @row.Line.StandardUnit</td>
-                        <td class="col-number">@Quantity(row.Line.ReorderPoint) @row.Line.StandardUnit</td>
-                        <td class="col-number reorder-quantity">
-                            <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-                                <NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="v => row.Quantity = v" Format="#,0.####" Min="0" ReadOnly="!_canEdit" />
-                            </CascadingValue>
-                        </td>
-                        <td>@row.Line.Unit</td>
-                        <td>@(row.Line.Supplier ?? "No supplier")</td>
-                        <td class="col-number">@row.Line.UnitPrice?.ToString("#,0.00##", System.Globalization.CultureInfo.CurrentCulture)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    }
-    @if (_canEdit)
-    {
-        <div class="button-row form-extra">
-            <CommandButton Command="State!.MakeCommand" Icon="AppIcon.Add" Label="Make Purchase Orders" Primary="true" />
+   purchase order per supplier, each open in a tab. A LineGrid with a tick and a quantity to type, its rows ruled on to the
+   card's foot; to someone who can't make orders, a table to read, without the ticks. *@
+<section class="card report-card">
+    <div class="report">
+        <div class="report-heading">
+            <h2 class="section-header">Reorder Stock</h2>
         </div>
-    }
+        <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
+            <div class="table-card-lines report-lines reorder-lines">
+                <LineGrid TRow="ReorderRow" Items="State!.Rows" Columns="_columns" ReadOnly="!_canEdit" RowHeaders="false" Fills="true" />
+            </div>
+        </CascadingValue>
+        @if (_canEdit)
+        {
+            <div class="lines-footer">
+                <CommandButton Command="State!.MakeCommand" Icon="AppIcon.Add" Label="Make Purchase Orders" Primary="true" />
+            </div>
+        }
+    </div>
 </section>
 
 @code {
+    private const string QuantityFormat = "#,0.####";
+
     private bool _canEdit;
+
+    private IReadOnlyList<LineColumn<ReorderRow>> _columns = [];
+
+    private RowHandlers? _cells;
+
+    private RowHandlers Cells => _cells ??= new(this);
 
     protected override ReorderState ResolveState() => Orders.Reorder;
 
@@ -69,8 +51,36 @@
     protected override void OnInitialized()
     {
         _canEdit = CurrentUser.CanEdit(AccessArea.PurchaseOrders);
+        IReadOnlyList<LineColumn<ReorderRow>> columns =
+        [
+            new("Item", r => r.Line.Name),
+            InStandardUnit("On Hand", l => l.OnHand),
+            InStandardUnit("On Order", l => l.OnOrder),
+            InStandardUnit("Reorder Point", l => l.ReorderPoint),
+            new("Order", r => r.Quantity)
+            {
+                CssClass = "col-quantity", IsNumber = true, Format = QuantityFormat,
+                Edit = row => @<NumberField TValue="decimal?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(ReorderRow.Quantity), static (ReorderRow r, decimal? v) => r.Quantity = v))"
+                                            Format="@QuantityFormat" Min="0" CssClass="cell-field" />,
+            },
+            new("Unit", r => r.Line.Unit) { CssClass = "col-unit" },
+            new("Supplier", r => r.Line.Supplier ?? "No supplier"),
+            new("Unit Price", r => r.Line.UnitPrice) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.00##", Tooltip = "Before discount, VAT included" },
+        ];
+        _columns = _canEdit ? [Tick(), .. columns] : columns;
         base.OnInitialized();
     }
 
-    private static string Quantity(decimal value) => value.ToString("#,0.####", System.Globalization.CultureInfo.CurrentCulture);
+    private LineColumn<ReorderRow> Tick() => new("", r => r.IsPicked)
+    {
+        CssClass = "col-check",
+        Edit = row => @<SfCheckBox TChecked="bool" Checked="row.IsPicked" CheckedChanged="@(Cells.Of(row, nameof(ReorderRow.IsPicked), static (ReorderRow r, bool v) => r.IsPicked = v))"
+                                   Disabled="row.Line.SupplierId is null" />,
+    };
+
+    private static LineColumn<ReorderRow> InStandardUnit(string title, Func<ReorderLine, decimal> quantity) => new(title, r => quantity(r.Line))
+    {
+        CssClass = "col-stock", IsNumber = true,
+        Show = row => @<text>@quantity(row.Line).ToString(QuantityFormat, CultureInfo.CurrentCulture) @row.Line.StandardUnit</text>,
+    };
 }

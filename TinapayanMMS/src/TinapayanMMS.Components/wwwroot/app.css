@@ -46,12 +46,6 @@ textarea.e-input::placeholder,
 .e-contextmenu-container ul,
 .e-calendar th,
 .e-calendar .e-content span.e-day,
-.e-grid,
-.e-grid .e-headercelldiv,
-.e-grid .e-headercell,
-.e-grid .e-rowcell,
-.e-grid .e-summarycell,
-.e-grid .e-row .e-input-group .e-input.e-field,
 .e-tab .e-tab-header .e-toolbar-item .e-tab-text,
 .e-tab .e-content .e-item,
 .e-dialog .e-dlg-content,
@@ -666,19 +660,6 @@ textarea.e-input::placeholder,
     color: #fe640b;
 }
 
-.stock-table {
-    width: 100%;
-}
-
-.stock-table th {
-    text-align: left;
-}
-
-.stock-table th.col-number,
-.stock-table td.col-number {
-    text-align: right;
-}
-
 /* An item's Inventory Type beside its category: wide enough for "Non-stocked", as the category takes the rest. */
 .header-fields > .inventory-type-field {
     flex: 0 0 150px;
@@ -730,16 +711,6 @@ textarea.e-input::placeholder,
     flex-direction: column;
     flex: 1;
     min-height: 0;
-}
-
-.reorder-panel {
-    width: auto;
-    flex: 1;
-    overflow: auto;
-}
-
-.reorder-quantity {
-    width: 110px;
 }
 
 .order-lines .line-grid {
@@ -979,7 +950,7 @@ textarea.e-input::placeholder,
 }
 
 .history-lines .line-grid th.col-when {
-    width: 140px;
+    width: 150px;
 }
 
 .history-lines .line-grid th.col-on {

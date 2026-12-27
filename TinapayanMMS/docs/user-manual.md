@@ -623,7 +623,7 @@ Receive once the order's completed).
 
 **Reorder Stock** (in the Menu under Purchasing, or the calculator above the list) lists the items due: what's on hand plus what's on order is at or below their reorder point. Each shows how much to order, in its purchasing unit, from its preferred supplier (or the last
 one it came from) at their last price, or else the price it was last ordered at, with any VAT in it. Change a quantity, untick what to leave, and click **Make Purchase Orders**: an
-order for each supplier is saved, numbered and open, and opens in a tab of its own. You can leave the screen and come back: what you unticked stays unticked and the quantities you typed stay. Its prices are as that supplier's orders have them: 1,120 here is 1,000 on a VAT Exclusive order at 12%. An item with no price known isn't ordered: it's named, and no
+order for each supplier is saved, numbered and open, and opens in a tab of its own. You can leave the screen and come back: what you unticked stays unticked and the quantities you typed stay. Without the right to change Purchase Orders, the list is only to read. Its prices are as that supplier's orders have them: 1,120 here is 1,000 on a VAT Exclusive order at 12%. An item with no price known isn't ordered: it's named, and no
 order is made until you untick it. Order it on a new purchase order, where you can type its price.
 
 ## 7. Material Transfers
@@ -731,9 +731,14 @@ the shop allows negative stock); the refusal says which item, where, and how muc
 ## 10. Reports
 
 Open a report from the Menu, under **Reports**; Stock on Hand and Stock Card are under **Inventory** too. Each opens in a
-tab of its own along the top. A report is worked out from every movement of stock, so one as of an earlier day shows the stock as it was then. Click a heading to sort, and its funnel to filter. **Excel** and **CSV**
-save the table as it's shown, in its order and with its filters. Double-click a row to open its item (or, in Purchase
-Order Status, its order).
+tab of its own along the top. A report is worked out from every movement of stock, so one as of an earlier day shows the stock as it was then.
+
+Click a heading to sort by it, again to turn the order about, and once more to put the rows back. The funnel in a heading
+filters: tick the values to show, or type in its search and press Enter to show only the rows with that text there, any
+that come later included. A filled funnel marks a column that's filtered; **All** in its list shows every row again. The
+order and the filters are as you left them the next time you open the report. **Excel** and **CSV** save the table as it's
+shown, in its order and with its filters, and **Print** prints it so. Click an item's name, or double-click its row, to open
+the item; in Purchase Order Status, that's the order's number, and it opens the order.
 
 - **Stock on Hand**: every item at every place at the end of the day picked under **As of**, in the item's standard unit,
   and in its purchasing unit when it has one (**Bought In**).
@@ -745,7 +750,7 @@ Order Status, its order).
 - **Low Stock**: the items at or below their reorder point, with what's on order. Purchase Orders' **Reorder Stock** makes
   the orders.
 - **Purchase Order Status**: every line of every open order, whenever it was ordered, and of the completed and cancelled
-  ones ordered between two days, the last 30 to start with: ordered, received, what of it went back to the supplier on
+  ones ordered between two days, the last 30 to start with: the day it was ordered (**Date**), ordered, received, what of it went back to the supplier on
   returns (Return), and still to come while it's on order. For older orders, change **From** first: Excel, CSV and
   Print take what's shown.
 

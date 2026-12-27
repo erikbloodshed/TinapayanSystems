@@ -405,10 +405,29 @@ html, body {
     min-height: 0;
     overflow: auto;
     margin-bottom: 12px;
+    border-top: 1px solid var(--card-border);
+    scroll-padding-top: var(--line-row, var(--control-height)); /* a row scrolled to stops under the headings */
 }
 
-/* The headings stay above the rows as they scroll. */
-.table-card-lines .line-grid thead th {
+/* The headings stay above the rows as they scroll, in one piece, their lines with them. So each cell has lines of its own, on
+   its right and under it, and the line over the headings is the box's: the lines two cells share, as another table's do
+   (border-collapse), go with the rows, and headings kept there one by one leave slivers between them, where the rows show
+   through, at most widths and display scales. */
+.table-card-lines .line-grid {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table-card-lines .line-grid th,
+.table-card-lines .line-grid td {
+    border-width: 0 1px 1px 0;
+}
+
+.table-card-lines .line-grid tr > :first-child {
+    border-left-width: 1px;
+}
+
+.table-card-lines .line-grid thead {
     position: sticky;
     top: 0;
     z-index: 1;
@@ -443,11 +462,15 @@ html, body {
 /* As a spreadsheet's cells, in a table typed straight into (LineGrid's, marked typed-into): a picker's arrow (and a
    box's calendar and clear buttons) and an unticked tick show only on the row under the pointer or with the cursor. A
    tick that's ticked always shows: it says something. They're hidden, not taken out, so a cell's text doesn't move as
-   the pointer crosses it. A table with only the lines' look shows them all: a list to tick is read by its ticks. */
+   the pointer crosses it. A list to tick is read by its ticks, and shows them all: a table with only the lines' look, or one
+   typed straight into whose box says --idle-tick: visible. */
 .line-grid.typed-into tbody tr:not(:hover):not(:focus-within) .e-input-group-icon,
-.line-grid.typed-into tbody tr:not(:hover):not(:focus-within) .e-clear-icon,
-.line-grid.typed-into tbody tr:not(:hover):not(:focus-within) .e-checkbox-wrapper .e-frame:not(.e-check):not(.e-stop) {
+.line-grid.typed-into tbody tr:not(:hover):not(:focus-within) .e-clear-icon {
     visibility: hidden;
+}
+
+.line-grid.typed-into tbody tr:not(:hover):not(:focus-within) .e-checkbox-wrapper .e-frame:not(.e-check):not(.e-stop) {
+    visibility: var(--idle-tick, hidden);
 }
 
 .form-row {
@@ -2473,8 +2496,14 @@ input.e-input {
     visibility: visible;
 }
 
-.line-grid tr.selected td {
+/* The line picked, or in a table only to read the one with the cursor: clicked, or moved to with the Vim keys. */
+.line-grid tr.selected td,
+.line-grid tr:focus td {
     background: var(--accent-soft);
+}
+
+.line-grid tr:focus {
+    outline: 0;
 }
 
 /* A row above the lines (LineGrid's Leading): what's done, its cells as text on the list's background, padded as a line's
@@ -2535,6 +2564,102 @@ input.e-input {
     margin-left: 2px;
 }
 
+/* Its funnel, in a column that filters: at the heading's end, and filled while the column leaves lines out. */
+.line-grid th.filters {
+    position: relative;
+    padding-right: 26px;
+}
+
+.line-grid .filter-heading {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 12px;
+    color: var(--muted-foreground);
+    cursor: pointer;
+}
+
+.line-grid .filter-heading:hover,
+.line-grid .filter-heading.filtered {
+    color: var(--accent-foreground);
+}
+
+.line-grid .filter-heading.open {
+    anchor-name: --line-filter;
+}
+
+/* The funnel's list (LineFilter), a popover of the browser's over the page: under the funnel, no higher than the room
+   there, and to its left where the window ends. Its ticks are drawn with Syncfusion's classes, a line each. */
+.line-filter {
+    position-anchor: --line-filter;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-inline;
+    inset: auto;
+    margin: 0;
+    box-sizing: border-box;
+    width: 260px;
+    max-height: min(420px, 100% - 8px);
+    padding: 8px;
+    border: 1px solid var(--card-border);
+    background: var(--list-background);
+    color: inherit;
+    box-shadow: 0 4px 12px rgba(76, 79, 105, 0.18);
+}
+
+.line-filter:popover-open {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.line-filter > .e-input-group {
+    flex: none;
+}
+
+.line-filter-values {
+    min-height: 0;
+    overflow: auto;
+}
+
+.line-filter .e-checkbox-wrapper {
+    display: block;
+    border: 0;
+}
+
+.line-filter .e-checkbox-wrapper label {
+    display: flex;
+    align-items: center;
+    height: var(--control-height);
+}
+
+.line-filter .e-checkbox-wrapper:hover {
+    background: var(--accent-soft);
+}
+
+.line-filter .e-checkbox-wrapper .e-frame {
+    flex: none;
+    margin: 0 4px;
+}
+
+.line-filter .e-checkbox-wrapper .e-frame + .e-label {
+    margin: 0 4px;
+    line-height: var(--control-height);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.line-filter-note {
+    margin: 0;
+    padding: 0 4px;
+    line-height: var(--control-height);
+    color: var(--muted-foreground);
+}
+
 /* A table with empty rows down to the foot of its box, however tall (LineGrid's Fills): its last row takes the height the
    rows above leave, ruled a line a row, its cells' own borders carrying the columns down. With more rows than the box holds
    it's squeezed to nothing, and the box scrolls. An app whose rows are of another height says so in --line-row. */
@@ -2545,6 +2670,14 @@ input.e-input {
 
 .line-grid tr.fill-row td {
     background: linear-gradient(to bottom, transparent calc(var(--line-row, var(--control-height)) - 1px), var(--card-border) 0) 0 0 / 100% var(--line-row, var(--control-height)), #fafbfc;
+}
+
+/* A table that draws only the rows in view (LineGrid's RowHeight) goes by every row being as high as the next, so a cell
+   keeps to one line: what's too long for it ends in an ellipsis. */
+.line-grid.rows-in-view td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .line-grid .cell-number {

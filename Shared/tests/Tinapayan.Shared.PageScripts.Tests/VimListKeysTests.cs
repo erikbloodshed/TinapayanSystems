@@ -5,10 +5,11 @@ namespace Tinapayan.Shared.PageScripts.Tests;
 
 /// <summary>
 /// The Vim keys in a list (vim.js): a table typed straight into (LineGrid's <c>.line-grid</c>), where j, k, h and l move
-/// between its cells, passing its closed rows by, o types in the row typing goes to next and dd removes a line; a grid of
-/// rows to pick from (PickGrid, an <c>.e-grid</c>),
-/// where j and k pick the next row; and the lists of records (FolderTree's <c>.folder-tree</c>), where each key presses
-/// the arrow or the key it stands for, for the tree to answer.
+/// between its cells, passing its closed rows by, o types in the row typing goes to next and dd removes a line; one only to
+/// read, where they move between its links, or from row to row where it has none, and gg and G go to the first and last of all
+/// its rows, drawn or not; a grid of rows to pick from (PickGrid, an <c>.e-grid</c>), where j and k pick the next row; and the
+/// lists of records (FolderTree's <c>.folder-tree</c>), where each key presses the arrow or the key it stands for, for the
+/// tree to answer.
 /// </summary>
 [ClassDataSource<EdgeBrowser>(Shared = SharedType.PerTestSession)]
 public sealed class VimListKeysTests(EdgeBrowser edge)
@@ -46,66 +47,195 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
         </div>
         """;
 
-    // A grid of 500 rows that draws 40 of them at a time, a moment after it's scrolled, forgetting the row picked (Syncfusion's
-    // EnableVirtualization, with no key column).
+    // A table only to read of 500 rows, each with a link, that draws those in view and 20 around them a moment after it's told
+    // which they are, keeping room for the rest (LineGrid's RowHeight).
     private const string DrawnInView =
         """
         <span id="vim-mode" hidden></span>
-        <div class="app-page"><div class="e-grid"><div class="e-gridcontent">
-            <div class="e-content" style="height: 240px; overflow-y: auto">
-                <div class="e-virtualtable" style="height: 12000px; position: relative">
-                    <table style="position: absolute; border-spacing: 0"><tbody></tbody></table>
-                </div>
-            </div>
-        </div></div></div>
+        <div class="app-page"><div id="pane" style="height: 264px; overflow: auto; scroll-padding-top: 24px">
+            <table class="line-grid rows-in-view" style="border-spacing: 0">
+                <thead><tr style="height: 24px"><th style="position: sticky; top: 0; padding: 0">Order</th></tr></thead><tbody></tbody>
+            </table>
+        </div></div>
         """;
 
-    private const string DrawsItsBlocks =
+    private const string DrawsItsRows =
         """
         () => {
-            const content = document.querySelector(".e-content"), table = content.querySelector("table"), body = table.tBodies[0];
-            body.innerHTML = '<tr class="e-row" style="height: 24px"><td class="e-rowcell" tabindex="-1" style="padding: 0"></td></tr>'.repeat(40);
-            let first = -1;
-            const draw = () => {
-                const from = Math.min(Math.max(Math.floor(content.scrollTop / 24 / 20) * 20 - 10, 0), 460);
-                if (from === first) { return; }
-                first = from;
-                table.style.top = `${from * 24}px`;
-                [...body.rows].forEach((row, i) => {
-                    row.setAttribute("aria-rowindex", from + i + 1);
-                    row.removeAttribute("aria-selected");
-                    row.cells[0].textContent = from + i + 1;
-                });
+            const body = document.querySelector("tbody"), total = 500, drawn = new Map();
+            const add = (html, before) => { body.insertBefore(Object.assign(document.createElement("template"), { innerHTML: html }).content, before); };
+            const room = (css, rows) => rows > 0 ? `<tr class="${css}" inert style="height: ${rows * 24}px"><td style="padding: 0"></td></tr>` : "";
+            const draw = (first, count) => {
+                const from = Math.max(first - 20, 0), to = Math.min(first + count + 20, total);
+                body.querySelectorAll(".space-above, .space-below").forEach(row => row.remove());
+                [...body.rows].filter(row => row.dataset.at < from || row.dataset.at >= to).forEach(row => row.remove());
+                for (let at = from; at < to; at++) {
+                    if (!body.querySelector(`[data-at="${at}"]`)) {
+                        add(`<tr data-at="${at}" style="height: 24px"><td style="padding: 0"><a href="#" id="row-${at + 1}">PO-${at + 1}</a></td></tr>`,
+                            [...body.rows].find(row => row.dataset.at > at) ?? null);
+                    }
+                }
+                add(room("space-above", from), body.firstElementChild);
+                add(room("space-below", total - to), null);
             };
-            draw();
-            content.addEventListener("scroll", () => setTimeout(draw, 80));
-            body.addEventListener("click", e => {
-                body.querySelectorAll("[aria-selected]").forEach(row => row.removeAttribute("aria-selected"));
-                e.target.closest("tr").setAttribute("aria-selected", "true");
-            });
-            body.querySelector("td").click();
-            body.querySelector("td").focus();
+            draw(0, 10);
+            tinapayan.watchRows(body, { invokeMethodAsync: (name, first, count) => Promise.resolve(void setTimeout(() => draw(first, count), window.drawsAfter ?? 20)) }, 24);
+            document.getElementById("row-1").focus();
         }
         """;
 
+    /// <summary>
+    /// A long report draws only the rows in view, and j, k, gg and G go by all of them: G scrolls to the end and waits for the
+    /// last row to be drawn, and the keys typed meanwhile wait with it.
+    /// </summary>
     [Test]
-    [Arguments("G", 0, "500")]
-    [Arguments("j", 120, "121")]
-    [Arguments("Gk", 0, "499")]
-    [Arguments("Ggg", 0, "1")]
-    public async Task In_a_grid_that_draws_the_rows_in_view_the_keys_go_by_the_whole_list(string keys, int times, string picks)
+    [Arguments("G", 0, "row-500")]
+    [Arguments("j", 120, "row-121")]
+    [Arguments("Gk", 0, "row-499")]
+    [Arguments("Gkk", 0, "row-498")]
+    [Arguments("Ggg", 0, "row-1")]
+    [Arguments("GggjGk", 0, "row-499")]
+    public async Task In_a_table_that_draws_the_rows_in_view_the_keys_go_by_the_whole_list(string keys, int times, string landsOn)
     {
         await using var page = await OpenAsync(DrawnInView);
-        await page.EvaluateAsync($"({DrawsItsBlocks})()");
+        await page.EvaluateAsync("after => { window.drawsAfter = after; }", times == 0 ? 200 : 20);
+        await page.EvaluateAsync($"({DrawsItsRows})()");
 
         await page.Keyboard.TypeAsync(times == 0 ? keys : string.Concat(Enumerable.Repeat(keys, times)), new() { Delay = 15 });
 
-        await page.Page.WaitForFunctionAsync("number => document.querySelector('tr[aria-selected]')?.getAttribute('aria-rowindex') === number", picks);
-        await page.Page.WaitForTimeoutAsync(800);
-        (await page.EvaluateAsync<string>("document.querySelector('tr[aria-selected]')?.getAttribute('aria-rowindex')")).Should().Be(picks, "no block drawn later forgets it");
-        (await page.EvaluateAsync<bool>(
-            "(() => { const r = document.querySelector('tr[aria-selected]').getBoundingClientRect(), v = document.querySelector('.e-content').getBoundingClientRect(); return r.top >= v.top - 1 && r.bottom <= v.bottom + 1; })()"))
-            .Should().BeTrue("it's in view");
+        const string IsOnItInView =
+            """
+            id => {
+                const row = document.activeElement?.closest("tr")?.getBoundingClientRect(), view = document.getElementById("pane").getBoundingClientRect();
+                return document.activeElement.id === id && row.top >= view.top + 23 && row.bottom <= view.bottom + 1;
+            }
+            """;
+        await page.Page.WaitForFunctionAsync(IsOnItInView, landsOn);
+        (await page.EvaluateAsync<int>("document.querySelectorAll('tbody tr').length")).Should().BeLessThan(80);
+        await page.Page.WaitForTimeoutAsync(300);
+        (await page.EvaluateAsync<bool>(IsOnItInView, landsOn)).Should().BeTrue("nothing moves it after the last key, and it's clear of the heading");
+    }
+
+    /// <summary>The cursor wanted elsewhere while the last row is still to be drawn isn't taken back once it is.</summary>
+    [Test]
+    [Arguments("G", "elsewhere")]
+    [Arguments("G:", "")]
+    public async Task The_cursor_gone_elsewhere_before_the_last_row_is_drawn_stays_there(string keys, string stays)
+    {
+        await using var page = await OpenAsync(DrawnInView + "<input id=\"elsewhere\">");
+        await page.EvaluateAsync("window.drawsAfter = 300");
+        await page.EvaluateAsync($"({DrawsItsRows})()");
+
+        await page.Keyboard.TypeAsync(keys);
+        if (stays.Length > 0)
+        {
+            await page.EvaluateAsync("id => document.getElementById(id).focus()", stays);
+        }
+
+        await page.Page.WaitForFunctionAsync("() => document.getElementById('row-500') !== null");
+        await page.Page.WaitForTimeoutAsync(100);
+        (await page.FocusedIdAsync()).Should().Be(stays);
+        (await page.EvaluateAsync<bool>("document.activeElement === document.querySelector('.vim-bar input')")).Should().Be(stays.Length == 0, "the command line is typed in");
+    }
+
+    // A table only to read, its headings to sort and filter by, most of its rows with nothing in them to have the cursor.
+    private const string OnlyToRead =
+        """
+        <span id="vim-mode" hidden></span>
+        <div class="app-page">
+            <button id="print">Print</button>
+            <table class="line-grid"><thead><tr>
+                <th><button class="sort-heading" id="when">When</button><button class="filter-heading" id="when-filter">v</button></th>
+                <th><button class="sort-heading" id="what">What</button></th>
+            </tr></thead><tbody>
+                <tr id="row-1" tabindex="-1"><td>Dec 1</td><td>Received</td></tr>
+                <tr id="row-2" tabindex="-1"><td>Dec 2</td><td>Transferred</td></tr>
+                <tr id="row-3" tabindex="-1"><td>Dec 3</td><td><a href="#" id="form-3">Returned</a></td></tr>
+                <tr id="row-4" tabindex="-1"><td>Dec 4</td><td>Adjusted</td></tr>
+                <tr class="fill-row" inert><td></td><td></td></tr>
+            </tbody></table>
+            <button class="remove-line" id="remove">Remove</button>
+        </div>
+        """;
+
+    /// <summary>
+    /// The Stock Card has no links, so its rows have the cursor themselves. Down from a heading is to the first of them, and
+    /// the headings' own buttons are a row of cells.
+    /// </summary>
+    [Test]
+    [Arguments("j", "row-1")]
+    [Arguments("jj", "row-2")]
+    [Arguments("jjj", "form-3")]
+    [Arguments("jjjj", "row-4")]
+    [Arguments("jjk", "row-1")]
+    [Arguments("jl", "row-1")]
+    [Arguments("G", "row-4")]
+    [Arguments("Gk", "form-3")]
+    [Arguments("Ggg", "row-1")]
+    [Arguments("l", "when-filter")]
+    [Arguments("$", "what")]
+    [Arguments("J", "remove")]
+    [Arguments("jJ", "remove")]
+    [Arguments("jK", "print")]
+    [Arguments("jdd", "row-1")]
+    public async Task In_a_table_with_nothing_to_type_or_open_the_keys_go_from_row_to_row(string keys, string landsOn)
+    {
+        await using var page = await OpenAsync(OnlyToRead);
+        await page.EvaluateAsync("() => { window.removed = 0; document.getElementById('remove').addEventListener('click', () => window.removed++); document.getElementById('when').focus(); }");
+
+        await page.Keyboard.TypeAsync(keys);
+
+        (await page.FocusedIdAsync()).Should().Be(landsOn);
+        (await page.EvaluateAsync<int>("window.removed")).Should().Be(0);
+    }
+
+    /// <summary>Undo takes the cursor away for a moment and puts it back (holdCursor), on a row or a heading as in a field.</summary>
+    [Test]
+    [Arguments("when")]
+    [Arguments("row-2")]
+    public async Task The_cursor_taken_from_a_table_only_to_read_goes_back(string from)
+    {
+        await using var page = await OpenAsync(OnlyToRead);
+
+        await page.EvaluateAsync("id => { document.getElementById(id).focus(); const back = tinapayanVim.holdCursor(); document.activeElement.blur(); back(); }", from);
+
+        (await page.FocusedIdAsync()).Should().Be(from);
+    }
+
+    /// <summary>
+    /// A row only to read has no field, so the keys go by its links (an item, an order's number); dd removes nothing there,
+    /// though another table on the screen has a Remove.
+    /// </summary>
+    [Test]
+    [Arguments("j", "order-3")]
+    [Arguments("k", "order-1")]
+    [Arguments("l", "item-2")]
+    [Arguments("gg", "order-1")]
+    [Arguments("G", "order-4")]
+    [Arguments("J", "remove")]
+    [Arguments("dd", "order-2")]
+    public async Task In_a_table_only_to_read_the_keys_move_along_its_links(string keys, string landsOn)
+    {
+        await using var page = await OpenAsync(
+            """
+            <span id="vim-mode" hidden></span>
+            <div class="app-page">
+                <table class="line-grid"><thead><tr><th><button class="sort-heading">Order</button></th></tr></thead><tbody>
+                    <tr><td><a href="#" id="order-1">PO-1</a></td><td><a href="#" id="item-1">Flour</a></td></tr>
+                    <tr><td><a href="#" id="order-2">PO-2</a></td><td><a href="#" id="item-2">Sugar</a></td></tr>
+                    <tr><td><a href="#" id="order-3">PO-3</a></td><td><a href="#" id="item-3">Eggs</a></td></tr>
+                    <tr><td><a href="#" id="order-4">PO-4</a></td><td></td></tr>
+                    <tr class="fill-row" inert><td></td><td></td></tr>
+                </tbody></table>
+                <button class="remove-line" id="remove">Remove</button>
+            </div>
+            """);
+        await page.EvaluateAsync("() => { window.removed = 0; document.getElementById('remove').addEventListener('click', () => window.removed++); document.getElementById('order-2').focus(); }");
+
+        await page.Keyboard.TypeAsync(keys);
+
+        (await page.FocusedIdAsync()).Should().Be(landsOn);
+        (await page.EvaluateAsync<int>("window.removed")).Should().Be(0);
     }
 
     [Test]
