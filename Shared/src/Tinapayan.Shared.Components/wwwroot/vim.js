@@ -545,6 +545,38 @@ window.tinapayanVim = (() => {
 
     // ---- f: labels on what can be clicked. ----
 
+    // What shows of an element: the part of its box in the window and in each pane it scrolls in. Scrolled out of its pane, it has
+    // its box in the window still, under what's beside the pane, and its label came over that one's.
+    function shownPart(element) {
+        const box = element.getBoundingClientRect();
+        let [left, top, right, bottom] = [Math.max(box.left, 0), Math.max(box.top, 0), Math.min(box.right, innerWidth), Math.min(box.bottom, innerHeight)];
+        let { position } = getComputedStyle(element);
+        for (let at = element.parentElement; at && at !== document.body && position !== "fixed"; at = at.parentElement) {
+            const style = getComputedStyle(at);
+
+            // The tooltips' element has no box to cut by, though it has its parent's styles (Tooltips). And what opens over a pane
+            // from inside it isn't cut by it: it's placed by something further out.
+            if (style.display === "contents" || (position === "absolute" && style.position === "static")) {
+                continue;
+            }
+            if (style.overflow !== "visible") {
+                const pane = at.getBoundingClientRect();
+                [left, top, right, bottom] = [Math.max(left, pane.left), Math.max(top, pane.top), Math.min(right, pane.right), Math.min(bottom, pane.bottom)];
+            }
+            position = style.position;
+        }
+        return { left, top, width: right - left, height: bottom - top };
+    }
+
+    // Whether enough of an element shows to be labelled: half of it, or 3 px of one that's bigger. A sliver at a pane's edge is nothing
+    // to see, and its label would be over what's past the edge; a picker of several has a box a pixel high once something is ticked.
+    function isShown(element) {
+        const box = element.getBoundingClientRect();
+        const part = shownPart(element);
+        const isEnough = (shown, whole) => shown > 0 && shown >= Math.min(whole / 2, 3);
+        return isEnough(part.width, box.width) && isEnough(part.height, box.height);
+    }
+
     function hintTargets() {
         const root = scope();
         const found = [...root.querySelectorAll(HINT_TARGETS)];
@@ -554,13 +586,8 @@ window.tinapayanVim = (() => {
             found.push(...document.querySelectorAll(".e-popup-open .e-list-item, .tree-menu li"));
         }
 
-        const visible = found.filter(element => {
-            if (element.disabled || element.type === "hidden" || element.type === "file" || isOutOfReach(element) || !isVisible(element)) {
-                return false;
-            }
-            const box = element.getBoundingClientRect();
-            return box.width > 0 && box.height > 0 && box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
-        });
+        const visible = found.filter(element => !element.disabled && element.type !== "hidden" && element.type !== "file"
+            && !isOutOfReach(element) && isVisible(element) && isShown(element));
 
         // One label for a button, a tab or a check box, not one more for what's inside it.
         const set = new Set(visible);
@@ -589,15 +616,15 @@ window.tinapayanVim = (() => {
 
         // Every position read before any label goes in: a read after a change makes the page lay itself out again, once
         // per label. The labels are put together off the page and added at once.
-        const boxes = targets.map(element => element.getBoundingClientRect());
+        const parts = targets.map(element => shownPart(element));
         const tags = document.createDocumentFragment();
         targets.forEach((element, index) => {
-            const box = boxes[index];
+            const part = parts[index];
             const tag = document.createElement("span");
             tag.className = "vim-hint";
             tag.textContent = labels[index];
-            tag.style.left = Math.max(0, Math.min(box.left, innerWidth - 30)) + "px";
-            tag.style.top = Math.max(0, box.top) + "px";
+            tag.style.left = Math.min(part.left, innerWidth - 30) + "px";
+            tag.style.top = part.top + "px";
             tags.appendChild(tag);
             mine.items.push({ label: labels[index], element, tag });
         });

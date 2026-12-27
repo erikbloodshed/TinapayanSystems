@@ -156,6 +156,68 @@ public sealed class VimKeysTests(EdgeBrowser edge)
         (await ModeAsync(page)).Should().Be("INSERT");
     }
 
+    /// <summary>
+    /// What's scrolled out of its pane has its box in the window still, under what's beside the pane, and its label came over that
+    /// one's: a tab's over the Menu button's, with more tabs than fit. What opens over a pane from inside it isn't cut by it, nor is a
+    /// dialog's by the box its tooltips' element hasn't got (Tooltips). A sliver at a pane's edge is nothing to see, but all of
+    /// something small is: Syncfusion's picker of several has a box a pixel high once something in it is ticked.
+    /// </summary>
+    [Test]
+    public async Task f_labels_only_what_shows_in_its_pane_and_where_it_shows()
+    {
+        await using var page = await ScriptPage.OpenAsync(edge,
+            """
+            <span id="vim-mode" hidden></span>
+            <style>
+                .bar { display: flex; width: 500px; }
+                .bar button, .list button { flex: none; width: 100px; height: 30px; margin: 0; padding: 0; }
+                .tabs { display: flex; flex: 1; overflow-x: auto; }
+                .list { display: flex; flex-direction: column; height: 75px; overflow-y: auto; }
+                .bar #in-window { position: fixed; left: 600px; top: 200px; }
+                .bar #on-page { position: absolute; left: 800px; top: 200px; }
+                #ticked { display: block; width: 100px; height: 1px; min-height: 0; padding: 0; border: 0; }
+            </style>
+            <div class="bar">
+                <button id="menu">Menu</button>
+                <div class="tabs">
+                    <button id="tab-1">1</button><button id="tab-2">2</button><button id="tab-3">3</button>
+                    <button id="tab-4">4</button><button id="tab-5">5</button><button id="tab-6">6</button>
+                    <button id="in-window">In the window</button><button id="on-page">On the page</button>
+                </div>
+                <button id="add">+</button>
+            </div>
+            <div class="list">
+                <div class="app-tooltip-host">
+                    <button id="row-1">1</button><button id="row-2">2</button><button id="row-3">3</button><button id="row-4">4</button><button id="row-5">5</button>
+                </div>
+            </div>
+            <button id="save">Save</button>
+            <input id="ticked" type="text">
+            """);
+        await page.AddStylesAsync();
+        await page.EnableVimKeysAsync();
+        await page.EvaluateAsync(
+            """
+            () => {
+                window.dotNetAnswers.HintLabelsFor = count => [..."asdfghjklqwertyuiop"].slice(0, count);
+                document.querySelector(".tabs").scrollLeft = 150;
+                document.querySelector(".list").scrollTop = 28;
+            }
+            """);
+
+        await page.Keyboard.PressAsync("f");
+        await page.Page.WaitForSelectorAsync(".vim-hint");
+
+        // Each label by what it's drawn over.
+        (await page.EvaluateAsync<string[]>(
+            """
+            [...document.querySelectorAll(".vim-hint")].map(tag => {
+                const box = tag.getBoundingClientRect();
+                return document.elementFromPoint(box.left + 0.5, box.top + 0.5).id;
+            })
+            """)).Should().Equal("menu", "tab-2", "tab-3", "tab-4", "tab-5", "in-window", "on-page", "add", "row-2", "row-3", "row-4", "save", "ticked");
+    }
+
     /// <summary>Find (a dialog marked closes-on-first-esc) closes on the first Esc while typing, as with the keys off (2026-11-17).</summary>
     [Test]
     public async Task Esc_while_typing_in_Find_goes_on_to_close_it_where_another_dialog_takes_two()
