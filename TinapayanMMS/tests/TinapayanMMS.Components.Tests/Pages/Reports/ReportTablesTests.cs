@@ -3,6 +3,7 @@ using System.Text;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Components.Controls;
 using Tinapayan.Shared.Testing.Components;
 using TinapayanMMS.Components.Layout;
 using TinapayanMMS.Components.Pages.Reports;

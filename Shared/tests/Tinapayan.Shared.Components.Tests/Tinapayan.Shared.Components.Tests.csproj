@@ -12,6 +12,8 @@
 
   <ItemGroup>
     <Compile Include="..\..\testing\Components\*.cs" LinkBase="Testing" />
+    <!-- ReportTableTests: a table's order and filters, kept in memory. -->
+    <Compile Include="..\..\testing\Screens\InMemoryViewStateStore.cs" LinkBase="Testing" />
     <!-- SyncfusionThemeTests: what an app's build makes its page's Syncfusion theme with. -->
     <Compile Include="..\..\build\SyncfusionTheme.cs" LinkBase="Build" />
     <!-- AppIconsTests: the stylesheet that defines the apps' icons. -->

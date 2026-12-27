@@ -1,0 +1,42 @@
+@typeparam TRow where TRow : class
+@using Tinapayan.Shared.Core.Interfaces
+@implements IReportTable
+@inject IViewStateStore ViewState
+
+@* A report's table (an app's Reports): a LineGrid only to read, its rows ruled on to the card's foot, which draws the ones in
+   view, as a report can have thousands. A heading clicked sorts it and a funnel filters it, and both are as they were left.
+   What an app saves or prints of it is as it's shown: every line its filters leave, in its order. *@
+<div class="table-card-lines report-lines @CssClass">
+    <LineGrid @ref="_grid" TRow="TRow" Items="Rows" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" RowHeight="RowHeight"
+              DoubleClick="Open" Layout="_layout" LayoutChanged="layout => ViewState.WriteList(Key, layout)" />
+</div>
+
+@code {
+    private LineGrid<TRow>? _grid;
+    private IReadOnlyList<string>? _layout;
+
+    [Parameter, EditorRequired] public TableRows<TRow> Rows { get; set; } = null!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<LineColumn<TRow>> Columns { get; set; } = null!;
+
+    /// <summary>What its order and filters are filed under, between visits.</summary>
+    [Parameter, EditorRequired] public string Key { get; set; } = null!;
+
+    /// <summary>The class its columns' widths go by.</summary>
+    [Parameter, EditorRequired] public string CssClass { get; set; } = null!;
+
+    /// <summary>How high a row is, in pixels: <c>--control-height</c>, or the app's own <c>--line-row</c>.</summary>
+    [Parameter] public float RowHeight { get; set; } = 24f;
+
+    /// <summary>A line double-clicked: what opens it.</summary>
+    [Parameter] public EventCallback<TRow> Open { get; set; }
+
+    protected override void OnInitialized() => _layout = ViewState.ReadList(Key);
+
+    public byte[] Workbook(string title) => _grid!.Workbook(title);
+
+    IReadOnlyList<ILineColumn> IReportTable.Columns => Columns;
+
+    public IReadOnlyList<IReadOnlyList<string>> Cells() =>
+        [.. _grid!.LinesShown().Select(row => (IReadOnlyList<string>)[.. Columns.Select(column => column.TextOf(row) ?? "")])];
+}

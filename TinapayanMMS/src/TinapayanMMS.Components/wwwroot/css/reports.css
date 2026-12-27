@@ -15,10 +15,6 @@
 
 /* The table: its text columns share what the fixed ones leave, and the card scrolls sideways in a window too narrow for it. A
    width leaves out the cell's padding and borders, 17px, or 35 with a funnel in the heading. */
-.report-lines {
-    margin-bottom: 0;
-}
-
 .report-stock-on-hand .line-grid {
     min-width: 760px;
 }

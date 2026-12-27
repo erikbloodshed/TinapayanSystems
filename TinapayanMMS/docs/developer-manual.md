@@ -258,13 +258,12 @@ before its end, each taking its quantity from its From place and adding it to it
 `stock_levels`, and a report of an earlier day reads the stock as it was. A day crosses the wire as `yyyy-MM-dd` in the
 address.
 
-**A report's table** is a `ReportTable` (`Pages/Reports/`) over the state's `TableRows`: a `LineGrid` only to read, given its
-`LineColumn`s, which `Reports.razor` makes once, in its constructor. It rules empty rows to the card's foot and draws only the
-rows in view (`RowHeight`, given `SheetRow.Height`), and its order and filters are kept in the `IViewStateStore` under its
-`Key`. The page knows the one showing as an `IReportTable`, whose `Workbook`, `Csv` and `Printout` are all of `LinesShown()`,
-so what's saved or printed is what's on the screen. The columns' widths are in `wwwroot/css/reports.css`, by the report's
-`CssClass`. Reorder Stock is laid out the same, a `LineGrid` with a tick and a quantity to type, so it neither sorts nor
-filters.
+**A report's table** is the shared `ReportTable` (the repository's `docs/developer-manual.md`) over the state's `TableRows`,
+given its `LineColumn`s, which `Reports.razor` makes once, in its constructor, and `SheetRow.Height` for its rows. The page
+knows the one showing as an `IReportTable`: its `Workbook`, and the `Csv` and the `Printout` that `ReportFiles`
+(`Pages/Reports/`) makes of its cells, are every row its filters leave, in its order, so what's saved or printed is what's on
+the screen. The columns' widths are in `wwwroot/css/reports.css`, by the report's `CssClass`. Reorder Stock is laid out the
+same, a `LineGrid` with a tick and a quantity to type, so it neither sorts nor filters.
 
 **Settings → Import and Export's CSV crosses the wire as text** (`CsvText`, `DataImportRequest`): the app reads and writes the files,
 MMS Server parses them (`CsvFormat`, TinapayanHub's) and imports items and suppliers through `IItemEditor` and
@@ -279,7 +278,7 @@ link from a kept table to an emptied one stops the reset. `MasterResetTests` fil
 
 **Find** (`IQuickFindQueries`, over `IFindReads`) reads every item, supplier and numbered form the user may view, each
 with the address it opens at; `QuickFindState.Match` ranks them as TinapayanRMS's Find does. **Printouts** are built in
-Presentation (`FormPrintouts`, one per form, from the form as it shows; `ReportTable.Printout` for a report, as its table shows)
+Presentation (`FormPrintouts`, one per form, from the form as it shows; `ReportFiles.Printout` for a report, as its table shows)
 as a `Printout`, which `PrintDocument` lays out on Settings → Printing's page (`PrintPage`, read again each time the Print
 dialog opens: the paper, its margins, the shop's heading and logo, the note at each page's foot, the type) and app.js
 breaks into pages; `PrintPreviews` opens the Print

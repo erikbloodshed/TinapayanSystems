@@ -4,6 +4,18 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tinapayan.Shared.Components.Controls;
 
+/// <summary>What's known of a <see cref="LineColumn{TRow}"/> whatever its rows are: how what's made of a table (a printout) heads and sets it.</summary>
+public interface ILineColumn
+{
+    string Title { get; }
+
+    /// <summary>Whether it's a figure, kept to the right.</summary>
+    bool IsNumber { get; }
+
+    /// <summary>How a number or a date shows ("#,0.####").</summary>
+    string? Format { get; }
+}
+
 /// <summary>
 /// A column of a <see cref="LineGrid{TRow}"/> that's given its columns: its heading, each row's value, and how that shows. The
 /// table draws its headings and cells from it, sorts and filters by its value and writes it to Excel. A cell is
@@ -11,7 +23,7 @@ namespace Tinapayan.Shared.Components.Controls;
 /// </summary>
 /// <param name="title">The heading, here and in the workbook.</param>
 /// <param name="value">What a row has in the column: what it's sorted by, and what's shown and exported unless said otherwise.</param>
-public sealed class LineColumn<TRow>(string title, Func<TRow, object?> value)
+public sealed class LineColumn<TRow>(string title, Func<TRow, object?> value) : ILineColumn
     where TRow : class
 {
     public string Title { get; } = title;

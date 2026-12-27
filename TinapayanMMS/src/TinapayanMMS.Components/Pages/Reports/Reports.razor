@@ -24,7 +24,7 @@
                 <label class="report-field">As of <DateField ID="report-as-of" Value="State!.AsOf" ValueChanged="d => State!.AsOf = d ?? State!.AsOf" /></label>
                 @ExportButtons(ReportsState.StockOnHandTitle)
             </div>
-            <ReportTable @ref="_table" TRow="StockOnHandRow" Rows="State!.StockOnHand" Columns="_stockOnHandColumns" Key="Reports.StockOnHand.4" CssClass="report-stock-on-hand" Open="row => OpenItem(row.ItemId)" />
+            <ReportTable @ref="_table" TRow="StockOnHandRow" Rows="State!.StockOnHand" Columns="_stockOnHandColumns" RowHeight="SheetRow.Height" Key="Reports.StockOnHand.4" CssClass="report-stock-on-hand" Open="row => OpenItem(row.ItemId)" />
         </div>
     }
     @if (Title == ReportsState.StockCardTitle)
@@ -43,7 +43,7 @@
                 @ExportButtons(ReportsState.StockCardTitle)
             </div>
             <p class="caption">@State!.CardSummary</p>
-            <ReportTable @ref="_table" TRow="StockCardRow" Rows="State!.StockCard" Columns="_stockCardColumns" Key="Reports.StockCard.3" CssClass="report-stock-card" />
+            <ReportTable @ref="_table" TRow="StockCardRow" Rows="State!.StockCard" Columns="_stockCardColumns" RowHeight="SheetRow.Height" Key="Reports.StockCard.3" CssClass="report-stock-card" />
         </div>
     }
     @if (Title == ReportsState.ConsumptionTitle)
@@ -55,7 +55,7 @@
                 <label class="report-field">To <DateField ID="report-use-to" Value="State!.ConsumptionTo" ValueChanged="d => State!.ConsumptionTo = d ?? State!.ConsumptionTo" /></label>
                 @ExportButtons(ReportsState.ConsumptionTitle)
             </div>
-            <ReportTable @ref="_table" TRow="ConsumptionRow" Rows="State!.Consumption" Columns="_consumptionColumns" Key="Reports.Consumption.3" CssClass="report-consumption" Open="row => OpenItem(row.ItemId)" />
+            <ReportTable @ref="_table" TRow="ConsumptionRow" Rows="State!.Consumption" Columns="_consumptionColumns" RowHeight="SheetRow.Height" Key="Reports.Consumption.3" CssClass="report-consumption" Open="row => OpenItem(row.ItemId)" />
         </div>
     }
     @if (Title == ReportsState.LowStockTitle)
@@ -65,7 +65,7 @@
                 <h2 class="section-header">@ReportsState.LowStockTitle</h2>
                 @ExportButtons(ReportsState.LowStockTitle)
             </div>
-            <ReportTable @ref="_table" TRow="LowStockRow" Rows="State!.LowStock" Columns="_lowStockColumns" Key="Reports.LowStock.3" CssClass="report-low-stock" Open="row => OpenItem(row.ItemId)" />
+            <ReportTable @ref="_table" TRow="LowStockRow" Rows="State!.LowStock" Columns="_lowStockColumns" RowHeight="SheetRow.Height" Key="Reports.LowStock.3" CssClass="report-low-stock" Open="row => OpenItem(row.ItemId)" />
         </div>
     }
     @if (Title == ReportsState.OrderStatusTitle)
@@ -77,7 +77,7 @@
                 <label class="report-field" data-title="Open orders always show">To <DateField ID="report-orders-to" Value="State!.OrdersTo" ValueChanged="d => State!.OrdersTo = d ?? State!.OrdersTo" /></label>
                 @ExportButtons(ReportsState.OrderStatusTitle)
             </div>
-            <ReportTable @ref="_table" TRow="OrderStatusRow" Rows="State!.OrderStatus" Columns="_orderStatusColumns" Key="Reports.OrderStatus.4" CssClass="report-order-status"
+            <ReportTable @ref="_table" TRow="OrderStatusRow" Rows="State!.OrderStatus" Columns="_orderStatusColumns" RowHeight="SheetRow.Height" Key="Reports.OrderStatus.4" CssClass="report-order-status"
                          Open="row => OpenOrder(row.PurchaseOrderId)" />
         </div>
     }

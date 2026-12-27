@@ -409,6 +409,11 @@ html, body {
     scroll-padding-top: var(--line-row, var(--control-height)); /* a row scrolled to stops under the headings */
 }
 
+/* A report's (ReportTable) ends at its card's own foot: nothing's under it. */
+.report-lines {
+    margin-bottom: 0;
+}
+
 /* The headings stay above the rows as they scroll, in one piece, their lines with them. So each cell has lines of its own, on
    its right and under it, and the line over the headings is the box's: the lines two cells share, as another table's do
    (border-collapse), go with the rows, and headings kept there one by one leave slivers between them, where the rows show
