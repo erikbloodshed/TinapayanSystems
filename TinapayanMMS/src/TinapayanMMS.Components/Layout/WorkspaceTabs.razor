@@ -3,10 +3,11 @@
 @inject IJSRuntime JS
 @inject Serilog.ILogger Logger
 
-@* The window's tabs (docs/adr/0058), each with the icon of the module of what it shows and the one showing marked. They look as a
-   record view's own strip does in the other apps (RecordTabStrip, whose styles they have): a dot for unsaved changes where the ✕ is,
-   the ✕ coming back under the pointer. Ctrl+Tab and Ctrl+Shift+Tab go through them, Ctrl+W closes the one showing, and Alt+Left and
-   Alt+Right (a mouse's own buttons too) go back and forward in it. The + after them opens a Home in another. *@
+@* The window's tabs (docs/adr/0058), each with its screen's name, the same whichever record it shows (its tooltip says which), and
+   the icon of the screen's module, the one showing marked. They look as a record view's own strip does in the other apps
+   (RecordTabStrip, whose styles they have): a dot for unsaved changes where the ✕ is, the ✕ coming back under the pointer. Ctrl+Tab
+   and Ctrl+Shift+Tab go through them, Ctrl+W closes the one showing, and Alt+Left and Alt+Right (a mouse's own buttons too) go back
+   and forward in it. The + after them opens a Home in another. *@
 @{
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
     _redraws?.Drawn();
@@ -17,13 +18,13 @@
     {
         <div @key="tab.Key" id="@(tab.IsShowing ? ShowingId : null)" data-title="@TooltipOf(tab)"
              class="record-tab @(tab.IsShowing ? "active" : null) @(tab.IsDirty ? "dirty" : null)">
-            <a class="record-tab-link" href="@tab.Address" aria-current="@(tab.IsShowing ? "page" : null)" @onclick="() => Workspace.Show(tab)" @onclick:preventDefault>
+            <a class="record-tab-link" href="@tab.Address" aria-label="@tab.FullTitle" aria-current="@(tab.IsShowing ? "page" : null)" @onclick="() => Workspace.Show(tab)" @onclick:preventDefault>
                 <Icon Of="tab.Module.Icon" />
                 <span class="workspace-tab-title">@tab.Title</span>
             </a>
             @if (WorkspaceState.CanClose(tabs))
             {
-                <button type="button" class="record-tab-close" aria-label="Close @tab.Title" @onclick="() => Workspace.CloseAsync(tab)">
+                <button type="button" class="record-tab-close" aria-label="Close @tab.FullTitle" @onclick="() => Workspace.CloseAsync(tab)">
                     <span class="record-tab-dot" aria-hidden="true"></span>
                     <Icon Of="AppIcon.Cancel" />
                 </button>
@@ -74,7 +75,7 @@
     }
 
     private static string TooltipOf(WorkspaceTab tab) =>
-        tab.IsDirty ? $"{tab.Title}: unsaved changes" : tab.Title;
+        tab.IsDirty ? $"{tab.FullTitle} (unsaved changes)" : tab.FullTitle;
 
     private void OnChanged() => _redraws?.Request();
 

@@ -25,7 +25,11 @@ public sealed record OpenScreen(MenuEntry Entry, string Address)
 /// <param name="IsShowing">Whether it's the one the window shows.</param>
 public sealed record WorkspaceTab(object Key, MenuModule Module, OpenScreen Screen, WorkspaceRecord? Record, IUnsavedChangesScreen? Form, string? Waiting, bool IsShowing)
 {
-    public string Title => Record?.Title ?? Screen.Entry.Label;
+    /// <summary>The name on it: its screen's, whichever record it shows.</summary>
+    public string Title => Screen.Entry.TabName;
+
+    /// <summary>Its name with its record's, which tells it from another at the same screen: "Purchase Orders: PO-2026-0012".</summary>
+    public string FullTitle => Record is { } record ? $"{Title}: {record.Name}" : Title;
 
     public string Address => Waiting ?? Record?.Address ?? Screen.Address;
 
@@ -41,7 +45,7 @@ public sealed record WorkspaceTab(object Key, MenuModule Module, OpenScreen Scre
 /// </summary>
 public sealed class WorkspaceState : IDisposable
 {
-    /// <summary>The most tabs open at once (docs/adr/0057): with more, an order's number no longer shows whole across the shop's screens.</summary>
+    /// <summary>The most tabs open at once (docs/adr/0057): about as many as show their whole names across the shop's screens.</summary>
     public const int MostTabs = 9;
 
     private static readonly string NoRoom = FormattableString.Invariant($"Limit of {MostTabs} tabs reached. Close one first.");

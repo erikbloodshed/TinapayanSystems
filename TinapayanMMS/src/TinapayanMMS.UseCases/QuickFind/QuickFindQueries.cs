@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
@@ -6,7 +7,12 @@ using TinapayanMMS.UseCases.Accounts;
 namespace TinapayanMMS.UseCases.QuickFind;
 
 /// <summary>A record Find opens: its address, what it's found by, what it is ("Purchase order") and what goes beside it.</summary>
-public sealed record FoundRecord(string Address, string Name, string Kind, string? Group);
+public sealed record FoundRecord(string Address, string Name, string Kind, string? Group)
+{
+    /// <summary>Another name it's found by as well: a screen's on its tab, where the Menu's is another. The app's own, not the wire's.</summary>
+    [JsonIgnore]
+    public string? OtherName { get; init; }
+}
 
 /// <summary>Find (Ctrl+K): every item, supplier and numbered form the signed-in user may see.</summary>
 public interface IQuickFindQueries

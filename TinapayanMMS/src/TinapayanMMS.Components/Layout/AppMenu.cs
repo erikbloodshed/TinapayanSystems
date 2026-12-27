@@ -29,8 +29,11 @@ public sealed record MenuEntry(string Label, AppIcon Icon)
     /// <summary>What it does in its screen, on the screen's state; null when it only shows the screen.</summary>
     public Func<IServiceProvider, Task>? Start { get; private init; }
 
-    /// <summary>Whether it's the screen itself, whose name its tab has, not a way into one the Menu lists elsewhere.</summary>
+    /// <summary>Whether it's the screen itself, which names its tab, not a way into one the Menu lists elsewhere.</summary>
     public bool IsScreen { get; private init; }
+
+    /// <summary>The name on its tab, whatever the tab shows of it: its label, or the screen's own heading where the label says List.</summary>
+    public string TabName { get => field ?? Label; init; }
 
     /// <summary>Whether it's a filter of the list above it, set in under it.</summary>
     public bool IsFilter { get; private init; }
@@ -100,13 +103,13 @@ public static class AppMenu
         [
             [
                 MenuEntry.New("New Purchase Order", "purchase-orders", AccessArea.PurchaseOrders, s => s.GetRequiredService<PurchaseOrdersState>().NewCommand.ExecuteAsync()) with { OnHome = true },
-                MenuEntry.Screen("Purchase Order List", AppIcon.PurchaseOrders, "purchase-orders", AccessArea.PurchaseOrders, s => FilterOrders(s, _ => null)) with { OnHome = true },
+                MenuEntry.Screen("Purchase Order List", AppIcon.PurchaseOrders, "purchase-orders", AccessArea.PurchaseOrders, s => FilterOrders(s, _ => null)) with { OnHome = true, TabName = "Purchase Orders" },
                 MenuEntry.Filter("Unreceived", AppIcon.Receiving, "purchase-orders", AccessArea.PurchaseOrders, s => FilterOrders(s, orders => orders.Unreceived)),
                 MenuEntry.Filter("Recent", AppIcon.Restore, "purchase-orders", AccessArea.PurchaseOrders, s => FilterOrders(s, orders => orders.Recent)),
             ],
             [
                 MenuEntry.New("New Supplier", "suppliers", AccessArea.Suppliers, NewSupplierAsync),
-                MenuEntry.Screen("Supplier List", AppIcon.Suppliers, "suppliers", AccessArea.Suppliers),
+                MenuEntry.Screen("Supplier List", AppIcon.Suppliers, "suppliers", AccessArea.Suppliers) with { TabName = "Suppliers" },
             ],
             [MenuEntry.Screen("Reorder Stock", AppIcon.Calculate, "reorder-stock", AccessArea.PurchaseOrders) with { OnHome = true }],
         ]),
@@ -114,7 +117,7 @@ public static class AppMenu
         [
             [
                 MenuEntry.New("New Item", "items", AccessArea.Items, s => s.GetRequiredService<ItemsState>().NewCommand.ExecuteAsync()),
-                MenuEntry.Screen("Item List", AppIcon.Items, "items", AccessArea.Items) with { OnHome = true },
+                MenuEntry.Screen("Item List", AppIcon.Items, "items", AccessArea.Items) with { OnHome = true, TabName = "Items" },
                 MenuEntry.Setting(SettingsPages.Categories, AppIcon.Folder),
             ],
             [
@@ -173,7 +176,7 @@ public static class AppMenu
     [
         .. Modules.SelectMany(module => module.Groups.SelectMany(entries => entries)
             .Where(entry => entry.IsScreen && entry.IsListed(services))
-            .Select(entry => new FoundRecord(entry.Address!, entry.Label, "Screen", module.Label))),
+            .Select(entry => new FoundRecord(entry.Address!, entry.Label, "Screen", module.Label) { OtherName = entry.TabName })),
     ];
 
     /// <summary>The module <paramref name="entry"/> is in.</summary>

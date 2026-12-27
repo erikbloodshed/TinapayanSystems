@@ -73,7 +73,8 @@ public sealed class QuickFindState : ScreenState
     /// <summary>
     /// The records whose names hold every word of <paramref name="query"/>, ignoring case and accents, best first: the name
     /// that's exactly it, then names starting with it, then names with a word starting with its first word, then the rest;
-    /// among equals, by name. Nothing for a query of only spaces.
+    /// among equals, by name. One with another name (<see cref="FoundRecord.OtherName"/>) goes by the better of the two.
+    /// Nothing for a query of only spaces.
     /// </summary>
     public static IReadOnlyList<FoundRecord> Match(IEnumerable<FoundRecord> records, string query)
     {
@@ -85,15 +86,22 @@ public sealed class QuickFindState : ScreenState
         }
 
         var compare = CultureInfo.CurrentCulture.CompareInfo;
+        int? RankOf(string? name) =>
+            name is null || !words.All(word => compare.IndexOf(name, word, Loose) >= 0) ? null
+            : compare.Compare(name, wanted, Loose) == 0 ? 0
+            : compare.IsPrefix(name, wanted, Loose) ? 1
+            : WordsOf(name).Any(w => compare.IsPrefix(w, words[0], Loose)) ? 2
+            : 3;
+
         return
         [
             .. records
-                .Where(r => words.All(word => compare.IndexOf(r.Name, word, Loose) >= 0))
-                .Select(r => (Record: r, Rank:
-                    compare.Compare(r.Name, wanted, Loose) == 0 ? 0
-                    : compare.IsPrefix(r.Name, wanted, Loose) ? 1
-                    : WordsOf(r.Name).Any(w => compare.IsPrefix(w, words[0], Loose)) ? 2
-                    : 3))
+                .Select(r => (Record: r, Rank: (RankOf(r.Name), RankOf(r.OtherName)) switch
+                {
+                    (int name, int other) => Math.Min(name, other),
+                    var (name, other) => name ?? other,
+                }))
+                .Where(m => m.Rank is not null)
                 .OrderBy(m => m.Rank)
                 .ThenBy(m => m.Record.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(m => m.Record.Address, StringComparer.Ordinal)

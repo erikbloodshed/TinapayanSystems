@@ -1286,7 +1286,7 @@ textarea.e-input::placeholder,
     font-size: 13px;
 }
 
-/* From seven tabs on they're drawn closer, so nine orders' numbers show whole across the shop's screens: a name has the room its
+/* From seven tabs on they're drawn closer, so nine tabs' names show whole across the shop's screens: a name has the room its
    hidden ✕ had, and the ✕ comes over the name's end under the pointer. */
 .workspace-tabs:has(.record-tab:nth-child(7)) .record-tab {
     position: relative;

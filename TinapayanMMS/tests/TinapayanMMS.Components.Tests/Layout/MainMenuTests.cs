@@ -10,6 +10,7 @@ using TinapayanMMS.Components.Layout;
 using TinapayanMMS.Components.Pages.Settings;
 using TinapayanMMS.Components.Tests.Fixtures;
 using TinapayanMMS.Domain.Enums;
+using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.Purchasing;
 using TinapayanMMS.Presentation.Suppliers;
 using TinapayanMMS.UseCases.Accounts;
@@ -192,6 +193,19 @@ public class MainMenuTests
 
         screens.Should().OnlyHaveUniqueItems("a tab is named after the one entry that is its screen");
         screens.Should().Contain(["reports/stock-on-hand", "reports/stock-card", "reports/consumption", "reports/low-stock", "reports/purchase-order-status"]);
+    }
+
+    [Test]
+    public async Task Find_has_each_screen_by_the_Menus_name_and_its_tabs()
+    {
+        await using var context = AppServices.NewContext();
+        var found = AppMenu.FoundScreens(context.Services);
+
+        foreach (var screen in AppMenu.Modules.SelectMany(m => m.Groups).SelectMany(g => g).Where(e => e.IsScreen))
+        {
+            QuickFindState.Match(found, screen.Label).Select(r => r.Address).Should().Contain(screen.Address);
+            QuickFindState.Match(found, screen.TabName)[0].Address.Should().Be(screen.Address, "it's what its tab reads");
+        }
     }
 
     [Test]

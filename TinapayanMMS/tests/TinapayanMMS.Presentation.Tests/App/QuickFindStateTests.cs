@@ -41,6 +41,30 @@ public class QuickFindStateTests
     }
 
     [Test]
+    [Arguments("order list")]
+    [Arguments("Purchase Orders")]
+    [Arguments("orders")]
+    public void One_with_another_name_is_found_by_either(string query)
+    {
+        FoundRecord[] screens = [new("home", "Home", "Screen", "General"), new("purchase-orders", "Purchase Order List", "Screen", "Purchasing") { OtherName = "Purchase Orders" }];
+
+        QuickFindState.Match(screens, query).Select(r => r.Address).Should().Equal("purchase-orders");
+    }
+
+    [Test]
+    public void One_with_another_name_goes_by_the_better_of_the_two()
+    {
+        FoundRecord[] records =
+        [
+            new("reports/purchase-order-status", "Purchase Orders by Status", "Screen", "Reports"),
+            new("purchase-orders", "Purchase Order List", "Screen", "Purchasing") { OtherName = "Purchase Orders" },
+        ];
+
+        QuickFindState.Match(records, "purchase orders").Select(r => r.Address).Should().Equal(["purchase-orders", "reports/purchase-order-status"], "it's exactly it");
+        QuickFindState.Match(records, "purchase order list").Select(r => r.Address).Should().Equal("purchase-orders");
+    }
+
+    [Test]
     public async Task Nothing_found_says_so_and_nothing_typed_says_nothing()
     {
         var find = new QuickFindState(new Stand(), new LoggerConfiguration().CreateLogger());

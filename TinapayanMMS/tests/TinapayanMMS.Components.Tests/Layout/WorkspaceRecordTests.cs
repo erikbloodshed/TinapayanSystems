@@ -156,7 +156,10 @@ public class WorkspaceRecordTests
 
         public WorkspaceState Workspace { get; }
 
-        /// <summary>Does <paramref name="work"/>, answering <paramref name="answer"/> if it asks, and waits for the tabs and the address to be as given.</summary>
+        /// <summary>
+        /// Does <paramref name="work"/>, answering <paramref name="answer"/> if it asks, and waits for the tabs, each by its note or else its
+        /// screen, and the address to be as given.
+        /// </summary>
         public async Task DoAsync(Func<Task> work, string at, string[] tabs, UnsavedChangesAnswer? answer = null)
         {
             var questions = _context.Services.GetRequiredService<Confirmations>();
@@ -171,7 +174,7 @@ public class WorkspaceRecordTests
             await _router.InvokeAsync(() => Notes.Form!.WhenIdleAsync());
             await UntilAsync(() =>
             {
-                Workspace.Tabs.Select(tab => (tab.IsShowing ? "*" : null) + tab.Title).Should().Equal(tabs);
+                Workspace.Tabs.Select(tab => (tab.IsShowing ? "*" : null) + (tab.Record?.Name ?? tab.Title)).Should().Equal(tabs);
                 _navigation.ScreenPath().Should().Be(at);
             });
         }
@@ -228,6 +231,20 @@ public class WorkspaceRecordTests
         await window.DoAsync(() => workspace.StepHistoryAsync(1), "items/5", ["*Note 5"]);
         await window.DoAsync(() => workspace.StepHistoryAsync(1), "items/6", ["*Note 6"]);
         notes.Tabs.All.Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task A_tab_has_its_screens_name_whichever_record_it_shows()
+    {
+        await using var window = new Window();
+        var (notes, workspace) = (window.Notes, window.Workspace);
+        await window.DoAsync(() => workspace.OpenAsync("items"), "items/new/1", ["*New note"]);
+        await window.DoAsync(workspace.OpenHome, "home", ["New note", "*Home"]);
+        await window.DoAsync(() => workspace.OpenAsync("items/5"), "items/5", ["New note", "*Note 5"]);
+        workspace.Tabs.Select(tab => (tab.Title, tab.FullTitle)).Should().Equal(("Items", "Items: New note"), ("Items", "Items: Note 5"));
+
+        await window.DoAsync(() => notes.OpenRecord(6), "items/6", ["New note", "*Note 6"]);
+        workspace.Tabs.Select(tab => (tab.Title, tab.FullTitle)).Should().Equal(("Items", "Items: New note"), ("Items", "Items: Note 6"));
     }
 
     [Test]

@@ -67,7 +67,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0055](0055-one-vat-box-on-an-order.md) | An order's VAT is one box: the scheme, and whether the prices have it in them | Accepted 2026-12-25 |
 | [0056](0056-one-strip-of-tabs-for-the-window.md) | The Menu, and one strip of tabs for the window | Accepted 2026-12-25; amended by 0057 and 0058 |
 | [0057](0057-nine-tabs-that-fit.md) | At most nine tabs, narrowed to fit | Accepted 2026-12-27; amended by 0058 |
-| [0058](0058-a-pick-takes-the-tab-showing.md) | What's picked takes the tab showing, and only the + adds one | Accepted 2026-12-27 |
+| [0058](0058-a-pick-takes-the-tab-showing.md) | What's picked takes the tab showing, and only the + adds one | Accepted 2026-12-27, amended 2026-12-27 |
 
 ## Writing one
 

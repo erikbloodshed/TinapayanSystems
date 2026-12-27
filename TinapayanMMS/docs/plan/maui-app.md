@@ -21,10 +21,11 @@ changes is what lies behind them: the app holds no database, and signing in is a
   state owns its forms and tells of them through `IWorkspaceView`. **Whatever opens a screen says how**: `OpenAsync` takes the tab showing, asking first
   about its changes (the Menu, Find, Home's shortcuts, a screen's button); `OpenBeside` adds a tab beside it (a record from inside a screen), as an `<a href>`
   does by itself. A record, or a screen that opens none, is in one tab, which is gone to. `StepHistoryAsync` is Back and Forward, wherever they're
-  asked for: the web view keeps no history. A record screen with nothing open shows a new form (the repository's ADR 0017). Each tab's icon is its
-  module's. The + after them adds a Home (`home/2`). They narrow to fit, and a tenth is refused (ADR 0057). A locked window hasn't got them. Ctrl+Tab,
-  Ctrl+Shift+Tab, Ctrl+W, Alt+Left and Alt+Right (`workspace-tabs.js`) leave the field with the cursor first, as Ctrl+S does, and do nothing under a
-  dialog, nor the first three under the Menu.
+  asked for: the web view keeps no history. A record screen with nothing open shows a new form (the repository's ADR 0017). Each tab has its
+  module's icon and its screen's name (`MenuEntry.TabName`), the same whichever record it shows: the record's is in its tooltip. The + after
+  them adds a Home (`home/2`). They narrow to fit, and a tenth is refused (ADR 0057). A locked window hasn't got them. Ctrl+Tab, Ctrl+Shift+Tab,
+  Ctrl+W, Alt+Left and Alt+Right (`workspace-tabs.js`) leave the field with the cursor first, as Ctrl+S does, and do nothing under a dialog,
+  nor the first three under the Menu.
 - **A form's buttons** are `Shared/FormToolbar.razor`'s, in one order on every form: the form gives the commands its step and the
   user's rights allow, and its own buttons as content, the one in the accent last.
 - **The Menu**, as inFlow's (`Layout/MainMenu.razor`): one panel over the screen, from the row's button or F10, with

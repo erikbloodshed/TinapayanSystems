@@ -8,14 +8,14 @@ namespace TinapayanMMS.Components.Layout;
 
 /// <summary>A record open in a view, as the window's tab that has it shows it.</summary>
 /// <param name="Key">What tells it from the others for as long as it's open.</param>
-/// <param name="Title">The name on its tab.</param>
+/// <param name="Name">Its number or name, which its tab's tooltip has.</param>
 /// <param name="Address">Its address.</param>
 /// <param name="IsKept">Whether its view opened it to be kept, for a tab of its own.</param>
 /// <param name="Form">Its form, which may hold unsaved changes.</param>
 /// <param name="IsBlank">Whether it's a new record with nothing typed.</param>
 /// <param name="Activate">Makes it the one its view shows; given a saved record's id, the one its view opens that in.</param>
 /// <param name="Release">Lets go of it, asking nothing.</param>
-public sealed record WorkspaceRecord(object Key, string Title, string Address, bool IsKept, IUnsavedChangesScreen Form, bool IsBlank, Action<int?> Activate, Action Release);
+public sealed record WorkspaceRecord(object Key, string Name, string Address, bool IsKept, IUnsavedChangesScreen Form, bool IsBlank, Action<int?> Activate, Action Release);
 
 /// <summary>
 /// What the window's tabs (<see cref="WorkspaceState"/>) ask of a screen whose forms can hold unsaved changes. The screen's

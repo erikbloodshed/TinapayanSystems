@@ -26,8 +26,10 @@ public class WorkspaceTabsTests
     private static Task ClickAsync(IRenderedComponent<WorkspaceTabs> strip, string title) =>
         strip.InvokeAsync(() => strip.FindAll(".record-tab-link").Single(t => t.TextContent.Trim() == title).ClickAsync(new MouseEventArgs()));
 
+    private static string?[] Tooltips(IRenderedComponent<WorkspaceTabs> strip) => [.. strip.FindAll(".record-tab").Select(t => t.GetAttribute("data-title"))];
+
     private static Task CloseAsync(IRenderedComponent<WorkspaceTabs> strip, string title) =>
-        strip.InvokeAsync(() => strip.Find($"button[aria-label='Close {title}']").ClickAsync(new MouseEventArgs()));
+        strip.InvokeAsync(() => strip.FindAll(".record-tab").Single(t => t.TextContent.Trim() == title).QuerySelector(".record-tab-close")!.ClickAsync(new MouseEventArgs()));
 
     /// <summary>The strip on <paramref name="address"/>, in the window's first tab.</summary>
     private static async Task<IRenderedComponent<WorkspaceTabs>> StartAsync(BunitContext context, string address)
@@ -88,14 +90,29 @@ public class WorkspaceTabsTests
         var strip = await StartAsync(context, "home");
 
         await ChooseAsync(context, strip, "Supplier List");
-        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Supplier List"));
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Suppliers"));
 
         await PickAsync(context, strip, "purchase-orders");
-        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("New order"));
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Purchase Orders"));
 
         await ChooseAsync(context, strip, "Home");
         await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Home"));
         strip.FindAll(".record-tab-close").Should().BeEmpty("there'd be nothing to show");
+    }
+
+    [Test]
+    public async Task A_tab_keeps_its_screens_name_and_its_tooltip_says_which_record_it_has()
+    {
+        await using var context = AppServices.NewContext();
+        var strip = await OpenAsync(context, "reports/low-stock", "purchase-orders", "items");
+        Titles(strip).Should().Equal("Low Stock", "Purchase Orders", "Items");
+        Tooltips(strip).Should().Equal("Low Stock", "Purchase Orders: New order", "Items: New item");
+
+        await strip.InvokeAsync(() => ShownItem(context).Name = "Cake Flour");
+
+        await strip.WaitForAssertionAsync(() => Tooltips(strip)[2].Should().Be("Items: Cake Flour (unsaved changes)"));
+        Titles(strip).Should().Equal("Low Stock", "Purchase Orders", "Items");
+        strip.FindAll(".record-tab.active [aria-label]").Select(e => e.GetAttribute("aria-label")).Should().Equal("Items: Cake Flour", "Close Items: Cake Flour");
     }
 
     [Test]
@@ -108,8 +125,8 @@ public class WorkspaceTabsTests
 
         strip.FindAll(".record-tab-link").Select(tab => tab.GetAttribute("href")).Should().Equal("home", "home/2", "home/3");
         await PickAsync(context, strip, "suppliers");
-        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Home", "Home", "Supplier List"));
-        Showing(strip).Should().Be("Supplier List");
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Home", "Home", "Suppliers"));
+        Showing(strip).Should().Be("Suppliers");
 
         await PlusAsync(strip);
         At(context).Should().Be("home/3", "the address left free is given again");
@@ -122,12 +139,12 @@ public class WorkspaceTabsTests
         var strip = await OpenAsync(context, "suppliers", "reports/low-stock");
 
         await PickAsync(context, strip, "suppliers");
-        await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("Supplier List"));
-        Titles(strip).Should().Equal(["Supplier List", "Low Stock"], "the tab left keeps what it has");
+        await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("Suppliers"));
+        Titles(strip).Should().Equal(["Suppliers", "Low Stock"], "the tab left keeps what it has");
 
         await PlusAsync(strip);
         await PickAsync(context, strip, "reports/low-stock");
-        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Supplier List", "Low Stock"));
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Suppliers", "Low Stock"));
         Showing(strip).Should().Be("Low Stock");
     }
 
@@ -141,7 +158,7 @@ public class WorkspaceTabsTests
 
         await ClickAsync(strip, "Low Stock");
         await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("Low Stock"));
-        await ClickAsync(strip, "Cake Flour");
+        await ClickAsync(strip, "Items");
         (ShownItem(context), form.Name).Should().Be((form, "Cake Flour"));
 
         await AnsweringAsync(context, strip, UnsavedChangesAnswer.Cancel, () => ChooseAsync(context, strip, "Reorder Stock"));
@@ -166,7 +183,7 @@ public class WorkspaceTabsTests
             strip.InvokeAsync(() => context.Services.GetRequiredService<VimKeysState>().Run("stock")));
 
         await strip.WaitForAssertionAsync(() => At(context).Should().Be("stock-control/wastage"));
-        (Titles(strip).Contains("Cake Flour"), strip.FindAll(".record-tab").Count, error()).Should().Be((false, WorkspaceState.MostTabs, null));
+        (Titles(strip).Contains("Items"), strip.FindAll(".record-tab").Count, error()).Should().Be((false, WorkspaceState.MostTabs, null));
     }
 
     [Test]
@@ -228,7 +245,7 @@ public class WorkspaceTabsTests
         await StepAsync(-1);
         At(context).Should().Be("home", "the first tab is no longer at one");
 
-        await ClickAsync(strip, "Supplier List");
+        await ClickAsync(strip, "Suppliers");
         await StepAsync(1);
         (At(context), workspace.CanGoForward).Should().Be(("reports/low-stock", false));
         await StepAsync(-1);
@@ -251,7 +268,7 @@ public class WorkspaceTabsTests
         await PickAsync(context, strip, "items");
         await PlusAsync(strip);
         await PickAsync(context, strip, "suppliers");
-        await ClickAsync(strip, "New item");
+        await ClickAsync(strip, "Items");
         await strip.InvokeAsync(() => ShownItem(context).Name = "Cake Flour");
 
         await AnsweringAsync(context, strip, UnsavedChangesAnswer.Cancel, () => strip.InvokeAsync(() => workspace.StepHistoryAsync(-1)));
@@ -259,7 +276,7 @@ public class WorkspaceTabsTests
 
         await AnsweringAsync(context, strip, UnsavedChangesAnswer.DontSave, () => strip.InvokeAsync(() => workspace.StepHistoryAsync(-1)));
         At(context).Should().Be("reports/low-stock");
-        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock", "Supplier List"));
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock", "Suppliers"));
         await strip.InvokeAsync(() => workspace.StepHistoryAsync(1));
         ShownItem(context).Name.Should().BeEmpty("what wasn't saved is gone");
     }
@@ -270,10 +287,10 @@ public class WorkspaceTabsTests
         await using var context = AppServices.NewContext();
         var strip = await OpenAsync(context, "items", "reports/low-stock");
 
-        await ClickAsync(strip, "New item");
+        await ClickAsync(strip, "Items");
 
         At(context).Should().Be("items/new/1");
-        await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("New item"));
+        await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("Items"));
     }
 
     [Test]
@@ -281,13 +298,13 @@ public class WorkspaceTabsTests
     {
         await using var context = AppServices.NewContext();
         var strip = await OpenAsync(context, "reports/low-stock", "suppliers", "purchase-orders");
-        await ClickAsync(strip, "Supplier List");
+        await ClickAsync(strip, "Suppliers");
 
-        await CloseAsync(strip, "Supplier List");
-        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock", "New order"));
-        Showing(strip).Should().Be("New order");
+        await CloseAsync(strip, "Suppliers");
+        await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock", "Purchase Orders"));
+        Showing(strip).Should().Be("Purchase Orders");
 
-        await CloseAsync(strip, "New order");
+        await CloseAsync(strip, "Purchase Orders");
         await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock"));
         At(context).Should().Be("reports/low-stock");
         strip.FindAll(".record-tab-close").Should().BeEmpty();
@@ -302,13 +319,12 @@ public class WorkspaceTabsTests
         var form = ShownItem(context);
         await strip.InvokeAsync(() => form.Name = "Cake Flour");
         await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab.dirty").Should().ContainSingle());
-        var title = strip.Find(".record-tab.dirty .record-tab-link").TextContent.Trim();
 
-        await AnsweringAsync(context, strip, UnsavedChangesAnswer.Cancel, () => CloseAsync(strip, title));
+        await AnsweringAsync(context, strip, UnsavedChangesAnswer.Cancel, () => CloseAsync(strip, "Items"));
         At(context).Should().Be("items/new/1", "it's asked of the form in view");
         strip.FindAll(".record-tab.dirty").Should().ContainSingle("Cancel keeps it");
 
-        await AnsweringAsync(context, strip, UnsavedChangesAnswer.DontSave, () => CloseAsync(strip, title));
+        await AnsweringAsync(context, strip, UnsavedChangesAnswer.DontSave, () => CloseAsync(strip, "Items"));
         await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock"));
         ShownItem(context).Should().NotBeSameAs(form);
     }
@@ -419,7 +435,7 @@ public class WorkspaceTabsTests
             await navigation.ArriveAsync();
         }
 
-        workspace.Tabs.Select(tab => tab.Title).Should().Equal(["Low Stock", "Supplier List", .. isHomeLast ? ["Home"] : Array.Empty<string>()]);
+        workspace.Tabs.Select(tab => tab.Title).Should().Equal(["Low Stock", "Suppliers", .. isHomeLast ? ["Home"] : Array.Empty<string>()]);
         return workspace;
     }
 
@@ -489,7 +505,7 @@ public class WorkspaceTabsTests
         await navigation.ArriveAsync();
 
         (await closing).Should().BeTrue();
-        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing)).Should().Equal(("Supplier List", false), ("Home", true));
+        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing)).Should().Equal(("Suppliers", false), ("Home", true));
     }
 
     // Planned for the tab closing, it took the next one's place; the screen closed, picked again, went all the same.
@@ -521,7 +537,7 @@ public class WorkspaceTabsTests
         workspace.Show(workspace.Tabs[1]);
         await navigation.ArriveAsync();
         (await closing).Should().BeFalse();
-        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing)).Should().Equal(("Low Stock", false), ("Supplier List", true));
+        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing)).Should().Equal(("Low Stock", false), ("Suppliers", true));
 
         closing = workspace.CloseShowingAsync();
         await navigation.ArriveAsync();
@@ -550,7 +566,7 @@ public class WorkspaceTabsTests
         isLocked = false;
         workspace.Show(workspace.Tabs[0]);
         await navigation.ArriveAsync();
-        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing)).Should().Equal(("Low Stock", true), ("Supplier List", false));
+        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing)).Should().Equal(("Low Stock", true), ("Suppliers", false));
 
         await workspace.CloseAsync(workspace.Tabs[1]);
         sheet.Asked.Should().Be(2);
@@ -662,7 +678,7 @@ public class WorkspaceTabsTests
         await navigation.ArriveAsync();
 
         (await closing).Should().BeFalse();
-        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing, tab.IsDirty)).Should().Equal(("Low Stock", true, false), ("Supplier List", false, true));
+        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing, tab.IsDirty)).Should().Equal(("Low Stock", true, false), ("Suppliers", false, true));
     }
 
     [Test]
@@ -676,17 +692,17 @@ public class WorkspaceTabsTests
         await navigation.ArriveAsync();
 
         await navigation.ClickLinkAsync("suppliers");
-        Titles().Should().Equal("*Supplier List");
+        Titles().Should().Equal("*Suppliers");
         workspace.OpenHome();
         await navigation.ArriveAsync();
         workspace.Show(workspace.Tabs[0]);
         await navigation.ArriveAsync();
 
         await navigation.ClickLinkAsync("items/5");
-        Titles().Should().Equal("Supplier List", "*Item List", "Home");
+        Titles().Should().Equal("Suppliers", "*Items", "Home");
         workspace.CanGoBack.Should().BeFalse();
         await navigation.ClickLinkAsync("suppliers/3");
-        Titles().Should().Equal("*Supplier List", "Item List", "Home");
+        Titles().Should().Equal("*Suppliers", "Items", "Home");
     }
 
     /// <summary>The error the window shows, as it changes.</summary>
