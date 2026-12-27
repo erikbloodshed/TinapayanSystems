@@ -129,7 +129,7 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
 
     /// <summary>
     /// Whether what's picked in the list, New and a copy take the place of what shows, asking first about its unsaved changes, as in
-    /// a window whose tabs are its own (TinapayanMMS's) and not the view's: a tab is then added only by the window
+    /// a window whose tabs are its own and not the view's: a tab is then added only by the window
     /// (<see cref="ShowBlank"/>) or for a record kept open. False where they open in the view's preview tab.
     /// </summary>
     public bool OpensInPlace { get; set; }
