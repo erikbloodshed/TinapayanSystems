@@ -12,6 +12,8 @@
 
   <ItemGroup>
     <Compile Include="..\..\testing\Components\*.cs" LinkBase="Testing" />
+    <!-- SyncfusionThemeTests: what an app's build makes its page's Syncfusion theme with. -->
+    <Compile Include="..\..\build\SyncfusionTheme.cs" LinkBase="Build" />
     <!-- AppIconsTests: the stylesheet that defines the apps' icons. -->
     <Content Include="..\..\src\Tinapayan.Shared.Components\wwwroot\bootstrap-icons\bootstrap-icons.min.css" Link="bootstrap-icons.min.css">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

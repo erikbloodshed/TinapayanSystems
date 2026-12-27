@@ -18,8 +18,8 @@ Tests (TUnit, AwesomeAssertions) use a real database, and nothing is mocked but 
   - `Presentation.Tests`: the screen states, over the use cases in process. A record screen's draft is tested with no
     database, by CsCheck's random sequences, each step only what the screen lets the user do, with undos, redos, saves
     and loads among the edits.
-  - `Components.Tests`: the DI wiring, the page's list of Syncfusion scripts, the Vim keys' C#, the components rendered
-    with bUnit, and the architecture's rules in `Architecture/`, with no database and no MAUI.
+  - `Components.Tests`: the DI wiring, the page's list of Syncfusion scripts and its Syncfusion theme, the Vim keys' C#,
+    the components rendered with bUnit, and the architecture's rules in `Architecture/`, with no database and no MAUI.
   - `Tinapayan.Shared.PageScripts.Tests`, in `../../Shared/tests`: the page's own scripts, `app.js`, `vim.js` and `syncfusion-grid.js`, in headless Edge through Playwright (ADR 0016).
   - `Tests.Common` is a plain library of shared fixtures, not a test project.
 - **Each database-backed project runs against its own database**, `tinapayanmms_test_<project>`, never the dev

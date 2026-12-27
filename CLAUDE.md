@@ -12,7 +12,8 @@ for work in its folder.** This file covers only what's above them.
 - **Copied code that isn't in `Shared/` yet is still one piece of work**: a fix to a file the other apps have too goes into
   each of them in the same change.
 - **Build settings**: `Directory.Build.props`, `Directory.Packages.props` (every package's version), `global.json`,
-  `.editorconfig`, `.globalconfig` and `BannedSymbols.txt` are here, for every project. No app has a copy.
+  `.editorconfig`, `.globalconfig` and `BannedSymbols.txt` are here, for every project. No app has a copy. `Shared/build/` holds the
+  step that makes an app's Syncfusion theme, for its Components project to import (docs/adr/0018-only-the-styles-an-app-can-use.md).
 - **Decisions about more than one app** are records in `docs/adr/`; an app's own stay in its `docs/adr/`.
 - **What the apps' screens share is described once**, in `docs/developer-manual.md` (docs/adr/0014-one-manual-for-what-the-apps-share.md):
   the screens' state, the shared components, `LineGrid`, the Vim keys, the theme, Syncfusion and their tests. A change to

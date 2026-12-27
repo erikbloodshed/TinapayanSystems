@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The MAUI app's screens (TinapayanRMS.Components): the DI wiring, the page's list of Syncfusion scripts, the Vim
-       keys' C#, and the shared components rendered with bUnit, with no database, no web view and no MAUI. -->
+  <!-- The MAUI app's screens (TinapayanRMS.Components): the DI wiring, the page's list of Syncfusion scripts and its
+       Syncfusion theme, the Vim keys' C#, and the shared components rendered with bUnit, with no database, no web view and
+       no MAUI. -->
 
   <ItemGroup>
     <PackageReference Include="bunit" />
@@ -51,10 +52,18 @@
              Link="syncfusion-blazor-base.min.js">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- PageThemeTests: the page's Syncfusion theme, as the screens' build makes it, and the list of what it's made of. -->
+    <Content Include="..\..\src\TinapayanRMS.Components\$(IntermediateOutputPath)syncfusion\syncfusion.css" Link="syncfusion.css">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\src\TinapayanRMS.Components\$(IntermediateOutputPath)syncfusion\made-of.txt" Link="syncfusion-made-of.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="..\..\..\Shared\testing\Components\*.cs" LinkBase="Testing" />
+    <Compile Include="..\..\..\Shared\testing\Theme\*.cs" LinkBase="Testing" />
     <Compile Include="..\..\..\Shared\testing\Screens\InMemoryViewStateStore.cs" Link="Testing\InMemoryViewStateStore.cs" />
   </ItemGroup>
 

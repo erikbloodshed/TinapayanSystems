@@ -112,7 +112,8 @@ pwsh -File scripts/Test-Setup.ps1                                               
   into a box that has the cursor, key a table's rows, tooltips are `data-title`, a component lets go in `Dispose` of what
   it hooked into, and a new Syncfusion component goes into `syncfusion.js`.
 - **The theme is Syncfusion's Tailwind 3.4 lite, light**, recoloured to Catppuccin Latte with a **Mauve** accent in
-  `app.css` (ADR 0007).
+  `app.css` (ADR 0007). The page links `syncfusion.css`, which the build makes of the package's with the rules for only the
+  components its packages have (`../docs/adr/0018-only-the-styles-an-app-can-use.md`).
 - **To learn how a Syncfusion Blazor component is used**, ask the `syncfusion-blazor` MCP server (`.mcp.json`), then
   read the type with `ilspycmd`.
 - **Check a screen in the app's window before calling it done**: bUnit has no web view.

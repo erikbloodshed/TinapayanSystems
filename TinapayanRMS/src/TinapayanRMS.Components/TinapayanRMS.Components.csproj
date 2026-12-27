@@ -44,4 +44,7 @@
     <ProjectReference Include="..\TinapayanRMS.Presentation\TinapayanRMS.Presentation.csproj" />
   </ItemGroup>
 
+  <!-- The page's Syncfusion theme, syncfusion.css, which the build makes of the package's. -->
+  <Import Project="..\..\..\Shared\build\SyncfusionTheme.targets" />
+
 </Project>

@@ -85,7 +85,8 @@
     --color-sf-border-error: #d20f39;
 
     /* The controls' type stays the app's, Segoe UI, as Fluent 2's was: the theme's Inter is wider, and would widen every
-       button and column. The theme's @import of Inter from Google Fonts is answered empty by the window (MainPage). */
+       button and column. The theme's @import of Inter from Google Fonts isn't in the app's own (Shared/build), and the window
+       answers it empty where the page links the theme whole (MainPage). */
     --e-font-name: "Segoe UI", system-ui, -apple-system, sans-serif;
     --page-background: #e6e9ef; /* Latte Mantle */
     --card-background: #eff1f5; /* Latte Base */
