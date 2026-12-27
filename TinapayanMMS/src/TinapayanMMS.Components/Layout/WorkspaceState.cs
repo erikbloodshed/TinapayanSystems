@@ -123,6 +123,12 @@ public sealed class WorkspaceState : IDisposable
         /// <summary>Which of them shows.</summary>
         public int At { get; set; } = -1;
 
+        /// <summary>Whether it's been closed, and goes as the window leaves it (<see cref="RemoveLeft"/>).</summary>
+        public bool IsLeaving { get; set; }
+
+        /// <summary>Whether it leaves with unsaved changes, thrown away. Any others were typed since it was closed.</summary>
+        public bool IsThrownAway { get; set; }
+
         public bool IsClosed { get; set; }
     }
 
@@ -179,7 +185,7 @@ public sealed class WorkspaceState : IDisposable
 
         if (_active is { } active)
         {
-            if (active.Screen == screen ? path == screen.Address : active.Screen.IsHome && screen.IsHome)
+            if (!active.IsLeaving && (active.Screen == screen ? path == screen.Address : active.Screen.IsHome && screen.IsHome))
             {
                 _settings.Close();
                 return true;
@@ -217,7 +223,8 @@ public sealed class WorkspaceState : IDisposable
             tab.Record?.Activate(null);
         }
 
-        if (!string.Equals(_navigation.ScreenPath(), tab.Address, StringComparison.OrdinalIgnoreCase))
+        // On its way to another, the window has to come back to the one it's at.
+        if (_asked.Count > 0 || !string.Equals(_navigation.ScreenPath(), tab.Address, StringComparison.OrdinalIgnoreCase))
         {
             _navigation.NavigateTo(tab.Address);
         }
@@ -269,54 +276,89 @@ public sealed class WorkspaceState : IDisposable
 
     /// <summary>
     /// Closes <paramref name="tab"/>, the one after it (or else before it) showing in its place. One with unsaved changes is shown first,
-    /// then asked about. False when it stays: on Cancel, when its Save is refused, or as the only one.
+    /// then asked about. It goes as the window leaves it, however late a busy PC does, and it's true once it has. It stays on Cancel, when its
+    /// Save is refused, as the only one, and when it's gone back to, picked into or, with nothing thrown away, typed in before it goes.
     /// </summary>
     public async Task<bool> CloseAsync(WorkspaceTab tab)
     {
-        if (tab.Key is not Tab closing || !CanClose(Tabs))
+        if (tab.Key is not Tab closing || NextTo(closing) is null)
         {
             return false;
         }
 
-        if (tab.IsDirty && closing != _active)
+        if (tab.IsDirty && !closing.IsThrownAway && closing != _active)
         {
             Show(tab);
             await ArriveAsync(shown => shown.Key == closing);
         }
 
-        if (!await MayReplaceAsync(closing, isKept: false))
+        if (!await MayReplaceAsync(closing, isKept: false) || NextTo(closing) is not { } next)
         {
             return false;
         }
 
-        // The window moves on first, so the closing one's page doesn't put another record's address in its place.
-        if (closing == _active)
+        // The window moves on first, so the closing one's page doesn't put another record's address in its place. Locked since, it doesn't
+        // move, and the tab stays.
+        if (IsWanted(closing))
         {
-            var tabs = Tabs.ToList();
-            var at = tabs.FindIndex(shown => shown.Key == closing);
-            if (at < 0 || tabs.Count < 2)
-            {
-                return false;
-            }
-
-            var next = tabs[at + 1 < tabs.Count ? at + 1 : at - 1];
             Show(next);
-            if (!await ArriveAsync(shown => shown.Key == next.Key))
+            if (closing == _active && !_asked.Exists(move => move.Tab == next.Key))
             {
                 return false;
             }
         }
 
-        lock (_gate)
-        {
-            _tabs.Remove(closing);
-            closing.IsClosed = true;
-        }
-
-        Release(closing.Screen, closing.Record);
+        (closing.IsLeaving, closing.IsThrownAway) = (true, IsDirty(closing));
+        RemoveLeft();
         ClearNoRoom();
         Changed?.Invoke();
-        return true;
+        await ArriveAsync(_ => !closing.IsLeaving);
+        return closing.IsClosed;
+    }
+
+    /// <summary>
+    /// The tab that shows once <paramref name="tab"/> is closed: another that shows already, or else the one after it, or before it, that isn't
+    /// closed too; null when there's none, or it's gone itself.
+    /// </summary>
+    private WorkspaceTab? NextTo(Tab tab)
+    {
+        lock (_gate)
+        {
+            var at = _tabs.IndexOf(tab);
+            IEnumerable<Tab> others = [.. _tabs.Where(other => other == _active), .. _tabs.Skip(at + 1), .. _tabs.Take(at).Reverse()];
+            return at >= 0 && others.FirstOrDefault(other => other != tab && !other.IsLeaving) is { } next ? Drawn(next) : null;
+        }
+    }
+
+    /// <summary>Whether the window shows <paramref name="tab"/>, or is on its way to.</summary>
+    private bool IsWanted(Tab tab) => tab == _active || _asked.Exists(move => move.Tab == tab);
+
+    // The tabs closed that the window has left go, but for one typed in since.
+    private void RemoveLeft()
+    {
+        List<Tab> left;
+        lock (_gate)
+        {
+            left = _tabs.FindAll(tab => tab.IsLeaving && !IsWanted(tab));
+        }
+
+        foreach (var tab in left)
+        {
+            tab.IsLeaving = false;
+            if (!tab.IsThrownAway && IsDirty(tab))
+            {
+                continue;
+            }
+
+            lock (_gate)
+            {
+                _tabs.Remove(tab);
+                tab.IsClosed = true;
+            }
+
+            // Before the next one goes: a record that's open and has no tab is given one (OnViewsChanged).
+            Release(tab.Screen, tab.Record);
+        }
     }
 
     private async Task<bool> MayLeaveSettingsAsync()
@@ -343,7 +385,8 @@ public sealed class WorkspaceState : IDisposable
             before = Drawn(tab);
         }
 
-        if (before is not { IsDirty: true, Form: { } form })
+        // Thrown away as it was closed, they aren't asked about again.
+        if (before is not { IsDirty: true, Form: { } form } || (tab.IsThrownAway && !isKept))
         {
             return true;
         }
@@ -359,12 +402,14 @@ public sealed class WorkspaceState : IDisposable
         }
 
         // A new record saved moves its page to its own address. Until that's done, it would take the window back from where it goes next.
+        // Typed in meanwhile, it stays.
+        var isThrownAway = form.HasUnsavedChanges;
         if (tab == _active && tab.Record is not null)
         {
             await ArriveAsync(shown => string.Equals(shown.Address, _navigation.ScreenPath(), StringComparison.OrdinalIgnoreCase));
         }
 
-        return true;
+        return isThrownAway || !form.HasUnsavedChanges;
     }
 
     // The web view tells of a new address a moment after it's asked for one, and a record's page follows it after that: until then
@@ -454,14 +499,17 @@ public sealed class WorkspaceState : IDisposable
         var path = _navigation.ScreenPath(context.TargetLocation);
         if (At(path) is { } screen)
         {
-            if (Plan(path, screen, context.IsNavigationIntercepted) is { } move)
-            {
-                _asked.Add(move);
-            }
-            else
+            // There's no room for it, or it's a closed tab's page putting its own address right: the window is on its way to another.
+            if (Plan(path, screen, context.IsNavigationIntercepted) is not { } move
+                || (move.Tab.IsLeaving && context.HistoryEntryState == AddressMove.Replaced))
             {
                 context.PreventNavigation();
+                return ValueTask.CompletedTask;
             }
+
+            // Closed or not, the tab is wanted again.
+            (move.Tab.IsLeaving, move.Tab.IsThrownAway) = (false, false);
+            _asked.Add(move);
         }
 
         return ValueTask.CompletedTask;
@@ -540,6 +588,7 @@ public sealed class WorkspaceState : IDisposable
             }
         }
 
+        RemoveLeft();
         ClearNoRoom();
         Changed?.Invoke();
     }

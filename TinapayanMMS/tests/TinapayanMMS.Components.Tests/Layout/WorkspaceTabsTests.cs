@@ -368,6 +368,303 @@ public class WorkspaceTabsTests
         workspace.Tabs.Single(tab => tab.IsShowing).Address.Should().Be("suppliers");
     }
 
+    /// <summary>A screen with one form, whose changes are thrown away each time they're asked about.</summary>
+    private sealed class Sheet : IWorkspaceView, IUnsavedChangesScreen
+    {
+        public int Asked { get; private set; }
+
+        public bool HasUnsavedChanges { get; set; }
+
+        public Task<bool> ResolveUnsavedChangesAsync(bool revert)
+        {
+            Asked++;
+            return Task.FromResult(true);
+        }
+
+        public string Address => "suppliers";
+
+        public IReadOnlyList<WorkspaceRecord> Records => [];
+
+        public IUnsavedChangesScreen Form => this;
+
+        public bool IsDeleted(int id) => false;
+
+        public object? ShowBlank(Func<object, bool> isTaken) => null;
+
+        public Func<bool>? MayAddTab
+        {
+            set { }
+        }
+
+        public event Action? Changed
+        {
+            add { }
+            remove { }
+        }
+    }
+
+    /// <summary>A window with a report in its first tab, and <paramref name="sheet"/> in its second, which shows unless a Home is after it.</summary>
+    private static async Task<WorkspaceState> ShowAsync(Sheet sheet, LateNavigation navigation, BunitContext context, bool isHomeLast = false)
+    {
+        var workspace = WorkspaceOver(navigation, context, null, sheet);
+        navigation.NavigateTo("reports/low-stock");
+        await navigation.ArriveAsync();
+        workspace.OpenHome();
+        await navigation.ArriveAsync();
+        navigation.NavigateTo("suppliers");
+        await navigation.ArriveAsync();
+        if (isHomeLast)
+        {
+            workspace.OpenHome();
+            await navigation.ArriveAsync();
+        }
+
+        workspace.Tabs.Select(tab => tab.Title).Should().Equal(["Low Stock", "Supplier List", .. isHomeLast ? ["Home"] : Array.Empty<string>()]);
+        return workspace;
+    }
+
+    // Given up on after a second, as a step is, it stayed, and asked again about what was thrown away.
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task A_tab_closed_goes_as_a_slow_window_leaves_it_and_asks_once(bool isClosedAgain)
+    {
+        await using var context = AppServices.NewContext();
+        var (sheet, navigation) = (new Sheet { HasUnsavedChanges = true }, new LateNavigation());
+        using var workspace = await ShowAsync(sheet, navigation, context);
+
+        (await workspace.CloseShowingAsync()).Should().BeFalse("the window is still on it");
+        var again = isClosedAgain ? workspace.CloseShowingAsync() : Task.FromResult(true);
+        await navigation.ArriveAsync();
+
+        (await again, sheet.Asked).Should().Be((true, 1));
+        workspace.Tabs.Should().ContainSingle().Which.Address.Should().Be("reports/low-stock");
+    }
+
+    // Asked about before the window had got to it, it went, and what it showed came back in the place of the one that showed.
+    [Test]
+    public async Task One_with_changes_closed_from_another_goes_from_a_slow_window_too()
+    {
+        await using var context = AppServices.NewContext();
+        var (sheet, navigation) = (new Sheet { HasUnsavedChanges = true }, new LateNavigation());
+        using var workspace = await ShowAsync(sheet, navigation, context);
+        workspace.Show(workspace.Tabs[0]);
+        await navigation.ArriveAsync();
+
+        await workspace.CloseAsync(workspace.Tabs[1]);
+        await navigation.ArriveAsync();
+
+        sheet.Asked.Should().Be(1);
+        workspace.Tabs.Should().ContainSingle().Which.Address.Should().Be("reports/low-stock");
+    }
+
+    // The one the window was on its way to went at once, and what it showed came back in the first one's tab.
+    [Test]
+    public async Task Two_tabs_closed_one_after_the_other_both_go_from_a_slow_window()
+    {
+        await using var context = AppServices.NewContext();
+        var navigation = new LateNavigation();
+        using var workspace = await ShowAsync(new Sheet(), navigation, context, isHomeLast: true);
+        workspace.Show(workspace.Tabs[0]);
+        await navigation.ArriveAsync();
+
+        var (first, second) = (workspace.CloseAsync(workspace.Tabs[0]), workspace.CloseAsync(workspace.Tabs[1]));
+        await navigation.ArriveAsync();
+
+        (await first, await second).Should().Be((true, true));
+        workspace.Tabs.Should().ContainSingle().Which.Title.Should().Be("Home");
+    }
+
+    [Test]
+    public async Task What_the_user_goes_to_as_a_tab_closes_is_what_shows()
+    {
+        await using var context = AppServices.NewContext();
+        var navigation = new LateNavigation();
+        using var workspace = await ShowAsync(new Sheet(), navigation, context, isHomeLast: true);
+        workspace.Show(workspace.Tabs[0]);
+        await navigation.ArriveAsync();
+
+        var closing = workspace.CloseAsync(workspace.Tabs[0]);
+        workspace.Show(workspace.Tabs[2]);
+        await navigation.ArriveAsync();
+
+        (await closing).Should().BeTrue();
+        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing)).Should().Equal(("Supplier List", false), ("Home", true));
+    }
+
+    // Planned for the tab closing, it took the next one's place; the screen closed, picked again, went all the same.
+    [Test]
+    [Arguments("items")]
+    [Arguments("suppliers")]
+    public async Task Whats_picked_before_the_window_has_left_a_closed_tab_shows_in_it(string picked)
+    {
+        await using var context = AppServices.NewContext();
+        var (sheet, navigation) = (new Sheet { HasUnsavedChanges = true }, new LateNavigation());
+        using var workspace = await ShowAsync(sheet, navigation, context);
+
+        var closing = workspace.CloseShowingAsync();
+        await workspace.OpenAsync(picked);
+        await navigation.ArriveAsync();
+
+        (await closing, sheet.Asked).Should().Be((false, 1));
+        workspace.Tabs.Select(tab => (tab.Address, tab.IsShowing)).Should().Equal(("reports/low-stock", false), (picked, true));
+    }
+
+    [Test]
+    public async Task A_closed_tab_gone_back_to_before_the_window_has_left_it_stays_and_asks_the_next_time()
+    {
+        await using var context = AppServices.NewContext();
+        var (sheet, navigation) = (new Sheet { HasUnsavedChanges = true }, new LateNavigation());
+        using var workspace = await ShowAsync(sheet, navigation, context);
+
+        var closing = workspace.CloseShowingAsync();
+        workspace.Show(workspace.Tabs[1]);
+        await navigation.ArriveAsync();
+        (await closing).Should().BeFalse();
+        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing)).Should().Equal(("Low Stock", false), ("Supplier List", true));
+
+        closing = workspace.CloseShowingAsync();
+        await navigation.ArriveAsync();
+        (await closing, sheet.Asked).Should().Be((true, 2));
+    }
+
+    // Marked as closed all the same, it took what was typed in it later along, asking nothing.
+    [Test]
+    public async Task A_tab_closed_as_the_window_locks_stays_and_asks_the_next_time()
+    {
+        await using var context = AppServices.NewContext();
+        var (sheet, navigation, isLocked) = (new Sheet { HasUnsavedChanges = true }, new LateNavigation(), false);
+        using var guard = navigation.RegisterLocationChangingHandler(move =>
+        {
+            if (isLocked)
+            {
+                move.PreventNavigation();
+            }
+
+            return ValueTask.CompletedTask;
+        });
+        using var workspace = await ShowAsync(sheet, navigation, context);
+
+        isLocked = true;
+        (await workspace.CloseShowingAsync()).Should().BeFalse();
+        isLocked = false;
+        workspace.Show(workspace.Tabs[0]);
+        await navigation.ArriveAsync();
+        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing)).Should().Equal(("Low Stock", true), ("Supplier List", false));
+
+        await workspace.CloseAsync(workspace.Tabs[1]);
+        sheet.Asked.Should().Be(2);
+    }
+
+    [Test]
+    public async Task A_background_tab_closed_as_the_window_goes_to_it_leaves_the_one_showing_in_front()
+    {
+        await using var context = AppServices.NewContext();
+        var navigation = new LateNavigation();
+        using var workspace = await ShowAsync(new Sheet(), navigation, context, isHomeLast: true);
+        workspace.Show(workspace.Tabs[0]);
+        await navigation.ArriveAsync();
+
+        workspace.Show(workspace.Tabs[1]);
+        var closing = workspace.CloseAsync(workspace.Tabs[1]);
+        await navigation.ArriveAsync();
+
+        (await closing).Should().BeTrue();
+        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing)).Should().Equal(("Low Stock", true), ("Home", false));
+    }
+
+    // Saved, it waits for its page to go to its own address; what was typed meanwhile went with it.
+    [Test]
+    public async Task A_new_order_saved_to_close_and_typed_in_before_its_page_has_its_address_stays()
+    {
+        await using var context = AppServices.NewContext();
+        var (order, navigation) = (new NewOrder(), new LateNavigation());
+        using var workspace = WorkspaceOver(navigation, context, null, order);
+        navigation.NavigateTo("reports/low-stock");
+        await navigation.ArriveAsync();
+        workspace.OpenHome();
+        await navigation.ArriveAsync();
+        navigation.NavigateTo("purchase-orders/new/1");
+        await navigation.ArriveAsync();
+
+        var closing = workspace.CloseShowingAsync();
+        order.HasUnsavedChanges = true;
+        (await closing).Should().BeFalse();
+        await navigation.ArriveAsync();
+
+        workspace.Tabs.Select(tab => (tab.Address, tab.IsShowing, tab.IsDirty)).Should().Equal(("reports/low-stock", false, false), ("purchase-orders/7", true, true));
+    }
+
+    // Its page's move to its own address, made once the window is there, counted as the user's, and the window came back to it.
+    [Test]
+    public async Task A_new_order_saved_to_close_goes_though_its_page_has_yet_to_go_to_its_address()
+    {
+        await using var context = AppServices.NewContext();
+        var navigation = new LateNavigation();
+        using var workspace = WorkspaceOver(navigation, context, null, new NewOrder());
+        navigation.NavigateTo("purchase-orders/new/1");
+        await navigation.ArriveAsync();
+        workspace.OpenHome();
+        await navigation.ArriveAsync();
+
+        await workspace.CloseAsync(workspace.Tabs[0]);
+        navigation.NavigateTo("purchase-orders/7", new NavigationOptions { ReplaceHistoryEntry = true, HistoryEntryState = AddressMove.Replaced });
+        await navigation.ArriveAsync();
+
+        workspace.Tabs.Should().ContainSingle().Which.Title.Should().Be("Home");
+    }
+
+    /// <summary>A new order, saved when it's asked about: its address is its own then, and its page has yet to go there.</summary>
+    private sealed class NewOrder : IWorkspaceView, IUnsavedChangesScreen
+    {
+        private int _id;
+
+        public bool HasUnsavedChanges { get; set; } = true;
+
+        public Task<bool> ResolveUnsavedChangesAsync(bool revert)
+        {
+            (_id, HasUnsavedChanges) = (7, false);
+            return Task.FromResult(true);
+        }
+
+        public string Address => "purchase-orders";
+
+        public IReadOnlyList<WorkspaceRecord> Records =>
+            [new(this, "Order", _id == 0 ? "purchase-orders/new/1" : $"purchase-orders/{_id}", IsKept: false, this, IsBlank: false, _ => { }, () => { })];
+
+        public IUnsavedChangesScreen? Form => null;
+
+        public bool IsDeleted(int id) => false;
+
+        public object ShowBlank(Func<object, bool> isTaken) => this;
+
+        public Func<bool>? MayAddTab
+        {
+            set { }
+        }
+
+        public event Action? Changed
+        {
+            add { }
+            remove { }
+        }
+    }
+
+    [Test]
+    public async Task A_tab_typed_in_before_the_window_has_left_it_stays_with_its_changes()
+    {
+        await using var context = AppServices.NewContext();
+        var (sheet, navigation) = (new Sheet(), new LateNavigation());
+        using var workspace = await ShowAsync(sheet, navigation, context);
+
+        var closing = workspace.CloseShowingAsync();
+        sheet.HasUnsavedChanges = true;
+        await navigation.ArriveAsync();
+
+        (await closing).Should().BeFalse();
+        workspace.Tabs.Select(tab => (tab.Title, tab.IsShowing, tab.IsDirty)).Should().Equal(("Low Stock", true, false), ("Supplier List", false, true));
+    }
+
     [Test]
     public async Task A_link_in_a_screen_opens_beside_it_and_one_on_a_Home_takes_its_tab()
     {
@@ -426,7 +723,7 @@ public class WorkspaceTabsTests
 
     private sealed class LateNavigation : NavigationManager
     {
-        private string _asked = "http://localhost/";
+        private readonly Queue<string> _asked = [];
         private Task _asking = Task.CompletedTask;
 
         public LateNavigation() => Initialize("http://localhost/", "http://localhost/");
@@ -443,16 +740,20 @@ public class WorkspaceTabsTests
             {
                 if (await NotifyLocationChangingAsync(ToAbsoluteUri(uri).ToString(), options.HistoryEntryState, isNavigationIntercepted: false))
                 {
-                    _asked = ToAbsoluteUri(uri).ToString();
+                    _asked.Enqueue(ToAbsoluteUri(uri).ToString());
                 }
             }
         }
 
+        /// <summary>Makes the moves asked for, each in its turn, as the web view does.</summary>
         public async Task ArriveAsync(bool isLink = false)
         {
             await _asking;
-            Uri = _asked;
-            NotifyLocationChanged(isInterceptedLink: isLink);
+            while (_asked.TryDequeue(out var address))
+            {
+                Uri = address;
+                NotifyLocationChanged(isInterceptedLink: isLink);
+            }
         }
 
         /// <summary>A link of the page's, which the web view asks about, then goes to.</summary>
@@ -460,7 +761,7 @@ public class WorkspaceTabsTests
         {
             if (await NotifyLocationChangingAsync(ToAbsoluteUri(address).ToString(), null, isNavigationIntercepted: true))
             {
-                _asked = ToAbsoluteUri(address).ToString();
+                _asked.Enqueue(ToAbsoluteUri(address).ToString());
                 await ArriveAsync(isLink: true);
             }
         }
