@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 
@@ -124,12 +125,24 @@ public sealed class RecordTabs<TForm> : ObservableState
 
     /// <summary>
     /// Raised when anything the strip draws changes: a tab opened, closed, shown or kept, or a form's title, record or unsaved
-    /// changes.
+    /// changes. As a record is deleted too (<see cref="IsDeleted"/>).
     /// </summary>
     public event Action? Changed;
 
     /// <summary>The tab holding the saved record <paramref name="recordId"/>, or opening it; null for none, or for 0.</summary>
     public RecordTab<TForm>? Holding(int recordId) => recordId > 0 ? _all.FirstOrDefault(tab => tab.RecordId == recordId) : null;
+
+    // Replaced whole, as it's read on other threads.
+    private ImmutableHashSet<int> _deleted = [];
+
+    /// <summary>Whether the record <paramref name="recordId"/> was deleted from this view: its address is none to go back to.</summary>
+    public bool IsDeleted(int recordId) => _deleted.Contains(recordId);
+
+    internal void MarkDeleted(int recordId)
+    {
+        _deleted = _deleted.Add(recordId);
+        Changed?.Invoke();
+    }
 
     /// <summary>The tab numbered <paramref name="number"/> (<see cref="RecordTab{TForm}.Number"/>), if it's still open.</summary>
     public RecordTab<TForm>? Numbered(int number) => _all.FirstOrDefault(tab => tab.Number == number);

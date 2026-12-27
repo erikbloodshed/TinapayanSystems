@@ -457,6 +457,7 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
         ConfirmedAsync(asker, question, async () =>
         {
             await delete();
+            Tabs.MarkDeleted(recordId);
             if (Tabs.Holding(recordId) is { } open)
             {
                 if (OpensInPlace && StartBlank is { } start)

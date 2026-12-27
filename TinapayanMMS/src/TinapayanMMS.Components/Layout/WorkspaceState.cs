@@ -501,7 +501,7 @@ public sealed class WorkspaceState : IDisposable
         // Left before its record was read, it opens it now.
         if (open != active && WaitingOf(open) is { } waiting)
         {
-            RecordOf(open)?.Activate(int.Parse(waiting[(waiting.LastIndexOf('/') + 1)..], CultureInfo.InvariantCulture));
+            RecordOf(open)?.Activate(IdOf(waiting));
         }
 
         var isPicked = _intent == Intent.InPlace || (_intent == Intent.Unsaid && isLink);
@@ -616,11 +616,18 @@ public sealed class WorkspaceState : IDisposable
     /// <summary>Whether <paramref name="entry"/> is a new record's.</summary>
     private bool IsNew(string entry) => ScreenOf(entry) is { } screen && ViewOf(screen) is { Form: null } && entry == screen.Address;
 
+    /// <summary>Whether <paramref name="entry"/> is that of a record deleted since.</summary>
+    private bool IsDeleted(string entry) => IdOf(entry) is { } id && ScreenOf(entry) is { } screen && ViewOf(screen)?.IsDeleted(id) == true;
+
+    /// <summary>The id at the end of a saved record's address; null at the end of a screen's.</summary>
+    private static int? IdOf(string address) =>
+        int.TryParse(address[(address.LastIndexOf('/') + 1)..], CultureInfo.InvariantCulture, out var id) ? id : null;
+
     private static OpenScreen? ScreenOf(string entry) => At(entry);
 
     /// <summary>
-    /// Where in the history of the tab showing Back or Forward goes; null when there's nothing that way. Past what another tab has, and past
-    /// a new record in the screen showing, which is no longer there.
+    /// Where in the history of the tab showing Back or Forward goes; null when there's nothing that way. Past what shows already, what
+    /// another tab has, and a record that's no longer there: a new one in the screen showing, or one deleted.
     /// </summary>
     private int? StepTo(int by)
     {
@@ -634,7 +641,8 @@ public sealed class WorkspaceState : IDisposable
             for (var at = tab.At + by; at >= 0 && at < tab.History.Count; at += by)
             {
                 var entry = tab.History[at];
-                if (entry == HomeAddress ? !tab.Screen.IsHome : (TabAt(entry) is not { } open || open == tab) && !(IsNew(entry) && ScreenOf(entry) == tab.Screen))
+                if (entry == HomeAddress ? !tab.Screen.IsHome
+                    : entry != tab.History[tab.At] && (TabAt(entry) is not { } open || open == tab) && !(IsNew(entry) && ScreenOf(entry) == tab.Screen) && !IsDeleted(entry))
                 {
                     return at;
                 }

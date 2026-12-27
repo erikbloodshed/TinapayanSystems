@@ -213,6 +213,7 @@ public class RecordViewStateTests
         notes.OpenRecord(8);
         await notes.DeleteAsync(8);
         (notes.Form, form.RecordId, form.IsDisposed).Should().Be((form, 0, false), "its tab is the window's");
+        (notes.Tabs.IsDeleted(8), notes.Tabs.IsDeleted(7)).Should().Be((true, false));
     }
 
     [Test]

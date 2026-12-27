@@ -32,6 +32,9 @@ public interface IWorkspaceView
     /// <summary>The form of a screen that opens no records in tabs; null for one that does.</summary>
     IUnsavedChangesScreen? Form { get; }
 
+    /// <summary>Whether its record <paramref name="id"/> was deleted here: its address is none to go back to.</summary>
+    bool IsDeleted(int id);
+
     /// <summary>
     /// Shows a new record for a tab that comes to it, one no other tab has (<paramref name="isTaken"/>, by its key), and returns its key;
     /// null for a screen that opens none.
@@ -74,6 +77,8 @@ public sealed class RecordWorkspaceView<TForm> : IWorkspaceView
 
     public IUnsavedChangesScreen? Form => null;
 
+    public bool IsDeleted(int id) => _view.Tabs.IsDeleted(id);
+
     public object ShowBlank(Func<object, bool> isTaken) => _view.ShowBlank(isTaken);
 
     public Func<bool>? MayAddTab { set => _view.MayAddTab = value; }
@@ -101,6 +106,9 @@ public sealed class SuppliersWorkspaceView : IWorkspaceView, IDisposable
     public IReadOnlyList<WorkspaceRecord> Records => [];
 
     public IUnsavedChangesScreen Form => _state;
+
+    // A supplier is made inactive instead.
+    public bool IsDeleted(int id) => false;
 
     public object? ShowBlank(Func<object, bool> isTaken) => null;
 

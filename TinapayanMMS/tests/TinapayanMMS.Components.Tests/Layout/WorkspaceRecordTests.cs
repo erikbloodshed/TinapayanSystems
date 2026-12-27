@@ -79,10 +79,12 @@ public class WorkspaceRecordTests
         /// <summary>The list being read: until it's done, no record is found.</summary>
         public Task Reading { get; set; } = Task.CompletedTask;
 
+        private readonly HashSet<int> _deleted = [];
+
         // There's none past 90.
         public override void OpenRecord(int id)
         {
-            var isFound = id <= 90 && Reading.IsCompleted;
+            var isFound = id <= 90 && !_deleted.Contains(id) && Reading.IsCompleted;
             RecordToOpen = isFound ? null : id;
             if (isFound)
             {
@@ -93,6 +95,13 @@ public class WorkspaceRecordTests
         public void Keep(int id) => OpenInTab(id, keep: true, note => note.RecordId = id);
 
         public Task NewAsync() => AfterUnsavedChangesAsync(() => OpenDraft(static note => note.RecordId = 0));
+
+        /// <summary>Deletes note <paramref name="id"/>, the question answered Yes.</summary>
+        public async Task DeleteAsync(int id)
+        {
+            using var yes = ConfirmDelete.RegisterHandler(question => question.SetOutput(true));
+            await DeleteRecordAsync(id, null, "Delete it?", () => Task.FromResult(_deleted.Add(id)));
+        }
     }
 
     private sealed class NotesPage : RecordViewBase<Notes, Note>
@@ -236,6 +245,33 @@ public class WorkspaceRecordTests
         await window.DoAsync(() => workspace.OpenAsync("items/99"), "items/6", ["*Note 6"]);
         await window.DoAsync(() => workspace.StepHistoryAsync(-1), "items/5", ["*Note 5"]);
         await window.DoAsync(() => workspace.StepHistoryAsync(-1), "home", ["*Home"]);
+    }
+
+    [Test]
+    public async Task A_deleted_record_is_nowhere_to_go_back_to()
+    {
+        await using var window = new Window();
+        var (notes, workspace) = (window.Notes, window.Workspace);
+        await window.DoAsync(() => workspace.OpenAsync("items/5"), "items/5", ["*Note 5"]);
+        await window.DoAsync(() => notes.OpenRecord(6), "items/6", ["*Note 6"]);
+        await window.DoAsync(() => notes.DeleteAsync(6), "items/new/1", ["*New note"]);
+        await window.DoAsync(() => workspace.StepHistoryAsync(-1), "items/5", ["*Note 5"]);
+        workspace.CanGoForward.Should().BeFalse();
+
+        // Nor is one that no longer shows, nor what shows already, before it.
+        await window.DoAsync(() => notes.OpenRecord(7), "items/7", ["*Note 7"]);
+        await window.DoAsync(() => notes.OpenRecord(5), "items/5", ["*Note 5"]);
+        await window.DoAsync(() => notes.DeleteAsync(7), "items/5", ["*Note 5"]);
+        await window.DoAsync(() => workspace.StepHistoryAsync(-1), "home", ["*Home"]);
+
+        // Nor in a tab that showed it once, when it's deleted in another.
+        await window.DoAsync(() => workspace.StepHistoryAsync(1), "items/5", ["*Note 5"]);
+        await window.DoAsync(() => workspace.OpenAsync("reorder-stock"), "reorder-stock", ["*Reorder Stock"]);
+        await window.DoAsync(workspace.OpenHome, "home", ["Reorder Stock", "*Home"]);
+        await window.DoAsync(() => workspace.OpenAsync("items/5"), "items/5", ["Reorder Stock", "*Note 5"]);
+        await window.DoAsync(() => notes.DeleteAsync(5), "items/new/3", ["Reorder Stock", "*New note"]);
+        await window.DoAsync(() => workspace.Show(workspace.Tabs[0]), "reorder-stock", ["*Reorder Stock", "New note"]);
+        await window.DoAsync(() => workspace.StepHistoryAsync(-1), "home", ["*Home", "New note"]);
     }
 
     [Test]
