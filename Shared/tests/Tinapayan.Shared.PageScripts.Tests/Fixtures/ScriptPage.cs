@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using Microsoft.Playwright;
 using Tinapayan.Shared.Components.Vim;
@@ -25,6 +26,12 @@ public sealed class ScriptPage : IAsyncDisposable
             },
         };
         """;
+
+    /// <summary>Where the page asks for the scripts an app serves at _content/, as it has no address of its own.</summary>
+    private const string Address = "https://page.test/";
+
+    private static readonly string SyncfusionScripts = typeof(ScriptPage).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .Single(attribute => attribute.Key == nameof(SyncfusionScripts)).Value!;
 
     private static readonly JsonSerializerOptions Interop = new(JsonSerializerDefaults.Web);
 
@@ -146,13 +153,37 @@ public sealed class ScriptPage : IAsyncDisposable
     }
 
     /// <summary>
-    /// Loads Syncfusion's base script, as the apps' pages do once app.js is in. It keeps something in the session's storage as
-    /// it loads, which a page with no address has none of: an empty one stands in.
+    /// Loads Syncfusion's base script and, through its loader, the scripts of the components named ("sfgrid"), as the apps'
+    /// syncfusion.js does. The base script keeps something in the session's storage as it loads, which a page with no address
+    /// has none of: an empty one stands in.
     /// </summary>
-    public async Task LoadSyncfusionBaseAsync()
+    public async Task LoadSyncfusionAsync(params string[] components)
     {
-        await Page.EvaluateAsync("Object.defineProperty(window, 'sessionStorage', { value: { getItem: () => null, setItem() {}, removeItem() {} } })");
-        await Page.AddScriptTagAsync(new PageAddScriptTagOptions { Path = ScriptPath("syncfusion-blazor-base.min.js") });
+        await Page.RouteAsync($"{Address}_content/**", AnswerAsync);
+        await Page.EvaluateAsync(
+            $$"""
+            async components => {
+                Object.defineProperty(window, "sessionStorage", { value: { getItem: () => null, setItem() {}, removeItem() {} } });
+                document.head.append(Object.assign(document.createElement("base"), { href: "{{Address}}" }));
+                await import(`${document.baseURI}_content/Syncfusion.Blazor.Core/scripts/syncfusion-blazor-base.min.js`);
+                await Promise.all(components.map(name => window.sfBlazor.loadDependencies(name)));
+            }
+            """,
+            components);
+    }
+
+    /// <summary>What an app serves at _content/(package)/…: a script of one of Syncfusion's packages, or a shared one.</summary>
+    private static Task AnswerAsync(IRoute route)
+    {
+        var parts = new Uri(route.Request.Url).Segments.Select(part => part.TrimEnd('/')).ToList();
+        var file = parts[2].StartsWith("Syncfusion.", StringComparison.Ordinal)
+            ? Path.Combine(SyncfusionScripts.Replace("*", parts[2], StringComparison.Ordinal), parts[^1])
+            : ScriptPath(parts[^1]);
+
+        // To the browser the page is from another place than the scripts, so they're let out to anyone.
+        return File.Exists(file)
+            ? route.FulfillAsync(new RouteFulfillOptions { Path = file, Headers = new Dictionary<string, string> { ["Access-Control-Allow-Origin"] = "*" } })
+            : route.AbortAsync();
     }
 
     private static string ScriptPath(string name) => Path.Combine(AppContext.BaseDirectory, "Scripts", name);

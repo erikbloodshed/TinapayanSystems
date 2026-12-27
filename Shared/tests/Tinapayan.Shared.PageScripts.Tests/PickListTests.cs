@@ -39,7 +39,7 @@ public sealed class PickListTests(EdgeBrowser edge)
     public async Task A_pickers_list_opens_with_no_wait_and_nothing_else_loses_its_animation(string id, string name, string called)
     {
         await using var page = await ScriptPage.OpenAsync(edge, Markup);
-        await page.LoadSyncfusionBaseAsync();
+        await page.LoadSyncfusionAsync();
         await page.Page.FocusAsync("#box");
 
         (await page.EvaluateAsync<string>(Animate, (string[])[id, name])).Should().Be(called);
@@ -50,7 +50,7 @@ public sealed class PickListTests(EdgeBrowser edge)
     {
         await using var page = await ScriptPage.OpenAsync(edge, Markup);
         await page.Page.FocusAsync("#box");
-        await page.LoadSyncfusionBaseAsync();
+        await page.LoadSyncfusionAsync();
         await page.EvaluateAsync("document.activeElement.blur()");
         await page.Page.FocusAsync("#box");
 

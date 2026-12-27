@@ -26,9 +26,13 @@ const components = [
 ];
 
 async function load() {
+    // Asked for beside Syncfusion's own scripts, so they don't wait for it.
+    const grids = import("../Tinapayan.Shared.Components/syncfusion-grid.js");
+
     // By the URL each of Syncfusion's per-component scripts imports it by, so it runs once, whichever asks first.
     await import(`${document.baseURI}_content/Syncfusion.Blazor.Core/scripts/syncfusion-blazor-base.min.js`);
     await Promise.all(components.map(name => window.sfBlazor.loadDependencies(name)));
+    (await grids).ignoreGoneGrids();
 }
 
 // A failure is logged, and Blazor starts all the same: a component whose script is missing then shows the error bar,
