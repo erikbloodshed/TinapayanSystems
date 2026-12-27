@@ -11,8 +11,11 @@ window.tinapayanVim = (() => {
     let mode = "NORMAL";
     let pending = "";
 
-    // A table on its way to its first or last row (goToEnd): { keys }, what was typed for it since, to run once it's there.
-    let goingToEnd = null;
+    // A table on its way to a row it doesn't draw yet (goToRow): { keys }, what was typed for it since, to run once it's there.
+    let goingToRow = null;
+
+    // The row last given the cursor in a table that draws only the rows in view: { grid, row, number, column }.
+    let lastRow = null;
 
     // A cursor move the keys made themselves: it doesn't start typing, as a click or Tab into a field does.
     let selfFocus = false;
@@ -50,6 +53,14 @@ window.tinapayanVim = (() => {
 
     function pickGridOf(element) {
         return element.closest(".e-gridcontent, .e-gridheader") ? element.closest(".e-grid") : null;
+    }
+
+    // The row the cursor was in, once it's drawn no more: scrolled out of view, or the table drawn again with other rows. The
+    // page has the cursor then, and the keys go on from there. Null for a table that's gone, out of sight, behind a dialog or
+    // left with no row.
+    function rowLeft() {
+        return document.activeElement === document.body && lastRow && !lastRow.row.isConnected && scope().contains(lastRow.grid)
+            && isVisible(lastRow.grid) && lineRows(lastRow.grid).length > 0 ? lastRow : null;
     }
 
     function contextOf(element) {
@@ -264,6 +275,11 @@ window.tinapayanVim = (() => {
 
     function lineGridKey(grid, element, action) {
         const row = element.closest("tr");
+        if (!row) {
+            goOnFrom(lastRow, action);
+            return;
+        }
+
         const rows = lineRows(grid);
         const rowIndex = rows.indexOf(row);
         const controls = cellControls(row);
@@ -323,37 +339,66 @@ window.tinapayanVim = (() => {
         }
     }
 
-    // The cursor to the first or the last row, in its column. A table that draws only the rows in view (LineGrid's RowHeight) is
-    // scrolled to that end first, until the room it keeps there for the rows not drawn has gone: its row is drawn then. What's
-    // typed for the table meanwhile waits (run), and the cursor taken elsewhere meanwhile, by a click or another key, stays there.
+    // A key in a table whose row with the cursor is drawn no more (rowLeft): on from its place.
+    function goOnFrom({ grid, number, column }, action) {
+        const inRow = target => controlInColumn(target, column, 0);
+        switch (action) {
+            case "First": case "Last": goToEnd(grid, document.body, inRow, action === "Last"); return;
+            case "NextControl": stepControl(grid, 1, grid); return;
+            case "PreviousControl": stepControl(grid, -1, grid); return;
+            default: goToRow(grid, number + (action === "Down" ? 1 : action === "Up" ? -1 : 0), document.body, inRow); return;
+        }
+    }
+
+    // The cursor to the first or the last row, in its column.
     function goToEnd(grid, from, inRow, isLast) {
+        if (grid.classList.contains("rows-in-view")) {
+            goToRow(grid, isLast ? Infinity : 0, from, inRow);
+            return;
+        }
+
+        const target = inRow(lineRows(grid).at(isLast ? -1 : 0));
+        if (target) {
+            focusQuietly(target);
+        }
+    }
+
+    // The cursor to a row of a table that draws only the rows in view (LineGrid's RowHeight), by its number (aria-rowindex, the
+    // headings being 1) or the nearest there is: it's scrolled to first, and is drawn a moment later. What's typed for the table
+    // meanwhile waits (run), and the cursor taken elsewhere meanwhile, by a click or another key, stays there. A table with no
+    // row left takes the keys typed for it along.
+    function goToRow(grid, number, from, inRow) {
         const going = { keys: [] };
         const giveUpAt = Date.now() + 3000;
-        goingToEnd = going;
+        goingToRow = going;
         const look = () => {
-            if (goingToEnd !== going) {
+            if (goingToRow !== going) {
                 return;
             }
 
             // The row the cursor was in goes as it's scrolled out of view, and the page has the cursor then.
             if (!grid.isConnected || (document.activeElement !== from && document.activeElement !== document.body)) {
-                goingToEnd = null;
+                goingToRow = null;
                 return;
             }
 
-            const room = grid.tBodies[0].querySelector(isLast ? ":scope > .space-below" : ":scope > .space-above");
-            if (room && Date.now() < giveUpAt) {
-                room.scrollIntoView({ block: isLast ? "end" : "start" });
-                grid.tBodies[0].__rowsMoved?.();
+            // Of the rows it has by now: a report can be read again meanwhile, with fewer.
+            const wanted = Math.max(2, Math.min(number, Number(grid.getAttribute("aria-rowcount"))));
+            const away = row => Math.abs(Number(row.getAttribute("aria-rowindex")) - wanted);
+            const nearest = lineRows(grid).reduce((near, row) => near && away(near) <= away(row) ? near : row, null);
+            if (nearest && away(nearest) > 0 && Date.now() < giveUpAt) {
+                tinapayan.scrollRowIntoView(grid.tBodies[0], wanted - 2, nearest.getBoundingClientRect().height);
                 requestAnimationFrame(look);
                 return;
             }
 
-            goingToEnd = null;
-            const target = inRow(lineRows(grid).at(isLast ? -1 : 0));
-            if (target) {
-                focusQuietly(target);
+            goingToRow = null;
+            const target = nearest && inRow(nearest);
+            if (!target) {
+                return;
             }
+
+            focusQuietly(target);
             for (const action of going.keys) {
                 run(action, contextOf(document.activeElement), document.activeElement);
             }
@@ -741,7 +786,7 @@ window.tinapayanVim = (() => {
 
     function showSheet() {
         closeSheet();
-        const context = contextOf(document.activeElement);
+        const context = rowLeft() ? "Table" : contextOf(document.activeElement);
         const here = bindings.filter(binding => !binding.anywhere && binding.where.includes(context));
         const anywhere = bindings.filter(binding => binding.anywhere);
         const rows = list => list.map(item => `<dt>${escapeHtml(item.keys || item.usage)}</dt><dd>${escapeHtml(item.description)}</dd>`).join("");
@@ -775,8 +820,8 @@ window.tinapayanVim = (() => {
     // ---- Reading the keys. ----
 
     function run(action, context, element) {
-        const going = goingToEnd;
-        goingToEnd = null;
+        const going = goingToRow;
+        goingToRow = null;
         switch (action) {
             case "Hints": showHints(); return;
             case "Search": search(); return;
@@ -789,10 +834,10 @@ window.tinapayanVim = (() => {
             case "CheatSheet": showSheet(); return;
         }
 
-        // For a table still on its way to its first or last row: it waits until that has the cursor.
+        // For a table still on its way to a row: it waits until that has the cursor.
         if (going) {
             going.keys.push(action);
-            goingToEnd = going;
+            goingToRow = going;
             return;
         }
 
@@ -983,9 +1028,11 @@ window.tinapayanVim = (() => {
             return;
         }
 
-        // A table on its way to its first or last row has the keys, though the row that had the cursor may be gone.
+        // A table on its way to a row has the keys, though the row that had the cursor may be gone, and so has one scrolled away
+        // from its row with the cursor.
         swallow(event);
-        feed(event.key, goingToEnd && element === document.body ? "Table" : contextOf(element), element);
+        const left = rowLeft();
+        feed(event.key, left || (goingToRow && element === document.body) ? "Table" : contextOf(element), left ? left.grid.tBodies[0] : element);
     }
 
     // A field that takes the cursor by a click or Tab is typed into; anything else ends the typing.
@@ -993,6 +1040,9 @@ window.tinapayanVim = (() => {
         if (!on || (bar && bar.element.contains(event.target))) {
             return;
         }
+
+        const row = event.target.closest(".line-grid.rows-in-view > tbody > tr");
+        lastRow = row && { grid: row.closest(".line-grid"), row, number: Number(row.getAttribute("aria-rowindex")), column: columnOf(event.target) };
 
         if (isEditable(event.target)) {
             if (!selfFocus) {
@@ -1022,7 +1072,8 @@ window.tinapayanVim = (() => {
     }
 
     function closeEverything() {
-        goingToEnd = null;
+        goingToRow = null;
+        lastRow = null;
         closeHints();
         closeSheet();
         clearFlash();

@@ -53,16 +53,17 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
         """
         <span id="vim-mode" hidden></span>
         <div class="app-page"><div id="pane" style="height: 264px; overflow: auto; scroll-padding-top: 24px">
-            <table class="line-grid rows-in-view" style="border-spacing: 0">
+            <table class="line-grid rows-in-view" aria-rowcount="501" style="border-spacing: 0">
                 <thead><tr style="height: 24px"><th style="position: sticky; top: 0; padding: 0">Order</th></tr></thead><tbody></tbody>
             </table>
-        </div></div>
+        </div><button id="after">Print</button></div>
         """;
 
     private const string DrawsItsRows =
         """
         () => {
-            const body = document.querySelector("tbody"), total = 500, drawn = new Map();
+            const body = document.querySelector("tbody");
+            let total = 500;
             const add = (html, before) => { body.insertBefore(Object.assign(document.createElement("template"), { innerHTML: html }).content, before); };
             const room = (css, rows) => rows > 0 ? `<tr class="${css}" inert style="height: ${rows * 24}px"><td style="padding: 0"></td></tr>` : "";
             const draw = (first, count) => {
@@ -71,7 +72,7 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
                 [...body.rows].filter(row => row.dataset.at < from || row.dataset.at >= to).forEach(row => row.remove());
                 for (let at = from; at < to; at++) {
                     if (!body.querySelector(`[data-at="${at}"]`)) {
-                        add(`<tr data-at="${at}" style="height: 24px"><td style="padding: 0"><a href="#" id="row-${at + 1}">PO-${at + 1}</a></td></tr>`,
+                        add(`<tr data-at="${at}" aria-rowindex="${at + 2}" style="height: 24px"><td style="padding: 0"><a href="#" id="row-${at + 1}">PO-${at + 1}</a></td></tr>`,
                             [...body.rows].find(row => row.dataset.at > at) ?? null);
                     }
                 }
@@ -79,6 +80,14 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
                 add(room("space-below", total - to), null);
             };
             draw(0, 10);
+
+            // The report is read again, with this many rows, and drawn at once.
+            window.readAgain = rows => {
+                total = rows;
+                body.closest("table").setAttribute("aria-rowcount", rows + 1);
+                window.drawsAfter = 20;
+                draw(0, 10);
+            };
             tinapayan.watchRows(body, { invokeMethodAsync: (name, first, count) => Promise.resolve(void setTimeout(() => draw(first, count), window.drawsAfter ?? 20)) }, 24);
             document.getElementById("row-1").focus();
         }
@@ -114,6 +123,119 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
         (await page.EvaluateAsync<int>("document.querySelectorAll('tbody tr').length")).Should().BeLessThan(80);
         await page.Page.WaitForTimeoutAsync(300);
         (await page.EvaluateAsync<bool>(IsOnItInView, landsOn)).Should().BeTrue("nothing moves it after the last key, and it's clear of the heading");
+    }
+
+    /// <summary>
+    /// The row with the cursor is drawn no more once it's scrolled far from, and the page has the cursor then: the keys go on
+    /// from that row, not from the page's first control.
+    /// </summary>
+    [Test]
+    [Arguments("j", "row-4")]
+    [Arguments("k", "row-2")]
+    [Arguments("jjk", "row-4")]
+    [Arguments("gg", "row-1")]
+    [Arguments("G", "row-500")]
+    [Arguments("$", "row-3")]
+    [Arguments("J", "after")]
+    [Arguments("K", "before")]
+    public async Task Scrolled_away_from_the_row_with_the_cursor_the_keys_go_on_from_it(string keys, string landsOn)
+    {
+        await using var page = await OpenAsync("<button id=\"before\">Back</button>" + DrawnInView);
+        await page.EvaluateAsync($"({DrawsItsRows})()");
+        await page.EvaluateAsync("document.getElementById('row-3').focus()");
+        await page.EvaluateAsync("document.getElementById('pane').scrollTop = 4800");
+        await page.Page.WaitForFunctionAsync("() => document.getElementById('row-3') === null && document.getElementById('row-201') !== null");
+        (await page.EvaluateAsync<bool>("document.activeElement === document.body")).Should().BeTrue();
+
+        await page.Keyboard.TypeAsync(keys, new() { Delay = 15 });
+
+        await page.Page.WaitForFunctionAsync("id => document.activeElement?.id === id", landsOn);
+    }
+
+    /// <summary>On its way to a row it hasn't drawn yet, a report can be read again: the row is one of those it has then.</summary>
+    [Test]
+    [Arguments("G", "row-300")]
+    [Arguments("Gk", "row-299")]
+    [Arguments("Ggg", "row-1")]
+    public async Task A_report_read_again_shorter_on_the_way_to_its_end_has_the_cursor_at_its_new_one(string keys, string landsOn)
+    {
+        await using var page = await OpenAsync(DrawnInView);
+        await page.EvaluateAsync("() => { window.drawsAfter = 100000; }");
+        await page.EvaluateAsync($"({DrawsItsRows})()");
+        await page.Keyboard.TypeAsync(keys);
+
+        await page.EvaluateAsync("window.readAgain(300)");
+
+        await page.Page.WaitForFunctionAsync("id => document.activeElement?.id === id", landsOn);
+    }
+
+    [Test]
+    public async Task A_report_read_again_with_no_rows_leaves_the_keys_typed_for_it()
+    {
+        await using var page = await OpenAsync(DrawnInView);
+        await page.EvaluateAsync("() => { window.drawsAfter = 100000; }");
+        await page.EvaluateAsync($"({DrawsItsRows})()");
+        await page.Keyboard.TypeAsync("Gj");
+
+        await page.EvaluateAsync("window.readAgain(0)");
+        await page.Page.WaitForTimeoutAsync(200);
+
+        (await page.EvaluateAsync<bool>("document.activeElement === document.body")).Should().BeTrue("they weren't for the page's controls");
+    }
+
+    [Test]
+    public async Task A_row_that_is_never_drawn_leaves_the_cursor_on_the_nearest_that_is()
+    {
+        await using var page = await OpenAsync(DrawnInView);
+        await page.EvaluateAsync("() => { window.drawsAfter = 100000; }");
+        await page.EvaluateAsync($"({DrawsItsRows})()");
+
+        await page.Keyboard.TypeAsync("Gk");
+
+        await page.Page.WaitForFunctionAsync("document.activeElement?.id === 'row-29'");
+    }
+
+    [Test]
+    public async Task A_table_drawn_again_with_other_rows_has_the_keys_go_on_from_the_same_place()
+    {
+        await using var page = await OpenAsync(DrawnInView);
+        await page.EvaluateAsync($"({DrawsItsRows})()");
+        await page.EvaluateAsync("document.getElementById('row-3').focus()");
+        await page.EvaluateAsync("document.getElementById('row-3').closest('tr').replaceWith(Object.assign(document.createElement('tbody'), { innerHTML: '<tr aria-rowindex=\"4\" style=\"height: 24px\"><td><a href=\"#\" id=\"other-3\">PO-3</a></td></tr>' }).firstElementChild)");
+
+        await page.Keyboard.TypeAsync("j");
+
+        (await page.FocusedIdAsync()).Should().Be("row-4");
+    }
+
+    [Test]
+    public async Task A_table_out_of_sight_keeps_no_keys()
+    {
+        await using var page = await OpenAsync(DrawnInView);
+        await page.EvaluateAsync($"({DrawsItsRows})()");
+        await page.EvaluateAsync("document.getElementById('row-3').focus()");
+        await page.EvaluateAsync("document.getElementById('pane').scrollTop = 4800");
+        await page.Page.WaitForFunctionAsync("() => document.getElementById('row-3') === null");
+        await page.EvaluateAsync("document.getElementById('pane').style.display = 'none'");
+
+        await page.Keyboard.TypeAsync("j");
+
+        (await page.FocusedIdAsync()).Should().Be("after", "it's the page's first control now");
+    }
+
+    [Test]
+    public async Task A_dialog_over_a_table_scrolled_away_from_its_row_has_the_keys()
+    {
+        await using var page = await OpenAsync(DrawnInView);
+        await page.EvaluateAsync($"({DrawsItsRows})()");
+        await page.EvaluateAsync("document.getElementById('row-3').focus()");
+        await page.EvaluateAsync("document.getElementById('pane').scrollTop = 4800");
+        await page.Page.WaitForFunctionAsync("() => document.getElementById('row-3') === null");
+        await page.EvaluateAsync("document.body.insertAdjacentHTML('beforeend', '<div class=\"e-dialog e-popup-open\"><button id=\"yes\">Yes</button><button id=\"no\">No</button></div>')");
+
+        await page.Keyboard.TypeAsync("j");
+
+        (await page.FocusedIdAsync()).Should().Be("yes");
     }
 
     /// <summary>The cursor wanted elsewhere while the last row is still to be drawn isn't taken back once it is.</summary>

@@ -177,6 +177,117 @@ public class LineGridFilterTests
         _kept.Should().BeEmpty();
     }
 
+    /// <summary>
+    /// The list has only the values the other columns' filters leave. A tick taken off there says nothing of the values it
+    /// hasn't: they were shown by the text, and still are.
+    /// </summary>
+    [Test]
+    public async Task A_tick_taken_off_what_a_search_shows_leaves_out_only_that_value()
+    {
+        await using var context = AppServices.NewContext();
+        var grid = Render(context);
+        await OpenAsync(grid, "Item");
+        await SearchAsync(grid, "r");
+        await EnterAsync(grid);
+        await OpenAsync(grid, "Category");
+        await TickAsync(grid, "Dry Goods");
+        Items(grid).Should().Equal("Flour", "Sugar");
+
+        await OpenAsync(grid, "Item");
+        Ticks(grid).Should().Equal("+All found", "+Flour", "+Sugar");
+        await TickAsync(grid, "Sugar");
+        Items(grid).Should().Equal("Flour");
+        Ticks(grid).Should().Equal("All found", "+Flour", "Sugar");
+
+        await OpenAsync(grid, "Category");
+        await TickAsync(grid, "All");
+        Items(grid).Should().Equal(["Flour", "Butter"], "the butter's tick was never taken off");
+        _lines.Add(new("Sprinkles", "Dry Goods", 2m));
+        grid.Render();
+        Items(grid).Should().Equal(["Flour", "Butter", "Sprinkles"], "it's still by the text");
+        Items(Render(context, _kept)).Should().Equal("Flour", "Butter", "Sprinkles");
+
+        // Opened only to look, and closed by Enter.
+        await OpenAsync(grid, "Item");
+        await EnterAsync(grid);
+        Items(grid).Should().Equal("Flour", "Butter", "Sprinkles");
+
+        await TickAsync(grid, "All found");
+        Items(grid).Should().Equal("Flour", "Butter", "Sugar", "Sprinkles");
+    }
+
+    /// <summary>With every tick there is in the list taken off, the text still finds the lines another column's filter leaves out.</summary>
+    [Test]
+    public async Task The_last_tick_in_a_list_that_another_filter_narrows_leaves_the_search_as_it_is()
+    {
+        await using var context = AppServices.NewContext();
+        var grid = Render(context, ["find\tItem\tr", "show\tCategory\tDry Goods"]);
+        await OpenAsync(grid, "Item");
+        await TickAsync(grid, "Sugar");
+        await TickAsync(grid, "Flour");
+
+        Items(grid).Should().BeEmpty();
+        Ticks(grid).Should().Equal("All found", "Flour", "Sugar");
+        Items(Render(context, _kept)).Should().BeEmpty();
+
+        await OpenAsync(grid, "Category");
+        await TickAsync(grid, "All");
+        Items(grid).Should().Equal("Butter");
+    }
+
+    [Test]
+    public async Task A_second_search_found_adds_to_the_first_and_leaves_as_it_came()
+    {
+        await using var context = AppServices.NewContext();
+        var grid = Render(context, ["find\tItem\tflo", "show\tCategory\tDairy"]);
+        await OpenAsync(grid, "Item");
+        await SearchAsync(grid, "egg");
+        await TickAsync(grid, "All found");
+        Items(grid).Should().Equal("Eggs");
+
+        await OpenAsync(grid, "Category");
+        await TickAsync(grid, "All");
+        Items(grid).Should().Equal(["Flour", "Eggs"], "the list hadn't the flour as the eggs were added");
+
+        await OpenAsync(grid, "Item");
+        await SearchAsync(grid, "egg");
+        await TickAsync(grid, "All found");
+        Items(grid).Should().Equal("Flour");
+    }
+
+    [Test]
+    public async Task With_the_last_tick_taken_off_a_search_every_line_shows_again()
+    {
+        await using var context = AppServices.NewContext();
+        var grid = Render(context, ["find\tItem\tflo"]);
+        Items(grid).Should().Equal("Flour");
+
+        await OpenAsync(grid, "Item");
+        await TickAsync(grid, "Flour");
+
+        Items(grid).Should().HaveCount(5);
+        _kept.Should().BeEmpty();
+    }
+
+    /// <summary>An empty cell has no text for a search to find, only a name in the list: a few letters of that are some other value's.</summary>
+    [Test]
+    public async Task A_search_finds_the_empty_cells_by_their_name_alone()
+    {
+        await using var context = AppServices.NewContext();
+        var grid = Render(context);
+        await OpenAsync(grid, "Category");
+
+        await SearchAsync(grid, "a");
+        Ticks(grid).Should().Equal("All found", "Dairy");
+        await EnterAsync(grid);
+        Items(grid).Should().Equal("Eggs", "Butter");
+
+        await SearchAsync(grid, "blank");
+        Ticks(grid).Should().Equal("All found", "(Blanks)");
+        await EnterAsync(grid);
+        Items(grid).Should().Equal("Twine");
+    }
+
     /// <summary>A report of a month with nothing in it: the filter kept from the last one can still be taken off.</summary>
     [Test]
     public async Task All_takes_a_filter_off_though_the_table_has_no_line()

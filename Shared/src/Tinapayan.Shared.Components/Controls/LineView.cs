@@ -23,8 +23,18 @@ internal sealed class LineView<TRow>
 
     public ColumnFilter FilterOf(string column) => _filters.GetValueOrDefault(column, ColumnFilter.None);
 
-    /// <summary>Only the lines <paramref name="filter"/> leaves of the column from now on.</summary>
-    public void FilterBy(string column, ColumnFilter filter)
+    /// <summary>
+    /// Only the lines <paramref name="filter"/> leaves of the column from now on, as it was changed in the column's list: every
+    /// one again once the last tick is taken off. A tick counts though the list hasn't it, a value found by a text only in
+    /// <paramref name="lines"/> that another column's filter leaves out.
+    /// </summary>
+    public void FilterBy(LineColumn<TRow> column, ColumnFilter filter, IReadOnlyList<TRow> lines)
+    {
+        var isSpent = filter.Unticked.Count > 0 && filter.Ticked.Count == 0 && !lines.Any(line => filter.Shows(TextOf(column, line)));
+        FilterBy(column.Title, isSpent ? ColumnFilter.None : filter);
+    }
+
+    private void FilterBy(string column, ColumnFilter filter)
     {
         if (filter.LeavesLinesOut)
         {
@@ -86,7 +96,8 @@ internal sealed class LineView<TRow>
     [
         .. SortedBy is null ? Enumerable.Empty<string>() : [$"{(IsReversed ? "sort-down" : "sort")}\t{SortedBy}"],
         .. _filters.SelectMany(filter => filter.Value.Ticked.Select(value => $"show\t{filter.Key}\t{value}")),
-        .. _filters.Where(filter => filter.Value.Text.Length > 0).Select(filter => $"find\t{filter.Key}\t{filter.Value.Text}"),
+        .. _filters.SelectMany(filter => filter.Value.Texts.Select(text => $"find\t{filter.Key}\t{text}")),
+        .. _filters.SelectMany(filter => filter.Value.Unticked.Select(value => $"leave\t{filter.Key}\t{value}")),
     ];
 
     /// <summary>
@@ -104,7 +115,7 @@ internal sealed class LineView<TRow>
         foreach (var column in columns.Where(c => c.Filters))
         {
             var filter = lines.Where(line => line is [_, var title, _] && title == column.Title).ToLookup(line => line[0], line => line[2]);
-            FilterBy(column.Title, new(filter["show"].ToHashSet(), filter["find"].LastOrDefault() ?? ""));
+            FilterBy(column.Title, new([.. filter["find"]], filter["show"].ToHashSet(), filter["leave"].ToHashSet()));
         }
     }
 }

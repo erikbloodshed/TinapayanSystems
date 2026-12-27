@@ -135,7 +135,7 @@
 @if (IsSortable && Columns!.FirstOrDefault(c => c.Filters && c.Title == _filtering) is { } filtered)
 {
     <LineFilter @key="filtered.Title" ID="@FilterId" Title="@filtered.Title" Values="_filterValues" Filter="_view.FilterOf(filtered.Title)"
-                FilterChanged="filter => FilterAsync(filtered.Title, filter)" Closed="() => CloseFilter(filtered.Title)" />
+                FilterChanged="filter => FilterAsync(filtered, filter)" Closed="() => CloseFilter(filtered.Title)" />
 }
 
 @code {
@@ -421,9 +421,9 @@
         return ViewChangedAsync();
     }
 
-    private Task FilterAsync(string column, ColumnFilter filter)
+    private Task FilterAsync(LineColumn<TRow> column, ColumnFilter filter)
     {
-        _view.FilterBy(column, filter);
+        _view.FilterBy(column, filter, Items);
         return ViewChangedAsync();
     }
 
