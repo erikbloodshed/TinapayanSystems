@@ -1431,6 +1431,35 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
+    public Task Copy_asks_about_changes_first_and_leaves_out_ones_thrown_away() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var buyer = w.Buyer;
+        var id = await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(new PurchaseOrderDetail(
+            0, null, PurchaseOrderStatus.Placed, new DateOnly(2026, 12, 9), w.Mills, null, "As saved", null, 0, null, null,
+            [new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 4m, 1250m)]), null), Cancellation);
+        using var view = await ViewAsync(buyer, w.BuyerUser);
+        view.OpensInPlace = true;
+        var answer = UnsavedChangesAnswer.DontSave;
+        using var answers = view.ConfirmUnsavedChanges.RegisterHandler(question => question.SetOutput(answer));
+        view.OpenRecord(id);
+        var form = view.Form!;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady && form.EditingId == id);
+
+        form.Remarks = "Thrown away";
+        form.Lines[0].Quantity = 9m;
+        await form.CopyCommand.ExecuteAsync();
+        (view.Form!.EditingId, view.Form.Remarks, view.Form.Lines.Select(l => l.Quantity).First()).Should().Be((0, "As saved", (decimal?)4m));
+
+        view.OpenRecord(id);
+        await Settle.UntilAsync(form, () => view.Form is { AreDetailsReady: true } opened && opened.EditingId == id);
+        (form, answer) = (view.Form!, UnsavedChangesAnswer.Save);
+        form.Remarks = "Saved on the way";
+        await form.CopyCommand.ExecuteAsync();
+        (view.Form!.EditingId, view.Form.Remarks).Should().Be((0, "Saved on the way"));
+    });
+
+    [Test]
     public Task The_list_says_All_received_only_once_every_line_has_come_whatever_the_percentage_rounds_to() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();

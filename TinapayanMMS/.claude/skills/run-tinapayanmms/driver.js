@@ -2,7 +2,7 @@
 // and screenshots go to the page, not to the mouse or the screen. Run by driver.ps1, which sets NODE_PATH and SHOTS.
 //   node driver.js <port> ready
 //   node driver.js <port> shot <name>
-//   node driver.js <port> go <address> [name]          a screen's address: items, items/42, reports
+//   node driver.js <port> go <address> [name]          a screen's address: items, items/42, reports/low-stock
 //   node driver.js <port> click <selector> [name]      a Playwright selector: "text=Items", "button[aria-label='Close']"
 //   node driver.js <port> type <text> [name]           into what has the cursor
 //   node driver.js <port> press <key> [name]           Enter, Escape, Control+k, ...
@@ -93,8 +93,8 @@ const NOT_DRAWING = "FAIL the web view draws no frames, so no dialog can open: w
 const recordScreens = [];
 
 async function smoke(page, quiet) {
-  const screens = ['home', 'items', 'suppliers', 'purchase-orders', 'material-transfers', 'returns', 'stock-control', 'reorder-stock',
-    'reports', 'reports/stock-card', 'reports/consumption', 'reports/low-stock', 'reports/purchase-order-status'];
+  const screens = ['home', 'items', 'suppliers', 'purchase-orders', 'material-transfers', 'returns', 'stock-control/wastage', 'reorder-stock',
+    'reports/stock-on-hand', 'reports/stock-card', 'reports/consumption', 'reports/low-stock', 'reports/purchase-order-status'];
   // The web view asks for a favicon on every move, which the app hasn't ("Failed to load resource:
   // net::ERR_ADDRESS_UNREACHABLE", the address only in the message's location): not a failure.
   const consoleErrors = [];

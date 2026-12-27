@@ -36,7 +36,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File $P file "C:\...\out.csv" ".data-ta
 pwsh -NoProfile -ExecutionPolicy Bypass -File $P close                       # the title bar's Close
 ```
 
-Addresses: `home`, `items`, `suppliers`, `purchase-orders`, `material-transfers`, `returns`, `stock-control`, `reorder-stock`, `reports/low-stock` and the other reports
+Addresses: `home`, `items`, `suppliers`, `purchase-orders`, `material-transfers`, `returns`, `stock-control/wastage`, `reorder-stock`, `reports/low-stock` and the other reports
 (a record screen's record is `<screen>/<id>`), and `not-found`. Settings is a dialog over the screen
 (`.settings-dialog.e-popup-open`), opened by the Menu (`#main-menu-button`, then `.main-menu-module` and `.main-menu-entry` by their text),
 closed by its ✕ (`.settings-dialog .e-dlg-closeicon-btn`). The title bar's buttons are named: Lock,

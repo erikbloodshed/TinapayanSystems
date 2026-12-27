@@ -1,8 +1,0 @@
-@page "/stock-control"
-@inject NavigationManager Navigation
-
-@* Stock Control by its own address (the Vim keys' :stock): opens its first view, Wastage. *@
-
-@code {
-    protected override void OnInitialized() => Navigation.NavigateTo("stock-control/wastage", replace: true);
-}

@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Components.Vim;
 using Tinapayan.Shared.Components.Settings;
@@ -12,19 +13,23 @@ namespace TinapayanMMS.Components.Tests.Vim;
 public class VimKeysStateTests
 {
     [Test]
+    [Arguments("ho", "home")]
     [Arguments("items", "items")]
     [Arguments("sup", "suppliers")]
     [Arguments("pu", "purchase-orders")]
     [Arguments("tra", "material-transfers")]
     [Arguments("ret", "returns")]
-    [Arguments("sto", "stock-control")]
-    [Arguments("rep", "reports")]
-    public async Task A_screens_command_gives_its_address(string line, string url)
+    [Arguments("sto", "stock-control/wastage")]
+    [Arguments("rep", "reports/stock-on-hand")]
+    public async Task A_screens_command_opens_it(string line, string address)
     {
         await using var context = AppServices.NewContext();
         var keys = context.Services.GetRequiredService<VimKeysState>();
+        var navigation = context.Services.GetRequiredService<NavigationManager>();
 
-        keys.Run(line).Should().Be(new VimCommandResult(Url: url));
+        keys.Run(line).Should().Be(new VimCommandResult(), "the page has nothing left to do");
+
+        navigation.ToBaseRelativePath(navigation.Uri).Should().Be(address);
     }
 
     [Test]

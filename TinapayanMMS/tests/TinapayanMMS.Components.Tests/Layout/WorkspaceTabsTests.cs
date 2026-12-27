@@ -7,6 +7,7 @@ using Tinapayan.Shared.Components.Settings;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.Components.Layout;
 using TinapayanMMS.Components.Tests.Fixtures;
+using TinapayanMMS.Components.Vim;
 using TinapayanMMS.Presentation.Items;
 using TinapayanMMS.Presentation.Suppliers;
 using TinapayanMMS.UseCases.Items;
@@ -151,6 +152,21 @@ public class WorkspaceTabsTests
         await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock", "Reorder Stock"));
         ShownItem(context).Should().NotBeSameAs(form);
         ShownItem(context).Name.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task A_screen_named_in_Vims_command_line_takes_the_tab_showing_with_the_most_open_too()
+    {
+        await using var context = AppServices.NewContext();
+        var error = ErrorOf(context);
+        var strip = await OpenAsync(context, [.. Enumerable.Repeat("home", WorkspaceState.MostTabs - 1), "items"]);
+        await strip.InvokeAsync(() => ShownItem(context).Name = "Cake Flour");
+
+        await AnsweringAsync(context, strip, UnsavedChangesAnswer.DontSave, () =>
+            strip.InvokeAsync(() => context.Services.GetRequiredService<VimKeysState>().Run("stock")));
+
+        await strip.WaitForAssertionAsync(() => At(context).Should().Be("stock-control/wastage"));
+        (Titles(strip).Contains("Cake Flour"), strip.FindAll(".record-tab").Count, error()).Should().Be((false, WorkspaceState.MostTabs, null));
     }
 
     [Test]

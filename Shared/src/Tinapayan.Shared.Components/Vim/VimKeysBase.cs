@@ -50,7 +50,7 @@ public abstract class VimKeysBase(Func<bool> isSavedOn, VimCommandLine commands)
 
     /// <summary>
     /// Runs what's typed after <c>:</c>. Each command runs the screen's own command, as its button does, so it asks and
-    /// checks and saves exactly as a click would; a screen goes into the address for the browser to open.
+    /// checks and saves exactly as a click would; one that names a screen opens it (<see cref="OpenScreen"/>).
     /// </summary>
     public VimCommandResult Run(string line)
     {
@@ -63,7 +63,7 @@ public abstract class VimKeysBase(Func<bool> isSavedOn, VimCommandLine commands)
         var screen = shown as IRecordScreen;
         return command.Kind switch
         {
-            VimCommandKind.Screen => new VimCommandResult(Url: command.Url),
+            VimCommandKind.Screen => OpenScreen(command.Url!),
             VimCommandKind.Settings => OpenSettings(),
             VimCommandKind.Print => Print(shown),
             VimCommandKind.Sync => Sync(),
@@ -77,6 +77,9 @@ public abstract class VimKeysBase(Func<bool> isSavedOn, VimCommandLine commands)
             _ => new VimCommandResult(),
         };
     }
+
+    /// <summary>A screen's command: its address goes back for the browser to open, unless the app opens the screen itself.</summary>
+    protected virtual VimCommandResult OpenScreen(string url) => new(Url: url);
 
     /// <summary><c>:settings</c>.</summary>
     protected abstract VimCommandResult OpenSettings();

@@ -222,10 +222,10 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
 
     private PurchaseOrderFormSnapshot? _copying;
 
-    /// <summary>Copy: a new order like <paramref name="copy"/>, in the list as New does.</summary>
-    internal Task CopyAsync(PurchaseOrderFormSnapshot copy) => AfterUnsavedChangesAsync(() =>
+    /// <summary>Copy: a new order like the one in <paramref name="form"/>, less any changes thrown away first, in the list as New does.</summary>
+    internal Task CopyAsync(PurchaseOrderForm form) => AfterUnsavedChangesAsync(() =>
     {
-        _copying = copy;
+        _copying = form.Snapshot();
         try
         {
             List.NewInList();

@@ -518,7 +518,7 @@ public sealed class WorkspaceState : IDisposable
 
     private void OnMoved(object? sender, LocationChangedEventArgs e) => Arrive(_navigation.ScreenPath(), e.HistoryEntryState == AddressMove.Replaced);
 
-    // The window shows path now. While it's a bare address no screen is at (stock-control), its page moves on from it.
+    // The window shows path now. While it's one no screen is at (the start's), its page moves on from it.
     private void Arrive(string path, bool isReplaced)
     {
         _arrivedAt = path;
