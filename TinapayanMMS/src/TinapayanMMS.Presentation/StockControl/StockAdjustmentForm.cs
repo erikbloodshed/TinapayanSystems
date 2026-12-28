@@ -75,8 +75,11 @@ public sealed class StockAdjustmentLineRow : ObservableRow
 
     public string Sublocation { get => _sublocation; set => RaiseAndSetIfChanged(ref _sublocation, value ?? string.Empty); }
 
-    /// <summary>What's on hand at the place as the form last read it: 0 for another place.</summary>
-    public decimal OnHand => Place?.Quantity ?? 0m;
+    /// <summary>What was on hand as the form was posted or declined, saved with it; none on a draft, which follows the stock.</summary>
+    public decimal? Before { get; init; }
+
+    /// <summary>What was on hand before the change: on a draft, at the place as the form last read it, 0 for another place.</summary>
+    public decimal OnHand => Before ?? Place?.Quantity ?? 0m;
 
     private decimal? _change;
 
@@ -116,11 +119,11 @@ public sealed class StockAdjustmentLineRow : ObservableRow
     public bool IsBlank => Item is null && Place is null && Change is null && Location is null;
 
     public StockAdjustmentLineSnapshot ToSnapshot() => new(
-        Item?.Id, Place?.LocationId ?? Location?.Id, Place?.Sublocation ?? Sublocation, Change, Reason, TypedInUnitId);
+        Item?.Id, Place?.LocationId ?? Location?.Id, Place?.Sublocation ?? Sublocation, Change, Reason, TypedInUnitId, Before);
 }
 
 public sealed record StockAdjustmentLineSnapshot(
-    int? ItemId, int? LocationId, string Sublocation, decimal? Change, WastageReason? Reason, int? TypedInUnitId = null);
+    int? ItemId, int? LocationId, string Sublocation, decimal? Change, WastageReason? Reason, int? TypedInUnitId = null, decimal? Before = null);
 
 public sealed record StockAdjustmentFormSnapshot(int EditingId, DateOnly AdjustedOn, string Remarks, IReadOnlyList<StockAdjustmentLineSnapshot> Lines)
     : IFormSnapshot<StockAdjustmentFormSnapshot>
@@ -372,7 +375,8 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
                 detail.Id, detail.AdjustedOn, detail.Remarks ?? string.Empty,
                 [.. detail.Lines.Select(l => new StockAdjustmentLineSnapshot(
                     l.ItemId, l.LocationId, l.Sublocation, l.Change, l.WastageReason,
-                    Choices.Items.FirstOrDefault(i => i.Id == l.ItemId)?.StandardUnitId))]));
+                    Choices.Items.FirstOrDefault(i => i.Id == l.ItemId)?.StandardUnitId,
+                    detail.Status is AdjustmentStatus.Posted or AdjustmentStatus.Declined ? l.Before : null))]));
         });
         AreDetailsReady = true;
         History.Clear();
@@ -427,18 +431,19 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
     }
 
     // A wastage line has no Location column to name a place by, so one whose place has nothing left now (all of it wasted,
-    // say) keeps it, at 0; an adjustment's names it by its Location and Shelf, as a new place's line does.
+    // say) keeps it; an adjustment's names it by its Location and Shelf, as a new place's line does.
     private StockAdjustmentLineRow RowOf(StockAdjustmentLineSnapshot line)
     {
         var place = PlaceOf(line);
         if (place is null && IsWastage && line is { ItemId: { } itemId, LocationId: { } locationId })
         {
             var location = Choices.Locations.FirstOrDefault(l => l.Id == locationId)?.Name ?? "?";
-            place = new StockAtPlace(itemId, locationId, location, line.Sublocation, 0m);
+            place = new StockAtPlace(itemId, locationId, location, line.Sublocation, line.Before ?? 0m);
         }
 
         var row = new StockAdjustmentLineRow
         {
+            Before = line.Before,
             Item = Choices.Items.FirstOrDefault(i => i.Id == line.ItemId),
             Place = place,
             Reason = line.Reason,
@@ -454,11 +459,13 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         return row;
     }
 
-    // The item's place as the choices have it, with what's there; none for a place it has no stock at, which the line
-    // names by its location and sublocation.
+    // The item's place as the choices have it, with what's there, or what was there before a posted line's change; none for
+    // a place it has no stock at, which the line names by its location and sublocation.
     private StockAtPlace? PlaceOf(StockAdjustmentLineSnapshot line) =>
         Choices.Places.FirstOrDefault(p => p.ItemId == line.ItemId && p.LocationId == line.LocationId
-            && string.Equals(p.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase));
+            && string.Equals(p.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase)) is { } place
+            ? place with { Quantity = line.Before ?? place.Quantity }
+            : null;
 
     private StockAdjustmentLineRow Watched(StockAdjustmentLineRow row)
     {
@@ -550,7 +557,8 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
             row.Location = row.Location is { } at ? Choices.Locations.FirstOrDefault(x => x.Id == at.Id) : null;
             if (row.Place is { } place)
             {
-                row.Place = PlaceOf(new StockAdjustmentLineSnapshot(place.ItemId, place.LocationId, place.Sublocation, null, null)) ?? place with { Quantity = 0m };
+                row.Place = PlaceOf(new StockAdjustmentLineSnapshot(place.ItemId, place.LocationId, place.Sublocation, null, null, Before: row.Before))
+                    ?? place with { Quantity = row.Before ?? 0m };
             }
         }
 

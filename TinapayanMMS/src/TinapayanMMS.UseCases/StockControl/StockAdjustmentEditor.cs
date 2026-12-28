@@ -174,16 +174,17 @@ internal sealed class StockAdjustmentEditor(
 
     internal static string Words(AdjustmentStatus status) => status.ToString().ToLowerInvariant();
 
-    // What's on hand at each line's place now, as its Before.
+    // What's on hand at each line's place now, as its Before; of two lines at one place, the second's is what the first leaves.
     private async Task SetBeforeAsync(IReadOnlyList<StockAdjustmentLine> lines, CancellationToken cancellationToken)
     {
         foreach (var itemId in lines.Select(l => l.ItemId).Distinct())
         {
-            var places = await reads.StockOfAsync(itemId, cancellationToken);
+            var held = (await reads.StockOfAsync(itemId, cancellationToken)).ToDictionary(p => (p.LocationId, p.Sublocation.ToUpperInvariant()), p => p.Quantity);
             foreach (var line in lines.Where(l => l.ItemId == itemId))
             {
-                line.Before = places.FirstOrDefault(p => p.LocationId == line.LocationId
-                    && string.Equals(p.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase))?.Quantity ?? 0m;
+                var place = (line.LocationId, line.Sublocation.ToUpperInvariant());
+                line.Before = held.GetValueOrDefault(place);
+                held[place] = line.Before + line.Change;
             }
         }
     }

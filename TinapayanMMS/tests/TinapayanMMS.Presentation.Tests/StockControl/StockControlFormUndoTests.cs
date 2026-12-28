@@ -224,7 +224,7 @@ public class StockControlFormUndoTests
     });
 
     // A wastage report has no Location column: a line whose place has nothing left now (all of it wasted, here) still
-    // names its place, at 0, on the screen and on the printout.
+    // names its place, with what was there, on the screen and on the printout.
     [Test]
     public Task A_wastage_line_keeps_its_place_once_nothing_is_left_there() => UiThread.RunAsync(() =>
     {
@@ -237,9 +237,40 @@ public class StockControlFormUndoTests
         Open(view, () => view.OpenRecord(7));
         var form = view.Form!;
 
-        form.Lines.Where(l => !l.IsBlank).Should().ContainSingle().Which.Place.Should().Be(new StockAtPlace(1, 2, "Chiller", "C9", 0m));
+        form.Lines.Where(l => !l.IsBlank).Should().ContainSingle().Which.Place.Should().Be(new StockAtPlace(1, 2, "Chiller", "C9", 4m));
         FormPrintouts.Of(form, new DateTime(2026, 12, 9)).Tables.Single().Rows.Single()[1].Should().Be("Chiller/C9");
         return Task.CompletedTask;
+    });
+
+    // Flour is at 30 in A1 now and at none in C9; a draft follows that, and what's posted or declined keeps what was there then.
+    [Test]
+    [Arguments(AdjustmentStatus.Posted, "5", "12", "4", "1")]
+    [Arguments(AdjustmentStatus.Declined, "5", "12", "4", "1")]
+    [Arguments(AdjustmentStatus.Draft, "30", "37", "0", "-3")]
+    public Task A_posted_adjustment_shows_what_was_on_hand_before_it(AdjustmentStatus status, string onHand, string after, string emptied, string emptiedAfter) => UiThread.RunAsync(async () =>
+    {
+        var stand = new Stand
+        {
+            Saved = new StockAdjustmentDetail(7, AdjustmentKind.Adjustment, "ADJ-2026-0001", status, new DateOnly(2026, 12, 9), null, null, 1, null, null, null, null,
+                [new StockAdjustmentLineDetail(1, 1, "A1", 5m, 7m, null), new StockAdjustmentLineDetail(1, 2, "C9", 4m, -3m, null)]),
+        };
+        using var view = new AdjustmentsState(new StockAdjustmentServices(stand, stand, stand), Keeper(), new InMemoryViewStateStore(), Clock(), Logger);
+        Open(view, () => view.OpenRecord(7));
+        var form = view.Form!;
+
+        ShouldShow();
+        form.HasUnsavedChanges.Should().BeFalse();
+
+        await view.LoadCommand.ExecuteAsync();
+        ShouldShow();
+        form.HasUnsavedChanges.Should().BeFalse("the stock read again changes nothing typed");
+
+        void ShouldShow()
+        {
+            var lines = form.Lines.Where(l => !l.IsBlank).ToList();
+            form.PlaceText(lines[0].Place!).Should().Be($"Warehouse/A1 · {onHand} kg");
+            FormPrintouts.Of(form, new DateTime(2026, 12, 9)).Tables.Single().Rows.Select(r => (r[2], r[4])).Should().Equal((onHand, after), (emptied, emptiedAfter));
+        }
     });
 
     [Test]

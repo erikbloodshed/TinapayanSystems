@@ -724,7 +724,8 @@ sorts its lines.
 - **Adjustments** set the quantity at a place right. Pick the item and the **Place** it's at, then type the **New Qty**
   or the **Difference** (each fills the other in). For stock found at a place the item isn't at yet, or opening stock,
   leave the Place empty and pick its **Location** and **Shelf** instead. It's saved and
-  posted (ADJ-2026-0001) as wastage is.
+  posted (ADJ-2026-0001) as wastage is. Once posted, **On Hand** and **New Qty** stay as they were then, on the form and its
+  printout, whatever comes or goes after.
 - **Count Sheets** count what's on the shelves. Pick a **Location** and press **Add by Location**: every item there comes in, with
   how much the system holds of it (**Expected**). Do it again for another location, or type a line in the table: pick the item, then its
   place. Type each line's **Counted** as you count; the **Difference** shows beside it. An item is on one line for each place it's at.

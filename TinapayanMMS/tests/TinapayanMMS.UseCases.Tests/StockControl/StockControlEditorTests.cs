@@ -54,6 +54,22 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     }
 
     [Test]
+    public async Task Of_two_lines_at_one_place_the_second_starts_from_what_the_first_leaves()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        using var qa = w.Qa;
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 10m);
+        StockAdjustmentLineDetail Line(string shelf, decimal change) => new(w.Flour, Location.WarehouseId, shelf, 0m, change, null);
+
+        var id = await UseCase<IStockAdjustmentEditor>(keeper).PostAsync(Adjustment(0, [Line("A1", -3m), Line("B2", 4m), Line("a1", -2m)]), Cancellation);
+
+        var posted = await UseCase<IStockAdjustmentQueries>(keeper).GetAsync(id, Cancellation);
+        posted.Lines.Select(l => (l.Before, l.Change)).Should().Equal((10m, -3m), (0m, 4m), (7m, -2m));
+        (await TotalAsync(w)).Should().Be(9m);
+    }
+
+    [Test]
     public async Task One_draft_posted_on_two_PCs_at_once_is_posted_once()
     {
         var w = await WorldAsync();
