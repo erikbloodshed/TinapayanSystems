@@ -274,10 +274,28 @@ public class MainMenuTests
             "New Purchase Order", "Purchase Order List", "Unreceived", "Recent", "New Supplier", "Supplier List", "Reorder Stock"));
     }
 
+    /// <summary>A clock whose timers never go off: the pointer is on the entries before the module's wait is over, however slow the PC.</summary>
+    private sealed class StillClock : TimeProvider
+    {
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) => new Unwound();
+
+        private sealed class Unwound : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+
+            public void Dispose()
+            {
+            }
+
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
+    }
+
     [Test]
     public async Task A_module_only_crossed_on_the_way_to_an_entry_isnt_shown()
     {
         await using var context = AppServices.NewContext();
+        context.Services.AddSingleton<TimeProvider>(new StillClock());
         var menu = await OpenAsync(context);
         await menu.InvokeAsync(menu.Instance.PointerMovedAsync);
 
