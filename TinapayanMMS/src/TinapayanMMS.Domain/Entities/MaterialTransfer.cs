@@ -126,4 +126,13 @@ public sealed class IssuedLine : ISettledLine
     public string SettledSublocation { get; set; } = string.Empty;
 
     public bool SettledBringsStock { get; set; }
+
+    /// <summary>
+    /// What <see cref="SettledItemId"/> cost as it was first transferred, any VAT in it (docs/adr/0061), of a unit worth
+    /// <see cref="SettledCostFactor"/> standard units; null until then, with no price known of it, or from before costs were kept.
+    /// </summary>
+    public decimal? SettledUnitCost { get; set; }
+
+    /// <summary>How many standard units <see cref="SettledUnitCost"/> is for; null with no cost.</summary>
+    public decimal? SettledCostFactor { get; set; }
 }

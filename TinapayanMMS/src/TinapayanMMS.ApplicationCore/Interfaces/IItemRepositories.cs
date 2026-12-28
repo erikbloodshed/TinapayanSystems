@@ -20,6 +20,9 @@ public interface IItemRepository
     /// <summary>The catalog entries of a supplier, with their items.</summary>
     Task<IReadOnlyList<(SupplierItem Entry, Item Item)>> CatalogOfAsync(int supplierId, CancellationToken cancellationToken);
 
+    /// <summary>Every price there is, each with its item: read at once, so a price is of the purchasing unit its item says.</summary>
+    Task<IReadOnlyList<(SupplierItem Entry, Item Item)>> PricedItemsAsync(CancellationToken cancellationToken);
+
     /// <summary>Every supplier's catalog entries.</summary>
     Task<IReadOnlyList<SupplierItem>> CatalogEntriesAsync(CancellationToken cancellationToken);
 

@@ -34,7 +34,7 @@ public interface IMaterialTransferEditor
 
     /// <summary>
     /// Saves it, then takes out of stock what each line says less what it took before, puts back what a line taken off took,
-    /// and locks it; its id.
+    /// and locks it; its id. A line with no cost yet takes what its item costs now (docs/adr/0061).
     /// </summary>
     Task<int> TransferAsync(MaterialTransferSaveRequest request, CancellationToken cancellationToken);
 
@@ -81,7 +81,8 @@ internal sealed class MaterialTransferQueries(
             [.. (await departments.GetAllAsync(cancellationToken)).Select(d => new DepartmentDetail(d.Id, d.Name, d.IsActive))],
             [.. (await stock.AllStockAsync(cancellationToken)).Select(s => new PlaceStock(s.ItemId, s.LocationId, s.Location, s.Sublocation, s.Quantity))],
             ReceivingFields.Of(stores),
-            stores.AllowsNegativeStock);
+            stores.AllowsNegativeStock,
+            await ItemCosts.OfAsync(items, cancellationToken));
     }
 }
 
@@ -221,6 +222,7 @@ internal sealed class MaterialTransferEditor(
             {
                 (line.SettledItemId, line.SettledStandardQuantity, line.SettledLocationId, line.SettledSublocation, line.SettledBringsStock) =
                     (was.SettledItemId, was.SettledStandardQuantity, was.SettledLocationId, was.SettledSublocation, was.SettledBringsStock);
+                (line.SettledUnitCost, line.SettledCostFactor) = (was.SettledUnitCost, was.SettledCostFactor);
             }
             else
             {
@@ -263,6 +265,7 @@ internal sealed class MaterialTransferEditor(
         }
 
         transfer.Lines.RemoveAll(l => l.Removed);
+        await CostAsync(transfer.Lines, cancellationToken);
         foreach (var line in transfer.Lines)
         {
             SettledLines.Settle(line);
@@ -272,6 +275,24 @@ internal sealed class MaterialTransferEditor(
         transfer.Status = transfer.Lines.Count > 0 ? MaterialTransferStatus.Transferred : MaterialTransferStatus.Draft;
         await transfers.SaveAsync(transfer, cancellationToken);
         return [.. postings.Select(p => p.ItemId).Distinct()];
+    }
+
+    // What each line costs as it leaves (docs/adr/0061), before it's settled: one that has a cost of the item it last moved keeps
+    // it, however often it's transferred again.
+    private async Task CostAsync(IReadOnlyList<IssuedLine> lines, CancellationToken cancellationToken)
+    {
+        var uncosted = lines.Where(l => l.SettledUnitCost is null || l.SettledItemId != l.ItemId).ToList();
+        if (uncosted.Count == 0)
+        {
+            return;
+        }
+
+        var costs = (await ItemCosts.OfAsync(items, cancellationToken)).ToDictionary(c => c.ItemId);
+        foreach (var line in uncosted)
+        {
+            var cost = costs.GetValueOrDefault(line.ItemId);
+            (line.SettledUnitCost, line.SettledCostFactor) = (cost?.Price, cost?.Factor);
+        }
     }
 
     // Materials leaving for the department, or a correction putting back what a line took.

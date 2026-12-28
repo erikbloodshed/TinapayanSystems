@@ -20,12 +20,12 @@ namespace TinapayanMMS.Presentation.MaterialTransfers;
 /// a table, as the department's slip has them. Save keeps it as a draft and moves no stock; Transfer saves it, takes its
 /// lines out of stock, and locks it; Reopen unlocks it, and the next Transfer moves only what changed.
 /// </summary>
-public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
+public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTransferFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
     private static readonly string[] SavedProperties =
     [
         nameof(Status), nameof(StatusText), nameof(Number), nameof(RaisedText), nameof(TabTitle), nameof(CanEditLines), nameof(ShowsTransferred),
-        nameof(TakenOffText),
+        nameof(TakenOffText), nameof(TotalText), nameof(UncostedText),
     ];
 
     private readonly MaterialTransfersState _view;
@@ -529,6 +529,7 @@ public sealed class MaterialTransferForm : RecordScreenState<MaterialTransferFor
         }
 
         RaisePropertyChanged(nameof(CanTransfer));
+        RaisePropertyChanged(nameof(TotalText));
         History.RefreshDirty();
     }
 

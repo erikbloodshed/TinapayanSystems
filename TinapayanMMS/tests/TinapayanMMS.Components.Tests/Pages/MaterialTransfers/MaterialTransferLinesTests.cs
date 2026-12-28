@@ -68,7 +68,7 @@ public class MaterialTransferLinesTests
         view.FindAll(".material-lines input").Should().BeEmpty();
         view.FindAll(".remove-line").Should().BeEmpty();
         view.FindAll(".material-lines tr.add-row").Should().ContainSingle().Which.HasAttribute("inert").Should().BeTrue();
-        Column(view, 5).Should().Equal(form.Lines.Select(l => l.IssuedOn!.Value.ToString(DateField.Format, CultureInfo.CurrentCulture)));
+        Column(view, 7).Should().Equal(form.Lines.Select(l => l.IssuedOn!.Value.ToString(DateField.Format, CultureInfo.CurrentCulture)));
         await view.FindAll(".material-lines .sort-heading")[1].ClickAsync(new());
         Column(view, 1).Should().Equal(["Flour", "Yeast", "Salt"], "by the quantity: 2, 12, 100");
     }
@@ -100,7 +100,7 @@ public class MaterialTransferLinesTests
             using var file = File.OpenRead(dialogs.SaveAnswer);
             var sheet = engine.Excel.Workbooks.Open(file).Worksheets[0];
             (sheet.Range[2, 1].Text, sheet.Range[3, 1].Text).Should().Be(("Yeast", "Flour"), "the blank line between them stays out");
-            (sheet.Range[2, 2].Number, sheet.Range[2, 3].Text, sheet.Range[2, 5].DateTime).Should().Be((12.5d, "bg", new DateTime(2026, 12, 3)));
+            (sheet.Range[2, 2].Number, sheet.Range[2, 3].Text, sheet.Range[2, 7].DateTime).Should().Be((12.5d, "bg", new DateTime(2026, 12, 3)));
         }
         finally
         {

@@ -22,7 +22,7 @@ public partial class IssuedLineEntityType
             "TinapayanMMS.Domain.Entities.IssuedLine",
             typeof(IssuedLine),
             baseEntityType,
-            propertyCount: 18,
+            propertyCount: 20,
             foreignKeyCount: 6,
             unnamedIndexCount: 6,
             keyCount: 1);
@@ -113,6 +113,17 @@ public partial class IssuedLineEntityType
         settledBringsStock.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         settledBringsStock.AddAnnotation("Relational:ColumnName", "settled_brings_stock");
 
+        var settledCostFactor = runtimeEntityType.AddProperty(
+            "SettledCostFactor",
+            typeof(decimal?),
+            propertyInfo: typeof(IssuedLine).GetProperty("SettledCostFactor", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(IssuedLine).GetField("<SettledCostFactor>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 6);
+        settledCostFactor.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        settledCostFactor.AddAnnotation("Relational:ColumnName", "settled_cost_factor");
+
         var settledItemId = runtimeEntityType.AddProperty(
             "SettledItemId",
             typeof(int?),
@@ -150,6 +161,17 @@ public partial class IssuedLineEntityType
             maxLength: 50);
         settledSublocation.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         settledSublocation.AddAnnotation("Relational:ColumnName", "settled_sublocation");
+
+        var settledUnitCost = runtimeEntityType.AddProperty(
+            "SettledUnitCost",
+            typeof(decimal?),
+            propertyInfo: typeof(IssuedLine).GetProperty("SettledUnitCost", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(IssuedLine).GetField("<SettledUnitCost>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 6);
+        settledUnitCost.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        settledUnitCost.AddAnnotation("Relational:ColumnName", "settled_unit_cost");
 
         var sortOrder = runtimeEntityType.AddProperty(
             "SortOrder",

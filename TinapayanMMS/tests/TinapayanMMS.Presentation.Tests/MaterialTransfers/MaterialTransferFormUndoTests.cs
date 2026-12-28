@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using CsCheck;
 using Serilog;
@@ -6,6 +7,7 @@ using Tinapayan.Shared.Testing.Screens;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.MaterialTransfers;
+using TinapayanMMS.Presentation.Printing;
 using TinapayanMMS.Presentation.Tests.Fixtures;
 using TinapayanMMS.Tests.Common.Fixtures;
 using TinapayanMMS.UseCases.Accounts;
@@ -63,6 +65,35 @@ public class MaterialTransferFormUndoTests
                 model.ShouldMatch(form.History, form.Snapshot(), $"after {step}");
             }
         }, threads: 1, iter: 200);
+        return Task.CompletedTask;
+    });
+
+    [Test]
+    public Task Its_total_leaves_out_a_line_without_a_cost_and_says_so() => UiThread.RunAsync(() =>
+    {
+        using var view = Opened();
+        var form = view.Form!;
+        TransferLineRow Add(int item, decimal quantity)
+        {
+            var row = form.NewLine();
+            form.Lines.Add(row);
+            row.Item = form.Choices.Items.Single(i => i.Id == item);
+            row.Quantity = quantity;
+            return row;
+        }
+
+        var sugar = Add(2, 3m);
+        (form.UnitCostOf(sugar), form.AmountOf(sugar), form.TotalText, form.UncostedText).Should().Be(
+            ((decimal?)null, (decimal?)null, (string?)null, (string?)"* 1 line without a cost"), "with nothing to add there's no total");
+        var flour = Add(1, 2m);
+        Add(2, 1m);
+
+        (form.UnitCostOf(flour), form.AmountOf(flour)).Should().Be((1250m, 2500m));
+        (form.TotalText, form.UncostedText).Should().Be((2500m.ToString("N2", CultureInfo.CurrentCulture) + " *", "* 2 lines without a cost"));
+        var printed = FormPrintouts.Of(form, new DateTime(2026, 12, 9)).Tables.Single();
+        printed.Columns.Select(c => c.Header).Should().Equal(["Item", "Quantity", "Unit", "Place", "Date", "Unit Cost", "Amount"], "nothing is transferred yet");
+        printed.Total![^1].Should().Be(form.TotalText);
+        printed.Note.Should().Be(form.UncostedText);
         return Task.CompletedTask;
     });
 
@@ -231,7 +262,8 @@ public class MaterialTransferFormUndoTests
             [new DepartmentDetail(1, "Production", true), new DepartmentDetail(2, "Kitchen", true)],
             [new PlaceStock(1, 1, "Warehouse", "A1", 80m), new PlaceStock(1, 1, "Warehouse", "B2", 60m), new PlaceStock(2, 1, "Warehouse", string.Empty, 10m)],
             ReceivingFields.Default,
-            false);
+            false,
+            [new ItemCost(1, 1250m, 25m)]);
 
         public IReadOnlyList<LocationDetail> Locations { get; set; } = All.Locations;
 

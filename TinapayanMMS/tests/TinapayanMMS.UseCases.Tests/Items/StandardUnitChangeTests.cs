@@ -311,4 +311,28 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         static CountSheetSaveRequest Sheet(int id, DateTime? savedAt, CountSheetLineDetail line) =>
             new(new CountSheetDetail(id, null, CountSheetStatus.Open, Today, null, null, null, null, null, null, [line]), savedAt);
     }
+
+    [Test]
+    public async Task What_left_costs_the_same_in_the_new_unit_reopened_or_not()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Receipt(w, (w.Kg, 90m)));
+        await DraftTransferAsync(w, 30m);
+        await DraftTransferAsync(w, 20m);
+        await using (var db = CreateDbContext())
+        {
+            await db.Set<IssuedLine>().ExecuteUpdateAsync(set => set.SetProperty(l => l.SettledItemId, w.Flour).SetProperty(l => l.SettledUnitCost, 1318.75m).SetProperty(l => l.SettledCostFactor, 25m), Cancellation);
+            await db.MaterialTransfers.Where(t => t.Number == "MT-2026-0002").ExecuteUpdateAsync(set => set.SetProperty(t => t.Status, MaterialTransferStatus.Transferred), Cancellation);
+        }
+
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(keeper).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = w.Gram, PurchasingFactor = 25_000m }, flour.UpdatedAt, new UnitConversionAnswer(w.Kg, 1000m)), Cancellation);
+
+        await using var read = CreateDbContext();
+        (await read.Set<IssuedLine>().AsNoTracking().OrderBy(l => l.Id).Select(l => new { l.UnitId, l.Quantity, l.SettledUnitCost, l.SettledCostFactor }).ToListAsync(Cancellation)).Should().Equal(
+            new { UnitId = w.Gram, Quantity = 30_000m, SettledUnitCost = (decimal?)1318.75m, SettledCostFactor = (decimal?)25_000m },
+            new { UnitId = w.Kg, Quantity = 20m, SettledUnitCost = (decimal?)1318.75m, SettledCostFactor = (decimal?)25_000m });
+    }
 }

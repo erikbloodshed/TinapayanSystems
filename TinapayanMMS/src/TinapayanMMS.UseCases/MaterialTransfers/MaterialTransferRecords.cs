@@ -1,3 +1,5 @@
+using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Receiving;
@@ -16,13 +18,14 @@ public sealed record MaterialTransferSummary(
 /// <summary>
 /// A transfer's line: its id (0 for a new one), what's typed, and what was last transferred of it (none until it's first
 /// transferred). A <paramref name="Removed"/> line was taken off after it was transferred: Transfer puts its stock back.
-/// What's settled is the server's: a save takes it from the stored line, never from what's sent.
+/// What's settled is the server's: a save takes it from the stored line, never from what's sent. <paramref name="SettledUnitCost"/>
+/// is what its settled item cost as it was first transferred, of a unit worth <paramref name="SettledCostFactor"/> (docs/adr/0061).
 /// </summary>
 public sealed record IssuedLineDetail(
     int Id, int ItemId, int UnitId, decimal Quantity, int LocationId, string Sublocation, DateOnly IssuedOn,
     decimal UomFactor = 0m, decimal StandardQuantity = 0m, bool BringsStock = true, bool Removed = false,
     int? SettledItemId = null, decimal SettledStandardQuantity = 0m, int? SettledLocationId = null, string SettledSublocation = "",
-    bool SettledBringsStock = false);
+    bool SettledBringsStock = false, decimal? SettledUnitCost = null, decimal? SettledCostFactor = null);
 
 /// <summary>A material transfer as its form edits it.</summary>
 public sealed record MaterialTransferDetail(
@@ -38,10 +41,27 @@ public sealed record MaterialTransferStep(int Id, DateTime? OpenedSavedAt);
 /// <summary>What's at a place of an item, for the place a line is taken from.</summary>
 public sealed record PlaceStock(int ItemId, int LocationId, string Location, string Sublocation, decimal Quantity);
 
-/// <summary>What a transfer's form picks from: the items, their units, the places and what's at each, and the departments.</summary>
+/// <summary>What an item costs now (docs/adr/0061): the last price paid, of a unit worth <paramref name="Factor"/> standard units.</summary>
+public sealed record ItemCost(int ItemId, decimal Price, decimal Factor);
+
+/// <summary>What a transfer's form picks from: the items, their units, the places and what's at each, the departments, and what each item costs now (none for one with no price).</summary>
 public sealed record MaterialTransferChoices(
     IReadOnlyList<ReceivingItemChoice> Items, IReadOnlyList<UnitOfMeasureDetail> Units, IReadOnlyList<LocationDetail> Locations,
-    IReadOnlyList<DepartmentDetail> Departments, IReadOnlyList<PlaceStock> Stock, ReceivingFields Fields, bool AllowsNegativeStock);
+    IReadOnlyList<DepartmentDetail> Departments, IReadOnlyList<PlaceStock> Stock, ReceivingFields Fields, bool AllowsNegativeStock,
+    IReadOnlyList<ItemCost> Costs);
+
+/// <summary>What the items cost now, for a transfer's form to show and its Transfer to keep.</summary>
+internal static class ItemCosts
+{
+    // A price is of one of the item's purchasing unit, else of its standard unit (docs/adr/0052).
+    public static async Task<IReadOnlyList<ItemCost>> OfAsync(IItemRepository items, CancellationToken cancellationToken) =>
+    [
+        .. (await items.PricedItemsAsync(cancellationToken)).GroupBy(p => p.Item.Id)
+            .Select(g => (g.First().Item, Price: CostRules.LastPaid(g.Select(p => p.Entry), g.First().Item.LastSupplierId)))
+            .Where(c => c.Price is not null)
+            .Select(c => new ItemCost(c.Item.Id, c.Price!.Value, c.Item.PurchasingFactor ?? 1m)),
+    ];
+}
 
 /// <summary>A transfer to and from what crosses the wire.</summary>
 internal static class MaterialTransferMapping
@@ -51,7 +71,8 @@ internal static class MaterialTransferMapping
         t.UpdatedAt,
         [.. t.Lines.Select(l => new IssuedLineDetail(
             l.Id, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation, l.IssuedOn, l.UomFactor, l.StandardQuantity, l.BringsStock, l.Removed,
-            l.SettledItemId, l.SettledStandardQuantity, l.SettledLocationId, l.SettledSublocation, l.SettledBringsStock))]);
+            l.SettledItemId, l.SettledStandardQuantity, l.SettledLocationId, l.SettledSublocation, l.SettledBringsStock,
+            l.SettledUnitCost, l.SettledCostFactor))]);
 
     /// <summary>What's typed, the removed lines left out: the server keeps those itself.</summary>
     public static MaterialTransfer Entity(MaterialTransferDetail d) => new()

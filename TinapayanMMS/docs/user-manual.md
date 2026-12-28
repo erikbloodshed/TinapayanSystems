@@ -654,12 +654,16 @@ it, or **+** for a new one.
   - **Place**: where it's taken from, each place listed with what's there now (*Warehouse/A1 · 80 kg*). It starts at the
     place in the transfer's location with the most of it, else the item's default place, else wherever there's most.
   - **Date**: the day it goes, the row above's, or the transfer's date, to start with.
+  - **Unit Cost** and **Amount** fill in by themselves: the last price paid for the item, VAT included, in the line's unit, and what the
+    quantity comes to at it. **Total Cost**, above, adds the lines up. An item with no price yet (none has come in on a purchase order with
+    one, nor been imported) has no cost: the total leaves it out and is marked *; point at it to see how many lines.
   - A non-stocked item's line is kept for the record and takes nothing from stock.
 - **Save** keeps it as a draft and numbers it (MT-2026-0001), by its date's year. Nothing leaves stock until Transfer.
   **Delete** deletes a draft never transferred.
 - **Transfer** saves it, takes every line out of stock at its place for the department, and locks it: every field and
   row is read-only, its empty rows greyed; click a heading to sort the lines by it. More than a place has is refused, saying which item and where (unless the
-  shop allows negative stock). A **Transferred** column shows what has left stock of each line.
+  shop allows negative stock). A **Transferred** column shows what has left stock of each line. Its costs stay as they are from then on,
+  whatever is paid later; one transferred before costs were kept has none.
 - **Reopen** (asks first) unlocks a transferred one to correct it: its stock stays as it is. Change a quantity, a place or
   a unit, add a line or take one off, then **Transfer** again: only the difference moves. A line lowered or taken off
   puts stock back, a line raised takes more, and a line moved to another place moves its stock there. While a line

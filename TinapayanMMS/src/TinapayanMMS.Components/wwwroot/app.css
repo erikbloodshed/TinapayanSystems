@@ -874,6 +874,11 @@ textarea.e-input::placeholder,
     min-width: 900px;
 }
 
+/* With what has been transferred too it still fits a window 1366px wide, an item's name keeping some 115px. */
+.material-lines:has(th.col-moved) .line-grid {
+    min-width: 915px;
+}
+
 /* What it takes back reads "PO-2026-0001 · Bread Flour" in 240px; the card scrolls sideways under that, sooner with the
    shelf's column (Settings) and what has been returned. */
 .return-lines .line-grid {
@@ -906,6 +911,18 @@ textarea.e-input::placeholder,
 
 .material-lines .line-grid th.col-place {
     width: 200px;
+}
+
+.material-lines:has(th.col-moved) .line-grid th.col-place {
+    width: 160px;
+}
+
+.material-lines .line-grid th.col-cost {
+    width: 72px;
+}
+
+.material-lines .line-grid th.col-amount {
+    width: 84px;
 }
 
 .return-lines .line-grid th.col-place {

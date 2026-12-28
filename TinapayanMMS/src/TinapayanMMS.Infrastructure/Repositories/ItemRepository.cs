@@ -47,6 +47,16 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
         return [.. rows.Select(row => (row.Entry, row.Item))];
     }
 
+    public async Task<IReadOnlyList<(SupplierItem Entry, Item Item)>> PricedItemsAsync(CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var rows = await dbContext.Set<SupplierItem>().AsNoTracking()
+            .Where(s => s.LastPrice != null)
+            .Join(dbContext.Items.AsNoTracking(), s => s.ItemId, i => i.Id, (s, i) => new { Entry = s, Item = i })
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(row => (row.Entry, row.Item))];
+    }
+
     public async Task<IReadOnlyList<SupplierItem>> CatalogEntriesAsync(CancellationToken cancellationToken)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);

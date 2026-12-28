@@ -5,7 +5,7 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Material Transfers view (docs/adr/0050): the transfer's buttons (those its status and the user's rights
-   allow), its figures, its header (the department it goes to, its slip's number, the day, where it's taken from, who took
+   allow), its figures with what it comes to (docs/adr/0061), its header (the department it goes to, its slip's number, the day, where it's taken from, who took
    it), then its lines typed straight into, as the department's slip has them, with empty rows to the card's foot. Save keeps it as a draft and moves no stock;
    Transfer takes its lines out of stock and locks it, its empty rows drawn closed (LineGrid's ClosedRows); Reopen
    unlocks it, and the next Transfer moves only what changed. *@
@@ -36,6 +36,10 @@
             <div class="figure-tile tile-yellow">
                 <div class="figure-label">Status</div>
                 <div class="figure-value">@State!.StatusText</div>
+            </div>
+            <div class="figure-tile tile-teal" data-title="@State!.UncostedText">
+                <div class="figure-label">Total Cost</div>
+                <div class="figure-value">@(State!.TotalText ?? "—")</div>
             </div>
             @if (State!.RaisedText is { } raised)
             {
@@ -136,6 +140,14 @@
                                 Value="row.Unit" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.Unit), static (TransferLineRow r, UnitOfMeasureDetail? v) => r.Unit = v))">
                         <ItemTemplate Context="unit"><span class="pick-columns"><span>@unit.Name</span><span class="muted">@unit.Abbreviation</span></span></ItemTemplate>
                     </PickField>,
+            },
+            new("Unit Cost", l => State!.UnitCostOf(l))
+            {
+                CssClass = "col-number col-cost", IsNumber = true, Format = "#,0.00####", ExcelFormat = "#,##0.00####", Tooltip = "Last price paid, with VAT; fixed on Transfer",
+            },
+            new("Amount", l => State!.AmountOf(l))
+            {
+                CssClass = "col-number col-amount", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money,
             },
             new("Place", l => PlaceOf(l)?.Text)
             {

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 
 namespace TinapayanMMS.Infrastructure.Configurations;
@@ -34,8 +35,11 @@ public sealed class IssuedLineConfiguration : IEntityTypeConfiguration<IssuedLin
 
             // A non-stocked item's line (docs/adr/0047) takes nothing from any shelf.
             table.HasCheckConstraint("CK_IssuedLines_NoStock", "brings_stock OR sublocation = ''");
+            table.HasCheckConstraint("CK_IssuedLines_Cost", "(settled_unit_cost IS NULL) = (settled_cost_factor IS NULL) AND (settled_unit_cost IS NULL OR settled_unit_cost >= 0 AND settled_cost_factor > 0)");
         });
         builder.Property(l => l.UomFactor).HasPrecision(18, ItemConfiguration.FactorScale);
+        builder.Property(l => l.SettledUnitCost).HasPrecision(18, CostRules.Decimals);
+        builder.Property(l => l.SettledCostFactor).HasPrecision(18, ItemConfiguration.FactorScale);
         builder.Property(l => l.Sublocation).HasMaxLength(Sublocation.NameMaxLength);
         builder.Property(l => l.SettledSublocation).HasMaxLength(Sublocation.NameMaxLength);
         builder.Property(l => l.BringsStock).HasDefaultValue(true).ValueGeneratedNever();

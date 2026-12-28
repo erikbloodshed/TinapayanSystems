@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Rules;
@@ -200,6 +201,13 @@ public class MaterialTransferEditorTests(DatabaseFixture fixture) : PersistenceT
         await list.Should().ThrowAsync<NoRightException>();
     }
 
+    // As if nothing had come in at a price: what's received without one leaves its supplier listed.
+    private async Task UnpriceAsync()
+    {
+        await using var db = CreateDbContext();
+        await db.Set<SupplierItem>().ExecuteDeleteAsync(Cancellation);
+    }
+
     private static IMaterialTransferEditor Editor(World w) => UseCase<IMaterialTransferEditor>(w.Keeper);
 
     private static Task<MaterialTransferDetail> Get(World w, int id) => UseCase<IMaterialTransferQueries>(w.Keeper).GetAsync(id, Cancellation);
@@ -241,5 +249,68 @@ public class MaterialTransferEditorTests(DatabaseFixture fixture) : PersistenceT
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
             0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", null, true, null, null, []), null), Cancellation);
         return new World(keeper, kg, flour, mills, chiller, await SeedDepartmentAsync("Production"), await SeedDepartmentAsync("Kitchen"));
+    }
+
+    [Test]
+    public async Task Transfer_sets_what_each_line_costs_and_a_later_price_leaves_it()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveAsync(w, (Location.WarehouseId, "A1", 50m));
+        await UnpriceAsync();
+        await SeedSupplierPriceAsync(w.Flour, w.Mills, 52.75m);
+        var units = UseCase<IUnitOfMeasureEditor>(keeper);
+        await units.SaveAsync(new([new UnitOfMeasureDetail(0, "bag", "bg")], [], []), Cancellation);
+        var bag = (await units.GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "bg").Id;
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(flour with { IssuingUnitId = bag, IssuingFactor = 5m }, flour.UpdatedAt), Cancellation);
+
+        var id = await Editor(w).SaveAsync(New(w, Line(w, 10m) with { SettledUnitCost = 1m, SettledCostFactor = 1m }, Line(w, 2m) with { UnitId = bag }), Cancellation);
+        var draft = await Get(w, id);
+        await Editor(w).TransferAsync(new(draft, draft.UpdatedAt), Cancellation);
+        var transferred = await Get(w, id);
+        await PriceAsync(60m);
+        var choices = await UseCase<IMaterialTransferQueries>(keeper).GetChoicesAsync(Cancellation);
+        var reopened = await ReopenAsync(w, id);
+        var edited = reopened with { Lines = [reopened.Lines[0] with { UnitId = bag, Quantity = 1m }, reopened.Lines[1], Line(w, 3m)] };
+        await Editor(w).TransferAsync(new(edited, reopened.UpdatedAt), Cancellation);
+
+        draft.Lines.Should().OnlyContain(l => l.SettledUnitCost == null, "a draft has none yet, whatever a window sends");
+        transferred.Lines.Select(l => (l.SettledUnitCost, l.SettledCostFactor)).Should().Equal((52.75m, 1m), (52.75m, 1m));
+        choices.Costs.Should().Equal(new ItemCost(w.Flour, 60m, 1m));
+        (await Get(w, id)).Lines.Select(l => l.SettledUnitCost).Should().Equal([52.75m, 52.75m, 60m], "what left at 52.75 a kilo stays at it, by the bag too; the line added is at the price now");
+
+        // Another item picked by mistake and saved, then the first again: nothing moved, so nothing costs otherwise.
+        var sugar = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(flour with { Id = 0, Name = "Sugar", UpdatedAt = null }, null), Cancellation);
+        reopened = await ReopenAsync(w, id);
+        await Editor(w).SaveAsync(new(reopened with { Lines = [reopened.Lines[0] with { ItemId = sugar, UnitId = w.Kg }, .. reopened.Lines.Skip(1)] }, reopened.UpdatedAt), Cancellation);
+        var mistaken = await Get(w, id);
+        await Editor(w).TransferAsync(new(mistaken with { Lines = [mistaken.Lines[0] with { ItemId = w.Flour, UnitId = bag }, .. mistaken.Lines.Skip(1)] }, mistaken.UpdatedAt), Cancellation);
+        (await Get(w, id)).Lines.Select(l => l.SettledUnitCost).Should().Equal(52.75m, 52.75m, 60m);
+
+        async Task PriceAsync(decimal price)
+        {
+            await using var db = CreateDbContext();
+            await db.Set<SupplierItem>().ExecuteUpdateAsync(set => set.SetProperty(s => s.LastPrice, price), Cancellation);
+        }
+    }
+
+    [Test]
+    public async Task A_line_with_no_price_known_has_no_cost_and_takes_one_when_it_s_transferred_again()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveAsync(w, (Location.WarehouseId, "A1", 50m));
+        await UnpriceAsync();
+
+        var id = await Editor(w).TransferAsync(New(w, Line(w, 10m)), Cancellation);
+        (await Get(w, id)).Lines.Single().SettledUnitCost.Should().BeNull();
+        await SeedSupplierPriceAsync(w.Flour, w.Mills, 52.75m);
+        (await Get(w, id)).Lines.Single().SettledUnitCost.Should().BeNull("it's locked");
+        var reopened = await ReopenAsync(w, id);
+        await Editor(w).TransferAsync(new(reopened, reopened.UpdatedAt), Cancellation);
+
+        (await Get(w, id)).Lines.Single().SettledUnitCost.Should().Be(52.75m);
+        (await OnHandAsync(w)).Should().Be(40m);
     }
 }

@@ -160,7 +160,7 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
                 from l in dbContext.Set<IssuedLine>().AsNoTracking()
                 where l.ItemId == itemId || l.SettledItemId == itemId
                 join t in dbContext.MaterialTransfers on l.MaterialTransferId equals t.Id
-                select new { l.ItemId, l.UomFactor, l.StandardQuantity, l.SettledItemId, l.SettledStandardQuantity, t.Number })
+                select new { l.ItemId, l.UomFactor, l.StandardQuantity, l.SettledItemId, l.SettledStandardQuantity, l.SettledCostFactor, t.Number })
             .ToListAsync(cancellationToken);
         var returned = await (
                 from l in dbContext.Set<StockReturnLine>().AsNoTracking()
@@ -173,6 +173,7 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
             .. issued.Where(l => l.ItemId == itemId)
                 .SelectMany(l => new[] { Factor(l.UomFactor, On(l.Number, "material transfer")), Quantity(l.StandardQuantity, On(l.Number, "material transfer")) }),
             .. issued.Where(l => l.SettledItemId == itemId).Select(l => Quantity(l.SettledStandardQuantity, On(l.Number, "material transfer"))),
+            .. issued.Where(l => l.SettledItemId == itemId && l.SettledCostFactor is not null).Select(l => Factor(l.SettledCostFactor!.Value, On(l.Number, "material transfer"))),
             .. returned.Where(l => l.ItemId == itemId).Select(l => Quantity(l.StandardQuantity, On(l.Number, "return"))),
             .. returned.Where(l => l.SettledItemId == itemId).Select(l => Quantity(l.SettledStandardQuantity, On(l.Number, "return"))),
         ];
@@ -188,8 +189,11 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
                 .SetProperty(l => l.UomFactor, l => l.UomFactor * perOld)
                 .SetProperty(l => l.StandardQuantity, l => l.StandardQuantity * perOld),
             cancellationToken);
-        await dbContext.Set<IssuedLine>().Where(l => l.SettledItemId == itemId)
-            .ExecuteUpdateAsync(set => set.SetProperty(l => l.SettledStandardQuantity, l => l.SettledStandardQuantity * perOld), cancellationToken);
+        await dbContext.Set<IssuedLine>().Where(l => l.SettledItemId == itemId).ExecuteUpdateAsync(
+            set => set
+                .SetProperty(l => l.SettledStandardQuantity, l => l.SettledStandardQuantity * perOld)
+                .SetProperty(l => l.SettledCostFactor, l => l.SettledCostFactor * perOld),
+            cancellationToken);
 
         await dbContext.StockReturns
             .Where(r => dbContext.Set<StockReturnLine>().Any(l => l.StockReturnId == r.Id && (l.ItemId == itemId || l.SettledItemId == itemId)))

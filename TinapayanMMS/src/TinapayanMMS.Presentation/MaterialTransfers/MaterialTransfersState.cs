@@ -54,7 +54,7 @@ public sealed class MaterialTransfersState : RecordViewState<MaterialTransferFor
 
     public IReadOnlyList<MaterialTransferSummary> Summaries { get; private set; } = [];
 
-    public MaterialTransferChoices Choices { get; private set; } = new([], [], [], [], [], ReceivingFields.Default, false);
+    public MaterialTransferChoices Choices { get; private set; } = new([], [], [], [], [], ReceivingFields.Default, false, []);
 
     public IReadOnlyList<FormListEntry> Entries { get; private set; } = [];
 

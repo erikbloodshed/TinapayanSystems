@@ -91,6 +91,7 @@ public static class FormPrintouts
     {
         ArgumentNullException.ThrowIfNull(form);
         var lines = form.Lines.Where(l => l.Item is not null).ToList();
+        var transferred = form.ShowsTransferred;
         return Form(
             $"Material Transfer {form.Number}", form.Number, printedAt,
             [
@@ -100,8 +101,21 @@ public static class FormPrintouts
             ],
             new PrintedTable(
                 null,
-                [new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Place"), new("Date"), new("Transferred", IsNumber: true)],
-                [.. lines.Select(l => Row(l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation, l.Place?.Name, Day(l.IssuedOn), form.TransferredTextOf(l)))]),
+                [
+                    new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Place"), new("Date"),
+                    .. transferred ? [new PrintedColumn("Transferred", IsNumber: true)] : Array.Empty<PrintedColumn>(),
+                    new("Unit Cost", IsNumber: true), new("Amount", IsNumber: true),
+                ],
+                [.. lines.Select(l => Row(
+                    [
+                        l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation, l.Place?.Name, Day(l.IssuedOn),
+                        .. transferred ? [form.TransferredTextOf(l)] : Array.Empty<string?>(),
+                        form.UnitCostOf(l)?.ToString("#,0.00####", CultureInfo.CurrentCulture), Money(form.AmountOf(l)),
+                    ]))])
+            {
+                Total = form.TotalText is { } total ? ["Total", "", "", "", "", .. transferred ? [""] : Array.Empty<string>(), "", total] : null,
+                Note = form.UncostedText,
+            },
             ["Issued by", "Received by"]);
     }
 

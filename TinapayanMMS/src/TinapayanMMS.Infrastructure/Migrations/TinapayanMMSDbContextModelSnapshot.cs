@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228015918_CountingUnits";
+    public override string LastMigrationId => "20261228031753_MaterialTransferCosts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -339,6 +339,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("settled_brings_stock");
 
+                b.Property<decimal?>("SettledCostFactor")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("settled_cost_factor");
+
                 b.Property<int?>("SettledItemId")
                     .HasColumnType("integer")
                     .HasColumnName("settled_item_id");
@@ -358,6 +363,11 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(50)")
                     .HasColumnName("settled_sublocation")
                     .UseCollation("case_insensitive");
+
+                b.Property<decimal?>("SettledUnitCost")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("settled_unit_cost");
 
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer")
@@ -407,6 +417,8 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("issued_lines", t =>
                     {
+                        t.HasCheckConstraint("CK_IssuedLines_Cost", "(settled_unit_cost IS NULL) = (settled_cost_factor IS NULL) AND (settled_unit_cost IS NULL OR settled_unit_cost >= 0 AND settled_cost_factor > 0)");
+
                         t.HasCheckConstraint("CK_IssuedLines_NoStock", "brings_stock OR sublocation = ''");
 
                         t.HasCheckConstraint("CK_IssuedLines_Quantity", "quantity > 0 AND standard_quantity > 0 AND uom_factor > 0 AND settled_standard_quantity >= 0");

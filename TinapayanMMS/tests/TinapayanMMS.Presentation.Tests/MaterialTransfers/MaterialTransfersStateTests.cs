@@ -1,4 +1,6 @@
+using System.Globalization;
 using AwesomeAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Tinapayan.Shared.Testing.Screens;
@@ -6,6 +8,7 @@ using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
 using TinapayanMMS.Presentation.MaterialTransfers;
+using TinapayanMMS.Presentation.Printing;
 using TinapayanMMS.Presentation.StockReturns;
 using TinapayanMMS.Presentation.Tests.Fixtures;
 using TinapayanMMS.Tests.Common.Fixtures;
@@ -252,4 +255,53 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
 
     private static SignedInUser Signed(User user) =>
         new(user.Id, user.UserName, user.FullName, user.IsAdministrator, [.. user.Rights.Select(r => new AreaRight(r.Area, r.CanView, r.CanEdit))]);
+
+    [Test]
+    public Task A_transfer_adds_up_what_its_lines_cost_and_says_which_it_can_t() => UiThread.RunAsync(async () =>
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await using (var db = CreateDbContext())
+        {
+            await db.Set<SupplierItem>().ExecuteDeleteAsync(Cancellation);
+        }
+
+        await SeedSupplierPriceAsync(w.Flour, (await UseCase<ISupplierEditor>(keeper).ListAsync(Cancellation)).Single().Id, 52.75m);
+        using var view = await ViewAsync(keeper, w.KeeperUser);
+        await view.List.NewFormCommand.ExecuteAsync();
+        var form = view.Form!;
+        form.TotalText.Should().BeNull("nothing is typed");
+        form.Department = form.Departments.Single(d => d.Name == "Production");
+        var row = form.NewLine();
+        form.Lines.Add(row);
+        row.Item = form.Choices.Items.Single(i => i.Id == w.Flour);
+        (form.UnitCostOf(row), form.AmountOf(row)).Should().Be((1318.75m, (decimal?)null), "a bag of 25 kg, none of it yet");
+        form.TotalText.Should().BeNull();
+        row.Quantity = 2m;
+        row.Unit = form.UnitsFor(row).Single(u => u.Id == w.Kg);
+        (form.UnitCostOf(row), form.AmountOf(row)).Should().Be((52.75m, 105.5m));
+        form.TotalText.Should().Be(105.5m.ToString("N2", CultureInfo.CurrentCulture));
+
+        await form.TransferCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        await using (var db = CreateDbContext())
+        {
+            await db.Set<SupplierItem>().ExecuteUpdateAsync(set => set.SetProperty(s => s.LastPrice, 2000m), Cancellation);
+        }
+
+        await view.LoadCommand.ExecuteAsync();
+        form.UnitCostOf(form.Lines.Single()).Should().Be(52.75m, "what it left at");
+        var printed = FormPrintouts.Of(form, new DateTime(2026, 12, 9)).Tables.Single();
+        printed.Columns.Select(c => c.Header).Should().Equal("Item", "Quantity", "Unit", "Place", "Date", "Transferred", "Unit Cost", "Amount");
+        printed.Total.Should().Equal("Total", "", "", "", "", "", "", 105.5m.ToString("N2", CultureInfo.CurrentCulture));
+        printed.Note.Should().BeNull();
+
+        await using (var db = CreateDbContext())
+        {
+            await db.Set<IssuedLine>().ExecuteUpdateAsync(set => set.SetProperty(l => l.SettledUnitCost, (decimal?)null).SetProperty(l => l.SettledCostFactor, (decimal?)null), Cancellation);
+        }
+
+        await form.ReopenCommand.ExecuteAsync();
+        form.UnitCostOf(form.Lines.Single()).Should().Be(2000m, "one from before costs were kept takes today's once it's a draft again");
+    });
 }
