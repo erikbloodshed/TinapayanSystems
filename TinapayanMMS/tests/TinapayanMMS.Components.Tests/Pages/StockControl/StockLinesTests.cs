@@ -122,7 +122,9 @@ public class StockLinesTests
 
         ShouldBeTypedAsAnOrders(view, ".count-lines");
         view.FindAll(".count-lines thead th").Select(h => h.TextContent.Trim()).Should().Equal("", "Item", "Place", "Expected", "Counted", "Difference", "Unit");
-        view.FindAll(".header-card label").Select(l => l.TextContent.Trim()).Should().Equal("Counted", "Date Completed", "Remarks", "Location");
+        view.FindAll(".header-card label").Select(l => l.TextContent.Trim()).Should().Equal("Counted", "Date Completed", "Location");
+        view.FindAll(".tabs-card label").Select(l => l.TextContent.Trim()).Should().Equal("Remarks");
+        view.FindAll(".figure-tile").Should().BeEmpty();
         view.FindAll(".header-card .command-label").Select(l => l.TextContent.Trim()).Should().Contain("Add by Location").And.NotContain("Start Count");
     }
 
@@ -140,6 +142,36 @@ public class StockLinesTests
         view.FindAll("#cs-location").Should().BeEmpty();
         Labels(view).Should().Equal("Excel");
         view.FindAll(".count-lines tbody tr:not(.fill-row) td").Select(c => c.TextContent.Trim()).Should().ContainInOrder("Yeast", "Warehouse/A1", "30", "12", "-18");
+    }
+
+    [Test]
+    public async Task A_completed_sheet_is_text_with_Reopen_and_says_who_posted_it()
+    {
+        var day = new DateOnly(2026, 12, 28);
+        IReadOnlyList<CountSheetSummary> sheets = [new(1, "CS-2026-0001", CountSheetStatus.Completed, day, null, null)];
+        await using var context = AppServices.NewContext();
+        context.Services.AddSingleton(StandInServer.Of<IStockControlQueries>(new StockControlChoices(
+            [Yeast], [new(1, "kilogram", "kg")], [new(1, "Warehouse", true, ["A1"])], [new StockAtPlace(1, 1, "Warehouse", "A1", 4m)], AllowsNegativeStock: false)));
+        context.Services.AddSingleton(StandInServer.Of<ICountSheetQueries>(sheets, new CountSheetDetail(
+            1, "CS-2026-0001", CountSheetStatus.Completed, day, null, "Keeper", day.ToDateTime(new(9, 0)), "Ana Cruz", day.ToDateTime(new(17, 0)), null,
+            [new(1, 1, "A1", 5m, 4m)], day, [new CountPosted(1, 1, "A1", -1m)])));
+        context.RenderingAsTheWebView();
+        context.SignedInAs(new(1, "keeper", "Keeper (test)", true, []));
+        var state = context.Services.GetRequiredService<CountSheetsState>();
+        await state.LoadCommand.ExecuteAsync();
+        state.OpenRecord(1);
+        for (var i = 0; i < 100 && !(state.Form!.AreDetailsReady && state.Form.EditingId == 1); i++)
+        {
+            await Task.Delay(20);
+        }
+
+        var view = Show<CountSheetFormView, CountSheetForm>(context, state.Form!);
+
+        view.FindAll(".header-card .command-label").Select(l => l.TextContent.Trim()).Should().Contain("Reopen").And.NotContain("Complete");
+        view.FindAll(".order-facts .form-label").Select(l => l.TextContent.Trim()).Should().Equal("Count #", "Status", "Started", "Posted", "Posted By");
+        view.FindAll(".order-facts .fact-value").Select(l => l.TextContent.Trim()).Should().Equal(
+            "CS-2026-0001", "Completed", "Dec 28, 2026 9:00 AM", "Dec 28, 2026 5:00 PM", "Ana Cruz");
+        view.FindAll(".count-lines input").Should().BeEmpty();
     }
 
     [Test]

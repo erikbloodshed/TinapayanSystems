@@ -353,9 +353,87 @@ public class StockControlFormUndoTests
 
         await form.CompleteCommand.ExecuteAsync();
 
-        questions.Should().Equal($"Complete CS-2026-0001 on {asked}? Differences are posted to stock. This can't be undone.");
+        questions.Should().Equal($"Complete CS-2026-0001 on {asked}? Differences are posted to stock.");
         stand.SentCount!.Sheet.CompletedOn.Should().Be(new DateOnly(2026, 12, typed ?? 9));
     });
+
+    [Test]
+    public Task A_reopened_sheet_expects_what_was_there_but_for_what_it_posted_itself() => UiThread.RunAsync(async () =>
+    {
+        // Sugar: 12 expected and 10 counted, so 2 went out and 10 is there now. Flour's shelf B2, 5 taken out, is on no line any more.
+        var stand = Completed(CountSheetStatus.InProgress);
+        using var view = Counting(stand);
+        var form = view.Form!;
+        var questions = Questions(form);
+
+        form.SelectedLine = form.Lines.Single();
+        await form.RemoveLineCommand.ExecuteAsync();
+        form.Location = Stand.Choices.Locations[0];
+        await form.AddByLocationCommand.ExecuteAsync();
+
+        form.Lines.Select(l => (l.Place!.Place, l.Place.Quantity, l.Snapshot)).Should().Equal(
+            ("Warehouse/A1", 30m, 30m), ("Warehouse/B2", 20m, 25m), ("Warehouse", 10m, 12m));
+        form.Lines[2].Typed = 10m;
+        form.Lines[2].Difference.Should().Be(-2m, "as before, so nothing more is posted");
+        await form.CompleteCommand.ExecuteAsync();
+        questions.Should().Equal("Complete CS-2026-0001 on Dec 8, 2026? Only what changed is posted to stock.");
+    });
+
+    [Test]
+    [Arguments(CountSheetStatus.Completed, "Reopen CS-2026-0001? Stock stays as is until the next Complete.")]
+    [Arguments(CountSheetStatus.Cancelled, "Reopen CS-2026-0001? It can be counted again.")]
+    [Arguments(CountSheetStatus.InProgress, null)]
+    public Task A_completed_or_cancelled_sheet_is_locked_until_Reopen(CountSheetStatus status, string? asked) => UiThread.RunAsync(async () =>
+    {
+        using var view = Counting(Completed(status));
+        var form = view.Form!;
+        var questions = Questions(form);
+
+        (form.IsEditable, form.CanReopen, form.ReopenCommand.CanExecute()).Should().Be((asked is null, asked is not null, asked is not null));
+        await (asked is null ? form.CancelCommand : form.ReopenCommand).ExecuteAsync();
+
+        questions.Should().Equal(asked ?? "Cancel CS-2026-0001? What it posted to stock is put back.");
+    });
+
+    [Test]
+    public Task A_count_completed_again_warns_of_what_goes_below_0_by_what_changed() => UiThread.RunAsync(async () =>
+    {
+        // 10 sugar is there now, after 2 went out: counting 1 takes 9 more, which it has; none counted takes 10 more; the shelf
+        // B2 gets its 5 back.
+        var stand = Completed(CountSheetStatus.InProgress, sugarExpected: 13m, negative: true);
+        using var view = Counting(stand);
+        var form = view.Form!;
+        var questions = Questions(form);
+
+        form.Lines.Single().Typed = 1m;
+        await form.CompleteCommand.ExecuteAsync();
+        form.Lines.Single().Typed = 0m;
+        await form.CompleteCommand.ExecuteAsync();
+
+        questions[0].Should().StartWith("Complete CS-2026-0001");
+        questions[1].Should().StartWith("This takes stock below 0.").And.Contain("Sugar at Warehouse").And.Contain("11 kg going out").And.NotContain("Flour");
+    });
+
+    private static List<string> Questions(CountSheetForm form)
+    {
+        List<string> questions = [];
+        form.ConfirmDelete.RegisterHandler(question =>
+        {
+            questions.Add(question.Input);
+            question.SetOutput(true);
+        });
+        return questions;
+    }
+
+    // A sheet completed once: 2 sugar and 5 flour of shelf B2 taken out.
+    private static Stand Completed(CountSheetStatus status, decimal sugarExpected = 12m, bool negative = false) => new()
+    {
+        Offering = Stand.Choices with { AllowsNegativeStock = negative },
+        SavedCount = new CountSheetDetail(
+            1, "CS-2026-0001", status, new DateOnly(2026, 12, 7), null, null, new DateTime(2026, 12, 7, 9, 0, 0), "Keeper", new DateTime(2026, 12, 8, 17, 0, 0), null,
+            [new CountSheetLineDetail(2, 1, string.Empty, sugarExpected, 10m)], new DateOnly(2026, 12, 8),
+            [new CountPosted(2, 1, string.Empty, -2m), new CountPosted(1, 1, "B2", -5m)]),
+    };
 
     [Test]
     public Task A_location_brings_a_line_for_each_item_there_with_what_s_expected_as_one_step() => UiThread.RunAsync(() =>
@@ -761,6 +839,8 @@ public class StockControlFormUndoTests
         }
 
         public Task<int> CompleteAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => SaveAsync(request, cancellationToken);
+
+        public Task ReopenAsync(CountSheetStep step, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task CancelAsync(CountSheetStep step, CancellationToken cancellationToken) => Task.CompletedTask;
     }

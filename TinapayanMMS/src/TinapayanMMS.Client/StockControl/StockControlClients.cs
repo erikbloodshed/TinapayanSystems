@@ -52,6 +52,9 @@ public sealed class CountSheetEditorClient(ServerConnection server) : ICountShee
 
     public Task<int> CompleteAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => PostAsync("/complete", request, cancellationToken);
 
+    public Task ReopenAsync(CountSheetStep step, CancellationToken cancellationToken) =>
+        server.PostAsync("/api/v1/count-sheets/reopen", step, StockControlWireJson.Default.CountSheetStep, cancellationToken);
+
     public Task CancelAsync(CountSheetStep step, CancellationToken cancellationToken) =>
         server.PostAsync("/api/v1/count-sheets/cancel", step, StockControlWireJson.Default.CountSheetStep, cancellationToken);
 

@@ -88,25 +88,56 @@ public static class StockControlRules
 
     private static string DayText(DateOnly day) => day.ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
 
+    /// <summary>Whether a count sheet's Reopen applies (docs/adr/0065): completed, so locked, or cancelled.</summary>
+    public static bool CanReopen(CountSheetStatus status) => status is CountSheetStatus.Completed or CountSheetStatus.Cancelled;
+
     /// <summary>
-    /// The movement a completed count's line makes: what was counted less what was there when the count started, so issuing
-    /// can go on during the count; none for a line not counted or counted as it was.
+    /// What a count still has to put into stock at a place, below 0 to take out: what was counted less what was expected as the
+    /// line was added, so issuing can go on during the count, less what the sheet has <paramref name="posted"/> there before
+    /// (docs/adr/0065). A place not counted, or on no line any more, gets back what was posted.
     /// </summary>
-    public static StockPosting? Posting(CountSheet sheet, CountSheetLine line)
+    public static decimal ToPost(decimal? counted, decimal? expected, decimal posted) => (counted is { } c ? c - (expected ?? 0m) : 0m) - posted;
+
+    /// <summary>
+    /// The movements that bring stock up to what a sheet's lines say, over what it has <paramref name="posted"/> before; none where
+    /// that's what it says already.
+    /// </summary>
+    /// <param name="lines">The sheet's lines, or none as it's cancelled: what it posted is all put back.</param>
+    public static IReadOnlyList<StockPosting> Postings(CountSheet sheet, IReadOnlyList<CountSheetLine> lines, IReadOnlyList<CountPosted> posted)
     {
         ArgumentNullException.ThrowIfNull(sheet);
-        ArgumentNullException.ThrowIfNull(line);
-        if (line.Counted is not { } counted || counted == (line.Snapshot ?? 0m))
+        ArgumentNullException.ThrowIfNull(lines);
+        ArgumentNullException.ThrowIfNull(posted);
+        var before = posted.ToDictionary(p => PlaceKey(p.ItemId, p.LocationId, p.Sublocation));
+        List<StockPosting> postings = [];
+        foreach (var line in lines)
         {
-            return null;
+            before.Remove(PlaceKey(line.ItemId, line.LocationId, line.Sublocation), out var was);
+            Add(line.ItemId, new StockPlace(line.LocationId, line.Sublocation), ToPost(line.Counted, line.Snapshot, was?.Quantity ?? 0m), was is not null);
         }
 
-        var difference = counted - (line.Snapshot ?? 0m);
-        var place = new StockPlace(line.LocationId, line.Sublocation);
-        return new StockPosting(
-            StockMovementType.Count, line.ItemId, Math.Abs(difference), difference < 0m ? place : null, difference > 0m ? place : null,
-            FormNumbers.CountSheets, sheet.Id, sheet.Number);
+        foreach (var gone in before.Values)
+        {
+            Add(gone.ItemId, new StockPlace(gone.LocationId, gone.Sublocation), -gone.Quantity, isCorrection: true);
+        }
+
+        return postings;
+
+        void Add(int itemId, StockPlace place, decimal change, bool isCorrection)
+        {
+            if (change != 0m)
+            {
+                postings.Add(new StockPosting(
+                    StockMovementType.Count, itemId, Math.Abs(change), change < 0m ? place : null, change > 0m ? place : null,
+                    FormNumbers.CountSheets, sheet.Id, sheet.Number, Remarks: isCorrection ? CountCorrectedText : null));
+            }
+        }
     }
+
+    private const string CountCorrectedText = "Corrected on its count sheet";
+
+    private static (int ItemId, int LocationId, string Sublocation) PlaceKey(int itemId, int locationId, string sublocation) =>
+        (itemId, locationId, sublocation.ToUpperInvariant());
 
     /// <summary>The movement a posted transfer's line makes, from its place to the other.</summary>
     public static StockPosting Posting(StockTransfer transfer, StockTransferLine line)

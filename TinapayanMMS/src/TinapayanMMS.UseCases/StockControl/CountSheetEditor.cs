@@ -27,16 +27,18 @@ public sealed record CountSheetLineDetail(
     int? UnitId = null, decimal? UomFactor = null, decimal? Packs = null, decimal? Loose = null, int? TypedInUnitId = null);
 
 /// <summary>A count sheet as its form edits it.</summary>
-/// <param name="CompletedAt">When its differences were posted.</param>
+/// <param name="CompletedAt">When it last posted to stock.</param>
 /// <param name="CompletedOn">The day the count was finished, as typed; null for the day it's completed.</param>
+/// <param name="Posted">What it has put into stock so far (docs/adr/0065); null before its first Complete. Read, not sent.</param>
 public sealed record CountSheetDetail(
     int Id, string? Number, CountSheetStatus Status, DateOnly CountedOn, string? Remarks, string? CreatedBy, DateTime? StartedAt, string? CompletedBy,
-    DateTime? CompletedAt, DateTime? UpdatedAt, IReadOnlyList<CountSheetLineDetail> Lines, DateOnly? CompletedOn = null);
+    DateTime? CompletedAt, DateTime? UpdatedAt, IReadOnlyList<CountSheetLineDetail> Lines, DateOnly? CompletedOn = null,
+    IReadOnlyList<CountPosted>? Posted = null);
 
 /// <param name="SaveKey">A new one's own, the same each time it's sent (docs/adr/0054).</param>
 public sealed record CountSheetSaveRequest(CountSheetDetail Sheet, DateTime? OpenedSavedAt, Guid? SaveKey = null);
 
-/// <summary>A count sheet's Cancel, of the version the form opened.</summary>
+/// <summary>A count sheet's Cancel or Reopen, of the version the form opened.</summary>
 public sealed record CountSheetStep(int Id, DateTime? OpenedSavedAt);
 
 /// <summary>The count sheets' reads, with Stock Control's View right.</summary>
@@ -49,16 +51,24 @@ public interface ICountSheetQueries
 
 /// <summary>
 /// A count sheet's steps: Save (numbered CS-YYYY-#### as it's made), Complete, which posts what was counted less what was there
-/// as each line was added, and Cancel, all with Stock Control's Edit right (docs/adr/0041).
+/// as each line was added, and locks it, Reopen, which unlocks it (docs/adr/0065), and Cancel, all with Stock Control's Edit
+/// right (docs/adr/0041).
 /// </summary>
 public interface ICountSheetEditor
 {
     /// <summary>Saves its lines, and what's counted of them so far.</summary>
     Task<int> SaveAsync(CountSheetSaveRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Saves it and completes it: each counted line's difference from its snapshot goes into or out of stock.</summary>
+    /// <summary>
+    /// Saves it and completes it: each counted line's difference from its snapshot goes into or out of stock, less what the sheet
+    /// posted there before it was reopened.
+    /// </summary>
     Task<int> CompleteAsync(CountSheetSaveRequest request, CancellationToken cancellationToken);
 
+    /// <summary>Unlocks a completed or cancelled one, to be counted again: its stock is as it is until the next Complete.</summary>
+    Task ReopenAsync(CountSheetStep step, CancellationToken cancellationToken);
+
+    /// <summary>Drops one still open, and puts back what it posted before it was reopened.</summary>
     Task CancelAsync(CountSheetStep step, CancellationToken cancellationToken);
 }
 
@@ -83,7 +93,8 @@ internal sealed class CountSheetQueries(ICountSheetRepository sheets, IUserRepos
             s.CompletedByUserId is { } by ? names.GetValueOrDefault(by) : null, s.CompletedAt, s.UpdatedAt,
             [.. s.Lines.Select(l => new CountSheetLineDetail(
                 l.ItemId, l.LocationId, l.Sublocation, l.Snapshot, l.Counted, l.UnitId, l.UomFactor, l.Packs, l.Loose))],
-            s.CompletedOn ?? (s.CompletedAt is { } at ? DateOnly.FromDateTime(at) : null));
+            s.CompletedOn ?? (s.CompletedAt is { } at ? DateOnly.FromDateTime(at) : null),
+            s.CompletedAt is null ? null : await sheets.PostedAsync(id, cancellationToken));
     }
 }
 
@@ -132,41 +143,86 @@ internal sealed class CountSheetEditor(
                 }
 
                 await sheets.SaveAsync(sheet, cancellationToken);
-                await stock.PostAsync([.. sheet.Lines.Select(l => StockControlRules.Posting(sheet, l)).OfType<StockPosting>()], user.Id, cancellationToken);
-                itemIds = [.. sheet.Lines.Select(l => l.ItemId).Distinct()];
+                itemIds = await PostAsync(sheet, sheet.Lines, user.Id, cancellationToken);
                 return sheet.Id;
             },
             cancellationToken);
-        changes.Published(ChangeArea.StockControl, id);
-        changes.Published(ChangeArea.Stock, 0);
-        foreach (var itemId in itemIds)
-        {
-            changes.Published(ChangeArea.Items, itemId);
-        }
-
+        Published(id, itemIds);
         return id;
     }
 
-    public async Task CancelAsync(CountSheetStep step, CancellationToken cancellationToken)
+    // Brings stock up to what the lines say, over what the sheet posted before; the items whose stock moved. What comes in goes
+    // first, as a transfer's does.
+    private async Task<IReadOnlyList<int>> PostAsync(CountSheet sheet, IReadOnlyList<CountSheetLine> lines, int userId, CancellationToken cancellationToken)
     {
-        var id = step.Id;
+        var postings = StockControlRules.Postings(sheet, lines, await sheets.PostedAsync(sheet.Id, cancellationToken));
+        await stock.PostAsync([.. postings.OrderBy(p => p.To is null)], userId, cancellationToken);
+        return [.. postings.Select(p => p.ItemId).Distinct()];
+    }
+
+    private void Published(int id, IReadOnlyList<int> movedItems)
+    {
+        changes.Published(ChangeArea.StockControl, id);
+        if (movedItems.Count > 0)
+        {
+            changes.Published(ChangeArea.Stock, 0);
+            foreach (var itemId in movedItems)
+            {
+                changes.Published(ChangeArea.Items, itemId);
+            }
+        }
+    }
+
+    public async Task ReopenAsync(CountSheetStep step, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(step);
         AccessRules.EnsureCanEdit(current.User, AccessArea.StockControl);
         await unitOfWork.RunAsync(
             async () =>
             {
-                var sheet = await sheets.FindAsync(id, cancellationToken) ?? throw new BusinessRuleException(CountSheetQueries.GoneText);
-                if (sheet.Status is CountSheetStatus.Completed or CountSheetStatus.Cancelled)
+                var sheet = await OpenedAsync(step, cancellationToken);
+                if (!StockControlRules.CanReopen(sheet.Status))
                 {
-                    throw new BusinessRuleException($"{sheet.Number} is {Words(sheet.Status)}, so it can't be cancelled.");
+                    throw new BusinessRuleException($"{sheet.Number} is {Words(sheet.Status)}, not completed.");
                 }
 
-                SavedVersionRules.EnsureNotSavedSince(sheet.Number, sheet.UpdatedAt, step.OpenedSavedAt);
-                (sheet.Status, sheet.CompletedOn) = (CountSheetStatus.Cancelled, null);
+                // One cancelled before its count started (docs/adr/0064) has nothing expected on its lines yet: the form adds them anew.
+                sheet.Status = sheet.StartedAt is null ? CountSheetStatus.Open : CountSheetStatus.InProgress;
                 await sheets.SaveAsync(sheet, cancellationToken);
                 return true;
             },
             cancellationToken);
-        changes.Published(ChangeArea.StockControl, id);
+        changes.Published(ChangeArea.StockControl, step.Id);
+    }
+
+    // The sheet, as the form opened it.
+    private async Task<CountSheet> OpenedAsync(CountSheetStep step, CancellationToken cancellationToken)
+    {
+        var sheet = await sheets.FindAsync(step.Id, cancellationToken) ?? throw new BusinessRuleException(CountSheetQueries.GoneText);
+        SavedVersionRules.EnsureNotSavedSince(sheet.Number, sheet.UpdatedAt, step.OpenedSavedAt);
+        return sheet;
+    }
+
+    public async Task CancelAsync(CountSheetStep step, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        var user = current.User;
+        AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
+        var itemIds = await unitOfWork.RunAsync(
+            async () =>
+            {
+                var sheet = await OpenedAsync(step, cancellationToken);
+                if (StockControlRules.CanReopen(sheet.Status))
+                {
+                    throw new BusinessRuleException($"{sheet.Number} is {Words(sheet.Status)}, so it can't be cancelled.");
+                }
+
+                (sheet.Status, sheet.CompletedOn, sheet.CompletedAt, sheet.CompletedByUserId) = (CountSheetStatus.Cancelled, null, null, null);
+                await sheets.SaveAsync(sheet, cancellationToken);
+                return await PostAsync(sheet, [], user.Id, cancellationToken);
+            },
+            cancellationToken);
+        Published(step.Id, itemIds);
     }
 
     private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
@@ -190,9 +246,9 @@ internal sealed class CountSheetEditor(
         else
         {
             sheet = await sheets.FindAsync(d.Id, cancellationToken) ?? throw new BusinessRuleException(CountSheetQueries.GoneText);
-            if (sheet.Status is CountSheetStatus.Completed or CountSheetStatus.Cancelled)
+            if (StockControlRules.CanReopen(sheet.Status))
             {
-                throw new BusinessRuleException($"{sheet.Number} is {Words(sheet.Status)}, so it can't change.");
+                throw new BusinessRuleException($"{sheet.Number} is {Words(sheet.Status)}, so it doesn't change: reopen it first.");
             }
 
             SavedVersionRules.EnsureNotSavedSince(sheet.Number, sheet.UpdatedAt, request.OpenedSavedAt);

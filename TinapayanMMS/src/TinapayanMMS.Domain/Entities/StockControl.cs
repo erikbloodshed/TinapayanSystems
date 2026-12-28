@@ -67,8 +67,8 @@ public sealed class StockAdjustmentLine
 
 /// <summary>
 /// A count sheet (CS): its lines added one by one or by location, each with a snapshot of what's on hand as it's added
-/// (docs/adr/0064); the counts are typed while issuing goes on; Complete posts each line's count less its snapshot. Cancelled
-/// any time before.
+/// (docs/adr/0064); the counts are typed while issuing goes on; Complete posts each line's count less its snapshot and locks it,
+/// until Reopen; the next Complete posts only what changed (docs/adr/0065). Cancelled any time it's open.
 /// </summary>
 public sealed class CountSheet
 {
@@ -92,7 +92,7 @@ public sealed class CountSheet
 
     public int? CompletedByUserId { get; set; }
 
-    /// <summary>When Complete posted its differences to stock.</summary>
+    /// <summary>When Complete last posted to stock; it stays as the sheet is reopened.</summary>
     public DateTime? CompletedAt { get; set; }
 
     /// <summary>The day the count was finished, as typed (docs/adr/0064); null on a sheet completed before there was one.</summary>

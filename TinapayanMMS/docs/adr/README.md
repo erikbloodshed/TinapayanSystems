@@ -73,7 +73,8 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0061](0061-what-a-material-transfer-costs.md) | What a material transfer costs | Accepted 2026-12-28; the slip's columns by 0062 |
 | [0062](0062-a-transfers-lines-go-on-its-date.md) | A material transfer's lines go on its slip's date | Accepted 2026-12-28 |
 | [0063](0063-a-transfer-has-no-slip-number.md) | A material transfer has no slip number | Accepted 2026-12-28 |
-| [0064](0064-a-count-sheet-is-one-form.md) | A count sheet is one form, from its first line to its last count | Accepted 2026-12-28 |
+| [0064](0064-a-count-sheet-is-one-form.md) | A count sheet is one form, from its first line to its last count | Accepted 2026-12-28; reopened by 0065 |
+| [0065](0065-a-count-sheet-is-reopened.md) | A completed count sheet is reopened, and posts only what changed | Accepted 2026-12-28 |
 
 ## Writing one
 

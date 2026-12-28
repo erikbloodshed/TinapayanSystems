@@ -30,7 +30,8 @@ public sealed record CountSheetFormSnapshot(int EditingId, DateOnly CountedOn, D
 /// One tab of the Count Sheets view: one form from its first line to its last count (docs/adr/0064). Its lines are typed into
 /// their table, one per item at a place, or brought by Location, each with what's on hand as it's added; the counts are typed
 /// while issuing goes on; Complete posts each line's count less its snapshot, with Stock Control's Edit right
-/// (docs/adr/0041). Cancel any time before.
+/// (docs/adr/0041), and locks it; Reopen unlocks it, and the next Complete posts only what changed (docs/adr/0065). Cancel any
+/// time it's open.
 /// </summary>
 public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
@@ -70,8 +71,15 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
             AskToCompleteAsync,
             () => AreDetailsReady && IsEditable && Lines.Any(l => !l.IsBlank));
         CancelCommand = new ScreenCommand(
-            () => RunWithConfirmationAsync($"Cancel {Number}? Stock is unchanged.", CancelAsync),
+            () => RunWithConfirmationAsync(
+                BelowZeroWarning([]) + (Posted.Count > 0 ? $"Cancel {Number}? What it posted to stock is put back." : $"Cancel {Number}? Stock is unchanged."),
+                () => StepAsync(_editor.CancelAsync, "cancelled")),
             () => AreDetailsReady && EditingId != 0 && !History.IsDirty && IsEditable);
+        ReopenCommand = new ScreenCommand(
+            () => RunWithConfirmationAsync(
+                Status == CountSheetStatus.Cancelled ? $"Reopen {Number}? It can be counted again." : $"Reopen {Number}? Stock stays as is until the next Complete.",
+                () => StepAsync(_editor.ReopenAsync, "reopened")),
+            () => AreDetailsReady && !History.IsDirty && CanReopen);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
         RemoveLineCommand = ScreenCommand.Of(() => AsUndoStep(RemoveLine), () => SelectedLine is not null && IsEditable);
         AddByLocationCommand = new ScreenCommand(() => RunSafelyAsync(AddByLocationAsync), () => Location is not null && IsEditable);
@@ -82,7 +90,7 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
     {
         var day = CompletedOn ?? _view.Today;
         return RunWithConfirmationAsync(
-            $"{BelowZeroWarning()}Complete {Number ?? "this count"} on {day.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}? Differences are posted to stock. This can't be undone.",
+            $"{BelowZeroWarning(Lines)}Complete {Number ?? "this count"} on {day.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}? {(HasPosted ? "Only what changed is" : "Differences are")} posted to stock.",
             () => CompleteAsync(day));
     }
 
@@ -97,6 +105,14 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
     public ScreenCommand CompleteCommand { get; }
 
     public ScreenCommand CancelCommand { get; }
+
+    /// <summary>Unlocks a completed or cancelled sheet, with Stock Control's Edit right; no stock moves until the next Complete.</summary>
+    public ScreenCommand ReopenCommand { get; }
+
+    public bool CanReopen => _user.CanEdit(AccessArea.StockControl) && EditingId != 0 && StockControlRules.CanReopen(Status);
+
+    // Completed before, so the next Complete posts only what changed.
+    private bool HasPosted => _saved?.CompletedAt is not null;
 
     /// <summary>Never: a count sheet is numbered as it's made, so it's cancelled, not deleted.</summary>
     public ScreenCommand DeleteCommand { get; } = ScreenCommand.Of(() => { }, () => false);
@@ -159,12 +175,14 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
 
     public string? Number => _saved?.Number;
 
-    public string? StartedText => _saved?.StartedAt is { } at ? at.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture) : null;
+    public string? StartedText => TimeText(_saved?.StartedAt);
 
-    /// <summary>When its differences went into stock, and by whom.</summary>
-    public string? PostedText => _saved is { CompletedAt: { } at, CompletedBy: var by }
-        ? $"{at.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture)} by {by}"
-        : null;
+    /// <summary>When its differences last went into stock.</summary>
+    public string? PostedText => TimeText(_saved?.CompletedAt);
+
+    public string? PostedBy => _saved?.CompletedBy;
+
+    private static string? TimeText(DateTime? at) => at?.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture);
 
     private DateOnly _countedOn;
 
@@ -197,27 +215,6 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
     private CountSheetLineRow? _selectedLine;
 
     public CountSheetLineRow? SelectedLine { get => _selectedLine; set => RaiseAndSetIfChanged(ref _selectedLine, value); }
-
-    /// <summary>
-    /// The lines whose count takes an item below 0 at its place, where the shop allows it: the warning that goes before the
-    /// question (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it, as the server then
-    /// refuses the completion anyway (docs/adr/0022). A count takes out the difference from what was expected as the line
-    /// was added, so it goes below 0 only where stock left the place while the count was going on: the sheet's
-    /// figures are stale, and the warning says so by naming what's on hand now.
-    /// </summary>
-    private string BelowZeroWarning()
-    {
-        if (!Choices.AllowsNegativeStock)
-        {
-            return string.Empty;
-        }
-
-        var below = Lines
-            .Where(l => l.Difference < 0m && l.Place!.Quantity + l.Difference < 0m)
-            .Select(l => StockRules.BelowZeroLine(l.Item?.Name ?? "?", l.Place!.Place, l.Place.Quantity, -(l.Difference ?? 0m), UnitOf(l)))
-            .ToList();
-        return StockRules.BelowZeroWarning(below);
-    }
 
     public void Pick(CountSheetSummary found)
     {
@@ -254,6 +251,11 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
         {
             EditingId = detail.Id;
             SavedVersion = detail.UpdatedAt;
+            foreach (var posted in Posted)
+            {
+                KeepPlace(PlaceOf(posted.ItemId, posted.LocationId, posted.Sublocation)!);
+            }
+
             Show(new CountSheetFormSnapshot(
                 detail.Id, detail.CountedOn, detail.CompletedOn, detail.Remarks ?? string.Empty,
                 [.. detail.Lines.Select(l => new CountSheetLineSnapshot(
@@ -286,7 +288,8 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
     {
         foreach (var name in new[]
         {
-            nameof(Status), nameof(StatusText), nameof(IsEditable), nameof(Number), nameof(StartedText), nameof(PostedText), nameof(TabTitle),
+            nameof(Status), nameof(StatusText), nameof(IsEditable), nameof(Number), nameof(StartedText), nameof(PostedText), nameof(PostedBy), nameof(CanReopen),
+            nameof(TabTitle),
         })
         {
             RaisePropertyChanged(name);
@@ -401,16 +404,16 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
 
     private async Task CompleteAsync(DateOnly day)
     {
-        var request = Request();
+        var (request, wasPosted) = (Request(), HasPosted);
         await ShowSavedAsync(await _editor.CompleteAsync(request with { Sheet = request.Sheet with { CompletedOn = day } }, CancellationToken.None));
-        SuccessMessage = $"{Number} completed. Differences posted.";
+        SuccessMessage = $"{Number} completed. {(wasPosted ? "Changes" : "Differences")} posted.";
     }
 
-    private async Task CancelAsync()
+    private async Task StepAsync(Func<CountSheetStep, CancellationToken, Task> take, string done)
     {
-        await _editor.CancelAsync(new CountSheetStep(EditingId, SavedVersionToSend), CancellationToken.None);
+        await take(new CountSheetStep(EditingId, SavedVersionToSend), CancellationToken.None);
         await ShowSavedAsync(EditingId);
-        SuccessMessage = $"{Number} is cancelled.";
+        SuccessMessage = $"{Number} is {done}.";
     }
 
     private async Task ShowSavedAsync(int id)

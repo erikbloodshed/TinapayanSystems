@@ -183,8 +183,8 @@ public static class FormPrintouts
         return Form(
             $"Count Sheet {form.Number}{(blind ? " (blind)" : "")}", form.Number, printedAt,
             [
-                new("Counted", Day(form.CountedOnValue)), new("Date Completed", Day(form.CompletedOn)), new("Step", form.StatusText),
-                new("Started", form.StartedText ?? ""), new("Posted", form.PostedText ?? ""),
+                new("Counted", Day(form.CountedOnValue)), new("Date Completed", Day(form.CompletedOn)), new("Status", form.StatusText),
+                new("Started", form.StartedText ?? ""), new("Posted", form.PostedText is { } at ? $"{at} by {form.PostedBy}" : ""),
             ],
             new PrintedTable(
                 null,

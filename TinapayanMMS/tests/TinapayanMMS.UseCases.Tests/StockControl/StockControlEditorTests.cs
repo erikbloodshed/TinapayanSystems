@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Rules;
+using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
@@ -237,7 +238,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         await uncounted.Should().ThrowAsync<BusinessRuleException>().WithMessage("Type what was counted on at least one line.");
         await sheets.CompleteAsync(Sheet(id, saved.UpdatedAt, saved.Lines), Cancellation);
         var late = () => sheets.SaveAsync(Sheet(id, null, [warehouse]), Cancellation);
-        await late.Should().ThrowAsync<BusinessRuleException>().WithMessage("CS-2026-0001 is completed, so it can't change.");
+        await late.Should().ThrowAsync<BusinessRuleException>().WithMessage("CS-2026-0001 is completed, so it doesn't change: reopen it first.");
         (await TotalAsync(w)).Should().Be(33m, "the line taken off moves nothing");
 
         Task<CountSheetDetail> SheetAsync() => UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
@@ -292,6 +293,83 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     }
 
     [Test]
+    public async Task A_completed_count_is_reopened_with_its_stock_as_it_is_and_completed_again_moves_only_what_changed()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        using var qa = w.Qa;
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 30m);
+        await ReceiveAsync(w, w.Chiller, "C1", 4m);
+        var sheets = UseCase<ICountSheetEditor>(keeper);
+        var warehouse = new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", 30m, 28m);
+        var chiller = new CountSheetLineDetail(w.Flour, w.Chiller, "C1", 4m, 3m);
+        var id = await sheets.CompleteAsync(Sheet(0, null, [warehouse, chiller]), Cancellation);
+        var completed = await SheetAsync();
+
+        var noRight = () => UseCase<ICountSheetEditor>(qa).ReopenAsync(new(id, completed.UpdatedAt), Cancellation);
+        await noRight.Should().ThrowAsync<NoRightException>();
+        var reopened = await ReopenedAsync();
+        var twice = () => sheets.ReopenAsync(new(id, reopened.UpdatedAt), Cancellation);
+        await twice.Should().ThrowAsync<BusinessRuleException>().WithMessage("CS-2026-0001 is in progress, not completed.");
+        (reopened.Status, reopened.CompletedAt, reopened.CompletedOn).Should().Be((CountSheetStatus.InProgress, completed.CompletedAt, completed.CompletedOn));
+        reopened.Posted.Should().BeEquivalentTo([new CountPosted(w.Flour, Location.WarehouseId, "A1", -2m), new CountPosted(w.Flour, w.Chiller, "C1", -1m)]);
+        (await TotalAsync(w)).Should().Be(31m, "reopening moves no stock");
+
+        // 5 wasted while it's open; one more found in the warehouse; the chiller's line taken off.
+        await UseCase<IStockAdjustmentEditor>(keeper).PostAsync(Wastage(w, 5m, WastageReason.Spilled), Cancellation);
+        await sheets.SaveAsync(Sheet(id, reopened.UpdatedAt, [warehouse with { Counted = 29m }]), Cancellation);
+        (await TotalAsync(w)).Should().Be(26m, "a save moves no stock");
+        await sheets.CompleteAsync(Sheet(id, (await SheetAsync()).UpdatedAt, [warehouse with { Counted = 29m }]), Cancellation);
+        (await PlacesAsync()).Should().BeEquivalentTo([(Location.WarehouseId, 24m), (w.Chiller, 4m)], "30 less 5 wasted and 1 missing, and the chiller as it was");
+        (await UseCase<IStockQueries>(keeper).GetStockCardAsync(w.Flour, Cancellation))[^1].FormNumber.Should().Be("CS-2026-0001");
+
+        var again = await ReopenedAsync();
+        var movements = await MovementsAsync();
+        await sheets.CompleteAsync(Sheet(id, again.UpdatedAt, again.Lines), Cancellation);
+        (await MovementsAsync()).Should().Be(movements, "nothing changed");
+
+        Task<CountSheetDetail> SheetAsync() => UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
+
+        async Task<CountSheetDetail> ReopenedAsync()
+        {
+            await sheets.ReopenAsync(new(id, (await SheetAsync()).UpdatedAt), Cancellation);
+            return await SheetAsync();
+        }
+
+        async Task<IEnumerable<(int, decimal)>> PlacesAsync() =>
+            (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Places.Select(p => (p.LocationId, p.Quantity));
+
+        async Task<int> MovementsAsync() => (await UseCase<IStockQueries>(keeper).GetStockCardAsync(w.Flour, Cancellation)).Count;
+    }
+
+    [Test]
+    public async Task A_reopened_count_cancelled_puts_back_what_it_posted_and_a_cancelled_one_is_counted_again()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 30m);
+        var sheets = UseCase<ICountSheetEditor>(keeper);
+        var line = new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", 30m, 28m);
+        var id = await sheets.CompleteAsync(Sheet(0, null, [line]), Cancellation);
+        var locked = () => sheets.CancelAsync(new(id, null), Cancellation);
+        await locked.Should().ThrowAsync<BusinessRuleException>().WithMessage("CS-2026-0001 is completed, so it can't be cancelled.");
+
+        await StepAsync(sheets.ReopenAsync);
+        await StepAsync(sheets.CancelAsync);
+        var cancelled = await SheetAsync();
+        (cancelled.Status, cancelled.CompletedAt, cancelled.CompletedBy, cancelled.CompletedOn, await TotalAsync(w)).Should().Be(
+            (CountSheetStatus.Cancelled, null, null, null, 30m));
+
+        await StepAsync(sheets.ReopenAsync);
+        await sheets.CompleteAsync(Sheet(id, (await SheetAsync()).UpdatedAt, [line]), Cancellation);
+        (await TotalAsync(w)).Should().Be(28m);
+
+        Task<CountSheetDetail> SheetAsync() => UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
+
+        async Task StepAsync(Func<CountSheetStep, CancellationToken, Task> take) => await take(new(id, (await SheetAsync()).UpdatedAt), Cancellation);
+    }
+
+    [Test]
     public async Task A_place_below_0_is_counted_up_to_what_s_there()
     {
         var w = await WorldAsync();
@@ -323,10 +401,14 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         }
 
         var open = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
-        await sheets.SaveAsync(Sheet(id, open.UpdatedAt, [line]), Cancellation);
+        await sheets.CancelAsync(new(id, open.UpdatedAt), Cancellation);
+        await sheets.ReopenAsync(new(id, null), Cancellation);
+        var reopened = (await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation)).Status;
+        await sheets.SaveAsync(Sheet(id, null, [line]), Cancellation);
         var saved = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
 
         (open.Status, open.Lines.Single().Snapshot).Should().Be((CountSheetStatus.Open, (decimal?)null));
+        reopened.Should().Be(CountSheetStatus.Open, "its lines are still to be added anew");
         (saved.Status, saved.StartedAt is not null, saved.Lines.Single().Snapshot).Should().Be((CountSheetStatus.InProgress, true, 30m));
     }
 

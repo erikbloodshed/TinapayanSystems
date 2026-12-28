@@ -205,6 +205,8 @@ public class EverySaveAnnouncesTests(DatabaseFixture fixture) : PersistenceTestB
         var unwanted = await SavesAsync<ICountSheetEditor, int>(nameof(ICountSheetEditor.SaveAsync), e => e.SaveAsync(count, Cancellation));
         var cancel = new CountSheetStep(unwanted, (await Of<ICountSheetQueries>().GetAsync(unwanted, Cancellation)).UpdatedAt);
         await SavesAsync<ICountSheetEditor>(nameof(ICountSheetEditor.CancelAsync), e => e.CancelAsync(cancel, Cancellation));
+        var reopen = new CountSheetStep(unwanted, (await Of<ICountSheetQueries>().GetAsync(unwanted, Cancellation)).UpdatedAt);
+        await SavesAsync<ICountSheetEditor>(nameof(ICountSheetEditor.ReopenAsync), e => e.ReopenAsync(reopen, Cancellation));
         await SavesAsync<ICountSheetEditor, int>(nameof(ICountSheetEditor.CompleteAsync), e => e.CompleteAsync(count, Cancellation));
     }
 

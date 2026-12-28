@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TinapayanMMS.ApplicationCore.Interfaces;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Infrastructure.Services;
@@ -114,6 +115,23 @@ public sealed class CountSheetRepository(IDbContextFactory<TinapayanMMSDbContext
         await transaction.CommitAsync(cancellationToken);
         sheet.Lines = lines;
         return sheet.Id;
+    }
+
+    public async Task<IReadOnlyList<CountPosted>> PostedAsync(int id, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var moved = await dbContext.StockMovements.AsNoTracking()
+            .Where(m => m.FormType == FormNumbers.CountSheets && m.FormId == id)
+            .Select(m => new CountPosted(
+                m.ItemId, (m.ToLocationId ?? m.FromLocationId)!.Value, (m.ToSublocation ?? m.FromSublocation) ?? string.Empty,
+                m.ToLocationId == null ? -m.Quantity : m.Quantity))
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. moved.GroupBy(m => (m.ItemId, m.LocationId, m.Sublocation.ToUpperInvariant()))
+                .Select(g => g.First() with { Quantity = g.Sum(m => m.Quantity) })
+                .Where(p => p.Quantity != 0m),
+        ];
     }
 }
 

@@ -157,7 +157,7 @@ and last changed them and when.
 ### Forms (ADR 0024)
 
 Numbered `XX-YYYY-####` without gaps as they're first saved or posted (as the table says); a draft of a Stock Control form
-takes no number, and one posted never changes. A material transfer and a return are drafts settled by Transfer and
+takes no number, and one posted never changes, but a count sheet, which is reopened (ADR 0065). A material transfer and a return are drafts settled by Transfer and
 Return, locked until Reopen (ADR 0050).
 
 | Form | Series | Steps | Stock |
@@ -168,7 +168,7 @@ Return, locked until Reopen (ADR 0050).
 | `StockReturn` | RTN | To a supplier or to storage (ADR 0050), one supplier or one department, settled as a material transfer is: Draft → Return (locks, Returned) → Reopen. Each `StockReturnLine` takes back a received line of the supplier's orders, or a transferred line of the department's, in standard units, from or to a place, with a day and a reason; never more than came on the line less what other returns took, nor more than its place has; the orders or transfers it takes from locked in id order as it saves. A return to supplier recounts the order lines' ReturnedStandardQuantity; once something has gone back, a received row can't drop under it and the order keeps its supplier | − SupplierReturn or + StoresReturn, reversed to correct |
 | `Wastage` | WR | Draft → Posted (numbered as it's posted, StockControl Edit; ADR 0041). One Submitted from before is a draft, one Declined stays so; each line an item at a place, with its reason: Expired, Damaged, Spoiled, Spilled, Pests or Other | − Wastage on posting |
 | `StockAdjustment` | ADJ | Draft → Posted, as wastage is; each line On Hand, New Qty and Difference, Before kept as it was on posting; a line may name a place the item isn't at yet (found or opening stock), bringing stock in | ± Adjustment |
-| `CountSheet` | CS | Counting (numbered on its first save) → Completed (StockControl Edit) or Cancelled; its lines typed or brought by location, one per item at a place, each with its snapshot as it's added (ADR 0064); its Date Completed typed, today if blank; printed blind or with the system quantity | ± Count: counted (its packs at their factor, and what's loose: ADR 0060) less the snapshot, a line left uncounted moving nothing |
+| `CountSheet` | CS | Counting (numbered on its first save) → Completed (StockControl Edit) or Cancelled; its lines typed or brought by location, one per item at a place, each with its snapshot as it's added (ADR 0064); its Date Completed typed, today if blank; reopened once completed or cancelled, the next Complete posting only what changed (ADR 0065); printed blind or with the system quantity | ± Count: counted (its packs at their factor, and what's loose: ADR 0060) less the snapshot, a line left uncounted moving nothing |
 | `StockTransfer` | ST | Draft → Posted (numbered); From and To places above the table seed its lines; Add by Location brings every item at the From place | Transfer |
 
 ## Syncfusion UI Framework

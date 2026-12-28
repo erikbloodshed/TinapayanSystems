@@ -20,8 +20,8 @@ how to do the everyday jobs. It doesn't assume any technical knowledge.
 - **Forms.** Everything that moves stock is a numbered form: a material transfer (MT), a return (RTN), a wastage
   report (WR), an adjustment (ADJ), a count sheet (CS), a stock transfer (ST). A material transfer and a return are saved
   as drafts and move stock only on **Transfer** or **Return**, which locks them; **Reopen** unlocks one to correct, and
-  the next Transfer or Return moves only what changed. A wastage report, an adjustment, a count sheet or a stock transfer
-  you've posted can't be changed: a mistake is put right by another form. Goods from a supplier come in on the purchase
+  the next Transfer or Return moves only what changed. A count sheet is locked by **Complete** and reopened the same way. A wastage report,
+  an adjustment or a stock transfer you've posted can't be changed: a mistake is put right by another form. Goods from a supplier come in on the purchase
   order itself, under its own number, and its Receive tab is corrected by saving it again.
 - **Nothing waits for an approval.** A purchase order is open once it's saved, a material transfer is transferred as
   it's typed in, and wastage, adjustments and counts are posted by whoever has the right to change Stock Control.
@@ -734,11 +734,14 @@ sorts its lines.
   the **Counted** date to today, before you press **Complete**, which asks with the day it
   will be. Left blank, it's the day you press it. Stock itself changes as you press Complete
   (**Posted**), and the Stock Card has it then. **Cancel Count** drops a sheet that won't be finished.
+  A completed sheet is locked. **Reopen** it to correct a count, or to add or take off lines: stock stays as it is until you press
+  **Complete** again, which posts only what changed. A line you take off gets its stock back. A line added to a reopened sheet expects what
+  would be there had the sheet posted nothing. **Cancel Count** on a reopened sheet puts back all it posted. A cancelled sheet can be reopened too.
 - **Transfers** move stock from one place to another. Pick **From** and **To** above the table (and a shelf, if you like),
   then **Add by Location** to bring every item at the From place, or add lines one at a time. Type how much of each moves.
   **Post** numbers it (ST-2026-0001) and moves it at once.
 
-A posted form never changes: correct one with another form. Nothing may leave stock beyond what a place holds (unless
+A posted form never changes, but for a count sheet, which is reopened: correct one with another form. Nothing may leave stock beyond what a place holds (unless
 the shop allows negative stock); the refusal says which item, where, and how much is there.
 
 ## 10. Reports

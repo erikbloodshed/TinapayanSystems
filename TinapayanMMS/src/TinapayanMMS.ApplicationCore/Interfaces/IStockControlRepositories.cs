@@ -19,6 +19,9 @@ public interface IStockAdjustmentRepository
     Task LockAsync(int id, CancellationToken cancellationToken);
 }
 
+/// <summary>What a count sheet has put into an item's stock at a place, below 0 for what it took out, in standard units.</summary>
+public sealed record CountPosted(int ItemId, int LocationId, string Sublocation, decimal Quantity);
+
 /// <summary>The count sheets, each written with its lines.</summary>
 public interface ICountSheetRepository
 {
@@ -27,6 +30,9 @@ public interface ICountSheetRepository
     Task<CountSheet?> FindAsync(int id, CancellationToken cancellationToken);
 
     Task<int> SaveAsync(CountSheet sheet, CancellationToken cancellationToken);
+
+    /// <summary>What the sheet's movements come to at each place, but those that come to nothing (docs/adr/0065).</summary>
+    Task<IReadOnlyList<CountPosted>> PostedAsync(int id, CancellationToken cancellationToken);
 }
 
 /// <summary>The stock transfers, each written with its lines.</summary>

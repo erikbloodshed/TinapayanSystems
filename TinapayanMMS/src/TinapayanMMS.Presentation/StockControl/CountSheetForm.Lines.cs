@@ -7,7 +7,7 @@ namespace TinapayanMMS.Presentation.StockControl;
 /// <summary>What the lines are made from: the items and places they pick, what's there as each is added, and the units they're counted in.</summary>
 public sealed partial class CountSheetForm
 {
-    // The places of the lines taken off, each at 0.
+    // The places of the lines taken off, and those the sheet has posted to, each at 0.
     private readonly List<StockAtPlace> _takenOff = [];
 
     /// <summary>The items a line picks: those with a place that's on no other line, and its own.</summary>
@@ -61,6 +61,7 @@ public sealed partial class CountSheetForm
     {
         ArgumentNullException.ThrowIfNull(row);
         row.Place = place;
+        row.Expect(place is null ? null : ExpectedAt(place));
         return place is null ? Task.CompletedTask : RunSafelyAsync(async () =>
         {
             try
@@ -68,7 +69,7 @@ public sealed partial class CountSheetForm
                 await _view.ReadStockAsync();
                 if (row.Place is { } read && KeyOf(read) == KeyOf(place))
                 {
-                    row.Expect(PlaceOf(place.ItemId, place.LocationId, place.Sublocation)!);
+                    row.Expect(ExpectedAt(PlaceOf(place.ItemId, place.LocationId, place.Sublocation)!));
                 }
             }
             catch
@@ -77,6 +78,39 @@ public sealed partial class CountSheetForm
                 throw;
             }
         });
+    }
+
+    // What a line added now expects at a place: what's on hand, but for what this sheet put there or took out before it was
+    // reopened (docs/adr/0065). With that in it, the line would find nothing missing, and Complete put back what was.
+    private decimal ExpectedAt(StockAtPlace place) => place.Quantity - PostedAt(place);
+
+    private decimal PostedAt(StockAtPlace place) =>
+        Posted.FirstOrDefault(p => (p.ItemId, p.LocationId, p.Sublocation.ToUpperInvariant()) == KeyOf(place))?.Quantity ?? 0m;
+
+    private IReadOnlyList<CountPosted> Posted => _saved?.Posted ?? [];
+
+    /// <summary>
+    /// What takes an item below 0 at its place, where the shop allows it: the warning that goes before the question
+    /// (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it, as the server then refuses it anyway
+    /// (docs/adr/0022). A count takes out the difference from what was expected as the line was added, so it goes below 0 only
+    /// where stock left the place since: the sheet's figures are stale, and the warning says so by naming what's on hand now.
+    /// </summary>
+    /// <param name="lines">The lines to be posted, or none as the sheet is cancelled: what it posted is put back.</param>
+    private string BelowZeroWarning(IReadOnlyCollection<CountSheetLineRow> lines)
+    {
+        if (!Choices.AllowsNegativeStock)
+        {
+            return string.Empty;
+        }
+
+        var counted = lines.Where(l => l.Place is not null).Select(l => (Place: l.Place!, Change: StockControlRules.ToPost(l.Counted, l.Snapshot, PostedAt(l.Place!)))).ToList();
+        var onLines = counted.Select(c => KeyOf(c.Place)).ToHashSet();
+        var putBack = Posted.Select(p => PlaceOf(p.ItemId, p.LocationId, p.Sublocation)!).Where(p => !onLines.Contains(KeyOf(p))).Select(p => (Place: p, Change: -PostedAt(p)));
+        return StockRules.BelowZeroWarning(
+        [
+            .. counted.Concat(putBack).Where(c => c.Change < 0m && c.Place.Quantity + c.Change < 0m).Select(c => StockRules.BelowZeroLine(
+                ItemOf(c.Place.ItemId)?.Name ?? "?", c.Place.Place, c.Place.Quantity, -c.Change, NameOf(ItemOf(c.Place.ItemId)?.StandardUnitId))),
+        ]);
     }
 
     private HashSet<(int ItemId, int LocationId, string Sublocation)> TakenBut(CountSheetLineRow? row) =>
@@ -120,7 +154,15 @@ public sealed partial class CountSheetForm
 
     private void RemoveLine()
     {
-        if (SelectedLine is { } line && Lines.Remove(line) && line.Place is { } place && _takenOff.All(p => KeyOf(p) != KeyOf(place)))
+        if (SelectedLine is { } line && Lines.Remove(line) && line.Place is { } place)
+        {
+            KeepPlace(place);
+        }
+    }
+
+    private void KeepPlace(StockAtPlace place)
+    {
+        if (_takenOff.All(p => KeyOf(p) != KeyOf(place)))
         {
             _takenOff.Add(place with { Quantity = 0m });
         }
@@ -146,7 +188,9 @@ public sealed partial class CountSheetForm
         foreach (var place in Choices.Places.Where(p => p.HoldsStock && p.LocationId == Location?.Id && !taken.Contains(KeyOf(p)))
             .OrderBy(p => items.GetValueOrDefault(p.ItemId)?.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(p => p.Sublocation, StringComparer.CurrentCultureIgnoreCase))
         {
-            Lines.Add(Watched(new CountSheetLineRow { Item = items.GetValueOrDefault(place.ItemId), Place = place }));
+            var line = new CountSheetLineRow { Item = items.GetValueOrDefault(place.ItemId), Place = place };
+            line.Expect(ExpectedAt(place));
+            Lines.Add(Watched(line));
         }
     }
 }

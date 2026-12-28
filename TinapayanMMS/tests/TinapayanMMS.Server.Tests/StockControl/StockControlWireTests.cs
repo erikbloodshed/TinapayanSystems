@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Rules;
+using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.Domain.Entities;
@@ -118,7 +119,13 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
             a => a.Number == "WR-2026-0001" && a.Status == AdjustmentStatus.Posted && a.CreatedBy == "keeper (test)");
         (await On<IStockAdjustmentQueries>(store).GetAsync((int)oldApp.Id, Cancellation)).Should().Match<StockAdjustmentDetail>(
             a => a.Status == AdjustmentStatus.Draft && a.Number == null, "an app from before submits it, and it's saved a draft");
-        (await On<ICountSheetQueries>(store).GetAsync(cs, Cancellation)).CompletedOn.Should().Be(Today);
+        var completed = await On<ICountSheetQueries>(store).GetAsync(cs, Cancellation);
+        completed.CompletedOn.Should().Be(Today);
+        completed.Posted.Should().Equal(new CountPosted(flour, Location.WarehouseId, "A1", -1m));
+        await On<ICountSheetEditor>(store).ReopenAsync(new CountSheetStep(cs, completed.UpdatedAt), Cancellation);
+        var reopened = await On<ICountSheetQueries>(store).GetAsync(cs, Cancellation);
+        reopened.Status.Should().Be(CountSheetStatus.InProgress);
+        await On<ICountSheetEditor>(store).CompleteAsync(new CountSheetSaveRequest(reopened, reopened.UpdatedAt), Cancellation);
         (await On<ICountSheetQueries>(store).ListAsync(Cancellation)).Select(s => (s.Number, s.Status))
             .Should().BeEquivalentTo([("CS-2026-0001", CountSheetStatus.Cancelled), ("CS-2026-0002", CountSheetStatus.Completed)]);
         (started.Lines.Single().Snapshot, started.Lines.Single().Sublocation).Should().Be((48m, "A1"));

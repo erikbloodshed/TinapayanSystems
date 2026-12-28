@@ -97,7 +97,8 @@ pwsh -File scripts/Test-Setup.ps1                                               
     search, check and set-up, over the setup the shop's apps share (`../Shared/src/Tinapayan.Shared.Setup`, its
     transaction with rollback and the steps that change the PC, and `.Terminal`) (ADR 0031, 0034). Building it needs Visual Studio's C++ tools.
 - **Stock changes only through `StockPoster`** (ADR 0022): levels and movements per item, location and sublocation,
-  in the standard unit, never below 0 unless the shop allows it; a posted form never changes (ADR 0024).
+  in the standard unit, never below 0 unless the shop allows it; a posted form never changes (ADR 0024), but one that
+  is reopened, which posts only what changed (ADRs 0050, 0065).
 - **The gates are ratchets** (ADR 0013): never raise a listed number, add a type to a list or add a suppression to make
   the build or a test pass. Split the class, or go through a use case.
 - **Quantities are `decimal`**: never turn a `double` into a `decimal`; every rounding names its `MidpointRounding`.

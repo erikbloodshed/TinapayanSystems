@@ -44,12 +44,12 @@ public sealed class CountSheetLineRow : ObservableRow
         {
             if (RaiseAndSetIfChanged(ref _place, value))
             {
-                Expect(value);
+                Expect(value?.Quantity);
             }
         }
     }
 
-    /// <summary>On hand as the line was added; none before its place is picked.</summary>
+    /// <summary>On hand as the line was added, but for what the sheet itself posted; none before its place is picked.</summary>
     public decimal? Snapshot { get; private set; }
 
     /// <summary>The unit it's counted in, as the line was added (docs/adr/0060); null for the standard unit.</summary>
@@ -98,10 +98,10 @@ public sealed class CountSheetLineRow : ObservableRow
         _typed = line.Typed, _loose = line.Loose,
     };
 
-    /// <summary>Takes what's at its place, as just read, as what's expected there.</summary>
-    internal void Expect(StockAtPlace? place)
+    /// <summary>Takes <paramref name="quantity"/> as what's expected at its place.</summary>
+    internal void Expect(decimal? quantity)
     {
-        Snapshot = place?.Quantity;
+        Snapshot = quantity;
         RaisePropertyChanged(nameof(Snapshot));
         RaisePropertyChanged(nameof(Difference));
     }

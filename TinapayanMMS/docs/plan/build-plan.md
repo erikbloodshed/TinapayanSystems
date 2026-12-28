@@ -245,6 +245,7 @@ against a server on a scratch database.
 | 2026-12-28 | **A material transfer without a slip number** (the owner: "We don't need the Slip no."; [ADR 0063](../adr/0063-a-transfer-has-no-slip-number.md)): off the form, its slip, the list and the database (`DropTransferSlipNumber` migration). Its Place column is Location, and its Location field Default Location. |
 | 2026-12-28 | **A count sheet is one form** (the owner: "Let's remove the first where I need to enter a list of Materials first"; [ADR 0064](../adr/0064-a-count-sheet-is-one-form.md)): Start Count and Add by Item are gone, its lines are typed in the table, and Location in the header brings a line for each item there, with what's expected. A place below 0 can be counted (`CountFromBelowZero` migration). |
 | 2026-12-28 | **A count sheet's Date Completed is typed** (the owner: "allow the user to enter the Date Completed"; ADR 0064, amended): from the day counted to today, and today if left blank. Its stock still moves as Complete is pressed, shown as Posted (`CountSheetCompletedOn` migration). |
+| 2026-12-28 | **A count sheet is reopened** (the owner: "make the Count Sheets form reopenable"; [ADR 0065](../adr/0065-a-count-sheet-is-reopened.md)): Complete locks it, Reopen unlocks it, and the next Complete posts only what changed. Its tiles are gone ("I'm not a fan on using a tile inside a form"): its number, status and times are on the right of its header, as a purchase order's, and its remarks are under its lines. |
 
 ## Open items (for later phases)
 

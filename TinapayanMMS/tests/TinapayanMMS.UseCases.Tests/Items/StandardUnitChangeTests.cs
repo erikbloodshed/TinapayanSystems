@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Core.Rules;
+using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Tests.Common.Fixtures;
@@ -310,6 +311,36 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
 
         static CountSheetSaveRequest Sheet(int id, DateTime? savedAt, CountSheetLineDetail line) =>
             new(new CountSheetDetail(id, null, CountSheetStatus.InProgress, Today, null, null, null, null, null, null, [line]), savedAt);
+    }
+
+    [Test]
+    public async Task A_reopened_count_whose_line_was_taken_off_has_what_it_posted_in_the_new_unit_and_a_form_open_on_it_is_refused()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Receipt(w, (w.Kg, 90m)));
+        var place = (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Places.Single();
+        var sheets = UseCase<ICountSheetEditor>(keeper);
+        var id = await sheets.CompleteAsync(Sheet(0, null, new CountSheetLineDetail(w.Flour, place.LocationId, place.Sublocation, 90m, 88m)), Cancellation);
+        await sheets.ReopenAsync(new CountSheetStep(id, (await SheetAsync()).UpdatedAt), Cancellation);
+        await sheets.SaveAsync(Sheet(id, (await SheetAsync()).UpdatedAt), Cancellation);
+        var open = await SheetAsync();
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+
+        await UseCase<IItemEditor>(keeper).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = w.Gram, PurchasingFactor = 25_000m }, flour.UpdatedAt, new UnitConversionAnswer(w.Kg, 1000m)), Cancellation);
+        var fromTheOpenForm = () => sheets.SaveAsync(Sheet(id, open.UpdatedAt), Cancellation);
+
+        await fromTheOpenForm.Should().ThrowAsync<SavedSinceException>();
+        var converted = await SheetAsync();
+        converted.Posted.Should().Equal(new CountPosted(w.Flour, place.LocationId, place.Sublocation, -2_000m));
+        await sheets.CancelAsync(new CountSheetStep(id, converted.UpdatedAt), Cancellation);
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(90_000m);
+
+        Task<CountSheetDetail> SheetAsync() => UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
+
+        static CountSheetSaveRequest Sheet(int id, DateTime? savedAt, params CountSheetLineDetail[] lines) =>
+            new(new CountSheetDetail(id, null, CountSheetStatus.InProgress, Today, null, null, null, null, null, null, lines), savedAt);
     }
 
     [Test]

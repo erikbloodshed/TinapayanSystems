@@ -1103,6 +1103,16 @@ textarea.e-input::placeholder,
     width: 48px;
 }
 
+/* What a count sheet says of itself: a day and its time fit the first of a row's two facts, and when it was posted starts a
+   row, with who did it. Its two dates fit beside them. */
+.count-facts {
+    grid-template-columns: auto 144px auto 110px;
+}
+
+.count-facts > .starts-row {
+    grid-column: 1;
+}
+
 .header-fields > .count-location {
     flex: 0 0 240px;
 }

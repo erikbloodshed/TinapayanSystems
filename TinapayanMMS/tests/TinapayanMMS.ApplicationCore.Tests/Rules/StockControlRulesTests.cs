@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
@@ -45,9 +46,14 @@ public class StockControlRulesTests
 
         var outOfStock = StockControlRules.Posting(adjustment, Line(change: -3m));
         var intoStock = StockControlRules.Posting(adjustment, Line(change: 3m));
-        var countedShort = StockControlRules.Posting(sheet, new CountSheetLine { ItemId = 1, LocationId = 1, Sublocation = "A1", Snapshot = 30m, Counted = 24m });
-        var countedAsExpected = StockControlRules.Posting(sheet, new CountSheetLine { ItemId = 1, LocationId = 1, Snapshot = 30m, Counted = 30m });
-        var notCounted = StockControlRules.Posting(sheet, new CountSheetLine { ItemId = 1, LocationId = 1, Snapshot = 30m });
+        var counted = StockControlRules.Postings(
+            sheet,
+            [
+                new CountSheetLine { ItemId = 1, LocationId = 1, Sublocation = "A1", Snapshot = 30m, Counted = 24m },
+                new CountSheetLine { ItemId = 2, LocationId = 1, Snapshot = 30m, Counted = 30m },
+                new CountSheetLine { ItemId = 3, LocationId = 1, Snapshot = 30m },
+            ],
+            []);
         var moved = StockControlRules.Posting(transfer, new StockTransferLine
         {
             ItemId = 1, FromLocationId = 1, FromSublocation = "A1", ToLocationId = 2, ToSublocation = "C1", Quantity = 7m,
@@ -55,10 +61,33 @@ public class StockControlRulesTests
 
         (outOfStock.Type, outOfStock.Quantity, outOfStock.From?.Sublocation, outOfStock.To).Should().Be((StockMovementType.Adjustment, 3m, "A1", null));
         (intoStock.Quantity, intoStock.From, intoStock.To?.LocationId).Should().Be((3m, null, 1));
-        (countedShort?.Type, countedShort?.Quantity, countedShort?.From?.Sublocation, countedShort?.FormNumber).Should().Be((StockMovementType.Count, 6m, "A1", "CS-2026-0001"));
-        countedAsExpected.Should().BeNull();
-        notCounted.Should().BeNull();
+        var countedShort = counted.Should().ContainSingle("one counted as expected, or not at all, moves nothing").Which;
+        (countedShort.Type, countedShort.Quantity, countedShort.From?.Sublocation, countedShort.FormNumber, countedShort.Remarks)
+            .Should().Be((StockMovementType.Count, 6m, "A1", "CS-2026-0001", null));
         (moved.From?.LocationId, moved.To?.LocationId, moved.To?.Sublocation, moved.Quantity).Should().Be((1, 2, "C1", 7m));
+        await Task.CompletedTask;
+    }
+
+    [Test]
+    public async Task A_count_completed_again_moves_only_what_changed_since_it_last_posted()
+    {
+        var sheet = new CountSheet { Id = 5, Number = "CS-2026-0001" };
+        IReadOnlyList<CountPosted> posted = [new(1, 1, "A1", -6m), new(2, 1, string.Empty, 4m), new(3, 1, string.Empty, 1m), new(4, 1, string.Empty, -2m)];
+        IReadOnlyList<CountSheetLine> lines =
+        [
+            new() { ItemId = 1, LocationId = 1, Sublocation = "a1", Snapshot = 30m, Counted = 25m },
+            new() { ItemId = 2, LocationId = 1, Snapshot = 10m, Counted = 14m },
+            new() { ItemId = 3, LocationId = 1, Snapshot = 10m },
+            new() { ItemId = 1, LocationId = 1, Sublocation = "B2", Snapshot = 5m, Counted = 3m },
+        ];
+
+        var again = StockControlRules.Postings(sheet, lines, posted);
+        var cancelled = StockControlRules.Postings(sheet, [], posted);
+
+        again.Select(p => (p.ItemId, In: p.To is not null, p.Quantity, IsCorrection: p.Remarks is not null)).Should().Equal(
+            [(1, true, 1m, true), (3, false, 1m, true), (1, false, 2m, false), (4, true, 2m, true)],
+            "one more found, the same as before, its count rubbed out, a new line, and one taken off");
+        cancelled.Select(p => (p.ItemId, In: p.To is not null, p.Quantity)).Should().Equal((1, true, 6m), (2, false, 4m), (3, false, 1m), (4, true, 2m));
         await Task.CompletedTask;
     }
 

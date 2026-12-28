@@ -214,7 +214,10 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
                 .SetProperty(l => l.Change, l => l.Change * perOld),
             cancellationToken);
 
-        await dbContext.CountSheets.Where(c => dbContext.Set<CountSheetLine>().Any(l => l.CountSheetId == c.Id && l.ItemId == itemId))
+        // A reopened sheet can have posted the item and hold no line of it any more: a form open on it has what it posted too.
+        await dbContext.CountSheets
+            .Where(c => dbContext.Set<CountSheetLine>().Any(l => l.CountSheetId == c.Id && l.ItemId == itemId)
+                || dbContext.StockMovements.Any(m => m.FormType == FormNumbers.CountSheets && m.FormId == c.Id && m.ItemId == itemId))
             .ExecuteUpdateAsync(set => set.SetProperty(c => c.UpdatedAt, now), cancellationToken);
         await dbContext.Set<CountSheetLine>().Where(l => l.ItemId == itemId).ExecuteUpdateAsync(
             set => set

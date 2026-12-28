@@ -5,10 +5,10 @@
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
-@* One tab of the Count Sheets view: the sheet's buttons, its figures and header, whose Location brings a line for every item
-   there; then its lines typed straight into the table, one per item at a place, each with what was expected as it was added
+@* One tab of the Count Sheets view: the sheet's buttons; its header as a purchase order's, its dates and its Location, which
+   brings a line for every item there, on the left, and its number and steps on the right; then its lines typed straight into the table, one per item at a place, each with what was expected as it was added
    (docs/adr/0064). A count is in the item's counting unit, with what's loose beside it, where it has one (docs/adr/0060).
-   Complete posts the differences. *@
+   Complete posts the differences and locks it; Reopen unlocks it, and the next Complete posts only what changed (docs/adr/0065). *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
@@ -16,66 +16,67 @@
                          Undo="@(State!.IsEditable ? State!.UndoCommand : null)" Redo="@(State!.IsEditable ? State!.RedoCommand : null)" Revert="@(State!.IsEditable ? State!.RevertCommand : null)">
                 @if (State!.IsEditable && State!.EditingId != 0)
                 {
-                    <CommandButton Command="State!.CancelCommand" Icon="AppIcon.Cancel" Label="Cancel Count" Tooltip="No stock changes" />
+                    <CommandButton Command="State!.CancelCommand" Icon="AppIcon.Cancel" Label="Cancel Count" Tooltip="@(State!.PostedText is null ? "No stock changes" : "Puts back what it posted")" />
                 }
                 @if (State!.IsEditable)
                 {
-                    <CommandButton Command="State!.CompleteCommand" Icon="AppIcon.Apply" Label="Complete" Primary="true" Tooltip="Posts differences to stock" />
+                    <CommandButton Command="State!.CompleteCommand" Icon="AppIcon.Apply" Label="Complete" Primary="true" Tooltip="Posts differences and locks" />
+                }
+                @if (State!.CanReopen)
+                {
+                    <CommandButton Command="State!.ReopenCommand" Icon="AppIcon.Reopen" Label="Reopen" Tooltip="Stock unchanged until the next Complete" />
                 }
             </FormToolbar>
         </div>
 
         <div class="section-divider"></div>
 
-        <div class="figure-tiles">
-            <div class="figure-tile tile-rosewater">
-                <div class="figure-label">Number</div>
-                <div class="figure-value">@(State!.Number ?? "Given on saving")</div>
-            </div>
-            <div class="figure-tile @(State!.Status == CountSheetStatus.Completed ? "tile-teal" : "tile-yellow")">
-                <div class="figure-label">Step</div>
-                <div class="figure-value">@State!.StatusText</div>
-            </div>
-            @if (State!.StartedText is { } started)
-            {
-                <div class="figure-tile tile-sky">
-                    <div class="figure-label">Started</div>
-                    <div class="figure-value figure-small">@started</div>
-                </div>
-            }
-            @if (State!.PostedText is { } posted)
-            {
-                <div class="figure-tile tile-mauve">
-                    <div class="figure-label">Posted</div>
-                    <div class="figure-value figure-small">@posted</div>
-                </div>
-            }
-        </div>
-
-        <div class="header-fields">
-            <label class="form-label" for="cs-date">Counted</label>
-            <DateField ID="cs-date" Value="State!.CountedOnValue" ValueChanged="d => State!.CountedOnValue = d" ReadOnly="!State!.IsEditable" />
-
-            <label class="form-label" for="cs-completed">Date Completed</label>
-            <DateField ID="cs-completed" Value="State!.CompletedOn" ValueChanged="d => State!.CompletedOn = d" AllowEmpty="true" ReadOnly="!State!.IsEditable"
-                       Tooltip="@(State!.IsEditable ? "Today if blank" : null)" />
-
-            <label class="form-label" for="cs-remarks">Remarks</label>
-            <TextField ID="cs-remarks" @bind-Value="State!.Remarks" ReadOnly="!State!.IsEditable" CssClass="field" Tooltip="e.g. Month-end count" />
-        </div>
-
-        @if (State!.IsEditable)
-        {
-            @* What Add by Location brings: a helper, not saved, with no undo step of its own. *@
-            <CascadingValue Value="(IUndoRecorder?)null">
+        <div class="order-header">
+            <div class="order-header-fields">
                 <div class="header-fields">
-                    <label class="form-label" for="cs-location">Location</label>
-                    <PickField TItem="LocationDetail" ID="cs-location" Items="State!.Choices.Locations" TextOf="l => l.Name" AllowEmpty="true" CssClass="count-location"
-                               Value="State!.Location" ValueChanged="v => State!.Location = v" />
-                    <CommandButton Command="State!.AddByLocationCommand" Icon="AppIcon.Add" Label="Add by Location" />
+                    <label class="form-label" for="cs-date">Counted</label>
+                    <DateField ID="cs-date" Value="State!.CountedOnValue" ValueChanged="d => State!.CountedOnValue = d" ReadOnly="!State!.IsEditable" />
+
+                    <label class="form-label" for="cs-completed">Date Completed</label>
+                    <DateField ID="cs-completed" Value="State!.CompletedOn" ValueChanged="d => State!.CompletedOn = d" AllowEmpty="true" ReadOnly="!State!.IsEditable"
+                               Tooltip="@(State!.IsEditable ? "Today if blank" : null)" />
                 </div>
-            </CascadingValue>
-        }
+
+                @if (State!.IsEditable)
+                {
+                    @* What Add by Location brings: a helper, not saved, with no undo step of its own. *@
+                    <CascadingValue Value="(IUndoRecorder?)null">
+                        <div class="header-fields">
+                            <label class="form-label" for="cs-location">Location</label>
+                            <PickField TItem="LocationDetail" ID="cs-location" Items="State!.Choices.Locations" TextOf="l => l.Name" AllowEmpty="true" CssClass="count-location"
+                                       Value="State!.Location" ValueChanged="v => State!.Location = v" />
+                            <CommandButton Command="State!.AddByLocationCommand" Icon="AppIcon.Add" Label="Add by Location" />
+                        </div>
+                    </CascadingValue>
+                }
+            </div>
+
+            <div class="order-facts count-facts">
+                <span class="form-label">Count #</span>
+                <span class="fact-value">@(State!.Number ?? "Given on saving")</span>
+
+                <span class="form-label">Status</span>
+                <span class="fact-value">@State!.StatusText</span>
+
+                @if (State!.StartedText is { } started)
+                {
+                    <span class="form-label">Started</span>
+                    <span class="fact-value">@started</span>
+                }
+                @if (State!.PostedText is { } posted)
+                {
+                    <span class="form-label starts-row">Posted</span>
+                    <span class="fact-value">@posted</span>
+                    <span class="form-label">Posted By</span>
+                    <span class="fact-value">@State!.PostedBy</span>
+                }
+            </div>
+        </div>
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
@@ -95,6 +96,9 @@
                     <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                 </div>
             </div>
+            <FormRow Label="Remarks" For="cs-remarks">
+                <TextField ID="cs-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="!State!.IsEditable" Tooltip="e.g. Month-end count" />
+            </FormRow>
         </div>
     </section>
 </CascadingValue>
