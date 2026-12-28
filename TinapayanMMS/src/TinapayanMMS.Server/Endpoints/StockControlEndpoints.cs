@@ -29,7 +29,6 @@ internal static class StockControlEndpoints
         counts.MapGet("/", (ICountSheetQueries queries, CancellationToken ct) => queries.ListAsync(ct));
         counts.MapGet("/{id:int}", (int id, ICountSheetQueries queries, CancellationToken ct) => queries.GetAsync(id, ct));
         counts.MapPost("/", async (CountSheetSaveRequest request, ICountSheetEditor editor, CancellationToken ct) => new IdResult(await editor.SaveAsync(request, ct)));
-        counts.MapPost("/start", async (CountSheetSaveRequest request, ICountSheetEditor editor, CancellationToken ct) => new IdResult(await editor.StartAsync(request, ct)));
         counts.MapPost("/complete", async (CountSheetSaveRequest request, ICountSheetEditor editor, CancellationToken ct) => new IdResult(await editor.CompleteAsync(request, ct)));
         counts.MapPost("/cancel", async (CountSheetStep step, ICountSheetEditor editor, CancellationToken ct) =>
         {

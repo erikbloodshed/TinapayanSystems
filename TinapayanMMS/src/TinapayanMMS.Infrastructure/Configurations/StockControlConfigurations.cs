@@ -55,7 +55,7 @@ public sealed class CountSheetLineConfiguration : IEntityTypeConfiguration<Count
     {
         builder.ToTable("count_sheet_lines", table =>
         {
-            table.HasCheckConstraint("CK_CountSheetLines_Quantities", "(snapshot IS NULL OR snapshot >= 0) AND (counted IS NULL OR counted >= 0)");
+            table.HasCheckConstraint("CK_CountSheetLines_Quantities", "counted IS NULL OR counted >= 0");
 
             // The unit it's counted in (docs/adr/0060): with its factor, and the packs and the loose only with it, Counted there when either is.
             table.HasCheckConstraint("CK_CountSheetLines_Unit", "(unit_id IS NULL) = (uom_factor IS NULL) AND (uom_factor IS NULL OR uom_factor > 0) AND (packs IS NULL OR packs >= 0) AND (loose IS NULL OR loose >= 0) AND (CASE WHEN unit_id IS NULL THEN packs IS NULL AND loose IS NULL ELSE (counted IS NULL) = (packs IS NULL AND loose IS NULL) END)");

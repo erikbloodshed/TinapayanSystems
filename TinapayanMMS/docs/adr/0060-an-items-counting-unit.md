@@ -19,7 +19,7 @@ nobody counts two hundredths of a sack.
   in the standard unit. Either alone is a count; with both empty the line isn't counted. **Total** is what they come to
   (`StockControlRules.CountedOf`). Expected, Difference and what's posted stay in the standard unit. The server works the total out, not
   the window.
-- **Start Count sets the line's unit and its factor**, with the snapshot (`CountSheetLine.UnitId`, `UomFactor`). An item changed since is for
+- **The line takes its unit and its factor as it's added** (Start Count did, before ADR 0064), with the snapshot (`CountSheetLine.UnitId`, `UomFactor`). An item changed since is for
   the next count, and an old sheet reads as it was counted. A change of the item's standard unit converts the factor and what's loose, as
   every figure (ADR 0044).
 - **A sheet with no such line is as it was**, on the screen and printed. With one, the blind print has a unit beside Counted and beside Loose,

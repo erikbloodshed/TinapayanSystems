@@ -49,11 +49,11 @@ public class StockControlListsTests(DatabaseFixture fixture) : PersistenceTestBa
             0, null, ReceiptStatus.Draft, Day(7), "To the front", null, null, null,
             [new StockTransferLineDetail(flour, Location.WarehouseId, "A1", Location.WarehouseId, "B2", 5m)]), null), Cancellation);
         CountSheetSaveRequest Counting(int day, string? remarks) => new(new CountSheetDetail(
-            0, null, CountSheetStatus.Open, Day(day), remarks, null, null, null, null, null,
-            [new CountSheetLineDetail(flour, Location.WarehouseId, "A1", null, null)]), null);
+            0, null, CountSheetStatus.InProgress, Day(day), remarks, null, null, null, null, null,
+            [new CountSheetLineDetail(flour, Location.WarehouseId, "A1", 0m, 1m)]), null);
         var counts = UseCase<ICountSheetEditor>(keeper);
         await counts.SaveAsync(Counting(1, "Year end"), Cancellation);
-        await counts.StartAsync(Counting(2, null), Cancellation);
+        await counts.CompleteAsync(Counting(2, null), Cancellation);
 
         var current = new CurrentUserState();
         current.Set(new SignedInUser(user.Id, user.UserName, user.FullName, false, [new AreaRight(AccessArea.StockControl, true, true)]));
@@ -73,7 +73,7 @@ public class StockControlListsTests(DatabaseFixture fixture) : PersistenceTestBa
         adjusted.List.Rows[1].Title.Should().Be("—", "a draft is numbered as it's posted");
         Shown(wasted.List).Should().Equal((null, "Draft", Day(6), user.FullName, true));
         Shown(moved.List).Should().Equal((null, "Draft", Day(7), "To the front", true));
-        Shown(counted.List).Should().Equal(("CS-2026-0002", "Counting", Day(2), null, false), ("CS-2026-0001", "Open", Day(1), "Year end", false));
+        Shown(counted.List).Should().Equal(("CS-2026-0002", "Completed", Day(2), null, false), ("CS-2026-0001", "Counting", Day(1), "Year end", false));
 
         await adjusted.List.SortByCommand.ExecuteAsync(FormsColumn.Status);
         adjusted.List.Rows.Select(r => r.Entry.Status).Should().Equal(["Draft", "Posted"], "what's still to do comes first");

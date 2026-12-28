@@ -133,7 +133,7 @@ and last changed them and when.
   It keeps its unit, its factor as it was, the quantity typed, and its standard quantity, rounded to 4 decimals
   `AwayFromZero`.
 - A **counting unit** (ADR 0060), `Item.CountsIn`: which of its three it's counted in. A count sheet's line has how many of it were
-  Counted and what was Loose, in the standard unit, at the factor the count started with; Stock on Hand says stock the same way.
+  Counted and what was Loose, in the standard unit, at the factor it had as the line was added; Stock on Hand says stock the same way.
 
 ### Stock (ADR 0022, ADR 0049)
 
@@ -168,7 +168,7 @@ Return, locked until Reopen (ADR 0050).
 | `StockReturn` | RTN | To a supplier or to storage (ADR 0050), one supplier or one department, settled as a material transfer is: Draft → Return (locks, Returned) → Reopen. Each `StockReturnLine` takes back a received line of the supplier's orders, or a transferred line of the department's, in standard units, from or to a place, with a day and a reason; never more than came on the line less what other returns took, nor more than its place has; the orders or transfers it takes from locked in id order as it saves. A return to supplier recounts the order lines' ReturnedStandardQuantity; once something has gone back, a received row can't drop under it and the order keeps its supplier | − SupplierReturn or + StoresReturn, reversed to correct |
 | `Wastage` | WR | Draft → Posted (numbered as it's posted, StockControl Edit; ADR 0041). One Submitted from before is a draft, one Declined stays so; each line an item at a place, with its reason: Expired, Damaged, Spoiled, Spilled, Pests or Other | − Wastage on posting |
 | `StockAdjustment` | ADJ | Draft → Posted, as wastage is; each line On Hand, New Qty and Difference, Before kept as it was on posting; a line may name a place the item isn't at yet (found or opening stock), bringing stock in | ± Adjustment |
-| `CountSheet` | CS | Open (numbered on its first save) → Counting (Start Count takes the snapshot) → Completed (StockControl Edit) or Cancelled; added by item or by location, a line per item at a place; printed blind or with the system quantity | ± Count: counted (its packs at their factor, and what's loose: ADR 0060) less the snapshot, a line left uncounted moving nothing |
+| `CountSheet` | CS | Counting (numbered on its first save) → Completed (StockControl Edit) or Cancelled; its lines typed or brought by location, one per item at a place, each with its snapshot as it's added (ADR 0064); printed blind or with the system quantity | ± Count: counted (its packs at their factor, and what's loose: ADR 0060) less the snapshot, a line left uncounted moving nothing |
 | `StockTransfer` | ST | Draft → Posted (numbered); From and To places above the table seed its lines; Add by Location brings every item at the From place | Transfer |
 
 ## Syncfusion UI Framework
@@ -231,7 +231,7 @@ scripts of only the components listed in `syncfusion.js`, and the theme's rules 
 - **Reorder Stock** lists the stocked items whose on hand plus what's on order
   is at or below the reorder point; it suggests the reorder quantity in purchasing units, rounded up, from the preferred
   supplier or else the last, and makes one open purchase order per supplier.
-- **A count sheet posts the counted quantity less its snapshot**, so issuing can go on while it's counted.
+- **A count sheet posts the counted quantity less its snapshot**, what was on hand as the line was added (ADR 0064), so issuing can go on while it's counted.
 
 ## Development Environment
 

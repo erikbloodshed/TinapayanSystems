@@ -1086,8 +1086,8 @@ textarea.e-input::placeholder,
 
 /* A count sheet's table fits beside the list with nothing to scroll: its columns narrower than the forms' typed ones; so do an
    adjustment's, which has the most. */
-.count-lines .line-grid th.col-location {
-    width: 140px;
+.count-lines .line-grid th.col-place {
+    width: 150px;
 }
 
 .adjustment-lines .line-grid th.col-number,
@@ -1103,8 +1103,8 @@ textarea.e-input::placeholder,
     width: 48px;
 }
 
-.count-lines .line-grid th.col-counting-unit {
-    width: 140px;
+.header-fields > .count-location {
+    flex: 0 0 240px;
 }
 
 /* With items counted by the sack or the tray, two columns more, and a unit in Counted: too many for a narrow window, so the
@@ -1133,7 +1133,7 @@ textarea.e-input::placeholder,
     width: 130px;
 }
 
-/* The helpers above a table's lines (Add by Item, Add by Location, From and To): a row of their own, not saved. */
+/* The helpers above a transfer's lines (Add by Location, From and To): a row of their own, not saved. */
 .line-helpers {
     margin-bottom: 10px;
 }

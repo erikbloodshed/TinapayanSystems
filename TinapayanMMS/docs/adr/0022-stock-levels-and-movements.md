@@ -83,7 +83,7 @@ reverses what's rejected above, inFlow's way: the warning TinapayanHub gives, un
   because the server refuses it. **A screen carrying the setting reloads on `ChangeArea.StoresSettings`**, so one left
   open while an administrator turns it on doesn't go on posting unwarned.
 - **A count sheet can go below 0 too**, though nothing on it is typed as a negative: it takes out the difference from
-  what was expected when the sheet was made, so a place emptied while the count was going on leaves its Complete taking
+  what was expected as its line was added (ADR 0064), so a place emptied while the count was going on leaves its Complete taking
   out more than is there. Its warning names what's on hand now, which is the sign the sheet's figures are stale.
 
 ### Consequences of the amendment

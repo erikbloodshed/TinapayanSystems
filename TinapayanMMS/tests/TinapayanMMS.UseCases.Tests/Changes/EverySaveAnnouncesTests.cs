@@ -201,14 +201,11 @@ public class EverySaveAnnouncesTests(DatabaseFixture fixture) : PersistenceTestB
         await SavesAsync<IStockTransferEditor, int>(nameof(IStockTransferEditor.PostAsync), e => e.PostAsync(moved, Cancellation));
 
         var count = new CountSheetSaveRequest(new CountSheetDetail(
-            0, null, CountSheetStatus.Open, Today, null, null, null, null, null, null, [new CountSheetLineDetail(flour, Location.WarehouseId, "A1", null, null)]), null);
+            0, null, CountSheetStatus.InProgress, Today, null, null, null, null, null, null, [new CountSheetLineDetail(flour, Location.WarehouseId, "A1", 0m, 1m)]), null);
         var unwanted = await SavesAsync<ICountSheetEditor, int>(nameof(ICountSheetEditor.SaveAsync), e => e.SaveAsync(count, Cancellation));
         var cancel = new CountSheetStep(unwanted, (await Of<ICountSheetQueries>().GetAsync(unwanted, Cancellation)).UpdatedAt);
         await SavesAsync<ICountSheetEditor>(nameof(ICountSheetEditor.CancelAsync), e => e.CancelAsync(cancel, Cancellation));
-        var id = await SavesAsync<ICountSheetEditor, int>(nameof(ICountSheetEditor.StartAsync), e => e.StartAsync(count, Cancellation));
-        var started = await Of<ICountSheetQueries>().GetAsync(id, Cancellation);
-        await SavesAsync<ICountSheetEditor, int>(nameof(ICountSheetEditor.CompleteAsync), e => e.CompleteAsync(
-            new CountSheetSaveRequest(started with { Lines = [started.Lines.Single() with { Counted = 1m }] }, started.UpdatedAt), Cancellation));
+        await SavesAsync<ICountSheetEditor, int>(nameof(ICountSheetEditor.CompleteAsync), e => e.CompleteAsync(count, Cancellation));
     }
 
     private async Task ImportsAsync()

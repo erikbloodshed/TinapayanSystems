@@ -293,9 +293,9 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         var place = (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Places.Single();
         var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
         await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(flour with { CountsIn = CountedIn.PurchasingUnit }, flour.UpdatedAt), Cancellation);
-        var line = new CountSheetLineDetail(w.Flour, place.LocationId, place.Sublocation, null, null);
+        var line = new CountSheetLineDetail(w.Flour, place.LocationId, place.Sublocation, 90m, null, w.Sack, 25m, TypedInUnitId: w.Kg);
         var sheets = UseCase<ICountSheetEditor>(keeper);
-        var id = await sheets.StartAsync(Sheet(0, null, line), Cancellation);
+        var id = await sheets.SaveAsync(Sheet(0, null, line), Cancellation);
         var started = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
         await sheets.SaveAsync(Sheet(id, started.UpdatedAt, line with { Packs = 3m, Loose = 7.5m }), Cancellation);
         flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
@@ -309,7 +309,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(82_500m);
 
         static CountSheetSaveRequest Sheet(int id, DateTime? savedAt, CountSheetLineDetail line) =>
-            new(new CountSheetDetail(id, null, CountSheetStatus.Open, Today, null, null, null, null, null, null, [line]), savedAt);
+            new(new CountSheetDetail(id, null, CountSheetStatus.InProgress, Today, null, null, null, null, null, null, [line]), savedAt);
     }
 
     [Test]

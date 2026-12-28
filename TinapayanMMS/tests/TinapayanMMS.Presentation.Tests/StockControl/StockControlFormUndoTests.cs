@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using CsCheck;
 using Serilog;
+using Tinapayan.Shared.Core.Rules;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Testing.Screens;
 using TinapayanMMS.ApplicationCore.Interfaces;
@@ -44,8 +45,9 @@ public class StockControlFormUndoTests
         Gen.Const<TransferStep>(new RedoTransfer()));
 
     private static readonly Gen<CountStep> CountSteps = Gen.OneOf<CountStep>(
-        Gen.Int[0, 1].Select(i => (CountStep)new AddItem(i)),
+        Gen.Select(Gen.Int[0, 1], Gen.Int[0, 2]).Select((i, p) => (CountStep)new TypeItem(i, p)),
         Gen.Int[0, 1].Select(l => (CountStep)new AddLocation(l)),
+        Gen.Select(Gen.Int[0, 3], Gen.Int[0, 30]).Select((r, q) => (CountStep)new TypeCount(r, q)),
         Gen.Int[0, 3].Select(r => (CountStep)new RemoveCountLine(r)),
         Gen.Const<CountStep>(new UndoCount()),
         Gen.Const<CountStep>(new RedoCount()));
@@ -266,7 +268,8 @@ public class StockControlFormUndoTests
                 }
 
                 model.ShouldMatch(form.History, form.Snapshot(), $"after {step}");
-                form.Lines.Select(l => CountSheetForm.PlaceOf(l.Place)).Should().OnlyHaveUniqueItems("a place is counted on one line");
+                form.Lines.Select(l => (l.Place!.ItemId, l.Place.Place)).Should().OnlyHaveUniqueItems("an item at a place is counted on one line");
+                form.Lines.Should().OnlyContain(l => l.Snapshot == l.Place!.Quantity);
             }
         }, threads: 1, iter: 200);
         return Task.CompletedTask;
@@ -308,12 +311,163 @@ public class StockControlFormUndoTests
         sugar.Typed = 12m;
 
         (flour.Counted, flour.Difference, sugar.Counted, sugar.Difference).Should().Be((82.5m, -7.5m, 12m, 2m));
-        (form.HasLoose(flour), form.HasLoose(sugar), form.CountingUnitOf(flour), form.CountingUnitOf(sugar)).Should().Be((true, false, "sk", "kg"));
+        (CountSheetForm.HasLoose(flour), CountSheetForm.HasLoose(sugar), form.CountingUnitOf(flour), form.CountingUnitOf(sugar)).Should().Be((true, false, "sk", "kg"));
         form.CountingUnitTextOf(flour).Should().Be("sk (= 25 kg)");
         await form.SaveCommand.ExecuteAsync();
         stand.SentCount!.Sheet.Lines.Should().Equal(
-            new CountSheetLineDetail(1, 1, "A1", null, 82.5m, 2, 25m, 3m, 7.5m), new CountSheetLineDetail(2, 1, string.Empty, null, 12m));
+            new CountSheetLineDetail(1, 1, "A1", 90m, 82.5m, 2, 25m, 3m, 7.5m), new CountSheetLineDetail(2, 1, string.Empty, 10m, 12m));
     });
+
+    [Test]
+    public Task A_location_brings_a_line_for_each_item_there_with_what_s_expected_as_one_step() => UiThread.RunAsync(() =>
+    {
+        using var view = Counting(CountedBySack(CountSheetStatus.InProgress));
+        var form = view.Form!;
+        form.AddByLocationCommand.CanExecute().Should().BeFalse("no location is picked");
+        form.Location = Stand.Choices.Locations[0];
+        form.Lines.Add(form.NewLine());
+
+        form.AddByLocationCommand.ExecuteAsync();
+
+        form.Lines.Select(l => (l.Item!.Name, l.Place!.Place, l.Snapshot, l.UnitId, l.UomFactor)).Should().Equal(
+            ("Flour", "Warehouse/A1", 30m, 2, 25m), ("Flour", "Warehouse/B2", 20m, 2, 25m), ("Sugar", "Warehouse", 10m, null, null));
+        form.TryUndo().Should().BeTrue();
+        form.Lines.Where(l => !l.IsBlank).Should().BeEmpty();
+        return Task.CompletedTask;
+    });
+
+    [Test]
+    public Task A_typed_line_starts_at_the_place_it_can_only_be_and_takes_what_s_there() => UiThread.RunAsync(() =>
+    {
+        using var view = Counting(CountedBySack(CountSheetStatus.InProgress));
+        var form = view.Form!;
+        var (flour, sugar) = (Stand.Choices.Items[0], Stand.Choices.Items[1]);
+        CountSheetLineRow Typed(ReceivingItemChoice item)
+        {
+            var line = form.NewLine();
+            form.PickItemAsync(line, form.ItemsFor(line).Single(i => i.Id == item.Id));
+            form.Lines.Add(line);
+            return line;
+        }
+
+        var only = Typed(sugar);
+        var several = Typed(flour);
+        form.Location = Stand.Choices.Locations[1];
+        var here = Typed(flour);
+
+        (only.Place!.Place, only.Snapshot, only.UnitId).Should().Be(("Warehouse", 10m, (int?)null));
+        (several.Place, several.Snapshot, several.UnitId).Should().Be(((StockAtPlace?)null, (decimal?)null, 2), "it's at three places");
+        (here.Place!.Place, here.Snapshot).Should().Be(("Chiller/C1", 15m));
+        form.PlacesFor(several).Select(p => p.Place).Should().Equal("Warehouse/A1", "Warehouse/B2");
+        form.ItemsFor(several).Select(i => i.Name).Should().Equal(["Flour"], "sugar's only place is counted already");
+
+        several.Typed = 2m;
+        form.PickItemAsync(here, null);
+        (here.Place is null, here.Snapshot, here.UnitId, here.IsBlank).Should().Be((true, (decimal?)null, (int?)null, true));
+        several.Item = null;
+        several.Typed.Should().BeNull("the count was of the item it had");
+        return Task.CompletedTask;
+    });
+
+    [Test]
+    public Task What_was_expected_stays_as_stock_moves_during_the_count() => UiThread.RunAsync(async () =>
+    {
+        var stand = new MovingStand();
+        using var view = new CountSheetsState(new CountSheetServices(Stand.In, Stand.In, stand), Keeper(), new InMemoryViewStateStore(), Clock(), Logger);
+        Open(view, () => view.List.NewInList());
+        var form = view.Form!;
+        form.Location = Stand.Choices.Locations[1];
+        await form.AddByLocationCommand.ExecuteAsync();
+        form.Lines.Single().Typed = 14m;
+
+        stand.Moved = true;
+        await view.LoadCommand.ExecuteAsync();
+
+        var line = form.Lines.Single();
+        (line.Place!.Quantity, line.Snapshot, line.Difference, form.Location?.Name).Should().Be((9m, 15m, -1m, "Chiller"));
+    });
+
+    [Test]
+    public Task A_line_added_expects_what_is_there_now_not_what_this_PC_last_read() => UiThread.RunAsync(async () =>
+    {
+        var stand = new MovingStand();
+        using var view = new CountSheetsState(new CountSheetServices(Stand.In, Stand.In, stand), Keeper(), new InMemoryViewStateStore(), Clock(), Logger);
+        Open(view, () => view.List.NewInList());
+        var form = view.Form!;
+        form.Location = Stand.Choices.Locations[1];
+        stand.Moved = true;
+
+        var typed = form.NewLine();
+        await form.PickItemAsync(typed, Stand.Choices.Items[0]);
+        typed.Snapshot.Should().Be(9m);
+        await form.AddByLocationCommand.ExecuteAsync();
+        form.Lines.Single().Snapshot.Should().Be(9m);
+        form.Choices.Locations.Should().Contain(form.Location!, "its picker shows it still");
+
+        form.SelectedLine = form.Lines.Single();
+        await form.RemoveLineCommand.ExecuteAsync();
+        stand.Fails = true;
+        await form.AddByLocationCommand.ExecuteAsync();
+        await form.PickPlaceAsync(typed, form.PlacesFor(typed).First());
+        (form.Lines.Count, typed.Place, typed.Snapshot).Should().Be((0, null, null), "without an answer there's nothing to expect");
+        form.ErrorMessage.Should().NotBeNull();
+    });
+
+    [Test]
+    public Task A_line_taken_off_comes_back_with_its_count_by_Undo_and_can_be_added_again_with_nothing_left() => UiThread.RunAsync(async () =>
+    {
+        var stand = new MovingStand();
+        using var view = new CountSheetsState(new CountSheetServices(Stand.In, Stand.In, stand), Keeper(), new InMemoryViewStateStore(), Clock(), Logger);
+        Open(view, () => view.List.NewInList());
+        var form = view.Form!;
+        form.Location = Stand.Choices.Locations[1];
+        await form.AddByLocationCommand.ExecuteAsync();
+        Edit(form, () => form.Lines.Single().Typed = 14m);
+
+        form.SelectedLine = form.Lines.Single();
+        await form.RemoveLineCommand.ExecuteAsync();
+        form.Lines.Should().BeEmpty();
+        form.TryUndo().Should().BeTrue();
+        (form.Lines.Single().Typed, form.Lines.Single().Snapshot).Should().Be((14m, 15m));
+
+        stand.Emptied = true;
+        await view.LoadCommand.ExecuteAsync();
+        form.SelectedLine = form.Lines.Single();
+        await form.RemoveLineCommand.ExecuteAsync();
+        await form.AddByLocationCommand.ExecuteAsync();
+        form.Lines.Should().BeEmpty("a location brings what has stock");
+        var again = form.NewLine();
+        await form.PickItemAsync(again, Stand.Choices.Items[0]);
+        (again.Place!.Place, again.Snapshot).Should().Be(("Chiller/C1", 0m));
+    });
+
+    [Test]
+    public Task A_sheet_left_open_before_counts_began_at_once_is_to_be_saved_as_it_shows() => UiThread.RunAsync(async () =>
+    {
+        var stand = CountedBySack(CountSheetStatus.Open, new CountSheetLineDetail(1, 1, "A1", null, null));
+        using var view = Counting(stand);
+        var form = view.Form!;
+
+        (form.StatusText, form.Lines.Single().Snapshot, form.HasUnsavedChanges).Should().Be(("Counting", 30m, true));
+        await form.SaveCommand.ExecuteAsync();
+
+        stand.SentCount!.Sheet.Lines.Should().Equal(new CountSheetLineDetail(1, 1, "A1", 30m, null, 2, 25m, TypedInUnitId: 1));
+    });
+
+    // Stock Control's choices, 6 of the flour in the chiller gone once it has moved.
+    private sealed class MovingStand : IStockControlQueries
+    {
+        public bool Moved { get; set; }
+
+        public bool Emptied { get; set; }
+
+        public bool Fails { get; set; }
+
+        public Task<StockControlChoices> GetChoicesAsync(CancellationToken cancellationToken) => Fails ? throw new BusinessRuleException("Can't be read.") : Task.FromResult(
+            Emptied ? Stand.Choices with { Places = [.. Stand.Choices.Places.Where(p => p.LocationId != 2)] }
+            : !Moved ? Stand.Choices
+            : Stand.Choices with { Locations = [.. Stand.Choices.Locations.Select(l => l with { Sublocations = [.. l.Sublocations] })], Places = [.. Stand.Choices.Places.Select(p => p.LocationId == 2 ? p with { Quantity = 9m } : p)] });
+    }
 
     [Test]
     public Task A_count_sheet_prints_its_sacks_and_what_s_loose_each_with_its_unit() => UiThread.RunAsync(() =>
@@ -321,7 +475,7 @@ public class StockControlFormUndoTests
         var at = new DateTime(2026, 12, 9);
         using var counting = Counting(CountedBySack(CountSheetStatus.InProgress, new(1, 1, "A1", 90m, 82.5m, 2, 25m, 3m, 7.5m), new(2, 1, string.Empty, 10m, 12m)));
         using var open = Counting(CountedBySack(CountSheetStatus.Open, new CountSheetLineDetail(1, 1, "A1", null, null)));
-        using var plain = Counting(CountedBySack(CountSheetStatus.Open, new CountSheetLineDetail(2, 1, string.Empty, null, null)));
+        using var plain = Counting(CountedBySack(CountSheetStatus.InProgress, new CountSheetLineDetail(2, 1, string.Empty, 10m, null)));
 
         var full = FormPrintouts.Of(counting.Form!, blind: false, at).Tables.Single();
         var blind = FormPrintouts.Of(counting.Form!, blind: true, at).Tables.Single();
@@ -333,7 +487,8 @@ public class StockControlFormUndoTests
         full.Rows[1].Should().Equal("Sugar", "Warehouse", "10", "12", "kg", "—", "12", "2", "kg");
         Headings(blind).Should().Equal("Item", "Place", "Counted", "Unit", "Loose", "Unit");
         blind.Rows[0].Should().Equal("Flour", "Warehouse/A1", "", "sk", "", "kg");
-        unstarted.Rows.Single().Should().Equal(["Flour", "Warehouse/A1", "", "sk", "", "kg"], "one not started yet has its item's unit as it is");
+        unstarted.Rows.Single().Should().Equal(["Flour", "Warehouse/A1", "", "sk", "", "kg"], "one left open before counts began at once is as if it were added now");
+        FormPrintouts.Of(open.Form!, blind: false, at).Tables.Single().Rows.Single()[2].Should().Be("30");
         Headings(byKilo).Should().Equal("Item", "Place", "Counted", "Unit");
         return Task.CompletedTask;
     });
@@ -416,12 +571,22 @@ public class StockControlFormUndoTests
     {
         switch (step)
         {
-            case AddItem(var i):
-                form.AddItem = Stand.Choices.Items[i];
-                form.AddByItemCommand.ExecuteAsync();
+            case TypeItem(var i, var p):
+                var typed = form.NewLine();
+                if (form.ItemsFor(typed).FirstOrDefault(item => item.Id == Stand.Choices.Items[i].Id) is { } offered)
+                {
+                    form.PickItemAsync(typed, offered);
+                    var places = form.PlacesFor(typed).ToList();
+                    form.PickPlaceAsync(typed, places[p % places.Count]);
+                    form.Lines.Add(typed);
+                }
+
+                break;
+            case TypeCount(var r, var quantity) when r < form.Lines.Count:
+                form.Lines[r].Typed = quantity == 0 ? null : quantity;
                 break;
             case AddLocation(var l):
-                form.AddLocation = Stand.Choices.Locations[l];
+                form.Location = Stand.Choices.Locations[l];
                 form.AddByLocationCommand.ExecuteAsync();
                 break;
             case RemoveCountLine(var r) when r < form.Lines.Count:
@@ -469,7 +634,9 @@ public class StockControlFormUndoTests
 
     private abstract record CountStep;
 
-    private sealed record AddItem(int Item) : CountStep;
+    private sealed record TypeItem(int Item, int Place) : CountStep;
+
+    private sealed record TypeCount(int Row, int Quantity) : CountStep;
 
     private sealed record AddLocation(int Location) : CountStep;
 
@@ -548,8 +715,6 @@ public class StockControlFormUndoTests
             SentCount = request;
             return Task.FromResult(1);
         }
-
-        public Task<int> StartAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 
         public Task<int> CompleteAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 

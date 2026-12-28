@@ -36,7 +36,7 @@ public class SaveOnceTests(DatabaseFixture fixture) : PersistenceTestBase(fixtur
     [Arguments("a stock transfer saved", 100)]
     [Arguments("a stock transfer posted", 100)]
     [Arguments("a count sheet saved", 100)]
-    [Arguments("a count sheet started", 100)]
+    [Arguments("a count sheet completed", 90)]
     [Arguments("a purchase order saved", 100)]
     [Arguments("orders made from Reorder Stock", 100)]
     public async Task Sent_twice_it_is_made_once(string what, int left)
@@ -215,8 +215,8 @@ public class SaveOnceTests(DatabaseFixture fixture) : PersistenceTestBase(fixtur
             new StockTransferDetail(0, null, ReceiptStatus.Draft, Today, null, null, null, null,
                 [new StockTransferLineDetail(w.Flour, Location.WarehouseId, "A1", w.Chiller, "C1", kilos)]), null, key);
         var count = new CountSheetSaveRequest(
-            new CountSheetDetail(0, null, CountSheetStatus.Open, Today, $"Counted for {kilos}", null, null, null, null, null,
-                [new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", null, null)]), null, key);
+            new CountSheetDetail(0, null, CountSheetStatus.InProgress, Today, $"Counted for {kilos}", null, null, null, null, null,
+                [new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", 100m, 100m - kilos)]), null, key);
         var order = new PurchaseOrderSaveRequest(
             new PurchaseOrderDetail(0, null, PurchaseOrderStatus.Placed, Today, w.Mills, null, null, null, 0, null, null,
                 [new PurchaseOrderLineDetail(0, w.Flour, w.Kg, kilos, 50m)]), null, key);
@@ -231,7 +231,7 @@ public class SaveOnceTests(DatabaseFixture fixture) : PersistenceTestBase(fixtur
             "a stock transfer saved" => await UseCase<IStockTransferEditor>(w.Admin).SaveAsync(moved, Cancellation),
             "a stock transfer posted" => await UseCase<IStockTransferEditor>(w.Admin).PostAsync(moved, Cancellation),
             "a count sheet saved" => await UseCase<ICountSheetEditor>(w.Admin).SaveAsync(count, Cancellation),
-            "a count sheet started" => await UseCase<ICountSheetEditor>(w.Admin).StartAsync(count, Cancellation),
+            "a count sheet completed" => await UseCase<ICountSheetEditor>(w.Admin).CompleteAsync(count, Cancellation),
             "a purchase order saved" => await UseCase<IPurchaseOrderEditor>(w.Admin).SaveAsync(order, Cancellation),
             _ => (await UseCase<IPurchaseOrderEditor>(w.Admin).MakeOrdersAsync(new([new MakeOrderLine(w.Flour, w.Mills, w.Kg, kilos, 50m)], key), Cancellation)).Single(),
         };

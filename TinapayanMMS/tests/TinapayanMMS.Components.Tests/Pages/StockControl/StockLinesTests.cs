@@ -5,7 +5,6 @@ using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Components.Pages.Returns;
 using TinapayanMMS.Components.Pages.StockControl;
-using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Tests.Fixtures;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Shared;
@@ -115,16 +114,32 @@ public class StockLinesTests
     }
 
     [Test]
-    public async Task A_count_sheet_has_empty_rows_but_none_to_type_in()
+    public async Task A_count_sheet_is_typed_as_an_orders_lines_are_from_the_first_with_its_location_in_the_header()
     {
         await using var context = AppServices.NewContext().RenderingAsTheWebView();
         var form = await NewFormAsync<CountSheetsState, CountSheetForm>(context, s => s.List.NewFormCommand);
         var view = Show<CountSheetFormView, CountSheetForm>(context, form);
 
-        view.FindAll(".tab-card-fill > .count-lines tr.fill-row").Should().ContainSingle();
-        view.FindAll(".count-lines tr.add-row").Should().BeEmpty("its lines come from Add by Item and Add by Location");
-        Labels(view).Should().Equal("Remove Line", "Excel");
-        view.FindComponent<ExportTableButton>().Find("button").HasAttribute("disabled").Should().BeTrue();
+        ShouldBeTypedAsAnOrders(view, ".count-lines");
+        view.FindAll(".count-lines thead th").Select(h => h.TextContent.Trim()).Should().Equal("", "Item", "Place", "Expected", "Counted", "Difference", "Unit");
+        view.FindAll(".header-card label").Select(l => l.TextContent.Trim()).Should().Equal("Counted", "Remarks", "Location");
+        view.FindAll(".header-card .command-label").Select(l => l.TextContent.Trim()).Should().Contain("Add by Location").And.NotContain("Start Count");
+    }
+
+    [Test]
+    public async Task A_count_sheet_is_text_to_someone_who_may_not_type()
+    {
+        await using var context = AppServices.NewContext().RenderingAsTheWebView();
+        var form = await NewFormAsync<CountSheetsState, CountSheetForm>(context, s => s.List.NewFormCommand);
+        form.Lines.Add(new CountSheetLineRow { Item = Yeast, Place = new StockAtPlace(1, 1, "Warehouse", "A1", 30m), Typed = 12m });
+        context.SignedInAs(Viewer);
+
+        var view = Show<CountSheetFormView, CountSheetForm>(context, form);
+
+        view.FindAll(".count-lines input").Should().BeEmpty();
+        view.FindAll("#cs-location").Should().BeEmpty();
+        Labels(view).Should().Equal("Excel");
+        view.FindAll(".count-lines tbody tr:not(.fill-row) td").Select(c => c.TextContent.Trim()).Should().ContainInOrder("Yeast", "Warehouse/A1", "30", "12", "-18");
     }
 
     [Test]
@@ -156,8 +171,8 @@ public class StockLinesTests
         view.FindAll(".count-lines thead th").Select(h => h.TextContent.Trim()).Should().Equal(bySack
             ? ["", "Item", "Place", "Expected", "Counted", "Loose", "Total", "Difference", "Unit"]
             : ["", "Item", "Place", "Expected", "Counted", "Difference", "Unit"]);
-        var rows = view.FindAll(".count-lines tbody tr:not(.fill-row)");
-        rows.Select(r => r.QuerySelectorAll("input").Length).Should().Equal([1, bySack ? 2 : 1], "one counted in its standard unit has nothing loose");
+        var rows = view.FindAll(".count-lines tbody tr:not(.fill-row):not(.add-row)");
+        rows.Select(r => r.QuerySelectorAll("input").Length).Should().Equal([3, bySack ? 4 : 3], "one counted in its standard unit has nothing loose");
         rows[1].Children[^2].TextContent.Trim().Should().Be("-7.5");
 
         static async Task Settled(CountSheetForm form)

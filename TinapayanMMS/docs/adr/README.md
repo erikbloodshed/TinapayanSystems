@@ -31,7 +31,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0019](0019-mms-runs-the-warehouse-and-purchasing.md) | MMS runs the warehouse and its purchasing; TinapayanBMS keeps planning and pre-weigh | Accepted 2026-12-08 |
 | [0020](0020-items-of-our-own-linked-to-rms.md) | Items of MMS's own, linked to TinapayanRMS's raw materials | Accepted 2026-12-08; its link and import replaced by 0039, its item code by 0046 |
 | [0021](0021-units-of-measure-inflows-way.md) | Units of measure, inFlow's way | Accepted 2026-12-08; its fixed standard unit by 0044; a supplier's own pack by 0052 |
-| [0022](0022-stock-levels-and-movements.md) | Stock levels and movements, written only by StockPoster | Accepted 2026-12-08, amended 2026-12-17; kept by place, not lot, by 0049 |
+| [0022](0022-stock-levels-and-movements.md) | Stock levels and movements, written only by StockPoster | Accepted 2026-12-08, amended 2026-12-17; kept by place, not lot, by 0049; a place below 0 counted by 0064 |
 | [0023](0023-lots-and-expiry.md) | Lots and expiry, released earliest expiry first | Accepted 2026-12-08; superseded by 0049 on 2026-12-19 |
 | [0024](0024-numbered-forms-and-approvals.md) | Numbered forms, and approval by someone other than the raiser | Accepted 2026-12-08; a receipt's supplier and price by 0043, a change of standard unit by 0044; an order's receiving and returns by 0045; requisitions, releases and returns to stores by 0050 |
 | [0025](0025-stock-is-counted-not-valued.md) | Stock is counted, not valued | Accepted 2026-12-08; what a material transfer takes out by 0061 |
@@ -69,10 +69,11 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0057](0057-nine-tabs-that-fit.md) | At most nine tabs, narrowed to fit | Superseded by 0059, 2026-12-27 |
 | [0058](0058-a-pick-takes-the-tab-showing.md) | What's picked takes the tab showing, and only the + adds one | Accepted 2026-12-27, amended 2026-12-27; twenty tabs, not nine, by 0059 |
 | [0059](0059-twenty-tabs-scrolled-by-buttons.md) | Up to twenty tabs, scrolled by two buttons | Accepted 2026-12-27 |
-| [0060](0060-an-items-counting-unit.md) | An item's counting unit, and what's loose | Accepted 2026-12-28 |
+| [0060](0060-an-items-counting-unit.md) | An item's counting unit, and what's loose | Accepted 2026-12-28; a line takes its unit as it's added by 0064 |
 | [0061](0061-what-a-material-transfer-costs.md) | What a material transfer costs | Accepted 2026-12-28; the slip's columns by 0062 |
 | [0062](0062-a-transfers-lines-go-on-its-date.md) | A material transfer's lines go on its slip's date | Accepted 2026-12-28 |
 | [0063](0063-a-transfer-has-no-slip-number.md) | A material transfer has no slip number | Accepted 2026-12-28 |
+| [0064](0064-a-count-sheet-is-one-form.md) | A count sheet is one form, from its first line to its last count | Accepted 2026-12-28 |
 
 ## Writing one
 

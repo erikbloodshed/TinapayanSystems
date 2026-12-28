@@ -174,10 +174,10 @@ public static class FormPrintouts
             (new("Expected", IsNumber: true), !blind, l => Quantity(l.Snapshot)),
             (new("Counted", IsNumber: true), true, l => blind ? "" : Quantity(l.Typed)),
             (new("Unit"), hasLoose, form.CountingUnitOf),
-            (new("Loose", IsNumber: true), hasLoose, l => !form.HasLoose(l) ? "—" : blind ? "" : Quantity(l.Loose)),
+            (new("Loose", IsNumber: true), hasLoose, l => !CountSheetForm.HasLoose(l) ? "—" : blind ? "" : Quantity(l.Loose)),
             (new("Total", IsNumber: true), hasLoose && !blind, l => Quantity(l.Counted)),
             (new("Difference", IsNumber: true), !blind, l => Quantity(l.Difference)),
-            (new("Unit"), true, l => form.UnitOf(l.Place.ItemId)),
+            (new("Unit"), true, form.UnitOf),
         ];
         var shown = columns.Where(c => c.IsShown).ToList();
         return Form(
@@ -186,7 +186,7 @@ public static class FormPrintouts
             new PrintedTable(
                 null,
                 [.. shown.Select(c => c.Column)],
-                [.. form.Lines.Select(l => (IReadOnlyList<string>)[.. shown.Select(c => c.Value(l))])]),
+                [.. form.Lines.Where(l => l.Item is not null).Select(l => (IReadOnlyList<string>)[.. shown.Select(c => c.Value(l))])]),
             ["Counted by", "Checked by"]);
     }
 

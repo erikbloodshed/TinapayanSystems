@@ -66,9 +66,9 @@ public sealed class StockAdjustmentLine
 }
 
 /// <summary>
-/// A count sheet (CS), TinapayanHub's: lines added by item or by location while it's open; Start takes the snapshot of
-/// what's on hand; the counts are typed while issuing goes on; Complete (Stock Control's Approve) posts each line's count
-/// less its snapshot. Cancelled any time before.
+/// A count sheet (CS): its lines added one by one or by location, each with a snapshot of what's on hand as it's added
+/// (docs/adr/0064); the counts are typed while issuing goes on; Complete posts each line's count less its snapshot. Cancelled
+/// any time before.
 /// </summary>
 public sealed class CountSheet
 {
@@ -87,6 +87,7 @@ public sealed class CountSheet
 
     public int CreatedByUserId { get; set; }
 
+    /// <summary>When it was first saved.</summary>
     public DateTime? StartedAt { get; set; }
 
     public int? CompletedByUserId { get; set; }
@@ -98,7 +99,7 @@ public sealed class CountSheet
     public List<CountSheetLine> Lines { get; set; } = [];
 }
 
-/// <summary>A count sheet's line: an item at a place, what was on hand at the snapshot, and what was counted.</summary>
+/// <summary>A count sheet's line: an item at a place, what was on hand as it was added, and what was counted.</summary>
 public sealed class CountSheetLine
 {
     public int Id { get; set; }
@@ -113,16 +114,16 @@ public sealed class CountSheetLine
 
     public string Sublocation { get; set; } = string.Empty;
 
-    /// <summary>On hand when the count started; null while it's open.</summary>
+    /// <summary>On hand as the line was added, below 0 where the shop allows that; null on a sheet from before docs/adr/0064 whose count never started.</summary>
     public decimal? Snapshot { get; set; }
 
     /// <summary>What was counted, in standard units; null until it's typed. Worked out from the packs and the loose where it has a unit.</summary>
     public decimal? Counted { get; set; }
 
-    /// <summary>The item's counting unit as the count started (docs/adr/0060); null for the standard unit, or while it's open.</summary>
+    /// <summary>The item's counting unit as the line was added (docs/adr/0060); null for the standard unit.</summary>
     public int? UnitId { get; set; }
 
-    /// <summary>Standard units in one of <see cref="UnitId"/> as the count started: a later change of the item doesn't change it.</summary>
+    /// <summary>Standard units in one of <see cref="UnitId"/> as the line was added: a later change of the item doesn't change it.</summary>
     public decimal? UomFactor { get; set; }
 
     /// <summary>How many of <see cref="UnitId"/> were counted: 3 sacks.</summary>

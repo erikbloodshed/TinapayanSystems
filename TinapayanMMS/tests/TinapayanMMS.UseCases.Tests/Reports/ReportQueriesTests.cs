@@ -56,11 +56,9 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         await UseCase<IStockAdjustmentEditor>(keeper).PostAsync(new StockAdjustmentSaveRequest(new StockAdjustmentDetail(
             0, AdjustmentKind.Wastage, null, AdjustmentStatus.Draft, Today, null, null, 0, null, null, null, null,
             [new StockAdjustmentLineDetail(w.Flour, Location.WarehouseId, "A1", 0m, -1m, WastageReason.Expired)]), null), Cancellation);
-        var count = new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", null, null);
-        var sheet = new CountSheetDetail(0, null, CountSheetStatus.Open, Today, null, null, null, null, null, null, [count]);
-        var started = await UseCase<ICountSheetEditor>(keeper).StartAsync(new CountSheetSaveRequest(sheet, null), Cancellation);
+        var count = new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", 46m, null, w.Sack, 25m, Packs: 1m, Loose: 20.5m);
         await UseCase<ICountSheetEditor>(keeper).CompleteAsync(new CountSheetSaveRequest(
-            sheet with { Id = started, Lines = [count with { Packs = 1m, Loose = 20.5m }] }, (await UseCase<ICountSheetQueries>(keeper).GetAsync(started, Cancellation)).UpdatedAt), Cancellation);
+            new CountSheetDetail(0, null, CountSheetStatus.InProgress, Today, null, null, null, null, null, null, [count]), null), Cancellation);
         await UseCase<IStockTransferEditor>(keeper).PostAsync(new StockTransferSaveRequest(new StockTransferDetail(0, null, ReceiptStatus.Draft, Today, null, null, null, null,
             [new StockTransferLineDetail(w.Flour, Location.WarehouseId, "A1", w.Chiller, "B2", 10m)]), null), Cancellation);
 

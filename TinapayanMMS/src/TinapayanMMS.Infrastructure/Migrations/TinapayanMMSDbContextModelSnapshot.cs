@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228045942_DropTransferSlipNumber";
+    public override string LastMigrationId => "20261228064254_CountFromBelowZero";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -235,7 +235,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("count_sheet_lines", t =>
                     {
-                        t.HasCheckConstraint("CK_CountSheetLines_Quantities", "(snapshot IS NULL OR snapshot >= 0) AND (counted IS NULL OR counted >= 0)");
+                        t.HasCheckConstraint("CK_CountSheetLines_Quantities", "counted IS NULL OR counted >= 0");
 
                         t.HasCheckConstraint("CK_CountSheetLines_Unit", "(unit_id IS NULL) = (uom_factor IS NULL) AND (uom_factor IS NULL OR uom_factor > 0) AND (packs IS NULL OR packs >= 0) AND (loose IS NULL OR loose >= 0) AND (CASE WHEN unit_id IS NULL THEN packs IS NULL AND loose IS NULL ELSE (counted IS NULL) = (packs IS NULL AND loose IS NULL) END)");
                     });

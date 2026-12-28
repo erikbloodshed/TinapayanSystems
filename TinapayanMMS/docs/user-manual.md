@@ -134,9 +134,9 @@ anyway:
   not that the stock is wrong; a count (Stock Control → Count Sheets) puts right what the shelf really holds.
 - Untick it again and the levels already below 0 stay as they are, but nothing may go further below.
 
-A count sheet warns too. It takes out the difference from what was expected when the sheet was made, so if a place is
+A count sheet warns too. It takes out the difference from what was expected as the line was added, so if a place is
 emptied while the count is going on, Complete can take it below 0; the warning names what's on hand now, which is the
-sign the sheet's figures are stale. Start the sheet again to count against what's there.
+sign the sheet's figures are stale. Remove the line and add it again to count against what's there.
 
 **Receiving**: whether a purchase order's Receive tab, a return's lines and an item's Storage table have a **Sublocation**
 column, off to start with. Off, the Receive tab leaves it out, for the rows waiting and the rows received alike: goods put away at their item's own location go to the item's
@@ -707,11 +707,11 @@ Purchase Orders' is (section 6): **Number** (a dash while a draft has none yet),
 see who made a wastage report or an adjustment, or a count sheet's or a transfer's remarks. Click one to open it, or **+**
 for a new one. Every change to stock here is in the item's standard unit (kg, say).
 
-The lines of a wastage report, an adjustment and a transfer are typed straight into the table, as a purchase order's are
+The lines of all four are typed straight into the table, as a purchase order's are
 (section 6): empty rows wait under them to the foot of the card, the next opening once the row above has its item.
 **Insert Line** (or the **Insert** key) puts a blank row in above the one picked, **Remove Line** takes the row picked away,
 and a row is dragged by its row header to another place. A row left blank between two others isn't passed by: Save asks for
-its item. **Excel**, under the lines of all four, saves them as a workbook. Once a form is posted, a click on a heading
+its item. **Excel**, under the lines, saves them as a workbook. Once a form is posted, a click on a heading
 sorts its lines.
 
 - **Wastage** records stock that's spoiled, spilled or past its date. For each line, pick the item, then the place it's
@@ -722,14 +722,15 @@ sorts its lines.
   or the **Difference** (each fills the other in). For stock found at a place the item isn't at yet, or opening stock,
   leave the Place empty and pick its **Location** and **Shelf** instead. It's saved and
   posted (ADJ-2026-0001) as wastage is.
-- **Count Sheets** count what's on the shelves. Add lines with **Add by Item** (every place an item is at) or
-  **Add by Location** (every item at a place); **Save** numbers the sheet (CS-2026-0001). **Start Count** notes how much
-  of each item at each place the system holds at that moment (**Expected**). Type each line's **Counted** as you count; the **Difference** shows
-  beside it. An item with a **Counting Unit** has two boxes: type the full sacks in **Counted** (3) and what's left in opened ones in
+- **Count Sheets** count what's on the shelves. Pick a **Location** and press **Add by Location**: every item there comes in, with
+  how much the system holds of it (**Expected**). Do it again for another location, or type a line in the table: pick the item, then its
+  place. Type each line's **Counted** as you count; the **Difference** shows beside it. An item is on one line for each place it's at.
+  **Save** numbers the sheet (CS-2026-0001), and you can go on with it later, adding and removing lines until it's completed.
+  An item with a **Counting Unit** has two boxes: type the full sacks in **Counted** (3) and what's left in opened ones in
   **Loose**, in the standard unit (7.5 kg); **Total** adds them up (82.5 kg). Leave **Loose** empty if none is open. The sack is the size
-  it was at **Start Count**. Transfers and returns may go on while you count: only the difference from the moment the count started is
-  applied. **Complete** applies each counted line's difference; a line left blank
-  changes nothing. **Cancel Count** drops a sheet that won't be finished.
+  it was as the line was added. **Expected** stays as it was then too, so transfers and returns may go on while you count: only the difference
+  from that moment is applied. To count against what's there now, remove the line and add it again. **Complete** applies each counted line's
+  difference; a line left blank changes nothing. **Cancel Count** drops a sheet that won't be finished.
 - **Transfers** move stock from one place to another. Pick **From** and **To** above the table (and a shelf, if you like),
   then **Add by Location** to bring every item at the From place, or add lines one at a time. Type how much of each moves.
   **Post** numbers it (ST-2026-0001) and moves it at once.

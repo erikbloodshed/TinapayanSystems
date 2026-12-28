@@ -15,15 +15,16 @@ namespace TinapayanMMS.UseCases.StockControl;
 public sealed record CountSheetSummary(int Id, string Number, CountSheetStatus Status, DateOnly CountedOn, string? Remarks, DateTime? UpdatedAt);
 
 /// <summary>
-/// A count sheet's line: an item at a place (docs/adr/0049), what was there when the count started, and what was counted, in its
-/// standard unit.
+/// A count sheet's line: an item at a place (docs/adr/0049), what was there as it was added, which is what its count is posted
+/// against (docs/adr/0064), and what was counted, in its standard unit.
 /// </summary>
-/// <param name="UnitId">The unit it's counted in, as the count started, with its factor (docs/adr/0060); null for the standard unit. Read, not saved.</param>
+/// <param name="UnitId">The unit it's counted in, as the line was added, with its factor (docs/adr/0060); null for the standard unit.</param>
 /// <param name="Packs">How many of that unit were counted; with <paramref name="Loose"/>, what Counted is worked out from.</param>
 /// <param name="Loose">What was in opened packs, in the standard unit.</param>
+/// <param name="TypedInUnitId">The item's standard unit as the line was added; null for one saved before. Sent, not read.</param>
 public sealed record CountSheetLineDetail(
     int ItemId, int LocationId, string Sublocation, decimal? Snapshot, decimal? Counted,
-    int? UnitId = null, decimal? UomFactor = null, decimal? Packs = null, decimal? Loose = null);
+    int? UnitId = null, decimal? UomFactor = null, decimal? Packs = null, decimal? Loose = null, int? TypedInUnitId = null);
 
 /// <summary>A count sheet as its form edits it.</summary>
 public sealed record CountSheetDetail(
@@ -45,18 +46,15 @@ public interface ICountSheetQueries
 }
 
 /// <summary>
-/// A count sheet's steps, TinapayanHub's: Save (numbered CS-YYYY-#### as it's made), Start (the snapshot of what's on hand)
-/// Complete, which posts what was counted less the snapshot, and Cancel, all with Stock Control's Edit right (docs/adr/0041).
+/// A count sheet's steps: Save (numbered CS-YYYY-#### as it's made), Complete, which posts what was counted less what was there
+/// as each line was added, and Cancel, all with Stock Control's Edit right (docs/adr/0041).
 /// </summary>
 public interface ICountSheetEditor
 {
-    /// <summary>Saves it: an open sheet's lines, or an in-progress one's counts.</summary>
+    /// <summary>Saves its lines, and what's counted of them so far.</summary>
     Task<int> SaveAsync(CountSheetSaveRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Saves it and starts the count: each line's snapshot is what's on hand at its place now.</summary>
-    Task<int> StartAsync(CountSheetSaveRequest request, CancellationToken cancellationToken);
-
-    /// <summary>Saves the counts and completes it: each counted line's difference from its snapshot goes into or out of stock.</summary>
+    /// <summary>Saves it and completes it: each counted line's difference from its snapshot goes into or out of stock.</summary>
     Task<int> CompleteAsync(CountSheetSaveRequest request, CancellationToken cancellationToken);
 
     Task CancelAsync(CountSheetStep step, CancellationToken cancellationToken);
@@ -88,57 +86,14 @@ internal sealed class CountSheetQueries(ICountSheetRepository sheets, IUserRepos
 
 /// <inheritdoc cref="ICountSheetEditor"/>
 internal sealed class CountSheetEditor(
-    IUnitOfWork unitOfWork, ICountSheetRepository sheets, IItemRepository items, IStockReads reads, IFormNumberSource numbers, IStockPoster stock, ICurrentUser current,
+    IUnitOfWork unitOfWork, ICountSheetRepository sheets, IItemRepository items, IFormNumberSource numbers, IStockPoster stock, ICurrentUser current,
     IChangeFeed changes, TimeProvider clock, SaveOnce once) : ICountSheetEditor
 {
     public async Task<int> SaveAsync(CountSheetSaveRequest request, CancellationToken cancellationToken)
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
-        var id = await OnceAsync(CountSheetStatus.Open, request, async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
-        changes.Published(ChangeArea.StockControl, id);
-        return id;
-    }
-
-    public async Task<int> StartAsync(CountSheetSaveRequest request, CancellationToken cancellationToken)
-    {
-        var user = current.User;
-        AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
-        var id = await OnceAsync(
-            CountSheetStatus.InProgress, request,
-            async () =>
-            {
-                var sheet = await PrepareAsync(request, user.Id, cancellationToken);
-                if (sheet.Status != CountSheetStatus.Open)
-                {
-                    throw new BusinessRuleException($"{sheet.Number} is already {Words(sheet.Status)}.");
-                }
-
-                if (sheet.Lines.Count == 0)
-                {
-                    throw new BusinessRuleException("Add what's to be counted first: by item, or by location.");
-                }
-
-                // The unit each item is counted in goes with the snapshot: a change of the item after it is for the next count.
-                var counting = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id, ItemRules.CountingUnitOf);
-                foreach (var itemId in sheet.Lines.Select(l => l.ItemId).Distinct())
-                {
-                    var unit = counting.GetValueOrDefault(itemId);
-                    var places = await reads.StockOfAsync(itemId, cancellationToken);
-                    foreach (var line in sheet.Lines.Where(l => l.ItemId == itemId))
-                    {
-                        line.Snapshot = places.FirstOrDefault(p => p.LocationId == line.LocationId
-                            && string.Equals(p.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase))?.Quantity ?? 0m;
-                        (line.UnitId, line.UomFactor) = (unit?.UnitId, unit?.Factor);
-                    }
-                }
-
-                sheet.Status = CountSheetStatus.InProgress;
-                sheet.StartedAt = clock.GetLocalNow().DateTime;
-                await sheets.SaveAsync(sheet, cancellationToken);
-                return sheet.Id;
-            },
-            cancellationToken);
+        var id = await OnceAsync(CountSheetStatus.InProgress, request, async () => (await PrepareAsync(request, user.Id, cancellationToken)).Id, cancellationToken);
         changes.Published(ChangeArea.StockControl, id);
         return id;
     }
@@ -153,15 +108,12 @@ internal sealed class CountSheetEditor(
     {
         var user = current.User;
         AccessRules.EnsureCanEdit(user, AccessArea.StockControl);
-        var (id, itemIds) = await unitOfWork.RunAsync(
+        IReadOnlyList<int> itemIds = [];
+        var id = await OnceAsync(
+            CountSheetStatus.Completed, request,
             async () =>
             {
                 var sheet = await PrepareAsync(request, user.Id, cancellationToken);
-                if (sheet.Status != CountSheetStatus.InProgress)
-                {
-                    throw new BusinessRuleException($"{sheet.Number} is {Words(sheet.Status)}: start the count before completing it.");
-                }
-
                 if (sheet.Lines.All(l => l.Counted is null))
                 {
                     throw new BusinessRuleException("Type what was counted on at least one line.");
@@ -172,7 +124,8 @@ internal sealed class CountSheetEditor(
                 sheet.CompletedAt = clock.GetLocalNow().DateTime;
                 await sheets.SaveAsync(sheet, cancellationToken);
                 await stock.PostAsync([.. sheet.Lines.Select(l => StockControlRules.Posting(sheet, l)).OfType<StockPosting>()], user.Id, cancellationToken);
-                return (sheet.Id, sheet.Lines.Select(l => l.ItemId).Distinct().ToList());
+                itemIds = [.. sheet.Lines.Select(l => l.ItemId).Distinct()];
+                return sheet.Id;
             },
             cancellationToken);
         changes.Published(ChangeArea.StockControl, id);
@@ -209,21 +162,18 @@ internal sealed class CountSheetEditor(
 
     internal static string Words(CountSheetStatus status) => status == CountSheetStatus.InProgress ? "in progress" : status.ToString().ToLowerInvariant();
 
-    // The sheet as it's to be saved: a new one numbered; an open one's lines as sent; an in-progress one's lines kept, with
-    // the counts sent for them.
+    // The sheet as it's to be saved, being counted from its first save on: a new one numbered, one left open before docs/adr/0064
+    // started now.
     private async Task<CountSheet> PrepareAsync(CountSheetSaveRequest request, int userId, CancellationToken cancellationToken)
     {
         var d = request.Sheet;
-        var lines = Lines(d.Lines);
         CountSheet sheet;
         if (d.Id == 0)
         {
+            var lines = await LinesAsync(d.Lines, [], cancellationToken);
             sheet = new CountSheet
             {
-                Number = await numbers.TakeNumberAsync(FormNumbers.CountSheets, d.CountedOn.Year, cancellationToken),
-                Status = CountSheetStatus.Open,
-                CreatedByUserId = userId,
-                Lines = Uncounted(lines),
+                Number = await numbers.TakeNumberAsync(FormNumbers.CountSheets, d.CountedOn.Year, cancellationToken), CreatedByUserId = userId, Lines = lines,
             };
         }
         else
@@ -235,36 +185,78 @@ internal sealed class CountSheetEditor(
             }
 
             SavedVersionRules.EnsureNotSavedSince(sheet.Number, sheet.UpdatedAt, request.OpenedSavedAt);
-            if (sheet.Status == CountSheetStatus.Open)
-            {
-                sheet.Lines = Uncounted(lines);
-            }
-            else
-            {
-                foreach (var line in sheet.Lines)
-                {
-                    Count(line, lines.FirstOrDefault(l => SamePlace(l, line)));
-                }
-            }
+            sheet.Lines = await LinesAsync(d.Lines, sheet.Lines, cancellationToken);
         }
 
+        sheet.Status = CountSheetStatus.InProgress;
+        sheet.StartedAt ??= clock.GetLocalNow().DateTime;
         sheet.CountedOn = d.CountedOn;
         sheet.Remarks = TextRules.Optional(d.Remarks, CountSheet.RemarksMaxLength, "the remarks");
         await sheets.SaveAsync(sheet, cancellationToken);
         return sheet;
     }
 
-    // What was counted of a started sheet's line: in the unit it's counted in, the packs and the loose sent, and what they come to.
-    private static void Count(CountSheetLine line, CountSheetLine? sent)
+    // The lines as sent, each with what the form showed as expected and the unit it was counted in, so what's posted is the
+    // difference that was shown.
+    private async Task<List<CountSheetLine>> LinesAsync(
+        IReadOnlyList<CountSheetLineDetail> sent, IReadOnlyList<CountSheetLine> saved, CancellationToken cancellationToken)
     {
-        if (line.UomFactor is not { } factor)
+        var known = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id);
+        var lines = new List<CountSheetLine>();
+        foreach (var l in sent)
         {
-            line.Counted = sent?.Counted;
-            return;
+            var line = new CountSheetLine
+            {
+                SortOrder = lines.Count + 1, ItemId = l.ItemId, LocationId = l.LocationId, Sublocation = (l.Sublocation ?? string.Empty).Trim(),
+                Snapshot = l.Snapshot, UnitId = l.UnitId, UomFactor = l.UomFactor,
+            };
+            if (line.ItemId <= 0 || line.LocationId <= 0 || line.Snapshot is null)
+            {
+                throw new BusinessRuleException($"Line {line.SortOrder}: select the item and its place.");
+            }
+
+            var item = known.GetValueOrDefault(line.ItemId)
+                ?? throw new BusinessRuleException($"Line {line.SortOrder}: that item isn't there any more. Remove the line.");
+            if (lines.FirstOrDefault(other => SamePlace(other, line)) is { } first)
+            {
+                throw new BusinessRuleException($"Line {line.SortOrder}: {item.Name} at that place is on line {first.SortOrder} already.");
+            }
+
+            EnsureUnits(line, item, l.TypedInUnitId, saved.FirstOrDefault(s => SamePlace(s, line)));
+            Count(line, l);
+            lines.Add(line);
         }
 
-        (line.Packs, line.Loose) = (sent?.Packs, sent?.Loose);
-        line.Counted = StockControlRules.CountedOf(line.Packs, line.Loose, factor);
+        return lines;
+    }
+
+    // A line's figures are in its item's units as it was added: refused once those are others (docs/adr/0044, 0060), unless they're
+    // the saved line's, whose standard unit the sheet's saved version guards.
+    private static void EnsureUnits(CountSheetLine line, Item item, int? typedIn, CountSheetLine? saved)
+    {
+        var now = ItemRules.CountingUnitOf(item);
+        var isCountedSo = (line.UnitId, line.UomFactor) == (now?.UnitId, now?.Factor) || (saved is not null && (line.UnitId, line.UomFactor) == (saved.UnitId, saved.UomFactor));
+        if (!isCountedSo || (typedIn is { } unit && unit != item.StandardUnitId))
+        {
+            throw new BusinessRuleException($"Line {line.SortOrder}: {item.Name}'s units were changed since the line was added. Remove it and add it again.");
+        }
+    }
+
+    // What was counted: in the unit it's counted in, the packs and the loose sent, and what they come to.
+    private static void Count(CountSheetLine line, CountSheetLineDetail sent)
+    {
+        if (line.UomFactor is { } factor)
+        {
+            (line.Packs, line.Loose) = (Rounded(sent.Packs), Rounded(sent.Loose));
+            EnsureCountable(line.SortOrder, line.Packs);
+            EnsureCountable(line.SortOrder, line.Loose);
+            line.Counted = StockControlRules.CountedOf(line.Packs, line.Loose, factor);
+        }
+        else
+        {
+            line.Counted = Rounded(sent.Counted);
+        }
+
         EnsureCountable(line.SortOrder, line.Counted);
     }
 
@@ -278,46 +270,6 @@ internal sealed class CountSheetEditor(
 
     private static decimal? Rounded(decimal? quantity) =>
         quantity is { } q ? Math.Round(q, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero) : null;
-
-    // A sheet not started yet keeps no count: there's no snapshot to count against, and a count typed before the start
-    // could be in a standard unit its item has changed from since (docs/adr/0044); the window types none until then.
-    private static List<CountSheetLine> Uncounted(List<CountSheetLine> lines)
-    {
-        foreach (var line in lines)
-        {
-            (line.Counted, line.Packs, line.Loose) = (null, null, null);
-        }
-
-        return lines;
-    }
-
-    private static List<CountSheetLine> Lines(IReadOnlyList<CountSheetLineDetail> sent)
-    {
-        var lines = new List<CountSheetLine>();
-        foreach (var l in sent)
-        {
-            var line = new CountSheetLine
-            {
-                SortOrder = lines.Count + 1, ItemId = l.ItemId, LocationId = l.LocationId, Sublocation = (l.Sublocation ?? string.Empty).Trim(),
-                Counted = Rounded(l.Counted), Packs = Rounded(l.Packs), Loose = Rounded(l.Loose),
-            };
-            if (line.ItemId <= 0 || line.LocationId <= 0)
-            {
-                throw new BusinessRuleException($"Line {line.SortOrder}: select the item and its place.");
-            }
-
-            EnsureCountable(line.SortOrder, line.Counted);
-            EnsureCountable(line.SortOrder, line.Packs);
-            EnsureCountable(line.SortOrder, line.Loose);
-
-            if (!lines.Any(other => SamePlace(other, line)))
-            {
-                lines.Add(line);
-            }
-        }
-
-        return lines;
-    }
 
     private static bool SamePlace(CountSheetLine a, CountSheetLine b) =>
         a.ItemId == b.ItemId && a.LocationId == b.LocationId && string.Equals(a.Sublocation, b.Sublocation, StringComparison.OrdinalIgnoreCase);

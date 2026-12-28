@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("19abd67c-8167-46e1-8325-9a6b9478de98"), entityTypeCount: 34)
+        : base(skipDetectChanges: false, modelId: new Guid("196c2b41-5cb0-42cf-913c-d81ade205e81"), entityTypeCount: 34)
     {
     }
 

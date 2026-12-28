@@ -50,8 +50,6 @@ public sealed class CountSheetEditorClient(ServerConnection server) : ICountShee
 {
     public Task<int> SaveAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => PostAsync("", request, cancellationToken);
 
-    public Task<int> StartAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => PostAsync("/start", request, cancellationToken);
-
     public Task<int> CompleteAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => PostAsync("/complete", request, cancellationToken);
 
     public Task CancelAsync(CountSheetStep step, CancellationToken cancellationToken) =>

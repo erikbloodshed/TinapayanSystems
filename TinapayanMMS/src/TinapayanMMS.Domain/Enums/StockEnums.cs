@@ -122,9 +122,10 @@ public enum WastageReason
     Other,
 }
 
-/// <summary>A count sheet's step: open while it's set up, in progress once its snapshot is taken, then completed or cancelled.</summary>
+/// <summary>A count sheet's step: in progress from its first save, then completed or cancelled.</summary>
 public enum CountSheetStatus
 {
+    /// <summary>One made before docs/adr/0064 whose count wasn't started: its next save puts it in progress.</summary>
     Open,
     InProgress,
     Completed,

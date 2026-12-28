@@ -99,11 +99,11 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
         var oldApp = await store.GetRequiredService<ServerConnection>().PostAsync("/api/v1/stock-adjustments/submit",
             new StockAdjustmentSaveRequest(wastage with { Kind = AdjustmentKind.Adjustment }, null), StockControlWireJson.Default.StockAdjustmentSaveRequest, StockControlWireJson.Default.IdResult, Cancellation);
 
-        var line = new CountSheetLineDetail(flour, Location.WarehouseId, "A1", null, null);
-        var sheet = new CountSheetDetail(0, null, CountSheetStatus.Open, Today, null, null, null, null, null, null, [line]);
+        var line = new CountSheetLineDetail(flour, Location.WarehouseId, "A1", 48m, null);
+        var sheet = new CountSheetDetail(0, null, CountSheetStatus.InProgress, Today, null, null, null, null, null, null, [line]);
         var cancelled = await On<ICountSheetEditor>(store).SaveAsync(new CountSheetSaveRequest(sheet, null), Cancellation);
         await On<ICountSheetEditor>(store).CancelAsync(new CountSheetStep(cancelled, (await On<ICountSheetQueries>(store).GetAsync(cancelled, Cancellation)).UpdatedAt), Cancellation);
-        var cs = await On<ICountSheetEditor>(store).StartAsync(new CountSheetSaveRequest(sheet, null), Cancellation);
+        var cs = await On<ICountSheetEditor>(store).SaveAsync(new CountSheetSaveRequest(sheet, null), Cancellation);
         var started = await On<ICountSheetQueries>(store).GetAsync(cs, Cancellation);
         await On<ICountSheetEditor>(store).CompleteAsync(
             new CountSheetSaveRequest(sheet with { Id = cs, Lines = [line with { Counted = 47m }] }, started.UpdatedAt), Cancellation);
