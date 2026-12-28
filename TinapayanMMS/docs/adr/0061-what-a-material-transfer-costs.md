@@ -2,6 +2,7 @@
 
 **Status:** Accepted, 2026-12-28, the owner: "Material Transfers doesn't have a cost. Add costs in Material Transfers so that its release of
 materials have a total value, add unit cost and amount column." Amends ADR 0025 and 0050.
+Amended by ADR 0062, the same day: neither the screen nor the slip has a Transferred column.
 
 ## Context
 
@@ -22,7 +23,7 @@ TinapayanRMS reads for its own costs, so the two start from one figure.
 - **A line with no price known has no cost.** The total leaves it out and is marked *, saying how many lines it leaves out. It takes one if
   it's reopened and transferred once there's a price.
 - **A cost has 6 decimals**: at 4, a gram of a 1,318.75 sack is 0.0528 for 0.05275.
-- **The printed slip and Excel have them.** The slip has Transferred only once something has been, as the screen does.
+- **The printed slip and Excel have them.**
 
 ## Consequences
 

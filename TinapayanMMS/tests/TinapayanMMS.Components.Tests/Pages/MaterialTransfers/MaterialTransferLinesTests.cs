@@ -1,4 +1,3 @@
-using System.Globalization;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Syncfusion.XlsIO;
@@ -20,9 +19,9 @@ public class MaterialTransferLinesTests
     private static readonly SignedInUser Viewer = new(2, "viewer", "Viewer (test)", false, []);
     private static readonly UnitOfMeasureDetail Bag = new(1, "bag", "bg");
 
-    private static TransferLineRow Line(int id, string name, decimal quantity, int day) => new()
+    private static TransferLineRow Line(int id, string name, decimal quantity) => new()
     {
-        Item = new ReceivingItemChoice(id, name, true, null, "", 1, null, null, null, null, true), Unit = Bag, Quantity = quantity, IssuedOn = new DateOnly(2026, 12, day),
+        Item = new ReceivingItemChoice(id, name, true, null, "", 1, null, null, null, null, true), Unit = Bag, Quantity = quantity,
     };
 
     private static async Task<MaterialTransferForm> NewTransferAsync(BunitContext context, params TransferLineRow[] lines)
@@ -45,7 +44,7 @@ public class MaterialTransferLinesTests
     public async Task Its_lines_are_typed_into_with_empty_rows_to_the_foot()
     {
         await using var context = AppServices.NewContext().RenderingAsTheWebView();
-        var form = await NewTransferAsync(context, Line(1, "Yeast", 12m, 3), Line(2, "Flour", 2m, 1));
+        var form = await NewTransferAsync(context, Line(1, "Yeast", 12m), Line(2, "Flour", 2m));
 
         var view = context.Render<MaterialTransferFormView>(p => p.Add(v => v.Form, form));
 
@@ -60,7 +59,7 @@ public class MaterialTransferLinesTests
     public async Task They_are_text_sorted_by_a_heading_to_someone_who_may_not_type()
     {
         await using var context = AppServices.NewContext().RenderingAsTheWebView();
-        var form = await NewTransferAsync(context, Line(1, "Yeast", 12m, 3), Line(2, "Flour", 2m, 1), Line(3, "Salt", 100m, 2));
+        var form = await NewTransferAsync(context, Line(1, "Yeast", 12m), Line(2, "Flour", 2m), Line(3, "Salt", 100m));
         context.SignedInAs(Viewer);
 
         var view = context.Render<MaterialTransferFormView>(p => p.Add(v => v.Form, form));
@@ -68,7 +67,7 @@ public class MaterialTransferLinesTests
         view.FindAll(".material-lines input").Should().BeEmpty();
         view.FindAll(".remove-line").Should().BeEmpty();
         view.FindAll(".material-lines tr.add-row").Should().ContainSingle().Which.HasAttribute("inert").Should().BeTrue();
-        Column(view, 7).Should().Equal(form.Lines.Select(l => l.IssuedOn!.Value.ToString(DateField.Format, CultureInfo.CurrentCulture)));
+        view.FindAll(".material-lines thead th").Select(h => h.TextContent.Trim()).Should().Equal("", "Item", "Quantity", "Unit", "Unit Cost", "Amount", "Place");
         await view.FindAll(".material-lines .sort-heading")[1].ClickAsync(new());
         Column(view, 1).Should().Equal(["Flour", "Yeast", "Salt"], "by the quantity: 2, 12, 100");
     }
@@ -86,9 +85,9 @@ public class MaterialTransferLinesTests
 
         await view.InvokeAsync(() =>
         {
-            form.Lines.Add(Line(1, "Yeast", 12.5m, 3));
+            form.Lines.Add(Line(1, "Yeast", 12.5m));
             form.Lines.Add(new TransferLineRow());
-            form.Lines.Add(Line(2, "Flour", 2m, 1));
+            form.Lines.Add(Line(2, "Flour", 2m));
         });
         view.Render();
         try
@@ -100,7 +99,7 @@ public class MaterialTransferLinesTests
             using var file = File.OpenRead(dialogs.SaveAnswer);
             var sheet = engine.Excel.Workbooks.Open(file).Worksheets[0];
             (sheet.Range[2, 1].Text, sheet.Range[3, 1].Text).Should().Be(("Yeast", "Flour"), "the blank line between them stays out");
-            (sheet.Range[2, 2].Number, sheet.Range[2, 3].Text, sheet.Range[2, 7].DateTime).Should().Be((12.5d, "bg", new DateTime(2026, 12, 3)));
+            (sheet.Range[2, 2].Number, sheet.Range[2, 3].Text).Should().Be((12.5d, "bg"));
         }
         finally
         {

@@ -24,7 +24,7 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
 {
     private static readonly string[] SavedProperties =
     [
-        nameof(Status), nameof(StatusText), nameof(Number), nameof(RaisedText), nameof(TabTitle), nameof(CanEditLines), nameof(ShowsTransferred),
+        nameof(Status), nameof(StatusText), nameof(Number), nameof(RaisedText), nameof(TabTitle), nameof(CanEditLines),
         nameof(TakenOffText), nameof(TotalText), nameof(UncostedText),
     ];
 
@@ -160,9 +160,6 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
     /// <summary>Whether it has ever taken stock out: then it's kept, never deleted.</summary>
     private bool HasTransferred => _saved?.Lines.Any(l => l.SettledItemId is not null) ?? false;
 
-    /// <summary>Whether the Transferred column shows: once something has been transferred.</summary>
-    public bool ShowsTransferred => HasTransferred;
-
     // The lines taken off a reopened transfer, kept by the server until Transfer puts their stock back.
     private List<IssuedLineDetail> TakenOff => _saved?.Lines.Where(l => l.Removed).ToList() ?? [];
 
@@ -237,10 +234,7 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
 
     public ObservableCollection<TransferLineRow> Lines { get; } = [];
 
-    /// <summary>
-    /// The table's add rows and Insert Line's: empty, as its empty rows are drawn, each taking the day of the row above it,
-    /// or the transfer's, as it's first typed into.
-    /// </summary>
+    /// <summary>The table's add rows and Insert Line's: empty, as its empty rows are drawn.</summary>
     public Func<TransferLineRow> NewLine { get; }
 
     private TransferLineRow? _selectedLine;
@@ -280,42 +274,9 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
         return places;
     }
 
-    /// <summary>What's been transferred of a line, in its own unit, while it's still of its item; marked while the row differs.</summary>
-    public string TransferredTextOf(TransferLineRow row)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-        if (SettledLineOf(row) is not { SettledItemId: { } settledItem } saved)
-        {
-            return string.Empty;
-        }
-
-        var text = TransferredOf(row) is { } transferred ? Amount(transferred) : $"{Amount(saved.SettledStandardQuantity)} {StandardUnitOf(settledItem)} of {ItemName(settledItem)}";
-        return Waits(row, saved) ? $"{text} *" : text;
-    }
-
-    /// <summary>The figure <see cref="TransferredTextOf"/> shows, for its column to be sorted by; none for a line that has moved nothing, or moved another item.</summary>
-    public decimal? TransferredOf(TransferLineRow row)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-        if (SettledLineOf(row) is not { } saved || saved.SettledItemId != row.Item?.Id)
-        {
-            return null;
-        }
-
-        var factor = saved.UnitId == row.Unit?.Id && saved.UomFactor > 0m ? saved.UomFactor : (row.Item is { } i && row.Unit is { } u ? ReceivedLineRow.FactorOf(i, u.Id) : null) ?? 1m;
-        return saved.SettledStandardQuantity / factor;
-    }
-
     // The line as saved, once it has moved stock.
     private IssuedLineDetail? SettledLineOf(TransferLineRow row) =>
         row.LineId == 0 ? null : _saved?.Lines.FirstOrDefault(l => l.Id == row.LineId && l.SettledItemId is not null);
-
-    // Whether a saved line differs from what it last transferred, as Transfer would move it.
-    private static bool Waits(TransferLineRow row, IssuedLineDetail saved) =>
-        saved.SettledItemId != row.Item?.Id || saved.SettledLocationId != row.Place?.LocationId
-        || !SamePlace(saved.SettledSublocation, row.Place?.Sublocation ?? string.Empty)
-        || (row.Item is { } item && row.Unit is { } unit
-            && (saved.UnitId == unit.Id && saved.UomFactor > 0m ? saved.UomFactor : ReceivedLineRow.FactorOf(item, unit.Id) ?? 0m) * (row.Quantity ?? 0m) != saved.SettledStandardQuantity);
 
     /// <summary>
     /// Where the shop allows negative stock, the places this Transfer takes below 0, as the warning before it asks
@@ -468,7 +429,7 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
 
     private static MaterialTransferFormSnapshot ToSnapshot(MaterialTransferDetail d) => new(
         d.Id, d.TransferredOn, d.DepartmentId, d.LocationId, d.SlipNumber ?? string.Empty, d.ReceivedBy ?? string.Empty, d.Remarks ?? string.Empty,
-        [.. d.Lines.Where(l => !l.Removed).Select(l => new TransferLineSnapshot(l.Id, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation, l.IssuedOn))]);
+        [.. d.Lines.Where(l => !l.Removed).Select(l => new TransferLineSnapshot(l.Id, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation))]);
 
     private void Show(MaterialTransferFormSnapshot s)
     {
@@ -491,31 +452,15 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
                 Unit = Choices.Units.FirstOrDefault(u => u.Id == line.UnitId),
                 Quantity = line.Quantity,
                 Place = line.LocationId is { } at && item is not null ? PlaceOf(item.Id, at, line.Sublocation) : null,
-                IssuedOn = line.IssuedOn,
             }));
         }
 
         SelectedLine = null;
     }
 
-    // A blank row, new or put back by Undo, is started by the first thing typed into it.
     private TransferLineRow Watched(TransferLineRow row)
     {
-        var started = !row.IsBlank;
-        row.PropertyChanged += (_, e) =>
-        {
-            if (!started && !IsBusyApplying)
-            {
-                started = true;
-                if (e.PropertyName != nameof(TransferLineRow.IssuedOn) && row.IssuedOn is null)
-                {
-                    var at = Lines.IndexOf(row);
-                    row.IssuedOn = (at < 0 ? Lines : Lines.Take(at)).LastOrDefault(l => l != row && !l.IsBlank)?.IssuedOn ?? _transferredOn;
-                }
-            }
-
-            OnLineChanged(row, e);
-        };
+        row.PropertyChanged += (_, e) => OnLineChanged(row, e);
         return row;
     }
 
@@ -574,7 +519,7 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
             0, null, null,
             [.. Lines.ToSave(static l => l.IsBlank).Select(l => new IssuedLineDetail(
                 l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.Place?.LocationId ?? 0, l.Place?.Sublocation ?? string.Empty,
-                l.IssuedOn ?? _transferredOn))]),
+                _transferredOn))]),
         SavedVersionToSend, SaveKeyToSend);
 
     private async Task SaveAsync()

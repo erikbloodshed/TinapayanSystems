@@ -54,7 +54,6 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         line.Unit!.Abbreviation.Should().Be("bag", "a transfer starts in the item's issuing unit");
         form.PlacesFor(line).Select(p => p.Text).Should().Equal("Warehouse/A1 · 80 kg", "Warehouse/B2 · 60 kg");
         line.Place!.Sublocation.Should().Be("A1", "the item's own shelf first");
-        line.IssuedOn.Should().Be(new DateOnly(2026, 12, 9), "a row takes the transfer's date");
         line.Quantity = 2m;
         await form.SaveCommand.ExecuteAsync();
 
@@ -67,8 +66,6 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         form.ErrorMessage.Should().BeNull();
         (form.Status, form.CanEditLines, form.SuccessMessage).Should().Be(
             (MaterialTransferStatus.Transferred, false, "MT-2026-0001 transferred. Stock deducted."));
-        form.TransferredTextOf(form.Lines.Single()).Should().Be("2");
-        form.TransferredOf(form.Lines.Single()).Should().Be(2m);
         (await OnHandAsync(w)).Should().Be(90m, "2 bags of 25 kg");
         await view.LoadCommand.ExecuteAsync();
         var listed = view.List.Rows.Should().ContainSingle().Which.Entry;
@@ -79,12 +76,13 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         (form.Status, form.CanEditLines).Should().Be((MaterialTransferStatus.Draft, true));
         (await OnHandAsync(w)).Should().Be(90m, "Reopen moves no stock");
         form.Lines.Single().Quantity = 1m;
-        form.TransferredTextOf(form.Lines.Single()).Should().Be("2 *", "the row differs from what it moved");
-        form.TransferredOf(form.Lines.Single()).Should().Be(2m);
+        form.TransferredOnValue = new DateOnly(2026, 12, 8);
         await form.TransferCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
-        (form.Status, form.TransferredTextOf(form.Lines.Single())).Should().Be((MaterialTransferStatus.Transferred, "1"));
+        form.Status.Should().Be(MaterialTransferStatus.Transferred);
+        var saved = await UseCase<IMaterialTransferQueries>(keeper).GetAsync(form.EditingId, Cancellation);
+        (saved.TransferredOn, saved.Lines.Single().IssuedOn).Should().Be((new DateOnly(2026, 12, 8), new DateOnly(2026, 12, 8)), "its lines go on the slip's date");
         (await OnHandAsync(w)).Should().Be(115m, "the bag taken off came back");
     });
 
@@ -292,8 +290,8 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         await view.LoadCommand.ExecuteAsync();
         form.UnitCostOf(form.Lines.Single()).Should().Be(52.75m, "what it left at");
         var printed = FormPrintouts.Of(form, new DateTime(2026, 12, 9)).Tables.Single();
-        printed.Columns.Select(c => c.Header).Should().Equal("Item", "Quantity", "Unit", "Place", "Date", "Transferred", "Unit Cost", "Amount");
-        printed.Total.Should().Equal("Total", "", "", "", "", "", "", 105.5m.ToString("N2", CultureInfo.CurrentCulture));
+        printed.Columns.Select(c => c.Header).Should().Equal("Item", "Quantity", "Unit", "Place", "Unit Cost", "Amount");
+        printed.Total.Should().Equal("Total", "", "", "", "", 105.5m.ToString("N2", CultureInfo.CurrentCulture));
         printed.Note.Should().BeNull();
 
         await using (var db = CreateDbContext())

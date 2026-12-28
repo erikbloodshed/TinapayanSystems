@@ -642,7 +642,7 @@ it, or **+** for a new one.
 
 - **A new transfer**: the **Department** on the slip (from Settings → Departments: type a name that isn't one yet and
   leave the box to be asked whether to add it, with the right to change Settings), the slip's number (**Slip No.**), the
-  **Date** on the slip, the **Location** its lines are taken from (your own default location to start with, else the
+  **Date** on the slip, which all its lines go on, the **Location** its lines are taken from (your own default location to start with, else the
   shop's) and who took the materials (**Received By**). Then its lines, typed straight into the table as an order's
   Receive tab is: empty rows wait under them to the foot of the table, the next opening once the row above has its
   item. **Insert Line** (or the **Insert** key) puts a blank row in above the one picked, **Remove Line** takes the row picked
@@ -653,7 +653,6 @@ it, or **+** for a new one.
     if you like, and type the **Quantity**.
   - **Place**: where it's taken from, each place listed with what's there now (*Warehouse/A1 · 80 kg*). It starts at the
     place in the transfer's location with the most of it, else the item's default place, else wherever there's most.
-  - **Date**: the day it goes, the row above's, or the transfer's date, to start with.
   - **Unit Cost** and **Amount** fill in by themselves: the last price paid for the item, VAT included, in the line's unit, and what the
     quantity comes to at it. **Total Cost**, above, adds the lines up. An item with no price yet (none has come in on a purchase order with
     one, nor been imported) has no cost: the total leaves it out and is marked *; point at it to see how many lines.
@@ -662,13 +661,12 @@ it, or **+** for a new one.
   **Delete** deletes a draft never transferred.
 - **Transfer** saves it, takes every line out of stock at its place for the department, and locks it: every field and
   row is read-only, its empty rows greyed; click a heading to sort the lines by it. More than a place has is refused, saying which item and where (unless the
-  shop allows negative stock). A **Transferred** column shows what has left stock of each line. Its costs stay as they are from then on,
+  shop allows negative stock). Its costs stay as they are from then on,
   whatever is paid later; one transferred before costs were kept has none.
 - **Reopen** (asks first) unlocks a transferred one to correct it: its stock stays as it is. Change a quantity, a place or
   a unit, add a line or take one off, then **Transfer** again: only the difference moves. A line lowered or taken off
-  puts stock back, a line raised takes more, and a line moved to another place moves its stock there. While a line
-  differs from what it moved, its Transferred figure is marked **\***, and a line taken off is listed under the table
-  until Transfer undoes it. A line can't be lowered under what has come back of it on a return to storage: Transfer
+  puts stock back, a line raised takes more, and a line moved to another place moves its stock there. A line taken off
+  is listed under the table until Transfer undoes it. A line can't be lowered under what has come back of it on a return to storage: Transfer
   names the return.
 - **Print** previews its slip, to print or save as a PDF.
 

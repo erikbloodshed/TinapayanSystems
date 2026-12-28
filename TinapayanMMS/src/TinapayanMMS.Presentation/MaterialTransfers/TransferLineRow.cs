@@ -6,8 +6,8 @@ namespace TinapayanMMS.Presentation.MaterialTransfers;
 
 /// <summary>
 /// A material transfer's line (docs/adr/0050), typed straight into its table as the department's slip has it: the item, how
-/// much, in one of its units (its issuing unit to start with), the place it's taken from and the day it goes. <see cref="LineId"/>
-/// is the line as last saved, 0 for one typed since.
+/// much, in one of its units (its issuing unit to start with), and the place it's taken from. It goes on the slip's date
+/// (docs/adr/0062). <see cref="LineId"/> is the line as last saved, 0 for one typed since.
 /// </summary>
 public sealed class TransferLineRow : ObservableRow
 {
@@ -30,15 +30,10 @@ public sealed class TransferLineRow : ObservableRow
     /// <summary>Where it's taken from: a location and its sublocation.</summary>
     public TransferPlace? Place { get => _place; set => RaiseAndSetIfChanged(ref _place, value); }
 
-    private DateOnly? _issuedOn;
-
-    /// <summary>The day it goes: the row above's, or the transfer's date, to start with.</summary>
-    public DateOnly? IssuedOn { get => _issuedOn; set => RaiseAndSetIfChanged(ref _issuedOn, value); }
-
-    /// <summary>Nothing picked or typed: a row left so is no line. Its day alone, which it starts with, isn't typing.</summary>
+    /// <summary>Nothing picked or typed: a row left so is no line.</summary>
     public bool IsBlank => Item is null && Quantity is null;
 
-    public TransferLineSnapshot ToSnapshot() => new(LineId, Item?.Id, Unit?.Id, Quantity, Place?.LocationId, Place?.Sublocation ?? string.Empty, IssuedOn);
+    public TransferLineSnapshot ToSnapshot() => new(LineId, Item?.Id, Unit?.Id, Quantity, Place?.LocationId, Place?.Sublocation ?? string.Empty);
 }
 
 /// <summary>
@@ -48,7 +43,7 @@ public sealed class TransferLineRow : ObservableRow
 public sealed record TransferPlace(int LocationId, string Sublocation, string Text, string Name);
 
 /// <summary>A transfer's line as an undo step holds it.</summary>
-public sealed record TransferLineSnapshot(int LineId, int? ItemId, int? UnitId, decimal? Quantity, int? LocationId, string Sublocation, DateOnly? IssuedOn);
+public sealed record TransferLineSnapshot(int LineId, int? ItemId, int? UnitId, decimal? Quantity, int? LocationId, string Sublocation);
 
 /// <summary>A material transfer's form as one undo step holds it.</summary>
 public sealed record MaterialTransferFormSnapshot(

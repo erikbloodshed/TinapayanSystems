@@ -79,7 +79,7 @@
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
         <div class="tab-card tab-card-fill">
             <div class="table-card-lines material-lines">
-                <LineGrid @ref="_lines" TRow="TransferLineRow" Items="State!.Lines" Columns="Columns" NewItem="State!.NewLine" Fills="true" ReadOnly="@(!State!.CanEditLines)" ClosedRows="true"
+                <LineGrid @ref="_lines" TRow="TransferLineRow" Items="State!.Lines" Columns="_columns" NewItem="State!.NewLine" Fills="true" ReadOnly="@(!State!.CanEditLines)" ClosedRows="true"
                           Reorderable="State!.CanEditLines" InsertKey="State!.CanEditLines" OpensAddRow="@(static (TransferLineRow row) => row.Item is not null)"
                           @bind-SelectedItem="State!.SelectedLine" />
             </div>
@@ -110,12 +110,8 @@
     // Insert Line: a blank line above the one picked, or at the bottom, its Item taking the cursor; one undo step.
     private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;
 
-    // The lines' columns: each a box while the transfer takes typing, and text to read once it's transferred. Transferred
-    // shows once something has been.
-    private IReadOnlyList<LineColumn<TransferLineRow>> Columns => State!.ShowsTransferred ? _columnsWithTransferred : _columns;
-
+    // The lines' columns: each a box while the transfer takes typing, and text to read once it's transferred.
     private readonly IReadOnlyList<LineColumn<TransferLineRow>> _columns;
-    private readonly IReadOnlyList<LineColumn<TransferLineRow>> _columnsWithTransferred;
 
     public MaterialTransferFormView()
     {
@@ -154,21 +150,6 @@
                 CssClass = "col-place",
                 Edit = row => @<PickField TItem="TransferPlace" Items="State!.PlacesFor(row)" TextOf="p => p.Text" CssClass="cell-field" Deferred="true" PopupWidth="300px"
                                           Value="PlaceOf(row)" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.Place), static (TransferLineRow r, TransferPlace? v) => r.Place = v))" />,
-            },
-            new("Date", l => l.IssuedOn)
-            {
-                CssClass = "col-date", Format = DateField.Format,
-                Edit = row => @<DateField Value="row.IssuedOn" ValueChanged="@(Cells.Of(row, nameof(TransferLineRow.IssuedOn), static (TransferLineRow r, DateOnly? v) => r.IssuedOn = v))" CssClass="cell-field" />,
-            },
-        ];
-        _columnsWithTransferred =
-        [
-            .. _columns,
-            new("Transferred", l => State!.TransferredOf(l))
-            {
-                CssClass = "col-number col-moved", IsNumber = true, Tooltip = "* pending until Transfer",
-                Show = row => @<span class="muted">@State!.TransferredTextOf(row)</span>,
-                Excel = l => State!.TransferredOf(l) is { } transferred ? ExportTableButton.QuantityCell(transferred) : State!.TransferredTextOf(l),
             },
         ];
     }

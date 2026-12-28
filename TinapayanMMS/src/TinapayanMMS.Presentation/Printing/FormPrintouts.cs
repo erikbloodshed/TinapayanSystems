@@ -86,12 +86,11 @@ public static class FormPrintouts
             ["Received by", "Checked by"]);
     }
 
-    /// <summary>A material transfer's slip (docs/adr/0050): its rows, each with its place and day, and what has left stock of it.</summary>
+    /// <summary>A material transfer's slip (docs/adr/0050): its rows, each with its place and what it costs (docs/adr/0061).</summary>
     public static Printout Of(MaterialTransferForm form, DateTime printedAt)
     {
         ArgumentNullException.ThrowIfNull(form);
         var lines = form.Lines.Where(l => l.Item is not null).ToList();
-        var transferred = form.ShowsTransferred;
         return Form(
             $"Material Transfer {form.Number}", form.Number, printedAt,
             [
@@ -102,18 +101,13 @@ public static class FormPrintouts
             new PrintedTable(
                 null,
                 [
-                    new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Place"), new("Date"),
-                    .. transferred ? [new PrintedColumn("Transferred", IsNumber: true)] : Array.Empty<PrintedColumn>(),
-                    new("Unit Cost", IsNumber: true), new("Amount", IsNumber: true),
+                    new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Place"), new("Unit Cost", IsNumber: true), new("Amount", IsNumber: true),
                 ],
                 [.. lines.Select(l => Row(
-                    [
-                        l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation, l.Place?.Name, Day(l.IssuedOn),
-                        .. transferred ? [form.TransferredTextOf(l)] : Array.Empty<string?>(),
-                        form.UnitCostOf(l)?.ToString("#,0.00####", CultureInfo.CurrentCulture), Money(form.AmountOf(l)),
-                    ]))])
+                    l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation, l.Place?.Name,
+                    form.UnitCostOf(l)?.ToString("#,0.00####", CultureInfo.CurrentCulture), Money(form.AmountOf(l))))])
             {
-                Total = form.TotalText is { } total ? ["Total", "", "", "", "", .. transferred ? [""] : Array.Empty<string>(), "", total] : null,
+                Total = form.TotalText is { } total ? ["Total", "", "", "", "", total] : null,
                 Note = form.UncostedText,
             },
             ["Issued by", "Received by"]);

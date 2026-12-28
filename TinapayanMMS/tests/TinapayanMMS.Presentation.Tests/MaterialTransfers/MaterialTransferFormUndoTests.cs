@@ -91,38 +91,9 @@ public class MaterialTransferFormUndoTests
         (form.UnitCostOf(flour), form.AmountOf(flour)).Should().Be((1250m, 2500m));
         (form.TotalText, form.UncostedText).Should().Be((2500m.ToString("N2", CultureInfo.CurrentCulture) + " *", "* 2 lines without a cost"));
         var printed = FormPrintouts.Of(form, new DateTime(2026, 12, 9)).Tables.Single();
-        printed.Columns.Select(c => c.Header).Should().Equal(["Item", "Quantity", "Unit", "Place", "Date", "Unit Cost", "Amount"], "nothing is transferred yet");
+        printed.Columns.Select(c => c.Header).Should().Equal("Item", "Quantity", "Unit", "Place", "Unit Cost", "Amount");
         printed.Total![^1].Should().Be(form.TotalText);
         printed.Note.Should().Be(form.UncostedText);
-        return Task.CompletedTask;
-    });
-
-    // Undo draws every line anew, a blank one between two others with them.
-    [Test]
-    public Task A_blank_line_put_back_by_Undo_still_takes_the_day_of_the_line_above_it() => UiThread.RunAsync(() =>
-    {
-        using var view = Opened();
-        var form = view.Form!;
-        IUndoRecorder recorder = form;
-        void Edit(Action edit)
-        {
-            recorder.BeginUndoStep();
-            edit();
-            recorder.EndUndoStep();
-        }
-
-        Edit(() => Apply(form, new AddLine(0, 1)));
-        Edit(() => Apply(form, new AddLine(0, 2)));
-        var day = new DateOnly(2026, 12, 3);
-        Edit(() => form.Lines[0].IssuedOn = day);
-        Edit(() => form.Lines.Insert(1, form.NewLine()));
-        Edit(() => form.Lines[2].Quantity = 7m);
-        form.TryUndo().Should().BeTrue();
-        form.Lines[1].IsBlank.Should().BeTrue();
-
-        form.Lines[1].Item = form.Choices.Items[0];
-
-        form.Lines[1].IssuedOn.Should().Be(day);
         return Task.CompletedTask;
     });
 

@@ -112,7 +112,7 @@ public sealed class IssuedLine : ISettledLine
 
     public bool BringsStock { get; set; } = true;
 
-    /// <summary>The day it left.</summary>
+    /// <summary>The day it left: its transfer's date (docs/adr/0062).</summary>
     public DateOnly IssuedOn { get; set; }
 
     public bool Removed { get; set; }

@@ -59,7 +59,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0047](0047-stocked-and-non-stocked-items.md) | Stocked and non-stocked items: one bought and released with no stock kept | Accepted 2026-12-19; its lines marked by 0049 |
 | [0048](0048-an-items-storage-table-posts-an-adjustment.md) | An item's Storage table, typed into, posts an adjustment with its save | Accepted 2026-12-19; to a place, with no lot, by 0049 |
 | [0049](0049-stock-is-kept-by-place.md) | Stock is kept by place, with no lots or expiry | Accepted 2026-12-19 |
-| [0050](0050-material-transfers-and-one-returns-view.md) | Material transfers and one Returns view: drafts settled by Transfer and Return, locked until Reopen | Accepted 2026-12-20; a transfer's costs by 0061 |
+| [0050](0050-material-transfers-and-one-returns-view.md) | Material transfers and one Returns view: drafts settled by Transfer and Return, locked until Reopen | Accepted 2026-12-20; a transfer's costs by 0061, its lines' day by 0062 |
 | [0051](0051-a-price-with-vat-in-it-on-top-or-none.md) | A price has no VAT, has it in it, or has it added on top | Accepted 2026-12-22; changed by hand no more by 0052; a product's price has no type by 0053 |
 | [0052](0052-the-orders-keep-an-items-suppliers.md) | The orders keep an item's suppliers and their last prices | Accepted 2026-12-22; its VAT column, and prices at the order's save, by 0053 |
 | [0053](0053-a-suppliers-price-is-what-was-paid.md) | A supplier's last price is what was paid, written as goods come in | Accepted 2026-12-23 |
@@ -70,7 +70,8 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0058](0058-a-pick-takes-the-tab-showing.md) | What's picked takes the tab showing, and only the + adds one | Accepted 2026-12-27, amended 2026-12-27; twenty tabs, not nine, by 0059 |
 | [0059](0059-twenty-tabs-scrolled-by-buttons.md) | Up to twenty tabs, scrolled by two buttons | Accepted 2026-12-27 |
 | [0060](0060-an-items-counting-unit.md) | An item's counting unit, and what's loose | Accepted 2026-12-28 |
-| [0061](0061-what-a-material-transfer-costs.md) | What a material transfer costs | Accepted 2026-12-28 |
+| [0061](0061-what-a-material-transfer-costs.md) | What a material transfer costs | Accepted 2026-12-28; the slip's columns by 0062 |
+| [0062](0062-a-transfers-lines-go-on-its-date.md) | A material transfer's lines go on its slip's date | Accepted 2026-12-28 |
 
 ## Writing one
 
