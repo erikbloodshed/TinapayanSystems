@@ -69,6 +69,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0057](0057-nine-tabs-that-fit.md) | At most nine tabs, narrowed to fit | Superseded by 0059, 2026-12-27 |
 | [0058](0058-a-pick-takes-the-tab-showing.md) | What's picked takes the tab showing, and only the + adds one | Accepted 2026-12-27, amended 2026-12-27; twenty tabs, not nine, by 0059 |
 | [0059](0059-twenty-tabs-scrolled-by-buttons.md) | Up to twenty tabs, scrolled by two buttons | Accepted 2026-12-27 |
+| [0060](0060-an-items-counting-unit.md) | An item's counting unit, and what's loose | Accepted 2026-12-28 |
 
 ## Writing one
 

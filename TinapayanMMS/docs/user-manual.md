@@ -9,7 +9,8 @@ how to do the everyday jobs. It doesn't assume any technical knowledge.
 - **Items** are the materials the warehouse keeps: flour, sugar, butter, eggs, packaging. Each has a name of its own.
 - **Units.** Every item is counted in one unit, its **standard unit** (for flour, kg). It may also be bought in a
   **purchasing unit** (a sack, which is 25 kg) and issued in an **issuing unit**. You can type a quantity in any of an
-  item's units; the app turns it into the standard unit for you, and keeps what you typed.
+  item's units; the app turns it into the standard unit for you, and keeps what you typed. Its **counting unit** is the one you
+  count it in on the shelf.
 - **Locations** are where stock is kept (the Warehouse, the Chiller, the Freezer), and **sublocations** the shelf or
   bin within one.
 - **Departments** take materials from the warehouse: production, the store, the kitchen, packaging, utilities. Each
@@ -267,7 +268,8 @@ a column it leaves out changes nothing.
 
 - **Items**: found by **Name**; a new one is added. Units are named by their abbreviation or name (add them in Units of
   Measure first), and the category, preferred supplier and default location by name (the shop's default location if none
-  is given). **Inventory Type** is Stocked or Non-stocked (blank is stocked). A new item needs its **Standard Unit**. **Net Weight**, **Length**, **Width** and **Height** are written with
+  is given). **Inventory Type** is Stocked or Non-stocked (blank is stocked). A new item needs its **Standard Unit**. **Counting Unit** is one of the item's units (blank is the standard
+  one): set many at once here. **Net Weight**, **Length**, **Width** and **Height** are written with
   their unit: 360 g, 50 m. An item is renamed on the Items screen, not by an import: a file naming an item the shop
   hasn't got adds it.
 - **Suppliers**: found by **Name**. **Taxing Scheme** is a scheme's name, as in Settings → Taxing Schemes (add it there
@@ -359,7 +361,8 @@ figures: **Save** (Ctrl+S), **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** 
   and stock an item still holds from when it was stocked stays until it's counted or adjusted away.
 - **Details**:
   - **Units.** The **Standard Unit** is what its stock is counted in (kg). A **Purchasing Unit** (sack) and an **Issuing
-    Unit** (tray) are optional; beside each, type how many standard units one is: 25 for a 25 kg sack. The Bought In
+    Unit** (tray) are optional; beside each, type how many standard units one is: 25 for a 25 kg sack. The **Counting Unit**
+    is which of them you count it in on a count sheet; blank is the standard unit. The Bought In
     figure says it back: sack (= 25 kg). Each unit's list shows a unit's name and its abbreviation in two columns. Pick a
     unit by its name or its abbreviation, or type one the shop doesn't keep yet and leave the box: you're asked for its
     name and its abbreviation (with the right to change Settings), and it's added and picked, as a new category is.
@@ -720,7 +723,9 @@ sorts its lines.
 - **Count Sheets** count what's on the shelves. Add lines with **Add by Item** (every place an item is at) or
   **Add by Location** (every item at a place); **Save** numbers the sheet (CS-2026-0001). **Start Count** notes how much
   of each item at each place the system holds at that moment (**Expected**). Type each line's **Counted** as you count; the **Difference** shows
-  beside it. Transfers and returns may go on while you count: only the difference from the moment the count started is
+  beside it. An item with a **Counting Unit** has two boxes: type the full sacks in **Counted** (3) and what's left in opened ones in
+  **Loose**, in the standard unit (7.5 kg); **Total** adds them up (82.5 kg). Leave **Loose** empty if none is open. The sack is the size
+  it was at **Start Count**. Transfers and returns may go on while you count: only the difference from the moment the count started is
   applied. **Complete** applies each counted line's difference; a line left blank
   changes nothing. **Cancel Count** drops a sheet that won't be finished.
 - **Transfers** move stock from one place to another. Pick **From** and **To** above the table (and a shelf, if you like),
@@ -743,7 +748,7 @@ shown, in its order and with its filters, and **Print** prints it so. Click an i
 the item; in Purchase Order Status, that's the order's number, and it opens the order.
 
 - **Stock on Hand**: every item at every place at the end of the day picked under **As of**, in the item's standard unit,
-  and in its purchasing unit when it has one (**Bought In**).
+  and as you'd count it on the shelf (**In Counting Unit**): 50 sack + 0.5 kg. That's empty for an item with no **Counting Unit**.
 - **Stock Card**: pick an item and two days. Every movement between them, with the balance after each, and the balance
   before the first day (**Opening**) and after the last (**Closing**). A transfer moves stock within the warehouse, so the
   balance stays as it was.

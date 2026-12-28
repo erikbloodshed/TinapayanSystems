@@ -76,9 +76,13 @@
     width: 56px;
 }
 
-.report-lines .line-grid th.col-bought,
 .report-lines .line-grid th.col-stock {
     width: 110px;
+}
+
+/* "1,250 sack + 12.5 kg" */
+.report-lines .line-grid th.col-counting {
+    width: 150px;
 }
 
 /* Reorder Stock is read by its ticks, so an unticked one shows on every row. */

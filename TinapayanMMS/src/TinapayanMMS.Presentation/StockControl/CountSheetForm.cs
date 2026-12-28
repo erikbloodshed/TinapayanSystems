@@ -27,27 +27,42 @@ public sealed class CountSheetLineRow : ObservableRow
     /// <summary>On hand when the count started; none while the sheet is open.</summary>
     public decimal? Snapshot { get; init; }
 
-    private decimal? _counted;
+    /// <summary>The unit it's counted in, as the count started (docs/adr/0060); null for the standard unit, or while the sheet is open.</summary>
+    public int? UnitId { get; init; }
 
-    public decimal? Counted
+    /// <summary>Standard units in one of <see cref="UnitId"/>; null with none.</summary>
+    public decimal? UomFactor { get; init; }
+
+    private decimal? _typed;
+
+    /// <summary>What's typed in Counted: how many of the unit it's counted in.</summary>
+    public decimal? Typed { get => _typed; set => Count(ref _typed, value); }
+
+    private decimal? _loose;
+
+    /// <summary>What was in opened packs, in the standard unit; for a line counted in another alone.</summary>
+    public decimal? Loose { get => _loose; set => Count(ref _loose, value); }
+
+    /// <summary>What was counted, in the standard unit; null with nothing typed.</summary>
+    public decimal? Counted => UomFactor is { } factor ? StockControlRules.CountedOf(Typed, Loose, factor) : Typed;
+
+    private void Count(ref decimal? field, decimal? value, [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
     {
-        get => _counted;
-        set
+        if (RaiseAndSetIfChanged(ref field, value, name))
         {
-            if (RaiseAndSetIfChanged(ref _counted, value))
-            {
-                RaisePropertyChanged(nameof(Difference));
-            }
+            RaisePropertyChanged(nameof(Counted));
+            RaisePropertyChanged(nameof(Difference));
         }
     }
 
     /// <summary>What was counted less the snapshot: what completing the count posts.</summary>
     public decimal? Difference => Counted is { } counted && Snapshot is { } snapshot ? counted - snapshot : null;
 
-    public CountSheetLineSnapshot ToSnapshot() => new(Item?.Id ?? Place.ItemId, Place.LocationId, Place.Sublocation, Snapshot, Counted);
+    public CountSheetLineSnapshot ToSnapshot() => new(Item?.Id ?? Place.ItemId, Place.LocationId, Place.Sublocation, Snapshot, Typed, UnitId, UomFactor, Loose);
 }
 
-public sealed record CountSheetLineSnapshot(int ItemId, int LocationId, string Sublocation, decimal? Snapshot, decimal? Counted);
+public sealed record CountSheetLineSnapshot(
+    int ItemId, int LocationId, string Sublocation, decimal? Snapshot, decimal? Typed, int? UnitId, decimal? UomFactor, decimal? Loose);
 
 public sealed record CountSheetFormSnapshot(int EditingId, DateOnly CountedOn, string Remarks, IReadOnlyList<CountSheetLineSnapshot> Lines)
     : IFormSnapshot<CountSheetFormSnapshot>
@@ -238,7 +253,6 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
 
     public CountSheetLineRow? SelectedLine { get => _selectedLine; set => RaiseAndSetIfChanged(ref _selectedLine, value); }
 
-    /// <summary>The items Add by Item picks: those with stock.</summary>
     /// <summary>
     /// The lines whose count takes an item below 0 at its place, where the shop allows it: the warning that goes before the
     /// question (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it, as the server then
@@ -262,11 +276,40 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
         return StockRules.BelowZeroWarning(below);
     }
 
+    /// <summary>The items Add by Item picks: those with stock.</summary>
     public IEnumerable<ReceivingItemChoice> ItemsWithStock => Choices.Items.Where(i => Choices.Places.Any(p => p.ItemId == i.Id && p.HoldsStock));
 
-    /// <summary>The standard unit of an item, as the counts are typed in.</summary>
-    public string UnitOf(int? itemId) =>
-        Choices.Items.FirstOrDefault(i => i.Id == itemId) is { } item ? Choices.Units.FirstOrDefault(u => u.Id == item.StandardUnitId)?.Abbreviation ?? string.Empty : string.Empty;
+    /// <summary>The standard unit of an item, as its stock is kept in.</summary>
+    public string UnitOf(int? itemId) => NameOf(ItemOf(itemId)?.StandardUnitId);
+
+    /// <summary>The unit a line's Counted is in: its item's counting unit as the count started (as it is now, while it's open), else the standard one.</summary>
+    public string CountingUnitOf(CountSheetLineRow line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return CountedByPack(line) is { } pack ? NameOf(pack.UnitId) : UnitOf(line.Place.ItemId);
+    }
+
+    /// <summary>The same with what one is: "sack (= 25 kg)".</summary>
+    public string CountingUnitTextOf(CountSheetLineRow line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var standard = UnitOf(line.Place.ItemId);
+        return CountedByPack(line) is { } pack ? UnitConversionRules.Describe(NameOf(pack.UnitId), pack.Factor, standard) : standard;
+    }
+
+    /// <summary>Whether a line is counted in a unit other than the standard one, so it has a Loose (docs/adr/0060).</summary>
+    public bool HasLoose(CountSheetLineRow line) => CountedByPack(line) is not null;
+
+    /// <summary>Whether any line is: the sheet then shows Loose, and what each line comes to.</summary>
+    public bool HasLooseLines => Lines.Any(HasLoose);
+
+    private (int UnitId, decimal Factor)? CountedByPack(CountSheetLineRow line) => IsOpen
+        ? ItemOf(line.Place.ItemId) is { CountingUnitId: { } counting, CountingFactor: { } worth } ? (counting, worth) : null
+        : line is { UnitId: { } unit, UomFactor: { } factor } ? (unit, factor) : null;
+
+    private ReceivingItemChoice? ItemOf(int? itemId) => Choices.Items.FirstOrDefault(i => i.Id == itemId);
+
+    private string NameOf(int? unitId) => Choices.Units.FirstOrDefault(u => u.Id == unitId)?.Abbreviation ?? string.Empty;
 
     /// <summary>A place as a line names it: "Warehouse/A1".</summary>
     public static string PlaceOf(StockAtPlace place)
@@ -322,7 +365,8 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
             SavedVersion = detail.UpdatedAt;
             Show(new CountSheetFormSnapshot(
                 detail.Id, detail.CountedOn, detail.Remarks ?? string.Empty,
-                [.. detail.Lines.Select(l => new CountSheetLineSnapshot(l.ItemId, l.LocationId, l.Sublocation, l.Snapshot, l.Counted))]));
+                [.. detail.Lines.Select(l => new CountSheetLineSnapshot(
+                    l.ItemId, l.LocationId, l.Sublocation, l.Snapshot, l.UnitId is null ? l.Counted : l.Packs, l.UnitId, l.UomFactor, l.Loose))]));
         });
         AreDetailsReady = true;
         History.Clear();
@@ -376,7 +420,8 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
         {
             Lines.Add(Watched(new CountSheetLineRow
             {
-                Item = Choices.Items.FirstOrDefault(i => i.Id == line.ItemId), Place = StockOf(line), Snapshot = line.Snapshot, Counted = line.Counted,
+                Item = Choices.Items.FirstOrDefault(i => i.Id == line.ItemId), Place = StockOf(line), Snapshot = line.Snapshot,
+                UnitId = line.UnitId, UomFactor = line.UomFactor, Typed = line.Typed, Loose = line.Loose,
             }));
         }
 
@@ -430,7 +475,8 @@ public sealed class CountSheetForm : RecordScreenState<CountSheetFormSnapshot>, 
     private CountSheetSaveRequest Request() => new(
         new CountSheetDetail(
             EditingId, null, Status, _countedOn, Remarks.Trim(), null, null, null, null, null,
-            [.. Lines.Select(l => new CountSheetLineDetail(l.Place.ItemId, l.Place.LocationId, l.Place.Sublocation, null, l.Counted))]),
+            [.. Lines.Select(l => new CountSheetLineDetail(
+                l.Place.ItemId, l.Place.LocationId, l.Place.Sublocation, null, l.Counted, l.UnitId, l.UomFactor, l.UnitId is null ? null : l.Typed, l.Loose))]),
         SavedVersionToSend, SaveKeyToSend);
 
     private async Task SaveAsync()

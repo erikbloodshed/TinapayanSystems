@@ -1,6 +1,7 @@
 using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
 using TinapayanMMS.UseCases.Suppliers;
@@ -16,7 +17,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     private static readonly string[] ItemColumns =
     [
         "Name", "Description", "Category", "Inventory Type", "Standard Unit", "Purchasing Unit", "Purchasing Factor", "Issuing Unit", "Issuing Factor",
-        "Reorder Point", "Reorder Quantity", "Preferred Supplier", "Default Location", "Default Sublocation",
+        "Counting Unit", "Reorder Point", "Reorder Quantity", "Preferred Supplier", "Default Location", "Default Sublocation",
         "Net Weight", "Length", "Width", "Height", "Remarks", "Active",
     ];
 
@@ -37,7 +38,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
                 i.Name, i.Description ?? string.Empty, NameOf(choices.Categories, i.CategoryId), ItemRules.Words(i.InventoryType ?? Domain.Enums.InventoryType.Stocked),
                 UnitOf(choices.Units, i.StandardUnitId),
                 UnitOf(choices.Units, i.PurchasingUnitId), CsvLines.Number(i.PurchasingFactor), UnitOf(choices.Units, i.IssuingUnitId), CsvLines.Number(i.IssuingFactor),
-                CsvLines.Number(i.ReorderPoint), CsvLines.Number(i.ReorderQuantity), NameOf(choices.Suppliers, i.PreferredSupplierId),
+                UnitOf(choices.Units, CountingUnitIdOf(i)), CsvLines.Number(i.ReorderPoint), CsvLines.Number(i.ReorderQuantity), NameOf(choices.Suppliers, i.PreferredSupplierId),
                 choices.Locations.FirstOrDefault(l => l.Id == i.DefaultLocationId)?.Name ?? string.Empty, i.DefaultSublocation,
                 .. Measured(i.Measurements ?? ItemMeasurements.None), i.Remarks ?? string.Empty, CsvLines.YesOrNo(i.IsActive),
             ]);
@@ -150,6 +151,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             line.Apply("Purchasing Factor", v => item = item with { PurchasingFactor = CsvLine.OptionalFigure("Purchasing Factor", v) });
             line.Apply("Issuing Unit", v => item = item with { IssuingUnitId = UnitIdOf(choices.Units, v) });
             line.Apply("Issuing Factor", v => item = item with { IssuingFactor = CsvLine.OptionalFigure("Issuing Factor", v) });
+            line.Apply("Counting Unit", v => item = item with { CountsIn = CountsInOf(item, UnitIdOf(choices.Units, v)) });
             line.Apply("Reorder Point", v => item = item with { ReorderPoint = CsvLine.OptionalFigure("Reorder Point", v) });
             line.Apply("Reorder Quantity", v => item = item with { ReorderQuantity = CsvLine.OptionalFigure("Reorder Quantity", v) });
             line.Apply("Preferred Supplier", v => item = item with { PreferredSupplierId = v.Length == 0 ? null : IdOf(choices.Suppliers, v, "supplier") });
@@ -251,6 +253,20 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
         text.Length == 0 ? null
         : units.FirstOrDefault(u => string.Equals(u.Abbreviation, text, StringComparison.OrdinalIgnoreCase) || string.Equals(u.Name, text, StringComparison.OrdinalIgnoreCase))?.Id
             ?? throw new BusinessRuleException($"There's no unit {text}. Add it in Settings → Units of Measure first.");
+
+    private static int? CountingUnitIdOf(ItemDetail item) => item.CountsIn switch
+    {
+        CountedIn.PurchasingUnit => item.PurchasingUnitId,
+        CountedIn.IssuingUnit => item.IssuingUnitId,
+        _ => null,
+    };
+
+    // Which of the item's units the file has it counted in, its units taken from the file first (docs/adr/0060); empty is the standard one.
+    private static CountedIn CountsInOf(ItemDetail item, int? unitId) =>
+        unitId is null || unitId == item.StandardUnitId ? CountedIn.StandardUnit
+        : unitId == item.PurchasingUnitId ? CountedIn.PurchasingUnit
+        : unitId == item.IssuingUnitId ? CountedIn.IssuingUnit
+        : throw new BusinessRuleException("Counting Unit must be the item's standard, purchasing or issuing unit.");
 
     /// <summary>An item an import's line names, found by its name.</summary>
     private sealed record KnownItem(int Id, string Name);

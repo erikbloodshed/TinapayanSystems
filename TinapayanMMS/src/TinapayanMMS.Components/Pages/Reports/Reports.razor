@@ -104,7 +104,7 @@
             new("Place", r => r.Place) { Filters = true },
             Quantity<StockOnHandRow>("Quantity", r => r.Quantity),
             new("Unit", r => r.Unit) { CssClass = "col-unit" },
-            new("Bought In", r => r.InPurchasingUnits) { CssClass = "col-bought" },
+            new("In Counting Unit", r => r.InCountingUnit) { CssClass = "col-counting" },
         ];
         _stockCardColumns =
         [

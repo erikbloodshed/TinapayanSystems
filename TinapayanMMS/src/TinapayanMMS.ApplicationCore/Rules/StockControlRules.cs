@@ -64,6 +64,13 @@ public static class StockControlRules
     }
 
     /// <summary>
+    /// What was counted in standard units (docs/adr/0060): the packs, each worth <paramref name="factor"/>, and what was loose; null
+    /// with neither typed, and one alone counts as it is.
+    /// </summary>
+    public static decimal? CountedOf(decimal? packs, decimal? loose, decimal factor) =>
+        packs is null && loose is null ? null : UnitConversionRules.ToStandard(packs ?? 0m, factor) + (loose ?? 0m);
+
+    /// <summary>
     /// The movement a completed count's line makes: what was counted less what was there when the count started, so issuing
     /// can go on during the count; none for a line not counted or counted as it was.
     /// </summary>

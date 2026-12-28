@@ -398,7 +398,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         d.Id, d.Name, d.Description ?? string.Empty, d.CategoryId, d.StandardUnitId, d.PurchasingUnitId, d.PurchasingFactor, d.IssuingUnitId, d.IssuingFactor,
         d.ReorderPoint, d.ReorderQuantity, d.PreferredSupplierId, d.DefaultLocationId, d.DefaultSublocation, d.Remarks ?? string.Empty,
         d.IsActive, d.Measurements ?? ItemMeasurements.None,
-        InventoryType: d.InventoryType ?? InventoryType.Stocked);
+        InventoryType: d.InventoryType ?? InventoryType.Stocked, CountsIn: d.CountsIn ?? CountedIn.StandardUnit);
 
     // Every field as the snapshot has it, its picks found in the view's lists by id.
     private void Show(ItemFormSnapshot s)
@@ -414,6 +414,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
         PurchasingFactor = s.PurchasingFactor;
         IssuingUnit = UnitOf(s.IssuingUnitId);
         IssuingFactor = s.IssuingFactor;
+        CountsIn = s.CountsIn;
         ReorderPoint = s.ReorderPoint;
         ReorderQuantity = s.ReorderQuantity;
         PreferredSupplier = Choices.Suppliers.FirstOrDefault(c => c.Id == s.PreferredSupplierId);
@@ -434,7 +435,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     protected override ItemFormSnapshot CaptureSnapshot() => new(
         EditingId, Name, Description, Category?.Id, StandardUnit?.Id, PurchasingUnit?.Id, PurchasingFactor, IssuingUnit?.Id, IssuingFactor,
         ReorderPoint, ReorderQuantity, PreferredSupplier?.Id, DefaultLocation?.Id, DefaultSublocation, Remarks, IsActive, Measurements,
-        StandardUnitConversion, InventoryType, [.. Storage.Where(r => !r.IsBlank).Select(r => r.ToSnapshot())]);
+        StandardUnitConversion, InventoryType, [.. Storage.Where(r => !r.IsBlank).Select(r => r.ToSnapshot())], CountsIn);
 
     protected override void RestoreSnapshot(ItemFormSnapshot snapshot, ItemFormSnapshot? settledThen)
     {
@@ -475,7 +476,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
             s.PurchasingUnitId, s.PurchasingUnitId is null ? null : s.PurchasingFactor, s.IssuingUnitId, s.IssuingUnitId is null ? null : s.IssuingFactor,
             s.ReorderPoint, s.ReorderQuantity, s.PreferredSupplierId, _saved?.LastSupplierId, s.DefaultLocationId, s.DefaultLocationId is null ? string.Empty : s.DefaultSublocation.Trim(),
             Kept(s.Remarks), s.IsActive, _saved?.RmsMaterialId, _saved?.UpdatedAt,
-            [], s.Measurements, s.InventoryType);
+            [], s.Measurements, s.InventoryType, s.CountsIn);
     }
 
     private static string? Kept(string typed) => string.IsNullOrWhiteSpace(typed) ? null : typed.Trim();

@@ -115,7 +115,7 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
                 from l in dbContext.Set<CountSheetLine>().AsNoTracking()
                 where l.ItemId == itemId
                 join c in dbContext.CountSheets on l.CountSheetId equals c.Id
-                select new { l.Snapshot, l.Counted, c.Number })
+                select new { l.Snapshot, l.Counted, l.UomFactor, l.Loose, c.Number })
             .ToListAsync(cancellationToken);
         var transferLines = await (
                 from l in dbContext.Set<StockTransferLine>().AsNoTracking()
@@ -126,7 +126,8 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
         return
         [
             .. adjustmentLines.SelectMany(l => new[] { Quantity(l.Before, On(l.Number, "adjustment")), Quantity(l.Change, On(l.Number, "adjustment")) }),
-            .. countLines.SelectMany(l => new[] { l.Snapshot, l.Counted }.OfType<decimal>().Select(q => Quantity(q, On(l.Number, "count sheet")))),
+            .. countLines.SelectMany(l => new[] { l.Snapshot, l.Counted, l.Loose }.OfType<decimal>().Select(q => Quantity(q, On(l.Number, "count sheet")))),
+            .. countLines.Where(l => l.UomFactor is not null).Select(l => Factor(l.UomFactor!.Value, On(l.Number, "count sheet"))),
             .. transferLines.Select(l => Quantity(l.Quantity, On(l.Number, "transfer"))),
         ];
     }
@@ -214,7 +215,9 @@ public sealed class StandardUnitConversion(IDbContextFactory<TinapayanMMSDbConte
         await dbContext.Set<CountSheetLine>().Where(l => l.ItemId == itemId).ExecuteUpdateAsync(
             set => set
                 .SetProperty(l => l.Snapshot, l => l.Snapshot * perOld)
-                .SetProperty(l => l.Counted, l => l.Counted * perOld),
+                .SetProperty(l => l.Counted, l => l.Counted * perOld)
+                .SetProperty(l => l.UomFactor, l => l.UomFactor * perOld)
+                .SetProperty(l => l.Loose, l => l.Loose * perOld),
             cancellationToken);
 
         await dbContext.StockTransfers.Where(t => dbContext.Set<StockTransferLine>().Any(l => l.StockTransferId == t.Id && l.ItemId == itemId))

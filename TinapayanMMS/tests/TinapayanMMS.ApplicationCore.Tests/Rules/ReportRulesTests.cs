@@ -70,8 +70,6 @@ public class ReportRulesTests
         ReportRules.IsLow(80m, 80m).Should().BeTrue();
         ReportRules.IsLow(80.0001m, 80m).Should().BeFalse();
         ReportRules.IsLow(0m, null).Should().BeFalse("an item with no reorder point is never low");
-        ReportRules.InPurchasingUnits(35.5m, "sk", 25m).Should().Be("1.42 sk");
-        ReportRules.InPurchasingUnits(35.5m, null, null).Should().BeEmpty();
         ReportRules.Words(StockMovementType.StoresReturn).Should().Be("Return to storage");
         ReportRules.Words(StockMovementType.Release).Should().Be("Issue");
         ReportRules.Words(PurchaseOrderStatus.ClosedShort).Should().Be("Completed");
@@ -97,4 +95,33 @@ public class ReportRulesTests
 
     private static ReportMovement Move(DateTime at, StockMovementType type, int item, string? from, string? to, decimal quantity, string? department = null) =>
         new(at, type, item, from, to, quantity, "X-1", department);
+
+    public static IEnumerable<Func<(decimal Quantity, decimal Factor, string Shown)>> Counted() =>
+    [
+        () => (1250.5m, 25m, "50 sk + 0.5 kg"),
+        () => (50_000m, 25m, "2,000 sk"),
+        () => (7.5m, 25m, "7.5 kg"),
+        () => (0m, 25m, "0 sk"),
+        () => (-82.5m, 25m, "-3 sk - 7.5 kg"),
+        () => (-7.5m, 25m, "-7.5 kg"),
+        () => (11m, 3m, "3 sk + 2 kg"),
+        () => (1m, 0.25m, "4 sk"),
+
+        // Stock is kept to 4 decimals: 5 sacks that came at once, 3 one by one, and 10 of a third.
+        () => (83.3333m, 16.666667m, "5 sk"),
+        () => (50.0001m, 16.666667m, "3 sk"),
+        () => (3.3333m, 0.333333m, "10 sk"),
+        () => (-83.3333m, 16.666667m, "-5 sk"),
+        () => (84.3333m, 16.666667m, "5 sk + 1 kg"),
+        () => (124.9999m, 25m, "4 sk + 24.9999 kg"),
+    ];
+
+    [Test]
+    [MethodDataSource(nameof(Counted))]
+    public async Task Stock_is_said_as_the_shelf_is_counted(decimal quantity, decimal factor, string shown)
+    {
+        ReportRules.InCountingUnit(quantity, "sk", factor, "kg").Should().Be(shown);
+        ReportRules.InCountingUnit(quantity, null, null, "kg").Should().BeEmpty("it's counted in its standard unit, which Quantity is in");
+        await Task.CompletedTask;
+    }
 }

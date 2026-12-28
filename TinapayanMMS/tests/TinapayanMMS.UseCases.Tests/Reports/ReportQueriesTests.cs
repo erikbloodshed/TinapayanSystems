@@ -60,7 +60,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var sheet = new CountSheetDetail(0, null, CountSheetStatus.Open, Today, null, null, null, null, null, null, [count]);
         var started = await UseCase<ICountSheetEditor>(keeper).StartAsync(new CountSheetSaveRequest(sheet, null), Cancellation);
         await UseCase<ICountSheetEditor>(keeper).CompleteAsync(new CountSheetSaveRequest(
-            sheet with { Id = started, Lines = [count with { Counted = 45.5m }] }, (await UseCase<ICountSheetQueries>(keeper).GetAsync(started, Cancellation)).UpdatedAt), Cancellation);
+            sheet with { Id = started, Lines = [count with { Packs = 1m, Loose = 20.5m }] }, (await UseCase<ICountSheetQueries>(keeper).GetAsync(started, Cancellation)).UpdatedAt), Cancellation);
         await UseCase<IStockTransferEditor>(keeper).PostAsync(new StockTransferSaveRequest(new StockTransferDetail(0, null, ReceiptStatus.Draft, Today, null, null, null, null,
             [new StockTransferLineDetail(w.Flour, Location.WarehouseId, "A1", w.Chiller, "B2", 10m)]), null), Cancellation);
 
@@ -74,8 +74,8 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var backwards = () => reports.StockCardAsync(w.Flour, Today, Today.AddDays(-1), Cancellation);
         var noRight = () => UseCase<IReportQueries>(manager).LowStockAsync(Cancellation);
 
-        onHand.Select(r => (r.Item, r.Place, r.Quantity, r.Unit, r.InPurchasingUnits))
-            .Should().BeEquivalentTo([("Flour", "Warehouse/A1", 35.5m, "kg", "1.42 sk"), ("Flour", "Chiller/B2", 10m, "kg", "0.4 sk")]);
+        onHand.Select(r => (r.Item, r.Place, r.Quantity, r.Unit, r.InCountingUnit))
+            .Should().BeEquivalentTo([("Flour", "Warehouse/A1", 35.5m, "kg", "1 sk + 10.5 kg"), ("Flour", "Chiller/B2", 10m, "kg", "10 kg")]);
         yesterday.Should().BeEmpty("nothing had come in yet");
         (card.Opening, card.Closing, card.Unit).Should().Be((0m, 45.5m, "kg"));
         card.Lines.Select(l => l.Department).Should().Equal(null, "Production", "Production", null, null, null);
@@ -174,7 +174,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var chiller = (await UseCase<ILocationEditor>(keeper).GetAllAsync(Cancellation)).Single(l => l.Name == "Chiller").Id;
         var mills = await UseCase<ISupplierEditor>(keeper).SaveAsync(new SupplierSaveRequest(new(0, "Mills Co", null, null, null, null, null, null, null, null, true, null), null), Cancellation);
         var flour = await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(new(
-            0, "Flour", null, null, kg, sack, 25m, null, null, 80m, 100m, mills, null, Location.WarehouseId, "A1", null, true, null, null, []), null), Cancellation);
+            0, "Flour", null, null, kg, sack, 25m, null, null, 80m, 100m, mills, null, Location.WarehouseId, "A1", null, true, null, null, [], CountsIn: CountedIn.PurchasingUnit), null), Cancellation);
         await SeedSupplierPriceAsync(flour, mills, 1250m);
         return new World(keeper, manager, kg, sack, flour, mills, chiller, await SeedDepartmentAsync("Production"));
     }

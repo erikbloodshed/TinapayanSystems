@@ -29,7 +29,7 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
 
         var item = new ItemDetail(0, "Flour", "Bread flour", category, kg, sack, 25m, null, null, 80m, 100m, mills, null, choices.Locations.Single().Id, "A1", null, true, null, null, [],
             new ItemMeasurements { NetWeight = 1m, NetWeightUnit = WeightUnit.Kilogram, Length = 50m, LengthUnit = LengthUnit.Meter, Width = 12m, WidthUnit = LengthUnit.Millimeter, Height = 3.5m, HeightUnit = LengthUnit.Inch },
-            InventoryType.NonStocked);
+            InventoryType.NonStocked, CountedIn.PurchasingUnit);
         var id = await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(item, null), Cancellation);
         await SeedSupplierPriceAsync(id, mills, 1250.5m);
 
@@ -40,6 +40,9 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         var now = await On<IItemQueries>(pc).GetAsync(id, Cancellation);
         await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(now with { InventoryType = null }, now.UpdatedAt), Cancellation);
         (await On<IItemQueries>(pc).GetAsync(id, Cancellation)).InventoryType.Should().Be(InventoryType.NonStocked, "a window from before it was kept says nothing of it");
+        now = await On<IItemQueries>(pc).GetAsync(id, Cancellation);
+        await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(now with { CountsIn = null }, now.UpdatedAt), Cancellation);
+        (await On<IItemQueries>(pc).GetAsync(id, Cancellation)).CountsIn.Should().Be(CountedIn.PurchasingUnit, "nor of what it's counted in");
         (await On<IItemQueries>(pc).GetCatalogAsync(mills, Cancellation)).Single().Should().Match<SupplierCatalogLine>(l => l.LastPrice == 1250.5m && l.Unit == "sk" && l.PricedOn != null);
 
         await On<IItemEditor>(pc).RenameAsync(new ItemRename(id, "Bread Flour", []), Cancellation);

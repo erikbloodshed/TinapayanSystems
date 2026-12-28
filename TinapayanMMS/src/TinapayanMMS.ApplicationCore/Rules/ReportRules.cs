@@ -125,11 +125,34 @@ public static class ReportRules
     /// <summary>Whether an item is low: it has a reorder point, and its stock on hand is at or below it.</summary>
     public static bool IsLow(decimal onHand, decimal? reorderPoint) => reorderPoint is { } point && onHand <= point;
 
-    /// <summary>"4 sacks" for 100 kg of an item bought by the 25 kg sack, to 2 decimals; empty without a purchasing unit.</summary>
-    public static string InPurchasingUnits(decimal quantity, string? unit, decimal? factor) =>
-        unit is null || factor is not > 0m
-            ? string.Empty
-            : $"{Math.Round(quantity / factor.Value, 2, MidpointRounding.AwayFromZero).ToString("#,##0.##", System.Globalization.CultureInfo.InvariantCulture)} {unit}";
+    /// <summary>
+    /// A quantity as a shelf is counted (docs/adr/0060): "3 sack + 7.5 kg" for 82.5 kg of an item counted by the 25 kg sack, the part
+    /// there's none of left out; empty for one counted in its standard unit. Whole packs are whole though stock, kept to 4 decimals,
+    /// is a little off them: 83.3333 kg is 5 of a sack of 16.666667.
+    /// </summary>
+    public static string InCountingUnit(decimal quantity, string? unit, decimal? factor, string standardUnit)
+    {
+        if (unit is null || factor is not { } worth || worth <= 0m)
+        {
+            return string.Empty;
+        }
+
+        // Each pack that came in by itself was rounded by itself; one worth no more than 4 decimals was never rounded.
+        var nearest = Math.Round(quantity / worth, MidpointRounding.AwayFromZero);
+        var rounding = Math.Round(worth, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero) == worth ? 0m : 0.00005m * Math.Abs(nearest);
+        if (nearest != 0m && Math.Abs(quantity - (nearest * worth)) <= rounding)
+        {
+            return $"{Shown(nearest)} {unit}";
+        }
+
+        // Below 0, both parts are.
+        var packs = decimal.Truncate(quantity / worth);
+        var loose = Math.Round(quantity - (packs * worth), UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
+        var (packsText, looseText) = ($"{Shown(packs)} {unit}", $"{Shown(packs == 0m ? loose : Math.Abs(loose))} {standardUnit}");
+        return loose == 0m ? packsText : packs == 0m ? looseText : $"{packsText} {(loose < 0m ? "-" : "+")} {looseText}";
+    }
+
+    private static string Shown(decimal value) => value.ToString("#,##0.####", System.Globalization.CultureInfo.InvariantCulture);
 
     // A place's name keyed as it's kept, whatever its capitals: "Warehouse/A1" and "warehouse/a1" are one place.
     private static void Add(Dictionary<(int, string), (string Name, decimal Quantity)> balances, ReportMovement m, string place, decimal change)

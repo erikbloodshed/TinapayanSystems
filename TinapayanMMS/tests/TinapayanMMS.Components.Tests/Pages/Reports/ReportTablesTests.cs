@@ -29,7 +29,7 @@ public class ReportTablesTests
 
     private static readonly StockOnHandRow[] OnHand =
     [
-        new(1, "Flour", "Dry Goods", "Warehouse", 1250.5m, "kg", "50.02 sk"),
+        new(1, "Flour", "Dry Goods", "Warehouse", 1250.5m, "kg", "50 sk + 0.5 kg"),
         new(2, "Eggs", "Dairy", "Cold Room, Shelf 2", 30m, "pc", ""),
         new(3, "Butter \"Gold\"", "Dairy", "Cold Room, Shelf 1", 4m, "kg", ""),
     ];
@@ -71,8 +71,8 @@ public class ReportTablesTests
         await using var context = NewContext((object)OnHand);
         var page = await ShowAsync(context, "stock-on-hand", 3);
 
-        Headings(page).Should().Equal("Item", "Category", "Place", "Quantity", "Unit", "Bought In");
-        RowsOf(page)[0].Should().Equal("Flour", "Dry Goods", "Warehouse", Shown(1250.5m), "kg", "50.02 sk");
+        Headings(page).Should().Equal("Item", "Category", "Place", "Quantity", "Unit", "In Counting Unit");
+        RowsOf(page)[0].Should().Equal("Flour", "Dry Goods", "Warehouse", Shown(1250.5m), "kg", "50 sk + 0.5 kg");
         page.FindAll(".report-lines tr.fill-row").Should().ContainSingle("empty rows go on to the card's foot");
     }
 
@@ -176,17 +176,17 @@ public class ReportTablesTests
         await OnAsync(page, ".report-lines .sort-heading", item => item.ClickAsync(new()));
 
         Encoding.UTF8.GetString(await FileOfAsync(context, page, "CSV")).Should().Be(
-            "\uFEFFItem,Category,Place,Quantity,Unit,Bought In\n"
+            "\uFEFFItem,Category,Place,Quantity,Unit,In Counting Unit\n"
             + "\"Butter \"\"Gold\"\"\",Dairy,\"Cold Room, Shelf 1\",4,kg,\n"
             + "Eggs,Dairy,\"Cold Room, Shelf 2\",30,pc,\n"
-            + $"Flour,Dry Goods,Warehouse,\"{Shown(1250.5m)}\",kg,50.02 sk\n");
+            + $"Flour,Dry Goods,Warehouse,\"{Shown(1250.5m)}\",kg,50 sk + 0.5 kg\n");
 
         await OnAsync(page, ".report-buttons button", print => print.ClickAsync(new()), 2);
         var printout = context.Services.GetRequiredService<PrintPreviews>().Choices.Single().Printout;
         printout.Title.Should().Be("Stock on Hand");
         printout.Lines.Should().HaveCount(2).And.HaveElementAt(1, "3 rows");
         printout.Tables.Single().Columns.Where(c => c.IsNumber).Select(c => c.Header).Should().Equal("Quantity");
-        printout.Tables.Single().Rows[2].Should().Equal("Flour", "Dry Goods", "Warehouse", Shown(1250.5m), "kg", "50.02 sk");
+        printout.Tables.Single().Rows[2].Should().Equal("Flour", "Dry Goods", "Warehouse", Shown(1250.5m), "kg", "50 sk + 0.5 kg");
     }
 
     [Test]

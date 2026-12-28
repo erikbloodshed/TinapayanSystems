@@ -150,29 +150,35 @@ public static class FormPrintouts
             ["Prepared by", "Approved by"]);
     }
 
-    /// <summary>A count sheet; <paramref name="blind"/> leaves out what the system holds, so the counters count without it.</summary>
+    /// <summary>
+    /// A count sheet; <paramref name="blind"/> leaves out what the system holds, so the counters count without it. Where an item is
+    /// counted in another unit than its standard one (docs/adr/0060), Counted has its unit beside it, and Loose follows with the
+    /// standard one: a line counted in that has a dash there, and nothing to write.
+    /// </summary>
     public static Printout Of(CountSheetForm form, bool blind, DateTime printedAt)
     {
         ArgumentNullException.ThrowIfNull(form);
-        List<PrintedColumn> columns = [new("Item"), new("Place")];
-        if (!blind)
-        {
-            columns.Add(new("Expected", IsNumber: true));
-        }
-
-        columns.AddRange([new("Counted", IsNumber: true), .. blind ? Array.Empty<PrintedColumn>() : [new("Difference", IsNumber: true)], new("Unit")]);
+        var hasLoose = form.HasLooseLines;
+        List<(PrintedColumn Column, bool IsShown, Func<CountSheetLineRow, string> Value)> columns =
+        [
+            (new("Item"), true, l => l.Item?.Name ?? ""),
+            (new("Place"), true, l => StockPlace(l.Place)),
+            (new("Expected", IsNumber: true), !blind, l => Quantity(l.Snapshot)),
+            (new("Counted", IsNumber: true), true, l => blind ? "" : Quantity(l.Typed)),
+            (new("Unit"), hasLoose, form.CountingUnitOf),
+            (new("Loose", IsNumber: true), hasLoose, l => !form.HasLoose(l) ? "—" : blind ? "" : Quantity(l.Loose)),
+            (new("Total", IsNumber: true), hasLoose && !blind, l => Quantity(l.Counted)),
+            (new("Difference", IsNumber: true), !blind, l => Quantity(l.Difference)),
+            (new("Unit"), true, l => form.UnitOf(l.Place.ItemId)),
+        ];
+        var shown = columns.Where(c => c.IsShown).ToList();
         return Form(
             $"Count Sheet {form.Number}{(blind ? " (blind)" : "")}", form.Number, printedAt,
             [new("Counted", Day(form.CountedOnValue)), new("Step", form.StatusText), new("Started", form.StartedText ?? ""), new("Completed", form.CompletedText ?? "")],
             new PrintedTable(
                 null,
-                columns,
-                [.. form.Lines.Select(l => (IReadOnlyList<string>)
-                [
-                    l.Item?.Name ?? "", StockPlace(l.Place),
-                    .. blind ? [""] : new[] { Quantity(l.Snapshot), Quantity(l.Counted), Quantity(l.Difference) },
-                    UnitOf(l.Item, form.Choices.Units),
-                ])]),
+                [.. shown.Select(c => c.Column)],
+                [.. form.Lines.Select(l => (IReadOnlyList<string>)[.. shown.Select(c => c.Value(l))])]),
             ["Counted by", "Checked by"]);
     }
 

@@ -12,7 +12,7 @@ namespace TinapayanMMS.Infrastructure.CompiledModels;
 public partial class TinapayanMMSDbContextModel
 {
     private TinapayanMMSDbContextModel()
-        : base(skipDetectChanges: false, modelId: new Guid("15a8608b-81b9-4425-b8ee-2da55250c5ed"), entityTypeCount: 34)
+        : base(skipDetectChanges: false, modelId: new Guid("e4c21948-4802-4af9-a80e-b5121f361dbd"), entityTypeCount: 34)
     {
     }
 
@@ -60,6 +60,7 @@ public partial class TinapayanMMSDbContextModel
         CountSheetLineEntityType.CreateForeignKey1(countSheetLine, countSheet);
         CountSheetLineEntityType.CreateForeignKey2(countSheetLine, item);
         CountSheetLineEntityType.CreateForeignKey3(countSheetLine, location);
+        CountSheetLineEntityType.CreateForeignKey4(countSheetLine, unitOfMeasure);
         IssuedLineEntityType.CreateForeignKey1(issuedLine, item);
         IssuedLineEntityType.CreateForeignKey2(issuedLine, location);
         IssuedLineEntityType.CreateForeignKey3(issuedLine, materialTransfer);

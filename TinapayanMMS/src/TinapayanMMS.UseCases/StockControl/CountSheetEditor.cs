@@ -15,10 +15,15 @@ namespace TinapayanMMS.UseCases.StockControl;
 public sealed record CountSheetSummary(int Id, string Number, CountSheetStatus Status, DateOnly CountedOn, string? Remarks, DateTime? UpdatedAt);
 
 /// <summary>
-/// A count sheet's line: an item at a place (docs/adr/0049), what was there when the count started, and what was counted.
+/// A count sheet's line: an item at a place (docs/adr/0049), what was there when the count started, and what was counted, in its
+/// standard unit.
 /// </summary>
+/// <param name="UnitId">The unit it's counted in, as the count started, with its factor (docs/adr/0060); null for the standard unit. Read, not saved.</param>
+/// <param name="Packs">How many of that unit were counted; with <paramref name="Loose"/>, what Counted is worked out from.</param>
+/// <param name="Loose">What was in opened packs, in the standard unit.</param>
 public sealed record CountSheetLineDetail(
-    int ItemId, int LocationId, string Sublocation, decimal? Snapshot, decimal? Counted);
+    int ItemId, int LocationId, string Sublocation, decimal? Snapshot, decimal? Counted,
+    int? UnitId = null, decimal? UomFactor = null, decimal? Packs = null, decimal? Loose = null);
 
 /// <summary>A count sheet as its form edits it.</summary>
 public sealed record CountSheetDetail(
@@ -77,13 +82,13 @@ internal sealed class CountSheetQueries(ICountSheetRepository sheets, IUserRepos
             s.Id, s.Number, s.Status, s.CountedOn, s.Remarks, names.GetValueOrDefault(s.CreatedByUserId), s.StartedAt,
             s.CompletedByUserId is { } by ? names.GetValueOrDefault(by) : null, s.CompletedAt, s.UpdatedAt,
             [.. s.Lines.Select(l => new CountSheetLineDetail(
-                l.ItemId, l.LocationId, l.Sublocation, l.Snapshot, l.Counted))]);
+                l.ItemId, l.LocationId, l.Sublocation, l.Snapshot, l.Counted, l.UnitId, l.UomFactor, l.Packs, l.Loose))]);
     }
 }
 
 /// <inheritdoc cref="ICountSheetEditor"/>
 internal sealed class CountSheetEditor(
-    IUnitOfWork unitOfWork, ICountSheetRepository sheets, IStockReads reads, IFormNumberSource numbers, IStockPoster stock, ICurrentUser current,
+    IUnitOfWork unitOfWork, ICountSheetRepository sheets, IItemRepository items, IStockReads reads, IFormNumberSource numbers, IStockPoster stock, ICurrentUser current,
     IChangeFeed changes, TimeProvider clock, SaveOnce once) : ICountSheetEditor
 {
     public async Task<int> SaveAsync(CountSheetSaveRequest request, CancellationToken cancellationToken)
@@ -114,13 +119,17 @@ internal sealed class CountSheetEditor(
                     throw new BusinessRuleException("Add what's to be counted first: by item, or by location.");
                 }
 
+                // The unit each item is counted in goes with the snapshot: a change of the item after it is for the next count.
+                var counting = (await items.ListAsync(cancellationToken)).ToDictionary(i => i.Id, ItemRules.CountingUnitOf);
                 foreach (var itemId in sheet.Lines.Select(l => l.ItemId).Distinct())
                 {
+                    var unit = counting.GetValueOrDefault(itemId);
                     var places = await reads.StockOfAsync(itemId, cancellationToken);
                     foreach (var line in sheet.Lines.Where(l => l.ItemId == itemId))
                     {
                         line.Snapshot = places.FirstOrDefault(p => p.LocationId == line.LocationId
                             && string.Equals(p.Sublocation, line.Sublocation, StringComparison.OrdinalIgnoreCase))?.Quantity ?? 0m;
+                        (line.UnitId, line.UomFactor) = (unit?.UnitId, unit?.Factor);
                     }
                 }
 
@@ -234,7 +243,7 @@ internal sealed class CountSheetEditor(
             {
                 foreach (var line in sheet.Lines)
                 {
-                    line.Counted = lines.FirstOrDefault(l => SamePlace(l, line))?.Counted;
+                    Count(line, lines.FirstOrDefault(l => SamePlace(l, line)));
                 }
             }
         }
@@ -245,13 +254,38 @@ internal sealed class CountSheetEditor(
         return sheet;
     }
 
+    // What was counted of a started sheet's line: in the unit it's counted in, the packs and the loose sent, and what they come to.
+    private static void Count(CountSheetLine line, CountSheetLine? sent)
+    {
+        if (line.UomFactor is not { } factor)
+        {
+            line.Counted = sent?.Counted;
+            return;
+        }
+
+        (line.Packs, line.Loose) = (sent?.Packs, sent?.Loose);
+        line.Counted = StockControlRules.CountedOf(line.Packs, line.Loose, factor);
+        EnsureCountable(line.SortOrder, line.Counted);
+    }
+
+    private static void EnsureCountable(int lineNumber, decimal? quantity)
+    {
+        if (quantity is < 0m or > ItemRules.MaxQuantity)
+        {
+            throw new BusinessRuleException($"Line {lineNumber}: type what was counted, from 0 up.");
+        }
+    }
+
+    private static decimal? Rounded(decimal? quantity) =>
+        quantity is { } q ? Math.Round(q, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero) : null;
+
     // A sheet not started yet keeps no count: there's no snapshot to count against, and a count typed before the start
     // could be in a standard unit its item has changed from since (docs/adr/0044); the window types none until then.
     private static List<CountSheetLine> Uncounted(List<CountSheetLine> lines)
     {
         foreach (var line in lines)
         {
-            line.Counted = null;
+            (line.Counted, line.Packs, line.Loose) = (null, null, null);
         }
 
         return lines;
@@ -265,17 +299,16 @@ internal sealed class CountSheetEditor(
             var line = new CountSheetLine
             {
                 SortOrder = lines.Count + 1, ItemId = l.ItemId, LocationId = l.LocationId, Sublocation = (l.Sublocation ?? string.Empty).Trim(),
-                Counted = l.Counted is { } c ? Math.Round(c, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero) : null,
+                Counted = Rounded(l.Counted), Packs = Rounded(l.Packs), Loose = Rounded(l.Loose),
             };
             if (line.ItemId <= 0 || line.LocationId <= 0)
             {
                 throw new BusinessRuleException($"Line {line.SortOrder}: select the item and its place.");
             }
 
-            if (line.Counted is < 0m || line.Counted > ItemRules.MaxQuantity)
-            {
-                throw new BusinessRuleException($"Line {line.SortOrder}: type what was counted, from 0 up.");
-            }
+            EnsureCountable(line.SortOrder, line.Counted);
+            EnsureCountable(line.SortOrder, line.Packs);
+            EnsureCountable(line.SortOrder, line.Loose);
 
             if (!lines.Any(other => SamePlace(other, line)))
             {

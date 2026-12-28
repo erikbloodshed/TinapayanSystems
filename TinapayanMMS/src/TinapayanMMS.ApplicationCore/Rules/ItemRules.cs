@@ -52,9 +52,25 @@ public static class ItemRules
 
         (item.PurchasingUnitId, item.PurchasingFactor) = Unit(item.StandardUnitId, item.PurchasingUnitId, item.PurchasingFactor, "purchasing unit");
         (item.IssuingUnitId, item.IssuingFactor) = Unit(item.StandardUnitId, item.IssuingUnitId, item.IssuingFactor, "issuing unit");
+        item.CountsIn = CountingUnitOf(item) is null ? CountedIn.StandardUnit : item.CountsIn;
         item.ReorderPoint = Quantity(item.ReorderPoint, "The reorder point");
         item.ReorderQuantity = Quantity(item.ReorderQuantity, "The reorder quantity");
         item.Measurements = MeasurementRules.Normalize(item.Measurements);
+    }
+
+    /// <summary>
+    /// The unit an item is counted in (docs/adr/0060), with how many standard units one is; null when that's its standard unit,
+    /// or the unit it names isn't there.
+    /// </summary>
+    public static (int UnitId, decimal Factor)? CountingUnitOf(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.CountsIn switch
+        {
+            CountedIn.PurchasingUnit when item is { PurchasingUnitId: { } id, PurchasingFactor: { } factor } => (id, factor),
+            CountedIn.IssuingUnit when item is { IssuingUnitId: { } id, IssuingFactor: { } factor } => (id, factor),
+            _ => null,
+        };
     }
 
     /// <summary>

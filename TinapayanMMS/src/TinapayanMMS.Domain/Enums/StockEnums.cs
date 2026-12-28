@@ -10,6 +10,14 @@ public enum InventoryType
     NonStocked,
 }
 
+/// <summary>Which of an item's units its stock is counted in on a count sheet (docs/adr/0060). Stored by name.</summary>
+public enum CountedIn
+{
+    StandardUnit,
+    PurchasingUnit,
+    IssuingUnit,
+}
+
 /// <summary>What moved stock (docs/adr/0022): each a form's, or the opening stock brought in.</summary>
 public enum StockMovementType
 {

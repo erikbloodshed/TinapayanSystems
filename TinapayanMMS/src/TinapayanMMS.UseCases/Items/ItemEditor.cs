@@ -130,6 +130,7 @@ internal sealed class ItemEditor(
 
                     // It changes at any time (docs/adr/0047): what its forms' lines brought in or took out stays as it was.
                     item.InventoryType = request.Item.InventoryType ?? stored.InventoryType;
+                    item.CountsIn = request.Item.CountsIn ?? stored.CountsIn;
                     was = stored;
                 }
 
@@ -273,7 +274,7 @@ internal static class ItemMapping
         i.ReorderPoint, i.ReorderQuantity, i.PreferredSupplierId, i.LastSupplierId, i.DefaultLocationId, i.DefaultSublocation,
         i.Remarks, i.IsActive, i.RmsMaterialId, i.UpdatedAt,
         [.. i.Suppliers.Select(s => new CatalogEntry(s.SupplierId, s.LastPrice))], i.Measurements,
-        i.InventoryType);
+        i.InventoryType, i.CountsIn);
 
     public static Item Entity(ItemDetail d) => new()
     {
@@ -293,6 +294,7 @@ internal static class ItemMapping
         DefaultSublocation = d.DefaultSublocation,
         Measurements = d.Measurements ?? ItemMeasurements.None,
         InventoryType = d.InventoryType ?? InventoryType.Stocked,
+        CountsIn = d.CountsIn ?? CountedIn.StandardUnit,
         Remarks = d.Remarks,
         IsActive = d.IsActive,
     };

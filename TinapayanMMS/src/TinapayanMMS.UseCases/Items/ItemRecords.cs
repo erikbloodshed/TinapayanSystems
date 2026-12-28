@@ -45,13 +45,14 @@ public sealed record CatalogEntry(int SupplierId, decimal? LastPrice);
 /// Whether its stock is kept (docs/adr/0047); null from a window from before it was kept, which leaves it as it is (a new
 /// item stocked).
 /// </param>
+/// <param name="CountsIn">Which of its units it's counted in (docs/adr/0060); null leaves it as it is (a new item's standard unit).</param>
 public sealed record ItemDetail(
     int Id, string Name, string? Description, int? CategoryId,
     int StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, int? PreferredSupplierId, int? LastSupplierId,
     int? DefaultLocationId, string DefaultSublocation, string? Remarks, bool IsActive,
     int? RmsMaterialId, DateTime? UpdatedAt, IReadOnlyList<CatalogEntry> Suppliers, ItemMeasurements? Measurements = null,
-    InventoryType? InventoryType = null);
+    InventoryType? InventoryType = null, CountedIn? CountsIn = null);
 
 /// <summary>An item's Save: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'.</summary>
 /// <param name="StandardUnitConversion">

@@ -6,7 +6,8 @@
 
 @* One tab of the Count Sheets view: the sheet's buttons for its step, its figures and header; while it's open, Add by
    Item and Add by Location fill its lines, one per item at a place; once started, each line shows what was expected and
-   its count is typed straight into the table. Complete posts the differences. *@
+   its count is typed straight into the table: in the item's counting unit, with what's loose beside it, where it has one
+   (docs/adr/0060). Complete posts the differences. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
@@ -82,9 +83,9 @@
                     </div>
                 </CascadingValue>
             }
-            <div class="table-card-lines count-lines">
+            <div class="table-card-lines count-lines @(State!.IsCounting && State!.HasLooseLines ? "has-loose" : "")">
                 @* Its lines come from Add by Item and Add by Location, so the empty rows to the foot of the card take no typing. *@
-                <LineGrid @ref="_lines" TRow="CountSheetLineRow" Items="State!.Lines" Columns="@(State!.IsCounting ? _columnsCounting : _columns)" Fills="true" ReadOnly="!State!.CanTypeCounts" @bind-SelectedItem="State!.SelectedLine" />
+                <LineGrid @ref="_lines" TRow="CountSheetLineRow" Items="State!.Lines" Columns="@(!State!.IsCounting ? _columns : State!.HasLooseLines ? _columnsWithLoose : _columnsCounting)" Fills="true" ReadOnly="!State!.CanTypeCounts" @bind-SelectedItem="State!.SelectedLine" />
             </div>
             <div class="lines-footer">
                 <div class="button-row">
@@ -109,34 +110,53 @@
     private readonly IReadOnlyList<LineColumn<CountSheetLineRow>> _columns;
     private readonly IReadOnlyList<LineColumn<CountSheetLineRow>> _columnsCounting;
 
+    // The same where a line is counted by the sack or the tray: Counted says its unit, and Loose and Total are beside it.
+    private readonly IReadOnlyList<LineColumn<CountSheetLineRow>> _columnsWithLoose;
+
+    private const string Quantity = "#,0.####";
+
     public CountSheetFormView()
     {
         LineColumn<CountSheetLineRow> item = new("Item", l => l.Item?.Name ?? "?") { CssClass = "col-item" };
         LineColumn<CountSheetLineRow> place = new("Place", l => CountSheetForm.PlaceOf(l.Place)) { CssClass = "col-location" };
         LineColumn<CountSheetLineRow> unit = new("Unit", l => State!.UnitOf(l.Place.ItemId)) { CssClass = "col-unit", Show = row => @<span class="muted">@State!.UnitOf(row.Place.ItemId)</span> };
-        _columns = [item, place, unit];
-        _columnsCounting =
-        [
-            item,
-            place,
-            new("Expected", l => l.Snapshot)
-            {
-                CssClass = "col-number", IsNumber = true, Tooltip = "At count start", Excel = l => l.Snapshot is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
-                Show = row => @<span class="muted">@row.Snapshot?.ToString("#,0.####", System.Globalization.CultureInfo.CurrentCulture)</span>,
-            },
-            new("Counted", l => l.Counted)
-            {
-                CssClass = "col-number", IsNumber = true, Format = "#,0.####", Tooltip = "In standard unit", Excel = l => l.Counted is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
-                Edit = row => @<NumberField TValue="decimal?" Value="row.Counted" ValueChanged="@(Cells.Of(row, nameof(CountSheetLineRow.Counted), static (CountSheetLineRow r, decimal? v) => r.Counted = v))"
-                                            Format="#,0.####" Min="0" CssClass="cell-field" />,
-            },
-            new("Difference", l => l.Difference)
-            {
-                CssClass = "col-number", IsNumber = true, Tooltip = "Counted − Expected", Excel = l => l.Difference is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
-                Show = row => @<span class="@(row.Difference < 0 ? "warn-text" : "")">@row.Difference?.ToString("+#,0.####;-#,0.####;0", System.Globalization.CultureInfo.CurrentCulture)</span>,
-            },
-            unit,
-        ];
+        LineColumn<CountSheetLineRow> countingUnit = new("Counting Unit", l => State!.CountingUnitTextOf(l)) { CssClass = "col-counting-unit", Show = row => @<span class="muted">@State!.CountingUnitTextOf(row)</span> };
+        LineColumn<CountSheetLineRow> expected = new("Expected", l => l.Snapshot)
+        {
+            CssClass = "col-number", IsNumber = true, Tooltip = "At count start", Excel = l => l.Snapshot is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+            Show = row => @<span class="muted">@row.Snapshot?.ToString(Quantity, System.Globalization.CultureInfo.CurrentCulture)</span>,
+        };
+        LineColumn<CountSheetLineRow> counted = new("Counted", l => l.Typed)
+        {
+            CssClass = "col-number", IsNumber = true, Format = Quantity, Tooltip = "In standard unit", Excel = l => l.Typed is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+            Edit = row => @<NumberField TValue="decimal?" Value="row.Typed" ValueChanged="@(Cells.Of(row, nameof(CountSheetLineRow.Typed), static (CountSheetLineRow r, decimal? v) => r.Typed = v))"
+                                        Format="@Quantity" Min="0" CssClass="cell-field" />,
+        };
+        LineColumn<CountSheetLineRow> countedByUnit = new("Counted", l => l.Typed)
+        {
+            CssClass = "col-counted", IsNumber = true, Tooltip = "In counting unit", Excel = l => l.Typed is { } quantity ? ExportTableButton.QuantityCell(quantity, State!.CountingUnitOf(l)) : null,
+            Show = row => @<text>@(row.Typed is { } quantity ? $"{quantity.ToString(Quantity, System.Globalization.CultureInfo.CurrentCulture)} {State!.CountingUnitOf(row)}" : null)</text>,
+            Edit = row => @<NumberField TValue="decimal?" Value="row.Typed" ValueChanged="@(Cells.Of(row, nameof(CountSheetLineRow.Typed), static (CountSheetLineRow r, decimal? v) => r.Typed = v))"
+                                        Format="@Quantity" Min="0" Suffix="@State!.CountingUnitOf(row)" Tooltip="@(State!.HasLoose(row) ? State!.CountingUnitTextOf(row) : null)" CssClass="cell-field" />,
+        };
+        LineColumn<CountSheetLineRow> loose = new("Loose", l => l.Loose)
+        {
+            CssClass = "col-number", IsNumber = true, Format = Quantity, Tooltip = "In opened packs, in standard unit", Excel = l => l.Loose is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+            Edit = row => @<text>@if (State!.HasLoose(row)) { <NumberField TValue="decimal?" Value="row.Loose" ValueChanged="@(Cells.Of(row, nameof(CountSheetLineRow.Loose), static (CountSheetLineRow r, decimal? v) => r.Loose = v))"
+                                        Format="@Quantity" Min="0" CssClass="cell-field" /> }</text>,
+        };
+        LineColumn<CountSheetLineRow> total = new("Total", l => l.Counted)
+        {
+            CssClass = "col-number", IsNumber = true, Tooltip = "In standard unit", Format = Quantity, Excel = l => l.Counted is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+        };
+        LineColumn<CountSheetLineRow> difference = new("Difference", l => l.Difference)
+        {
+            CssClass = "col-number", IsNumber = true, Tooltip = "Counted − Expected", Excel = l => l.Difference is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
+            Show = row => @<span class="@(row.Difference < 0 ? "warn-text" : "")">@row.Difference?.ToString("+#,0.####;-#,0.####;0", System.Globalization.CultureInfo.CurrentCulture)</span>,
+        };
+        _columns = [item, place, countingUnit];
+        _columnsCounting = [item, place, expected, counted, difference, unit];
+        _columnsWithLoose = [item, place, expected, countedByUnit, loose, total, difference, unit];
     }
 
     // Print: the form's slip as it shows now (a count sheet's blind or with what the system holds).

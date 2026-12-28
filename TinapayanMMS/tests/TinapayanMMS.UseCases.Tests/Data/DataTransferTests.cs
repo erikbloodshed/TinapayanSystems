@@ -47,7 +47,7 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         imported.Problems.Should().Equal("Line 4: Salt is new, so name its Standard Unit.", "Line 5: There's no supplier Nobody.",
             "Line 6: Net Weight is a number and its unit (g, kg), as in 360 g, not 360.");
         (imported.Added, imported.Updated).Should().Be((2, 0));
-        items.Text.Should().StartWith("Name,Description,Category,Inventory Type,Standard Unit,").And.Contain("Flour,,,Stocked,kg,sk,25,,,80,,Mills Co,Warehouse,A1,,,,,,Yes").And.Contain(",,0.5 kg,12 in,,,,Yes")
+        items.Text.Should().StartWith("Name,Description,Category,Inventory Type,Standard Unit,").And.Contain("Flour,,,Stocked,kg,sk,25,,,,80,,Mills Co,Warehouse,A1,,,,,,Yes").And.Contain(",,0.5 kg,12 in,,,,Yes")
             .And.NotContain("Expiry", "an item has no expiry (docs/adr/0049): an older file's Tracks Expiry column is read past");
         supplied.Problems.Should().Equal("Line 3: There's no taxing scheme Sales Tax. Add it in Settings → Taxing Schemes first.");
         suppliers.Text.Should().StartWith("Name,Contact Person,Phone,Email,Address,TIN,Terms,Lead Time Days,Taxing Scheme,").And.Contain("Mills Co,,0917,,,,,3,VAT,,Yes");
@@ -143,5 +143,25 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         (posted.Added, posted.FormNumber, posted.Problems.Count).Should().Be((2, $"ADJ-{DateTime.Now.Year}-0001", 0));
         (adjustment.Number, adjustment.Status).Should().Be(($"ADJ-{DateTime.Now.Year}-0001", AdjustmentStatus.Posted));
         exported.Text.Should().Be(Header + "Flour,Warehouse,A1,75,kg\r\nSalt,Warehouse,B2,5,kg\r\n");
+    }
+
+    [Test]
+    public async Task An_items_file_says_which_of_its_units_each_is_counted_in()
+    {
+        using var admin = UseCasesAs(await SeedUserAsync("admin", isAdministrator: true));
+        await UseCase<IUnitOfMeasureEditor>(admin).SaveAsync(
+            new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk"), new UnitOfMeasureDetail(0, "tray", "tr")], [], []), Cancellation);
+        var transfer = UseCase<IDataTransfer>(admin);
+
+        var imported = await transfer.ImportAsync(new(DataKind.Items,
+            "Name,Standard Unit,Purchasing Unit,Purchasing Factor,Issuing Unit,Issuing Factor,Counting Unit\r\n"
+            + "Eggs,kg,sk,25,tr,2,tray\r\nFlour,kg,sk,25,,,SK\r\nSalt,kg,sk,25,,,kg\r\nSugar,kg,sk,25,,,\r\nYeast,kg,sk,25,,,tr\r\n"), Cancellation);
+        await transfer.ImportAsync(new(DataKind.Items, "Name,Remarks\r\nFlour,Kept dry\r\n"), Cancellation);
+        var exported = await transfer.ExportAsync(DataKind.Items, Cancellation);
+
+        imported.Problems.Should().Equal("Line 6: Counting Unit must be the item's standard, purchasing or issuing unit.");
+        exported.Text.Split("\r\n")[0].Should().Contain("Issuing Factor,Counting Unit,Reorder Point");
+        exported.Text.Should().Contain("Eggs,,,Stocked,kg,sk,25,tr,2,tr,").And.Contain("Flour,,,Stocked,kg,sk,25,,,sk,", "a file with no such column leaves it")
+            .And.Contain("Salt,,,Stocked,kg,sk,25,,,,").And.Contain("Sugar,,,Stocked,kg,sk,25,,,,");
     }
 }

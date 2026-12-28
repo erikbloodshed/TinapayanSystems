@@ -301,4 +301,46 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
             0, "Flour", null, null, kg, null, null, null, null, null, null, null, null, Location.WarehouseId, "A1", null, true, null, null, []), null), Cancellation);
         return new World(keeper, UseCasesAs(qaUser), kg, flour, mills, chiller, keeperUser);
     }
+
+    [Test]
+    public async Task An_item_counted_by_the_sack_takes_its_sacks_and_what_s_loose_at_the_size_the_count_started_with()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 90m);
+        var units = UseCase<IUnitOfMeasureEditor>(keeper);
+        await units.SaveAsync(new([new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
+        var sack = (await units.GetAllAsync(Cancellation)).Single(u => u.Abbreviation == "sk").Id;
+        await SaveFlourAsync(25m);
+        var sheets = UseCase<ICountSheetEditor>(keeper);
+
+        var id = await sheets.StartAsync(Sheet(0, null, [new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", null, null)]), Cancellation);
+        var started = await SheetAsync();
+        await SaveFlourAsync(50m);
+        await sheets.SaveAsync(Sheet(id, started.UpdatedAt, [started.Lines.Single() with { Counted = 999m, UomFactor = 1m, Packs = 3m, Loose = 7.5m }]), Cancellation);
+        var counted = await SheetAsync();
+        var belowZero = () => sheets.SaveAsync(Sheet(id, counted.UpdatedAt, [counted.Lines.Single() with { Loose = -80m }]), Cancellation);
+        await belowZero.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: type what was counted, from 0 up.");
+        await sheets.SaveAsync(Sheet(id, counted.UpdatedAt, [counted.Lines.Single() with { Packs = null, Loose = null }]), Cancellation);
+        var blank = await SheetAsync();
+        await sheets.CompleteAsync(Sheet(id, blank.UpdatedAt, counted.Lines), Cancellation);
+        var done = (await SheetAsync()).Lines.Single();
+
+        var line = started.Lines.Single();
+        (line.Snapshot, line.UnitId, line.UomFactor, line.Counted).Should().Be((90m, sack, 25m, null));
+        (counted.Lines.Single() with { Snapshot = null }).Should().Be(
+            new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", null, 82.5m, sack, 25m, 3m, 7.5m), "3 of the 25 kg sacks it started with, whatever total came with them");
+        blank.Lines.Single().Counted.Should().BeNull("with neither typed it isn't counted");
+        (done.Counted, done.Packs, done.Loose).Should().Be((82.5m, 3m, 7.5m));
+        (await TotalAsync(w)).Should().Be(82.5m);
+
+        Task<CountSheetDetail> SheetAsync() => UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
+
+        async Task SaveFlourAsync(decimal kilos)
+        {
+            var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+            await UseCase<IItemEditor>(keeper).SaveAsync(
+                new ItemSaveRequest(flour with { PurchasingUnitId = sack, PurchasingFactor = kilos, CountsIn = CountedIn.PurchasingUnit }, flour.UpdatedAt), Cancellation);
+        }
+    }
 }

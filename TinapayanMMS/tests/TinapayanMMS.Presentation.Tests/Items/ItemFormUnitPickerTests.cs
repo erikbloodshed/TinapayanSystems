@@ -204,4 +204,35 @@ public class ItemFormUnitPickerTests(DatabaseFixture fixture) : PersistenceTestB
             new([new UnitOfMeasureDetail(0, "kilogram", "kg"), new UnitOfMeasureDetail(0, "sack", "sk")], [], []), Cancellation);
         return services;
     }
+
+    [Test]
+    public Task The_counting_unit_is_one_of_the_item_s_others_and_follows_the_one_in_its_place() => UiThread.RunAsync(async () =>
+    {
+        using var services = await WorldAsync();
+        await UseCase<IUnitOfMeasureEditor>(services).SaveAsync(new([new UnitOfMeasureDetail(0, "case", "cs")], [], []), Cancellation);
+        using var view = await LoadedAsync(services);
+        var form = view.Form!;
+        form.StandardUnit = UnitIn(view, "kg");
+        form.CountingUnits.Should().BeEmpty();
+
+        form.PurchasingUnit = UnitIn(view, "sk");
+        form.CountingUnits.Select(u => u.Abbreviation).Should().Equal("sk");
+        form.CountingUnit.Should().BeNull("it's counted in its standard unit until one is picked");
+        form.CountingUnit = UnitIn(view, "sk");
+        form.CountsIn.Should().Be(CountedIn.PurchasingUnit);
+
+        form.PurchasingUnit = UnitIn(view, "cs");
+        form.CountingUnit!.Abbreviation.Should().Be("cs", "another purchasing unit is counted in too");
+        form.PurchasingUnit = null;
+        form.CountingUnit.Should().BeNull();
+        form.CountingUnit = null;
+        form.CountsIn.Should().Be(CountedIn.StandardUnit);
+
+        (form.Name, form.IssuingUnit, form.IssuingFactor) = ("Flour", UnitIn(view, "sk"), 25m);
+        form.CountingUnit = form.IssuingUnit;
+        await form.SaveCommand.ExecuteAsync();
+        form.ErrorMessage.Should().BeNull();
+        (form.CountingUnit!.Abbreviation, form.HasUnsavedChanges).Should().Be(("sk", false));
+        (await UseCase<IItemQueries>(services).GetAsync(form.EditingId, Cancellation)).CountsIn.Should().Be(CountedIn.IssuingUnit);
+    });
 }

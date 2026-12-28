@@ -116,8 +116,20 @@ public sealed class CountSheetLine
     /// <summary>On hand when the count started; null while it's open.</summary>
     public decimal? Snapshot { get; set; }
 
-    /// <summary>What was counted; null until it's typed.</summary>
+    /// <summary>What was counted, in standard units; null until it's typed. Worked out from the packs and the loose where it has a unit.</summary>
     public decimal? Counted { get; set; }
+
+    /// <summary>The item's counting unit as the count started (docs/adr/0060); null for the standard unit, or while it's open.</summary>
+    public int? UnitId { get; set; }
+
+    /// <summary>Standard units in one of <see cref="UnitId"/> as the count started: a later change of the item doesn't change it.</summary>
+    public decimal? UomFactor { get; set; }
+
+    /// <summary>How many of <see cref="UnitId"/> were counted: 3 sacks.</summary>
+    public decimal? Packs { get; set; }
+
+    /// <summary>What was in opened packs, in standard units: 7.5 kg.</summary>
+    public decimal? Loose { get; set; }
 }
 
 /// <summary>A stock transfer (ST): items moved from one place to another; a draft until posted, then never changed.</summary>

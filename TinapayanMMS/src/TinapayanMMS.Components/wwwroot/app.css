@@ -1097,6 +1097,20 @@ textarea.e-input::placeholder,
     width: 48px;
 }
 
+.count-lines .line-grid th.col-counting-unit {
+    width: 140px;
+}
+
+/* With items counted by the sack or the tray, two columns more, and a unit in Counted: too many for a narrow window, so the
+   card scrolls sideways there. */
+.count-lines.has-loose .line-grid {
+    min-width: 860px;
+}
+
+.count-lines .line-grid th.col-counted {
+    width: 96px;
+}
+
 .transfer-lines .line-grid th.col-sublocation {
     width: 80px;
 }

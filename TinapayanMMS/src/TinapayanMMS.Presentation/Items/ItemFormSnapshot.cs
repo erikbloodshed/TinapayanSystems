@@ -14,7 +14,8 @@ public sealed record ItemFormSnapshot(
     int? StandardUnitId, int? PurchasingUnitId, decimal? PurchasingFactor, int? IssuingUnitId, decimal? IssuingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, int? PreferredSupplierId, int? DefaultLocationId, string DefaultSublocation,
     string Remarks, bool IsActive, ItemMeasurements Measurements,
-    decimal? StandardUnitConversion = null, InventoryType InventoryType = InventoryType.Stocked, IReadOnlyList<StorageRowSnapshot>? Storage = null)
+    decimal? StandardUnitConversion = null, InventoryType InventoryType = InventoryType.Stocked, IReadOnlyList<StorageRowSnapshot>? Storage = null,
+    CountedIn CountsIn = CountedIn.StandardUnit)
     : IFormSnapshot<ItemFormSnapshot>
 {
     // The fields compared with the rows set aside, which a record compares by reference, then the rows.

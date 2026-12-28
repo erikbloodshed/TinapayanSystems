@@ -283,4 +283,32 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
 
     private static ItemDetail Item(string name, int unit) =>
         new(0, name, null, null, unit, null, null, null, null, null, null, null, null, null, string.Empty, null, true, null, null, []);
+
+    [Test]
+    public async Task A_count_going_on_by_the_sack_keeps_its_sacks_and_its_loose_is_in_the_new_unit()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveOnAnOrderAsync(UseCase<IPurchaseOrderStockEditor>(keeper), w.Mills, Today, Receipt(w, (w.Kg, 90m)));
+        var place = (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Places.Single();
+        var flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+        await UseCase<IItemEditor>(keeper).SaveAsync(new ItemSaveRequest(flour with { CountsIn = CountedIn.PurchasingUnit }, flour.UpdatedAt), Cancellation);
+        var line = new CountSheetLineDetail(w.Flour, place.LocationId, place.Sublocation, null, null);
+        var sheets = UseCase<ICountSheetEditor>(keeper);
+        var id = await sheets.StartAsync(Sheet(0, null, line), Cancellation);
+        var started = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
+        await sheets.SaveAsync(Sheet(id, started.UpdatedAt, line with { Packs = 3m, Loose = 7.5m }), Cancellation);
+        flour = await UseCase<IItemQueries>(keeper).GetAsync(w.Flour, Cancellation);
+
+        await UseCase<IItemEditor>(keeper).SaveAsync(
+            new ItemSaveRequest(flour with { StandardUnitId = w.Gram, PurchasingFactor = 25_000m }, flour.UpdatedAt, new UnitConversionAnswer(w.Kg, 1000m)), Cancellation);
+        var converted = await UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
+        await sheets.CompleteAsync(Sheet(id, converted.UpdatedAt, converted.Lines.Single()), Cancellation);
+
+        converted.Lines.Single().Should().Be(new CountSheetLineDetail(w.Flour, place.LocationId, place.Sublocation, 90_000m, 82_500m, w.Sack, 25_000m, 3m, 7_500m));
+        (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(82_500m);
+
+        static CountSheetSaveRequest Sheet(int id, DateTime? savedAt, CountSheetLineDetail line) =>
+            new(new CountSheetDetail(id, null, CountSheetStatus.Open, Today, null, null, null, null, null, null, [line]), savedAt);
+    }
 }

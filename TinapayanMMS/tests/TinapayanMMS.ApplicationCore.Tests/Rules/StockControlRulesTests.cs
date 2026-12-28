@@ -77,4 +77,32 @@ public class StockControlRulesTests
     {
         SortOrder = 1, ItemId = 1, LocationId = locationId, Sublocation = sublocation, Change = change, WastageReason = reason,
     };
+
+    [Test]
+    public async Task A_count_by_the_pack_is_its_packs_and_what_s_loose()
+    {
+        StockControlRules.CountedOf(3m, 7.5m, 25m).Should().Be(82.5m);
+        StockControlRules.CountedOf(3m, null, 25m).Should().Be(75m);
+        StockControlRules.CountedOf(null, 7.5m, 25m).Should().Be(7.5m, "only an opened pack was left");
+        StockControlRules.CountedOf(0m, null, 25m).Should().Be(0m, "none were there, which is a count");
+        StockControlRules.CountedOf(null, null, 25m).Should().BeNull("a line left blank isn't counted");
+        await Task.CompletedTask;
+    }
+
+    [Test]
+    public async Task An_item_is_counted_in_a_unit_it_has_and_else_in_its_standard_one()
+    {
+        var flour = new Item { Name = "Flour", StandardUnitId = 1, PurchasingUnitId = 2, PurchasingFactor = 25m, CountsIn = CountedIn.PurchasingUnit };
+        ItemRules.CountingUnitOf(flour).Should().Be((2, 25m));
+
+        flour.CountsIn = CountedIn.IssuingUnit;
+        ItemRules.CountingUnitOf(flour).Should().BeNull("it has no issuing unit");
+        ItemRules.Normalize(flour);
+        flour.CountsIn.Should().Be(CountedIn.StandardUnit);
+
+        (flour.CountsIn, flour.PurchasingUnitId) = (CountedIn.PurchasingUnit, 1);
+        ItemRules.Normalize(flour);
+        (flour.PurchasingUnitId, flour.CountsIn).Should().Be((null, CountedIn.StandardUnit), "its purchasing unit is its standard one");
+        await Task.CompletedTask;
+    }
 }

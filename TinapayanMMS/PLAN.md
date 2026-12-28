@@ -96,7 +96,7 @@ and last changed them and when.
 - **`ItemCategory`**: name, unique ignoring case.
 - **`Item`**: name (unique), description, category (ADR 0046: an item is named, not coded), inventory type, Stocked or
   Non-stocked (ADR 0047: a non-stocked item is bought and transferred for the record, no stock of it kept); the standard unit, and the purchasing and issuing
-  units with their factors (below); reorder point and reorder quantity (standard units); preferred supplier and last
+  units with their factors, and which of them it's counted in (below); reorder point and reorder quantity (standard units); preferred supplier and last
   supplier (set by receiving); default location and sublocation; remarks; active;
   TinapayanRMS's raw material id (unique when set, ADR 0020). **`ItemUnitChange`**: each change of its standard unit with
   the conversion asked, who made it and when (ADR 0044).
@@ -129,9 +129,11 @@ and last changed them and when.
 - A **purchasing unit** and an **issuing unit**, each optional with its factor (how many standard units one is:
   1 sack = 25 kg). Blank is the standard unit, factor 1.
 - A form's line starts in its kind's unit (purchasing for purchase orders and what comes in on them;
-  issuing for material transfers; standard for returns and the rest) and can switch to any of the item's units.
+  issuing for material transfers; standard for returns and the rest, but a count's, below) and can switch to any of the item's units.
   It keeps its unit, its factor as it was, the quantity typed, and its standard quantity, rounded to 4 decimals
   `AwayFromZero`.
+- A **counting unit** (ADR 0060), `Item.CountsIn`: which of its three it's counted in. A count sheet's line has how many of it were
+  Counted and what was Loose, in the standard unit, at the factor the count started with; Stock on Hand says stock the same way.
 
 ### Stock (ADR 0022, ADR 0049)
 
@@ -166,7 +168,7 @@ Return, locked until Reopen (ADR 0050).
 | `StockReturn` | RTN | To a supplier or to storage (ADR 0050), one supplier or one department, settled as a material transfer is: Draft → Return (locks, Returned) → Reopen. Each `StockReturnLine` takes back a received line of the supplier's orders, or a transferred line of the department's, in standard units, from or to a place, with a day and a reason; never more than came on the line less what other returns took, nor more than its place has; the orders or transfers it takes from locked in id order as it saves. A return to supplier recounts the order lines' ReturnedStandardQuantity; once something has gone back, a received row can't drop under it and the order keeps its supplier | − SupplierReturn or + StoresReturn, reversed to correct |
 | `Wastage` | WR | Draft → Posted (numbered as it's posted, StockControl Edit; ADR 0041). One Submitted from before is a draft, one Declined stays so; each line an item at a place, with its reason: Expired, Damaged, Spoiled, Spilled, Pests or Other | − Wastage on posting |
 | `StockAdjustment` | ADJ | Draft → Posted, as wastage is; each line On Hand, New Qty and Difference, Before kept as it was on posting; a line may name a place the item isn't at yet (found or opening stock), bringing stock in | ± Adjustment |
-| `CountSheet` | CS | Open (numbered on its first save) → Counting (Start Count takes the snapshot) → Completed (StockControl Edit) or Cancelled; added by item or by location, a line per item at a place; printed blind or with the system quantity | ± Count: counted less the snapshot, a line left uncounted moving nothing |
+| `CountSheet` | CS | Open (numbered on its first save) → Counting (Start Count takes the snapshot) → Completed (StockControl Edit) or Cancelled; added by item or by location, a line per item at a place; printed blind or with the system quantity | ± Count: counted (its packs at their factor, and what's loose: ADR 0060) less the snapshot, a line left uncounted moving nothing |
 | `StockTransfer` | ST | Draft → Posted (numbered); From and To places above the table seed its lines; Add by Location brings every item at the From place | Transfer |
 
 ## Syncfusion UI Framework

@@ -9,9 +9,9 @@ namespace TinapayanMMS.UseCases.Reports;
 /// <summary>An item to pick for the Stock Card.</summary>
 public sealed record ReportItemChoice(int Id, string Name, string Unit, bool IsActive);
 
-/// <summary>An item at a place on a day, in its standard unit, and in its purchasing unit when it has one ("4 sack").</summary>
+/// <summary>An item at a place on a day, in its standard unit, and as it's counted when that's in another ("3 sack + 7.5 kg").</summary>
 public sealed record StockOnHandRow(
-    int ItemId, string Item, string Category, string Place, decimal Quantity, string Unit, string InPurchasingUnits);
+    int ItemId, string Item, string Category, string Place, decimal Quantity, string Unit, string InCountingUnit);
 
 /// <summary>A movement on the Stock Card, with the balance after it.</summary>
 public sealed record StockCardRow(
@@ -76,7 +76,7 @@ internal sealed class ReportQueries(
             var item = items[b.ItemId];
             return new StockOnHandRow(
                 item.Id, item.Name, item.Category, b.Place, b.Quantity, item.Unit,
-                ReportRules.InPurchasingUnits(b.Quantity, item.PurchasingUnit, item.PurchasingFactor));
+                ReportRules.InCountingUnit(b.Quantity, item.CountingUnit, item.CountingFactor, item.Unit));
         }).OrderBy(r => r.Item, StringComparer.OrdinalIgnoreCase)];
     }
 

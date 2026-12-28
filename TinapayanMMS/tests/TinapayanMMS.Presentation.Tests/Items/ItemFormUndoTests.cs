@@ -29,6 +29,7 @@ public class ItemFormUndoTests
         Gen.Int[0, 1].Select(n => (Step)new PickLengthUnit(n)),
         Gen.Int[0, 2].Select(n => (Step)new PickPurchasingUnit(n)),
         Gen.Int[0, 2].Select(n => (Step)new PickStandardUnit(n)),
+        Gen.Const<Step>(new ToggleCountingUnit()),
         Gen.Select(Gen.Int[0, 2], Gen.Int[0, 2]).Select((u, a) => (Step)new ConvertStandardUnit(u, a)),
         Gen.Const<Step>(new Undo()),
         Gen.Const<Step>(new Redo()));
@@ -88,6 +89,9 @@ public class ItemFormUndoTests
                 form.PurchasingUnit = n == 0 ? null : form.Choices.Units[n];
                 form.PurchasingFactor = n == 0 ? null : 25m;
                 break;
+            case ToggleCountingUnit:
+                form.CountingUnit = form.CountingUnit is null && form.CountingUnits is [var first, ..] ? first : null;
+                break;
             case PickStandardUnit(var n):
                 var before = form.StandardUnit;
                 form.StandardUnit = form.Choices.Units[n];
@@ -140,6 +144,8 @@ public class ItemFormUndoTests
     private sealed record ToggleInventoryType : Step;
 
     private sealed record PickStandardUnit(int Unit) : Step;
+
+    private sealed record ToggleCountingUnit : Step;
 
     private sealed record ConvertStandardUnit(int Unit, int Answer) : Step;
 

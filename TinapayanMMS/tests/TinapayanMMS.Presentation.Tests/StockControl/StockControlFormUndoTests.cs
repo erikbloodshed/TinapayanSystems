@@ -272,6 +272,72 @@ public class StockControlFormUndoTests
         return Task.CompletedTask;
     });
 
+    // Flour by the 25 kg sack, sugar by the kilogram, on a sheet at that step.
+    private static Stand CountedBySack(CountSheetStatus status, params CountSheetLineDetail[] lines) => new()
+    {
+        Offering = Stand.Choices with
+        {
+            Items = [Stand.Choices.Items[0] with { PurchasingUnitId = 2, PurchasingFactor = 25m, CountingUnitId = 2, CountingFactor = 25m }, Stand.Choices.Items[1]],
+            Units = [.. Stand.Choices.Units, new UnitOfMeasureDetail(2, "sack", "sk")],
+        },
+        SavedCount = new CountSheetDetail(1, "CS-2026-0001", status, new DateOnly(2026, 12, 9), null, null, null, null, null, null, lines),
+    };
+
+    private static CountSheetsState Counting(Stand stand)
+    {
+        var view = new CountSheetsState(new CountSheetServices(stand, stand, stand), Keeper(), new InMemoryViewStateStore(), Clock(), Logger);
+        Open(view, () => view.OpenRecord(1));
+        return view;
+    }
+
+    private static string[] Headings(PrintedTable table) => [.. table.Columns.Select(c => c.Header)];
+
+    [Test]
+    public Task A_count_by_the_sack_adds_up_its_sacks_and_what_s_loose_and_sends_both() => UiThread.RunAsync(async () =>
+    {
+        // Started at 25 kg to the sack; the item's is 50 now, which is for the next count.
+        var stand = CountedBySack(CountSheetStatus.InProgress, new(1, 1, "A1", 90m, null, 2, 25m), new(2, 1, string.Empty, 10m, null));
+        stand = new Stand { Offering = stand.Offering with { Items = [stand.Offering.Items[0] with { CountingFactor = 50m }, stand.Offering.Items[1]] }, SavedCount = stand.SavedCount };
+        using var view = Counting(stand);
+        var form = view.Form!;
+        var (flour, sugar) = (form.Lines[0], form.Lines[1]);
+
+        flour.Loose = 7.5m;
+        (flour.Counted, flour.Difference).Should().Be((7.5m, -82.5m), "what's loose counts with no sacks typed");
+        flour.Typed = 3m;
+        sugar.Typed = 12m;
+
+        (flour.Counted, flour.Difference, sugar.Counted, sugar.Difference).Should().Be((82.5m, -7.5m, 12m, 2m));
+        (form.HasLoose(flour), form.HasLoose(sugar), form.CountingUnitOf(flour), form.CountingUnitOf(sugar)).Should().Be((true, false, "sk", "kg"));
+        form.CountingUnitTextOf(flour).Should().Be("sk (= 25 kg)");
+        await form.SaveCommand.ExecuteAsync();
+        stand.SentCount!.Sheet.Lines.Should().Equal(
+            new CountSheetLineDetail(1, 1, "A1", null, 82.5m, 2, 25m, 3m, 7.5m), new CountSheetLineDetail(2, 1, string.Empty, null, 12m));
+    });
+
+    [Test]
+    public Task A_count_sheet_prints_its_sacks_and_what_s_loose_each_with_its_unit() => UiThread.RunAsync(() =>
+    {
+        var at = new DateTime(2026, 12, 9);
+        using var counting = Counting(CountedBySack(CountSheetStatus.InProgress, new(1, 1, "A1", 90m, 82.5m, 2, 25m, 3m, 7.5m), new(2, 1, string.Empty, 10m, 12m)));
+        using var open = Counting(CountedBySack(CountSheetStatus.Open, new CountSheetLineDetail(1, 1, "A1", null, null)));
+        using var plain = Counting(CountedBySack(CountSheetStatus.Open, new CountSheetLineDetail(2, 1, string.Empty, null, null)));
+
+        var full = FormPrintouts.Of(counting.Form!, blind: false, at).Tables.Single();
+        var blind = FormPrintouts.Of(counting.Form!, blind: true, at).Tables.Single();
+        var unstarted = FormPrintouts.Of(open.Form!, blind: true, at).Tables.Single();
+        var byKilo = FormPrintouts.Of(plain.Form!, blind: true, at).Tables.Single();
+
+        Headings(full).Should().Equal("Item", "Place", "Expected", "Counted", "Unit", "Loose", "Total", "Difference", "Unit");
+        full.Rows[0].Should().Equal("Flour", "Warehouse/A1", "90", "3", "sk", "7.5", "82.5", "-7.5", "kg");
+        full.Rows[1].Should().Equal("Sugar", "Warehouse", "10", "12", "kg", "—", "12", "2", "kg");
+        Headings(blind).Should().Equal("Item", "Place", "Counted", "Unit", "Loose", "Unit");
+        blind.Rows[0].Should().Equal("Flour", "Warehouse/A1", "", "sk", "", "kg");
+        unstarted.Rows.Single().Should().Equal(["Flour", "Warehouse/A1", "", "sk", "", "kg"], "one not started yet has its item's unit as it is");
+        Headings(byKilo).Should().Equal("Item", "Place", "Counted", "Unit");
+        return Task.CompletedTask;
+    });
+
     private static void Edit(IUndoRecorder recorder, Action edit)
     {
         recorder.BeginUndoStep();
@@ -465,11 +531,23 @@ public class StockControlFormUndoTests
 
         public Task<int> PostAsync(StockTransferSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 
-        Task<IReadOnlyList<CountSheetSummary>> ICountSheetQueries.ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<CountSheetSummary>>([]);
+        Task<IReadOnlyList<CountSheetSummary>> ICountSheetQueries.ListAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CountSheetSummary>>(SavedCount is { } s ? [new CountSheetSummary(s.Id, s.Number!, s.Status, s.CountedOn, s.Remarks, s.UpdatedAt)] : []);
 
-        Task<CountSheetDetail> ICountSheetQueries.GetAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        /// <summary>The one count sheet it has saved, when a test gives it one.</summary>
+        public CountSheetDetail? SavedCount { get; init; }
 
-        public Task<int> SaveAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
+        /// <summary>What was last sent to save.</summary>
+        public CountSheetSaveRequest? SentCount { get; private set; }
+
+        Task<CountSheetDetail> ICountSheetQueries.GetAsync(int id, CancellationToken cancellationToken) =>
+            SavedCount is { } saved ? Task.FromResult(saved) : throw new NotSupportedException();
+
+        public Task<int> SaveAsync(CountSheetSaveRequest request, CancellationToken cancellationToken)
+        {
+            SentCount = request;
+            return Task.FromResult(1);
+        }
 
         public Task<int> StartAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 

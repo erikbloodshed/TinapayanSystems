@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225044434_SaveKeys";
+    public override string LastMigrationId => "20261228015918_CountingUnits";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -183,6 +183,16 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("location_id");
 
+                b.Property<decimal?>("Loose")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("loose");
+
+                b.Property<decimal?>("Packs")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("packs");
+
                 b.Property<decimal?>("Snapshot")
                     .HasPrecision(18, 4)
                     .HasColumnType("numeric(18,4)")
@@ -199,6 +209,15 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("sublocation")
                     .UseCollation("case_insensitive");
 
+                b.Property<int?>("UnitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("unit_id");
+
+                b.Property<decimal?>("UomFactor")
+                    .HasPrecision(18, 6)
+                    .HasColumnType("numeric(18,6)")
+                    .HasColumnName("uom_factor");
+
                 b.HasKey("Id")
                     .HasName("pk_count_sheet_lines");
 
@@ -211,9 +230,14 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("LocationId")
                     .HasDatabaseName("ix_count_sheet_lines_location_id");
 
+                b.HasIndex("UnitId")
+                    .HasDatabaseName("ix_count_sheet_lines_unit_id");
+
                 b.ToTable("count_sheet_lines", t =>
                     {
                         t.HasCheckConstraint("CK_CountSheetLines_Quantities", "(snapshot IS NULL OR snapshot >= 0) AND (counted IS NULL OR counted >= 0)");
+
+                        t.HasCheckConstraint("CK_CountSheetLines_Unit", "(unit_id IS NULL) = (uom_factor IS NULL) AND (uom_factor IS NULL OR uom_factor > 0) AND (packs IS NULL OR packs >= 0) AND (loose IS NULL OR loose >= 0) AND (CASE WHEN unit_id IS NULL THEN packs IS NULL AND loose IS NULL ELSE (counted IS NULL) = (packs IS NULL AND loose IS NULL) END)");
                     });
             });
 
@@ -402,6 +426,13 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("category_id");
 
+                b.Property<string>("CountsIn")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasDefaultValue("StandardUnit")
+                    .HasColumnName("counts_in");
+
                 b.Property<int?>("DefaultLocationId")
                     .HasColumnType("integer")
                     .HasColumnName("default_location_id");
@@ -566,6 +597,8 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("items", t =>
                     {
+                        t.HasCheckConstraint("CK_Items_CountsIn", "(counts_in <> 'PurchasingUnit' OR purchasing_unit_id IS NOT NULL) AND (counts_in <> 'IssuingUnit' OR issuing_unit_id IS NOT NULL)");
+
                         t.HasCheckConstraint("CK_Items_IssuingFactor", "(issuing_unit_id IS NULL) = (issuing_factor IS NULL) AND (issuing_factor IS NULL OR issuing_factor > 0)");
 
                         t.HasCheckConstraint("CK_Items_Measurements", "(net_weight IS NULL OR net_weight > 0) AND (length IS NULL OR length > 0) AND (width IS NULL OR width > 0) AND (height IS NULL OR height > 0)");
@@ -2375,6 +2408,12 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_count_sheet_lines_locations_location_id");
+
+                b.HasOne("TinapayanMMS.Domain.Entities.UnitOfMeasure", null)
+                    .WithMany()
+                    .HasForeignKey("UnitId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("fk_count_sheet_lines_units_of_measure_unit_id");
             });
 
         modelBuilder.Entity("TinapayanMMS.Domain.Entities.IssuedLine", b =>

@@ -42,6 +42,9 @@ public sealed class Item
     /// <summary>Standard units in one issuing unit. Null with no issuing unit.</summary>
     public decimal? IssuingFactor { get; set; }
 
+    /// <summary>Which of its units a count sheet counts it in (docs/adr/0060): one it hasn't got is its standard unit, once saved.</summary>
+    public Enums.CountedIn CountsIn { get; set; } = Enums.CountedIn.StandardUnit;
+
     /// <summary>At or below this, in standard units, it's due for reordering; null: never.</summary>
     public decimal? ReorderPoint { get; set; }
 

@@ -1,5 +1,6 @@
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Settings;
 
@@ -7,7 +8,8 @@ namespace TinapayanMMS.Presentation.Items;
 
 /// <summary>
 /// An item's units on its form (<see cref="ItemForm"/>): the Standard Unit its stock is counted in, and the Purchasing
-/// and Issuing Units it's bought and issued in, each with how many standard units one of it is. Each is picked by a
+/// and Issuing Units it's bought and issued in, each with how many standard units one of it is, and which of them a count
+/// sheet counts it in. Each is picked by a
 /// picker that also adds a unit typed that the shop doesn't keep yet (<see cref="UnitPicker"/>), as the Category picker
 /// adds a category; what a change of the standard unit of a saved item asks is ItemForm.StandardUnit.cs's (docs/adr/0044).
 /// </summary>
@@ -61,6 +63,7 @@ public sealed partial class ItemForm
 
                 RaisePropertyChanged(nameof(PurchasingText));
                 RaisePropertyChanged(nameof(IsKeptByWeight));
+                RaisePropertyChanged(nameof(CountingUnit));
             }
         }
     }
@@ -75,6 +78,7 @@ public sealed partial class ItemForm
             if (RaiseAndSetIfChanged(ref _purchasingUnit, value))
             {
                 RaisePropertyChanged(nameof(PurchasingText));
+                RaisePropertyChanged(nameof(CountingUnit));
             }
         }
     }
@@ -95,9 +99,49 @@ public sealed partial class ItemForm
 
     private UnitOfMeasureDetail? _issuingUnit;
 
-    public UnitOfMeasureDetail? IssuingUnit { get => _issuingUnit; set => RaiseAndSetIfChanged(ref _issuingUnit, value); }
+    public UnitOfMeasureDetail? IssuingUnit
+    {
+        get => _issuingUnit;
+        set
+        {
+            if (RaiseAndSetIfChanged(ref _issuingUnit, value))
+            {
+                RaisePropertyChanged(nameof(CountingUnit));
+            }
+        }
+    }
 
     private decimal? _issuingFactor;
 
     public decimal? IssuingFactor { get => _issuingFactor; set => RaiseAndSetIfChanged(ref _issuingFactor, value); }
+
+    private CountedIn _countsIn;
+
+    /// <summary>Which of its units it's counted in (docs/adr/0060): the unit in its place, so another purchasing unit picked is counted in too.</summary>
+    public CountedIn CountsIn
+    {
+        get => _countsIn;
+        private set
+        {
+            if (RaiseAndSetIfChanged(ref _countsIn, value))
+            {
+                RaisePropertyChanged(nameof(CountingUnit));
+            }
+        }
+    }
+
+    /// <summary>The units to pick the Counting Unit from: the Purchasing and the Issuing Unit, where they're others than the Standard Unit.</summary>
+    public IReadOnlyList<UnitOfMeasureDetail> CountingUnits =>
+        [.. new[] { PurchasingUnit, IssuingUnit }.OfType<UnitOfMeasureDetail>().Where(u => u.Id != StandardUnit?.Id).DistinctBy(u => u.Id)];
+
+    /// <summary>The unit a count sheet counts it in; null for its standard unit.</summary>
+    public UnitOfMeasureDetail? CountingUnit
+    {
+        get
+        {
+            var id = CountsIn switch { CountedIn.PurchasingUnit => PurchasingUnit?.Id, CountedIn.IssuingUnit => IssuingUnit?.Id, _ => null };
+            return CountingUnits.FirstOrDefault(u => u.Id == id);
+        }
+        set => CountsIn = value is null ? CountedIn.StandardUnit : value.Id == PurchasingUnit?.Id ? CountedIn.PurchasingUnit : CountedIn.IssuingUnit;
+    }
 }

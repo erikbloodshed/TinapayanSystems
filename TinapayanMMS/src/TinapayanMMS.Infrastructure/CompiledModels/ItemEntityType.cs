@@ -22,7 +22,7 @@ public partial class ItemEntityType
             "TinapayanMMS.Domain.Entities.Item",
             typeof(Item),
             baseEntityType,
-            propertyCount: 20,
+            propertyCount: 21,
             complexPropertyCount: 1,
             navigationCount: 1,
             foreignKeyCount: 7,
@@ -48,6 +48,18 @@ public partial class ItemEntityType
             nullable: true);
         categoryId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         categoryId.AddAnnotation("Relational:ColumnName", "category_id");
+
+        var countsIn = runtimeEntityType.AddProperty(
+            "CountsIn",
+            typeof(CountedIn),
+            propertyInfo: typeof(Item).GetProperty("CountsIn", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(Item).GetField("<CountsIn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            maxLength: 20,
+            providerPropertyType: typeof(string));
+        countsIn.SetSentinelFromProviderValue("StandardUnit");
+        countsIn.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        countsIn.AddAnnotation("Relational:ColumnName", "counts_in");
+        countsIn.AddAnnotation("Relational:DefaultValue", CountedIn.StandardUnit);
 
         var defaultLocationId = runtimeEntityType.AddProperty(
             "DefaultLocationId",

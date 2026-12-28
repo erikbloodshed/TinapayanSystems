@@ -22,9 +22,9 @@ public partial class CountSheetLineEntityType
             "TinapayanMMS.Domain.Entities.CountSheetLine",
             typeof(CountSheetLine),
             baseEntityType,
-            propertyCount: 8,
-            foreignKeyCount: 3,
-            unnamedIndexCount: 3,
+            propertyCount: 12,
+            foreignKeyCount: 4,
+            unnamedIndexCount: 4,
             keyCount: 1);
 
         var id = runtimeEntityType.AddProperty(
@@ -76,6 +76,28 @@ public partial class CountSheetLineEntityType
         locationId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         locationId.AddAnnotation("Relational:ColumnName", "location_id");
 
+        var loose = runtimeEntityType.AddProperty(
+            "Loose",
+            typeof(decimal?),
+            propertyInfo: typeof(CountSheetLine).GetProperty("Loose", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(CountSheetLine).GetField("<Loose>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 4);
+        loose.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        loose.AddAnnotation("Relational:ColumnName", "loose");
+
+        var packs = runtimeEntityType.AddProperty(
+            "Packs",
+            typeof(decimal?),
+            propertyInfo: typeof(CountSheetLine).GetProperty("Packs", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(CountSheetLine).GetField("<Packs>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 4);
+        packs.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        packs.AddAnnotation("Relational:ColumnName", "packs");
+
         var snapshot = runtimeEntityType.AddProperty(
             "Snapshot",
             typeof(decimal?),
@@ -105,6 +127,26 @@ public partial class CountSheetLineEntityType
         sublocation.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         sublocation.AddAnnotation("Relational:ColumnName", "sublocation");
 
+        var unitId = runtimeEntityType.AddProperty(
+            "UnitId",
+            typeof(int?),
+            propertyInfo: typeof(CountSheetLine).GetProperty("UnitId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(CountSheetLine).GetField("<UnitId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        unitId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        unitId.AddAnnotation("Relational:ColumnName", "unit_id");
+
+        var uomFactor = runtimeEntityType.AddProperty(
+            "UomFactor",
+            typeof(decimal?),
+            propertyInfo: typeof(CountSheetLine).GetProperty("UomFactor", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(CountSheetLine).GetField("<UomFactor>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true,
+            precision: 18,
+            scale: 6);
+        uomFactor.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        uomFactor.AddAnnotation("Relational:ColumnName", "uom_factor");
+
         var key = runtimeEntityType.AddKey(
             new[] { id });
         runtimeEntityType.SetPrimaryKey(key);
@@ -121,6 +163,10 @@ public partial class CountSheetLineEntityType
         var index1 = runtimeEntityType.AddIndex(
             new[] { locationId });
         index1.AddAnnotation("Relational:Name", "ix_count_sheet_lines_location_id");
+
+        var index2 = runtimeEntityType.AddIndex(
+            new[] { unitId });
+        index2.AddAnnotation("Relational:Name", "ix_count_sheet_lines_unit_id");
 
         return runtimeEntityType;
     }
@@ -165,6 +211,17 @@ public partial class CountSheetLineEntityType
             required: true);
 
         runtimeForeignKey.AddAnnotation("Relational:Name", "fk_count_sheet_lines_locations_location_id");
+        return runtimeForeignKey;
+    }
+
+    public static RuntimeForeignKey CreateForeignKey4(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
+    {
+        var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("UnitId") },
+            principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
+            principalEntityType,
+            deleteBehavior: DeleteBehavior.Restrict);
+
+        runtimeForeignKey.AddAnnotation("Relational:Name", "fk_count_sheet_lines_units_of_measure_unit_id");
         return runtimeForeignKey;
     }
 

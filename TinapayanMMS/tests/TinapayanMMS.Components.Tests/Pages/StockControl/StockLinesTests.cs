@@ -7,11 +7,13 @@ using TinapayanMMS.Components.Pages.Returns;
 using TinapayanMMS.Components.Pages.StockControl;
 using TinapayanMMS.Components.Shared;
 using TinapayanMMS.Components.Tests.Fixtures;
+using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.Presentation.StockControl;
 using TinapayanMMS.Presentation.StockReturns;
 using TinapayanMMS.UseCases.Accounts;
 using TinapayanMMS.UseCases.Receiving;
+using TinapayanMMS.UseCases.StockControl;
 
 namespace TinapayanMMS.Components.Tests.Pages.StockControl;
 
@@ -123,5 +125,49 @@ public class StockLinesTests
         view.FindAll(".count-lines tr.add-row").Should().BeEmpty("its lines come from Add by Item and Add by Location");
         Labels(view).Should().Equal("Remove Line", "Excel");
         view.FindComponent<ExportTableButton>().Find("button").HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task A_sheet_counted_by_the_sack_has_a_loose_box_beside_its_sacks_and_a_total(bool bySack)
+    {
+        var day = new DateOnly(2026, 12, 28);
+        IReadOnlyList<CountSheetSummary> sheets = [new(1, "CS-2026-0001", CountSheetStatus.InProgress, day, null, null)];
+        await using var context = AppServices.NewContext();
+        context.Services.AddSingleton(StandInServer.Of<IStockControlQueries>(new StockControlChoices(
+            [Yeast, Flour], [new(1, "kilogram", "kg"), new(5, "sack", "sk")], [new(1, "Warehouse", true, ["A1"])],
+            [new StockAtPlace(1, 1, "Warehouse", "A1", 4m), new StockAtPlace(2, 1, "Warehouse", "A1", 90m)], AllowsNegativeStock: false)));
+        context.Services.AddSingleton(StandInServer.Of<ICountSheetQueries>(sheets, new CountSheetDetail(
+            1, "CS-2026-0001", CountSheetStatus.InProgress, day, null, null, null, null, null, null,
+            [
+                new(1, 1, "A1", 4m, 4m),
+                bySack ? new(2, 1, "A1", 90m, 82.5m, 5, 25m, 3m, 7.5m) : new(2, 1, "A1", 90m, 82.5m),
+            ])));
+        context.RenderingAsTheWebView();
+        context.SignedInAs(new(1, "keeper", "Keeper (test)", true, []));
+        var state = context.Services.GetRequiredService<CountSheetsState>();
+        await state.LoadCommand.ExecuteAsync();
+        state.OpenRecord(1);
+        await Settled(state.Form!);
+
+        var view = Show<CountSheetFormView, CountSheetForm>(context, state.Form!);
+
+        view.FindAll(".count-lines thead th").Select(h => h.TextContent.Trim()).Should().Equal(bySack
+            ? ["", "Item", "Place", "Expected", "Counted", "Loose", "Total", "Difference", "Unit"]
+            : ["", "Item", "Place", "Expected", "Counted", "Difference", "Unit"]);
+        var rows = view.FindAll(".count-lines tbody tr:not(.fill-row)");
+        rows.Select(r => r.QuerySelectorAll("input").Length).Should().Equal([1, bySack ? 2 : 1], "one counted in its standard unit has nothing loose");
+        rows[1].Children[^2].TextContent.Trim().Should().Be("-7.5");
+
+        static async Task Settled(CountSheetForm form)
+        {
+            for (var i = 0; i < 100 && !(form.AreDetailsReady && form.EditingId == 1); i++)
+            {
+                await Task.Delay(20);
+            }
+
+            form.Lines.Should().HaveCount(2);
+        }
     }
 }

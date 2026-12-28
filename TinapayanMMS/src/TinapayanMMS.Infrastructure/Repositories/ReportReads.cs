@@ -15,12 +15,14 @@ public sealed class ReportReads(IDbContextFactory<TinapayanMMSDbContext> dbConte
         var categories = await dbContext.ItemCategories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
         var suppliers = await dbContext.Suppliers.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
         var items = await dbContext.Items.AsNoTracking().OrderBy(i => i.Name).ToListAsync(cancellationToken);
-        return [.. items.Select(i => new ReportItem(
+        return [.. items.Select(i => Named(i, ItemRules.CountingUnitOf(i)))];
+
+        ReportItem Named(Item i, (int UnitId, decimal Factor)? counting) => new(
             i.Id, i.Name, i.CategoryId is { } c ? categories.GetValueOrDefault(c, string.Empty) : string.Empty,
             units.GetValueOrDefault(i.StandardUnitId, string.Empty),
-            i.PurchasingUnitId is { } p ? units.GetValueOrDefault(p) : null, i.PurchasingFactor, i.ReorderPoint, i.ReorderQuantity,
+            counting is { } counted ? units.GetValueOrDefault(counted.UnitId) : null, counting?.Factor, i.ReorderPoint, i.ReorderQuantity,
             (i.PreferredSupplierId ?? i.LastSupplierId) is { } s ? suppliers.GetValueOrDefault(s, string.Empty) : string.Empty,
-            i.IsActive, i.InventoryType == Domain.Enums.InventoryType.Stocked))];
+            i.IsActive, i.InventoryType == Domain.Enums.InventoryType.Stocked);
     }
 
     public async Task<IReadOnlyList<ReportMovement>> MovementsAsync(DateTime before, int? itemId, CancellationToken cancellationToken)

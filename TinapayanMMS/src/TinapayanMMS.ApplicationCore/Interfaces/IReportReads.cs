@@ -3,11 +3,11 @@ using TinapayanMMS.Domain.Enums;
 namespace TinapayanMMS.ApplicationCore.Interfaces;
 
 /// <summary>
-/// An item as the reports name it: its category, its standard unit, what it's reordered by, and whether its stock is kept
-/// (docs/adr/0047).
+/// An item as the reports name it: its category, its standard unit, the unit it's counted in when that's another (docs/adr/0060),
+/// what it's reordered by, and whether its stock is kept (docs/adr/0047).
 /// </summary>
 public sealed record ReportItem(
-    int Id, string Name, string Category, string Unit, string? PurchasingUnit, decimal? PurchasingFactor,
+    int Id, string Name, string Category, string Unit, string? CountingUnit, decimal? CountingFactor,
     decimal? ReorderPoint, decimal? ReorderQuantity, string Supplier, bool IsActive, bool IsStocked = true);
 
 /// <summary>

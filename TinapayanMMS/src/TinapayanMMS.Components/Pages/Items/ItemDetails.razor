@@ -33,6 +33,12 @@
                                  Suffix="@State.StandardUnit?.Abbreviation" Tooltip="In standard units" />
                 </div>
             </FormRow>
+            <FormRow Label="Counting Unit" For="item-counting-unit">
+                <div class="unit-pair">
+                    <PickField TItem="UnitOfMeasureDetail" ID="item-counting-unit" Items="State.CountingUnits" Value="State.CountingUnit" ValueChanged="v => State.CountingUnit = v" TextOf="UnitText" ItemTemplate="UnitColumns" AllowEmpty="true"
+                               Disabled="@(!CanEdit || State.CountingUnits.Count == 0)" Tooltip="Blank if same as standard unit" />
+                </div>
+            </FormRow>
 
             <h3 class="form-subheader">Storage</h3>
             @* How much is at each place, typed into as a purchase order's lines are (docs/adr/0048): empty rows under the
