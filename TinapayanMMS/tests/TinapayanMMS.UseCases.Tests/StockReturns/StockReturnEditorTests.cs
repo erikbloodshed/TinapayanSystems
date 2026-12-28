@@ -123,7 +123,7 @@ public class StockReturnEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         using var keeper = w.Keeper;
         await ReceiveAsync(w, 50m);
         var transfer = await UseCase<IMaterialTransferEditor>(keeper).TransferAsync(new(new MaterialTransferDetail(
-            0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, "PS-12", null, null, 0, null, null,
+            0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, null, null, 0, null, null,
             [new IssuedLineDetail(0, w.Flour, w.Kg, 20m, Location.WarehouseId, "A1", Today)]), null), Cancellation);
         var issued = (await UseCase<IStockReturnQueries>(keeper).SourcesAsync(ReturnDirection.ToStorage, w.Production, Cancellation)).Single();
 
@@ -155,7 +155,7 @@ public class StockReturnEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         await ReceiveAsync(w, 50m);
         var transfers = UseCase<IMaterialTransferEditor>(keeper);
         var transfer = await transfers.TransferAsync(new(new MaterialTransferDetail(
-            0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, "PS-12", null, null, 0, null, null,
+            0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, null, null, 0, null, null,
             [new IssuedLineDetail(0, w.Flour, w.Kg, 5m, Location.WarehouseId, "A1", Today)]), null), Cancellation);
         var issued = (await UseCase<IStockReturnQueries>(keeper).SourcesAsync(ReturnDirection.ToStorage, w.Production, Cancellation)).Single();
         var id = await Editor(w).ReturnAsync(FromProduction(w, issued, 2m), Cancellation);

@@ -637,12 +637,12 @@ A department (production, the store, the kitchen, packaging, utilities) takes ma
 slip. The warehouse types the slip in as a **material transfer**, as simply as goods are received on an order: nothing
 waits for an approval. Choose **Material Transfers** in the Menu, under **Inventory**. They're listed in a table, sorted and searched
 as Purchase Orders' is (section 6): **Number**, **Status** (**Draft**, never transferred or reopened, or **Transferred**)
-and **Date**, the slip's. Point at a number to see its department and slip number; the search finds both. Click one to open
+and **Date**, the slip's. Point at a number to see its department; the search finds both. Click one to open
 it, or **+** for a new one.
 
 - **A new transfer**: the **Department** on the slip (from Settings → Departments: type a name that isn't one yet and
-  leave the box to be asked whether to add it, with the right to change Settings), the slip's number (**Slip No.**), the
-  **Date** on the slip, which all its lines go on, the **Location** its lines are taken from (your own default location to start with, else the
+  leave the box to be asked whether to add it, with the right to change Settings), the
+  **Date** on the slip, which all its lines go on, the **Default Location** new lines are taken from (your own default location to start with, else the
   shop's) and who took the materials (**Received By**). Then its lines, typed straight into the table as an order's
   Receive tab is: empty rows wait under them to the foot of the table, the next opening once the row above has its
   item. **Insert Line** (or the **Insert** key) puts a blank row in above the one picked, **Remove Line** takes the row picked
@@ -651,8 +651,8 @@ it, or **+** for a new one.
   as a workbook.
   - **Item**: pick it, and the line starts in its issuing unit (a bag, say); switch the **Unit** to another of its units
     if you like, and type the **Quantity**.
-  - **Place**: where it's taken from, each place listed with what's there now (*Warehouse/A1 · 80 kg*). It starts at the
-    place in the transfer's location with the most of it, else the item's default place, else wherever there's most.
+  - **Location**: where it's taken from, each place listed with what's there now (*Warehouse/A1 · 80 kg*). It starts at the
+    place in the transfer's Default Location with the most of it, else the item's default place, else wherever there's most.
   - **Unit Cost** and **Amount** fill in by themselves: the last price paid for the item, VAT included, in the line's unit, and what the
     quantity comes to at it. **Total Cost**, above, adds the lines up. An item with no price yet (none has come in on a purchase order with
     one, nor been imported) has no cost: the total leaves it out and is marked *; point at it to see how many lines.

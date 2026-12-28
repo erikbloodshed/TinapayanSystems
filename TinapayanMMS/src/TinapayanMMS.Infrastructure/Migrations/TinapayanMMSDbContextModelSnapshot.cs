@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228031753_MaterialTransferCosts";
+    public override string LastMigrationId => "20261228045942_DropTransferSlipNumber";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -791,12 +791,6 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)")
                     .HasColumnName("remarks")
-                    .UseCollation("case_insensitive");
-
-                b.Property<string>("SlipNumber")
-                    .HasMaxLength(30)
-                    .HasColumnType("character varying(30)")
-                    .HasColumnName("slip_number")
                     .UseCollation("case_insensitive");
 
                 b.Property<string>("Status")

@@ -58,7 +58,7 @@ internal sealed class MaterialTransferQueries(
         AccessRules.EnsureCanView(current.User, AccessArea.MaterialTransfers);
         var names = (await departments.GetAllAsync(cancellationToken)).ToDictionary(d => d.Id, d => d.Name);
         return [.. (await transfers.ListAsync(cancellationToken)).Select(t => new MaterialTransferSummary(
-            t.Id, t.Number, t.Status, t.TransferredOn, t.DepartmentId, names.GetValueOrDefault(t.DepartmentId, "?"), t.SlipNumber,
+            t.Id, t.Number, t.Status, t.TransferredOn, t.DepartmentId, names.GetValueOrDefault(t.DepartmentId, "?"),
             t.Lines.Any(SettledLines.Waits), t.UpdatedAt))];
     }
 

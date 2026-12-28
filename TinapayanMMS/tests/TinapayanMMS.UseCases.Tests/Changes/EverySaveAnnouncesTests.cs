@@ -160,7 +160,7 @@ public class EverySaveAnnouncesTests(DatabaseFixture fixture) : PersistenceTestB
     private async Task TransfersAndReturnsAsync(int flour, int kg, int production, int mills, int order)
     {
         MaterialTransferSaveRequest New() => new(new MaterialTransferDetail(
-            0, string.Empty, MaterialTransferStatus.Draft, Today, production, Location.WarehouseId, null, null, null, 0, null, null,
+            0, string.Empty, MaterialTransferStatus.Draft, Today, production, Location.WarehouseId, null, null, 0, null, null,
             [new IssuedLineDetail(0, flour, kg, 10m, Location.WarehouseId, "A1", Today)]), null);
         async Task<MaterialTransferStep> TransferStepAsync(int id) => new(id, (await Of<IMaterialTransferQueries>().GetAsync(id, Cancellation)).UpdatedAt);
 

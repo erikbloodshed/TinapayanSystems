@@ -14,7 +14,6 @@ public sealed class MaterialTransferConfiguration : IEntityTypeConfiguration<Mat
         builder.HasIndex(t => t.Number).IsUnique();
         builder.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
         builder.HasIndex(t => t.Status);
-        builder.Property(t => t.SlipNumber).HasMaxLength(MaterialTransfer.SlipNumberMaxLength);
         builder.Property(t => t.ReceivedBy).HasMaxLength(MaterialTransfer.ReceivedByMaxLength);
         builder.Property(t => t.Remarks).HasMaxLength(MaterialTransfer.RemarksMaxLength);
         builder.HasOne<Department>().WithMany().HasForeignKey(t => t.DepartmentId).OnDelete(DeleteBehavior.Restrict);

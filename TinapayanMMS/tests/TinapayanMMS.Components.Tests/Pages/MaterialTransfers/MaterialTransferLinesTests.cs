@@ -67,7 +67,7 @@ public class MaterialTransferLinesTests
         view.FindAll(".material-lines input").Should().BeEmpty();
         view.FindAll(".remove-line").Should().BeEmpty();
         view.FindAll(".material-lines tr.add-row").Should().ContainSingle().Which.HasAttribute("inert").Should().BeTrue();
-        view.FindAll(".material-lines thead th").Select(h => h.TextContent.Trim()).Should().Equal("", "Item", "Quantity", "Unit", "Unit Cost", "Amount", "Place");
+        view.FindAll(".material-lines thead th").Select(h => h.TextContent.Trim()).Should().Equal("", "Item", "Quantity", "Unit", "Unit Cost", "Amount", "Location");
         await view.FindAll(".material-lines .sort-heading")[1].ClickAsync(new());
         Column(view, 1).Should().Equal(["Flour", "Yeast", "Salt"], "by the quantity: 2, 12, 100");
     }

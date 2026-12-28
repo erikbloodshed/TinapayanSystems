@@ -76,7 +76,7 @@ public class ItemWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         var id = await On<IItemEditor>(pc).SaveAsync(new ItemSaveRequest(item, null, Storage: [new StorageChange(warehouse, "B2", 0m, 12.5m)]), Cancellation);
         var on = new DateOnly(2026, 12, 9);
         var transfer = await On<IMaterialTransferEditor>(pc).SaveAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
-            0, string.Empty, MaterialTransferStatus.Draft, on, await SeedDepartmentAsync("Production"), warehouse, null, null, null, 0, null, null,
+            0, string.Empty, MaterialTransferStatus.Draft, on, await SeedDepartmentAsync("Production"), warehouse, null, null, 0, null, null,
             [new IssuedLineDetail(0, id, kg, 3m, warehouse, "B2", on)]), null), Cancellation);
 
         (await On<IStockQueries>(pc).GetStockCardAsync(id, Cancellation)).Select(l => (l.Type, l.To, l.In, l.Balance))

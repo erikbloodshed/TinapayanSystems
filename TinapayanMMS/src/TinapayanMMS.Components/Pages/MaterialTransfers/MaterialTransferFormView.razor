@@ -5,7 +5,7 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Material Transfers view (docs/adr/0050): the transfer's buttons (those its status and the user's rights
-   allow), its figures with what it comes to (docs/adr/0061), its header (the department it goes to, its slip's number, the day, where it's taken from, who took
+   allow), its figures with what it comes to (docs/adr/0061), its header (the department it goes to, the day, where it's taken from, who took
    it), then its lines typed straight into, as the department's slip has them, with empty rows to the card's foot. Save keeps it as a draft and moves no stock;
    Transfer takes its lines out of stock and locks it, its empty rows drawn closed (LineGrid's ClosedRows); Reopen
    unlocks it, and the next Transfer moves only what changed. *@
@@ -57,19 +57,15 @@
                        OnArrive="State!.DepartmentPicker.Begin" OnTyped="t => State!.DepartmentSearchText = t" OnLeave="State!.DepartmentPicker.CommitAsync"
                        Tooltip="Type a new name to add" />
 
-            <label class="form-label" for="mt-slip">Slip No.</label>
-            <TextField ID="mt-slip" @bind-Value="State!.SlipNumber" ReadOnly="!State!.CanEditLines" CssClass="field-narrow"
-                       Tooltip="Paper slip number" />
-
             <label class="form-label" for="mt-date">Date</label>
             <DateField ID="mt-date" Value="State!.TransferredOnValue" ValueChanged="d => State!.TransferredOnValue = d" ReadOnly="!State!.CanEditLines" />
         </div>
 
         <div class="header-fields">
-            <label class="form-label" for="mt-location">Location</label>
+            <label class="form-label" for="mt-location">Default Location</label>
             <PickField TItem="LocationDetail" ID="mt-location" Items="State!.Choices.Locations.Where(l => l.IsActive || l == State!.Location)" Value="State!.Location"
                        ValueChanged="v => State!.Location = v" TextOf="l => l.Name" Disabled="!State!.CanEditLines" CssClass="field"
-                       Tooltip="Default for new lines" />
+                       Tooltip="For new lines" />
 
             <label class="form-label" for="mt-received-by">Received By</label>
             <TextField ID="mt-received-by" @bind-Value="State!.ReceivedBy" ReadOnly="!State!.CanEditLines" CssClass="field" />
@@ -145,7 +141,7 @@
             {
                 CssClass = "col-number col-amount", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money,
             },
-            new("Place", l => PlaceOf(l)?.Text)
+            new("Location", l => PlaceOf(l)?.Text)
             {
                 CssClass = "col-place",
                 Edit = row => @<PickField TItem="TransferPlace" Items="State!.PlacesFor(row)" TextOf="p => p.Text" CssClass="cell-field" Deferred="true" PopupWidth="300px"

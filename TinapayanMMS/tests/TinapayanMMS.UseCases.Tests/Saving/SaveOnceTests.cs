@@ -203,7 +203,7 @@ public class SaveOnceTests(DatabaseFixture fixture) : PersistenceTestBase(fixtur
     private static async Task<int> SendAsync(World w, string what, Guid key, decimal kilos)
     {
         var transfer = new MaterialTransferSaveRequest(
-            new MaterialTransferDetail(0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, null, null, null, 0, null, null,
+            new MaterialTransferDetail(0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, null, null, 0, null, null,
                 [new IssuedLineDetail(0, w.Flour, w.Kg, kilos, Location.WarehouseId, "A1", Today)]), null, key);
         var back = new StockReturnSaveRequest(
             new StockReturnDetail(0, string.Empty, ReturnDirection.ToSupplier, ReturnStatus.Draft, Today, w.Mills, null, null, null, 0, null, null,

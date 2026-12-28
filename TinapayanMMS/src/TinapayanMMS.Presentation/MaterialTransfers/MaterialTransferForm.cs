@@ -184,11 +184,6 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
         }
     }
 
-    private string _slipNumber = string.Empty;
-
-    /// <summary>The number on the department's paper slip.</summary>
-    public string SlipNumber { get => _slipNumber; set => RaiseAndSetIfChanged(ref _slipNumber, value ?? string.Empty); }
-
     private string _receivedBy = string.Empty;
 
     /// <summary>Who took the materials for the department.</summary>
@@ -420,7 +415,7 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
             EditingId = 0;
             SavedVersion = null;
             SelectedId = null;
-            Show(new MaterialTransferFormSnapshot(0, _view.Today, null, _user.StartingLocation(Choices.Locations)?.Id, string.Empty, string.Empty, string.Empty, []));
+            Show(new MaterialTransferFormSnapshot(0, _view.Today, null, _user.StartingLocation(Choices.Locations)?.Id, string.Empty, string.Empty, []));
         });
         AreDetailsReady = true;
         History.MarkClean();
@@ -428,7 +423,7 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
     }
 
     private static MaterialTransferFormSnapshot ToSnapshot(MaterialTransferDetail d) => new(
-        d.Id, d.TransferredOn, d.DepartmentId, d.LocationId, d.SlipNumber ?? string.Empty, d.ReceivedBy ?? string.Empty, d.Remarks ?? string.Empty,
+        d.Id, d.TransferredOn, d.DepartmentId, d.LocationId, d.ReceivedBy ?? string.Empty, d.Remarks ?? string.Empty,
         [.. d.Lines.Where(l => !l.Removed).Select(l => new TransferLineSnapshot(l.Id, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation))]);
 
     private void Show(MaterialTransferFormSnapshot s)
@@ -436,7 +431,6 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
         EditingId = s.EditingId;
         _transferredOn = s.TransferredOn;
         RaisePropertyChanged(nameof(TransferredOnValue));
-        SlipNumber = s.SlipNumber;
         ReceivedBy = s.ReceivedBy;
         Department = Choices.Departments.FirstOrDefault(d => d.Id == s.DepartmentId);
         Location = Choices.Locations.FirstOrDefault(l => l.Id == s.LocationId);
@@ -481,7 +475,7 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
     public MaterialTransferFormSnapshot Snapshot() => CaptureSnapshot();
 
     protected override MaterialTransferFormSnapshot CaptureSnapshot() =>
-        new(EditingId, _transferredOn, Department?.Id, Location?.Id, SlipNumber, ReceivedBy, Remarks, [.. Lines.ToSave(static l => l.IsBlank).Select(l => l.ToSnapshot())]);
+        new(EditingId, _transferredOn, Department?.Id, Location?.Id, ReceivedBy, Remarks, [.. Lines.ToSave(static l => l.IsBlank).Select(l => l.ToSnapshot())]);
 
     protected override void RestoreSnapshot(MaterialTransferFormSnapshot snapshot, MaterialTransferFormSnapshot? settledThen)
     {
@@ -515,7 +509,7 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
 
     private MaterialTransferSaveRequest Request() => new(
         new MaterialTransferDetail(
-            EditingId, Number ?? string.Empty, Status, _transferredOn, Department?.Id ?? 0, Location?.Id ?? 0, Kept(SlipNumber), Kept(ReceivedBy), Kept(Remarks),
+            EditingId, Number ?? string.Empty, Status, _transferredOn, Department?.Id ?? 0, Location?.Id ?? 0, Kept(ReceivedBy), Kept(Remarks),
             0, null, null,
             [.. Lines.ToSave(static l => l.IsBlank).Select(l => new IssuedLineDetail(
                 l.LineId, l.Item?.Id ?? 0, l.Unit?.Id ?? 0, l.Quantity ?? 0m, l.Place?.LocationId ?? 0, l.Place?.Sublocation ?? string.Empty,

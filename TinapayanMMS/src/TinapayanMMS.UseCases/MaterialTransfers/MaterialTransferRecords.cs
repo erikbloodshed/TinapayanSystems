@@ -8,12 +8,12 @@ using TinapayanMMS.UseCases.Settings;
 namespace TinapayanMMS.UseCases.MaterialTransfers;
 
 /// <summary>
-/// A material transfer as its screen lists it (docs/adr/0050): its department by name, its slip, and whether any of its lines
-/// waits to be transferred.
+/// A material transfer as its screen lists it (docs/adr/0050): its department by name, and whether any of its lines waits
+/// to be transferred.
 /// </summary>
 public sealed record MaterialTransferSummary(
-    int Id, string Number, MaterialTransferStatus Status, DateOnly TransferredOn, int DepartmentId, string Department, string? SlipNumber,
-    bool Waits, DateTime? UpdatedAt);
+    int Id, string Number, MaterialTransferStatus Status, DateOnly TransferredOn, int DepartmentId, string Department, bool Waits,
+    DateTime? UpdatedAt);
 
 /// <summary>
 /// A transfer's line: its id (0 for a new one), what's typed, and what was last transferred of it (none until it's first
@@ -29,7 +29,7 @@ public sealed record IssuedLineDetail(
 
 /// <summary>A material transfer as its form edits it.</summary>
 public sealed record MaterialTransferDetail(
-    int Id, string Number, MaterialTransferStatus Status, DateOnly TransferredOn, int DepartmentId, int LocationId, string? SlipNumber,
+    int Id, string Number, MaterialTransferStatus Status, DateOnly TransferredOn, int DepartmentId, int LocationId,
     string? ReceivedBy, string? Remarks, int CreatedByUserId, string? CreatedBy, DateTime? UpdatedAt, IReadOnlyList<IssuedLineDetail> Lines);
 
 /// <summary>A transfer's Save or Transfer: a new one has Id 0; <paramref name="OpenedSavedAt"/> is SavedVersionRules'; <paramref name="SaveKey"/> is a new one's own, the same each time it's sent (docs/adr/0054).</summary>
@@ -67,7 +67,7 @@ internal static class ItemCosts
 internal static class MaterialTransferMapping
 {
     public static MaterialTransferDetail Detail(MaterialTransfer t, string? createdBy) => new(
-        t.Id, t.Number, t.Status, t.TransferredOn, t.DepartmentId, t.LocationId, t.SlipNumber, t.ReceivedBy, t.Remarks, t.CreatedByUserId, createdBy,
+        t.Id, t.Number, t.Status, t.TransferredOn, t.DepartmentId, t.LocationId, t.ReceivedBy, t.Remarks, t.CreatedByUserId, createdBy,
         t.UpdatedAt,
         [.. t.Lines.Select(l => new IssuedLineDetail(
             l.Id, l.ItemId, l.UnitId, l.Quantity, l.LocationId, l.Sublocation, l.IssuedOn, l.UomFactor, l.StandardQuantity, l.BringsStock, l.Removed,
@@ -81,7 +81,6 @@ internal static class MaterialTransferMapping
         TransferredOn = d.TransferredOn,
         DepartmentId = d.DepartmentId,
         LocationId = d.LocationId,
-        SlipNumber = d.SlipNumber,
         ReceivedBy = d.ReceivedBy,
         Remarks = d.Remarks,
         Lines = [.. d.Lines.Where(l => !l.Removed).Select(l => new IssuedLine

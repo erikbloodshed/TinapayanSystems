@@ -47,7 +47,7 @@ public sealed record TransferLineSnapshot(int LineId, int? ItemId, int? UnitId, 
 
 /// <summary>A material transfer's form as one undo step holds it.</summary>
 public sealed record MaterialTransferFormSnapshot(
-    int EditingId, DateOnly TransferredOn, int? DepartmentId, int? LocationId, string SlipNumber, string ReceivedBy, string Remarks,
+    int EditingId, DateOnly TransferredOn, int? DepartmentId, int? LocationId, string ReceivedBy, string Remarks,
     IReadOnlyList<TransferLineSnapshot> Lines)
     : IFormSnapshot<MaterialTransferFormSnapshot>
 {

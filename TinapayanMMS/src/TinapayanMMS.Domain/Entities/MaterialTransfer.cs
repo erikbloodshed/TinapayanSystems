@@ -50,7 +50,6 @@ public interface ISettledLine
 /// </summary>
 public sealed class MaterialTransfer
 {
-    public const int SlipNumberMaxLength = 30;
     public const int ReceivedByMaxLength = 100;
     public const int RemarksMaxLength = 500;
 
@@ -69,9 +68,6 @@ public sealed class MaterialTransfer
 
     /// <summary>Where its lines are taken from to start with.</summary>
     public int LocationId { get; set; }
-
-    /// <summary>The number on the department's paper slip, as it's written there.</summary>
-    public string? SlipNumber { get; set; }
 
     /// <summary>Who took the materials from the warehouse, by name.</summary>
     public string? ReceivedBy { get; set; }

@@ -90,11 +90,11 @@ public class SentAgainTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         network.Loses = true;
         await form.SaveCommand.ExecuteAsync();
         network.Loses = false;
-        form.SlipNumber = "0412";
+        form.ReceivedBy = "Juan";
 
         await form.SaveCommand.ExecuteAsync();
 
-        (form.ErrorMessage, form.SlipNumber).Should().Be(("Already saved, without your last changes. Open it from the list.", "0412"));
+        (form.ErrorMessage, form.ReceivedBy).Should().Be(("Already saved, without your last changes. Open it from the list.", "Juan"));
         await Settle.UntilAsync(view, () => view.List.Rows.Any(r => !r.IsNew));
         view.List.Rows.Where(r => !r.IsNew).Should().ContainSingle("the list was read again, so it's there to open");
     });

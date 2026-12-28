@@ -99,7 +99,7 @@ public class ItemOrderHistoryTests(DatabaseFixture fixture) : PersistenceTestBas
     // A material transfer of flour to Production, typed in by the keeper and saved as a draft; its id.
     private static Task<int> TransferAsync(World w, DateOnly on, decimal kilos) =>
         UseCase<IMaterialTransferEditor>(w.Keeper).SaveAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
-            0, string.Empty, MaterialTransferStatus.Draft, on, w.Production, Location.WarehouseId, null, null, null, 0, null, null,
+            0, string.Empty, MaterialTransferStatus.Draft, on, w.Production, Location.WarehouseId, null, null, 0, null, null,
             [new IssuedLineDetail(0, w.Flour, w.Kg, kilos, Location.WarehouseId, string.Empty, on)]), null), Cancellation);
 
     private sealed record World(ServiceProvider Keeper, User KeeperUser, int Kg, int Flour, int Sugar, int Mills, int Production);

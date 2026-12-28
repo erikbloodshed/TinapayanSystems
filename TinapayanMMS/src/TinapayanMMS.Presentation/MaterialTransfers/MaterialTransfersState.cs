@@ -84,14 +84,14 @@ public sealed class MaterialTransfersState : RecordViewState<MaterialTransferFor
     /// <summary>Its status in words: "Draft", "Transferred".</summary>
     public static string StatusText(MaterialTransferStatus status) => MaterialTransferRules.CanEdit(status) ? "Draft" : "Transferred";
 
-    // About it: its department and its slip's number, which the search finds it by.
+    // About it: its department, which the search finds it by.
     private static FormListEntry EntryOf(MaterialTransferSummary t) => new(
         t.Id,
         t.Number,
         StatusText(t.Status),
         (int)t.Status,
         t.TransferredOn,
-        t.SlipNumber is { } slip ? $"{t.Department} · slip {slip}" : t.Department,
+        t.Department,
         t is { Status: MaterialTransferStatus.Draft, Waits: true } ? "To transfer" : null);
 
     private async Task LoadAsync()

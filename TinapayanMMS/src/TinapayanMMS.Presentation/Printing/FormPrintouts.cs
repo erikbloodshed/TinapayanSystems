@@ -94,14 +94,14 @@ public static class FormPrintouts
         return Form(
             $"Material Transfer {form.Number}", form.Number, printedAt,
             [
-                new("Department", form.Department?.Name ?? ""), new("Slip No.", form.SlipNumber), new("Date", Day(form.TransferredOnValue)),
-                new("Location", form.Location?.Name ?? ""), new("Received by", form.ReceivedBy), new("Status", form.StatusText),
+                new("Department", form.Department?.Name ?? ""), new("Date", Day(form.TransferredOnValue)),
+                new("Default Location", form.Location?.Name ?? ""), new("Received by", form.ReceivedBy), new("Status", form.StatusText),
                 new("Typed in by", form.RaisedText ?? ""), new("Remarks", form.Remarks),
             ],
             new PrintedTable(
                 null,
                 [
-                    new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Place"), new("Unit Cost", IsNumber: true), new("Amount", IsNumber: true),
+                    new("Item"), new("Quantity", IsNumber: true), new("Unit"), new("Location"), new("Unit Cost", IsNumber: true), new("Amount", IsNumber: true),
                 ],
                 [.. lines.Select(l => Row(
                     l.Item!.Name, Quantity(l.Quantity), l.Unit?.Abbreviation, l.Place?.Name,

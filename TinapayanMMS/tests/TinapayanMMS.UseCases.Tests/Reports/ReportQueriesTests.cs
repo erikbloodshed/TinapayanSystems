@@ -45,7 +45,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
 
         // 30 kg transferred to Production, and 2 kg of it back to storage.
         await UseCase<IMaterialTransferEditor>(keeper).TransferAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
-            0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, null, "Juan", null, 0, null, null,
+            0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, "Juan", null, 0, null, null,
             [new IssuedLineDetail(0, w.Flour, w.Kg, 30m, Location.WarehouseId, "A1", Today)]), null), Cancellation);
         var stillOut = (await UseCase<IStockReturnQueries>(keeper).SourcesAsync(ReturnDirection.ToStorage, w.Production, Cancellation)).Single();
         await UseCase<IStockReturnEditor>(keeper).ReturnAsync(new StockReturnSaveRequest(new StockReturnDetail(

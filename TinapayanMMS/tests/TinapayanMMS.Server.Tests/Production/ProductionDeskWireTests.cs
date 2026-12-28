@@ -103,7 +103,7 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         today.Should().Be(new ProductionStock(RmsFlour, "Bread Flour", "g", 25000m, 0m));
         later.InStock.Should().Be(25000m, "nothing expires: the day TinapayanBMS sends no longer narrows the stock (docs/adr/0049)");
         await On<IMaterialTransferEditor>(shop.Warehouse).SaveAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
-            0, string.Empty, MaterialTransferStatus.Draft, Today, shop.Production, Location.WarehouseId, null, null, null, 0, null, null,
+            0, string.Empty, MaterialTransferStatus.Draft, Today, shop.Production, Location.WarehouseId, null, null, 0, null, null,
             [new IssuedLineDetail(0, shop.Flour, shop.Gram, 6000m, Location.WarehouseId, "B2", Today)]), null), Cancellation);
         var asked = (await GetAsync(bms, $"stock?inDateOn={Today:yyyy-MM-dd}&besides={Guid.NewGuid()}", ProductionWireJson.Default.IReadOnlyListProductionStock)).Single();
         (asked.InStock, asked.Promised).Should().Be((25000m, 0m), "a draft transfer moves nothing and promises nothing: what goes leaves stock on Transfer (docs/adr/0050)");

@@ -221,7 +221,7 @@ public class MaterialTransferEditorTests(DatabaseFixture fixture) : PersistenceT
     private static async Task<decimal> OnHandAsync(World w) => (await UseCase<IStockQueries>(w.Keeper).GetItemStockAsync(w.Flour, Cancellation)).Total;
 
     private static MaterialTransferSaveRequest New(World w, params IssuedLineDetail[] lines) => new(
-        new MaterialTransferDetail(0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, "PS-12", "Juan", null, 0, null, null, lines),
+        new MaterialTransferDetail(0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, "Juan", null, 0, null, null, lines),
         null);
 
     private static IssuedLineDetail Line(World w, decimal kilos, int? locationId = null, string sublocation = "A1") =>

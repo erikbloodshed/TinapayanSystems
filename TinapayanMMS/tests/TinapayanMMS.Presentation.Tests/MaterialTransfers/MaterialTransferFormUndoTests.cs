@@ -91,7 +91,7 @@ public class MaterialTransferFormUndoTests
         (form.UnitCostOf(flour), form.AmountOf(flour)).Should().Be((1250m, 2500m));
         (form.TotalText, form.UncostedText).Should().Be((2500m.ToString("N2", CultureInfo.CurrentCulture) + " *", "* 2 lines without a cost"));
         var printed = FormPrintouts.Of(form, new DateTime(2026, 12, 9)).Tables.Single();
-        printed.Columns.Select(c => c.Header).Should().Equal("Item", "Quantity", "Unit", "Place", "Unit Cost", "Amount");
+        printed.Columns.Select(c => c.Header).Should().Equal("Item", "Quantity", "Unit", "Location", "Unit Cost", "Amount");
         printed.Total![^1].Should().Be(form.TotalText);
         printed.Note.Should().Be(form.UncostedText);
         return Task.CompletedTask;
@@ -111,10 +111,10 @@ public class MaterialTransferFormUndoTests
         await view.LoadCommand.ExecuteAsync();
         (form.TransferredOnValue, form.HasUnsavedChanges).Should().Be((new DateOnly(2026, 12, 10), false));
 
-        form.SlipNumber = "118";
+        form.ReceivedBy = "Juan";
         clock.Advance(TimeSpan.FromDays(1));
         await view.LoadCommand.ExecuteAsync();
-        (view.Form, form.TransferredOnValue, form.SlipNumber, form.HasUnsavedChanges).Should().Be((form, new DateOnly(2026, 12, 10), "118", true));
+        (view.Form, form.TransferredOnValue, form.ReceivedBy, form.HasUnsavedChanges).Should().Be((form, new DateOnly(2026, 12, 10), "Juan", true));
     });
 
     [Test]
@@ -142,7 +142,7 @@ public class MaterialTransferFormUndoTests
         var form = view.Form!;
         IUndoRecorder recorder = form;
         recorder.BeginUndoStep();
-        form.SlipNumber = "118";
+        form.ReceivedBy = "Juan";
         recorder.EndUndoStep();
         form.TryUndo().Should().BeTrue();
         form.HasUnsavedChanges.Should().BeFalse();
@@ -154,7 +154,7 @@ public class MaterialTransferFormUndoTests
         await view.LoadCommand.ExecuteAsync();
 
         form.RedoCommand.CanExecute().Should().BeFalse();
-        (form.TransferredOnValue, form.SlipNumber, form.HasUnsavedChanges).Should().Be((new DateOnly(2026, 12, 10), string.Empty, false));
+        (form.TransferredOnValue, form.ReceivedBy, form.HasUnsavedChanges).Should().Be((new DateOnly(2026, 12, 10), string.Empty, false));
     });
 
     private static void Apply(MaterialTransferForm form, Step step)

@@ -46,7 +46,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         var form = view.Form!;
         form.Departments.Select(d => d.Name).Should().Equal(["Kitchen", "Production"], "a department out of use isn't offered");
         form.Department = form.Departments.Single(d => d.Name == "Production");
-        form.SlipNumber = "0412";
+        form.ReceivedBy = "Juan";
         form.Location!.Name.Should().Be("Warehouse");
         var line = form.NewLine();
         line.Item = form.Choices.Items.Single();
@@ -69,7 +69,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         (await OnHandAsync(w)).Should().Be(90m, "2 bags of 25 kg");
         await view.LoadCommand.ExecuteAsync();
         var listed = view.List.Rows.Should().ContainSingle().Which.Entry;
-        (listed.Number, listed.Status, listed.About, listed.StatusNote).Should().Be(("MT-2026-0001", "Transferred", "Production · slip 0412", (string?)null));
+        (listed.Number, listed.Status, listed.About, listed.StatusNote).Should().Be(("MT-2026-0001", "Transferred", "Production", (string?)null));
 
         await form.ReopenCommand.ExecuteAsync();
         form.ErrorMessage.Should().BeNull();
@@ -92,7 +92,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         var w = await WorldAsync();
         using var keeper = w.Keeper;
         await UseCase<IMaterialTransferEditor>(keeper).TransferAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
-            0, string.Empty, MaterialTransferStatus.Draft, new DateOnly(2026, 12, 9), w.Production, Location.WarehouseId, null, null, null, 0, null, null,
+            0, string.Empty, MaterialTransferStatus.Draft, new DateOnly(2026, 12, 9), w.Production, Location.WarehouseId, null, null, 0, null, null,
             [new IssuedLineDetail(0, w.Flour, w.Kg, 20m, Location.WarehouseId, "B2", new DateOnly(2026, 12, 9))]), null), Cancellation);
         using var returns = await ReturnsAsync(keeper, w.KeeperUser);
 
@@ -290,7 +290,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         await view.LoadCommand.ExecuteAsync();
         form.UnitCostOf(form.Lines.Single()).Should().Be(52.75m, "what it left at");
         var printed = FormPrintouts.Of(form, new DateTime(2026, 12, 9)).Tables.Single();
-        printed.Columns.Select(c => c.Header).Should().Equal("Item", "Quantity", "Unit", "Place", "Unit Cost", "Amount");
+        printed.Columns.Select(c => c.Header).Should().Equal("Item", "Quantity", "Unit", "Location", "Unit Cost", "Amount");
         printed.Total.Should().Equal("Total", "", "", "", "", 105.5m.ToString("N2", CultureInfo.CurrentCulture));
         printed.Note.Should().BeNull();
 

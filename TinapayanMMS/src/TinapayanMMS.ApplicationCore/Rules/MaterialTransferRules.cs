@@ -35,7 +35,6 @@ public static class MaterialTransferRules
     {
         ArgumentNullException.ThrowIfNull(transfer);
         ArgumentNullException.ThrowIfNull(items);
-        transfer.SlipNumber = TextRules.Optional(transfer.SlipNumber, MaterialTransfer.SlipNumberMaxLength, "the slip's number");
         transfer.ReceivedBy = TextRules.Optional(transfer.ReceivedBy, MaterialTransfer.ReceivedByMaxLength, "who received it");
         transfer.Remarks = TextRules.Optional(transfer.Remarks, MaterialTransfer.RemarksMaxLength, "the remarks");
         if (transfer.DepartmentId <= 0)

@@ -22,7 +22,7 @@ public partial class MaterialTransferEntityType
             "TinapayanMMS.Domain.Entities.MaterialTransfer",
             typeof(MaterialTransfer),
             baseEntityType,
-            propertyCount: 11,
+            propertyCount: 10,
             navigationCount: 1,
             foreignKeyCount: 3,
             unnamedIndexCount: 5,
@@ -94,16 +94,6 @@ public partial class MaterialTransferEntityType
             maxLength: 500);
         remarks.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         remarks.AddAnnotation("Relational:ColumnName", "remarks");
-
-        var slipNumber = runtimeEntityType.AddProperty(
-            "SlipNumber",
-            typeof(string),
-            propertyInfo: typeof(MaterialTransfer).GetProperty("SlipNumber", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(MaterialTransfer).GetField("<SlipNumber>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            nullable: true,
-            maxLength: 30);
-        slipNumber.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
-        slipNumber.AddAnnotation("Relational:ColumnName", "slip_number");
 
         var status = runtimeEntityType.AddProperty(
             "Status",

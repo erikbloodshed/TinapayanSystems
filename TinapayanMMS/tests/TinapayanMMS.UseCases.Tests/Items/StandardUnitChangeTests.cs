@@ -260,7 +260,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
 
     private static Task<int> DraftTransferAsync(World w, decimal kilos) =>
         UseCase<IMaterialTransferEditor>(w.Keeper).SaveAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
-            0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, null, null, null, 0, null, null,
+            0, string.Empty, MaterialTransferStatus.Draft, Today, w.Production, Location.WarehouseId, null, null, 0, null, null,
             [new IssuedLineDetail(0, w.Flour, w.Kg, kilos, Location.WarehouseId, "A1", Today)]), null), Cancellation);
 
     private async Task<World> WorldAsync()
