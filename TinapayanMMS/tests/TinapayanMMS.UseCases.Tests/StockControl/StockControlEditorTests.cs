@@ -244,6 +244,54 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
     }
 
     [Test]
+    public async Task A_count_is_completed_on_the_day_typed_or_today_and_its_stock_moves_as_it_s_posted()
+    {
+        var w = await WorldAsync();
+        using var keeper = w.Keeper;
+        await ReceiveAsync(w, Location.WarehouseId, "A1", 30m);
+        var sheets = UseCase<ICountSheetEditor>(keeper);
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var counted = new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", 30m, 28m);
+
+        var id = await sheets.SaveAsync(On(0, null, Today.AddDays(1)), Cancellation);
+        var saved = await SheetAsync(id);
+        var early = () => sheets.SaveAsync(On(id, saved.UpdatedAt, Today.AddDays(-1)), Cancellation);
+        var late = () => sheets.CompleteAsync(On(id, saved.UpdatedAt, today.AddDays(2)), Cancellation);
+        var notCountedYet = Sheet(0, null, [counted]);
+        notCountedYet = notCountedYet with { Sheet = notCountedYet.Sheet with { CountedOn = today.AddDays(2) } };
+        var tooSoon = () => sheets.CompleteAsync(notCountedYet, Cancellation);
+        await early.Should().ThrowAsync<BusinessRuleException>().WithMessage("Date Completed can't be before Counted, Dec 9, 2026.");
+        await late.Should().ThrowAsync<BusinessRuleException>().WithMessage("Date Completed can't be after today, *");
+        await tooSoon.Should().ThrowAsync<BusinessRuleException>().WithMessage("Date Completed can't be before Counted, *");
+        await sheets.CompleteAsync(On(id, saved.UpdatedAt, Today.AddDays(2)), Cancellation);
+        var blank = await sheets.CompleteAsync(Sheet(0, null, [counted with { Snapshot = 28m }]), Cancellation);
+        var dropped = await sheets.SaveAsync(On(0, null, Today), Cancellation);
+        await sheets.CancelAsync(new CountSheetStep(dropped, (await SheetAsync(dropped)).UpdatedAt), Cancellation);
+
+        saved.CompletedOn.Should().Be(Today.AddDays(1), "it's kept while the count goes on");
+        var done = await SheetAsync(id);
+        (done.CompletedOn, DateOnly.FromDateTime(done.CompletedAt!.Value)).Should().Be((Today.AddDays(2), today));
+        (await SheetAsync(blank)).CompletedOn.Should().Be(today);
+        (await SheetAsync(dropped)).CompletedOn.Should().BeNull("it never was");
+        DateOnly.FromDateTime((await UseCase<IStockQueries>(keeper).GetStockCardAsync(w.Flour, Cancellation))[^1].OccurredAt).Should().Be(today);
+
+        await using (var db = CreateDbContext())
+        {
+            await db.CountSheets.ExecuteUpdateAsync(set => set.SetProperty(s => s.CompletedOn, (DateOnly?)null), Cancellation);
+        }
+
+        (await SheetAsync(id)).CompletedOn.Should().Be(today, "one completed before the date was typed has the day it was posted");
+
+        CountSheetSaveRequest On(int sheet, DateTime? savedAt, DateOnly day)
+        {
+            var request = Sheet(sheet, savedAt, [counted]);
+            return request with { Sheet = request.Sheet with { CompletedOn = day } };
+        }
+
+        Task<CountSheetDetail> SheetAsync(int sheet) => UseCase<ICountSheetQueries>(keeper).GetAsync(sheet, Cancellation);
+    }
+
+    [Test]
     public async Task A_place_below_0_is_counted_up_to_what_s_there()
     {
         var w = await WorldAsync();

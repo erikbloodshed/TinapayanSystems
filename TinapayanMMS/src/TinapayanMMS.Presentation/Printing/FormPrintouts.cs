@@ -182,7 +182,10 @@ public static class FormPrintouts
         var shown = columns.Where(c => c.IsShown).ToList();
         return Form(
             $"Count Sheet {form.Number}{(blind ? " (blind)" : "")}", form.Number, printedAt,
-            [new("Counted", Day(form.CountedOnValue)), new("Step", form.StatusText), new("Started", form.StartedText ?? ""), new("Completed", form.CompletedText ?? "")],
+            [
+                new("Counted", Day(form.CountedOnValue)), new("Date Completed", Day(form.CompletedOn)), new("Step", form.StatusText),
+                new("Started", form.StartedText ?? ""), new("Posted", form.PostedText ?? ""),
+            ],
             new PrintedTable(
                 null,
                 [.. shown.Select(c => c.Column)],

@@ -43,11 +43,11 @@
                     <div class="figure-value figure-small">@started</div>
                 </div>
             }
-            @if (State!.CompletedText is { } completed)
+            @if (State!.PostedText is { } posted)
             {
                 <div class="figure-tile tile-mauve">
-                    <div class="figure-label">Completed</div>
-                    <div class="figure-value figure-small">@completed</div>
+                    <div class="figure-label">Posted</div>
+                    <div class="figure-value figure-small">@posted</div>
                 </div>
             }
         </div>
@@ -55,6 +55,10 @@
         <div class="header-fields">
             <label class="form-label" for="cs-date">Counted</label>
             <DateField ID="cs-date" Value="State!.CountedOnValue" ValueChanged="d => State!.CountedOnValue = d" ReadOnly="!State!.IsEditable" />
+
+            <label class="form-label" for="cs-completed">Date Completed</label>
+            <DateField ID="cs-completed" Value="State!.CompletedOn" ValueChanged="d => State!.CompletedOn = d" AllowEmpty="true" ReadOnly="!State!.IsEditable"
+                       Tooltip="@(State!.IsEditable ? "Today if blank" : null)" />
 
             <label class="form-label" for="cs-remarks">Remarks</label>
             <TextField ID="cs-remarks" @bind-Value="State!.Remarks" ReadOnly="!State!.IsEditable" CssClass="field" Tooltip="e.g. Month-end count" />

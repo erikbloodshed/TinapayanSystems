@@ -122,7 +122,7 @@ public class StockLinesTests
 
         ShouldBeTypedAsAnOrders(view, ".count-lines");
         view.FindAll(".count-lines thead th").Select(h => h.TextContent.Trim()).Should().Equal("", "Item", "Place", "Expected", "Counted", "Difference", "Unit");
-        view.FindAll(".header-card label").Select(l => l.TextContent.Trim()).Should().Equal("Counted", "Remarks", "Location");
+        view.FindAll(".header-card label").Select(l => l.TextContent.Trim()).Should().Equal("Counted", "Date Completed", "Remarks", "Location");
         view.FindAll(".header-card .command-label").Select(l => l.TextContent.Trim()).Should().Contain("Add by Location").And.NotContain("Start Count");
     }
 

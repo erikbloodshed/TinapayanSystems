@@ -22,7 +22,7 @@ public partial class CountSheetEntityType
             "TinapayanMMS.Domain.Entities.CountSheet",
             typeof(CountSheet),
             baseEntityType,
-            propertyCount: 10,
+            propertyCount: 11,
             navigationCount: 1,
             foreignKeyCount: 2,
             unnamedIndexCount: 3,
@@ -57,6 +57,15 @@ public partial class CountSheetEntityType
             nullable: true);
         completedByUserId.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         completedByUserId.AddAnnotation("Relational:ColumnName", "completed_by_user_id");
+
+        var completedOn = runtimeEntityType.AddProperty(
+            "CompletedOn",
+            typeof(DateOnly?),
+            propertyInfo: typeof(CountSheet).GetProperty("CompletedOn", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            fieldInfo: typeof(CountSheet).GetField("<CompletedOn>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            nullable: true);
+        completedOn.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
+        completedOn.AddAnnotation("Relational:ColumnName", "completed_on");
 
         var countedOn = runtimeEntityType.AddProperty(
             "CountedOn",

@@ -27,9 +27,11 @@ public sealed record CountSheetLineDetail(
     int? UnitId = null, decimal? UomFactor = null, decimal? Packs = null, decimal? Loose = null, int? TypedInUnitId = null);
 
 /// <summary>A count sheet as its form edits it.</summary>
+/// <param name="CompletedAt">When its differences were posted.</param>
+/// <param name="CompletedOn">The day the count was finished, as typed; null for the day it's completed.</param>
 public sealed record CountSheetDetail(
     int Id, string? Number, CountSheetStatus Status, DateOnly CountedOn, string? Remarks, string? CreatedBy, DateTime? StartedAt, string? CompletedBy,
-    DateTime? CompletedAt, DateTime? UpdatedAt, IReadOnlyList<CountSheetLineDetail> Lines);
+    DateTime? CompletedAt, DateTime? UpdatedAt, IReadOnlyList<CountSheetLineDetail> Lines, DateOnly? CompletedOn = null);
 
 /// <param name="SaveKey">A new one's own, the same each time it's sent (docs/adr/0054).</param>
 public sealed record CountSheetSaveRequest(CountSheetDetail Sheet, DateTime? OpenedSavedAt, Guid? SaveKey = null);
@@ -80,7 +82,8 @@ internal sealed class CountSheetQueries(ICountSheetRepository sheets, IUserRepos
             s.Id, s.Number, s.Status, s.CountedOn, s.Remarks, names.GetValueOrDefault(s.CreatedByUserId), s.StartedAt,
             s.CompletedByUserId is { } by ? names.GetValueOrDefault(by) : null, s.CompletedAt, s.UpdatedAt,
             [.. s.Lines.Select(l => new CountSheetLineDetail(
-                l.ItemId, l.LocationId, l.Sublocation, l.Snapshot, l.Counted, l.UnitId, l.UomFactor, l.Packs, l.Loose))]);
+                l.ItemId, l.LocationId, l.Sublocation, l.Snapshot, l.Counted, l.UnitId, l.UomFactor, l.Packs, l.Loose))],
+            s.CompletedOn ?? (s.CompletedAt is { } at ? DateOnly.FromDateTime(at) : null));
     }
 }
 
@@ -122,6 +125,12 @@ internal sealed class CountSheetEditor(
                 sheet.Status = CountSheetStatus.Completed;
                 sheet.CompletedByUserId = user.Id;
                 sheet.CompletedAt = clock.GetLocalNow().DateTime;
+                if (sheet.CompletedOn is null)
+                {
+                    sheet.CompletedOn = Today;
+                    StockControlRules.EnsureCompletedOn(sheet.CountedOn, Today, Today);
+                }
+
                 await sheets.SaveAsync(sheet, cancellationToken);
                 await stock.PostAsync([.. sheet.Lines.Select(l => StockControlRules.Posting(sheet, l)).OfType<StockPosting>()], user.Id, cancellationToken);
                 itemIds = [.. sheet.Lines.Select(l => l.ItemId).Distinct()];
@@ -152,13 +161,15 @@ internal sealed class CountSheetEditor(
                 }
 
                 SavedVersionRules.EnsureNotSavedSince(sheet.Number, sheet.UpdatedAt, step.OpenedSavedAt);
-                sheet.Status = CountSheetStatus.Cancelled;
+                (sheet.Status, sheet.CompletedOn) = (CountSheetStatus.Cancelled, null);
                 await sheets.SaveAsync(sheet, cancellationToken);
                 return true;
             },
             cancellationToken);
         changes.Published(ChangeArea.StockControl, id);
     }
+
+    private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
     internal static string Words(CountSheetStatus status) => status == CountSheetStatus.InProgress ? "in progress" : status.ToString().ToLowerInvariant();
 
@@ -190,7 +201,12 @@ internal sealed class CountSheetEditor(
 
         sheet.Status = CountSheetStatus.InProgress;
         sheet.StartedAt ??= clock.GetLocalNow().DateTime;
-        sheet.CountedOn = d.CountedOn;
+        (sheet.CountedOn, sheet.CompletedOn) = (d.CountedOn, d.CompletedOn);
+        if (sheet.CompletedOn is { } completedOn)
+        {
+            StockControlRules.EnsureCompletedOn(sheet.CountedOn, completedOn, Today);
+        }
+
         sheet.Remarks = TextRules.Optional(d.Remarks, CountSheet.RemarksMaxLength, "the remarks");
         await sheets.SaveAsync(sheet, cancellationToken);
         return sheet;

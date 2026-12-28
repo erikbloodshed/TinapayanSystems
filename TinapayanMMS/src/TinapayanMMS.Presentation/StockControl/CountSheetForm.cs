@@ -17,7 +17,7 @@ using ILogger = Serilog.ILogger;
 
 namespace TinapayanMMS.Presentation.StockControl;
 
-public sealed record CountSheetFormSnapshot(int EditingId, DateOnly CountedOn, string Remarks, IReadOnlyList<CountSheetLineSnapshot> Lines)
+public sealed record CountSheetFormSnapshot(int EditingId, DateOnly CountedOn, DateOnly? CompletedOn, string Remarks, IReadOnlyList<CountSheetLineSnapshot> Lines)
     : IFormSnapshot<CountSheetFormSnapshot>
 {
     private static readonly CountSheetLineSnapshot[] NoLines = [];
@@ -67,7 +67,7 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
         LoadLatest(_picks, LoadDetailsAsync);
         SaveCommand = new ScreenCommand(() => RunSaveAsync(SaveAsync), () => History.IsDirty && AreDetailsReady && IsEditable);
         CompleteCommand = new ScreenCommand(
-            () => RunWithConfirmationAsync(BelowZeroWarning() + CompleteQuestion, CompleteAsync),
+            AskToCompleteAsync,
             () => AreDetailsReady && IsEditable && Lines.Any(l => !l.IsBlank));
         CancelCommand = new ScreenCommand(
             () => RunWithConfirmationAsync($"Cancel {Number}? Stock is unchanged.", CancelAsync),
@@ -77,7 +77,14 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
         AddByLocationCommand = new ScreenCommand(() => RunSafelyAsync(AddByLocationAsync), () => Location is not null && IsEditable);
     }
 
-    private string CompleteQuestion => $"Complete {Number ?? "this count"}? Differences are posted to stock. This can't be undone.";
+    // The day is in the question, and is the one sent: a day typed so the box can't read it counts as blank, which is today.
+    private Task AskToCompleteAsync()
+    {
+        var day = CompletedOn ?? _view.Today;
+        return RunWithConfirmationAsync(
+            $"{BelowZeroWarning()}Complete {Number ?? "this count"} on {day.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}? Differences are posted to stock. This can't be undone.",
+            () => CompleteAsync(day));
+    }
 
     public StockControlChoices Choices => _view.Choices;
 
@@ -154,7 +161,8 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
 
     public string? StartedText => _saved?.StartedAt is { } at ? at.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture) : null;
 
-    public string? CompletedText => _saved is { CompletedAt: { } at, CompletedBy: var by }
+    /// <summary>When its differences went into stock, and by whom.</summary>
+    public string? PostedText => _saved is { CompletedAt: { } at, CompletedBy: var by }
         ? $"{at.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture)} by {by}"
         : null;
 
@@ -172,6 +180,11 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
             }
         }
     }
+
+    private DateOnly? _completedOn;
+
+    /// <summary>The day the count was finished; blank for the day it's completed.</summary>
+    public DateOnly? CompletedOn { get => _completedOn; set => RaiseAndSetIfChanged(ref _completedOn, value); }
 
     private string _remarks = string.Empty;
 
@@ -242,7 +255,7 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
             EditingId = detail.Id;
             SavedVersion = detail.UpdatedAt;
             Show(new CountSheetFormSnapshot(
-                detail.Id, detail.CountedOn, detail.Remarks ?? string.Empty,
+                detail.Id, detail.CountedOn, detail.CompletedOn, detail.Remarks ?? string.Empty,
                 [.. detail.Lines.Select(l => new CountSheetLineSnapshot(
                     l.ItemId, l.LocationId, l.Sublocation, l.Snapshot, l.UnitId is null ? l.Counted : l.Packs, l.UnitId, l.UomFactor, l.Loose, null))]));
         });
@@ -273,7 +286,7 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
     {
         foreach (var name in new[]
         {
-            nameof(Status), nameof(StatusText), nameof(IsEditable), nameof(Number), nameof(StartedText), nameof(CompletedText), nameof(TabTitle),
+            nameof(Status), nameof(StatusText), nameof(IsEditable), nameof(Number), nameof(StartedText), nameof(PostedText), nameof(TabTitle),
         })
         {
             RaisePropertyChanged(name);
@@ -297,7 +310,7 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
             EditingId = 0;
             SavedVersion = null;
             SelectedId = null;
-            Show(new CountSheetFormSnapshot(0, _view.Today, string.Empty, []));
+            Show(new CountSheetFormSnapshot(0, _view.Today, null, string.Empty, []));
         });
         AreDetailsReady = true;
         History.MarkClean();
@@ -309,6 +322,7 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
         EditingId = s.EditingId;
         _countedOn = s.CountedOn;
         RaisePropertyChanged(nameof(CountedOnValue));
+        CompletedOn = s.CompletedOn;
         Remarks = s.Remarks;
         Lines.Clear();
         foreach (var line in s.Lines)
@@ -335,7 +349,7 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
 
     public CountSheetFormSnapshot Snapshot() => CaptureSnapshot();
 
-    protected override CountSheetFormSnapshot CaptureSnapshot() => new(EditingId, _countedOn, Remarks, [.. Lines.ToSave(static l => l.IsBlank).Select(l => l.ToSnapshot())]);
+    protected override CountSheetFormSnapshot CaptureSnapshot() => new(EditingId, _countedOn, CompletedOn, Remarks, [.. Lines.ToSave(static l => l.IsBlank).Select(l => l.ToSnapshot())]);
 
     protected override void RestoreSnapshot(CountSheetFormSnapshot snapshot, CountSheetFormSnapshot? settledThen)
     {
@@ -370,7 +384,8 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
             EditingId, null, Status, _countedOn, Remarks.Trim(), null, null, null, null, null,
             [.. Lines.ToSave(static l => l.IsBlank).Select(l => new CountSheetLineDetail(
                 l.Item?.Id ?? 0, l.Place?.LocationId ?? 0, l.Place?.Sublocation ?? string.Empty, l.Snapshot, l.Counted,
-                l.UnitId, l.UomFactor, l.UnitId is null ? null : l.Typed, l.Loose, l.TypedInUnitId))]),
+                l.UnitId, l.UomFactor, l.UnitId is null ? null : l.Typed, l.Loose, l.TypedInUnitId))],
+            CompletedOn),
         SavedVersionToSend, SaveKeyToSend);
 
     private async Task SaveAsync()
@@ -384,9 +399,10 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
         SuccessMessage = $"{Number} is saved.";
     }
 
-    private async Task CompleteAsync()
+    private async Task CompleteAsync(DateOnly day)
     {
-        await ShowSavedAsync(await _editor.CompleteAsync(Request(), CancellationToken.None));
+        var request = Request();
+        await ShowSavedAsync(await _editor.CompleteAsync(request with { Sheet = request.Sheet with { CompletedOn = day } }, CancellationToken.None));
         SuccessMessage = $"{Number} completed. Differences posted.";
     }
 

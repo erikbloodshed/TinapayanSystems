@@ -1,3 +1,5 @@
+using System.Globalization;
+using Tinapayan.Shared.Core.Rules;
 using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.Domain.Entities;
 using TinapayanMMS.Domain.Enums;
@@ -69,6 +71,22 @@ public static class StockControlRules
     /// </summary>
     public static decimal? CountedOf(decimal? packs, decimal? loose, decimal factor) =>
         packs is null && loose is null ? null : UnitConversionRules.ToStandard(packs ?? 0m, factor) + (loose ?? 0m);
+
+    /// <summary>Refuses a count finished before the day it's of, or after today.</summary>
+    public static void EnsureCompletedOn(DateOnly countedOn, DateOnly completedOn, DateOnly today)
+    {
+        if (completedOn > today)
+        {
+            throw new BusinessRuleException($"Date Completed can't be after today, {DayText(today)}.");
+        }
+
+        if (completedOn < countedOn)
+        {
+            throw new BusinessRuleException($"Date Completed can't be before Counted, {DayText(countedOn)}.");
+        }
+    }
+
+    private static string DayText(DateOnly day) => day.ToString("MMM d, yyyy", CultureInfo.CurrentCulture);
 
     /// <summary>
     /// The movement a completed count's line makes: what was counted less what was there when the count started, so issuing

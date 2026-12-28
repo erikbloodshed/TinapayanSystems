@@ -92,7 +92,11 @@ public sealed class CountSheet
 
     public int? CompletedByUserId { get; set; }
 
+    /// <summary>When Complete posted its differences to stock.</summary>
     public DateTime? CompletedAt { get; set; }
+
+    /// <summary>The day the count was finished, as typed (docs/adr/0064); null on a sheet completed before there was one.</summary>
+    public DateOnly? CompletedOn { get; set; }
 
     public DateTime? UpdatedAt { get; set; }
 

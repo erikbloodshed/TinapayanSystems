@@ -730,7 +730,10 @@ sorts its lines.
   **Loose**, in the standard unit (7.5 kg); **Total** adds them up (82.5 kg). Leave **Loose** empty if none is open. The sack is the size
   it was as the line was added. **Expected** stays as it was then too, so transfers and returns may go on while you count: only the difference
   from that moment is applied. To count against what's there now, remove the line and add it again. **Complete** applies each counted line's
-  difference; a line left blank changes nothing. **Cancel Count** drops a sheet that won't be finished.
+  difference; a line left blank changes nothing. **Date Completed** is the day the count was finished: type it if that wasn't today, from
+  the **Counted** date to today, before you press **Complete**, which asks with the day it
+  will be. Left blank, it's the day you press it. Stock itself changes as you press Complete
+  (**Posted**), and the Stock Card has it then. **Cancel Count** drops a sheet that won't be finished.
 - **Transfers** move stock from one place to another. Pick **From** and **To** above the table (and a shelf, if you like),
   then **Add by Location** to bring every item at the From place, or add lines one at a time. Type how much of each moves.
   **Post** numbers it (ST-2026-0001) and moves it at once.

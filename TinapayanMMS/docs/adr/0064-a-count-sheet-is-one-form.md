@@ -28,6 +28,14 @@ shelf filled in two forms, and an item found missing from the list couldn't be a
 - **A place below 0 can be counted.** The table's check refused a snapshot below 0, so a sheet holding such a place couldn't start, though a
   count is what puts it right (ADR 0022). `CountFromBelowZero` takes the check off.
 
+**Amended 2026-12-28**, the owner: "allow the user to enter the Date Completed."
+
+- **Date Completed is typed** (`CountSheet.CompletedOn`, the `CountSheetCompletedOn` migration), beside Counted: from that day to today, and
+  today if it's blank as the sheet is completed. It's saved with the sheet while it's counted, and fixed with it once it's completed. A sheet
+  completed before there was one shows the day it was posted.
+- **Stock still moves as Complete is pressed** (`CompletedAt`, which the form shows as Posted), as every form's does (ADR 0022). Movements put
+  back to an earlier day would change the balances already shown for the days since.
+
 ## Consequences
 
 - An app that isn't updated can't start a count: the app and MMS Server must be the same version.

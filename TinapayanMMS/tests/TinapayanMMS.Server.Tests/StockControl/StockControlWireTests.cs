@@ -106,7 +106,7 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
         var cs = await On<ICountSheetEditor>(store).SaveAsync(new CountSheetSaveRequest(sheet, null), Cancellation);
         var started = await On<ICountSheetQueries>(store).GetAsync(cs, Cancellation);
         await On<ICountSheetEditor>(store).CompleteAsync(
-            new CountSheetSaveRequest(sheet with { Id = cs, Lines = [line with { Counted = 47m }] }, started.UpdatedAt), Cancellation);
+            new CountSheetSaveRequest(sheet with { Id = cs, CompletedOn = Today, Lines = [line with { Counted = 47m }] }, started.UpdatedAt), Cancellation);
 
         var transfer = new StockTransferDetail(0, null, ReceiptStatus.Draft, Today, null, null, null, null,
             [new StockTransferLineDetail(flour, Location.WarehouseId, "A1", chiller, "C1", 7m)]);
@@ -118,6 +118,7 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
             a => a.Number == "WR-2026-0001" && a.Status == AdjustmentStatus.Posted && a.CreatedBy == "keeper (test)");
         (await On<IStockAdjustmentQueries>(store).GetAsync((int)oldApp.Id, Cancellation)).Should().Match<StockAdjustmentDetail>(
             a => a.Status == AdjustmentStatus.Draft && a.Number == null, "an app from before submits it, and it's saved a draft");
+        (await On<ICountSheetQueries>(store).GetAsync(cs, Cancellation)).CompletedOn.Should().Be(Today);
         (await On<ICountSheetQueries>(store).ListAsync(Cancellation)).Select(s => (s.Number, s.Status))
             .Should().BeEquivalentTo([("CS-2026-0001", CountSheetStatus.Cancelled), ("CS-2026-0002", CountSheetStatus.Completed)]);
         (started.Lines.Single().Snapshot, started.Lines.Single().Sublocation).Should().Be((48m, "A1"));

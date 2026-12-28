@@ -49,6 +49,7 @@ public class StockControlFormUndoTests
         Gen.Int[0, 1].Select(l => (CountStep)new AddLocation(l)),
         Gen.Select(Gen.Int[0, 3], Gen.Int[0, 30]).Select((r, q) => (CountStep)new TypeCount(r, q)),
         Gen.Int[0, 3].Select(r => (CountStep)new RemoveCountLine(r)),
+        Gen.Int[0, 9].Select(day => (CountStep)new TypeCompletedOn(day)),
         Gen.Const<CountStep>(new UndoCount()),
         Gen.Const<CountStep>(new RedoCount()));
 
@@ -316,6 +317,44 @@ public class StockControlFormUndoTests
         await form.SaveCommand.ExecuteAsync();
         stand.SentCount!.Sheet.Lines.Should().Equal(
             new CountSheetLineDetail(1, 1, "A1", 90m, 82.5m, 2, 25m, 3m, 7.5m), new CountSheetLineDetail(2, 1, string.Empty, 10m, 12m));
+    });
+
+    [Test]
+    public Task The_day_a_count_was_finished_is_blank_until_typed_and_is_sent_and_printed() => UiThread.RunAsync(async () =>
+    {
+        var stand = CountedBySack(CountSheetStatus.InProgress, new CountSheetLineDetail(2, 1, string.Empty, 10m, 12m));
+        using var view = Counting(stand);
+        var form = view.Form!;
+        form.CompletedOn.Should().BeNull();
+
+        form.CompletedOn = new DateOnly(2026, 12, 8);
+
+        form.HasUnsavedChanges.Should().BeTrue();
+        FormPrintouts.Of(form, blind: false, new DateTime(2026, 12, 9)).Fields.Should().Contain(new PrintedField("Date Completed", "Dec 8, 2026"));
+        await form.SaveCommand.ExecuteAsync();
+        stand.SentCount!.Sheet.CompletedOn.Should().Be(new DateOnly(2026, 12, 8));
+    });
+
+    [Test]
+    [Arguments(8, "Dec 8, 2026")]
+    [Arguments(null, "Dec 9, 2026")]
+    public Task Complete_asks_with_the_day_it_sends_which_is_today_with_none_typed(int? typed, string asked) => UiThread.RunAsync(async () =>
+    {
+        var stand = CountedBySack(CountSheetStatus.InProgress, new CountSheetLineDetail(2, 1, string.Empty, 10m, 12m));
+        using var view = Counting(stand);
+        var form = view.Form!;
+        var questions = new List<string>();
+        using var _ = form.ConfirmDelete.RegisterHandler(question =>
+        {
+            questions.Add(question.Input);
+            question.SetOutput(true);
+        });
+        form.CompletedOn = typed is { } day ? new DateOnly(2026, 12, day) : null;
+
+        await form.CompleteCommand.ExecuteAsync();
+
+        questions.Should().Equal($"Complete CS-2026-0001 on {asked}? Differences are posted to stock. This can't be undone.");
+        stand.SentCount!.Sheet.CompletedOn.Should().Be(new DateOnly(2026, 12, typed ?? 9));
     });
 
     [Test]
@@ -589,6 +628,9 @@ public class StockControlFormUndoTests
                 form.Location = Stand.Choices.Locations[l];
                 form.AddByLocationCommand.ExecuteAsync();
                 break;
+            case TypeCompletedOn(var day):
+                form.CompletedOn = day == 0 ? null : new DateOnly(2026, 12, day);
+                break;
             case RemoveCountLine(var r) when r < form.Lines.Count:
                 form.Lines.RemoveAt(r);
                 break;
@@ -641,6 +683,8 @@ public class StockControlFormUndoTests
     private sealed record AddLocation(int Location) : CountStep;
 
     private sealed record RemoveCountLine(int Row) : CountStep;
+
+    private sealed record TypeCompletedOn(int Day) : CountStep;
 
     private sealed record UndoCount : CountStep;
 
@@ -716,7 +760,7 @@ public class StockControlFormUndoTests
             return Task.FromResult(1);
         }
 
-        public Task<int> CompleteAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
+        public Task<int> CompleteAsync(CountSheetSaveRequest request, CancellationToken cancellationToken) => SaveAsync(request, cancellationToken);
 
         public Task CancelAsync(CountSheetStep step, CancellationToken cancellationToken) => Task.CompletedTask;
     }

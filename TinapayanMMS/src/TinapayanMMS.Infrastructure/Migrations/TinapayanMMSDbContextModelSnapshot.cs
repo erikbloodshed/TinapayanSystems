@@ -17,7 +17,7 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228064254_CountFromBelowZero";
+    public override string LastMigrationId => "20261228114605_CountSheetCompletedOn";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -105,6 +105,10 @@ partial class TinapayanMMSDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("CompletedByUserId")
                     .HasColumnType("integer")
                     .HasColumnName("completed_by_user_id");
+
+                b.Property<DateOnly?>("CompletedOn")
+                    .HasColumnType("date")
+                    .HasColumnName("completed_on");
 
                 b.Property<DateOnly>("CountedOn")
                     .HasColumnType("date")

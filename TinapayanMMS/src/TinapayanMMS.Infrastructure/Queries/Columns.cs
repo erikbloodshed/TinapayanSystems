@@ -37,7 +37,7 @@ internal static class Columns
         [typeof(StockReturnLine)] = ["id", "stock_return_id", "sort_order", "received_line_id", "issued_line_id", "item_id", "standard_quantity", "location_id", "sublocation", "brings_stock", "returned_on", "reason", "removed", "settled_item_id", "settled_standard_quantity", "settled_location_id", "settled_sublocation", "settled_brings_stock"],
         [typeof(StockAdjustment)] = ["id", "kind", "number", "status", "adjusted_on", "remarks", "reason", "created_by_user_id", "posted_by_user_id", "posted_at", "updated_at"],
         [typeof(StockAdjustmentLine)] = ["id", "stock_adjustment_id", "sort_order", "item_id", "location_id", "sublocation", "before", "change", "wastage_reason"],
-        [typeof(CountSheet)] = ["id", "number", "status", "counted_on", "remarks", "created_by_user_id", "started_at", "completed_by_user_id", "completed_at", "updated_at"],
+        [typeof(CountSheet)] = ["id", "number", "status", "counted_on", "remarks", "created_by_user_id", "started_at", "completed_by_user_id", "completed_at", "completed_on", "updated_at"],
         [typeof(CountSheetLine)] = ["id", "count_sheet_id", "sort_order", "item_id", "location_id", "sublocation", "snapshot", "counted", "unit_id", "uom_factor", "packs", "loose"],
         [typeof(StockTransfer)] = ["id", "number", "status", "transferred_on", "remarks", "created_by_user_id", "posted_by_user_id", "posted_at", "updated_at"],
         [typeof(StockTransferLine)] = ["id", "stock_transfer_id", "sort_order", "item_id", "from_location_id", "from_sublocation", "to_location_id", "to_sublocation", "quantity"],

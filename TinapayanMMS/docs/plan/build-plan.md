@@ -244,6 +244,7 @@ against a server on a scratch database.
 | 2026-12-28 | **A material transfer's lines without Date and Transferred** (the owner: "this columns are redundant"; [ADR 0062](../adr/0062-a-transfers-lines-go-on-its-date.md)), on the form, its slip and Excel. A line goes on the slip's date; what it last moved is still kept, so a reopened one still moves only the difference. |
 | 2026-12-28 | **A material transfer without a slip number** (the owner: "We don't need the Slip no."; [ADR 0063](../adr/0063-a-transfer-has-no-slip-number.md)): off the form, its slip, the list and the database (`DropTransferSlipNumber` migration). Its Place column is Location, and its Location field Default Location. |
 | 2026-12-28 | **A count sheet is one form** (the owner: "Let's remove the first where I need to enter a list of Materials first"; [ADR 0064](../adr/0064-a-count-sheet-is-one-form.md)): Start Count and Add by Item are gone, its lines are typed in the table, and Location in the header brings a line for each item there, with what's expected. A place below 0 can be counted (`CountFromBelowZero` migration). |
+| 2026-12-28 | **A count sheet's Date Completed is typed** (the owner: "allow the user to enter the Date Completed"; ADR 0064, amended): from the day counted to today, and today if left blank. Its stock still moves as Complete is pressed, shown as Posted (`CountSheetCompletedOn` migration). |
 
 ## Open items (for later phases)
 
