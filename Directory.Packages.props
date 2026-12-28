@@ -86,7 +86,7 @@
          for two commits side by side (RMS's ADR 0008). -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <!-- Renders each app's Blazor components in a test, without a web view (its Components.Tests). -->
-    <PackageVersion Include="bunit" Version="2.15.2" />
+    <PackageVersion Include="bunit" Version="2.16.3" />
     <!-- Property-based tests: random sequences of edits, loads and undos against a draft, shrunk to the shortest that fails
          (RMS's and MMS's *DraftTests; RMS's ADR 0006). -->
     <PackageVersion Include="CsCheck" Version="5.0.2" />
