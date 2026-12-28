@@ -43,7 +43,8 @@ public class SuppliersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     public Task Closed_while_its_save_runs_the_form_waits_for_it_and_asks_nothing() => UiThread.RunAsync(async () =>
     {
         using var services = UseCasesAs(await SeedUserAsync("buyer", rights: [Right(AccessArea.Suppliers, edit: true), Right(AccessArea.Items)]));
-        var state = new SuppliersState(UseCase<ISupplierEditor>(services), UseCase<IItemQueries>(services), UseCase<ITaxingSchemeEditor>(services), Logger);
+        var editor = new HeldSaves(UseCase<ISupplierEditor>(services));
+        var state = new SuppliersState(editor, UseCase<IItemQueries>(services), UseCase<ITaxingSchemeEditor>(services), Logger);
         var asked = 0;
         state.ConfirmUnsavedChanges.RegisterHandler(question =>
         {
@@ -55,7 +56,10 @@ public class SuppliersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         var saving = state.SaveCommand.ExecuteAsync();
         state.HasEdits.Should().BeTrue("the save isn't back yet");
-        var mayClose = await state.ResolveUnsavedChangesAsync(revert: true);
+        var closing = state.ResolveUnsavedChangesAsync(revert: true);
+        closing.IsCompleted.Should().BeFalse("it waits for the save");
+        editor.LetGo.SetResult();
+        var mayClose = await closing;
         await saving;
 
         (mayClose, asked).Should().Be((true, 0));
@@ -139,4 +143,24 @@ public class SuppliersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     });
 
     private static readonly ILogger Logger = new LoggerConfiguration().CreateLogger();
+
+    /// <summary>
+    /// The editor, its saves held until they're let go: against the database alone a save can be back before the test's
+    /// next line, when each of its answers is there as it's asked for.
+    /// </summary>
+    private sealed class HeldSaves(ISupplierEditor editor) : ISupplierEditor
+    {
+        public TaskCompletionSource LetGo { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<IReadOnlyList<SupplierDetail>> ListAsync(CancellationToken cancellationToken) => editor.ListAsync(cancellationToken);
+
+        public Task<IReadOnlyList<SupplierOrder>> GetOrdersAsync(int supplierId, CancellationToken cancellationToken) =>
+            editor.GetOrdersAsync(supplierId, cancellationToken);
+
+        public async Task<int> SaveAsync(SupplierSaveRequest request, CancellationToken cancellationToken)
+        {
+            await LetGo.Task;
+            return await editor.SaveAsync(request, cancellationToken);
+        }
+    }
 }
