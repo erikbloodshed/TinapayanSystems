@@ -5,14 +5,14 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Material Transfers view (docs/adr/0050): the transfer's buttons (those its status and the user's rights
-   allow), its figures with what it comes to (docs/adr/0061), its header (the department it goes to, the day, where it's taken from, who took
+   allow), its header with what it comes to (docs/adr/0061) (the department it goes to, the day, where it's taken from, who took
    it), then its lines typed straight into, as the department's slip has them, with empty rows to the card's foot. Save keeps it as a draft and moves no stock;
    Transfer takes its lines out of stock and locks it, its empty rows drawn closed (LineGrid's ClosedRows); Reopen
    unlocks it, and the next Transfer moves only what changed. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
-            <FormToolbar OnPrint="Print" Save="@(State!.CanEditLines ? State!.SaveCommand : null)" SaveTooltip="Save Draft"
+            <FormToolbar OnPrint="Print" Excel="Excel" Save="@(State!.CanEditLines ? State!.SaveCommand : null)" SaveTooltip="Save Draft"
                          Undo="@(State!.CanEditLines ? State!.UndoCommand : null)" Redo="@(State!.CanEditLines ? State!.RedoCommand : null)" Revert="@(State!.CanEditLines ? State!.RevertCommand : null)"
                          Delete="@(State!.CanEditLines ? State!.DeleteCommand : null)">
                 @if (State!.CanEditLines)
@@ -28,48 +28,36 @@
 
         <div class="section-divider"></div>
 
-        <div class="figure-tiles">
-            <div class="figure-tile tile-rosewater">
-                <div class="figure-label">Number</div>
-                <div class="figure-value">@(State!.Number ?? "Given on saving")</div>
-            </div>
-            <div class="figure-tile tile-yellow">
-                <div class="figure-label">Status</div>
-                <div class="figure-value">@State!.StatusText</div>
-            </div>
-            <div class="figure-tile tile-teal" data-title="@State!.UncostedText">
-                <div class="figure-label">Total Cost</div>
-                <div class="figure-value">@(State!.TotalText ?? "—")</div>
-            </div>
-            @if (State!.RaisedText is { } raised)
-            {
-                <div class="figure-tile tile-mauve">
-                    <div class="figure-label">Typed In By</div>
-                    <div class="figure-value figure-small">@raised</div>
+        <FormHeader>
+            <ChildContent>
+                <div class="header-fields">
+                    <label class="form-label" for="mt-department">Department</label>
+                    <PickField TItem="DepartmentDetail" ID="mt-department" Items="State!.Departments" Value="State!.Department" ValueChanged="State!.DepartmentPicker.Pick"
+                               TextOf="d => d.Name" Disabled="!State!.CanEditLines" CssClass="field"
+                               OnArrive="State!.DepartmentPicker.Begin" OnTyped="t => State!.DepartmentSearchText = t" OnLeave="State!.DepartmentPicker.CommitAsync"
+                               Tooltip="Type a new name to add" />
+
+                    <label class="form-label" for="mt-date">Date</label>
+                    <DateField ID="mt-date" Value="State!.TransferredOnValue" ValueChanged="d => State!.TransferredOnValue = d" ReadOnly="!State!.CanEditLines" />
                 </div>
-            }
-        </div>
 
-        <div class="header-fields">
-            <label class="form-label" for="mt-department">Department</label>
-            <PickField TItem="DepartmentDetail" ID="mt-department" Items="State!.Departments" Value="State!.Department" ValueChanged="State!.DepartmentPicker.Pick"
-                       TextOf="d => d.Name" Disabled="!State!.CanEditLines" CssClass="field"
-                       OnArrive="State!.DepartmentPicker.Begin" OnTyped="t => State!.DepartmentSearchText = t" OnLeave="State!.DepartmentPicker.CommitAsync"
-                       Tooltip="Type a new name to add" />
+                <div class="header-fields">
+                    <label class="form-label" for="mt-location">Default Location</label>
+                    <PickField TItem="LocationDetail" ID="mt-location" Items="State!.Choices.Locations.Where(l => l.IsActive || l == State!.Location)" Value="State!.Location"
+                               ValueChanged="v => State!.Location = v" TextOf="l => l.Name" Disabled="!State!.CanEditLines" CssClass="field"
+                               Tooltip="For new lines" />
 
-            <label class="form-label" for="mt-date">Date</label>
-            <DateField ID="mt-date" Value="State!.TransferredOnValue" ValueChanged="d => State!.TransferredOnValue = d" ReadOnly="!State!.CanEditLines" />
-        </div>
-
-        <div class="header-fields">
-            <label class="form-label" for="mt-location">Default Location</label>
-            <PickField TItem="LocationDetail" ID="mt-location" Items="State!.Choices.Locations.Where(l => l.IsActive || l == State!.Location)" Value="State!.Location"
-                       ValueChanged="v => State!.Location = v" TextOf="l => l.Name" Disabled="!State!.CanEditLines" CssClass="field"
-                       Tooltip="For new lines" />
-
-            <label class="form-label" for="mt-received-by">Received By</label>
-            <TextField ID="mt-received-by" @bind-Value="State!.ReceivedBy" ReadOnly="!State!.CanEditLines" CssClass="field" />
-        </div>
+                    <label class="form-label" for="mt-received-by">Received By</label>
+                    <TextField ID="mt-received-by" @bind-Value="State!.ReceivedBy" ReadOnly="!State!.CanEditLines" CssClass="field" />
+                </div>
+            </ChildContent>
+            <Facts>
+                <Fact Label="Transfer #" Value="@(State!.Number ?? "Given on saving")" />
+                <Fact Label="Status" Value="@State!.StatusText" />
+                <Fact Label="Total Cost" Value="@(State!.TotalText ?? "—")" Tooltip="@State!.UncostedText" />
+                <Fact Label="Typed In By" Value="@State!.RaisedText" />
+            </Facts>
+        </FormHeader>
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
@@ -87,7 +75,6 @@
                         <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync" Tooltip="Insert key" />
                         <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
                     }
-                    <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                 </div>
             </div>
             <FormRow Label="Remarks" For="mt-remarks">
@@ -102,6 +89,8 @@
     private RowHandlers Cells => _cells ??= new(this);
 
     private LineGrid<TransferLineRow>? _lines;
+
+    private ExcelTable Excel => new(State!.TabTitle, "Lines", name => _lines!.Workbook(name, l => l.IsBlank), State!.Lines.All(l => l.IsBlank));
 
     // Insert Line: a blank line above the one picked, or at the bottom, its Item taking the cursor; one undo step.
     private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;

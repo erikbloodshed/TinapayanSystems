@@ -235,8 +235,11 @@ is the generic `FormsList`, a table by number, status and date, the newest first
 to `FormListEntry`s (the status in its form's words, its step for the order by status, what the tooltips say) and
 implements `IFormsListHost`; `Shared/FormsListCard.razor` draws it. A form's lines are a `LineGrid` typed straight into,
 as TinapayanRMS's are: a wide one gets a class with a minimum width and its narrow columns' widths, and scrolls in its
-card. A day is a `DateField` (`SfDatePicker`, one undo step a change). A table's **Excel** button is
-`Shared/ExportTableButton.razor`, under a `LineGrid` given its columns: it saves the grid's `Workbook` as shown, in its
+card. A day is a `DateField` (`SfDatePicker`, one undo step a change). A form's buttons are
+`Shared/FormToolbar.razor`, and its header is `Shared/FormHeader.razor`: rows of `header-fields` on the left, and on the right
+its `Fact`s, text two to a row; no form has tiles. The toolbar's **Excel** saves the `ExcelTable` the form gives it, its lines or the table of the tab
+showing (each tab has a `Workbook`), by
+`Shared/ExportTableButton.razor`: it saves the grid's `Workbook` as shown, in its
 order, suggesting "<of> <title> yyyy-MM-dd.xlsx" (`FileNameOf`, with what Windows won't take in a name as a dash), and its
 `QuantityCell` writes a quantity as a number with its unit shown after it. An item's Suppliers, Movement History and
 Order History, a supplier's Supplier's Products and Order History, a purchase order's Purchase and Receive tabs, and a material transfer's and a return's lines have one.

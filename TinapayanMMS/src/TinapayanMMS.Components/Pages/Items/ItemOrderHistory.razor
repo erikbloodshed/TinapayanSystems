@@ -8,9 +8,6 @@
     <div class="table-card-lines history-lines order-history-lines">
         <LineGrid @ref="_grid" TRow="ItemOrderLine" Items="State.Orders" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" />
     </div>
-    <div class="lines-footer">
-        <ExportTableButton Title="Order History" Of="@State.TabTitle" Workbook="name => _grid!.Workbook(name)" Disabled="State.Orders.Count == 0" />
-    </div>
 </div>
 
 @code {
@@ -27,6 +24,9 @@
     ];
 
     private LineGrid<ItemOrderLine>? _grid;
+
+    /// <summary>The table as shown, for the form's Excel.</summary>
+    internal byte[] Workbook(string name) => _grid!.Workbook(name);
 
     [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
 

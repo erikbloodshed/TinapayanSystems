@@ -19,7 +19,7 @@ namespace TinapayanMMS.Components.Tests.Pages.PurchaseOrders;
 
 /// <summary>
 /// A purchase order's Purchase and Receive tables and a return's lines, each from its list of columns: boxes while it takes
-/// typing, and while it doesn't, text to read, sorted by a click on a heading; Excel under each.
+/// typing, and while it doesn't, text to read, sorted by a click on a heading; Excel, among the form's buttons, for the one showing.
 /// </summary>
 public class OrderTablesTests
 {
@@ -144,8 +144,9 @@ public class OrderTablesTests
         await using var context = AppServices.NewContext().RenderingAsTheWebView();
         var dialogs = (FakeFileDialogs)context.Services.GetRequiredService<IFileDialogs>();
         var form = await NewOrderAsync(context);
-        var view = PurchaseTabOf(context, form);
-        AngleSharp.Dom.IElement Excel() => view.FindComponents<ExportTableButton>()[0].Find("button");
+        var view = context.Render<PurchaseOrderFormView>(p => p.Add(v => v.Form, form));
+        var tabs = view.FindComponents<TabItem>().Select(tab => context.Render(tab.Instance.ContentTemplate)).ToList();
+        AngleSharp.Dom.IElement Excel() => view.FindComponent<ExportTableButton>().Find("button");
         Excel().HasAttribute("disabled").Should().BeTrue();
 
         dialogs.SaveAnswer = Path.Combine(Path.GetTempPath(), $"mms-order-{Guid.NewGuid():N}.xlsx");
@@ -156,8 +157,10 @@ public class OrderTablesTests
             form.Lines.Add(Line(2, "Salt", 1m, 20m));
         });
         view.Render();
+        tabs[0].Render();
         try
         {
+            await view.WaitForAssertionAsync(() => Excel().HasAttribute("disabled").Should().BeFalse());
             await Excel().ClickAsync(new());
 
             dialogs.SavesAsked.Select(s => s.FileName).Should().Equal($"New order Lines {DateTime.Today:yyyy-MM-dd}.xlsx");
@@ -166,6 +169,14 @@ public class OrderTablesTests
             var sheet = engine.Excel.Workbooks.Open(file).Worksheets[0];
             (sheet.Range[2, 1].Text, sheet.Range[3, 1].Text).Should().Be(("Flour", "Salt"), "the blank line between them stays out, as it does of Save");
             (sheet.Range[2, 5].Number, sheet.Range[2, 5].NumberFormat, sheet.Range[2, 6].Number).Should().Be((3d, "#,##0 \"%\"", 2425d));
+
+            await view.InvokeAsync(() => form.SelectedTab = 1);
+            await view.WaitForAssertionAsync(() => Excel().HasAttribute("disabled").Should().BeTrue("nothing came yet, on the Receive tab showing"));
+            form.ReceiveLines.Add(new ReceivedLineRow { OrderLineId = 1, Item = Item(1, "Flour"), Unit = Sack, Quantity = 1m, Location = Warehouse });
+            view.Render();
+            await view.WaitForAssertionAsync(() => Excel().HasAttribute("disabled").Should().BeFalse());
+            await Excel().ClickAsync(new());
+            dialogs.SavesAsked[^1].FileName.Should().Be($"New order Received {DateTime.Today:yyyy-MM-dd}.xlsx");
         }
         finally
         {

@@ -9,47 +9,40 @@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
-            <FormToolbar Save="State!.SaveCommand" SaveIsPrimary="true"
+            <FormToolbar Excel="Excel" Save="State!.SaveCommand" SaveIsPrimary="true"
                          Undo="State!.UndoCommand" Redo="State!.RedoCommand" Revert="State!.RevertCommand" />
         </div>
 
         <div class="section-divider"></div>
 
-        <div class="figure-tiles">
-            <div class="figure-tile tile-rosewater">
-                <div class="figure-label">Standard Unit</div>
-                <div class="figure-value">@(State!.StandardUnit?.Abbreviation ?? "—")</div>
-            </div>
-            <div class="figure-tile tile-peach">
-                <div class="figure-label">Bought In</div>
-                <div class="figure-value">@(State!.PurchasingText ?? "—")</div>
-            </div>
-            <div class="figure-tile tile-yellow">
-                <div class="figure-label">Last Supplier</div>
-                <div class="figure-value">@(State!.LastSupplier ?? "—")</div>
-            </div>
-            <div class="figure-tile tile-mauve">
-                <div class="figure-label">Last Saved</div>
-                <div class="figure-value">@(State!.LastSavedText ?? "—")</div>
-            </div>
-        </div>
+        <FormHeader>
+            <ChildContent>
+                <div class="header-fields">
+                    <label class="form-label" for="item-name">Name</label>
+                    <TextField ID="item-name" @bind-Value="State!.Name" ReadOnly="!CanEdit" CssClass="field-roomy" />
+                </div>
 
-        <div class="header-fields">
-            <label class="form-label" for="item-name">Name</label>
-            <TextField ID="item-name" @bind-Value="State!.Name" ReadOnly="!CanEdit" CssClass="field-roomy" />
+                <div class="header-fields">
+                    <label class="form-label" for="item-category">Category</label>
+                    <PickField TItem="Choice" ID="item-category" Items="State!.Choices.Categories" Value="State!.Category" ValueChanged="State!.CategoryPicker.Pick"
+                               TextOf="c => c.Name" AllowEmpty="true" Disabled="!CanEdit" CssClass="field"
+                               OnArrive="State!.CategoryPicker.Begin" OnTyped="t => State!.CategorySearchText = t" OnLeave="State!.CategoryPicker.CommitAsync"
+                               Tooltip="Type a new name to add" />
 
-            <label class="form-label" for="item-category">Category</label>
-            <PickField TItem="Choice" ID="item-category" Items="State!.Choices.Categories" Value="State!.Category" ValueChanged="State!.CategoryPicker.Pick"
-                       TextOf="c => c.Name" AllowEmpty="true" Disabled="!CanEdit" CssClass="field"
-                       OnArrive="State!.CategoryPicker.Begin" OnTyped="t => State!.CategorySearchText = t" OnLeave="State!.CategoryPicker.CommitAsync"
-                       Tooltip="Type a new name to add" />
-
-            <label class="form-label" for="item-inventory-type">Inventory Type</label>
-            <PickField TItem="TinapayanMMS.Domain.Enums.InventoryType" ID="item-inventory-type" Items="TinapayanMMS.ApplicationCore.Rules.ItemRules.InventoryTypes"
-                       Value="State!.InventoryType" ValueChanged="v => State!.InventoryType = v" TextOf="TinapayanMMS.ApplicationCore.Rules.ItemRules.Words"
-                       Disabled="!CanEdit" CssClass="inventory-type-field"
-                       Tooltip="Non-stocked: stock not tracked" />
-        </div>
+                    <label class="form-label" for="item-inventory-type">Inventory Type</label>
+                    <PickField TItem="TinapayanMMS.Domain.Enums.InventoryType" ID="item-inventory-type" Items="TinapayanMMS.ApplicationCore.Rules.ItemRules.InventoryTypes"
+                               Value="State!.InventoryType" ValueChanged="v => State!.InventoryType = v" TextOf="TinapayanMMS.ApplicationCore.Rules.ItemRules.Words"
+                               Disabled="!CanEdit" CssClass="inventory-type-field"
+                               Tooltip="Non-stocked: stock not tracked" />
+                </div>
+            </ChildContent>
+            <Facts>
+                <Fact Label="Standard Unit" Value="@(State!.StandardUnit?.Abbreviation ?? "—")" />
+                <Fact Label="Bought In" Value="@(State!.PurchasingText ?? "—")" />
+                <Fact Label="Last Saved" Value="@(State!.LastSavedText ?? "—")" />
+                <Fact Label="Last Supplier" Value="@(State!.LastSupplier ?? "—")" />
+            </Facts>
+        </FormHeader>
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
@@ -61,15 +54,15 @@
                 </TabItem>
                 <TabItem>
                     <ChildContent><TabHeader Text="Suppliers" /></ChildContent>
-                    <ContentTemplate><ItemSuppliers State="State!" /></ContentTemplate>
+                    <ContentTemplate><ItemSuppliers @ref="_suppliers" State="State!" /></ContentTemplate>
                 </TabItem>
                 <TabItem>
                     <ChildContent><TabHeader Text="Movement History" /></ChildContent>
-                    <ContentTemplate><ItemMovementHistory State="State!" /></ContentTemplate>
+                    <ContentTemplate><ItemMovementHistory @ref="_movements" State="State!" /></ContentTemplate>
                 </TabItem>
                 <TabItem>
                     <ChildContent><TabHeader Text="Order History" /></ChildContent>
-                    <ContentTemplate><ItemOrderHistory State="State!" /></ContentTemplate>
+                    <ContentTemplate><ItemOrderHistory @ref="_orders" State="State!" /></ContentTemplate>
                 </TabItem>
             </TabItems>
         </SfTab>
@@ -88,6 +81,21 @@
     private StandardUnitConversionDialog? _conversion;
 
     private NewUnitDialog? _newUnit;
+
+    private ItemSuppliers? _suppliers;
+
+    private ItemMovementHistory? _movements;
+
+    private ItemOrderHistory? _orders;
+
+    // The table of the tab showing; Details has none to save.
+    private ExcelTable Excel => State!.SelectedDetailsTab switch
+    {
+        1 => new(State!.TabTitle, "Suppliers", name => _suppliers!.Workbook(name), State!.Suppliers.Count == 0),
+        2 => new(State!.TabTitle, "Movement History", name => _movements!.Workbook(name), State!.Movements.Count == 0),
+        3 => new(State!.TabTitle, "Order History", name => _orders!.Workbook(name), State!.Orders.Count == 0),
+        _ => ExcelTable.None,
+    };
 
     protected override void OnInitialized()
     {

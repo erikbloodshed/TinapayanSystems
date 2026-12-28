@@ -753,34 +753,53 @@ textarea.e-input::placeholder,
     width: 100px;
 }
 
-/* A purchase order's header, as inFlow's: its supplier and when it's expected on the left; on the right its number, date,
-   status and who raised it, two to a row, each label beside its value. In a narrow window they go under the supplier. */
-.order-header {
+/* A form's header (FormHeader), as inFlow's purchase order's: what's typed on the left; on the right its facts, two to a row, each
+   label beside its value: a day and its time fit the first of the two. In a narrow window they go under the fields. */
+.form-header {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 8px 24px;
 }
 
-.order-header-fields {
+/* Never narrower than its widest row, so the facts go under it rather than be drawn over. */
+.form-header-fields {
     flex: 1 1 380px;
+    min-width: min-content;
+}
+
+.form-header-fields .field {
+    min-width: 110px;
+}
+
+.form-header-fields .field-narrow,
+.form-header-fields .field-shelf {
     min-width: 0;
 }
 
-.order-header-fields > .header-fields:first-child {
+.form-header-fields > .header-fields:first-child {
     margin-top: 0;
 }
 
-.order-facts {
+.form-facts {
     flex: none;
     display: grid;
-    grid-template-columns: auto 124px auto 150px;
+    grid-template-columns: auto 144px auto 110px;
     align-items: center;
     gap: 6px 12px;
 }
 
-.order-facts .fact-value {
+.form-facts > .fact-value {
     font-weight: 600;
+}
+
+.form-facts > .starts-row {
+    grid-column: 1;
+}
+
+/* A purchase order's day is typed among its facts. */
+.order-facts {
+    grid-template-columns: auto 124px auto 150px;
 }
 
 /* Under an order's lines: its remarks, and beside them on the right its totals, the total in bold under a rule, with its
@@ -1103,16 +1122,6 @@ textarea.e-input::placeholder,
     width: 48px;
 }
 
-/* What a count sheet says of itself: a day and its time fit the first of a row's two facts, and when it was posted starts a
-   row, with who did it. Its two dates fit beside them. */
-.count-facts {
-    grid-template-columns: auto 144px auto 110px;
-}
-
-.count-facts > .starts-row {
-    grid-column: 1;
-}
-
 .header-fields > .count-location {
     flex: 0 0 240px;
 }
@@ -1144,12 +1153,17 @@ textarea.e-input::placeholder,
 }
 
 /* The helpers above a transfer's lines (Add by Location, From and To): a row of their own, not saved. */
-.line-helpers {
-    margin-bottom: 10px;
+/* A stock transfer's From and To: each location and its shelf under the other's. */
+.place-row > .form-label:first-child {
+    width: 72px;
 }
 
-.line-helpers > .field-shelf {
-    width: 80px;
+.place-row > .e-control-wrapper {
+    flex: 0 0 160px;
+}
+
+.place-row > .field-shelf {
+    flex: 0 0 80px;
 }
 
 /* Settings → Import and Export: a row a list, its Export and Import beside it; the lines an import refused under them. */

@@ -25,7 +25,6 @@
                 <CommandButton Command="State.RemoveReceiveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line"
                                Tooltip="Reverses its stock on Save" />
             }
-            <ExportTableButton Title="Received" Of="@State.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State.ReceiveLines.All(l => l.IsBlank)" />
         </div>
     </div>
     <div class="header-fields tab-footer">
@@ -74,6 +73,9 @@
         $"--receipt-lines-width: {889 - (Fields.Sublocation ? 0 : 97)}px";
 
     private LineGrid<ReceivedLineRow>? _lines;
+
+    /// <summary>What came as shown, for the order's Excel.</summary>
+    internal byte[] Workbook(string name) => _lines!.Workbook(name, l => l.IsBlank);
 
     // The tab's columns: each a box while goods can come in, and text to read while they can't.
     private IReadOnlyList<LineColumn<ReceivedLineRow>> Columns => Fields.Sublocation ? _columnsWithSublocation : _columns;

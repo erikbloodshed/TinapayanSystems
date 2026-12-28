@@ -358,6 +358,32 @@ public class StockControlFormUndoTests
     });
 
     [Test]
+    public Task Add_by_Location_waits_for_the_forms_details_which_would_take_the_place_of_its_lines() => UiThread.RunAsync(async () =>
+    {
+        var held = new TaskCompletionSource();
+        var day = new DateOnly(2026, 12, 9);
+        var stand = new Stand
+        {
+            Held = held,
+            SavedTransfer = new StockTransferDetail(1, null, ReceiptStatus.Draft, day, null, null, null, null, []),
+            SavedCount = new CountSheetDetail(1, "CS-2026-0001", CountSheetStatus.InProgress, day, null, null, null, null, null, null, []),
+        };
+        using var transfers = new StockTransfersState(stand, stand, stand, new InMemoryViewStateStore(), Clock(), Logger);
+        Open(transfers, () => transfers.OpenRecord(1));
+        using var sheets = Counting(stand);
+        var (transfer, sheet) = (transfers.Form!, sheets.Form!);
+        transfer.From = sheet.Location = Stand.Choices.Locations[0];
+        (transfer.AddByLocationCommand.CanExecute(), sheet.AddByLocationCommand.CanExecute()).Should().Be((false, false));
+
+        held.SetResult();
+        await Settle.UntilAsync(transfer, () => transfer.AreDetailsReady);
+        await Settle.UntilAsync(sheet, () => sheet.AreDetailsReady);
+        transfer.From = sheet.Location = Stand.Choices.Locations[0];
+
+        (transfer.AddByLocationCommand.CanExecute(), sheet.AddByLocationCommand.CanExecute()).Should().Be((true, true));
+    });
+
+    [Test]
     public Task A_reopened_sheet_expects_what_was_there_but_for_what_it_posted_itself() => UiThread.RunAsync(async () =>
     {
         // Sugar: 12 expected and 10 counted, so 2 went out and 10 is there now. Flour's shelf B2, 5 taken out, is on no line any more.
@@ -812,9 +838,22 @@ public class StockControlFormUndoTests
 
         public Task DeleteAsync(int id, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        Task<IReadOnlyList<StockTransferSummary>> IStockTransferQueries.ListAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StockTransferSummary>>([]);
+        Task<IReadOnlyList<StockTransferSummary>> IStockTransferQueries.ListAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StockTransferSummary>>(SavedTransfer is { } s ? [new StockTransferSummary(s.Id, s.Number, s.Status, s.TransferredOn, s.Remarks, s.UpdatedAt)] : []);
 
-        Task<StockTransferDetail> IStockTransferQueries.GetAsync(int id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public StockTransferDetail? SavedTransfer { get; init; }
+
+        /// <summary>What a form's details wait for as it opens; none, so they come at once.</summary>
+        public TaskCompletionSource? Held { get; init; }
+
+        private async Task<T> OnceLetGoAsync<T>(T? saved)
+            where T : class
+        {
+            await (Held?.Task ?? Task.CompletedTask);
+            return saved ?? throw new NotSupportedException();
+        }
+
+        Task<StockTransferDetail> IStockTransferQueries.GetAsync(int id, CancellationToken cancellationToken) => OnceLetGoAsync(SavedTransfer);
 
         public Task<int> SaveAsync(StockTransferSaveRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
 
@@ -829,8 +868,7 @@ public class StockControlFormUndoTests
         /// <summary>What was last sent to save.</summary>
         public CountSheetSaveRequest? SentCount { get; private set; }
 
-        Task<CountSheetDetail> ICountSheetQueries.GetAsync(int id, CancellationToken cancellationToken) =>
-            SavedCount is { } saved ? Task.FromResult(saved) : throw new NotSupportedException();
+        Task<CountSheetDetail> ICountSheetQueries.GetAsync(int id, CancellationToken cancellationToken) => OnceLetGoAsync(SavedCount);
 
         public Task<int> SaveAsync(CountSheetSaveRequest request, CancellationToken cancellationToken)
         {

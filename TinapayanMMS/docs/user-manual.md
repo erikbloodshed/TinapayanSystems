@@ -87,12 +87,16 @@ it, so everyone sees the same stock.
 - **Find** (the magnifier in the title bar, or **Ctrl+K** anywhere): type part of an item's, supplier's or screen's name, or of a
   form's number (PO-2026, MT-0012), and press **Enter** to open the best match on its own screen. Up and Down pick
   another.
-- **A form's buttons** are in one order on every form: **Print**, **Copy to New**, **Save**, **Undo**, **Redo**, **Revert** and **Delete**, those
+- **A form's buttons** are in one order on every form: **Print**, **Export to Excel**, **Copy to New**, **Save**, **Undo**, **Redo**, **Revert** and **Delete**, those
   it has, then its own, with the one that finishes it (**Post**, **Transfer**, **Return**, **Complete**) last.
 - **Print**: every form but an item's has a printer button first. It shows the form's slip as it is on the screen now, with
   lines to sign at the foot; a form not yet numbered is marked as a draft. A count sheet prints **blind, for counting**
   (without what the system holds) or **with expected quantities**. Each report's **Print** prints its table as you have
   it sorted and filtered. In the preview, **Print** opens Windows' print dialog, and **Export to PDF** saves a PDF.
+- **Export to Excel**, beside Print, saves the form's lines as a workbook, in the order shown, where the Save dialog says. On a form with
+  tabs (an item, a supplier, a purchase order) it saves the table of the tab you're on, and is grey on a tab without one.
+- **The top of a form** has what you type on the left, and on the right what the form says of itself: its number, its status, who made it
+  and when it was posted. **Remarks** are under its lines.
 
 ## 3. Settings
 
@@ -347,8 +351,8 @@ unit (**Non-stocked** for an item whose stock isn't kept). Type part of a name i
   like it, with "Copy" after its name). A move or a rename is saved at once; the bar under the list says what moved, with
   **Undo** to take it back. Categories themselves are added, renamed and deleted in **Settings → Categories**.
 
-An item's tab has its **Name**, **Category** and **Inventory Type** at the top, under its figures, and two tabs along the bottom. Above the
-figures: **Save** (Ctrl+S), **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to how it was last saved).
+An item's tab has its **Name**, **Category** and **Inventory Type** at the top, with its units, its last supplier and when it was last saved beside them, and its tabs along the bottom. Above
+them: **Export to Excel**, **Save** (Ctrl+S), **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** (back to how it was last saved).
 
 - **Name**: an item's own, and no two items share one, whatever their capitals.
 - **Category**: pick one, or type a name that isn't one yet and leave the box: you're asked whether to add it (with the
@@ -422,20 +426,20 @@ figures: **Save** (Ctrl+S), **Undo** (Ctrl+Z), **Redo** (Ctrl+Y) and **Revert** 
   per sk*: the item's purchasing unit, or its standard unit if it has none. An order in another unit is worked out to it, and so are the
   prices here when you save the item with another purchasing unit. To put a price right, correct it on the order it came on, or import it
   (Settings → Import and Export, Supplier Catalogs). Taking a delivery off the Receive tab gives the price back to the delivery before
-  it, or to the price you imported; with neither left, the supplier goes. Click a heading to sort, and **Excel** saves the table as a workbook.
+  it, or to the price you imported; with neither left, the supplier goes. Click a heading to sort, and **Export to Excel** at the top saves the table.
 - **Movement History**, as inFlow's: a table of every movement of its stock, oldest first, with its date, what it was,
   the form that made it, where it went from and to, what came in, what went out, the balance after it and who posted it.
   A material transfer or a return to storage shows the department it went to or came back from. Click a purchase
   order's, a material transfer's or a return's number to open it.
   Empty rows fill the tab under the lines; nothing is typed here. Click a heading to sort by it, again to turn the order
-  about, and once more for the order the movements came in; what's empty stays at the bottom. **Excel**, under the table,
-  saves it as a workbook in the order shown, where the Save dialog says. How much is at each place is the
+  about, and once more for the order the movements came in; what's empty stays at the bottom. **Export to Excel** at the top
+  saves it in the order shown. How much is at each place is the
   Details tab's **Storage** table.
 - **Order History**, as inFlow's: a row for each line naming the item on a purchase order or a material transfer, oldest
   first, with the order's date and number, whether it's a purchase order or a material transfer, the supplier or
   department, its status (Open, Completed, Cancelled, Draft, Transferred…), the quantity and unit, and a purchase order's
   unit price, with any VAT in it, before discount. Click the number to open it. Purchase orders show only to someone with the
-  right to see them, and material transfers likewise. It sorts and saves to **Excel** as Movement History does.
+  right to see them, and material transfers likewise. It sorts and saves to Excel as Movement History does.
 
 A unit, category, supplier or location an item uses can't be deleted, and a location holding stock stays in use. An item's
 standard unit changes only on the Items screen once it has stock or is on a form, as that's where its conversion is asked:
@@ -475,7 +479,7 @@ without one, and one that's there keeps its price. Correcting the price on an or
 the delivery was expected, how much of it has come and its total with discounts and tax. Click a number to open the order.
 It needs the Purchase Orders right's View.
 
-Click a heading in either to sort by it, and **Excel** to save the table.
+Click a heading in either to sort by it, and **Export to Excel**, beside **Save** at the top, to save the table.
 
 ## 6. Purchase Orders
 
@@ -531,8 +535,7 @@ Receive once the order's completed).
     given free.
   - **Amount**: the quantity times the price, less the discount.
 
-  **Excel**, under the table, saves the lines as a workbook, as they're typed, where the Save dialog says. The Receive
-  tab and a return's lines have it too. Where one of these tables can't be typed into (a cancelled order's lines, a
+  **Export to Excel** at the top saves the lines as they're typed, or what came while the Receive tab shows. Where one of these tables can't be typed into (a cancelled order's lines, a
   completed order's Receive tab, a returned return's lines, or without the right to change them), it's text to read:
   click a heading to sort by it, again to turn the order about, and once more for the lines' own order, and Excel saves
   the order shown. A table you can type into keeps the order its lines are saved in.
@@ -647,8 +650,8 @@ it, or **+** for a new one.
   Receive tab is: empty rows wait under them to the foot of the table, the next opening once the row above has its
   item. **Insert Line** (or the **Insert** key) puts a blank row in above the one picked, **Remove Line** takes the row picked
   away, and a row is dragged by its row header. A row left blank between two others isn't passed by: Save asks for its
-  item. With more lines than fit, the table scrolls by itself. **Excel**, under it, saves the lines
-  as a workbook.
+  item. With more lines than fit, the table scrolls by itself. **Export to Excel** at
+  the top saves the lines.
   - **Item**: pick it, and the line starts in its issuing unit (a bag, say); switch the **Unit** to another of its units
     if you like, and type the **Quantity**.
   - **Location**: where it's taken from, each place listed with what's there now (*Warehouse/A1 · 80 kg*). It starts at the
@@ -695,7 +698,7 @@ listed in a table, sorted and searched as Purchase Orders' is (section 6): **Num
   what other returns took, is refused, and so is more than a place has to send back.
 - **Reopen** (asks first) unlocks a returned one; change it and **Return** again, and only the difference moves, as a
   transfer's does.
-- **Excel**, under the lines, saves them as a workbook; once it's returned, a click on a heading sorts them, as on a
+- **Export to Excel** at the top saves its lines; once it's returned, a click on a heading sorts them, as on a
   purchase order.
 - **Print** previews its slip.
 
@@ -711,7 +714,7 @@ The lines of all four are typed straight into the table, as a purchase order's a
 (section 6): empty rows wait under them to the foot of the card, the next opening once the row above has its item.
 **Insert Line** (or the **Insert** key) puts a blank row in above the one picked, **Remove Line** takes the row picked away,
 and a row is dragged by its row header to another place. A row left blank between two others isn't passed by: Save asks for
-its item. **Excel**, under the lines, saves them as a workbook. Once a form is posted, a click on a heading
+its item. **Export to Excel** at the top saves the lines. Once a form is posted, a click on a heading
 sorts its lines.
 
 - **Wastage** records stock that's spoiled, spilled or past its date. For each line, pick the item, then the place it's
@@ -737,7 +740,7 @@ sorts its lines.
   A completed sheet is locked. **Reopen** it to correct a count, or to add or take off lines: stock stays as it is until you press
   **Complete** again, which posts only what changed. A line you take off gets its stock back. A line added to a reopened sheet expects what
   would be there had the sheet posted nothing. **Cancel Count** on a reopened sheet puts back all it posted. A cancelled sheet can be reopened too.
-- **Transfers** move stock from one place to another. Pick **From** and **To** above the table (and a shelf, if you like),
+- **Transfers** move stock from one place to another. Pick **From** and **To** at the top (and a shelf, if you like),
   then **Add by Location** to bring every item at the From place, or add lines one at a time. Type how much of each moves.
   **Post** numbers it (ST-2026-0001) and moves it at once.
 

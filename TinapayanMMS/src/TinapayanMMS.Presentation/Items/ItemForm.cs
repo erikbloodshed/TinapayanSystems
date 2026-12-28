@@ -248,7 +248,7 @@ public sealed partial class ItemForm : RecordScreenState<ItemFormSnapshot>, ITab
     /// <summary>Who it last came from, as receiving set it.</summary>
     public string? LastSupplier => _saved?.LastSupplierId is { } id ? Choices.Suppliers.FirstOrDefault(s => s.Id == id)?.Name : null;
 
-    public string? LastSavedText => _saved?.UpdatedAt?.ToString("MMM d, yyyy h:mm tt", System.Globalization.CultureInfo.CurrentCulture);
+    public string? LastSavedText => TimeText.Of(_saved?.UpdatedAt);
 
     private string? Worth(UnitOfMeasureDetail? unit, decimal? factor) =>
         unit is null || StandardUnit is null || factor is not > 0m ? null : UnitConversionRules.Describe(unit.Abbreviation, factor.Value, StandardUnit.Abbreviation);

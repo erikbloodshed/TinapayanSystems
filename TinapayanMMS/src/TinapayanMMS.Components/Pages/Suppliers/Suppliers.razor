@@ -5,7 +5,7 @@
 @inject CurrentUserState CurrentUser
 
 @* The Suppliers screen: the suppliers down the left, the one picked in a form beside them. A supplier who isn't used any
-   more is made inactive, never deleted, so its receipts keep its name. The form's tabs, along its foot as an item's:
+   more is made inactive, never deleted, so its receipts keep its name. Over the form its Save and Excel; its tabs, along its foot as an item's:
    Information, which Save writes, and two tables to read, Supplier's Products and Order History. *@
 <div class="card-wrap">
     <section class="card list-card users-list">
@@ -36,7 +36,10 @@
     </section>
 
     <section class="card supplier-form">
-        <h2 class="section-header">@(State!.Picked is null ? "New Supplier" : State.Picked.Name)</h2>
+        <div class="header-title-row">
+            <h2 class="section-header">@(State!.Picked is null ? "New Supplier" : State.Picked.Name)</h2>
+            <FormToolbar Excel="Excel" Save="@(_canEdit ? State!.SaveCommand : null)" SaveIsPrimary="true" />
+        </div>
         <SfTab @bind-SelectedItem="State!.SelectedTab" HeaderPlacement="HeaderPosition.Bottom" LoadOn="ContentLoad.Init" CssClass="details-tabs">
             <TabItems>
                 <TabItem>
@@ -45,11 +48,11 @@
                 </TabItem>
                 <TabItem>
                     <ChildContent><TabHeader Text="Supplier's Products" /></ChildContent>
-                    <ContentTemplate><SupplierProducts State="State!" /></ContentTemplate>
+                    <ContentTemplate><SupplierProducts @ref="_products" State="State!" /></ContentTemplate>
                 </TabItem>
                 <TabItem>
                     <ChildContent><TabHeader Text="Order History" /></ChildContent>
-                    <ContentTemplate><SupplierOrderHistory State="State!" CanViewOrders="_canViewOrders" /></ContentTemplate>
+                    <ContentTemplate><SupplierOrderHistory @ref="_orders" State="State!" CanViewOrders="_canViewOrders" /></ContentTemplate>
                 </TabItem>
             </TabItems>
         </SfTab>
@@ -60,6 +63,20 @@
     private bool _canEdit;
 
     private bool _canViewOrders;
+
+    private SupplierProducts? _products;
+
+    private SupplierOrderHistory? _orders;
+
+    // The table of the tab showing; Information has none to save.
+    private ExcelTable Excel => State!.SelectedTab switch
+    {
+        1 => new(NameOfPicked, "Products", name => _products!.Workbook(name), State!.Products.Count == 0),
+        2 => new(NameOfPicked, "Order History", name => _orders!.Workbook(name), State!.Orders.Count == 0),
+        _ => ExcelTable.None,
+    };
+
+    private string NameOfPicked => State!.Picked?.Name ?? string.Empty;
 
     /// <summary>The supplier in the address, once it has been opened: until then the form has another, which the address doesn't follow.</summary>
     private int? _opened;

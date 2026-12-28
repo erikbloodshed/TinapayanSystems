@@ -5,13 +5,13 @@
 
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
-@* One tab of the Transfers view: the transfer's header (the day, remarks), From and To to help with the lines (From
+@* One tab of the Transfers view: the transfer's header (the day), with From and To to help with the lines (From
    narrows the places and Add by Location brings everything there; To is where each new line goes), then its lines typed straight
    into, each an item at a place, where it goes and how much. A posted transfer only shows. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
-            <FormToolbar OnPrint="Print" Save="@(Editable ? State!.SaveCommand : null)" SaveTooltip="Save Draft"
+            <FormToolbar OnPrint="Print" Excel="Excel" Save="@(Editable ? State!.SaveCommand : null)" SaveTooltip="Save Draft"
                          Undo="@(Editable ? State!.UndoCommand : null)" Redo="@(Editable ? State!.RedoCommand : null)" Revert="@(Editable ? State!.RevertCommand : null)"
                          Delete="@(Editable ? State!.DeleteCommand : null)">
                 @if (Editable)
@@ -23,53 +23,45 @@
 
         <div class="section-divider"></div>
 
-        <div class="figure-tiles">
-            <div class="figure-tile tile-rosewater">
-                <div class="figure-label">Number</div>
-                <div class="figure-value">@(State!.Number ?? "Given on posting")</div>
-            </div>
-            <div class="figure-tile @(State!.IsPosted ? "tile-teal" : "tile-yellow")">
-                <div class="figure-label">Step</div>
-                <div class="figure-value">@(State!.IsPosted ? "Posted" : "Draft")</div>
-            </div>
-            @if (State!.PostedText is { } posted)
-            {
-                <div class="figure-tile tile-mauve">
-                    <div class="figure-label">Posted</div>
-                    <div class="figure-value figure-small">@posted</div>
+        <FormHeader>
+            <ChildContent>
+                <div class="header-fields">
+                    <label class="form-label" for="st-date">Transferred</label>
+                    <DateField ID="st-date" Value="State!.TransferredOnValue" ValueChanged="d => State!.TransferredOnValue = d" ReadOnly="!Editable" />
                 </div>
-            }
-        </div>
 
-        <div class="header-fields">
-            <label class="form-label" for="st-date">Transferred</label>
-            <DateField ID="st-date" Value="State!.TransferredOnValue" ValueChanged="d => State!.TransferredOnValue = d" ReadOnly="!Editable" />
+                @if (Editable)
+                {
+                    @* From and To are helpers, not saved: no undo step of their own. *@
+                    <CascadingValue Value="(IUndoRecorder?)null">
+                        <div class="header-fields place-row">
+                            <label class="form-label" for="st-from">From</label>
+                            <PickField TItem="LocationDetail" ID="st-from" Items="State!.Choices.Locations" TextOf="l => l.Name" AllowEmpty="true"
+                                       Value="State!.From" ValueChanged="v => State!.From = v" Tooltip="Filters source places" />
+                            <TextField ID="st-from-shelf" @bind-Value="State!.FromSublocation" CssClass="field-shelf" Tooltip="For Add by Location" />
+                            <CommandButton Command="State!.AddByLocationCommand" Icon="AppIcon.Add" Label="Add by Location" />
+                        </div>
 
-            <label class="form-label" for="st-remarks">Remarks</label>
-            <TextField ID="st-remarks" @bind-Value="State!.Remarks" ReadOnly="!Editable" CssClass="field" />
-        </div>
+                        <div class="header-fields place-row">
+                            <label class="form-label" for="st-to">To</label>
+                            <PickField TItem="LocationDetail" ID="st-to" Items="State!.LocationsFor(State!.To)" TextOf="l => l.Name" AllowEmpty="true"
+                                       Value="State!.To" ValueChanged="v => State!.To = v" Tooltip="Default for new lines" />
+                            <TextField ID="st-to-shelf" @bind-Value="State!.ToSublocation" CssClass="field-shelf" Tooltip="Default for new lines" />
+                        </div>
+                    </CascadingValue>
+                }
+            </ChildContent>
+            <Facts>
+                <Fact Label="Transfer #" Value="@(State!.Number ?? "Given on posting")" />
+                <Fact Label="Status" Value="@(State!.IsPosted ? "Posted" : "Draft")" />
+                <Fact Label="Posted" Value="@State!.PostedText" />
+                <Fact Label="Posted By" Value="@State!.PostedBy" />
+            </Facts>
+        </FormHeader>
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
         <div class="tab-card tab-card-fill">
-            @if (Editable)
-            {
-                @* From and To are helpers, not saved: no undo step of their own. *@
-                <CascadingValue Value="(IUndoRecorder?)null">
-                    <div class="header-fields line-helpers">
-                        <label class="form-label" for="st-from">From</label>
-                        <PickField TItem="LocationDetail" ID="st-from" Items="State!.Choices.Locations" TextOf="l => l.Name" AllowEmpty="true" CssClass="field-narrow-pick"
-                                   Value="State!.From" ValueChanged="v => State!.From = v" Tooltip="Filters source places" />
-                        <TextField ID="st-from-shelf" @bind-Value="State!.FromSublocation" CssClass="field-shelf" Tooltip="For Add by Location" />
-                        <CommandButton Command="State!.AddByLocationCommand" Icon="AppIcon.Add" Label="Add by Location" />
-
-                        <label class="form-label" for="st-to">To</label>
-                        <PickField TItem="LocationDetail" ID="st-to" Items="State!.LocationsFor(State!.To)" TextOf="l => l.Name" AllowEmpty="true" CssClass="field-narrow-pick"
-                                   Value="State!.To" ValueChanged="v => State!.To = v" Tooltip="Default for new lines" />
-                        <TextField ID="st-to-shelf" @bind-Value="State!.ToSublocation" CssClass="field-shelf" Tooltip="Default for new lines" />
-                    </div>
-                </CascadingValue>
-            }
             <div class="table-card-lines transfer-lines">
                 @* As a purchase order's lines: empty rows to the foot of the card, the next opening once the line above it has its item. *@
                 <LineGrid @ref="_lines" TRow="StockTransferLineRow" Items="State!.Lines" Columns="_columns" NewItem="@(Editable ? State!.NewLine : null)" Fills="true" ReadOnly="!Editable"
@@ -82,9 +74,11 @@
                         <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync" Tooltip="Insert key" />
                         <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
                     }
-                    <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                 </div>
             </div>
+            <FormRow Label="Remarks" For="st-remarks">
+                <TextField ID="st-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="!Editable" />
+            </FormRow>
         </div>
     </section>
 </CascadingValue>
@@ -96,6 +90,8 @@
     private bool Editable => CurrentUser.CanEdit(AccessArea.StockControl) && !State!.IsPosted;
 
     private LineGrid<StockTransferLineRow>? _lines;
+
+    private ExcelTable Excel => new(State!.TabTitle, "Lines", name => _lines!.Workbook(name, l => l.IsBlank), State!.Lines.All(l => l.IsBlank));
 
     // The lines' columns: each a box while the transfer takes typing, and text to read once it's posted.
     private readonly IReadOnlyList<LineColumn<StockTransferLineRow>> _columns;

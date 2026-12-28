@@ -72,7 +72,7 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
         DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(EditingId, this), () => EditingId != 0 && !IsPosted);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
         RemoveLineCommand = ScreenCommand.Of(() => Lines.Remove(SelectedLine!), () => SelectedLine is not null && !IsPosted);
-        AddByLocationCommand = ScreenCommand.Of(AddByLocation, () => From is not null && !IsPosted);
+        AddByLocationCommand = ScreenCommand.Of(AddByLocation, () => From is not null && AreDetailsReady && !IsPosted);
     }
 
     /// <summary>Adds a line for every item with stock at From (on its shelf, when one is typed), all of it, going To.</summary>
@@ -182,9 +182,10 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
 
     public string? Number => _saved?.Number;
 
-    public string? PostedText => _saved is { PostedAt: { } at, PostedBy: var by }
-        ? $"{at.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture)} by {by}"
-        : null;
+    /// <summary>When it was posted.</summary>
+    public string? PostedText => TimeText.Of(_saved?.PostedAt);
+
+    public string? PostedBy => _saved?.PostedBy;
 
     private DateOnly _transferredOn;
 
@@ -311,6 +312,7 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
         RaisePropertyChanged(nameof(IsPosted));
         RaisePropertyChanged(nameof(Number));
         RaisePropertyChanged(nameof(PostedText));
+        RaisePropertyChanged(nameof(PostedBy));
         RaisePropertyChanged(nameof(TabTitle));
     }
 

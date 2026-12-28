@@ -256,10 +256,10 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     public string? RaisedText => _saved?.CreatedBy;
 
-    /// <summary>Who decided, and when: "Dec 9, 2026 10:11 AM by Quality".</summary>
-    public string? DecidedText => _saved is { PostedAt: { } at, PostedBy: var by }
-        ? $"{at.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture)} by {by}"
-        : null;
+    /// <summary>When it was posted, or declined.</summary>
+    public string? DecidedText => TimeText.Of(_saved?.PostedAt);
+
+    public string? DecidedBy => _saved?.PostedBy;
 
     private DateOnly _adjustedOn;
 
@@ -382,7 +382,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     private void RaiseSavedChanged()
     {
-        foreach (var name in new[] { nameof(Status), nameof(StatusText), nameof(IsEditable), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(DecidedText), nameof(TabTitle) })
+        foreach (var name in new[] { nameof(Status), nameof(StatusText), nameof(IsEditable), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(DecidedText), nameof(DecidedBy), nameof(TabTitle) })
         {
             RaisePropertyChanged(name);
         }

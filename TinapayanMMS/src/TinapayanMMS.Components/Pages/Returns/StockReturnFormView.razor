@@ -4,7 +4,7 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Returns view (docs/adr/0050): the return's buttons (those its status and the user's rights allow), its
-   figures, its header (which way it goes, the supplier or the department, the day, the reference), then its lines typed
+   header (which way it goes, the supplier or the department, the day, the reference), then its lines typed
    straight into, each what it takes back: a received line of the supplier's orders, or a transferred line of the
    department's transfers. Save keeps it as a draft and moves no stock; Return moves its lines and locks it, its empty rows
    drawn closed (LineGrid's ClosedRows) and its lines as text, sorted by a click on a heading; Reopen unlocks it, and the next Return moves only what changed. Who it's for is
@@ -12,7 +12,7 @@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
-            <FormToolbar OnPrint="Print" Save="@(State!.CanEditLines ? State!.SaveCommand : null)" SaveTooltip="Save Draft"
+            <FormToolbar OnPrint="Print" Excel="Excel" Save="@(State!.CanEditLines ? State!.SaveCommand : null)" SaveTooltip="Save Draft"
                          Undo="@(State!.CanEditLines ? State!.UndoCommand : null)" Redo="@(State!.CanEditLines ? State!.RedoCommand : null)" Revert="@(State!.CanEditLines ? State!.RevertCommand : null)"
                          Delete="@(State!.CanEditLines ? State!.DeleteCommand : null)">
                 @if (State!.CanEditLines)
@@ -28,52 +28,43 @@
 
         <div class="section-divider"></div>
 
-        <div class="figure-tiles">
-            <div class="figure-tile tile-rosewater">
-                <div class="figure-label">Number</div>
-                <div class="figure-value">@(State!.Number ?? "Given on saving")</div>
-            </div>
-            <div class="figure-tile tile-yellow">
-                <div class="figure-label">Status</div>
-                <div class="figure-value">@State!.StatusText</div>
-            </div>
-            @if (State!.RaisedText is { } raised)
-            {
-                <div class="figure-tile tile-mauve">
-                    <div class="figure-label">Typed In By</div>
-                    <div class="figure-value figure-small">@raised</div>
+        <FormHeader>
+            <ChildContent>
+                <div class="header-fields">
+                    <label class="form-label" for="rtn-direction">Return To</label>
+                    <PickField TItem="ReturnDirection" ID="rtn-direction" Items="StockReturnForm.Directions" Value="State!.Direction" ValueChanged="v => State!.Direction = v"
+                               TextOf="StockReturnForm.DirectionText" Disabled="!State!.CanPickParty" CssClass="field-narrow-pick"
+                               Tooltip="Supplier: stock out. Storage: stock in." />
+
+                    @if (State!.Direction == ReturnDirection.ToSupplier)
+                    {
+                        <label class="form-label" for="rtn-supplier">Supplier</label>
+                        <PickField TItem="Choice" ID="rtn-supplier" Items="State!.Suppliers" Value="State!.Supplier" ValueChanged="v => State!.Supplier = v"
+                                   TextOf="c => c.Name" Disabled="!State!.CanPickParty" CssClass="field field-wide" />
+                    }
+                    else
+                    {
+                        <label class="form-label" for="rtn-department">Department</label>
+                        <PickField TItem="DepartmentDetail" ID="rtn-department" Items="State!.Departments" Value="State!.Department" ValueChanged="v => State!.Department = v"
+                                   TextOf="d => d.Name" Disabled="!State!.CanPickParty" CssClass="field" />
+                    }
                 </div>
-            }
-        </div>
 
-        <div class="header-fields">
-            <label class="form-label" for="rtn-direction">Return To</label>
-            <PickField TItem="ReturnDirection" ID="rtn-direction" Items="StockReturnForm.Directions" Value="State!.Direction" ValueChanged="v => State!.Direction = v"
-                       TextOf="StockReturnForm.DirectionText" Disabled="!State!.CanPickParty" CssClass="field-narrow-pick"
-                       Tooltip="Supplier: stock out. Storage: stock in." />
+                <div class="header-fields">
+                    <label class="form-label" for="rtn-date">Date</label>
+                    <DateField ID="rtn-date" Value="State!.ReturnedOnValue" ValueChanged="d => State!.ReturnedOnValue = d" ReadOnly="!State!.CanEditLines" />
 
-            @if (State!.Direction == ReturnDirection.ToSupplier)
-            {
-                <label class="form-label" for="rtn-supplier">Supplier</label>
-                <PickField TItem="Choice" ID="rtn-supplier" Items="State!.Suppliers" Value="State!.Supplier" ValueChanged="v => State!.Supplier = v"
-                           TextOf="c => c.Name" Disabled="!State!.CanPickParty" CssClass="field field-wide" />
-            }
-            else
-            {
-                <label class="form-label" for="rtn-department">Department</label>
-                <PickField TItem="DepartmentDetail" ID="rtn-department" Items="State!.Departments" Value="State!.Department" ValueChanged="v => State!.Department = v"
-                           TextOf="d => d.Name" Disabled="!State!.CanPickParty" CssClass="field" />
-            }
-        </div>
-
-        <div class="header-fields">
-            <label class="form-label" for="rtn-date">Date</label>
-            <DateField ID="rtn-date" Value="State!.ReturnedOnValue" ValueChanged="d => State!.ReturnedOnValue = d" ReadOnly="!State!.CanEditLines" />
-
-            <label class="form-label" for="rtn-reference">Reference</label>
-            <TextField ID="rtn-reference" @bind-Value="State!.Reference" ReadOnly="!State!.CanEditLines" CssClass="field-narrow"
-                       Tooltip="Return slip number" />
-        </div>
+                    <label class="form-label" for="rtn-reference">Reference</label>
+                    <TextField ID="rtn-reference" @bind-Value="State!.Reference" ReadOnly="!State!.CanEditLines" CssClass="field-narrow"
+                               Tooltip="Return slip number" />
+                </div>
+            </ChildContent>
+            <Facts>
+                <Fact Label="Return #" Value="@(State!.Number ?? "Given on saving")" />
+                <Fact Label="Status" Value="@State!.StatusText" />
+                <Fact Label="Typed In By" Value="@State!.RaisedText" />
+            </Facts>
+        </FormHeader>
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
@@ -91,7 +82,6 @@
                         <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync" Tooltip="Insert key" />
                         <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
                     }
-                    <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                 </div>
             </div>
             <FormRow Label="Remarks" For="rtn-remarks">
@@ -108,6 +98,8 @@
     private ReceivingFields Fields => State!.Choices.Fields;
 
     private LineGrid<ReturnLineRow>? _lines;
+
+    private ExcelTable Excel => new(State!.TabTitle, "Lines", name => _lines!.Workbook(name, l => l.IsBlank), State!.Lines.All(l => l.IsBlank));
 
     // Insert Line: a blank line above the one picked, or at the bottom, its Item taking the cursor; one undo step.
     private Task InsertLineAsync() => _lines?.InsertLineAsync() ?? Task.CompletedTask;

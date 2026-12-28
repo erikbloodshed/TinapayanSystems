@@ -1,0 +1,16 @@
+@* A form's header, under its buttons, the same on every form: what's typed on the left, in rows of header-fields; what it says of
+   itself on the right as text, two Facts to a row: its number, its status, who made it. In a narrow window they go under the
+   fields. *@
+<div class="form-header">
+    <div class="form-header-fields">@ChildContent</div>
+    <div class="form-facts @FactsClass">@Facts</div>
+</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public RenderFragment? Facts { get; set; }
+
+    /// <summary>The facts' own columns, where the form's need other widths.</summary>
+    [Parameter] public string? FactsClass { get; set; }
+}

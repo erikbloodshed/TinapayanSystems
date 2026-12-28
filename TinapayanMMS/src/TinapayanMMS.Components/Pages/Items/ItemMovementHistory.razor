@@ -8,9 +8,6 @@
     <div class="table-card-lines history-lines movement-lines">
         <LineGrid @ref="_grid" TRow="StockCardLine" Items="State.Movements" Columns="_columns" ReadOnly="true" RowHeaders="false" Fills="true" />
     </div>
-    <div class="lines-footer">
-        <ExportTableButton Title="Movement History" Of="@State.TabTitle" Workbook="name => _grid!.Workbook(name)" Disabled="State.Movements.Count == 0" />
-    </div>
 </div>
 
 @code {
@@ -19,6 +16,9 @@
     private readonly IReadOnlyList<LineColumn<StockCardLine>> _columns;
 
     private LineGrid<StockCardLine>? _grid;
+
+    /// <summary>The table as shown, for the form's Excel.</summary>
+    internal byte[] Workbook(string name) => _grid!.Workbook(name);
 
     public ItemMovementHistory() => _columns =
     [

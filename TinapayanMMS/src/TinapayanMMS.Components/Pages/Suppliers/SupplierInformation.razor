@@ -1,4 +1,4 @@
-@* A supplier's Information tab (Suppliers): who they are, how they're bought from, and Save. *@
+@* A supplier's Information tab (Suppliers): who they are, how they're bought from, which the form's Save writes. *@
 <div class="tab-card supplier-information">
     <FormRow Label="Name" For="supplier-name">
         <TextField ID="supplier-name" Value="@State.Name" ValueChanged="v => State.Name = v" ReadOnly="!CanEdit" />
@@ -36,13 +36,6 @@
     <FormRow Label="Status">
         <SfCheckBox @bind-Checked="State.IsActive" Disabled="!CanEdit" Label="Active" />
     </FormRow>
-
-    @if (CanEdit)
-    {
-        <div class="button-row form-extra">
-            <SaveButton Command="State.SaveCommand" Label="Save" />
-        </div>
-    }
 </div>
 
 @code {

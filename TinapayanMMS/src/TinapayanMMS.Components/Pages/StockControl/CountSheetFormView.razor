@@ -12,7 +12,7 @@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
-            <FormToolbar OnPrint="Print" Save="@(State!.IsEditable ? State!.SaveCommand : null)"
+            <FormToolbar OnPrint="Print" Excel="Excel" Save="@(State!.IsEditable ? State!.SaveCommand : null)"
                          Undo="@(State!.IsEditable ? State!.UndoCommand : null)" Redo="@(State!.IsEditable ? State!.RedoCommand : null)" Revert="@(State!.IsEditable ? State!.RevertCommand : null)">
                 @if (State!.IsEditable && State!.EditingId != 0)
                 {
@@ -31,8 +31,8 @@
 
         <div class="section-divider"></div>
 
-        <div class="order-header">
-            <div class="order-header-fields">
+        <FormHeader>
+            <ChildContent>
                 <div class="header-fields">
                     <label class="form-label" for="cs-date">Counted</label>
                     <DateField ID="cs-date" Value="State!.CountedOnValue" ValueChanged="d => State!.CountedOnValue = d" ReadOnly="!State!.IsEditable" />
@@ -54,29 +54,15 @@
                         </div>
                     </CascadingValue>
                 }
-            </div>
-
-            <div class="order-facts count-facts">
-                <span class="form-label">Count #</span>
-                <span class="fact-value">@(State!.Number ?? "Given on saving")</span>
-
-                <span class="form-label">Status</span>
-                <span class="fact-value">@State!.StatusText</span>
-
-                @if (State!.StartedText is { } started)
-                {
-                    <span class="form-label">Started</span>
-                    <span class="fact-value">@started</span>
-                }
-                @if (State!.PostedText is { } posted)
-                {
-                    <span class="form-label starts-row">Posted</span>
-                    <span class="fact-value">@posted</span>
-                    <span class="form-label">Posted By</span>
-                    <span class="fact-value">@State!.PostedBy</span>
-                }
-            </div>
-        </div>
+            </ChildContent>
+            <Facts>
+                <Fact Label="Count #" Value="@(State!.Number ?? "Given on saving")" />
+                <Fact Label="Status" Value="@State!.StatusText" />
+                <Fact Label="Started" Value="@State!.StartedText" />
+                <Fact Label="Posted" Value="@State!.PostedText" StartsRow="true" />
+                <Fact Label="Posted By" Value="@State!.PostedBy" />
+            </Facts>
+        </FormHeader>
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
@@ -93,7 +79,6 @@
                         <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync" Tooltip="Insert key" />
                         <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
                     }
-                    <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                 </div>
             </div>
             <FormRow Label="Remarks" For="cs-remarks">
@@ -108,6 +93,8 @@
     private RowHandlers Cells => _cells ??= new(this);
 
     private LineGrid<CountSheetLineRow>? _lines;
+
+    private ExcelTable Excel => new(State!.TabTitle, "Lines", name => _lines!.Workbook(name, l => l.IsBlank), State!.Lines.All(l => l.IsBlank));
 
     // The lines' columns: each a box while the sheet takes typing, and text to read once it's completed.
     private readonly IReadOnlyList<LineColumn<CountSheetLineRow>> _columns;

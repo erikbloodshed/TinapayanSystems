@@ -82,7 +82,7 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
             () => AreDetailsReady && !History.IsDirty && CanReopen);
         RevertCommand = new ScreenCommand(() => RunSafelyAsync(RevertToSavedAsync), () => History.IsDirty);
         RemoveLineCommand = ScreenCommand.Of(() => AsUndoStep(RemoveLine), () => SelectedLine is not null && IsEditable);
-        AddByLocationCommand = new ScreenCommand(() => RunSafelyAsync(AddByLocationAsync), () => Location is not null && IsEditable);
+        AddByLocationCommand = new ScreenCommand(() => RunSafelyAsync(AddByLocationAsync), () => Location is not null && AreDetailsReady && IsEditable);
     }
 
     // The day is in the question, and is the one sent: a day typed so the box can't read it counts as blank, which is today.
@@ -175,14 +175,12 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
 
     public string? Number => _saved?.Number;
 
-    public string? StartedText => TimeText(_saved?.StartedAt);
+    public string? StartedText => TimeText.Of(_saved?.StartedAt);
 
     /// <summary>When its differences last went into stock.</summary>
-    public string? PostedText => TimeText(_saved?.CompletedAt);
+    public string? PostedText => TimeText.Of(_saved?.CompletedAt);
 
     public string? PostedBy => _saved?.CompletedBy;
-
-    private static string? TimeText(DateTime? at) => at?.ToString("MMM d, yyyy h:mm tt", CultureInfo.CurrentCulture);
 
     private DateOnly _countedOn;
 

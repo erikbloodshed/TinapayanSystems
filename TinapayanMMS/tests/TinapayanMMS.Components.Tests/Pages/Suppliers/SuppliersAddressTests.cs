@@ -70,6 +70,25 @@ public class SuppliersAddressTests
         Address(context).Should().Be("suppliers/2");
     }
 
+    [Test]
+    public async Task Save_and_Excel_are_over_the_form_and_Excel_waits_for_a_tab_with_a_table()
+    {
+        await using var context = NewContext();
+        var (page, state) = Open(context, 1);
+        AngleSharp.Dom.IElement Excel() => page.Find(".supplier-form > .header-title-row [data-title='Export to Excel']");
+        page.FindAll(".supplier-form > .header-title-row button").Should().HaveCount(2);
+        Excel().HasAttribute("disabled").Should().BeTrue("Information has no table");
+
+        await page.InvokeAsync(() =>
+        {
+            state.Products.ReplaceWith([new SupplierCatalogLine(4, "Flour", 1250m, "sk", new DateOnly(2026, 12, 22))]);
+            state.SelectedTab = 1;
+        });
+        await page.WaitForAssertionAsync(() => Excel().HasAttribute("disabled").Should().BeFalse());
+        await page.InvokeAsync(() => state.SelectedTab = 2);
+        await page.WaitForAssertionAsync(() => Excel().HasAttribute("disabled").Should().BeTrue("nothing was ordered from them"));
+    }
+
     private static BunitContext NewContext()
     {
         var context = AppServices.NewContext();

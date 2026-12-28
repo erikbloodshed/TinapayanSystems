@@ -6,13 +6,13 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Wastage or Adjustments view: the form's buttons (those its step and the user's rights allow), its
-   figures, its header, then its lines typed straight into. A wastage line is an item at a place, how much was wasted and
+   header, then its lines typed straight into. A wastage line is an item at a place, how much was wasted and
    why; an adjustment's line is an item at a place it's at, or a new place (its location and shelf typed), and its new
    quantity or the difference (docs/adr/0049). Post numbers it and puts it into stock at once: nothing waits for an approval (docs/adr/0041). *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
-            <FormToolbar OnPrint="Print" Save="@(State!.IsEditable ? State!.SaveCommand : null)" SaveTooltip="Save Draft"
+            <FormToolbar OnPrint="Print" Excel="Excel" Save="@(State!.IsEditable ? State!.SaveCommand : null)" SaveTooltip="Save Draft"
                          Undo="@(State!.IsEditable ? State!.UndoCommand : null)" Redo="@(State!.IsEditable ? State!.RedoCommand : null)" Revert="@(State!.IsEditable ? State!.RevertCommand : null)"
                          Delete="@(State!.IsEditable ? State!.DeleteCommand : null)">
                 @if (State!.IsEditable)
@@ -24,43 +24,25 @@
 
         <div class="section-divider"></div>
 
-        <div class="figure-tiles">
-            <div class="figure-tile tile-rosewater">
-                <div class="figure-label">Number</div>
-                <div class="figure-value">@(State!.Number ?? "Given on posting")</div>
-            </div>
-            <div class="figure-tile @(State!.Status == AdjustmentStatus.Posted ? "tile-teal" : "tile-yellow")">
-                <div class="figure-label">Step</div>
-                <div class="figure-value">@State!.StatusText</div>
-            </div>
-            @if (State!.DecidedText is { } decided)
-            {
-                <div class="figure-tile tile-teal">
-                    <div class="figure-label">@(State!.Status == AdjustmentStatus.Declined ? "Declined" : "Posted")</div>
-                    <div class="figure-value figure-small">@decided</div>
+        <FormHeader>
+            <ChildContent>
+                <div class="header-fields">
+                    <label class="form-label" for="adj-date">@(State!.IsWastage ? "Wasted" : "Adjusted")</label>
+                    <DateField ID="adj-date" Value="State!.AdjustedOnValue" ValueChanged="d => State!.AdjustedOnValue = d" ReadOnly="!State!.IsEditable" />
                 </div>
-            }
-            @if (State!.RaisedText is { } raised)
-            {
-                <div class="figure-tile tile-mauve">
-                    <div class="figure-label">Raised By</div>
-                    <div class="figure-value figure-small">@raised</div>
-                </div>
-            }
-        </div>
+            </ChildContent>
+            <Facts>
+                <Fact Label="@(State!.IsWastage ? "Wastage #" : "Adjustment #")" Value="@(State!.Number ?? "Given on posting")" />
+                <Fact Label="Status" Value="@State!.StatusText" />
+                <Fact Label="@Decided" Value="@State!.DecidedText" />
+                <Fact Label="@($"{Decided} By")" Value="@State!.DecidedBy" />
+                <Fact Label="Raised By" Value="@State!.RaisedText" />
+            </Facts>
+        </FormHeader>
         @if (State!.Reason is { } reason)
         {
             <p class="form-reason">@reason</p>
         }
-
-        <div class="header-fields">
-            <label class="form-label" for="adj-date">@(State!.IsWastage ? "Wasted" : "Adjusted")</label>
-            <DateField ID="adj-date" Value="State!.AdjustedOnValue" ValueChanged="d => State!.AdjustedOnValue = d" ReadOnly="!State!.IsEditable" />
-
-            <label class="form-label" for="adj-remarks">Remarks</label>
-            <TextField ID="adj-remarks" @bind-Value="State!.Remarks" ReadOnly="!State!.IsEditable" CssClass="field"
-                       Tooltip="@(State!.IsWastage ? "Cause of wastage" : "Reason for adjustment")" />
-        </div>
     </section>
 
     <section class="card tabs-card @(State!.AreDetailsReady ? "" : "details-pending")">
@@ -77,9 +59,12 @@
                         <ActionButton Icon="AppIcon.Add" Label="Insert Line" OnClick="InsertLineAsync" Tooltip="Insert key" />
                         <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line" />
                     }
-                    <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                 </div>
             </div>
+            <FormRow Label="Remarks" For="adj-remarks">
+                <TextField ID="adj-remarks" Rows="2" @bind-Value="State!.Remarks" ReadOnly="!State!.IsEditable"
+                           Tooltip="@(State!.IsWastage ? "Cause of wastage" : "Reason for adjustment")" />
+            </FormRow>
         </div>
     </section>
 </CascadingValue>
@@ -88,9 +73,13 @@
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);
 
+    private string Decided => State!.Status == AdjustmentStatus.Declined ? "Declined" : "Posted";
+
     private static readonly WastageReason?[] Reasons = [.. StockAdjustmentForm.Reasons.Select(r => (WastageReason?)r)];
 
     private LineGrid<StockAdjustmentLineRow>? _lines;
+
+    private ExcelTable Excel => new(State!.TabTitle, "Lines", name => _lines!.Workbook(name, l => l.IsBlank), State!.Lines.All(l => l.IsBlank));
 
     // The lines' columns: each a box while the form takes typing, and text to read once it's posted.
     private IReadOnlyList<LineColumn<StockAdjustmentLineRow>> Columns => State!.IsWastage ? _wastageColumns : _adjustmentColumns;

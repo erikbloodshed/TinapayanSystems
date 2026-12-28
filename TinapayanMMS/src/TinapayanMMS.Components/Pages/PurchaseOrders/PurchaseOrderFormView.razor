@@ -18,7 +18,7 @@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <section class="card header-card">
         <div class="header-title-row">
-            <FormToolbar OnPrint="Print" Copy="@(State!.CanEdit ? State!.CopyCommand : null)"
+            <FormToolbar OnPrint="Print" Excel="Excel" Copy="@(State!.CanEdit ? State!.CopyCommand : null)"
                          Save="@(CanSave ? State!.SaveCommand : null)" SaveLabel="@(State!.EditingId == 0 ? "Save" : null)" SaveIsPrimary="@(State!.EditingId == 0)"
                          Undo="@(CanSave ? State!.UndoCommand : null)" Redo="@(CanSave ? State!.RedoCommand : null)" Revert="@(CanSave ? State!.RevertCommand : null)"
                          Delete="@(State!.IsAdministrator || (State!.EditingId != 0 && State!.Number is null) ? State!.DeleteCommand : null)" />
@@ -26,8 +26,8 @@
 
         <div class="section-divider"></div>
 
-        <div class="order-header">
-            <div class="order-header-fields">
+        <FormHeader FactsClass="order-facts">
+            <ChildContent>
                 <div class="header-fields">
                     <label class="form-label" for="po-supplier">Supplier</label>
                     <PickField TItem="Choice" ID="po-supplier" Items="State!.Choices.Suppliers.Where(s => s.IsActive || s == State!.Supplier)" Value="State!.Supplier"
@@ -37,25 +37,15 @@
                     <DateField ID="po-expected" Value="State!.ExpectedOn" ValueChanged="d => State!.ExpectedOn = d" AllowEmpty="true"
                                ReadOnly="@(!State!.CanEditOrder)" />
                 </div>
-            </div>
-
-            <div class="order-facts">
-                <span class="form-label">Order #</span>
-                <span class="fact-value">@(State!.Number ?? "Given on saving")</span>
-
+            </ChildContent>
+            <Facts>
+                <Fact Label="Order #" Value="@(State!.Number ?? "Given on saving")" />
                 <label class="form-label" for="po-date">Date</label>
                 <DateField ID="po-date" Value="State!.OrderedOnValue" ValueChanged="d => State!.OrderedOnValue = d" ReadOnly="!State!.CanEditOrder" />
-
-                <span class="form-label">Status</span>
-                <span class="fact-value">@State!.StatusText</span>
-
-                @if (State!.RaisedText is { } raised)
-                {
-                    <span class="form-label">Raised By</span>
-                    <span class="fact-value">@raised</span>
-                }
-            </div>
-        </div>
+                <Fact Label="Status" Value="@State!.StatusText" />
+                <Fact Label="Raised By" Value="@State!.RaisedText" />
+            </Facts>
+        </FormHeader>
         @if (State!.Reason is { } reason)
         {
             <p class="form-reason">@reason</p>
@@ -71,7 +61,7 @@
                 </TabItem>
                 <TabItem>
                     <ChildContent><TabHeader Text="Receive" IconCss="@LightOf(State!.ReceiveLight)" /></ChildContent>
-                    <ContentTemplate><PurchaseOrderReceiveTab State="State!" /></ContentTemplate>
+                    <ContentTemplate><PurchaseOrderReceiveTab @ref="_receive" State="State!" /></ContentTemplate>
                 </TabItem>
             </TabItems>
         </SfTab>
@@ -80,6 +70,13 @@
 
 @code {
     private bool CanSave => State!.CanEditOrder || State!.CanReceive;
+
+    private PurchaseOrderReceiveTab? _receive;
+
+    // The table of the tab showing: Purchase's lines, or Receive's.
+    private ExcelTable Excel => State!.SelectedTab == 0
+        ? new(State!.TabTitle, "Lines", name => _lines!.Workbook(name, l => l.IsBlank), State!.Lines.All(l => l.IsBlank))
+        : new(State!.TabTitle, "Received", name => _receive!.Workbook(name), State!.ReceiveLines.All(l => l.IsBlank));
 
     // The order's own lines and remarks: its Purchase tab. Goods are received on the Receive tab, a row at a time; Receive
     // Everything brings in all that's still to come at once (docs/adr/0027).
@@ -105,7 +102,6 @@
                             <CommandButton Command="State!.RemoveLineCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove Line"
                                            Tooltip="Not after goods are received" />
                         }
-                        <ExportTableButton Title="Lines" Of="@State!.TabTitle" Workbook="name => _lines!.Workbook(name, l => l.IsBlank)" Disabled="State!.Lines.All(l => l.IsBlank)" />
                     </div>
                 </div>
                 @{ var totals = State!.Totals; }

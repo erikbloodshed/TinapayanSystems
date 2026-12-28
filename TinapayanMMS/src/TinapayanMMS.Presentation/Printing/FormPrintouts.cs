@@ -151,8 +151,8 @@ public static class FormPrintouts
         return Form(
             $"{(form.IsWastage ? "Wastage Report" : "Stock Adjustment")} {form.Number}", form.Number, printedAt,
             [
-                new(form.IsWastage ? "Wasted" : "Adjusted", Day(form.AdjustedOnValue)), new("Step", form.StatusText), new("Raised by", form.RaisedText ?? ""),
-                new("Decided", form.DecidedText ?? ""), new("Remarks", form.Remarks),
+                new(form.IsWastage ? "Wasted" : "Adjusted", Day(form.AdjustedOnValue)), new("Status", form.StatusText), new("Raised by", form.RaisedText ?? ""),
+                new("Decided", TimeAndName(form.DecidedText, form.DecidedBy)), new("Remarks", form.Remarks),
             ],
             table,
             ["Prepared by", "Approved by"]);
@@ -184,7 +184,7 @@ public static class FormPrintouts
             $"Count Sheet {form.Number}{(blind ? " (blind)" : "")}", form.Number, printedAt,
             [
                 new("Counted", Day(form.CountedOnValue)), new("Date Completed", Day(form.CompletedOn)), new("Status", form.StatusText),
-                new("Started", form.StartedText ?? ""), new("Posted", form.PostedText is { } at ? $"{at} by {form.PostedBy}" : ""),
+                new("Started", form.StartedText ?? ""), new("Posted", TimeAndName(form.PostedText, form.PostedBy)),
             ],
             new PrintedTable(
                 null,
@@ -198,7 +198,7 @@ public static class FormPrintouts
         ArgumentNullException.ThrowIfNull(form);
         return Form(
             $"Stock Transfer {form.Number}", form.Number, printedAt,
-            [new("Transferred", Day(form.TransferredOnValue)), new("Posted", form.PostedText ?? ""), new("Remarks", form.Remarks)],
+            [new("Transferred", Day(form.TransferredOnValue)), new("Posted", TimeAndName(form.PostedText, form.PostedBy)), new("Remarks", form.Remarks)],
             new PrintedTable(
                 null,
                 [new("Item"), new("From"), new("To"), new("Quantity", IsNumber: true), new("Unit")],
@@ -225,4 +225,7 @@ public static class FormPrintouts
     private static string Quantity(decimal? value) => value?.ToString("#,0.####", CultureInfo.CurrentCulture) ?? "";
 
     private static string Money(decimal? value) => value?.ToString("N2", CultureInfo.CurrentCulture) ?? "";
+
+    // "Dec 9, 2026 10:11 AM by Quality"; empty before it's done.
+    private static string TimeAndName(string? at, string? by) => at is null ? "" : $"{at} by {by}";
 }

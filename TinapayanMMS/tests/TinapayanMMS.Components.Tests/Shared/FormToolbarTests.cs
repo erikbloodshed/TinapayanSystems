@@ -17,9 +17,9 @@ public class FormToolbarTests
         await using var context = AppServices.NewContext();
         var bar = context.Render<FormToolbar>(p => p
             .Add(b => b.Delete, Any).Add(b => b.Revert, Any).Add(b => b.Redo, Any).Add(b => b.Undo, Any).Add(b => b.Save, Any).Add(b => b.Copy, Any)
-            .Add(b => b.OnPrint, EventCallback.Factory.Create(this, () => { })).AddChildContent("<button>Post</button>"));
+            .Add(b => b.Excel, new ExcelTable("PO-2026-0001", "Lines", _ => [], IsEmpty: false)).Add(b => b.OnPrint, EventCallback.Factory.Create(this, () => { })).AddChildContent("<button>Post</button>"));
 
-        Names(bar).Should().Equal("Print", "Copy to New", "Save (Ctrl+S)", "Undo (Ctrl+Z)", "Redo (Ctrl+Y)", "Revert", "Delete", "Post");
+        Names(bar).Should().Equal("Print", "Export to Excel", "Copy to New", "Save (Ctrl+S)", "Undo (Ctrl+Z)", "Redo (Ctrl+Y)", "Revert", "Delete", "Post");
     }
 
     [Test]
@@ -39,6 +39,18 @@ public class FormToolbarTests
         Directory.EnumerateFiles(pages, "*.razor", SearchOption.AllDirectories)
             .Where(page => File.ReadAllText(page).Contains("AppIcon.Undo", StringComparison.Ordinal))
             .Select(Path.GetFileName).Should().BeEmpty();
+    }
+
+    [Test]
+    [Arguments("<ExportTableButton", "a form's Excel is among its buttons, never under a table")]
+    [Arguments("figure-tile", "a form says what it is as text, in its FormHeader")]
+    public void No_page_has(string markup, string because)
+    {
+        var pages = Path.Combine(RepositoryRoot(), "src", "TinapayanMMS.Components", "Pages");
+
+        Directory.EnumerateFiles(pages, "*.razor", SearchOption.AllDirectories)
+            .Where(page => File.ReadAllText(page).Contains(markup, StringComparison.Ordinal))
+            .Select(Path.GetFileName).Should().BeEmpty(because);
     }
 
     private static string RepositoryRoot()

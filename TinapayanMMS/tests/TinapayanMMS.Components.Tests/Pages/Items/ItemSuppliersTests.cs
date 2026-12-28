@@ -1,6 +1,7 @@
 using System.Globalization;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Syncfusion.Blazor.Navigations;
 using Syncfusion.XlsIO;
 using Tinapayan.Shared.Components.App;
 using Tinapayan.Shared.Testing.Components;
@@ -52,11 +53,13 @@ public class ItemSuppliersTests
         var dialogs = (FakeFileDialogs)context.Services.GetRequiredService<IFileDialogs>();
         dialogs.SaveAnswer = Path.Combine(Path.GetTempPath(), $"mms-suppliers-{Guid.NewGuid():N}.xlsx");
         var form = NewForm(context);
-        var tab = Render(context, form);
+        form.SelectedDetailsTab = 1;
+        var view = context.RenderingAsTheWebView().Render<ItemFormView>(p => p.Add(v => v.Form, form));
+        context.Render(view.FindComponents<TabItem>()[1].Instance.ContentTemplate);
 
         try
         {
-            await tab.FindAll(".lines-footer button")[^1].ClickAsync(new());
+            await view.Find(".header-card [data-title='Export to Excel']").ClickAsync(new());
 
             dialogs.SavesAsked.Select(s => s.FileName).Should().Equal($"Flour Suppliers {DateTime.Today:yyyy-MM-dd}.xlsx");
             using var engine = new ExcelEngine();

@@ -5,9 +5,6 @@
     <div class="table-card-lines history-lines">
         <LineGrid @ref="_grid" TRow="SupplierCatalogLine" Items="State.Products" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" />
     </div>
-    <div class="lines-footer">
-        <ExportTableButton Title="Products" Of="@(State.Picked?.Name ?? string.Empty)" Workbook="name => _grid!.Workbook(name)" Disabled="State.Products.Count == 0" />
-    </div>
 </div>
 
 @code {
@@ -23,6 +20,9 @@
     ];
 
     private LineGrid<SupplierCatalogLine>? _grid;
+
+    /// <summary>The table as shown, for the form's Excel.</summary>
+    internal byte[] Workbook(string name) => _grid!.Workbook(name);
 
     [Parameter, EditorRequired] public SuppliersState State { get; set; } = null!;
 }

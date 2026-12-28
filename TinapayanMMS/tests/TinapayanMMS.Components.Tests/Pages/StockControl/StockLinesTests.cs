@@ -44,7 +44,8 @@ public class StockLinesTests
     {
         view.FindAll($".tab-card-fill > {lines} tr.fill-row").Should().ContainSingle("empty rows go to the foot of the card");
         view.FindAll($"{lines} tr.add-row").Should().ContainSingle().Which.HasAttribute("inert").Should().BeFalse();
-        Labels(view).Should().Equal("Insert Line", "Remove Line", "Excel");
+        Labels(view).Should().Equal("Insert Line", "Remove Line");
+        view.FindAll(".header-card [data-title='Export to Excel']").Should().ContainSingle().Which.HasAttribute("disabled").Should().BeTrue("there's no line yet");
     }
 
     [Test]
@@ -69,6 +70,18 @@ public class StockLinesTests
         await using var context = AppServices.NewContext().RenderingAsTheWebView();
         var form = await NewFormAsync<StockReturnsState, StockReturnForm>(context, s => s.List.NewFormCommand);
         ShouldBeTypedAsAnOrders(Show<StockReturnFormView, StockReturnForm>(context, form), ".return-lines");
+    }
+
+    [Test]
+    public async Task A_transfers_header_has_its_day_and_where_its_lines_go_and_says_its_number_and_status()
+    {
+        await using var context = AppServices.NewContext().RenderingAsTheWebView();
+        var form = await NewFormAsync<StockTransfersState, StockTransferForm>(context, s => s.List.NewFormCommand);
+        var view = Show<StockTransferFormView, StockTransferForm>(context, form);
+
+        view.FindAll(".header-card label").Select(l => l.TextContent.Trim()).Should().Equal("Transferred", "From", "To");
+        view.FindAll(".tabs-card label").Select(l => l.TextContent.Trim()).Should().Equal("Remarks");
+        view.FindAll(".form-facts > span").Select(l => l.TextContent.Trim()).Should().Equal("Transfer #", "Given on posting", "Status", "Draft");
     }
 
     [Test]
@@ -107,7 +120,8 @@ public class StockLinesTests
         view.FindAll(".transfer-lines input").Should().BeEmpty();
         view.FindAll(".transfer-lines tr.add-row").Should().BeEmpty();
         view.FindAll(".transfer-lines tr.fill-row").Should().ContainSingle();
-        Labels(view).Should().Equal("Excel");
+        Labels(view).Should().BeEmpty();
+        view.FindAll(".header-card [data-title='Export to Excel']").Should().ContainSingle();
         await view.FindAll(".transfer-lines .sort-heading")[4].ClickAsync(new());
         view.FindAll(".transfer-lines tbody tr:not(.fill-row)").Select(r => (r.Children[1].TextContent.Trim(), r.Children[2].TextContent.Trim()))
             .Should().Equal(("Flour", "Warehouse/B2"), ("Yeast", "Warehouse/A1"));
@@ -124,7 +138,6 @@ public class StockLinesTests
         view.FindAll(".count-lines thead th").Select(h => h.TextContent.Trim()).Should().Equal("", "Item", "Place", "Expected", "Counted", "Difference", "Unit");
         view.FindAll(".header-card label").Select(l => l.TextContent.Trim()).Should().Equal("Counted", "Date Completed", "Location");
         view.FindAll(".tabs-card label").Select(l => l.TextContent.Trim()).Should().Equal("Remarks");
-        view.FindAll(".figure-tile").Should().BeEmpty();
         view.FindAll(".header-card .command-label").Select(l => l.TextContent.Trim()).Should().Contain("Add by Location").And.NotContain("Start Count");
     }
 
@@ -140,7 +153,8 @@ public class StockLinesTests
 
         view.FindAll(".count-lines input").Should().BeEmpty();
         view.FindAll("#cs-location").Should().BeEmpty();
-        Labels(view).Should().Equal("Excel");
+        Labels(view).Should().BeEmpty();
+        view.FindAll(".header-card [data-title='Export to Excel']").Should().ContainSingle();
         view.FindAll(".count-lines tbody tr:not(.fill-row) td").Select(c => c.TextContent.Trim()).Should().ContainInOrder("Yeast", "Warehouse/A1", "30", "12", "-18");
     }
 
@@ -168,8 +182,8 @@ public class StockLinesTests
         var view = Show<CountSheetFormView, CountSheetForm>(context, state.Form!);
 
         view.FindAll(".header-card .command-label").Select(l => l.TextContent.Trim()).Should().Contain("Reopen").And.NotContain("Complete");
-        view.FindAll(".order-facts .form-label").Select(l => l.TextContent.Trim()).Should().Equal("Count #", "Status", "Started", "Posted", "Posted By");
-        view.FindAll(".order-facts .fact-value").Select(l => l.TextContent.Trim()).Should().Equal(
+        view.FindAll(".form-facts .form-label").Select(l => l.TextContent.Trim()).Should().Equal("Count #", "Status", "Started", "Posted", "Posted By");
+        view.FindAll(".form-facts .fact-value").Select(l => l.TextContent.Trim()).Should().Equal(
             "CS-2026-0001", "Completed", "Dec 28, 2026 9:00 AM", "Dec 28, 2026 5:00 PM", "Ana Cruz");
         view.FindAll(".count-lines input").Should().BeEmpty();
     }

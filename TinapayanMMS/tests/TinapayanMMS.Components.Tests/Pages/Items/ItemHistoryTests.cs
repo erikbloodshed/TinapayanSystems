@@ -1,6 +1,7 @@
 using System.Globalization;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Syncfusion.Blazor.Navigations;
 using Syncfusion.XlsIO;
 using Tinapayan.Shared.Components.App;
 using Tinapayan.Shared.Components.Controls;
@@ -30,6 +31,17 @@ public class ItemHistoryTests
         form.Name = "Flour 1/2";
         return form;
     }
+
+    /// <summary>The item's form with its Movement History showing, drawn by itself as Syncfusion's tabs draw theirs only once their script has run in a page.</summary>
+    private static IRenderedComponent<ItemFormView> MovementHistoryOf(BunitContext context, ItemForm form)
+    {
+        form.SelectedDetailsTab = 2;
+        var view = context.Render<ItemFormView>(p => p.Add(v => v.Form, form));
+        context.Render(view.FindComponents<TabItem>()[2].Instance.ContentTemplate);
+        return view;
+    }
+
+    private static AngleSharp.Dom.IElement Excel(IRenderedComponent<ItemFormView> view) => view.Find(".header-card [data-title='Export to Excel']");
 
     [Test]
     public async Task Movement_history_links_each_form_leaves_out_what_did_not_move_and_sorts()
@@ -76,11 +88,11 @@ public class ItemHistoryTests
         form.Movements.ReplaceWith([Received, Transferred]);
         List<(NoticeKind, string?)> notices = [];
         context.Services.GetRequiredService<Notices>().Changed += (kind, message) => notices.Add((kind, message));
-        var tab = context.Render<ItemMovementHistory>(p => p.Add(t => t.State, form));
+        var view = MovementHistoryOf(context.RenderingAsTheWebView(), form);
 
         try
         {
-            await tab.Find(".lines-footer button").ClickAsync(new());
+            await Excel(view).ClickAsync(new());
 
             dialogs.SavesAsked.Should().Equal(($"Flour 1-2 Movement History {DateTime.Today:yyyy-MM-dd}.xlsx", ExcelWorkbook.Kind));
             notices.Should().ContainSingle().Which.Item1.Should().Be(NoticeKind.Success);
@@ -104,12 +116,17 @@ public class ItemHistoryTests
         List<(NoticeKind Kind, string? Message)> notices = [];
         context.Services.GetRequiredService<Notices>().Changed += (kind, message) => notices.Add((kind, message));
 
-        var tab = context.Render<ItemMovementHistory>(p => p.Add(t => t.State, form));
-        tab.Find(".lines-footer button").HasAttribute("disabled").Should().BeTrue();
+        var view = MovementHistoryOf(context.RenderingAsTheWebView(), form);
+        Excel(view).HasAttribute("disabled").Should().BeTrue();
 
         form.Movements.ReplaceWith([Received]);
-        tab.Render();
-        await tab.Find(".lines-footer button").ClickAsync(new());
+        view.Render();
+        await view.WaitForAssertionAsync(() => Excel(view).HasAttribute("disabled").Should().BeFalse());
+        await view.InvokeAsync(() => form.SelectedDetailsTab = 0);
+        await view.WaitForAssertionAsync(() => Excel(view).HasAttribute("disabled").Should().BeTrue("Details has no table to save"));
+        await view.InvokeAsync(() => form.SelectedDetailsTab = 2);
+        await view.WaitForAssertionAsync(() => Excel(view).HasAttribute("disabled").Should().BeFalse());
+        await Excel(view).ClickAsync(new());
         notices.Should().ContainSingle().Which.Should().Match<(NoticeKind Kind, string? Message)>(n => n.Kind == NoticeKind.Error && n.Message!.StartsWith("Movement History couldn't be saved"));
     }
 
@@ -141,19 +158,21 @@ public class ItemHistoryTests
         context.Services.AddSingleton<IFileDialogs>(dialog);
         var form = NewForm(context);
         form.Movements.ReplaceWith([Received]);
-        var tab = context.Render<ItemMovementHistory>(p => p.Add(t => t.State, form));
+        var tab = MovementHistoryOf(context.RenderingAsTheWebView(), form);
         var click = tab.FindComponent<ExportTableButton>().FindComponent<ActionButton>().Instance.OnClick;
 
         // Both clicks are the button's own as it was drawn, as a double-click's second is, sent before it's drawn disabled.
         var first = tab.InvokeAsync(() => click.InvokeAsync());
         var second = tab.InvokeAsync(() => click.InvokeAsync());
 
+        // The second has nothing to wait for; one that asked too would wait for the answer.
+        await second.WaitAsync(TimeSpan.FromSeconds(30));
         dialog.Asked.Should().Be(1);
-        await tab.WaitForAssertionAsync(() => tab.Find(".lines-footer button").HasAttribute("disabled").Should().BeTrue());
+        await tab.WaitForAssertionAsync(() => Excel(tab).HasAttribute("disabled").Should().BeTrue());
 
         dialog.Answer.SetResult(null);
         await Task.WhenAll(first, second);
-        await tab.WaitForAssertionAsync(() => tab.Find(".lines-footer button").HasAttribute("disabled").Should().BeFalse("cancelled, it can be asked for again"));
+        await tab.WaitForAssertionAsync(() => Excel(tab).HasAttribute("disabled").Should().BeFalse("cancelled, it can be asked for again"));
     }
 
     [Test]

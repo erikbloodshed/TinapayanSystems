@@ -1,0 +1,17 @@
+@* One of a form's facts (FormHeader): its label, and its value as text; nothing while there's no value. *@
+@if (Value is not null)
+{
+    <span class="form-label @(StartsRow ? "starts-row" : null)">@Label</span>
+    <span class="fact-value" data-title="@Tooltip">@Value</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string? Value { get; set; }
+
+    [Parameter] public string? Tooltip { get; set; }
+
+    /// <summary>Whether it begins a row, whatever is before it.</summary>
+    [Parameter] public bool StartsRow { get; set; }
+}

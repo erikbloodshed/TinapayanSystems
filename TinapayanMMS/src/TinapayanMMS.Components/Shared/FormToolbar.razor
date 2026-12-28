@@ -1,10 +1,14 @@
-@* A form's buttons, above its header, in one order on every form: Print, Copy, Save, Undo, Redo, Revert and Delete, then what's the
+@* A form's buttons, above its header, in one order on every form: Print, Excel, Copy, Save, Undo, Redo, Revert and Delete, then what's the
    form's own (its content), the step that finishes it last, in the accent. A button whose command isn't given isn't there: a
    form gives those its step and the user's rights allow. *@
 <div class="button-row">
     @if (OnPrint.HasDelegate)
     {
         <ActionButton Icon="AppIcon.Print" Tooltip="Print" OnClick="OnPrint" />
+    }
+    @if (Excel is { } table)
+    {
+        <ExportTableButton Of="@table.Of" Title="@table.Title" Workbook="table.Workbook" Disabled="table.IsEmpty" />
     }
     @if (Copy is { } copy)
     {
@@ -35,6 +39,9 @@
 
 @code {
     [Parameter] public EventCallback OnPrint { get; set; }
+
+    /// <summary>The table Excel saves; a form without one has no Excel.</summary>
+    [Parameter] public ExcelTable? Excel { get; set; }
 
     [Parameter] public ScreenCommand? Copy { get; set; }
 

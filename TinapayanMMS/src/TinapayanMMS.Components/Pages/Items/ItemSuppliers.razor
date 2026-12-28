@@ -5,15 +5,15 @@
     <div class="table-card-lines supplier-lines">
         <LineGrid @ref="_grid" TRow="CatalogRow" Items="State.Suppliers" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" />
     </div>
-    <div class="lines-footer">
-        <ExportTableButton Title="Suppliers" Of="@State.TabTitle" Workbook="name => _grid!.Workbook(name)" Disabled="State.Suppliers.Count == 0" />
-    </div>
 </div>
 
 @code {
     private static readonly LineColumn<CatalogRow> Supplier = new("Supplier", r => r.Supplier);
 
     private LineGrid<CatalogRow>? _grid;
+
+    /// <summary>The table as shown, for the form's Excel.</summary>
+    internal byte[] Workbook(string name) => _grid!.Workbook(name);
 
     [Parameter, EditorRequired] public ItemForm State { get; set; } = null!;
 
