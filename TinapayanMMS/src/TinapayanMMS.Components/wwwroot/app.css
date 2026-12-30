@@ -807,6 +807,33 @@ input.e-input,
     width: 100px;
 }
 
+/* A form's buttons (FormToolbar) and its header are one card, a gap between them. A button with only an icon is flat until it's
+   pointed at; one with a name keeps its border, and the step that finishes the form its colour. The gap makes the lines 16px
+   higher up than the rule that was there did: whole pixels at a display scale of 125%, where 15 blurred the tables' lines. */
+.header-card > .header-title-row {
+    margin-bottom: 9px;
+}
+
+.header-title-row .e-btn.icon-only:not(.e-primary) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+.header-title-row .e-btn.icon-only:not(.e-primary):hover:not(:disabled) {
+    background: var(--hover-background);
+}
+
+.header-title-row .e-btn.icon-only:not(.e-primary):active:not(:disabled) {
+    background: var(--card-border);
+}
+
+/* The keys' ring: the theme's is a shadow, which being flat takes off. */
+.header-title-row .e-btn.icon-only:not(.e-primary):focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
 /* A form's header (FormHeader), as inFlow's purchase order's: what's typed on the left; on the right its facts, two to a row, each
    label beside its value: a day and its time fit the first of the two. In a narrow window they go under the fields. */
 .form-header {
@@ -841,6 +868,10 @@ input.e-input,
     grid-template-columns: auto 144px auto 110px;
     align-items: center;
     gap: 6px 12px;
+}
+
+.form-header .form-label {
+    color: var(--muted-foreground);
 }
 
 .form-facts > .fact-value {
@@ -904,9 +935,15 @@ input.e-input,
 }
 
 .order-totals .grand {
+    font-size: 15px;
     font-weight: 700;
     border-top: 1px solid var(--card-border);
     padding-top: 4px;
+}
+
+/* The tab showing at a form's foot is its accent text and line, without the theme's box around it. */
+.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-item.e-active {
+    border-color: transparent;
 }
 
 /* A purchase order's tab's light (TabHeader's icon), as inFlow's: red while there's nothing on it, yellow while it's under
@@ -1248,7 +1285,8 @@ input.e-input,
     margin-bottom: 6px;
     padding: 0 4px 0 10px;
     border-radius: 10px;
-    background: var(--tile-rosewater);
+    background: var(--accent-soft);
+    color: var(--accent-foreground);
     font-size: 12px;
     font-weight: 600;
 }

@@ -24,8 +24,6 @@
                          Delete="@(State!.IsAdministrator || (State!.EditingId != 0 && State!.Number is null) ? State!.DeleteCommand : null)" />
         </div>
 
-        <div class="section-divider"></div>
-
         <FormHeader FactsClass="order-facts">
             <ChildContent>
                 <div class="header-fields">
