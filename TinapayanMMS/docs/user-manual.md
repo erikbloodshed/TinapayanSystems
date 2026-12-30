@@ -97,6 +97,8 @@ it, so everyone sees the same stock.
   tabs (an item, a supplier, a purchase order) it saves the table of the tab you're on, and is grey on a tab without one.
 - **The top of a form** has what you type on the left, and on the right what the form says of itself: its number, its status, who made it
   and when it was posted. **Remarks** are under its lines.
+- **A status's colour**, in a list of forms and on a form, says how far along it is: grey is a draft, blue is open or being counted, amber
+  is partly or all received, green is finished, and red is cancelled or declined.
 
 ## 3. Settings
 

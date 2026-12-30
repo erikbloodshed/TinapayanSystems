@@ -51,7 +51,7 @@
             </ChildContent>
             <Facts>
                 <Fact Label="Transfer #" Value="@(State!.Number ?? "Given on saving")" />
-                <Fact Label="Status" Value="@State!.StatusText" />
+                <Fact Label="Status" Value="@State!.StatusText" Tone="State!.StatusTone" />
                 <Fact Label="Total Cost" Value="@(State!.TotalText ?? "—")" Tooltip="@State!.UncostedText" />
                 <Fact Label="Typed In By" Value="@State!.RaisedText" />
             </Facts>

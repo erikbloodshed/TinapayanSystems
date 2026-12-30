@@ -62,6 +62,9 @@ public sealed class StockReturnsState : RecordViewState<StockReturnForm>, IForms
     /// <summary>Its status in words: "Draft", "Returned".</summary>
     public static string StatusText(ReturnStatus status) => StockReturnRules.CanEdit(status) ? "Draft" : "Returned";
 
+    /// <summary>What it comes to, for its badge.</summary>
+    public static FormTone ToneOf(ReturnStatus status) => StockReturnRules.CanEdit(status) ? FormTone.Draft : FormTone.Done;
+
     // About it: who it's for, which way it goes and its reference, which the search finds it by.
     private static FormListEntry EntryOf(StockReturnSummary r)
     {
@@ -70,6 +73,7 @@ public sealed class StockReturnsState : RecordViewState<StockReturnForm>, IForms
             r.Id,
             r.Number,
             StatusText(r.Status),
+            ToneOf(r.Status),
             (int)r.Status,
             r.ReturnedOn,
             r.Reference is { } reference ? $"{r.Party} · {way} · {reference}" : $"{r.Party} · {way}",

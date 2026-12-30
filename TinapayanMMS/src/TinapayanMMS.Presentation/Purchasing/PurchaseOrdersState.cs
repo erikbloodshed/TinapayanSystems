@@ -95,12 +95,22 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
         _ => PurchaseOrderRules.Now(status).ToString(),
     };
 
+    /// <summary>What the step comes to, for its badge.</summary>
+    public static FormTone ToneOf(PurchaseOrderStatus status) => PurchaseOrderRules.Now(status) switch
+    {
+        PurchaseOrderStatus.Placed => FormTone.Open,
+        PurchaseOrderStatus.PartlyReceived => FormTone.Partial,
+        PurchaseOrderStatus.Received or PurchaseOrderStatus.ClosedShort => FormTone.Done,
+        _ => FormTone.Cancelled,
+    };
+
     // A part received order, or one completed short, says how much has come. Only one never numbered is deleted from the list:
     // a numbered one is an administrator's to delete, from its form (docs/adr/0027).
     private static FormListEntry EntryOf(PurchaseOrderSummary o) => new(
         o.Id,
         o.Number,
         StepText(o.Status, o.AllIn),
+        ToneOf(o.Status),
         StepOf(o),
         o.OrderedOn,
         o.Supplier,

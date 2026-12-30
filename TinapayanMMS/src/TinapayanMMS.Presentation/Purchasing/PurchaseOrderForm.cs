@@ -5,6 +5,7 @@ using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Purchasing;
@@ -28,7 +29,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 {
     private static readonly string[] SavedProperties =
     [
-        nameof(Status), nameof(StatusText), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(TabTitle),
+        nameof(Status), nameof(StatusText), nameof(StatusTone), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(TabTitle),
         nameof(CanEditOrder), nameof(TaxRate), nameof(VatType), nameof(VatChoices), nameof(Vat), nameof(TaxText), nameof(Totals),
         nameof(ShowsReceived), nameof(ShowsReceiveTab), nameof(ReceiveNotYetText), nameof(CanReceive),
     ];
@@ -154,6 +155,8 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
 
     /// <summary>The step, in words: "Partly received".</summary>
     public string StatusText => PurchaseOrdersState.StepText(Status, AllIn);
+
+    public FormTone StatusTone => PurchaseOrdersState.ToneOf(Status);
 
     public string? Reason => _saved?.Reason;
 

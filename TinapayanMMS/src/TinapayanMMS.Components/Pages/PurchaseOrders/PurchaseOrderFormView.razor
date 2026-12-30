@@ -40,7 +40,7 @@
                 <Fact Label="Order #" Value="@(State!.Number ?? "Given on saving")" />
                 <label class="form-label" for="po-date">Date</label>
                 <DateField ID="po-date" Value="State!.OrderedOnValue" ValueChanged="d => State!.OrderedOnValue = d" ReadOnly="!State!.CanEditOrder" />
-                <Fact Label="Status" Value="@State!.StatusText" />
+                <Fact Label="Status" Value="@State!.StatusText" Tone="State!.StatusTone" />
                 <Fact Label="Raised By" Value="@State!.RaisedText" />
             </Facts>
         </FormHeader>

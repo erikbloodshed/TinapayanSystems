@@ -67,10 +67,19 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
     /// <summary>Its status in words; one submitted before there were no approvals (docs/adr/0041) is a draft.</summary>
     public static string StatusText(AdjustmentStatus status) => status == AdjustmentStatus.Submitted ? "Draft" : status.ToString();
 
+    /// <summary>What it comes to, for its badge.</summary>
+    public static FormTone ToneOf(AdjustmentStatus status) => status switch
+    {
+        AdjustmentStatus.Draft or AdjustmentStatus.Submitted => FormTone.Draft,
+        AdjustmentStatus.Posted => FormTone.Done,
+        _ => FormTone.Cancelled,
+    };
+
     private static FormListEntry EntryOf(StockAdjustmentSummary a) => new(
         a.Id,
         a.Number,
         StatusText(a.Status),
+        ToneOf(a.Status),
         a.Status == AdjustmentStatus.Submitted ? (int)AdjustmentStatus.Draft : (int)a.Status,
         a.AdjustedOn,
         a.CreatedBy,

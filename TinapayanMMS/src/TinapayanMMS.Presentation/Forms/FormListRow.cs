@@ -7,10 +7,10 @@ namespace TinapayanMMS.Presentation.Forms;
 /// <summary>
 /// A numbered form as a list of forms shows it (an order, a transfer, a count sheet): its number, or null for a draft that
 /// has none yet; its status in the words its form has, and where that comes in the steps it goes through
-/// (<paramref name="Step"/>, what's still to do first); its day; what it's about (the supplier, the department, its
+/// (<paramref name="Step"/>, what's still to do first), and its badge's colour (<paramref name="Tone"/>); its day; what it's about (the supplier, the department, its
 /// remarks), in its number's tooltip; and what its status leaves out ("40% received"), in the status's.
 /// </summary>
-public sealed record FormListEntry(int Id, string? Number, string Status, int Step, DateOnly Date, string? About, string? StatusNote = null, bool CanDelete = false);
+public sealed record FormListEntry(int Id, string? Number, string Status, FormTone Tone, int Step, DateOnly Date, string? About, string? StatusNote = null, bool CanDelete = false);
 
 /// <summary>Some of a list's forms (FormsList.Filter): "Unreceived".</summary>
 public sealed record FormsFilter(string Name, Func<FormListEntry, bool> Shows);
@@ -37,7 +37,7 @@ public sealed class FormListRow(FormListEntry entry) : ListTreeNode
     private FormListEntry _entry = entry;
 
     /// <summary>The row of a new form called <paramref name="title"/>, not saved yet.</summary>
-    internal static FormListRow New(string title) => new(new FormListEntry(0, title, "Not saved yet", 0, default, null));
+    internal static FormListRow New(string title) => new(new FormListEntry(0, title, "Not saved yet", FormTone.Draft, 0, default, null));
 
     public FormListEntry Entry
     {

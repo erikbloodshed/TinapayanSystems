@@ -55,7 +55,7 @@
             </ChildContent>
             <Facts>
                 <Fact Label="Count #" Value="@(State!.Number ?? "Given on saving")" />
-                <Fact Label="Status" Value="@State!.StatusText" />
+                <Fact Label="Status" Value="@State!.StatusText" Tone="State!.StatusTone" />
                 <Fact Label="Started" Value="@State!.StartedText" />
                 <Fact Label="Posted" Value="@State!.PostedText" StartsRow="true" />
                 <Fact Label="Posted By" Value="@State!.PostedBy" />

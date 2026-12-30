@@ -84,11 +84,15 @@ public sealed class MaterialTransfersState : RecordViewState<MaterialTransferFor
     /// <summary>Its status in words: "Draft", "Transferred".</summary>
     public static string StatusText(MaterialTransferStatus status) => MaterialTransferRules.CanEdit(status) ? "Draft" : "Transferred";
 
+    /// <summary>What it comes to, for its badge.</summary>
+    public static FormTone ToneOf(MaterialTransferStatus status) => MaterialTransferRules.CanEdit(status) ? FormTone.Draft : FormTone.Done;
+
     // About it: its department, which the search finds it by.
     private static FormListEntry EntryOf(MaterialTransferSummary t) => new(
         t.Id,
         t.Number,
         StatusText(t.Status),
+        ToneOf(t.Status),
         (int)t.Status,
         t.TransferredOn,
         t.Department,

@@ -50,7 +50,7 @@
                     Shortcut="g => CanEdit ? List.TreeShortcut(g) : null">
             <RowTemplate Context="row">
                 <span class="col-first" data-title="@row.Entry.About">@RowContent(row, List)</span>
-                <span class="col-status" data-title="@row.Entry.StatusNote">@row.Entry.Status</span>
+                <span class="col-status" data-title="@row.Entry.StatusNote"><StatusBadge Text="@row.Entry.Status" Tone="row.Entry.Tone" /></span>
                 <span class="col-date">@row.DateText</span>
             </RowTemplate>
         </FolderTree>

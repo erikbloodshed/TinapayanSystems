@@ -6,6 +6,7 @@ using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Purchasing;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.MaterialTransfers;
@@ -24,7 +25,7 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
 {
     private static readonly string[] SavedProperties =
     [
-        nameof(Status), nameof(StatusText), nameof(Number), nameof(RaisedText), nameof(TabTitle), nameof(CanEditLines),
+        nameof(Status), nameof(StatusText), nameof(StatusTone), nameof(Number), nameof(RaisedText), nameof(TabTitle), nameof(CanEditLines),
         nameof(TakenOffText), nameof(TotalText), nameof(UncostedText),
     ];
 
@@ -146,6 +147,8 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
     public string? Number => _saved?.Number;
 
     public string StatusText => MaterialTransfersState.StatusText(Status);
+
+    public FormTone StatusTone => MaterialTransfersState.ToneOf(Status);
 
     public string? RaisedText => _saved?.CreatedBy;
 

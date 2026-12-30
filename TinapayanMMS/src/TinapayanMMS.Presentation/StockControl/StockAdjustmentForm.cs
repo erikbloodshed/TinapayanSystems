@@ -6,6 +6,7 @@ using TinapayanMMS.ApplicationCore.Interfaces;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Receiving;
 using TinapayanMMS.UseCases.Settings;
@@ -248,6 +249,8 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     public string StatusText => StockAdjustmentsState.StatusText(Status);
 
+    public FormTone StatusTone => StockAdjustmentsState.ToneOf(Status);
+
     public bool CanEdit => _user.CanEdit(AccessArea.StockControl);
 
     /// <summary>A draft the user may change: one submitted for approval before (docs/adr/0041) is a draft too.</summary>
@@ -386,7 +389,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     private void RaiseSavedChanged()
     {
-        foreach (var name in new[] { nameof(Status), nameof(StatusText), nameof(IsEditable), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(DecidedText), nameof(DecidedBy), nameof(TabTitle) })
+        foreach (var name in new[] { nameof(Status), nameof(StatusText), nameof(StatusTone), nameof(IsEditable), nameof(Number), nameof(Reason), nameof(RaisedText), nameof(DecidedText), nameof(DecidedBy), nameof(TabTitle) })
         {
             RaisePropertyChanged(name);
         }

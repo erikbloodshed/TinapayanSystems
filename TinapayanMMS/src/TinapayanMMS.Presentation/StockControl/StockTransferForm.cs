@@ -178,7 +178,13 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
 
     public bool AreDetailsReady { get => _areDetailsReady; private set => RaiseAndSetIfChanged(ref _areDetailsReady, value); }
 
-    public bool IsPosted => _saved?.Status == ReceiptStatus.Posted;
+    public bool IsPosted => Status == ReceiptStatus.Posted;
+
+    public ReceiptStatus Status => _saved?.Status ?? ReceiptStatus.Draft;
+
+    public string StatusText => StockTransfersState.StatusText(Status);
+
+    public FormTone StatusTone => StockTransfersState.ToneOf(Status);
 
     public string? Number => _saved?.Number;
 
@@ -310,6 +316,8 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
     private void RaiseSavedChanged()
     {
         RaisePropertyChanged(nameof(IsPosted));
+        RaisePropertyChanged(nameof(StatusText));
+        RaisePropertyChanged(nameof(StatusTone));
         RaisePropertyChanged(nameof(Number));
         RaisePropertyChanged(nameof(PostedText));
         RaisePropertyChanged(nameof(PostedBy));
@@ -571,10 +579,16 @@ public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IF
 
     protected override StockTransferForm NewForm() => new(this, _queries, _editor, _logger);
 
+    /// <summary>Its status in words: "Draft", "Posted".</summary>
+    public static string StatusText(ReceiptStatus status) => status == ReceiptStatus.Draft ? "Draft" : "Posted";
+
+    /// <summary>What it comes to, for its badge.</summary>
+    public static FormTone ToneOf(ReceiptStatus status) => status == ReceiptStatus.Draft ? FormTone.Draft : FormTone.Done;
+
     private static FormListEntry EntryOf(StockTransferSummary r)
     {
         var isDraft = r.Status == ReceiptStatus.Draft;
-        return new(r.Id, r.Number, isDraft ? "Draft" : "Posted", isDraft ? 0 : 1, r.TransferredOn, r.Remarks, CanDelete: isDraft);
+        return new(r.Id, r.Number, StatusText(r.Status), ToneOf(r.Status), isDraft ? 0 : 1, r.TransferredOn, r.Remarks, CanDelete: isDraft);
     }
 
     private async Task LoadAsync()

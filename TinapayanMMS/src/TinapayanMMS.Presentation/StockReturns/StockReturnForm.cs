@@ -6,6 +6,7 @@ using Tinapayan.Shared.Presentation.Screens;
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Enums;
 using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Forms;
 using TinapayanMMS.Presentation.Shared;
 using TinapayanMMS.UseCases.Items;
 using TinapayanMMS.UseCases.Settings;
@@ -24,7 +25,7 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
 {
     private static readonly string[] SavedProperties =
     [
-        nameof(Status), nameof(StatusText), nameof(Number), nameof(RaisedText), nameof(TabTitle), nameof(CanEditLines), nameof(ShowsReturned),
+        nameof(Status), nameof(StatusText), nameof(StatusTone), nameof(Number), nameof(RaisedText), nameof(TabTitle), nameof(CanEditLines), nameof(ShowsReturned),
         nameof(TakenOffText), nameof(CanPickParty),
     ];
 
@@ -144,6 +145,8 @@ public sealed class StockReturnForm : RecordScreenState<StockReturnFormSnapshot>
     public string? Number => _saved?.Number;
 
     public string StatusText => StockReturnsState.StatusText(Status);
+
+    public FormTone StatusTone => StockReturnsState.ToneOf(Status);
 
     public string? RaisedText => _saved?.CreatedBy;
 

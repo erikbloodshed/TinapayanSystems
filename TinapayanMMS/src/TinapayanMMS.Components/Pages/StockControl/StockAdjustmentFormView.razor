@@ -31,7 +31,7 @@
             </ChildContent>
             <Facts>
                 <Fact Label="@(State!.IsWastage ? "Wastage #" : "Adjustment #")" Value="@(State!.Number ?? "Given on posting")" />
-                <Fact Label="Status" Value="@State!.StatusText" />
+                <Fact Label="Status" Value="@State!.StatusText" Tone="State!.StatusTone" />
                 <Fact Label="@Decided" Value="@State!.DecidedText" />
                 <Fact Label="@($"{Decided} By")" Value="@State!.DecidedBy" />
                 <Fact Label="Raised By" Value="@State!.RaisedText" />

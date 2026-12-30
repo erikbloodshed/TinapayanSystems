@@ -170,6 +170,8 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
 
     public string StatusText => CountSheetsState.StatusText(Status);
 
+    public FormTone StatusTone => CountSheetsState.ToneOf(Status);
+
     /// <summary>Neither completed nor cancelled, and the user may change it.</summary>
     public bool IsEditable => _user.CanEdit(AccessArea.StockControl) && Status is CountSheetStatus.Open or CountSheetStatus.InProgress;
 
@@ -286,7 +288,7 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
     {
         foreach (var name in new[]
         {
-            nameof(Status), nameof(StatusText), nameof(IsEditable), nameof(Number), nameof(StartedText), nameof(PostedText), nameof(PostedBy), nameof(CanReopen),
+            nameof(Status), nameof(StatusText), nameof(StatusTone), nameof(IsEditable), nameof(Number), nameof(StartedText), nameof(PostedText), nameof(PostedBy), nameof(CanReopen),
             nameof(TabTitle),
         })
         {
@@ -529,7 +531,15 @@ public sealed class CountSheetsState : RecordViewState<CountSheetForm>, IFormsLi
     /// <summary>Its status in words: "Counting", "Completed", "Cancelled".</summary>
     public static string StatusText(CountSheetStatus status) => status is CountSheetStatus.Open or CountSheetStatus.InProgress ? "Counting" : status.ToString();
 
-    private static FormListEntry EntryOf(CountSheetSummary s) => new(s.Id, s.Number, StatusText(s.Status), (int)s.Status, s.CountedOn, s.Remarks);
+    /// <summary>What it comes to, for its badge.</summary>
+    public static FormTone ToneOf(CountSheetStatus status) => status switch
+    {
+        CountSheetStatus.Open or CountSheetStatus.InProgress => FormTone.Open,
+        CountSheetStatus.Completed => FormTone.Done,
+        _ => FormTone.Cancelled,
+    };
+
+    private static FormListEntry EntryOf(CountSheetSummary s) => new(s.Id, s.Number, StatusText(s.Status), ToneOf(s.Status), (int)s.Status, s.CountedOn, s.Remarks);
 
     private async Task LoadAsync()
     {

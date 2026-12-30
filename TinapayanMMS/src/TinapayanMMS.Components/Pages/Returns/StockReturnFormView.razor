@@ -59,7 +59,7 @@
             </ChildContent>
             <Facts>
                 <Fact Label="Return #" Value="@(State!.Number ?? "Given on saving")" />
-                <Fact Label="Status" Value="@State!.StatusText" />
+                <Fact Label="Status" Value="@State!.StatusText" Tone="State!.StatusTone" />
                 <Fact Label="Typed In By" Value="@State!.RaisedText" />
             </Facts>
         </FormHeader>

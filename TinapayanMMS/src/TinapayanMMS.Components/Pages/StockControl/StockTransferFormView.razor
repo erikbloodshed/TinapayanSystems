@@ -51,7 +51,7 @@
             </ChildContent>
             <Facts>
                 <Fact Label="Transfer #" Value="@(State!.Number ?? "Given on posting")" />
-                <Fact Label="Status" Value="@(State!.IsPosted ? "Posted" : "Draft")" />
+                <Fact Label="Status" Value="@State!.StatusText" Tone="State!.StatusTone" />
                 <Fact Label="Posted" Value="@State!.PostedText" />
                 <Fact Label="Posted By" Value="@State!.PostedBy" />
             </Facts>
