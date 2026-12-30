@@ -377,10 +377,6 @@ input.e-input,
     border-radius: var(--control-radius);
 }
 
-.settings-tab:not(.active):hover {
-    background: var(--hover-background);
-}
-
 /* ---- The Vim keys (Settings → Keyboard; wwwroot/vim.js). ---- */
 
 /* ---- Dialogs, messages and the sign-in: over the screen, so rounder and with a deeper shadow than a card. A dialog's heading is
@@ -410,14 +406,221 @@ input.e-input,
     opacity: 0.35;
 }
 
-/* Settings' pages are listed on the dialog itself, beside the cards of the one showing. */
-.settings-tabs {
-    border-color: transparent;
+/* ---- Settings (docs/adr/0066): two panes, the pages listed down the left under the dialog's title and the search box, and the one
+   showing beside them on the page's grey, its cards one under another in one width. Save is on the foot's own line. The shared dialog
+   has its heading over both, so here it's laid over them: the title on the list, the ✕ on the page. ---- */
+.settings-dialog.e-dialog {
+    max-width: 1120px;
+    max-height: 800px !important; /* over the shared rule's, which is over the one Syncfusion writes on the dialog */
+}
+
+.settings-dialog.e-dialog .e-dlg-header-content {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 3;
+    padding: 16px 16px 0 22px;
+    background: none;
+    pointer-events: none;
+}
+
+.settings-dialog.e-dialog .e-dlg-closeicon-btn {
+    pointer-events: auto;
+}
+
+.settings-dialog.e-dialog .e-dlg-header-content + .e-dlg-content {
+    gap: 0;
+    padding: 0;
+    border-radius: 12px;
+}
+
+.settings-nav {
+    box-sizing: border-box;
+    width: 216px;
+    padding: 56px 12px 12px;
+    border-right: 1px solid var(--card-border);
+}
+
+.settings-nav .settings-tabs {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    gap: 1px;
+    scrollbar-width: thin;
+}
+
+.settings-nav .settings-tab {
+    padding-block: 2px;
+}
+
+.settings-tab:not(.active):hover {
+    background: var(--hover-background);
+}
+
+.settings-group {
+    margin-top: 8px;
+}
+
+.settings-tab-page {
+    padding: 0 24px;
+    scroll-padding-block: 56px; /* a box the cursor moves to stops clear of the page's name and its Save */
+    background: var(--page-background);
+}
+
+/* Who the page is for follows its name, quietly, clear of the ✕. A long page scrolls under it, as the ✕ stays where it is. */
+.settings-page-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 12px;
+    margin: 0 -24px;
+    padding: 16px 64px 12px 24px;
+    background: var(--page-background);
 }
 
 .settings-page-name {
+    margin: 0;
     font-size: 18px;
-    line-height: 30px;
+    line-height: 28px;
+}
+
+.settings-reach {
+    padding: 0;
+    border: none;
+    background: none;
+}
+
+.settings-tab-page > .card-wrap:not(:has(> .list-card)) {
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 12px;
+}
+
+.settings-tab-page .fixed-card {
+    width: auto;
+}
+
+.settings-tab-page .section-header {
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.settings-tab-page .form-row {
+    grid-template-columns: 176px minmax(0, 360px);
+}
+
+.settings-tab-page .card > .form-row:last-child,
+.settings-tab-page .card > .caption:last-child {
+    margin-bottom: 0;
+}
+
+/* A number is typed in a box of its own size, and a tick stands where a box starts. */
+.settings-tab-page .number-field.field-narrow {
+    max-width: 120px;
+}
+
+/* What's long, a folder's path, a key made or a text to read (the last backup proved), has the rest of the card, the text on
+   as many lines as it takes. */
+.settings-tab-page .form-row:has(.field-actions, #app-key-made, .read-only-text) {
+    grid-template-columns: 176px minmax(0, 1fr);
+}
+
+.settings-tab-page .read-only-text {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.settings-tab-page .form-row:has(#app-key-made) {
+    margin-top: 16px;
+}
+
+.settings-tab-page .form-row .e-checkbox-wrapper .e-frame,
+.settings-tab-page .tip-host .e-checkbox-wrapper .e-frame {
+    margin-left: 0;
+}
+
+/* What's over a table, its button at the other end. */
+.settings-tab-page .card-header-row {
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.settings-tab-page .card-header-row > .section-header {
+    margin: 0;
+}
+
+.settings-tab-page .users-list > .button-row {
+    justify-content: flex-end;
+    margin-bottom: 8px;
+}
+
+/* A user's ticks closer together, so their rights show whole in most windows. */
+.settings-tab-page .users-form .e-checkbox-wrapper .e-frame {
+    margin-block: 3px;
+}
+
+.settings-tab-page .users-form .e-checkbox-wrapper .e-frame + .e-label {
+    margin-block: 2px;
+}
+
+/* About's parts, side by side. */
+.settings-tab-page > .card-wrap:has(> .about-card) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.settings-tab-page .about-actions {
+    margin-bottom: 12px;
+}
+
+/* A user beside the list of them, each scrolling in its own card. */
+.settings-tab-page > .card-wrap > .card.users-list {
+    flex: 1;
+    max-width: none;
+}
+
+.settings-tab-page > .card-wrap > .card.users-form {
+    flex: 1;
+    align-self: stretch;
+    overflow: auto;
+    scrollbar-width: thin;
+}
+
+.settings-tab-page .users-form .form-row {
+    grid-template-columns: 112px minmax(0, 1fr);
+}
+
+/* The page's one Save, on a line across its foot. */
+.settings-save-bar,
+.settings-save-bar.has-changes {
+    margin-inline: -24px;
+    padding: 12px 24px;
+    border: none;
+    border-top: 1px solid var(--card-border);
+    border-radius: 0;
+}
+
+/* A box with its buttons on its line (Backups' second folder, Printing's logo). */
+.field-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.field-actions > .e-control-wrapper {
+    flex: 1;
+    min-width: 0;
+}
+
+.field-actions > .e-btn {
+    flex: none;
+}
+
+.field-actions > .caption {
+    margin: 0;
 }
 
 .e-toast-container .e-toast {
@@ -499,14 +702,6 @@ input.e-input,
     color: var(--accent-foreground);
 }
 
-/* Settings' tables that need more than a form's width. */
-.sessions-card,
-.backups-card,
-.connected-apps-card {
-    width: 760px;
-    max-width: 100%;
-}
-
 /* A settings page's table: lines between its rows, its headings over what they head. */
 .settings-dialog .sheet-table {
     width: 100%;
@@ -535,7 +730,7 @@ input.e-input,
     margin: 0;
 }
 
-.settings-dialog .data-table td {
+.settings-dialog .data-table tbody td {
     border-bottom: none;
 }
 
@@ -546,6 +741,10 @@ input.e-input,
 .users-list {
     min-width: 260px;
     max-width: 320px;
+}
+
+.settings-dialog .rights-table tbody td {
+    padding-block: 0;
 }
 
 .settings-dialog .rights-table td:not(:first-child),

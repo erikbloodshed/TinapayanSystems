@@ -5,7 +5,7 @@
 @* Settings → Backups, an administrator's alone (docs/adr/0037): MMS Server's backups, on its own PC, and the second folder the
    automatic ones are copied to. *@
 <div class="card-wrap">
-    <section class="card backups-card">
+    <section class="card">
         @if (State!.BackupStatus is { IsDaily: false })
         {
             <p class="caption">No daily backup: server not running as a service.</p>
@@ -15,10 +15,12 @@
             <p class="warning-text">@backupProblem MMS Server tries again within the hour.</p>
         }
         <FormRow Label="Also Copy To" For="backup-copy-folder">
-            <TextField ID="backup-copy-folder" @bind-Value="State!.CopyFolder" Placeholder="E:\MMS Backups"
-                       Tooltip="Holds all MMS data: restrict access" />
-            <CommandButton Command="State!.SaveCopyFolderCommand" Icon="AppIcon.Save" Label="Set" Tooltip="Copies the latest backup now" />
-            <CommandButton Command="State!.StopCopyingCommand" Icon="AppIcon.Cancel" Label="Stop Copying" Tooltip="Existing copies are kept" />
+            <div class="field-actions">
+                <TextField ID="backup-copy-folder" @bind-Value="State!.CopyFolder" Placeholder="E:\MMS Backups"
+                           Tooltip="Holds all MMS data: restrict access" />
+                <CommandButton Command="State!.SaveCopyFolderCommand" Icon="AppIcon.Save" Label="Set" Tooltip="Copies the latest backup now" />
+                <CommandButton Command="State!.StopCopyingCommand" Icon="AppIcon.Cancel" Label="Stop Copying" Tooltip="Existing copies are kept" />
+            </div>
         </FormRow>
         @if (State!.BackupStatus?.CopyProblem is { } copyProblem)
         {
@@ -31,10 +33,14 @@
         {
             <p class="warning-text">@proofProblem MMS Server tries again tomorrow.</p>
         }
-        <div class="button-row">
+    </section>
+
+    <section class="card">
+        <div class="card-header-row">
+            <h2 class="section-header">Files</h2>
             <CommandButton Command="State!.BackUpCommand" Icon="AppIcon.Download" Label="Back Up Now" />
         </div>
-        <table class="sheet-table form-extra">
+        <table class="sheet-table">
             <thead><tr><th>File</th><th>Taken</th><th class="number">Size (MB)</th></tr></thead>
             <tbody>
                 @foreach (var backup in State!.Backups)

@@ -6,8 +6,9 @@
    password boxes are cleared after each try, so they're drawn afresh then. *@
 <div class="card-wrap">
     <section class="card fixed-card">
-        <p class="caption">Signed in as <strong>@State!.FullName</strong> (@State!.UserName)@(State!.IsAdministrator ? ", an administrator" : null).</p>
-        <h2 class="section-header">My Default Location</h2>
+        <FormRow Label="Signed In As">
+            <span class="read-only-text"><strong>@State!.FullName</strong> (@State!.UserName)@(State!.IsAdministrator ? ", administrator" : null)</span>
+        </FormRow>
         <FormRow Label="Default Location" For="my-default-location">
             <PickField TItem="LocationDetail" ID="my-default-location" Items="State!.Locations" Value="State!.DefaultLocation" TextOf="l => l.Name"
                        AllowEmpty="true" Placeholder="@(State!.ShopDefaultName.Length > 0 ? $"Shop default: {State!.ShopDefaultName}" : "Shop default")"

@@ -6,9 +6,10 @@
 @* Settings → Connected Apps, an administrator's alone (docs/adr/0038): the keys the shop's other apps have, and making one. The key made
    shows here once, in a box it can be copied from. *@
 <div class="card-wrap">
-    <section class="card connected-apps-card" id="connected-apps">
-        @if (State!.Keys.Count > 0)
-        {
+    @if (State!.Keys.Count > 0)
+    {
+        <section class="card" id="connected-apps">
+            <h2 class="section-header">Keys</h2>
             <table class="sheet-table">
                 <thead><tr><th>App</th><th>Opens</th><th>Asks As</th><th>For</th><th>Last Used</th><th></th></tr></thead>
                 <tbody>
@@ -25,8 +26,12 @@
                     }
                 </tbody>
             </table>
-        }
-        <div class="form-extra">
+        </section>
+    }
+
+    <section class="card">
+        <h2 class="section-header">New Key</h2>
+        <div>
             <FormRow Label="Opens" For="app-key-opens">
                 <PickField ID="app-key-opens" TItem="AppKeyUseChoice" Items="AppKeyUseChoice.All" TextField="Label" @bind-Value="State!.Opens" />
             </FormRow>

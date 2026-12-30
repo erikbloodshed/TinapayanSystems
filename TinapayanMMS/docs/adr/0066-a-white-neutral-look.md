@@ -2,6 +2,7 @@
 
 **Status:** Accepted, 2026-12-30, the owner: "let's modernize parts of TinapayanMMS UI with the exception of datagrid which has a better
 functionality than the current ui trend for entering tabular data." Amends ADR 0007: the surfaces are no longer Latte's.
+Amended 2026-12-31: Settings' layout, the owner: "modernize the settings ui layout, it's kinda clumsy".
 
 ## Context
 
@@ -20,7 +21,11 @@ edited a row or a dialog at a time.
 - **The datagrids keep their look, to the pixel**: a `LineGrid`, the list cards' sheets, and a picker's list drawn as a table. They're drawn
   from the variables the cards are, so `app.css` sets the old values again on them, in one rule. `DatagridLookTests` holds it to that.
 - **The surfaces are MMS's own**, in its `app.css`. The shared `base.css` and the shop's other apps are as they were.
-- **Nothing moves**: the same commands, order, keys, words and sizes. The gap between cards stays 4px, as a purchase order's lines have
+- **Settings is two panes** (2026-12-31): the pages listed down the left, under the dialog's title and the search box, all in sight in a window
+  768px high; and the page showing beside them, its cards one under another in one width, its Save on a line across the foot. The dialog is
+  1120px wide at most, so no page has half of it empty. It's all in MMS's `app.css`, over the dialog the shop's apps share, whose markup
+  and pages' order are as they were (the repository's ADR 0013).
+- **Elsewhere nothing moves**: the same commands, order, keys, words and sizes. The gap between cards stays 4px, as a purchase order's lines have
   about 16px to spare in a window 1366px wide.
 
 ## Consequences
