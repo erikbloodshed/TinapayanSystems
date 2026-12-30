@@ -383,6 +383,74 @@ input.e-input,
 
 /* ---- The Vim keys (Settings → Keyboard; wwwroot/vim.js). ---- */
 
+/* ---- Dialogs, messages and the sign-in: over the screen, so rounder and with a deeper shadow than a card. A dialog's heading is
+   16px shorter than the shared one, its tables higher by whole pixels at a display scale of 125%. ---- */
+.e-dialog {
+    border-radius: 12px;
+    box-shadow: var(--overlay-shadow);
+}
+
+.e-dialog .e-dlg-header-content {
+    padding: 16px 24px;
+    border-radius: 12px 12px 0 0;
+}
+
+.e-dialog .e-dlg-header {
+    font-size: 18px;
+    line-height: 28px;
+}
+
+.e-dialog .e-footer-content {
+    border-radius: 0 0 12px 12px;
+    background: transparent;
+}
+
+.e-dlg-overlay {
+    background: #4c4f69; /* Latte Text */
+    opacity: 0.35;
+}
+
+/* Settings' pages are listed on the dialog itself, beside the cards of the one showing. */
+.settings-tabs {
+    border-color: transparent;
+}
+
+.settings-page-name {
+    font-size: 18px;
+    line-height: 30px;
+}
+
+.e-toast-container .e-toast {
+    border-radius: 8px;
+    box-shadow: var(--overlay-shadow);
+}
+
+/* White, over the shared tints, and under the pointer over the theme's: what went wrong and what was done are told by the edge. */
+.e-toast-container.e-toast-danger .e-toast,
+.e-toast-container .e-toast.e-toast-danger,
+.e-toast-container.e-toast-success .e-toast,
+.e-toast-container .e-toast.e-toast-success,
+.e-toast-container .e-toast.e-toast-danger:hover,
+.e-toast-container .e-toast.e-toast-success:hover {
+    background: var(--card-background);
+    box-shadow: var(--overlay-shadow);
+}
+
+/* The sign-in covers the window in the page's grey, its column a card on it. */
+.sign-in-screen {
+    background: var(--page-background);
+}
+
+.sign-in-page {
+    box-sizing: border-box;
+    width: 400px;
+    padding: 32px 40px;
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    background: var(--card-background);
+    box-shadow: var(--overlay-shadow);
+}
+
 /* The sign-in page's server fingerprint (Layout/SignInScreen, docs/adr/0003): set apart to be read pair by pair against
    the one Setup-Server.ps1 printed. */
 .sign-in-fingerprint {
