@@ -21,7 +21,7 @@ public partial class SheetRowTests
         css.Should().Contain("--sheet-row: var(--line-row);");
     }
 
-    private static string StyleSheet([CallerFilePath] string here = "") =>
+    internal static string StyleSheet([CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "../../../src/TinapayanMMS.Components/wwwroot/app.css"));
 
     [GeneratedRegex(@"--line-row: ([\d.]+)px;")]

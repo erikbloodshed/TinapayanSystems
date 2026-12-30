@@ -1,6 +1,6 @@
 /* TinapayanMMS's own over the look the shop's apps share (Tinapayan.Shared.Components' base.css, linked before this): its accent,
-   Catppuccin Latte's Mauve, and the styles of its own screens. The theme writes most of its colours out rather than deriving
-   them from --color-sf-primary, so each is set here. */
+   Catppuccin Latte's Mauve, its surfaces, white on a light grey (docs/adr/0066), and the styles of its own screens. The theme
+   writes most of its colours out rather than deriving them from --color-sf-primary, so each is set here. */
 
 /* The screens' font, Inter (fonts/, its licence OFL.txt beside it), the one Syncfusion's Tailwind theme is drawn for. It ships
    with the app, since Windows hasn't it: a variable font with every weight from 100 to 900, and its optical sizes, which the
@@ -121,7 +121,7 @@ textarea.e-input::placeholder,
    its colours and a cell padded as its headings are. */
 :root {
     --sheet-row: var(--line-row);
-    --sheet-line: var(--card-border);
+    --sheet-line: var(--grid-line);
 }
 
 .list-card .folder-tree,
@@ -325,6 +325,60 @@ textarea.e-input::placeholder,
     /* A row picked in a list that has the keys, and a tag: the accent at three tenths and at a quarter, over white. */
     --accent-row: #dbc4fa;
     --accent-chip: #e1cdfb;
+
+    /* ---- The surfaces (docs/adr/0066): white cards on a light grey page, thin borders and soft shadows. The text stays Latte's,
+       so the forms and the tables read as one. ---- */
+    --page-background: #f4f5f7;
+    --card-background: #ffffff;
+    --card-border: #e4e6eb;
+    --frame-background: #e9ebf0; /* the title bar and the row of tabs */
+    --hover-background: #eef0f3; /* a row or a button under the pointer, outside the tables */
+    --surface-radius: 10px;
+    --control-radius: 6px;
+    --surface-shadow: 0 1px 2px rgba(76, 79, 105, 0.08);
+    --overlay-shadow: 0 16px 40px rgba(76, 79, 105, 0.22), 0 2px 8px rgba(76, 79, 105, 0.1);
+
+    /* The tables', which keep Latte's greys (below). */
+    --grid-line: #dce0e8;
+}
+
+/* The datagrids keep the look they had before those surfaces, to the pixel (docs/adr/0066): a LineGrid and the box it scrolls in,
+   the list cards' sheets, and a picker's list drawn as a table. They draw from the same variables as the cards, so theirs are
+   set again here. A table added in a box of its own goes on this list. */
+.line-grid,
+.table-card-lines,
+.list-card .sheet-scroll,
+.e-ddl.e-popup.pick-table {
+    --page-background: #e6e9ef;
+    --card-background: #eff1f5;
+    --card-border: var(--grid-line);
+    --hover-background: var(--grid-line); /* a row of a list that's buttons (Suppliers, Settings → Users) */
+    --control-radius: 3.5px; /* the theme's: a picker's Open item */
+}
+
+.card {
+    border-radius: var(--surface-radius);
+    box-shadow: var(--surface-shadow);
+}
+
+/* The buttons and the boxes outside the tables; a cell's box has no corners (above). */
+.e-btn,
+.e-css.e-btn,
+input.e-input,
+.e-input-group,
+.e-input-group.e-control-wrapper {
+    border-radius: var(--control-radius);
+}
+
+/* With the cursor too, which the theme gives corners of its own by rules this specific. In a table's cell they stay the theme's. */
+.e-input:focus:not(.e-success):not(.e-warning):not(.e-error),
+.e-input-group.e-input-focus:not(.e-success):not(.e-warning):not(.e-error),
+.e-input-group.e-control-wrapper.e-input-focus:not(.e-success):not(.e-warning):not(.e-error) {
+    border-radius: var(--control-radius);
+}
+
+.settings-tab:not(.active):hover {
+    background: var(--hover-background);
 }
 
 /* ---- The Vim keys (Settings → Keyboard; wwwroot/vim.js). ---- */
@@ -369,7 +423,7 @@ textarea.e-input::placeholder,
 }
 
 .list-pick:hover {
-    background: var(--card-border);
+    background: var(--hover-background);
 }
 
 .list-pick.active {
@@ -1298,7 +1352,7 @@ textarea.e-input::placeholder,
 .workspace-bar {
     display: flex;
     flex: none;
-    background: var(--card-border);
+    background: var(--frame-background);
 }
 
 .workspace-tabs {
@@ -1322,6 +1376,7 @@ textarea.e-input::placeholder,
     min-height: 32px;
     box-sizing: border-box;
     border-radius: 0;
+    background: none;
     overflow: visible;
 }
 
@@ -1330,7 +1385,7 @@ textarea.e-input::placeholder,
 }
 
 .workspace-tabs .record-tab:not(.active, :hover) {
-    background: color-mix(in srgb, var(--card-background) 45%, var(--card-border));
+    background: color-mix(in srgb, var(--card-background) 45%, var(--frame-background));
 }
 
 .workspace-tabs .record-tab-link .glyph {

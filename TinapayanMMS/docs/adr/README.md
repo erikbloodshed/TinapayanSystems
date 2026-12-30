@@ -65,7 +65,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0053](0053-a-suppliers-price-is-what-was-paid.md) | A supplier's last price is what was paid, written as goods come in | Accepted 2026-12-23 |
 | [0054](0054-a-new-record-is-saved-once.md) | A new record is saved once, however often it's sent | Accepted 2026-12-25 |
 | [0055](0055-one-vat-box-on-an-order.md) | An order's VAT is one box: the scheme, and whether the prices have it in them | Accepted 2026-12-25 |
-| [0056](0056-one-strip-of-tabs-for-the-window.md) | The Menu, and one strip of tabs for the window | Accepted 2026-12-25; amended by 0058 and 0059 |
+| [0056](0056-one-strip-of-tabs-for-the-window.md) | The Menu, and one strip of tabs for the window | Accepted 2026-12-25; amended by 0058, 0059 and 0066 |
 | [0057](0057-nine-tabs-that-fit.md) | At most nine tabs, narrowed to fit | Superseded by 0059, 2026-12-27 |
 | [0058](0058-a-pick-takes-the-tab-showing.md) | What's picked takes the tab showing, and only the + adds one | Accepted 2026-12-27, amended 2026-12-27; twenty tabs, not nine, by 0059 |
 | [0059](0059-twenty-tabs-scrolled-by-buttons.md) | Up to twenty tabs, scrolled by two buttons | Accepted 2026-12-27 |
@@ -75,6 +75,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0063](0063-a-transfer-has-no-slip-number.md) | A material transfer has no slip number | Accepted 2026-12-28 |
 | [0064](0064-a-count-sheet-is-one-form.md) | A count sheet is one form, from its first line to its last count | Accepted 2026-12-28; reopened by 0065 |
 | [0065](0065-a-count-sheet-is-reopened.md) | A completed count sheet is reopened, and posts only what changed | Accepted 2026-12-28 |
+| [0066](0066-a-white-neutral-look.md) | White cards on a light grey page, and the datagrids as they were | Accepted 2026-12-30 |
 
 ## Writing one
 

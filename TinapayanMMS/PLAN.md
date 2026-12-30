@@ -35,7 +35,7 @@
 
 - **C# 15 / .NET 11**, the SDK pinned to 11.0.100 in `../global.json`; runtime async on (`../Directory.Build.props`).
 - **The app:** .NET MAUI Blazor Hybrid (`net11.0-windows10.0.19041.0`), Syncfusion Blazor 36.1.30 on Tailwind 3.4's
-  lite theme recoloured to Catppuccin Latte with a Mauve accent, System.Reactive 7 and DynamicData for the screens'
+  lite theme recoloured to Catppuccin Latte with a Mauve accent on white cards (ADR 0066), System.Reactive 7 and DynamicData for the screens'
   loads and lists, `Microsoft.AspNetCore.SignalR.Client` for the live changes.
 - **The server:** ASP.NET Core minimal APIs and SignalR on Kestrel (HTTPS only, port 5292), run as a Windows service
   (`Microsoft.Extensions.Hosting.WindowsServices`).
@@ -176,7 +176,8 @@ Return, locked until Reopen (ADR 0050).
 A Syncfusion Blazor component wherever one fits (ADR 0007); the app's own `TextField`, `NumberField`, `PickField`,
 `LineGrid` and `FolderTree` for what the screens type into, as TinapayanRMS's. `LineGrid` draws the reports too.
 Tailwind 3.4 lite, light, recoloured to
-Catppuccin Latte in the shared `base.css`, with a Mauve accent in `app.css`. The screens' font is Inter, shipped with
+Catppuccin Latte in the shared `base.css`, with a Mauve accent and surfaces of its own in `app.css`: white cards on a light grey page, and
+the datagrids as they were (ADR 0066). The screens' font is Inter, shipped with
 the app (`wwwroot/fonts`, set in `app.css`) where the siblings keep Segoe UI; the printed pages keep Segoe UI. Icons are Bootstrap Icons, named by `AppIcon`. The page loads the
 scripts of only the components listed in `syncfusion.js`, and the theme's rules for only those its packages have
 (`syncfusion.css`, which the build makes: the repository's `../docs/adr/0018-only-the-styles-an-app-can-use.md`).
