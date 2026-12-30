@@ -81,9 +81,8 @@ public sealed record MenuEntry(string Label, AppIcon Icon)
 /// <summary>A module of the Menu: what the shop calls a part of the work, with its entries in groups, a line between two.</summary>
 /// <param name="Label">Its name.</param>
 /// <param name="Icon">Its icon.</param>
-/// <param name="Tint">The class with its colour (app.css), which it and its entries share.</param>
 /// <param name="Groups">Its entries.</param>
-public sealed record MenuModule(string Label, AppIcon Icon, string Tint, IReadOnlyList<IReadOnlyList<MenuEntry>> Groups);
+public sealed record MenuModule(string Label, AppIcon Icon, IReadOnlyList<IReadOnlyList<MenuEntry>> Groups);
 
 /// <summary>
 /// What the app can do, by module, as inFlow's menu has it: the one list the Menu, Home's shortcuts and Find's
@@ -93,13 +92,13 @@ public static class AppMenu
 {
     public static IReadOnlyList<MenuModule> Modules { get; } =
     [
-        new("General", AppIcon.Home, "tint-general",
+        new("General", AppIcon.Home,
         [
             [MenuEntry.Home],
             [MenuEntry.Setting(SettingsPages.ImportAndExport, AppIcon.Upload)],
             [MenuEntry.Setting(SettingsPages.Backups, AppIcon.Save), MenuEntry.Setting(SettingsPages.MasterReset, AppIcon.Reset)],
         ]),
-        new("Purchasing", AppIcon.PurchaseOrders, "tint-purchasing",
+        new("Purchasing", AppIcon.PurchaseOrders,
         [
             [
                 MenuEntry.New("New Purchase Order", "purchase-orders", AccessArea.PurchaseOrders, s => s.GetRequiredService<PurchaseOrdersState>().NewCommand.ExecuteAsync()) with { OnHome = true },
@@ -113,7 +112,7 @@ public static class AppMenu
             ],
             [MenuEntry.Screen("Reorder Stock", AppIcon.Calculate, "reorder-stock", AccessArea.PurchaseOrders) with { OnHome = true }],
         ]),
-        new("Inventory", AppIcon.Items, "tint-inventory",
+        new("Inventory", AppIcon.Items,
         [
             [
                 MenuEntry.New("New Item", "items", AccessArea.Items, s => s.GetRequiredService<ItemsState>().NewCommand.ExecuteAsync()),
@@ -135,11 +134,11 @@ public static class AppMenu
                 MenuEntry.Screen("Transfers", AppIcon.Move, "stock-control/transfers", AccessArea.StockControl),
             ],
         ]),
-        new("Reports", AppIcon.Reports, "tint-reports",
+        new("Reports", AppIcon.Reports,
         [
             [.. ReportsState.Reports.Select(report => MenuEntry.Screen(report.Title, AppIcon.Reports, $"reports/{report.Name}", AccessArea.Reports))],
         ]),
-        new("Settings", AppIcon.Settings, "tint-settings",
+        new("Settings", AppIcon.Settings,
         [
             [
                 MenuEntry.Setting(SettingsPages.StockAndPurchasing, AppIcon.StockControl),

@@ -1,8 +1,7 @@
 # 0066. White cards on a light grey page, and the datagrids as they were
 
 **Status:** Accepted, 2026-12-30, the owner: "let's modernize parts of TinapayanMMS UI with the exception of datagrid which has a better
-functionality than the current ui trend for entering tabular data." Amends ADR 0007 (the surfaces are no longer Latte's) and ADR 0056 (a
-module of the Menu has no colour of its own).
+functionality than the current ui trend for entering tabular data." Amends ADR 0007: the surfaces are no longer Latte's.
 
 ## Context
 

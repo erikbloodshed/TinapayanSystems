@@ -1270,26 +1270,30 @@ input.e-input,
 
 .home-shortcut {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    height: 84px;
-    padding: 8px;
-    border: none;
-    border-radius: 6px;
-    background: var(--menu-tint);
+    height: 56px;
+    padding: 4px;
+    border: 1px solid var(--card-border);
+    border-radius: var(--surface-radius);
+    background: var(--card-background);
+    box-shadow: var(--surface-shadow);
     color: inherit;
+    text-align: left;
     font: inherit;
     cursor: pointer;
 }
 
 .home-shortcut .glyph {
-    font-size: 22px;
+    flex: none;
+    color: var(--color-sf-primary);
+    font-size: 18px;
 }
 
 .home-shortcut:hover {
-    filter: brightness(0.97);
+    border-color: var(--accent-chip);
+    background: var(--color-sf-primary-lighter);
 }
 
 .home-shortcut:focus-visible {
@@ -1338,13 +1342,11 @@ input.e-input,
 }
 
 /* ---- The Menu (Layout/MainMenu.razor), as inFlow's: a panel under the row's button, over the screen, always the same
-   size: the modules down its left, the entries of the one showing on the right. Each module has its colour (AppMenu's tint-…),
-   which it and its entries share, so the two read as one shape. ---- */
-.tint-general { --menu-tint: var(--tile-yellow); }
-.tint-purchasing { --menu-tint: var(--tile-rosewater); }
-.tint-inventory { --menu-tint: var(--tile-sky); }
-.tint-reports { --menu-tint: var(--tile-mauve); }
-.tint-settings { --menu-tint: var(--card-border); }
+   size: the modules down its left, the one showing in the accent's tint, and its entries on the right. ---- */
+/* The title bar and the row of tabs under it are one frame around the screen. */
+.app-titlebar {
+    background: var(--frame-background);
+}
 
 /* The row over the screen (Layout/WorkspaceBar.razor): the Menu's button, Back and Forward, then the window's tabs, which look as a
    record view's strip does (base.css), but each in a shade of its own with a gap beside it, and as wide as its name. More than
@@ -1382,6 +1384,10 @@ input.e-input,
 
 .workspace-tabs .record-tab {
     max-width: none;
+}
+
+.workspace-tabs .record-tab.active {
+    font-weight: 500;
 }
 
 .workspace-tabs .record-tab:not(.active, :hover) {
@@ -1469,10 +1475,11 @@ input.e-input,
     width: 440px;
     height: min(440px, 100%);
     padding: 10px;
-    border: 1px solid var(--color-sf-border-dark);
+    border: 1px solid var(--card-border);
     border-top: none;
-    background: var(--list-background);
-    box-shadow: 0 6px 18px rgba(76, 79, 105, 0.25);
+    border-radius: 0 0 var(--surface-radius) var(--surface-radius);
+    background: var(--card-background);
+    box-shadow: var(--overlay-shadow);
     outline: none;
     user-select: none;
 }
@@ -1481,7 +1488,10 @@ input.e-input,
     display: flex;
     flex-direction: column;
     flex: none;
+    gap: 4px;
     width: 170px;
+    padding-right: 10px;
+    border-right: 1px solid var(--card-border);
 }
 
 .main-menu-module,
@@ -1501,31 +1511,31 @@ input.e-input,
     flex: 1;
     gap: 12px;
     padding: 0 14px;
-    border-radius: 6px 0 0 6px;
-    font-size: 16px;
+    border-radius: 8px;
+    font-size: 15px;
 }
 
 .main-menu-module .glyph {
     font-size: 20px;
 }
 
-.main-menu-module.active,
-.main-menu-entries {
-    background: var(--menu-tint);
+.main-menu-module.active {
+    background: var(--accent-soft);
+    color: var(--accent-foreground);
+    font-weight: 600;
 }
 
 .main-menu-entries {
     flex: 1;
     min-width: 0;
-    padding: 8px;
-    border-radius: 0 6px 6px 0;
+    padding: 0 0 0 10px;
     overflow: auto;
 }
 
 .main-menu-group + .main-menu-group {
     margin-top: 6px;
     padding-top: 6px;
-    border-top: 2px solid var(--list-background);
+    border-top: 1px solid var(--card-border);
 }
 
 .main-menu-entry {
@@ -1533,11 +1543,12 @@ input.e-input,
     width: 100%;
     height: 32px;
     padding: 0 10px;
-    border-radius: 4px;
+    border-radius: var(--control-radius);
     font-size: 14px;
 }
 
 .main-menu-entry .glyph {
+    color: var(--muted-foreground);
     font-size: 16px;
 }
 
@@ -1548,7 +1559,7 @@ input.e-input,
 
 .main-menu-entry:hover,
 .main-menu-entry:focus-visible {
-    background: rgba(255, 255, 255, 0.6);
+    background: var(--hover-background);
 }
 
 .main-menu-entry[aria-current] {

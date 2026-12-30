@@ -30,15 +30,15 @@ changes is what lies behind them: the app holds no database, and signing in is a
 - **A form's buttons** are `Shared/FormToolbar.razor`'s, in one order on every form: the form gives the commands its step and the
   user's rights allow, and its own buttons as content, the one in the accent last.
 - **The Menu**, as inFlow's (`Layout/MainMenu.razor`): one panel over the screen, from the row's button or F10, with
-  the modules down its left and the entries of the one showing on the right, both in the module's colour. It opens on the
+  the modules down its left, the one showing in the accent's tint, and its entries on the right (ADR 0066). It opens on the
   module of the screen showing. **What's in it is one list, `Layout/AppMenu.cs`**: an entry is a screen with the right it
   takes, or a page of Settings, and a module with none the user may see isn't shown. A new screen is a line there. An entry
   may do something in its screen too, on the screen's state: New, or a filter of its list (`FormsFilter`), which the list's card
   names above its table. Only the screen's own entry (`IsScreen`) names its tab. It took
   the place of an activity bar down the left edge, as Visual Studio Code's, which the other apps have. The Vim keys' `gt` and `gT` go
   through the window's tabs.
-- **Home is the first screen** (`Pages/Home.razor`, `HomeState`): shortcuts, the entries of `AppMenu` with `OnHome`, in their
-  module's colour; the items low on stock, with Reports' right; and the orders to receive, with Purchase Orders'. Low stock is read
+- **Home is the first screen** (`Pages/Home.razor`, `HomeState`): shortcuts, the entries of `AppMenu` with `OnHome`, a
+  card each; the items low on stock, with Reports' right; and the orders to receive, with Purchase Orders'. Low stock is read
   from the stock as kept, not from every movement, as every PC reads it each time stock moves. Find lists the screens too.
 - **Each report is a screen of its own** (`reports/low-stock`), listed once in `ReportsState.Reports`; only the one showing is
   read. `reports` alone goes to the first. Purchase Order Status shows the open orders and, of the rest, those ordered

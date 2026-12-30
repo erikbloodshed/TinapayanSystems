@@ -5,7 +5,7 @@
 @inject NavigationManager Navigation
 
 @* The Menu, as inFlow's: one panel over the screen, always the same size, the modules down its left and the entries of the
-   one showing on the right, the two in the module's colour. It opens on the module of the screen showing, from the title
+   one showing on the right, that module in the accent's tint. It opens on the module of the screen showing, from the title
    bar's button or F10. Pointing at a module shows its entries once the pointer has rested on it, so one crossed on the way to
    an entry shows nothing. Up and Down go round the modules, or the entries; Right and Left go between the two. An entry
    chosen, Esc, a click anywhere else, the cursor leaving it or a move to another screen (Alt+Left) closes it; what it takes to
@@ -19,7 +19,7 @@
     var modules = Menu.Modules;
     var groups = Menu.GroupsOf(showing);
     <div class="main-menu-behind"></div>
-    <nav class="main-menu @showing.Tint" aria-label="Menu" tabindex="-1" @onkeydown="OnKeyAsync" @onmouseleave="StopPointing">
+    <nav class="main-menu" aria-label="Menu" tabindex="-1" @onkeydown="OnKeyAsync" @onmouseleave="StopPointing">
         <div class="main-menu-modules">
             @foreach (var module in modules)
             {

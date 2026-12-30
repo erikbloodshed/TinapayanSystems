@@ -12,14 +12,14 @@
 
 <PageTitle>Home · TinapayanMMS</PageTitle>
 
-@* Home, the first screen: shortcuts to what's used most, each in its module's colour (AppMenu's entries with OnHome), then
+@* Home, the first screen: shortcuts to what's used most, a card each (AppMenu's entries with OnHome), then
    what's waiting: the items low on stock and the orders with goods still to come. Each only for whoever may see it.
    What's picked takes the place of this Home in its tab (WorkspaceState). *@
 <div class="home">
     <nav class="home-shortcuts" aria-label="Shortcuts">
-        @foreach (var (module, entry) in Shortcuts)
+        @foreach (var entry in Shortcuts)
         {
-            <button @key="entry" type="button" class="home-shortcut @module.Tint" @onclick="() => Menu.ChooseAsync(entry)">
+            <button @key="entry" type="button" class="home-shortcut" @onclick="() => Menu.ChooseAsync(entry)">
                 <Icon Of="entry.Icon" />
                 <span>@entry.Label</span>
             </button>
@@ -55,9 +55,8 @@
     /// <summary>Which of the Home tabs it is, by its address; every one shows the same.</summary>
     [Parameter] public int? Number { get; set; }
 
-    private IEnumerable<(MenuModule Module, MenuEntry Entry)> Shortcuts =>
-        AppMenu.Modules.SelectMany(module => module.Groups.SelectMany(group => group).Select(entry => (Module: module, Entry: entry)))
-            .Where(shortcut => shortcut.Entry.OnHome && shortcut.Entry.IsListed(Provider));
+    private IEnumerable<MenuEntry> Shortcuts =>
+        AppMenu.Modules.SelectMany(module => module.Groups).SelectMany(group => group).Where(entry => entry.OnHome && entry.IsListed(Provider));
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 
