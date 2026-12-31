@@ -179,7 +179,7 @@ public sealed class CostBufferRow(RawMaterial material)
 }
 
 /// <summary>
-/// The Reports screen: summaries across every product and every purchased raw material, each on a tab of its own. A load
+/// The Reports screen: summaries across every product and every purchased raw material, each at an address of its own (<see cref="Reports"/>). A load
 /// that fails says why in the screen's error notice (ScreenState.LoadSafelyAsync).
 /// </summary>
 public sealed class ReportsState : ScreenState, IDisposable
@@ -190,12 +190,19 @@ public sealed class ReportsState : ScreenState, IDisposable
     /// <summary>The Raw Materials Price Summary's name, which its export file takes and the screen finds its table by.</summary>
     public const string RawMaterialPriceSummaryTitle = "Raw Materials Price Summary";
 
-    /// <summary>The Cost Buffers tab's name, which its export file takes and the screen finds its table by.</summary>
+    /// <summary>Cost Buffers' name, which its export file takes and the screen finds its table by.</summary>
     public const string CostBuffersTitle = "Cost Buffers";
 
     public const string CostDriversTitle = "Cost Drivers";
 
     public const string MarginErosionTitle = "Margin Erosion";
+
+    /// <summary>The reports, each by its title and its name in its address (reports/cost-buffers).</summary>
+    public static IReadOnlyList<(string Name, string Title)> Reports { get; } =
+    [
+        ("product-costs", ProductCostSummaryTitle), ("raw-material-prices", RawMaterialPriceSummaryTitle), ("cost-buffers", CostBuffersTitle),
+        ("cost-drivers", CostDriversTitle), ("margin-erosion", MarginErosionTitle),
+    ];
 
     /// <summary>The purchased materials that make up most of what the products in Production cost, the most first.</summary>
     public TableRows<CostDriverRow> CostDrivers { get; } = [];

@@ -1,114 +1,110 @@
 @page "/reports"
+@page "/reports/{Name}"
 @using Syncfusion.Blazor.Calendars
 @using TinapayanRMS.Components.Printing
 @inherits ScreenBase<ReportsState>
 @inject IFileDialogs Dialogs
+@inject NavigationManager Navigation
 
-<PageTitle>Reports · TinapayanRMS</PageTitle>
+<PageTitle>@(Title ?? "Reports") · TinapayanRMS</PageTitle>
 
-@* Reports: five tables in tabs (ReportTable). Each sorts by a click on a heading and filters from the funnel in it; a
-   double-click on a row opens its product or material; and Export to Excel saves the table as it's shown, in its order, with
-   its filters and only the columns showing, where Windows' Save dialog says. Product Cost Summary's Columns button lists its
+@* Reports: five tables (ReportTable), one at a time by its address. Each sorts by a click on a heading and filters from the
+   funnel in it; a double-click on a row opens its product or material; and Export to Excel saves the table as it's shown, in its
+   order, with its filters and only the columns showing, where Windows' Save dialog says. Product Cost Summary's Columns button lists its
    columns, to show or hide. Each table's order, filters and columns are as they were left, kept for the Windows user. Cost
    Buffers' Re-apply Target Buffer changes the buffered costs of the materials picked, or of every one shown below target,
-   after asking. A tab's table is made the first time its tab is shown (ContentLoad.Demand), then kept: the page opens with
-   one table to draw, not five, each drawn twice a visit, with the last visit's rows and then the new ones. *@
-<section class="card tabs-card report-card">
-    <SfTab LoadOn="ContentLoad.Demand" CssClass="details-tabs report-tabs">
-        <TabItems>
-            <TabItem>
-                <ChildContent><TabHeader Text="@ReportsState.ProductCostSummaryTitle" /></ChildContent>
-                <ContentTemplate>
-                    <div class="report">
-                        <div class="report-heading">
-                            <h2 class="section-header">Product Cost Summary</h2>
-                            <div class="button-row">
-                                <CommandButton Command="State!.ExportProductCostsCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
-                                <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_productCosts, ReportsState.ProductCostSummaryTitle, ProductCostsCaption)" />
-                                <ActionButton Icon="AppIcon.Columns" Label="Columns" Opens="@ProductCostColumnsList" />
-                            </div>
-                        </div>
-                        <ReportTable @ref="_productCosts" TRow="ProductCostRow" Rows="State!.ProductCosts" Columns="ProductCostColumns" Key="reports-product-costs-grid"
-                                     CssClass="report-product-costs wrapped-headings" ColumnsList="@ProductCostColumnsList"
-                                     Open="row => Commands.Run(State!.OpenProductCommand, row.ProductId)" />
-                    </div>
-                </ContentTemplate>
-            </TabItem>
-            <TabItem>
-                <ChildContent><TabHeader Text="@ReportsState.RawMaterialPriceSummaryTitle" /></ChildContent>
-                <ContentTemplate>
-                    <div class="report">
-                        <div class="report-heading">
-                            <h2 class="section-header">Raw Materials Price Summary</h2>
-                            <div class="button-row">
-                                <CommandButton Command="State!.ExportRawMaterialPricesCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
-                                <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_rawMaterialPrices, ReportsState.RawMaterialPriceSummaryTitle, RawMaterialPricesCaption)" />
-                            </div>
-                        </div>
-                        <ReportTable @ref="_rawMaterialPrices" TRow="RawMaterialPriceSummaryRow" Rows="State!.RawMaterialPrices" Columns="RawMaterialPriceColumns" Key="reports-raw-material-prices-grid"
-                                     CssClass="report-raw-material-prices" Open="row => Commands.Run(State!.OpenRawMaterialCommand, row.RawMaterialId)" />
-                    </div>
-                </ContentTemplate>
-            </TabItem>
-            <TabItem>
-                <ChildContent><TabHeader Text="@ReportsState.CostBuffersTitle" /></ChildContent>
-                <ContentTemplate>
-                    <div class="report">
-                        <div class="report-heading">
-                            <h2 class="section-header">Cost Buffers</h2>
-                            <div class="button-row">
-                                <SfCheckBox Label="Only below target" @bind-Checked="State!.OnlyBelowTarget" />
-                                <ActionButton Icon="AppIcon.Apply" Label="Re-apply Target Buffer" Tooltip="Selected materials, or all shown below target"
-                                              Disabled="State!.ReapplyTargetBuffersCommand.IsRunning"
-                                              OnClick="() => Commands.Run(State!.ReapplyTargetBuffersCommand, _costBuffers!.LinesShown())" />
-                                <CommandButton Command="State!.ExportCostBuffersCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
-                                <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_costBuffers, ReportsState.CostBuffersTitle, CostBuffersCaption)" />
-                            </div>
-                        </div>
-                        <ReportTable @ref="_costBuffers" TRow="CostBufferRow" Rows="State!.CostBuffers" Columns="CostBufferColumns" Key="reports-cost-buffers-grid"
-                                     CssClass="report-cost-buffers" @bind-SelectedItems="State!.SelectedCostBuffers"
-                                     Open="row => Commands.Run(State!.OpenRawMaterialCommand, row.RawMaterialId)" />
-                    </div>
-                </ContentTemplate>
-            </TabItem>
-            <TabItem>
-                <ChildContent><TabHeader Text="@ReportsState.CostDriversTitle" /></ChildContent>
-                <ContentTemplate>
-                    <div class="report">
-                        <div class="report-heading">
-                            <h2 class="section-header">Cost Drivers</h2>
-                            <div class="button-row">
-                                <CommandButton Command="State!.ExportCostDriversCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
-                                <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_costDrivers, ReportsState.CostDriversTitle, CostDriversCaption)" />
-                            </div>
-                        </div>
-                        <ReportTable @ref="_costDrivers" TRow="CostDriverRow" Rows="State!.CostDrivers" Columns="CostDriverColumns" Key="reports-cost-drivers-grid"
-                                     CssClass="report-cost-drivers" Open="row => Commands.Run(State!.OpenRawMaterialCommand, row.RawMaterialId)" />
-                    </div>
-                </ContentTemplate>
-            </TabItem>
-            <TabItem>
-                <ChildContent><TabHeader Text="@ReportsState.MarginErosionTitle" /></ChildContent>
-                <ContentTemplate>
-                    <div class="report">
-                        <div class="report-heading">
-                            <h2 class="section-header">Margin Erosion</h2>
-                            <div class="button-row">
-                                <label class="form-label" for="margin-erosion-since">Since</label>
-                                <SfDatePicker ID="margin-erosion-since" TValue="DateTime" Value="State!.MarginErosionSince" ValueChanged="d => State!.MarginErosionSince = d"
-                                              Format="MMM d, yyyy" Width="150px" ShowClearButton="false" />
-                                <SfCheckBox Label="Only dropped" @bind-Checked="State!.OnlyDropped" />
-                                <CommandButton Command="State!.ExportMarginErosionCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
-                                <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(_marginErosion, ReportsState.MarginErosionTitle, MarginErosionCaption)" />
-                            </div>
-                        </div>
-                        <ReportTable @ref="_marginErosion" TRow="MarginErosionRow" Rows="State!.MarginErosion" Columns="MarginErosionColumns" Key="reports-margin-erosion-grid"
-                                     CssClass="report-margin-erosion wrapped-headings" Open="row => Commands.Run(State!.OpenProductCommand, row.ProductId)" />
-                    </div>
-                </ContentTemplate>
-            </TabItem>
-        </TabItems>
-    </SfTab>
+   after asking. A visit reads all five, which come of the same products and materials, and draws the one showing. *@
+<section class="card report-card">
+    @* Until the window has tabs for them (docs/adr/0020-one-way-around-the-apps.md, the repository's). *@
+    <nav class="record-tabs" aria-label="Reports">
+        @foreach (var report in ReportsState.Reports)
+        {
+            <div @key="report.Name" class="record-tab @(report.Title == Title ? "active" : null)">
+                <a class="record-tab-link" href="reports/@report.Name" aria-current="@(report.Title == Title ? "page" : null)">@report.Title</a>
+            </div>
+        }
+    </nav>
+    @if (Title == ReportsState.ProductCostSummaryTitle)
+    {
+        <div class="report">
+            <div class="report-heading">
+                <h2 class="section-header">@ReportsState.ProductCostSummaryTitle</h2>
+                <div class="button-row">
+                    <CommandButton Command="State!.ExportProductCostsCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
+                    <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(ReportsState.ProductCostSummaryTitle, ProductCostsCaption)" />
+                    <ActionButton Icon="AppIcon.Columns" Label="Columns" Opens="@ProductCostColumnsList" />
+                </div>
+            </div>
+            <ReportTable @ref="_table" TRow="ProductCostRow" Rows="State!.ProductCosts" Columns="ProductCostColumns" Key="reports-product-costs-grid"
+                         CssClass="report-product-costs wrapped-headings" ColumnsList="@ProductCostColumnsList"
+                         Open="row => Commands.Run(State!.OpenProductCommand, row.ProductId)" />
+        </div>
+    }
+    @if (Title == ReportsState.RawMaterialPriceSummaryTitle)
+    {
+        <div class="report">
+            <div class="report-heading">
+                <h2 class="section-header">@ReportsState.RawMaterialPriceSummaryTitle</h2>
+                <div class="button-row">
+                    <CommandButton Command="State!.ExportRawMaterialPricesCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
+                    <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(ReportsState.RawMaterialPriceSummaryTitle, RawMaterialPricesCaption)" />
+                </div>
+            </div>
+            <ReportTable @ref="_table" TRow="RawMaterialPriceSummaryRow" Rows="State!.RawMaterialPrices" Columns="RawMaterialPriceColumns" Key="reports-raw-material-prices-grid"
+                         CssClass="report-raw-material-prices" Open="row => Commands.Run(State!.OpenRawMaterialCommand, row.RawMaterialId)" />
+        </div>
+    }
+    @if (Title == ReportsState.CostBuffersTitle)
+    {
+        <div class="report">
+            <div class="report-heading">
+                <h2 class="section-header">@ReportsState.CostBuffersTitle</h2>
+                <div class="button-row">
+                    <SfCheckBox Label="Only below target" @bind-Checked="State!.OnlyBelowTarget" />
+                    <ActionButton Icon="AppIcon.Apply" Label="Re-apply Target Buffer" Tooltip="Selected materials, or all shown below target"
+                                  Disabled="State!.ReapplyTargetBuffersCommand.IsRunning"
+                                  OnClick="() => Commands.Run(State!.ReapplyTargetBuffersCommand, _costBuffers!.LinesShown())" />
+                    <CommandButton Command="State!.ExportCostBuffersCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
+                    <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(ReportsState.CostBuffersTitle, CostBuffersCaption)" />
+                </div>
+            </div>
+            <ReportTable @ref="_costBuffers" TRow="CostBufferRow" Rows="State!.CostBuffers" Columns="CostBufferColumns" Key="reports-cost-buffers-grid"
+                         CssClass="report-cost-buffers" @bind-SelectedItems="State!.SelectedCostBuffers"
+                         Open="row => Commands.Run(State!.OpenRawMaterialCommand, row.RawMaterialId)" />
+        </div>
+    }
+    @if (Title == ReportsState.CostDriversTitle)
+    {
+        <div class="report">
+            <div class="report-heading">
+                <h2 class="section-header">@ReportsState.CostDriversTitle</h2>
+                <div class="button-row">
+                    <CommandButton Command="State!.ExportCostDriversCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
+                    <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(ReportsState.CostDriversTitle, CostDriversCaption)" />
+                </div>
+            </div>
+            <ReportTable @ref="_table" TRow="CostDriverRow" Rows="State!.CostDrivers" Columns="CostDriverColumns" Key="reports-cost-drivers-grid"
+                         CssClass="report-cost-drivers" Open="row => Commands.Run(State!.OpenRawMaterialCommand, row.RawMaterialId)" />
+        </div>
+    }
+    @if (Title == ReportsState.MarginErosionTitle)
+    {
+        <div class="report">
+            <div class="report-heading">
+                <h2 class="section-header">@ReportsState.MarginErosionTitle</h2>
+                <div class="button-row">
+                    <label class="form-label" for="margin-erosion-since">Since</label>
+                    <SfDatePicker ID="margin-erosion-since" TValue="DateTime" Value="State!.MarginErosionSince" ValueChanged="d => State!.MarginErosionSince = d"
+                                  Format="MMM d, yyyy" Width="150px" ShowClearButton="false" />
+                    <SfCheckBox Label="Only dropped" @bind-Checked="State!.OnlyDropped" />
+                    <CommandButton Command="State!.ExportMarginErosionCommand" Icon="AppIcon.ExportToExcel" Label="Export to Excel" />
+                    <ActionButton Icon="AppIcon.Print" Label="Print" OnClick="() => PrintAsync(ReportsState.MarginErosionTitle, MarginErosionCaption)" />
+                </div>
+            </div>
+            <ReportTable @ref="_table" TRow="MarginErosionRow" Rows="State!.MarginErosion" Columns="MarginErosionColumns" Key="reports-margin-erosion-grid"
+                         CssClass="report-margin-erosion wrapped-headings" Open="row => Commands.Run(State!.OpenProductCommand, row.ProductId)" />
+        </div>
+    }
 </section>
 
 @code {
@@ -116,12 +112,54 @@
 
     private const string ProductCostColumnsList = "product-cost-columns";
 
-    // Each tab's table, as it's shown; none until the tab has been.
-    private IReportTable? _productCosts;
-    private IReportTable? _rawMaterialPrices;
+    // The table of the report showing; Cost Buffers' by its rows, for what Re-apply Target Buffer is given.
+    private IReportTable? _table;
     private ReportTable<CostBufferRow>? _costBuffers;
-    private IReportTable? _costDrivers;
-    private IReportTable? _marginErosion;
+
+    private IReportTable? TableShowing => Title == ReportsState.CostBuffersTitle ? _costBuffers : _table;
+
+    /// <summary>The report's name in its address, one of ReportsState.Reports.</summary>
+    [Parameter] public string? Name { get; set; }
+
+    private string? Title => ReportsState.Reports.FirstOrDefault(report => string.Equals(report.Name, Name, StringComparison.OrdinalIgnoreCase)).Title;
+
+    /// <summary>The name last given to the page, and the title of the report last shown.</summary>
+    private string? _given;
+    private string? _shown;
+
+    // The page stays from one report to the next, with what its visit read. Cost Buffers' picks are for the visit to it
+    // they're made on: hidden, they'd still be what Re-apply Target Buffer is for. A page left while its load ran is given its
+    // parameters again once it ends, the same ones: the picks are another's by then.
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (Name == _given)
+        {
+            return;
+        }
+
+        _given = Name;
+        var left = _shown;
+        GoToAReport();
+        if (left == ReportsState.CostBuffersTitle && _shown != left)
+        {
+            State!.SelectedCostBuffers = [];
+        }
+    }
+
+    // With no name, or one there's no report of, it's the one showing already, or the first.
+    private void GoToAReport()
+    {
+        if (Title is { } title)
+        {
+            _shown = title;
+        }
+        else
+        {
+            var report = ReportsState.Reports.FirstOrDefault(report => report.Title == _shown, ReportsState.Reports[0]);
+            Navigation.NavigateTo($"reports/{report.Name}", replace: true);
+        }
+    }
 
     private static readonly IReadOnlyList<LineColumn<ProductCostRow>> ProductCostColumns =
     [
@@ -213,9 +251,9 @@
 
     // Print: the table as it's shown, in the Print dialog, on Settings → Printing's page as it's saved now. One that can't be
     // printed says so in a toast.
-    private async Task PrintAsync(IReportTable? table, string title, string caption)
+    private async Task PrintAsync(string title, string caption)
     {
-        if (table is null)
+        if (TableShowing is not { } table)
         {
             return;
         }
@@ -236,7 +274,11 @@
     {
         base.OnInitialized();
 
-        // Cost Buffers' picks are for the visit they're made on.
+        // Before the load, which the parameters wait for.
+        _given = Name;
+        GoToAReport();
+
+        // Those of an earlier visit, which opened on Cost Buffers again.
         State!.SelectedCostBuffers = [];
 
         // What Settings changed (the wastage, the VAT, a category) reaches the tables as Settings closes over them.
@@ -246,15 +288,7 @@
         AddSubscription(State!.ExportToExcel.RegisterHandler(async interaction =>
         {
             var title = interaction.Input;
-            var table = title switch
-            {
-                ReportsState.ProductCostSummaryTitle => _productCosts,
-                ReportsState.CostBuffersTitle => _costBuffers,
-                ReportsState.CostDriversTitle => _costDrivers,
-                ReportsState.MarginErosionTitle => _marginErosion,
-                ReportsState.RawMaterialPriceSummaryTitle => _rawMaterialPrices,
-                _ => null,
-            };
+            var table = TableShowing;
             var path = await Dialogs.ChooseSaveFileAsync($"{title} {DateTime.Today:yyyy-MM-dd}.xlsx", ExcelWorkbook.Kind);
             if (table is null || path is null)
             {

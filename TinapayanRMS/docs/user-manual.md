@@ -1190,7 +1190,7 @@ A production plan prints from the shop's planning app: see [Production Plan](#11
 
 ## 9. Reports
 
-Reports has five tabs along the top: **Product Cost Summary**, **Raw Materials Price Summary**, **Cost Buffers**, **Cost Drivers** and **Margin Erosion**. Each is a table you can read but not edit (Cost Buffers has one button that changes buffered costs, after asking). The figures are worked out again each time you open Reports, so they always use today's prices.
+There are five reports, along the top of Reports: **Product Cost Summary**, **Raw Materials Price Summary**, **Cost Buffers**, **Cost Drivers** and **Margin Erosion**. Each opens on its own, so Back returns to the one before, and each is a table you can read but not edit (Cost Buffers has one button that changes buffered costs, after asking). The figures are worked out again each time you open Reports, so they always use today's prices.
 
 Click a heading to sort by it, again to turn the order about, and once more to put the rows back. The funnel in a heading filters: tick the values to show, or type in its search and press **Enter** to show only the rows with that text there, any that come later included. A filled funnel marks a column that's filtered; **All** in its list shows every row again. The order and the filters stay as you left them, for you on this computer: Reports opens with them the next time you open the app.
 
@@ -1291,7 +1291,7 @@ If a file of that name is open in Excel, the app can't replace it. Close it in E
 
 ### Printing a report
 
-Each tab also has **Print** beside **Export to Excel**. It opens the Print window over Reports, with the table as it's shown, as Export to Excel takes it: in your sort, with your filters, and with only the columns showing. Above the table are the report's name, what it shows, how many rows, and when it was printed. **Print** there opens Windows' print window, **Export to PDF** saves it as a PDF file (named after the report and today's date), and its **✕** or **Esc** closes it, back to Reports.
+Each report also has **Print** beside **Export to Excel**. It opens the Print window over Reports, with the table as it's shown, as Export to Excel takes it: in your sort, with your filters, and with only the columns showing. Above the table are the report's name, what it shows, how many rows, and when it was printed. **Print** there opens Windows' print window, **Export to PDF** saves it as a PDF file (named after the report and today's date), and its **✕** or **Esc** closes it, back to Reports.
 
 It prints on the paper in [Settings → Printing](#printing), with the shop's heading, and a table longer than a page goes on with its name and column headings at the top of the next. A wide table such as Product Cost Summary fits better on **Landscape** paper, or with fewer columns ticked under **Columns**.
 
@@ -1566,7 +1566,7 @@ If the data restored wasn't the one you wanted, the **Before restore** backup ho
 
 ### Send a report to Excel
 
-1. Open **Reports** and pick the tab.
+1. Open **Reports** and pick the report.
 2. Sort, filter and choose the columns as you want them in the file.
 3. Press **Export to Excel**, choose a folder and a name, and press **Save**.
 

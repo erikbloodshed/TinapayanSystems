@@ -3267,10 +3267,6 @@ input.e-input {
     color: var(--muted-foreground);
 }
 
-.report-tabs.e-tab > .e-tab-header {
-    order: -1;
-}
-
 .report-heading {
     display: flex;
     align-items: center;

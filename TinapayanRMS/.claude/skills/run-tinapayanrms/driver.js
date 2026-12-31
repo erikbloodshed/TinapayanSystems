@@ -91,7 +91,8 @@ const NOT_DRAWING = "FAIL the web view draws no frames, so no dialog can open: w
 // folders in view-state.json, as any pick does. Returns the exit code: 1 when anything failed. Quiet, it prints only
 // what failed.
 async function smoke(page, quiet) {
-  const screens = ['raw-materials', 'sub-recipes', 'products', 'reports', 'price-simulator'];
+  const screens = ['raw-materials', 'sub-recipes', 'products', 'reports/product-costs', 'reports/raw-material-prices', 'reports/cost-buffers',
+    'reports/cost-drivers', 'reports/margin-erosion', 'price-simulator'];
   // The web view asks for a favicon on every move, which the app hasn't ("Failed to load resource:
   // net::ERR_ADDRESS_UNREACHABLE", the address only in the message's location): not a failure.
   const consoleErrors = [];

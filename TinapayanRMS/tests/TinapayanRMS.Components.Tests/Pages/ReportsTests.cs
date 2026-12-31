@@ -1,7 +1,7 @@
 using AngleSharp.Dom;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Syncfusion.Blazor.Navigations;
 using Syncfusion.XlsIO;
 using Tinapayan.Shared.Components.App;
 using Tinapayan.Shared.Components.Controls;
@@ -33,16 +33,17 @@ public class ReportsTests
 
     private static async Task<IRenderedComponent<Reports>> ShowAsync(BunitContext context)
     {
-        var page = context.Render<Reports>();
+        var page = context.Render<Reports>(parameters => parameters.Add(p => p.Name, "product-costs"));
         await page.WaitForAssertionAsync(() => RowsOf(page, "product-costs").Should().HaveCount(3));
         return page;
     }
 
-    private static async Task ShowTabAsync(IRenderedComponent<Reports> page, int tab, string report)
+    /// <summary>The page at another of the reports' addresses, as the app's router gives it.</summary>
+    private static async Task ShowReportAsync(IRenderedComponent<Reports> page, string report)
     {
-        page.FindAll($".report-{report}").Should().BeEmpty("a tab's table is made the first time the tab is shown");
-        page.FindComponent<SfTab>().Render(parameters => parameters.Add(t => t.SelectedItem, tab));
+        page.Render(parameters => parameters.Add(p => p.Name, report));
         await page.WaitForAssertionAsync(() => RowsOf(page, report).Should().NotBeEmpty());
+        page.FindAll(".report-lines").Should().ContainSingle("only the report showing is drawn");
         page.FindAll($".report-{report} tr.fill-row").Should().ContainSingle("empty rows go on to the card's foot");
     }
 
@@ -80,24 +81,66 @@ public class ReportsTests
         await using var context = NewContext();
         var page = await ShowAsync(context);
 
-        await ShowTabAsync(page, 1, "raw-material-prices");
+        await ShowReportAsync(page, "raw-material-prices");
         Headings(page, "raw-material-prices").Should().Equal("Raw Material", "Type", "Category", "Unit", "Price", "Change %", "Since");
         RowsOf(page, "raw-material-prices")[0].Should().Equal("Gift Box", "Packaging", "Boxes", "piece", "20.00", "25.00", "Dec 1, 2026");
 
-        await ShowTabAsync(page, 2, "cost-buffers");
+        await ShowReportAsync(page, "cost-buffers");
         Headings(page, "cost-buffers").Should().Equal("Raw Material", "Type", "Category", "Per", "Brand Cost", "Buffered Cost", "Buffer %", "Target %", "Short By");
         RowsOf(page, "cost-buffers").Select(row => row[0]).Should().Equal(["Gift Box", "Glassine"], "only those below target, to start with");
         RowsOf(page, "cost-buffers")[0].Should().Equal("Gift Box", "Packaging", "Boxes", "pc", "20.0000", "21.0000", "5.00", "10.00", "5.00");
 
-        await ShowTabAsync(page, 3, "cost-drivers");
+        await ShowReportAsync(page, "cost-drivers");
         Headings(page, "cost-drivers").Should().Equal("Raw Material", "Category", "Products", "Cost in Products", "Share %", "Cumulative %", "Largest Share %", "Largest In");
         RowsOf(page, "cost-drivers")[0].Should().Equal("Gift Box", "Boxes", "1", "21.00", "90.52", "90.52", "100.00", "Ensaymada");
 
-        await ShowTabAsync(page, 4, "margin-erosion");
+        await ShowReportAsync(page, "margin-erosion");
         Headings(page, "margin-erosion").Should().Equal(
             "Product", "Stage", "Category", "Version", "Saved", "Base Cost Then", "Base Cost Now", "Price Then", "Price Now", "Markup % Then", "Markup % Now", "Change");
         RowsOf(page, "margin-erosion").Should().ContainSingle().Which.Should().Equal(
             "Ensaymada", "Production", "Breads", "2", "Nov 20, 2026", "16.00", "21.00", "28.00", "28.00", "75.00", "33.33", "-41.67");
+    }
+
+    [Test]
+    [Arguments(null)]
+    [Arguments("no-such-report")]
+    public async Task Reports_alone_or_a_name_there_is_none_of_goes_to_the_first(string? name)
+    {
+        await using var context = NewContext();
+
+        context.Render<Reports>(parameters => parameters.Add(p => p.Name, name));
+
+        context.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/reports/product-costs");
+    }
+
+    [Test]
+    public async Task Reports_alone_while_one_shows_goes_back_to_it_with_its_picks()
+    {
+        await using var context = NewContext();
+        var page = await ShowAsync(context);
+        await ShowReportAsync(page, "cost-buffers");
+        await page.InvokeAsync(() => State(context).SelectedCostBuffers = [State(context).CostBuffers[0]]);
+
+        page.Render(parameters => parameters.Add(p => p.Name, null));
+
+        context.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/reports/cost-buffers");
+        State(context).SelectedCostBuffers.Should().ContainSingle();
+
+        page.Render(parameters => parameters.Add(p => p.Name, "cost-drivers"));
+        State(context).SelectedCostBuffers.Should().BeEmpty("they're for the visit they're made on");
+    }
+
+    [Test]
+    public async Task A_page_given_its_address_again_leaves_the_picks_alone()
+    {
+        await using var context = NewContext();
+        var left = await ShowAsync(context);
+        await left.InvokeAsync(() => State(context).SelectedCostBuffers = [State(context).CostBuffers[0]]);
+
+        // As one left while it loaded is, once its load ends.
+        left.Render(parameters => parameters.Add(p => p.Name, "product-costs"));
+
+        State(context).SelectedCostBuffers.Should().ContainSingle("they're another page's");
     }
 
     [Test]
@@ -110,9 +153,9 @@ public class ReportsTests
         using var materialsAsked = State(context).RawMaterialOpenRequests.Subscribe(materials.Add);
 
         await OnAsync(page, ".report-product-costs tbody tr", row => row.DoubleClickAsync(new()), 2);
-        foreach (var (tab, report) in new[] { (1, "raw-material-prices"), (2, "cost-buffers"), (3, "cost-drivers"), (4, "margin-erosion") })
+        foreach (var report in new[] { "raw-material-prices", "cost-buffers", "cost-drivers", "margin-erosion" })
         {
-            await ShowTabAsync(page, tab, report);
+            await ShowReportAsync(page, report);
             await OnAsync(page, $".report-{report} tbody tr", row => row.DoubleClickAsync(new()));
         }
 
@@ -168,7 +211,7 @@ public class ReportsTests
     {
         await using var context = NewContext();
         var page = await ShowAsync(context);
-        await ShowTabAsync(page, 2, "cost-buffers");
+        await ShowReportAsync(page, "cost-buffers");
 
         await OnAsync(page, ".report-cost-buffers tbody tr", row => row.ClickAsync(new() { Detail = 1 }), 1);
         State(context).SelectedCostBuffers.Select(row => row.RawMaterialId).Should().Equal(SavedBakery.GlassineId);
@@ -176,8 +219,13 @@ public class ReportsTests
         State(context).SelectedCostBuffers.Should().HaveCount(2);
         await page.WaitForAssertionAsync(() => page.FindAll(".report-cost-buffers tr.selected").Should().HaveCount(2));
 
-        await ShowAsync(context);
+        await ShowReportAsync(page, "cost-drivers");
+        State(context).SelectedCostBuffers.Should().BeEmpty("they're for the visit they're made on");
 
+        await ShowReportAsync(page, "cost-buffers");
+        page.FindAll(".report-cost-buffers tr.selected").Should().BeEmpty();
+        await OnAsync(page, ".report-cost-buffers tbody tr", row => row.ClickAsync(new() { Detail = 1 }), 1);
+        context.Render<Reports>(parameters => parameters.Add(p => p.Name, "cost-buffers"));
         State(context).SelectedCostBuffers.Should().BeEmpty();
     }
 
@@ -186,7 +234,7 @@ public class ReportsTests
     {
         await using var context = NewContext();
         var page = await ShowAsync(context);
-        await ShowTabAsync(page, 2, "cost-buffers");
+        await ShowReportAsync(page, "cost-buffers");
         List<string> asked = [];
         using var no = State(context).ConfirmDelete.RegisterHandler(question =>
         {
