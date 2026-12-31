@@ -17,7 +17,9 @@ Blazor's start waits for. The rest of a start is .NET's, MAUI's and the web view
 - **`Shared/build/SyncfusionTheme.targets` does it**, for an app whose Components project imports it: TinapayanRMS's and
   TinapayanMMS's. Their pages link `syncfusion.css`, served from `_content/<App>.Components/`, and none of the packages' own stylesheets
   is in the app any more.
-- **There's no list to keep.** A package added or upgraded has the theme made again.
+- **There's no list to keep.** A package added or upgraded has the theme made again. It finds each component's own stylesheet by where the
+  packages keep it, `styles/<component>/tailwind3.css` since 36.1.32 (`styles/tailwind3/<component>/` before), and the build stops when
+  it finds none.
 - **A rule stays whole or goes whole.** The browser drops a whole rule for one selector it can't read, so taking that selector out
   would bring to life a rule that never applied.
 - This replaces, in TinapayanRMS's ADR 0018 and TinapayanMMS's ADR 0007, the page linking the lite file as it comes.
@@ -30,7 +32,8 @@ Blazor's start waits for. The rest of a start is .NET's, MAUI's and the web view
   the same to the pixel.
 - A Syncfusion class put in an app's own markup has its styles only if one of the app's packages names it.
 - `PageThemeTests`, in both apps, holds the theme made to the packages' own stylesheets, and to under half of the whole one.
-- TinapayanSMS and TinapayanBMS, on hold, still link the whole theme. Each takes the import, the link, what its Maui project leaves out
+- TinapayanSMS and TinapayanBMS, on hold, still link the whole theme, and leave every other stylesheet of the packages out: since 36.1.32 their
+  names (`bootstrap5.3-dark.css`) stop Windows' resource indexer. Each takes the import, the link, what its Maui project leaves out
   and `PageThemeTests`.
 
 ## Turned down

@@ -15,7 +15,7 @@
          so they can be ahead of it (11.0.20 over the 11.0.0 workload). Keep both on the same release. -->
     <MauiPackagesVersion>11.0.20</MauiPackagesVersion>
     <!-- Every Syncfusion package must be on the same version: upgrade them together. -->
-    <SyncfusionVersion>36.1.30</SyncfusionVersion>
+    <SyncfusionVersion>36.1.32</SyncfusionVersion>
   </PropertyGroup>
   <ItemGroup Label="Application">
     <!-- RMS's and MMS's reads in Infrastructure. -->
@@ -86,7 +86,7 @@
          for two commits side by side (RMS's ADR 0008). -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <!-- Renders each app's Blazor components in a test, without a web view (its Components.Tests). -->
-    <PackageVersion Include="bunit" Version="2.15.2" />
+    <PackageVersion Include="bunit" Version="2.16.3" />
     <!-- Property-based tests: random sequences of edits, loads and undos against a draft, shrunk to the shortest that fails
          (RMS's and MMS's *DraftTests; RMS's ADR 0006). -->
     <PackageVersion Include="CsCheck" Version="5.0.2" />
@@ -98,13 +98,13 @@
          it against the one installed. -->
     <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <!-- At the Microsoft.Testing.Platform version TUnit brings (2.5.3 with TUnit 1.95.10): move them together. It does
+    <!-- At the Microsoft.Testing.Platform version TUnit brings (2.5.3 with TUnit 1.96.0): move them together. It does
          nothing unless TESTINGPLATFORM_HOTRELOAD_ENABLED is 1, which only scripts/Watch-Tests.ps1 sets. -->
     <PackageVersion Include="Microsoft.Testing.Extensions.HotReload" Version="2.5.3" />
     <PackageVersion Include="Respawn" Version="7.0.0" />
     <!-- TUnit.Engine runs the tests, TUnit.Core has their attributes (all the shared fixtures libraries need): the TUnit
          package would add its own assertions beside AwesomeAssertions. Move both together. -->
-    <PackageVersion Include="TUnit.Core" Version="1.95.10" />
-    <PackageVersion Include="TUnit.Engine" Version="1.95.10" />
+    <PackageVersion Include="TUnit.Core" Version="1.96.0" />
+    <PackageVersion Include="TUnit.Engine" Version="1.96.0" />
   </ItemGroup>
 </Project>

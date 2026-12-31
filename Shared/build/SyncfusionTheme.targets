@@ -21,13 +21,13 @@
     </PropertyGroup>
     <ItemGroup>
       <_SyncfusionTheme Include="@(StaticWebAsset)" Condition="'%(SourceId)' == 'Syncfusion.Blazor.Themes' and '%(RelativePath)' == 'tailwind3-lite.css'" />
-      <_SyncfusionStylesheet Include="@(StaticWebAsset)" Condition="$([System.String]::Copy('%(RelativePath)').StartsWith('styles/tailwind3/'))" />
+      <_SyncfusionStylesheet Include="@(StaticWebAsset)" Condition="$([System.String]::Copy('%(RelativePath)').StartsWith('styles/')) and '%(Filename)' == 'tailwind3'" />
       <_SyncfusionScript Include="@(StaticWebAsset)" Condition="$([System.String]::Copy('%(SourceId)').StartsWith('Syncfusion.Blazor.')) and '%(Extension)' == '.js' and '%(Filename)' != 'syncfusion-blazor.min'" />
       <_SyncfusionAssembly Include="@(RuntimeCopyLocalItems)" Condition="$([System.String]::Copy('%(NuGetPackageId)').StartsWith('Syncfusion.Blazor.'))" />
     </ItemGroup>
     <Error Condition="'@(_SyncfusionTheme)' == ''" Text="Syncfusion.Blazor.Themes has no tailwind3-lite.css to make the app's theme of." />
     <Error Condition="'@(_SyncfusionStylesheet)' == '' or '@(_SyncfusionScript)' == '' or '@(_SyncfusionAssembly)' == ''"
-           Text="The Syncfusion packages' stylesheets (styles/tailwind3), scripts or assemblies weren't found, to make the app's theme by." />
+           Text="The Syncfusion packages' stylesheets (styles/&lt;component&gt;/tailwind3.css), scripts or assemblies weren't found, to make the app's theme by." />
     <MakeDir Directories="$(_SyncfusionThemeFolder)" />
     <WriteLinesToFile File="$(_SyncfusionThemeFolder)made-of.txt" Lines="@(_SyncfusionTheme);@(_SyncfusionStylesheet);@(_SyncfusionScript);@(_SyncfusionAssembly)" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
