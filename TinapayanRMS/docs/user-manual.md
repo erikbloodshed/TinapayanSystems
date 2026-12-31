@@ -146,7 +146,7 @@ A section that's [on another's lines](#a-section-on-another-sections-lines) make
 
 Each recipe line also shows a percentage.
 
-- **Baker's %**: tick the **Base** box on one or more lines, usually the flour. Every line is then shown as a percentage of the ticked lines' total weight. You can type either the grams or the baker's %, and the other is worked out. You can tick a line's Base while you're still typing the line. The empty row at the bottom shows no box until you start typing into it.
+- **Baker's %**: tick the **Base** box on one or more lines, usually the flour. Every line is then shown as a percentage of the ticked lines' total weight. You can type either the grams or the baker's %, and the other is worked out. You can tick a line's Base while you're still typing the line. The row marked **+** shows no box until you start typing into it.
 - **Absolute %**: with nothing ticked, each line is shown as its share of the whole batch. This figure is read-only.
 
 The column heading changes to show which one you're looking at. Only the grams are ever used for costing.
@@ -212,8 +212,9 @@ The **Raw Materials**, **Sub-Recipes** and **Products** lists are trees of folde
 
 ### Working in tables
 
-- Most tables are typed straight into. Click a cell and type. The empty row at the bottom adds a new line.
-- On that bottom row, **Tab** from its last cell adds the line, as **Enter** does, and opens the first cell of the next empty row, so you can type one line after another without reaching for the mouse.
+- Most tables are typed straight into. Click a cell and type. The first empty row, marked **+**, adds a new line; a click on any empty row under it puts the cursor there.
+- A table of lines you can only read, such as linked packaging, a locked section or the recipe a made ingredient is made from, is sorted by a click on a heading: again turns the order about, and once more puts the lines back. The recipe's own order isn't changed.
+- On that row, **Tab** from its last cell adds the line, as **Enter** does, and opens the first cell of the next empty row, so you can type one line after another without reaching for the mouse.
 - Pickers inside tables, such as the ingredient or material pickers, suggest names as you type.
 - To change a line's ingredient, material or product, type over it. The line keeps what it had until you pick another, so its cost and the totals don't change while you type. Text that names nothing in the list leaves the line as it was.
 - **Drag a row** by its left edge (the narrow cell before the first column) to change the order of recipe lines, add-ins, packaging lines and a composite product's products. While you drag, the line fades and a blue bar shows where it will go: above the line under the pointer when you drag up, below it when you drag down. Let go there, and the lines in between move up or down one to make room. Dragging near the top or bottom of the table scrolls it. Press **Esc**, or let go beside the table, to leave the order as it was. A move is one step for **Undo**, and the order is saved with the rest.
@@ -255,7 +256,7 @@ While a picker's list is open, **Ctrl+J** and **Ctrl+K** move down and up it, li
 
 - **i** or **a**: start typing in the field or cell. **I** and **A** start at the beginning or end of a field. In a table, they start in the row's first or last column.
 - **cc**: type over a field or cell. Its text is selected, so what you type replaces it.
-- **o**: start a new line in a table, in the empty row at the bottom.
+- **o**: start a new line in a table, in the row marked **+**.
 - **O**: start a new line above the one under the cursor, as **Insert Line** does. It works in the ingredient tables that have that button.
 - **dd**: delete the table line under the cursor. In the Raw Materials, Sub-Recipes and Products lists, it deletes the row, as the row's menu does, and asks first.
 - **r**: rename the list row, as the row's menu does.

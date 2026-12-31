@@ -39,12 +39,39 @@
     --accent-chip: #c7e7ec;
 }
 
-/* Purchase Cost Setup's prices take what the fields under them leave, five rows at the least, and scroll by themselves past
-   that. A window too low for those scrolls the tab. */
-.brand-prices {
+/* A form's lines take what the fields around them leave, in empty rows (LineGrid's Fills): five rows at the least, and past what
+   there is they scroll by themselves. A window too low for those scrolls the tab. */
+.form-lines {
     flex: 1 0 0px;
     min-height: calc(6 * var(--control-height));
     margin-bottom: 0;
+}
+
+/* Two tables in one tab: each as tall as its lines, and what's left shared between them. With more lines than the tab holds it's
+   the tab that scrolls, so neither is squeezed to a few rows for the other. */
+.form-lines.shared {
+    flex: 1 0 auto;
+    min-height: calc(3 * var(--control-height));
+}
+
+/* Never narrower than the figures with the name at 160px or so: a narrower card scrolls the table sideways rather than leave
+   the name no width. Purchase Cost Setup's has its own measure (the shared base.css). */
+.form-lines:not(.brand-prices) .line-grid {
+    min-width: 600px;
+}
+
+.form-lines:not(.brand-prices) .line-grid:has(.col-pack-unit) {
+    min-width: 700px;
+}
+
+.form-lines:not(.brand-prices) .line-grid:has(.col-packaging-cost) {
+    min-width: 734px;
+}
+
+/* A tick in a table's cell, drawn from its column: in the middle, as the cell's own (the shared base.css). */
+.line-grid div.cell-check,
+.line-grid div.cell-tick {
+    text-align: center;
 }
 
 /* Purchase Cost Setup's MMS cell: a button that reads as the cell it's in, its item's name cut short. */

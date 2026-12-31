@@ -12,7 +12,7 @@
 
     @* Empty rows to the foot of what the fields under it leave. Brand takes what the figures leave; below the table's least
        width it scrolls sideways (the shared base.css). *@
-    <div class="table-card-lines brand-prices">
+    <div class="table-card-lines form-lines brand-prices">
         <LineGrid TRow="BrandPriceRow" Items="State.PurchaseCost.BrandPriceRows" Columns="Columns" NewItem="State.PurchaseCost.NewBrandPriceRow" Fills="true"
                   @bind-SelectedItem="State.PurchaseCost.SelectedBrandPriceRow" />
     </div>

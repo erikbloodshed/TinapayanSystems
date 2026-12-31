@@ -72,6 +72,18 @@ public class PriceSimulatorTests
     }
 
     [Test]
+    public async Task The_changes_and_the_scenarios_go_on_in_empty_rows()
+    {
+        await using var context = NewContext();
+        var page = await ShowAsync(context);
+
+        page.FindAll(".simulator-changes thead th").Select(heading => heading.TextContent.Trim())
+            .Should().Equal("", "Raw Material", "Per", "Current Price", "New Price", "Change %");
+        page.FindAll(".simulator-changes tbody tr").Select(row => row.ClassList.Contains("fill-row")).Should().Equal([false, true], "the add row, then empty rows");
+        page.FindAll(".scenario-table tbody tr").Select(row => row.ClassList.Contains("fill-row")).Should().Equal([true], "no scenario is saved");
+    }
+
+    [Test]
     public async Task The_products_picked_stay_picked_through_a_change_and_print_first_in_the_tables_order()
     {
         await using var context = NewContext();

@@ -28,8 +28,9 @@
                                    Tooltip="Price changes stay" />
                 </div>
             </div>
-            <div class="scroll-box">
-                <table class="line-table scenario-table">
+            @* Not a LineGrid: there the cursor coming to a line picks it, and picking a scenario opens it. *@
+            <div class="table-card-lines">
+                <table class="line-grid scenario-table fills">
                     <thead><tr><th class="col-date">Saved</th><th>Name</th></tr></thead>
                     <tbody>
                         @foreach (var scenario in State!.Scenarios)
@@ -40,10 +41,7 @@
                                 <td class="cell-text">@scenario.Name</td>
                             </tr>
                         }
-                        @if (State.Scenarios.Count == 0)
-                        {
-                            <tr><td colspan="2" class="cell-text muted">No scenarios saved.</td></tr>
-                        }
+                        <tr class="fill-row" inert aria-hidden="true"><td></td><td></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -58,28 +56,8 @@
                                    Tooltip="Also closes the scenario" />
                 </div>
             </div>
-            <div class="scroll-box">
-                <LineGrid TRow="SimulatedPriceChange" Items="State!.Changes" NewItem="State!.NewChange" @bind-SelectedItem="State!.SelectedChange">
-                    <Header>
-                        <th>Raw Material</th>
-                        <th class="col-unit">Per</th>
-                        <th class="col-number">Current Price</th>
-                        <th class="col-number">New Price</th>
-                        <th class="col-number">Change %</th>
-                    </Header>
-                    <Row Context="row">
-                        <td>
-                            <PickField TItem="RawMaterial" Items="State!.Materials" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="420px"
-                                       Value="row.Material" ValueChanged="@(Cells.Of(row, nameof(SimulatedPriceChange.MaterialId), static (SimulatedPriceChange r, RawMaterial? m) => r.MaterialId = m?.Id))">
-                                <ItemTemplate Context="material"><span class="pick-columns"><span>@material.Name</span><span class="muted">@material.Category?.Name</span></span></ItemTemplate>
-                            </PickField>
-                        </td>
-                        <td class="cell-text">@row.UnitName</td>
-                        <td class="cell-number">@row.CurrentPrice?.ToString("N2")</td>
-                        <td><NumberField TValue="decimal?" Value="row.NewPrice" ValueChanged="@(Cells.Of(row, nameof(SimulatedPriceChange.NewPrice), static (SimulatedPriceChange r, decimal? v) => r.NewPrice = v))" Format="N2" Min="0" CssClass="cell-field" /></td>
-                        <td><NumberField TValue="decimal?" Value="row.ChangePercent" ValueChanged="@(Cells.Of(row, nameof(SimulatedPriceChange.ChangePercent), static (SimulatedPriceChange r, decimal? v) => r.ChangePercent = v))" Format="N2" CssClass="cell-field" /></td>
-                    </Row>
-                </LineGrid>
+            <div class="table-card-lines">
+                <LineGrid TRow="SimulatedPriceChange" Items="State!.Changes" Columns="_changeColumns" NewItem="State!.NewChange" Fills="true" @bind-SelectedItem="State!.SelectedChange" />
             </div>
         </section>
     </div>
@@ -137,6 +115,34 @@
         FigureColumn.Money<PriceSimulatorProductRow>("Markup %", r => r.MarkupPercent),
         FigureColumn.Money<PriceSimulatorProductRow>("Simulated Markup %", r => r.SimulatedMarkupPercent, "col-simulated"),
         FigureColumn.Money<PriceSimulatorProductRow>("Price to Keep Markup", r => r.PriceToKeepMarkup),
+    ];
+
+    private readonly IReadOnlyList<LineColumn<SimulatedPriceChange>> _changeColumns;
+
+    public PriceSimulator() => _changeColumns =
+    [
+        new("Raw Material", r => r.Material?.Name)
+        {
+            Edit = row =>
+                @<PickField TItem="RawMaterial" Items="State!.Materials" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="420px"
+                            Value="row.Material" ValueChanged="@(Cells.Of(row, nameof(SimulatedPriceChange.MaterialId), static (SimulatedPriceChange r, RawMaterial? m) => r.MaterialId = m?.Id))">
+                    <ItemTemplate Context="material"><span class="pick-columns"><span>@material.Name</span><span class="muted">@material.Category?.Name</span></span></ItemTemplate>
+                </PickField>,
+        },
+        new("Per", r => r.UnitName) { CssClass = "col-unit" },
+        new("Current Price", r => r.CurrentPrice) { CssClass = "col-number", IsNumber = true, Format = "N2" },
+        new("New Price", r => r.NewPrice)
+        {
+            CssClass = "col-number", IsNumber = true, Format = "N2",
+            Edit = row => @<NumberField TValue="decimal?" Value="row.NewPrice" ValueChanged="@(Cells.Of(row, nameof(SimulatedPriceChange.NewPrice), static (SimulatedPriceChange r, decimal? v) => r.NewPrice = v))"
+                                        Format="N2" Min="0" CssClass="cell-field" />,
+        },
+        new("Change %", r => r.ChangePercent)
+        {
+            CssClass = "col-number", IsNumber = true, Format = "N2",
+            Edit = row => @<NumberField TValue="decimal?" Value="row.ChangePercent" ValueChanged="@(Cells.Of(row, nameof(SimulatedPriceChange.ChangePercent), static (SimulatedPriceChange r, decimal? v) => r.ChangePercent = v))"
+                                        Format="N2" CssClass="cell-field" />,
+        },
     ];
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;

@@ -3,33 +3,44 @@
 @* A table typed straight into (LookupTable), its rows dragged by their row headers into the roles' order, which Save
    writes with the rest. A row still blank shows no ticks; the Packaging role's can't be changed. *@
 <LookupTable TRow="SubRecipeRoleRow" TItem="SubRecipeRole" State="State!" Reorderable="true"
-             RemoveTooltip="Not while in use">
-    <Header>
-        <th>Name</th>
-        <th class="col-wide col-tick" data-title="Not linkable by other products">Product-owned</th>
-        <th class="col-wide col-tick" data-title="e.g. sponge into dough">Into other sections</th>
-    </Header>
-    <Row Context="row">
-        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(SubRecipeRoleRow.Name), static (SubRecipeRoleRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
-        <td class="cell-tick">
-            @if (!row.IsBlank || !row.IsNew)
-            {
-                <SfCheckBox TChecked="bool" Checked="row.IsProductOwned" CheckedChanged="@(Cells.Of(row, nameof(SubRecipeRoleRow.IsProductOwned), static (SubRecipeRoleRow r, bool v) => r.IsProductOwned = v))" Disabled="!row.CanTick" />
-            }
-        </td>
-        <td class="cell-tick">
-            @if (!row.IsBlank || !row.IsNew)
-            {
-                <SfCheckBox TChecked="bool" Checked="row.CanGoIntoOtherSections" CheckedChanged="@(Cells.Of(row, nameof(SubRecipeRoleRow.CanGoIntoOtherSections), static (SubRecipeRoleRow r, bool v) => r.CanGoIntoOtherSections = v))" Disabled="!row.CanTick" />
-            }
-        </td>
-    </Row>
-</LookupTable>
+             RemoveTooltip="Not while in use" Columns="_columns" />
 
 @code {
     // Each row's cell handlers, made once and kept with the row (RowHandlers).
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);
+
+    private readonly IReadOnlyList<LineColumn<SubRecipeRoleRow>> _columns;
+
+    public SubRecipeRoles() => _columns =
+    [
+        new("Name", r => r.Name)
+        {
+            Edit = row => @<TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(SubRecipeRoleRow.Name), static (SubRecipeRoleRow r, string v) => r.Name = v))" CssClass="cell-field" />,
+        },
+        new("Product-owned", r => r.IsProductOwned)
+        {
+            CssClass = "col-wide col-tick", Tooltip = "Not linkable by other products",
+            Edit = row =>
+                @<div class="cell-tick">
+                    @if (!row.IsBlank || !row.IsNew)
+                    {
+                        <SfCheckBox TChecked="bool" Checked="row.IsProductOwned" CheckedChanged="@(Cells.Of(row, nameof(SubRecipeRoleRow.IsProductOwned), static (SubRecipeRoleRow r, bool v) => r.IsProductOwned = v))" Disabled="!row.CanTick" />
+                    }
+                </div>,
+        },
+        new("Into other sections", r => r.CanGoIntoOtherSections)
+        {
+            CssClass = "col-wide col-tick", Tooltip = "e.g. sponge into dough",
+            Edit = row =>
+                @<div class="cell-tick">
+                    @if (!row.IsBlank || !row.IsNew)
+                    {
+                        <SfCheckBox TChecked="bool" Checked="row.CanGoIntoOtherSections" CheckedChanged="@(Cells.Of(row, nameof(SubRecipeRoleRow.CanGoIntoOtherSections), static (SubRecipeRoleRow r, bool v) => r.CanGoIntoOtherSections = v))" Disabled="!row.CanTick" />
+                    }
+                </div>,
+        },
+    ];
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 }

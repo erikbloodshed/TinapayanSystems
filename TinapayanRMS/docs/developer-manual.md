@@ -932,7 +932,7 @@ In the repository's developer manual, as the shop's four apps share it: [Pages a
 
 In the repository's developer manual, as the shop's four apps share it: [Screen state](../../docs/developer-manual.md#screen-state).
 
-The smallest complete screens are Settings' five tables (Units of Measure, Material Categories, Product Categories, Product Tags, Recipe Roles): a table typed straight into, a row per item and an add row under them, and one Save for every row added, changed or removed. They share [LookupTableState](../src/TinapayanRMS.Presentation/Settings/LookupTableState.cs), which holds the rows, the add row's factory, Remove, Discard Changes and Save, and reads, checks and writes the list through its editor, an [ILookupTableEditor](../src/TinapayanRMS.UseCases/Settings/LookupTableEditor.cs) (`LookupTableEditor` does the checks, a name kept apart in any case, and the one transaction; each list gives its repository's writes, and the category and role editors keep what the other screens ask of them). Each row is a [LookupTableRow](../src/TinapayanRMS.Presentation/Settings/LookupTableRow.cs), which keeps its item as last read to tell a change; `Pages/Settings/LookupTable.razor` draws the card, the `LineGrid` and the buttons, and each tab gives its columns. Abridged:
+The smallest complete screens are Settings' five tables (Units of Measure, Material Categories, Product Categories, Product Tags, Recipe Roles): a table typed straight into, a row per item and an add row under them, and one Save for every row added, changed or removed. They share [LookupTableState](../src/TinapayanRMS.Presentation/Settings/LookupTableState.cs), which holds the rows, the add row's factory, Remove, Discard Changes and Save, and reads, checks and writes the list through its editor, an [ILookupTableEditor](../src/TinapayanRMS.UseCases/Settings/LookupTableEditor.cs) (`LookupTableEditor` does the checks, a name kept apart in any case, and the one transaction; each list gives its repository's writes, and the category and role editors keep what the other screens ask of them). Each row is a [LookupTableRow](../src/TinapayanRMS.Presentation/Settings/LookupTableRow.cs), which keeps its item as last read to tell a change; `Pages/Settings/LookupTable.razor` draws the card, the `LineGrid` with empty rows to its foot, and the buttons, and each tab gives its `LineColumn`s. Abridged:
 
 ```csharp
 public abstract class LookupTableState<TRow, TItem> : ScreenState
@@ -1041,7 +1041,7 @@ This app's own, in [Shared/](../src/TinapayanRMS.Components/Shared/):
 
 | Component | Use it for | What it takes care of |
 |---|---|---|
-| `IngredientLinesGrid`, `PackagingLinesGrid` | A recipe's ingredient lines; packaging lines | The `LineGrid`s that Sub-Recipes and Products share. |
+| `IngredientLinesGrid`, `PackagingLinesGrid` | A recipe's ingredient lines; packaging lines | The `LineGrid`s that Sub-Recipes and Products share, ruled with empty rows to the foot of their box, a `table-card-lines form-lines` (and `shared`, for two in one tab). |
 | `DependentTiles` | The products or sub-recipes using a record | Each tile opens the record on its screen. |
 
 ### Typing: three rules

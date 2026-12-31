@@ -179,6 +179,19 @@
     min-height: 0;
 }
 
+/* Both lists go on in empty rows to one foot, the longer one's: no taller than they need, as the products have the rest. */
+.simulator-top > .card {
+    display: flex;
+    flex-direction: column;
+}
+
+.simulator-top .table-card-lines {
+    flex: 1 0 auto;
+    min-height: calc(4 * var(--control-height));
+    max-height: 190px;
+    margin-bottom: 0;
+}
+
 .simulator-scenarios {
     flex: 0 0 360px;
 }
@@ -194,19 +207,10 @@
     height: auto;
 }
 
-.scenario-table tbody tr {
+.scenario-table tbody tr:not(.fill-row) {
     cursor: pointer;
-}
-
-.scenario-table tbody tr.selected {
-    background: var(--accent-soft);
 }
 
 .scenario-table .col-date {
     width: 170px;
-}
-
-.scroll-box {
-    max-height: 190px;
-    overflow: auto;
 }

@@ -40,10 +40,33 @@ public class IngredientLinesGridTests
 
         var rows = grid.FindAll("tbody tr").Where(r => r.QuerySelector(".cell-text") is not null).ToList();
         rows.Select(r => r.QuerySelector(".cell-text")!.TextContent).Should().Equal("Flour", "Sponge (section)");
-        rows[1].QuerySelectorAll(".cell-number").Select(c => c.TextContent).Should().Equal("0.0600", "18.00");
+        rows[1].QuerySelectorAll(".cell-number").Select(c => c.TextContent).Where((_, column) => column != 1).Should().Equal(["300.0", "0.0600", "18.00"], "beside its percentage");
         rows[0].QuerySelector("input[type=checkbox]").Should().NotBeNull();
         rows[1].QuerySelector("input[type=checkbox]").Should().BeNull("a section is never part of the formula's base");
     }
+
+    [Test]
+    public async Task The_lines_are_boxes_under_a_heading_that_says_what_the_percentage_is_of_with_empty_rows_to_the_foot()
+    {
+        await using var context = AppServices.NewContext();
+        ObservableCollection<IngredientLineRow> lines = [new(Flour, 1000m, isFormulaBase: true)];
+        var grid = context.Render<IngredientLinesGrid>(parameters => parameters
+            .Add(g => g.Items, lines)
+            .Add(g => g.Ingredients, [Flour])
+            .Add(g => g.NewItem, () => new IngredientLineRow()));
+
+        Headings(grid).Should().Equal("", "Ingredient", "Grams", "Baker's %", "Cost/g", "Cost", "Base");
+        grid.FindAll("tbody tr").Select(row => row.ClassList.Contains("fill-row") ? "fill" : row.ClassList.Contains("add-row") ? "add" : "line")
+            .Should().Equal("line", "add", "fill");
+        grid.FindAll("tbody tr")[0].QuerySelectorAll(".number-field input").Should().HaveCount(2, "its grams and its percentage");
+        grid.FindAll("input[type=checkbox]").Should().ContainSingle("the add row has no tick until it's a line");
+
+        grid.Render(parameters => parameters.Add(g => g.PercentHeader, "Absolute %").Add(g => g.ShowBase, false));
+
+        Headings(grid).Should().Equal("", "Ingredient", "Grams", "Absolute %", "Cost/g", "Cost");
+    }
+
+    private static IEnumerable<string> Headings(IRenderedComponent<IngredientLinesGrid> grid) => grid.FindAll("thead th").Select(heading => heading.TextContent.Trim());
 
     [Test]
     public void Picking_a_section_makes_the_line_one_and_takes_it_out_of_the_base()

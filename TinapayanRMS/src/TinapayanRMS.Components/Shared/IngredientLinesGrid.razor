@@ -6,53 +6,10 @@
    ticked as the base, typed where it can be; Absolute % while none is), its cost per gram and cost, and the Base tick.
    The lines are dragged into order, and the add row has no tick until it's a line. Insert Line (InsertLineAsync) puts a
    blank line in above the one picked, as one undo step. On a product's section, the picker lists the recipe's other
-   sections too (Picks), and a line can be one, "Sponge (section)", in grams at its cost per gram, with no Base tick. *@
-<LineGrid @ref="_grid" TRow="IngredientLineRow" Items="Items" NewItem="NewItem" SelectedItem="SelectedItem" SelectedItemChanged="SelectedItemChanged"
-          Reorderable="!ReadOnly" ReadOnly="ReadOnly" InsertKey="true">
-    <Header>
-        <th>Ingredient</th>
-        <th class="col-number col-grams">Grams</th>
-        <th class="col-number col-percent">@PercentHeader</th>
-        <th class="col-number col-cost-per-gram">Cost/g</th>
-        <th class="col-number col-line-cost">Cost</th>
-        @if (ShowBase)
-        {
-            <th class="col-check">Base</th>
-        }
-    </Header>
-    <Row Context="row">
-        <td>
-            @if (ReadOnly)
-            {
-                <span class="cell-text">@(row.Picked?.Name)</span>
-            }
-            else if (Picks is not null)
-            {
-                <PickField TItem="LinePick" Items="Picks" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
-                           Value="row.Picked" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Pick), static (IngredientLineRow r, LinePick? p) => r.Pick(p)))" />
-            }
-            else
-            {
-                <PickField TItem="RawMaterial" Items="Ingredients" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
-                           Value="row.Ingredient" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.IngredientId), static (IngredientLineRow r, RawMaterial? m) => r.IngredientId = m?.Id))" />
-            }
-        </td>
-        <td><NumberField TValue="decimal?" Value="row.Grams" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Grams), static (IngredientLineRow r, decimal? v) => r.Grams = v))" Format="#,0.0###" Min="0" ReadOnly="ReadOnly" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.Percent" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Percent), static (IngredientLineRow r, decimal? v) => r.Percent = v))" Format="N1" Min="0" ReadOnly="@(ReadOnly || !row.CanTypeBakersPercent)" CssClass="cell-field" /></td>
-        <td class="cell-number">@row.CostPerGram.ToString("N4")</td>
-        <td class="cell-number">@row.Cost.ToString("N2")</td>
-        @if (ShowBase)
-        {
-            <td class="cell-check">
-                @if (Items.Contains(row) && !row.IsSection)
-                {
-                    <input type="checkbox" checked="@row.IsFormulaBase" disabled="@ReadOnly" @onchange="@(Cells.Of(row, nameof(IngredientLineRow.IsFormulaBase), static (IngredientLinesGrid grid, IngredientLineRow r, ChangeEventArgs e) => grid.SetBase(r, e.Value is true)))"
-                           data-title="Baker's % base" />
-                }
-            </td>
-        }
-    </Row>
-</LineGrid>
+   sections too (Picks), and a line can be one, "Sponge (section)", in grams at its cost per gram, with no Base tick.
+   Empty rows go on to the foot of the box it's in, a table-card-lines. *@
+<LineGrid @ref="_grid" TRow="IngredientLineRow" Items="Items" Columns="Columns" NewItem="NewItem" SelectedItem="SelectedItem" SelectedItemChanged="SelectedItemChanged"
+          Fills="true" Reorderable="!ReadOnly" ReadOnly="ReadOnly" InsertKey="true" />
 
 @code {
     // Each row's cell handlers, made once and kept with the row (RowHandlers).
@@ -85,6 +42,61 @@
     [CascadingParameter] public IUndoRecorder? Recorder { get; set; }
 
     private LineGrid<IngredientLineRow>? _grid;
+
+    // The lines' columns: each a box while the table takes typing, and text to read while it doesn't.
+    private IReadOnlyList<LineColumn<IngredientLineRow>> Columns =>
+    [
+        _ingredient,
+        _grams,
+        new(PercentHeader, r => r.Percent) { Key = "Percent", CssClass = "col-number col-percent", IsNumber = true, Format = "N1", Edit = _percentBox },
+        _costPerGram,
+        _cost,
+        .. ShowBase ? [_base] : Array.Empty<LineColumn<IngredientLineRow>>(),
+    ];
+
+    private readonly LineColumn<IngredientLineRow> _ingredient;
+    private readonly LineColumn<IngredientLineRow> _grams;
+    private readonly RenderFragment<IngredientLineRow> _percentBox;
+    private readonly LineColumn<IngredientLineRow> _costPerGram = new("Cost/g", r => r.CostPerGram) { CssClass = "col-number col-cost-per-gram", IsNumber = true, Format = "N4" };
+    private readonly LineColumn<IngredientLineRow> _cost = new("Cost", r => r.Cost) { CssClass = "col-number col-line-cost", IsNumber = true, Format = "N2" };
+    private readonly LineColumn<IngredientLineRow> _base;
+
+    public IngredientLinesGrid()
+    {
+        _ingredient = new("Ingredient", r => r.Picked?.Name)
+        {
+            Edit = row =>
+                @<text>
+                    @if (Picks is not null)
+                    {
+                        <PickField TItem="LinePick" Items="Picks" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
+                                   Value="row.Picked" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Pick), static (IngredientLineRow r, LinePick? p) => r.Pick(p)))" />
+                    }
+                    else
+                    {
+                        <PickField TItem="RawMaterial" Items="Ingredients" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
+                                   Value="row.Ingredient" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.IngredientId), static (IngredientLineRow r, RawMaterial? m) => r.IngredientId = m?.Id))" />
+                    }
+                </text>,
+        };
+        _grams = new("Grams", r => r.Grams)
+        {
+            CssClass = "col-number col-grams", IsNumber = true, Format = "#,0.0###",
+            Edit = row => @<NumberField TValue="decimal?" Value="row.Grams" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Grams), static (IngredientLineRow r, decimal? v) => r.Grams = v))"
+                                        Format="#,0.0###" Min="0" CssClass="cell-field" />,
+        };
+        _percentBox = row => @<NumberField TValue="decimal?" Value="row.Percent" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Percent), static (IngredientLineRow r, decimal? v) => r.Percent = v))"
+                                           Format="N1" Min="0" ReadOnly="!row.CanTypeBakersPercent" CssClass="cell-field" />;
+        RenderFragment<IngredientLineRow> tick = row =>
+            @<div class="cell-check">
+                @if (Items.Contains(row) && !row.IsSection)
+                {
+                    <input type="checkbox" checked="@row.IsFormulaBase" disabled="@ReadOnly" @onchange="@(Cells.Of(row, nameof(IngredientLineRow.IsFormulaBase), static (IngredientLinesGrid grid, IngredientLineRow r, ChangeEventArgs e) => grid.SetBase(r, e.Value is true)))"
+                           data-title="Baker's % base" />
+                }
+            </div>;
+        _base = new("Base", r => r.IsFormulaBase) { CssClass = "col-check", Edit = tick, Show = tick };
+    }
 
     /// <summary>Insert Line: a blank line above the one picked, or at the bottom, ready to type. Undo takes it away.</summary>
     public Task InsertLineAsync() => _grid?.InsertLineAsync() ?? Task.CompletedTask;

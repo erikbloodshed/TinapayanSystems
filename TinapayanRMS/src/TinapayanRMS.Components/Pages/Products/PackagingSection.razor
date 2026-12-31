@@ -51,8 +51,10 @@
         </div>
     </div>
 
-    <PackagingLinesGrid @ref="_lines" Items="State.Packaging.LineEdits" NewItem="@(State.Packaging.IsPackagingEditable ? State.Packaging.NewLineEdit : null)" Materials="State.PackagingMaterials"
-                        @bind-SelectedItem="State.Packaging.SelectedLineEdit" CostHeader="Cost per Unit" ReadOnly="!State.Packaging.IsPackagingEditable" Basis="State.Costing.CostBasis" />
+    <div class="table-card-lines form-lines shared">
+        <PackagingLinesGrid @ref="_lines" Items="State.Packaging.LineEdits" NewItem="@(State.Packaging.IsPackagingEditable ? State.Packaging.NewLineEdit : null)" Materials="State.PackagingMaterials"
+                            @bind-SelectedItem="State.Packaging.SelectedLineEdit" CostHeader="Cost per Unit" ReadOnly="!State.Packaging.IsPackagingEditable" Basis="State.Costing.CostBasis" />
+    </div>
 
     <div class="lines-footer">
         @if (State.Packaging.IsPackagingLinked)
@@ -108,8 +110,10 @@
                 </div>
             </div>
         </div>
-        <PackagingLinesGrid @ref="_bulk" Items="State.Packaging.BulkEdits" NewItem="@(State.Packaging.IsBulkEditable ? State.Packaging.NewBulkEdit : null)" Materials="State.PackagingMaterials"
-                            @bind-SelectedItem="State.Packaging.SelectedBulkEdit" CostHeader="Cost per Pack" ReadOnly="!State.Packaging.IsBulkEditable" Basis="State.Costing.CostBasis" />
+        <div class="table-card-lines form-lines shared">
+            <PackagingLinesGrid @ref="_bulk" Items="State.Packaging.BulkEdits" NewItem="@(State.Packaging.IsBulkEditable ? State.Packaging.NewBulkEdit : null)" Materials="State.PackagingMaterials"
+                                @bind-SelectedItem="State.Packaging.SelectedBulkEdit" CostHeader="Cost per Pack" ReadOnly="!State.Packaging.IsBulkEditable" Basis="State.Costing.CostBasis" />
+        </div>
         <div class="lines-footer">
             <p class="caption">@State.Packaging.BulkCostText</p>
             <div class="button-row">

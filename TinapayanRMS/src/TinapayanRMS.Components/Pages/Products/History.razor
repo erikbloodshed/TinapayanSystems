@@ -12,40 +12,9 @@
 
         @* A note isn't one of the form's edits: it's saved on its own as its cell is left, and Undo doesn't take it back. *@
         <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
-            <div class="history-table">
-                <table class="line-grid">
-                    <thead>
-                        <tr>
-                            <th class="col-version">Version</th>
-                            <th class="col-saved">Saved</th>
-                            <th>Note</th>
-                            <th class="col-number">Base Cost Then</th>
-                            <th class="col-number">Suggested Price Then</th>
-                            <th class="col-number">Base Cost Today</th>
-                            <th class="col-number">Suggested Price Today</th>
-                            <th class="col-number">Current Price</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var row in Versions.Rows)
-                        {
-                            <tr @key="row" class="@(ReferenceEquals(row, Versions.SelectedRow) ? "selected" : "")"
-                                @onclick="() => Versions.SelectedRow = row" @onfocusin="() => Versions.SelectedRow = row">
-                                <td class="cell-number">@row.Number</td>
-                                <td class="cell-text">@row.SavedText</td>
-                                <td>
-                                    <TextField Value="@row.Note" ValueChanged="v => _drafts[row] = v" OnLeave="() => CommitNote(row)" OnEnter="() => CommitNote(row)"
-                                               CssClass="cell-field" Tooltip="Reason for this version" />
-                                </td>
-                                <td class="cell-number">@row.BaseCostThen.ToString("N2")</td>
-                                <td class="cell-number">@row.SuggestedPriceThen.ToString("N2")</td>
-                                <td class="cell-number">@row.BaseCostToday.ToString("N2")</td>
-                                <td class="cell-number">@row.SuggestedPriceToday.ToString("N2")</td>
-                                <td class="cell-number">@row.CurrentPrice?.ToString("N2")</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+            <div class="table-card-lines history-table wrapped-headings">
+                <LineGrid TRow="ProductVersionRow" Items="Versions.Rows" Columns="_columns" RowHeaders="false" Fills="true"
+                          SelectedItem="Versions.SelectedRow" SelectedItemChanged="_pick" />
             </div>
         </CascadingValue>
     </div>
@@ -110,6 +79,29 @@
     [Parameter, EditorRequired] public ProductForm State { get; set; } = null!;
 
     private ProductVersionHistory Versions => State.VersionHistory;
+
+    // Made once, not on every drawing.
+    private EventCallback<ProductVersionRow?> _pick;
+
+    private readonly IReadOnlyList<LineColumn<ProductVersionRow>> _columns;
+
+    public History() => _columns =
+    [
+        new("Version", r => r.Number) { CssClass = "col-version", IsNumber = true },
+        new("Saved", r => r.SavedText) { CssClass = "col-saved" },
+        new("Note", r => r.Note)
+        {
+            Edit = row => @<TextField Value="@row.Note" ValueChanged="v => _drafts[row] = v" OnLeave="() => CommitNote(row)" OnEnter="() => CommitNote(row)"
+                                      CssClass="cell-field" Tooltip="Reason for this version" />,
+        },
+        FigureColumn.Money<ProductVersionRow>("Base Cost Then", r => r.BaseCostThen),
+        FigureColumn.Money<ProductVersionRow>("Suggested Price Then", r => r.SuggestedPriceThen),
+        FigureColumn.Money<ProductVersionRow>("Base Cost Today", r => r.BaseCostToday),
+        FigureColumn.Money<ProductVersionRow>("Suggested Price Today", r => r.SuggestedPriceToday),
+        FigureColumn.Money<ProductVersionRow>("Current Price", r => r.CurrentPrice),
+    ];
+
+    protected override void OnInitialized() => _pick = EventCallback.Factory.Create<ProductVersionRow?>(this, row => Versions.SelectedRow = row);
 
     /// <summary>What's typed into a note's cell, saved as the cell is left.</summary>
     private readonly Dictionary<ProductVersionRow, string> _drafts = [];

@@ -152,8 +152,15 @@
     background: var(--list-background);
 }
 
+/* As tall as the room under the tabs, so their tables go on to its foot (app.css's form-lines); with more in them, they go on
+   past it and the room scrolls. */
 .usage-form,
 .section-view {
+    height: 100%;
+    min-height: min-content;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
     padding: 10px;
 }
 
@@ -203,9 +210,25 @@
 
 .usage-columns {
     display: grid;
+    flex: 1 0 auto;
     grid-template-columns: minmax(0, 1fr) 230px;
     gap: 16px;
-    align-items: start;
+}
+
+.usage-tables,
+.usage-tables > .add-ins,
+.bulk-packaging {
+    display: flex;
+    flex-direction: column;
+}
+
+.usage-tables > .add-ins,
+.bulk-packaging {
+    flex: 1 0 auto;
+}
+
+.piece-size {
+    align-self: start;
 }
 
 .lines-footer-right {
@@ -487,25 +510,29 @@
 }
 
 .history-table {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
+    margin-bottom: 0;
 }
 
-.history-table tbody tr {
+/* The figures' headings wrap, so the Note has room beside them; in a card too narrow for all of it, the table scrolls
+   sideways. */
+.history-table .line-grid {
+    min-width: 840px;
+}
+
+.history-table tbody tr:not(.fill-row) {
     cursor: pointer;
 }
 
-.history-table tbody tr.selected {
-    background: var(--accent-soft);
+.history-table .line-grid th.figure {
+    width: 70px;
 }
 
-.history-table .col-version {
-    width: 64px;
+.history-table .line-grid th.col-version {
+    width: 48px;
 }
 
 .history-table .col-saved {
-    width: 170px;
+    width: 160px;
 }
 
 .history-compare {

@@ -104,8 +104,8 @@
         <div class="usage-tables">
             @if (State.UsageForm.IsFormShowingLines)
             {
-                <div id="usage-lines">
-                    <IngredientLinesGrid @ref="_lines" Items="State.UsageForm.FormLines" NewItem="@(State.UsageForm.IsFormLinesEditable ? State.UsageForm.NewFormLine : null)" Ingredients="State.Ingredients"
+                <div id="usage-lines" class="table-card-lines form-lines @(State.UsageForm.IsFormShowingAddIns ? "shared" : "")">
+                    <IngredientLinesGrid @key="TableOf(!State.UsageForm.IsFormLinesEditable)" @ref="_lines" Items="State.UsageForm.FormLines" NewItem="@(State.UsageForm.IsFormLinesEditable ? State.UsageForm.NewFormLine : null)" Ingredients="State.Ingredients"
                                          @bind-SelectedItem="State.UsageForm.SelectedFormLine" PercentHeader="@State.UsageForm.UsageFormPercentHeader"
                                          ReadOnly="!State.UsageForm.IsFormLinesEditable" Picks="@(State.UsageForm.IsFormEditingLines ? State.UsageForm.Sections.Picks : null)" />
                 </div>
@@ -129,9 +129,11 @@
                         <span class="group-heading">Add-Ins</span>
                         <button type="button" class="badge badge-link" @onclick="GoToTopAsync" data-title="Back to linked recipe">Go to top</button>
                     </div>
-                    <IngredientLinesGrid @ref="_addIns" Items="State.UsageForm.FormAddIns" NewItem="@(State.UsageForm.Sections.IsLocked ? null : State.UsageForm.NewFormAddIn)" Ingredients="State.Ingredients"
-                                         @bind-SelectedItem="State.UsageForm.SelectedFormAddIn" PercentHeader="@State.UsageForm.UsageFormPercentHeader"
-                                         ShowBase="false" Picks="State.UsageForm.Sections.Picks" ReadOnly="State.UsageForm.Sections.IsLocked" />
+                    <div class="table-card-lines form-lines shared">
+                        <IngredientLinesGrid @key="TableOf(State.UsageForm.Sections.IsLocked)" @ref="_addIns" Items="State.UsageForm.FormAddIns" NewItem="@(State.UsageForm.Sections.IsLocked ? null : State.UsageForm.NewFormAddIn)" Ingredients="State.Ingredients"
+                                             @bind-SelectedItem="State.UsageForm.SelectedFormAddIn" PercentHeader="@State.UsageForm.UsageFormPercentHeader"
+                                             ShowBase="false" Picks="State.UsageForm.Sections.Picks" ReadOnly="State.UsageForm.Sections.IsLocked" />
+                    </div>
                     <div class="lines-footer">
                         <p class="caption">@State.UsageForm.UsageFormAddInsCaption</p>
                         @if (!State.UsageForm.Sections.IsLocked)
@@ -204,6 +206,12 @@
 
 @code {
     [Parameter, EditorRequired] public ProductForm State { get; set; } = null!;
+
+    private static readonly object Typed = new();
+
+    // Lines only to read can be sorted from their headings, so each section's are a table of its own, first shown in the recipe's
+    // order. The ones typed into are one table throughout, as a new one would lose the cursor.
+    private object? TableOf(bool isReadOnly) => isReadOnly ? State.UsageForm.EditingUsage : Typed;
 
     private IngredientLinesGrid? _lines;
     private IngredientLinesGrid? _addIns;

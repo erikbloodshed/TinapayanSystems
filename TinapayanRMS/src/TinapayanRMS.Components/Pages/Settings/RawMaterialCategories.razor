@@ -3,24 +3,28 @@
 
 @* A table typed straight into (LookupTable). The add row's Type shows nothing until something is typed or picked in it. *@
 <LookupTable TRow="RawMaterialCategoryRow" TItem="RawMaterialCategory" State="State!"
-             RemoveTooltip="Not while in use">
-    <Header>
-        <th>Name</th>
-        <th class="col-wide">Type</th>
-    </Header>
-    <Row Context="row">
-        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(RawMaterialCategoryRow.Name), static (RawMaterialCategoryRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
-        <td>
-            <PickField TItem="RawMaterialCategoryType?" Items="State!.Types" CssClass="cell-field" Deferred="true"
-                       Value="@(row.IsBlank ? null : row.Type)" ValueChanged="@(Cells.Of(row, nameof(RawMaterialCategoryRow.Type), static (RawMaterialCategoryRow r, RawMaterialCategoryType? t) => r.Type = t ?? RawMaterialCategoryType.Ingredient))" />
-        </td>
-    </Row>
-</LookupTable>
+             RemoveTooltip="Not while in use" Columns="_columns" />
 
 @code {
     // Each row's cell handlers, made once and kept with the row (RowHandlers).
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);
+
+    private readonly IReadOnlyList<LineColumn<RawMaterialCategoryRow>> _columns;
+
+    public RawMaterialCategories() => _columns =
+    [
+        new("Name", r => r.Name)
+        {
+            Edit = row => @<TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(RawMaterialCategoryRow.Name), static (RawMaterialCategoryRow r, string v) => r.Name = v))" CssClass="cell-field" />,
+        },
+        new("Type", r => r.Type)
+        {
+            CssClass = "col-wide",
+            Edit = row => @<PickField TItem="RawMaterialCategoryType?" Items="State!.Types" CssClass="cell-field" Deferred="true"
+                                      Value="@(row.IsBlank ? null : row.Type)" ValueChanged="@(Cells.Of(row, nameof(RawMaterialCategoryRow.Type), static (RawMaterialCategoryRow r, RawMaterialCategoryType? t) => r.Type = t ?? RawMaterialCategoryType.Ingredient))" />,
+        },
+    ];
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 }

@@ -1,8 +1,9 @@
 @* A made ingredient's recipe: the sub-recipe it's made from, kept on the Sub-Recipes
    screen, picked once and then shown as a badge that opens it there, with the pencil that picks another; that recipe's
    lines as they're saved, read-only here; then the ingredient's own add-ins on top, typed like recipe lines and dragged
-   into order. The header's Total Weight and Total Cost follow both, less the weight loss. *@
-<div class="tab-card">
+   into order. The two tables share the card, in empty rows to its foot. The header's Total Weight and Total Cost follow both,
+   less the weight loss. *@
+<div class="tab-card tab-card-fill">
     <h2 class="section-header">Recipe</h2>
 
     <div class="made-from">
@@ -27,40 +28,15 @@
         }
     </div>
 
-    <LineGrid TRow="IngredientLineRow" Items="State.Recipe.Lines" ReadOnly="true">
-        <Header>
-            <th>Ingredient</th>
-            <th class="col-number">Grams</th>
-            <th class="col-number">Cost/g</th>
-            <th class="col-number">Cost</th>
-        </Header>
-        <Row Context="row">
-            <td class="cell-text">@row.Ingredient?.Name</td>
-            <td class="cell-number">@row.Grams?.ToString("#,0.0")</td>
-            <td class="cell-number">@row.CostPerGram.ToString("N4")</td>
-            <td class="cell-number">@row.Cost.ToString("N2")</td>
-        </Row>
-    </LineGrid>
+    <div class="table-card-lines form-lines shared">
+        <LineGrid TRow="IngredientLineRow" Items="State.Recipe.Lines" Columns="LineColumns" ReadOnly="true" Fills="true" />
+    </div>
 
     <h2 class="section-header add-ins-header">Add-Ins</h2>
-    <LineGrid @ref="_addIns" TRow="IngredientLineRow" Items="State.Recipe.AddIns" NewItem="State.Recipe.NewAddIn" @bind-SelectedItem="State.Recipe.SelectedAddIn" Reorderable="true" InsertKey="true">
-        <Header>
-            <th>Ingredient</th>
-            <th class="col-number">Grams</th>
-            <th class="col-number">Cost/g</th>
-            <th class="col-number">Cost</th>
-        </Header>
-        <Row Context="row">
-            <td>
-                @* Names alone, as a recipe line's picker lists them (IngredientLinesGrid). *@
-                <PickField TItem="RawMaterial" Items="State.AddInOptions" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
-                           Value="row.Ingredient" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.IngredientId), static (IngredientLineRow r, RawMaterial? m) => r.IngredientId = m?.Id))" />
-            </td>
-            <td><NumberField TValue="decimal?" Value="row.Grams" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Grams), static (IngredientLineRow r, decimal? v) => r.Grams = v))" Format="#,0.0###" Min="0" CssClass="cell-field" /></td>
-            <td class="cell-number">@row.CostPerGram.ToString("N4")</td>
-            <td class="cell-number">@row.Cost.ToString("N2")</td>
-        </Row>
-    </LineGrid>
+    <div class="table-card-lines form-lines shared">
+        <LineGrid @ref="_addIns" TRow="IngredientLineRow" Items="State.Recipe.AddIns" Columns="_addInColumns" NewItem="State.Recipe.NewAddIn" Fills="true"
+                  @bind-SelectedItem="State.Recipe.SelectedAddIn" Reorderable="true" InsertKey="true" />
+    </div>
     <div class="button-row align-right form-extra">
         <ActionButton Icon="AppIcon.Add" Label="Insert Add-In" OnClick="() => _addIns?.InsertLineAsync() ?? Task.CompletedTask"
                       Tooltip="Insert key" />
@@ -76,4 +52,36 @@
     [Parameter, EditorRequired] public RawMaterialForm State { get; set; } = null!;
 
     private LineGrid<IngredientLineRow>? _addIns;
+
+    private static readonly IReadOnlyList<LineColumn<IngredientLineRow>> CostColumns =
+    [
+        new("Cost/g", r => r.CostPerGram) { CssClass = "col-number", IsNumber = true, Format = "N4" },
+        new("Cost", r => r.Cost) { CssClass = "col-number", IsNumber = true, Format = "N2" },
+    ];
+
+    private static readonly IReadOnlyList<LineColumn<IngredientLineRow>> LineColumns =
+    [
+        new("Ingredient", r => r.Ingredient?.Name),
+        new("Grams", r => r.Grams) { CssClass = "col-number", IsNumber = true, Format = "#,0.0" },
+        .. CostColumns,
+    ];
+
+    private readonly IReadOnlyList<LineColumn<IngredientLineRow>> _addInColumns;
+
+    public BillOfMaterials() => _addInColumns =
+    [
+        new("Ingredient", r => r.Ingredient?.Name)
+        {
+            // Names alone, as a recipe line's picker lists them (IngredientLinesGrid).
+            Edit = row => @<PickField TItem="RawMaterial" Items="State.AddInOptions" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="320px"
+                                      Value="row.Ingredient" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.IngredientId), static (IngredientLineRow r, RawMaterial? m) => r.IngredientId = m?.Id))" />,
+        },
+        new("Grams", r => r.Grams)
+        {
+            CssClass = "col-number", IsNumber = true, Format = "#,0.0###",
+            Edit = row => @<NumberField TValue="decimal?" Value="row.Grams" ValueChanged="@(Cells.Of(row, nameof(IngredientLineRow.Grams), static (IngredientLineRow r, decimal? v) => r.Grams = v))"
+                                        Format="#,0.0###" Min="0" CssClass="cell-field" />,
+        },
+        .. CostColumns,
+    ];
 }

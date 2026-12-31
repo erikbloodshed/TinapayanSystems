@@ -5,33 +5,10 @@
         <span class="caption">@State.Costing.CostUnitCaption · @State.ComponentsTable.ComponentsCost.ToString("N2")</span>
     </div>
 
-    <LineGrid TRow="ProductComponentRow" Items="State.ComponentsTable.ComponentEdits" NewItem="State.ComponentsTable.NewComponentRow" IsBlank="r => r.IsBlank" @bind-SelectedItem="State.ComponentsTable.SelectedComponentEdit" Reorderable="true">
-        <Header>
-            <th>Product</th>
-            <th class="col-number col-qty">Qty</th>
-            <th class="col-number">Recipe Cost</th>
-            @if (State.ComponentsTable.IncludesPackaging)
-            {
-                <th class="col-number">Packaging Cost</th>
-            }
-            <th class="col-number">Cost</th>
-        </Header>
-        <Row Context="row">
-            <td>
-                <PickField TItem="Product" Items="State.ComponentsTable.ComponentProductOptions" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="420px"
-                           Value="row.Product" ValueChanged="@(Cells.Of(row, nameof(ProductComponentRow.ComponentProductId), static (ProductComponentRow r, Product? p) => r.ComponentProductId = p?.Id))">
-                    <ItemTemplate Context="product"><span class="pick-columns"><span>@product.Name</span><span class="muted">@product.Category?.Name</span></span></ItemTemplate>
-                </PickField>
-            </td>
-            <td><NumberField TValue="int?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(ProductComponentRow.Quantity), static (ProductComponentRow r, int? v) => r.Quantity = v))" Format="N0" Min="0" CssClass="cell-field" /></td>
-            <td class="cell-number">@row.RecipeCost?.ToString("N2")</td>
-            @if (State.ComponentsTable.IncludesPackaging)
-            {
-                <td class="cell-number">@row.PackagingCost?.ToString("N2")</td>
-            }
-            <td class="cell-number">@row.Cost.ToString("N2")</td>
-        </Row>
-    </LineGrid>
+    <div class="table-card-lines form-lines">
+        <LineGrid TRow="ProductComponentRow" Items="State.ComponentsTable.ComponentEdits" Columns="Columns" NewItem="State.ComponentsTable.NewComponentRow" IsBlank="r => r.IsBlank" Fills="true"
+                  @bind-SelectedItem="State.ComponentsTable.SelectedComponentEdit" Reorderable="true" />
+    </div>
 
     <div class="lines-footer">
         <span class="tip-host" data-title="Adds to Packaging cost"><SfCheckBox Label="Include packaging" @bind-Checked="State.ComponentsTable.IsPackagingTicked" /></span>
@@ -45,4 +22,30 @@
     private RowHandlers Cells => _cells ??= new(this);
 
     [Parameter, EditorRequired] public ProductForm State { get; set; } = null!;
+
+    private IReadOnlyList<LineColumn<ProductComponentRow>> Columns =>
+        [.. _typedColumns, _recipeCost, .. State.ComponentsTable.IncludesPackaging ? [_packagingCost] : Array.Empty<LineColumn<ProductComponentRow>>(), _cost];
+
+    private readonly IReadOnlyList<LineColumn<ProductComponentRow>> _typedColumns;
+    private readonly LineColumn<ProductComponentRow> _recipeCost = new("Recipe Cost", r => r.RecipeCost) { CssClass = "col-number", IsNumber = true, Format = "N2" };
+    private readonly LineColumn<ProductComponentRow> _packagingCost = new("Packaging Cost", r => r.PackagingCost) { CssClass = "col-number col-packaging-cost", IsNumber = true, Format = "N2" };
+    private readonly LineColumn<ProductComponentRow> _cost = new("Cost", r => r.Cost) { CssClass = "col-number", IsNumber = true, Format = "N2" };
+
+    public ComponentsSection() => _typedColumns =
+    [
+        new("Product", r => r.Product?.Name)
+        {
+            Edit = row =>
+                @<PickField TItem="Product" Items="State.ComponentsTable.ComponentProductOptions" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="420px"
+                            Value="row.Product" ValueChanged="@(Cells.Of(row, nameof(ProductComponentRow.ComponentProductId), static (ProductComponentRow r, Product? p) => r.ComponentProductId = p?.Id))">
+                    <ItemTemplate Context="product"><span class="pick-columns"><span>@product.Name</span><span class="muted">@product.Category?.Name</span></span></ItemTemplate>
+                </PickField>,
+        },
+        new("Qty", r => r.Quantity)
+        {
+            CssClass = "col-number col-qty", IsNumber = true, Format = "N0",
+            Edit = row => @<NumberField TValue="int?" Value="row.Quantity" ValueChanged="@(Cells.Of(row, nameof(ProductComponentRow.Quantity), static (ProductComponentRow r, int? v) => r.Quantity = v))"
+                                        Format="N0" Min="0" CssClass="cell-field" />,
+        },
+    ];
 }

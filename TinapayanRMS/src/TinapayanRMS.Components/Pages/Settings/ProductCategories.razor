@@ -3,33 +3,39 @@
 @* A table typed straight into (LookupTable). A percentage left blank is the shop's (Settings → Costing), which its cell shows
    greyed. *@
 <LookupTable TRow="ProductCategoryRow" TItem="ProductCategory" State="State!"
-             RemoveTooltip="Its products become Uncategorized">
-    <Header>
-        <th>Name</th>
-        <th class="col-number" data-title="Overrides Settings → Costing">Wastage %</th>
-        <th class="col-number" data-title="Default for new products">Labor %</th>
-        <th class="col-number" data-title="Default for new products">Overhead %</th>
-        <th class="col-number" data-title="Default for new products">Admin %</th>
-        <th class="col-number" data-title="Default for new products">Markup %</th>
-        <th class="col-number" data-title="Overrides Settings → Costing">Warn Below %</th>
-    </Header>
-    <Row Context="row">
-        <td><TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.Name), static (ProductCategoryRow r, string v) => r.Name = v))" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.WastagePercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.WastagePercent), static (ProductCategoryRow r, decimal? v) => r.WastagePercent = v))" Format="N2" Min="0" Max="100" Placeholder="@DefaultIn(row, State!.Defaults?.WastagePercent)" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.LaborPercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.LaborPercent), static (ProductCategoryRow r, decimal? v) => r.LaborPercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.LaborPercent)" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.OverheadPercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.OverheadPercent), static (ProductCategoryRow r, decimal? v) => r.OverheadPercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.OverheadPercent)" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.AdministrativePercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.AdministrativePercent), static (ProductCategoryRow r, decimal? v) => r.AdministrativePercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.AdministrativePercent)" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.MarkupPercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.MarkupPercent), static (ProductCategoryRow r, decimal? v) => r.MarkupPercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupPercent)" CssClass="cell-field" /></td>
-        <td><NumberField TValue="decimal?" Value="row.MarkupFloorPercent" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.MarkupFloorPercent), static (ProductCategoryRow r, decimal? v) => r.MarkupFloorPercent = v))" Format="N2" Min="0" Placeholder="@DefaultIn(row, State!.Defaults?.MarkupFloorPercent)" CssClass="cell-field" /></td>
-    </Row>
-</LookupTable>
+             RemoveTooltip="Its products become Uncategorized" Columns="_columns" />
 
 @code {
     // Each row's cell handlers, made once and kept with the row (RowHandlers).
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);
 
+    private readonly IReadOnlyList<LineColumn<ProductCategoryRow>> _columns;
+
+    public ProductCategories() => _columns =
+    [
+        new("Name", r => r.Name)
+        {
+            Edit = row => @<TextField Value="@row.Name" ValueChanged="@(Cells.Of(row, nameof(ProductCategoryRow.Name), static (ProductCategoryRow r, string v) => r.Name = v))" CssClass="cell-field" />,
+        },
+        PercentColumn("Wastage %", "Overrides Settings → Costing", nameof(ProductCategoryRow.WastagePercent), static r => r.WastagePercent, static (r, v) => r.WastagePercent = v, static d => d.WastagePercent, max: 100),
+        PercentColumn("Labor %", "Default for new products", nameof(ProductCategoryRow.LaborPercent), static r => r.LaborPercent, static (r, v) => r.LaborPercent = v, static d => d.LaborPercent),
+        PercentColumn("Overhead %", "Default for new products", nameof(ProductCategoryRow.OverheadPercent), static r => r.OverheadPercent, static (r, v) => r.OverheadPercent = v, static d => d.OverheadPercent),
+        PercentColumn("Admin %", "Default for new products", nameof(ProductCategoryRow.AdministrativePercent), static r => r.AdministrativePercent, static (r, v) => r.AdministrativePercent = v, static d => d.AdministrativePercent),
+        PercentColumn("Markup %", "Default for new products", nameof(ProductCategoryRow.MarkupPercent), static r => r.MarkupPercent, static (r, v) => r.MarkupPercent = v, static d => d.MarkupPercent),
+        PercentColumn("Warn Below %", "Overrides Settings → Costing", nameof(ProductCategoryRow.MarkupFloorPercent), static r => r.MarkupFloorPercent, static (r, v) => r.MarkupFloorPercent = v, static d => d.MarkupFloorPercent),
+    ];
+
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    private LineColumn<ProductCategoryRow> PercentColumn(
+        string title, string tooltip, string cell, Func<ProductCategoryRow, decimal?> value, Action<ProductCategoryRow, decimal?> set, Func<Domain.Entities.CostingDefaults, decimal?> shops, decimal? max = null) =>
+        new(title, r => value(r))
+        {
+            CssClass = "col-number", IsNumber = true, Format = "N2", Tooltip = tooltip,
+            Edit = row => @<NumberField TValue="decimal?" Value="value(row)" ValueChanged="@(Cells.Of(row, cell, set))" Format="N2" Min="0" Max="max"
+                                        Placeholder="@DefaultIn(row, State!.Defaults is { } defaults ? shops(defaults) : null)" CssClass="cell-field" />,
+        };
 
     // A blank percentage shows, greyed, the figure it stands for (Settings → Costing's), but only
     // on a row with a name: the add row, and a row whose name was cleared, stay empty. Its Warn Below % can
