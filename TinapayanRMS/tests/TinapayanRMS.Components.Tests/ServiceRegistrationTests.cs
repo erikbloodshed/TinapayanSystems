@@ -48,6 +48,7 @@ public class ServiceRegistrationTests
     }
 
     [Test]
+    [Arguments(typeof(HomeState))]
     [Arguments(typeof(RawMaterialsState))]
     [Arguments(typeof(SubRecipesState))]
     [Arguments(typeof(ProductsState))]

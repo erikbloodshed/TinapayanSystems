@@ -2,15 +2,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Presentation.App;
 using TinapayanRMS.Benchmarks.Scenarios;
 using TinapayanRMS.Presentation.App;
-using TinapayanRMS.Presentation.RawMaterials;
 
 namespace TinapayanRMS.Benchmarks.Startup;
 
 /// <summary>
 /// What the app does as it opens, without its window, a step at a time: its services built (MauiProgram.CreateMauiApp's,
 /// AppServices), the database made ready for this version (DatabaseReadiness, which the sign-in panel waits for), the
-/// sign-in panel's load (SignInState), and Raw Materials loaded until it has settled: the app opens on Home
-/// (Pages/Start.razor), which reads nothing, so a record screen stands for the first one shown. The panel is signed in to as the Debug build's TINAPAYANRMS_SIGNED_IN start does, AppLock.Unlock: the
+/// sign-in panel's load (SignInState), and the screen it opens on, Home (Pages/Start.razor), loaded until it
+/// has settled. The panel is signed in to as the Debug build's TINAPAYANRMS_SIGNED_IN start does, AppLock.Unlock: the
 /// password's check is a fixed cost (PasswordRules.Iterations) no refactor moves. The steps after the build run on the UI
 /// thread, as the page's do.
 /// </summary>
@@ -21,7 +20,7 @@ public sealed class AppStart : IAsyncDisposable
     /// <summary>The page's scope, which the screen states are made in, as the web view's page is.</summary>
     private readonly AsyncServiceScope _page;
 
-    private RawMaterialsState? _firstScreen;
+    private HomeState? _firstScreen;
 
     private AppStart(ServiceProvider services)
     {
@@ -49,21 +48,20 @@ public sealed class AppStart : IAsyncDisposable
         appLock.Unlock();
     }
 
-    /// <summary>Raw Materials, for the first screen that reads anything, loaded until it has settled. On the UI thread.</summary>
+    /// <summary>Home, the screen the app opens on, loaded until it has settled. On the UI thread.</summary>
     public async Task OpenFirstScreenAsync()
     {
-        _firstScreen = _page.ServiceProvider.GetRequiredService<RawMaterialsState>();
+        _firstScreen = _page.ServiceProvider.GetRequiredService<HomeState>();
         await _firstScreen.LoadCommand.ExecuteAsync();
         await Screens.SettleAsync(_firstScreen);
     }
 
-    /// <summary>Throws unless the first screen shows its list, and no failure.</summary>
+    /// <summary>Throws unless the first screen shows its tables, and no failure.</summary>
     public void EnsureOpened()
     {
         Screens.Ensure(_firstScreen is not null, "The first screen wasn't opened.");
         Screens.EnsureNoFailure(_firstScreen);
-        Screens.EnsureNoFailure(_firstScreen!.Form);
-        Screens.Ensure(_firstScreen.RawMaterials.Count > 0, "The first screen's list is empty.");
+        Screens.Ensure(_firstScreen!.BelowTargetMarkup.Count > 0, "The first screen's tables are empty.");
     }
 
     public async ValueTask DisposeAsync()

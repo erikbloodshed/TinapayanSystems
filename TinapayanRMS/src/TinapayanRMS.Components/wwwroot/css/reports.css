@@ -78,6 +78,23 @@
     width: 66px;
 }
 
+/* Home's two tables, each half as wide as the window. */
+.home-tables .line-grid th.figure {
+    width: 92px;
+}
+
+.home-tables .line-grid th.col-target {
+    width: 112px;
+}
+
+.home-tables .line-grid th.col-unit {
+    width: 22%;
+}
+
+.home-tables .line-grid th.col-on {
+    width: 88px;
+}
+
 /* Headings on two lines, over figures narrower than their titles, or on three (the Price Simulator's); a row scrolled to stops
    under them (base.css). */
 .wrapped-headings {

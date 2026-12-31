@@ -131,6 +131,7 @@ public static class ServiceRegistration
         services.AddSingleton<IValidator<RawMaterialBrandPrice>, RawMaterialBrandPriceValidator>();
 
         services.AddScoped<MainWindowState>();
+        services.AddScoped<HomeState>();
         services.AddScoped<RawMaterialsState>();
         services.AddScoped<SubRecipesState>();
         services.AddScoped<ProductsState>();
@@ -152,6 +153,7 @@ public static class ServiceRegistration
 
         // Whether the window is locked, one for the process, so the page loading again after a restore keeps it; the
         // sign-in panel's state is the page's.
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton(new AppLock(TimeProvider.System));
         services.AddScoped<SignInState>();
 

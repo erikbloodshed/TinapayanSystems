@@ -4,7 +4,7 @@ namespace TinapayanRMS.Benchmarks.Scenarios;
 
 /// <summary>
 /// The app's start (AppStart) in a process that has started it before: its services built anew, the database made ready,
-/// the sign-in panel loaded and signed in to, and Raw Materials loaded. Warm, so what it measures is the app's own work
+/// the sign-in panel loaded and signed in to, and Home loaded. Warm, so what it measures is the app's own work
 /// at a start, with no JIT; the cold start, a fresh process each time, is the startup commands' (ColdStart). The last
 /// run's services go before the next run, which isn't measured.
 /// </summary>

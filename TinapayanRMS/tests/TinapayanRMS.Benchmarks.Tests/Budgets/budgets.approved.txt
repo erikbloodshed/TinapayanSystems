@@ -11,4 +11,4 @@ Screens.OpenProduct | sql = 39 | allocated = 6187 KB
 Screens.PickProduct | sql = 12 | allocated = 1805 KB
 Screens.OpenRawMaterials | sql = 6 | allocated = 1150 KB
 Screens.OpenSubRecipes | sql = 7 | allocated = 1069 KB
-Start.SignInAndFirstScreen | sql = 15 | allocated = 1827 KB
+Start.SignInAndFirstScreen | sql = 26 | allocated = 4139 KB

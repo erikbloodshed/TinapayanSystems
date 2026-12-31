@@ -1,17 +1,63 @@
 @page "/home"
 @page "/home/{Number:int}"
+@using TinapayanRMS.Presentation.Reports
+@inherits ScreenBase<HomeState>
 @inject IServiceProvider Provider
 @inject AppMenu Menu
+@inject SettingsSections Settings
 
 <PageTitle>Home · TinapayanRMS</PageTitle>
 
-@* Home, the first screen: shortcuts to what's used most, a card each (AppMenu's entries with OnHome). What's picked takes
-   the place of this Home in its tab (WorkspaceState). *@
+@* Home, the first screen: shortcuts to what's used most, a card each (AppMenu's entries with OnHome), then what wants a look: the
+   products priced below their target markup and the latest price changes. What's picked takes the place of this Home in its tab
+   (WorkspaceState). *@
 <div class="home">
     <HomeShortcuts Entries="Menu.ShortcutsFor(Provider)" />
+    <div class="home-tables">
+        <section class="card home-below-target">
+            <h2 class="section-header">Below Target Markup</h2>
+            <div class="table-card-lines">
+                <LineGrid TRow="ProductCostRow" Items="State!.BelowTargetMarkup" Columns="BelowTargetColumns" ReadOnly="true" RowHeaders="false" Fills="true" />
+            </div>
+        </section>
+        <section class="card home-price-changes">
+            <h2 class="section-header" data-title="@FormattableString.Invariant($"Last {HomeState.RecentDays} days")">Recent Price Changes</h2>
+            <div class="table-card-lines">
+                <LineGrid TRow="RawMaterialPriceSummaryRow" Items="State.PriceChanges" Columns="PriceChangeColumns" ReadOnly="true" RowHeaders="false" Fills="true" />
+            </div>
+        </section>
+    </div>
 </div>
 
 @code {
+    private static readonly IReadOnlyList<LineColumn<ProductCostRow>> BelowTargetColumns =
+    [
+        new("Product", r => r.ProductName) { Show = row => @<a href="@FormattableString.Invariant($"products/{row.ProductId}")">@row.ProductName</a> },
+        FigureColumn.Money<ProductCostRow>("Current Price", r => r.CurrentPrice),
+        FigureColumn.Money<ProductCostRow>("Markup %", r => r.MarkupPercent),
+        FigureColumn.Money<ProductCostRow>("Target Markup %", r => r.TargetMarkupPercent, "col-target"),
+        FigureColumn.Money<ProductCostRow>("Short By", r => r.ShortOfTargetMarkup),
+    ];
+
+    private static readonly IReadOnlyList<LineColumn<RawMaterialPriceSummaryRow>> PriceChangeColumns =
+    [
+        new("Raw Material", r => r.Name) { Show = row => @<a href="@FormattableString.Invariant($"raw-materials/{row.RawMaterialId}")">@row.Name</a> },
+        FigureColumn.Money<RawMaterialPriceSummaryRow>("Price", r => r.Price),
+        new("Unit", r => r.UnitName) { CssClass = "col-unit" },
+        FigureColumn.Money<RawMaterialPriceSummaryRow>("Change %", r => r.ChangePercent),
+        new("Since", r => r.PriceDate) { CssClass = "col-on", Format = "MMM d, yyyy" },
+    ];
+
     /// <summary>Which of the Home tabs it is, by its address; every one shows the same.</summary>
     [Parameter] public int? Number { get; set; }
+
+    protected override ScreenCommand? LoadCommand => State?.LoadCommand;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // What Settings changed (the wastage, a category's markup) reaches the figures as Settings closes over them.
+        AddSubscription(Settings.OnClosed(() => State!.LoadCommand.ExecuteAsync()));
+    }
 }
