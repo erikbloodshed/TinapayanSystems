@@ -7,67 +7,14 @@
    other as either is typed, in a unit picked to show it in. While prices have moved the buffer off the target last typed,
    the target shows, with Re-apply Target to type it again. On a PC connected to TinapayanMMS, the item there each price is for,
    picked in the Match dialog (docs/adr/0029). *@
-<div class="tab-card">
+<div class="tab-card tab-card-fill">
     <h2 class="section-header">Purchase Cost Setup</h2>
 
-    @* Brand takes what the figures leave; below the table's least width it scrolls sideways (the shared base.css). *@
-    <div class="brand-prices">
-    <LineGrid TRow="BrandPriceRow" Items="State.PurchaseCost.BrandPriceRows" NewItem="State.PurchaseCost.NewBrandPriceRow" @bind-SelectedItem="State.PurchaseCost.SelectedBrandPriceRow">
-        <Header>
-            <th>Brand</th>
-            <th class="col-pack" data-title="e.g. case, bag, box">Pack</th>
-            <th class="col-number col-contents" data-title="Per pack">Contents</th>
-            <th class="col-contents-unit">UoM</th>
-            <th class="col-number col-purchase-price">Purchase Price</th>
-            <th class="col-number col-unit-price" data-title="Per @State.BaseUnitName">Unit Price</th>
-            <th class="col-number col-buffer">Buffer %</th>
-            @if (ShowsMms)
-            {
-                <th class="col-mms" data-title="Price source in TinapayanMMS">MMS</th>
-            }
-        </Header>
-        <Row Context="row">
-            <td><TextField Value="@row.Brand" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Brand), static (BrandPriceRow r, string v) => r.Brand = v))" CssClass="cell-field" /></td>
-            <td>
-                <PickField TItem="PurchaseUnitChoice" Items="State.PurchaseCost.PurchaseUnitOptions" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="260px"
-                           Value="State.PurchaseCost.PurchaseUnitOptions.FirstOrDefault(o => o.Key == row.PackKey)" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.PackKey), static (BrandPriceRow r, PurchaseUnitChoice? o) => r.PackKey = o?.Key))">
-                    <ItemTemplate Context="option"><span class="pick-columns"><span>@option.Name</span><span class="muted">@option.Abbreviation</span></span></ItemTemplate>
-                </PickField>
-            </td>
-            <td><NumberField TValue="decimal?" Value="row.ContentsQuantity" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.ContentsQuantity), static (BrandPriceRow r, decimal? v) => r.ContentsQuantity = v))" Format="N1" Min="0" ReadOnly="row.IsContentsFixed" CssClass="cell-field" /></td>
-            @if (row.IsContentsFixed)
-            {
-                @* A pack of the base unit holds one of it, and a kilogram one kilogram: nothing to pick. *@
-                <td class="cell-text muted">@State.PurchaseCost.ContentsUnitOptions.FirstOrDefault(o => o.Key == row.ContentsUnitKey)?.Abbreviation</td>
-            }
-            else
-            {
-                <td>
-                    <PickField TItem="PurchaseUnitChoice" Items="State.PurchaseCost.ContentsUnitOptions" TextField="Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="200px"
-                               Value="State.PurchaseCost.ContentsUnitOptions.FirstOrDefault(o => o.Key == row.ContentsUnitKey)" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.ContentsUnitKey), static (BrandPriceRow r, PurchaseUnitChoice? o) => r.ContentsUnitKey = o?.Key))">
-                        <ItemTemplate Context="option"><span class="pick-columns"><span>@option.Name</span><span class="muted">@option.Abbreviation</span></span></ItemTemplate>
-                    </PickField>
-                </td>
-            }
-            <td><NumberField TValue="decimal?" Value="row.Price" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Price), static (BrandPriceRow r, decimal? v) => r.Price = v))" Format="N2" Min="0" CssClass="cell-field" /></td>
-            <td class="cell-number">@row.CostPerBaseUnit?.ToString("N4")</td>
-            <td class="cell-number">@row.BufferPercent?.ToString("N2")</td>
-            @if (ShowsMms)
-            {
-                @* A row with nothing typed yet says nothing here, but its cell still opens the Match dialog, which fills the row in. *@
-                <td class="cell-text">
-                    <button type="button" class="mms-cell @(row.Mms is null ? "muted" : null)" @onclick="@(Cells.Of(row, "Mms", (BrandPriceRow r) => Match.OpenAsync(State.PurchaseCost, r)))"
-                            data-title="@MmsTip(row)" aria-label="@(row.Mms?.Name ?? "Match")">
-                        @if (row.Mms is { TakesPrice: true })
-                        {
-                            <Icon Of="AppIcon.Sync" />
-                        }
-                        <span>@(row.Mms?.Name ?? (row.IsBlank ? null : "Match…"))</span>
-                    </button>
-                </td>
-            }
-        </Row>
-    </LineGrid>
+    @* Empty rows to the foot of what the fields under it leave. Brand takes what the figures leave; below the table's least
+       width it scrolls sideways (the shared base.css). *@
+    <div class="table-card-lines brand-prices">
+        <LineGrid TRow="BrandPriceRow" Items="State.PurchaseCost.BrandPriceRows" Columns="Columns" NewItem="State.PurchaseCost.NewBrandPriceRow" Fills="true"
+                  @bind-SelectedItem="State.PurchaseCost.SelectedBrandPriceRow" />
     </div>
     <div class="cost-from-row form-extra">
         <label class="form-label" for="rm-cost-from">Basis</label>
@@ -122,6 +69,87 @@
 
     // Shown with no connection too when a price here is matched, so what was matched on another PC isn't hidden.
     private bool ShowsMms => Match.IsOn || State.PurchaseCost.BrandPriceRows.Any(r => r.Mms is not null);
+
+    private IReadOnlyList<LineColumn<BrandPriceRow>> Columns =>
+    [
+        .. _typedColumns,
+        new("Unit Price", r => r.CostPerBaseUnit) { CssClass = "col-unit-price", IsNumber = true, Format = "N4", Tooltip = $"Per {State.BaseUnitName}" },
+        _bufferColumn,
+        .. ShowsMms ? [_mmsColumn] : Array.Empty<LineColumn<BrandPriceRow>>(),
+    ];
+
+    private readonly IReadOnlyList<LineColumn<BrandPriceRow>> _typedColumns;
+    private readonly LineColumn<BrandPriceRow> _bufferColumn = new("Buffer %", r => r.BufferPercent) { CssClass = "col-buffer", IsNumber = true, Format = "N2" };
+    private readonly LineColumn<BrandPriceRow> _mmsColumn;
+
+    public PurchaseCostSetup()
+    {
+        _typedColumns =
+        [
+            new("Brand", r => r.Brand)
+            {
+                Edit = row => @<TextField Value="@row.Brand" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Brand), static (BrandPriceRow r, string v) => r.Brand = v))" CssClass="cell-field" />,
+            },
+            new("Pack", r => PackOf(r)?.Name)
+            {
+                CssClass = "col-pack", Tooltip = "e.g. case, bag, box",
+                Edit = row =>
+                    @<PickField TItem="PurchaseUnitChoice" Items="State.PurchaseCost.PurchaseUnitOptions" TextField="Name" CssClass="cell-field" Deferred="true" PopupWidth="260px"
+                                Value="PackOf(row)" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.PackKey), static (BrandPriceRow r, PurchaseUnitChoice? o) => r.PackKey = o?.Key))">
+                        <ItemTemplate Context="option"><span class="pick-columns"><span>@option.Name</span><span class="muted">@option.Abbreviation</span></span></ItemTemplate>
+                    </PickField>,
+            },
+            new("Contents", r => r.ContentsQuantity)
+            {
+                CssClass = "col-contents", IsNumber = true, Format = "N1", Tooltip = "Per pack",
+                Edit = row => @<NumberField TValue="decimal?" Value="row.ContentsQuantity" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.ContentsQuantity), static (BrandPriceRow r, decimal? v) => r.ContentsQuantity = v))"
+                                            Format="N1" Min="0" ReadOnly="row.IsContentsFixed" CssClass="cell-field" />,
+            },
+            new("UoM", r => ContentsUnitOf(r)?.Abbreviation)
+            {
+                CssClass = "col-contents-unit",
+                Edit = row =>
+                    @<text>
+                        @if (row.IsContentsFixed)
+                        {
+                            @* A pack of the base unit holds one of it, and a kilogram one kilogram: nothing to pick. *@
+                            <span class="cell-text muted">@ContentsUnitOf(row)?.Abbreviation</span>
+                        }
+                        else
+                        {
+                            <PickField TItem="PurchaseUnitChoice" Items="State.PurchaseCost.ContentsUnitOptions" TextField="Abbreviation" CssClass="cell-field" Deferred="true" PopupWidth="200px"
+                                       Value="ContentsUnitOf(row)" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.ContentsUnitKey), static (BrandPriceRow r, PurchaseUnitChoice? o) => r.ContentsUnitKey = o?.Key))">
+                                <ItemTemplate Context="option"><span class="pick-columns"><span>@option.Name</span><span class="muted">@option.Abbreviation</span></span></ItemTemplate>
+                            </PickField>
+                        }
+                    </text>,
+            },
+            new("Purchase Price", r => r.Price)
+            {
+                CssClass = "col-purchase-price", IsNumber = true, Format = "N2",
+                Edit = row => @<NumberField TValue="decimal?" Value="row.Price" ValueChanged="@(Cells.Of(row, nameof(BrandPriceRow.Price), static (BrandPriceRow r, decimal? v) => r.Price = v))"
+                                            Format="N2" Min="0" CssClass="cell-field" />,
+            },
+        ];
+        _mmsColumn = new("MMS", r => r.Mms?.Name)
+        {
+            CssClass = "col-mms", Tooltip = "Price source in TinapayanMMS",
+            // A row with nothing typed yet says nothing here, but its cell still opens the Match dialog, which fills the row in.
+            Edit = row =>
+                @<button type="button" class="mms-cell @(row.Mms is null ? "muted" : null)" data-title="@MmsTip(row)" aria-label="@(row.Mms?.Name ?? "Match")"
+                         @onclick="@(Cells.OfAsync(row, nameof(BrandPriceRow.Mms), static (PurchaseCostSetup setup, BrandPriceRow r, MouseEventArgs _) => setup.Match.OpenAsync(setup.State.PurchaseCost, r)))">
+                    @if (row.Mms is { TakesPrice: true })
+                    {
+                        <Icon Of="AppIcon.Sync" />
+                    }
+                    <span>@(row.Mms?.Name ?? (row.IsBlank ? null : "Match…"))</span>
+                </button>,
+        };
+    }
+
+    private PurchaseUnitChoice? PackOf(BrandPriceRow row) => State.PurchaseCost.PurchaseUnitOptions.FirstOrDefault(o => o.Key == row.PackKey);
+
+    private PurchaseUnitChoice? ContentsUnitOf(BrandPriceRow row) => State.PurchaseCost.ContentsUnitOptions.FirstOrDefault(o => o.Key == row.ContentsUnitKey);
 
     private static string MmsTip(BrandPriceRow row) => row.Mms switch
     {

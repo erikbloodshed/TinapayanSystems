@@ -39,9 +39,22 @@
     --accent-chip: #c7e7ec;
 }
 
+/* Purchase Cost Setup's prices take what the fields under them leave, five rows at the least, and scroll by themselves past
+   that. A window too low for those scrolls the tab. */
+.brand-prices {
+    flex: 1 0 0px;
+    min-height: calc(6 * var(--control-height));
+    margin-bottom: 0;
+}
+
 /* Purchase Cost Setup's MMS cell: a button that reads as the cell it's in, its item's name cut short. */
 .brand-prices .col-mms {
     width: 160px;
+}
+
+/* The table's least width with that column too, or Brand would have none in a narrow card (the shared base.css's 700px). */
+.brand-prices .line-grid:has(.col-mms) {
+    min-width: 877px;
 }
 
 .mms-cell {

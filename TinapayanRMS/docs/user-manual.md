@@ -610,7 +610,7 @@ What this tab shows depends on the material's source.
 
 #### Purchased materials: Purchase Cost Setup
 
-Enter one row for each way you buy it: each brand and pack. Who you buy it from isn't kept here; TinapayanMMS knows that.
+Enter one row for each way you buy it: each brand and pack. Who you buy it from isn't kept here; TinapayanMMS knows that. Type a new one in the first empty row, marked **+**; a click on any empty row under it puts the cursor there.
 
 | Column | What to enter |
 |---|---|
