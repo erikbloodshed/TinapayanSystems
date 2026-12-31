@@ -26,7 +26,7 @@ Amended 2026-12-23 (below).
 - **`TinapayanMMS-Setup.exe` is a .NET 11 console program, compiled ahead of time (NativeAOT)**
   (`installer/TinapayanMMS.Setup`): one file that needs nothing installed to run, Windows asked for an administrator
   once as it starts, the app and MMS Server inside it, appended to the exe with their SHA-256. `-Offline` puts the
-  prerequisites inside too. Its prompts and progress are Spectre.Console's (0.57, which declares itself NativeAOT-ready),
+  prerequisites inside too. Its prompts and progress are Spectre.Console's (0.58, which declares itself NativeAOT-ready),
   and it reads as a Linux package manager does: `::` sections, a line per step, `==>` at the end.
 - **Two phases.** Phase A installs what TinapayanMMS needs, and it stays: the WebView2 Runtime, the .NET and ASP.NET Core
   Runtimes 11 and PostgreSQL 19 with pgAdmin, each downloaded once and checked against `prerequisites.json` before it
