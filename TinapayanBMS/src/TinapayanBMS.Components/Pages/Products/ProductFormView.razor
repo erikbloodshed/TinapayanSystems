@@ -29,8 +29,6 @@
             </FormRow>
         </div>
 
-        <div class="section-divider"></div>
-
         <h3 class="section-header">Food Safety</h3>
         <SfCheckBox Label="High-Risk Product" Checked="State!.IsHighRisk" CheckedChanged="(bool risky) => Record(() => State!.IsHighRisk = risky)" />
         @if (State!.IsHighRisk)

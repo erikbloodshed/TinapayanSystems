@@ -100,3 +100,17 @@
 .fingerprint {
     overflow-wrap: anywhere;
 }
+
+/* Settings → Product Categories: six percentages beside the Name, each as wide as its heading, so the Name can be read. */
+.settings-tab-page .line-grid th.col-number {
+    width: 84px;
+}
+
+.settings-tab-page .line-grid th.col-number:last-child {
+    width: 92px;
+}
+
+/* Settings → Printing: what's printed is a list of ticks, its label at the first. */
+.settings-tab-page .form-row:has(.print-parts) {
+    align-items: start;
+}

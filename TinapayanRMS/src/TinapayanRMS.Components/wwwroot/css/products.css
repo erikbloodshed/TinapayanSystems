@@ -21,18 +21,18 @@
 }
 
 .badge-warning {
-    background: #ede7df;           /* Latte Yellow, tint */
-    color: var(--warning-foreground);
+    background: #faecd2;           /* Latte Yellow, tint */
+    color: #8a5200;
 }
 
 .badge-muted {
-    background: var(--page-background);
+    background: #e6e8ee;
     color: var(--muted-foreground);
 }
 
 .badge-link {
-    background: #dae3f5;           /* Latte Blue, tint */
-    color: #1b5cdc;                /* Latte Blue, deep */
+    background: #dfe9fe;           /* Latte Blue, tint */
+    color: #1d4fc4;                /* Latte Blue, deep */
     cursor: pointer;
 }
 
@@ -112,8 +112,8 @@
     font-size: 12px;
 }
 
-.recipe-tab:hover {
-    background: var(--card-border);
+.recipe-tab:not(.active):hover {
+    background: var(--hover-background);
 }
 
 .recipe-tab.active {
@@ -368,9 +368,8 @@
     align-items: center;
     gap: 4px 8px;
     padding: 8px 10px;
-    border-radius: 6px;
-    border-left: 4px solid var(--card-border);
-    background: var(--list-background);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
 }
 
 .cost-tile .tile-caption {
@@ -378,19 +377,6 @@
     color: var(--muted-foreground);
     font-size: 13px;
 }
-
-.cost-labor { border-left-color: #fe640b; }
-
-/* Latte Peach */
-.cost-overhead { border-left-color: #df8e1d; }
-
-/* Latte Yellow */
-.cost-administrative { border-left-color: #40a02b; }
-
-/* Latte Green */
-.cost-markup { border-left-color: #179299; }
-
-/* Latte Teal */
 
 /* The suggested price beside the store's, in the breakdown's table under its subtotal, so Suggested Price lines up with
    the breakdown's amounts and Current Price with its % of Price. A blank row parts the two, and the prices' own heading

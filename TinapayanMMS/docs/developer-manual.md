@@ -301,7 +301,7 @@ each such state is still registered as an `IOpenForms`.
 [ADR 0013](../../docs/adr/0013-settings-in-groups.md)): MMS's are in `Pages/Settings/SettingsPages.cs`, the server's own (Connected
 Apps, Server Certificate, Users, Sign-Ins, Import and Export, Backups, Master Reset) listed for an administrator alone. A page with
 something to save draws a `SettingsSaveBar` at its foot over its state, a `SettingsFormState` or another `ISettingsForm`, and is
-never left with changes unsaved without asking. Its layout is MMS's own, in `app.css` (ADR 0066): a page's cards go one under another in a
+never left with changes unsaved without asking. Its layout is the shop's apps' (the shared `base.css`, ADR 0066): a page's cards go one under another in a
 `card-wrap`, each as wide as the page, and a box with buttons on its line is in a `field-actions`. TinapayanRMS's developer manual says how to add one ("Add a page to Settings").
 
 **A list Settings keeps** (units, categories, locations, departments) is a table typed straight into, as TinapayanRMS's are: its

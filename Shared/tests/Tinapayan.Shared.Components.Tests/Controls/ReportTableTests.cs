@@ -134,6 +134,6 @@ public class ReportTableTests
         css.Should().Contain(string.Create(CultureInfo.InvariantCulture, $"--control-height: {new ReportTable<Line>().RowHeight}px;"));
     }
 
-    private static string StyleSheet([CallerFilePath] string here = "") =>
+    internal static string StyleSheet([CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "../../../src/Tinapayan.Shared.Components/wwwroot/base.css"));
 }

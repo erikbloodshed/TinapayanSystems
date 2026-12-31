@@ -1,5 +1,5 @@
-/* The look the shop's apps share: Syncfusion's Tailwind 3.4, light, recoloured to Catppuccin Latte, and the parts every app's
-   screens are made of. Each app's page links this before its own app.css, which has its accent's colours and its own screens'
+/* The look the shop's apps share: Syncfusion's Tailwind 3.4, light, its text in Catppuccin Latte's colours on white cards and a light
+   grey page (docs/adr/0019-white-cards-on-a-light-grey-page.md), and the parts every app's screens are made of. Each app's page links this before its own app.css, which has its accent's colours and its own screens'
    styles (docs/adr/0008-one-stylesheet.md). */
 
 /* The apps' icons (AppIcons), kept as Bootstrap gives them. */
@@ -88,29 +88,48 @@
        button and column. The theme's @import of Inter from Google Fonts isn't in the app's own (Shared/build), and the window
        answers it empty where the page links the theme whole (MainPage). */
     --e-font-name: "Segoe UI", system-ui, -apple-system, sans-serif;
-    --page-background: #e6e9ef; /* Latte Mantle */
-    --card-background: #eff1f5; /* Latte Base */
-    --card-border: #dce0e8; /* Latte Crust */
     --heading-foreground: #4c4f69; /* Latte Text */
     --muted-foreground: #5c5f77; /* Latte Subtext 1 */
+
+    /* ---- The surfaces (docs/adr/0019): white cards on a light grey page, thin borders and soft shadows. The text stays Latte's, so
+       the forms and the tables read as one. ---- */
+    --page-background: #f4f5f7;
+    --card-background: #ffffff;
+    --card-border: #e4e6eb;
+    --frame-background: #e9ebf0; /* the title bar, and the activity bar or the row of tabs */
+    --hover-background: #eef0f3; /* a row or a button under the pointer, outside the tables */
+    --row-hover: var(--hover-background); /* a folder tree's row under the pointer */
+    --surface-radius: 10px;
+    --control-radius: 6px;
+    --surface-shadow: 0 1px 2px rgba(76, 79, 105, 0.08);
+    --overlay-shadow: 0 16px 40px rgba(76, 79, 105, 0.22), 0 2px 8px rgba(76, 79, 105, 0.1);
+
+    /* The tables', which keep Latte's greys (below): Crust. */
+    --grid-line: #dce0e8;
 
     /* How tall a button, a box, a picker and a table's row and heading are ("Control heights" below). */
     --control-height: 24px;
 
-    /* The tiles, notices and lists. */
-    --tile-rosewater: #ebdcdc;
-    --tile-flamingo: #ebd9dc;
-    --tile-pink: #eed8ed;
-    --tile-mauve: #dacbf4;
-    --tile-peach: #f2d5c6;
-    --tile-yellow: #ecddca;
-    --tile-green: #cce1cd;
-    --tile-teal: #c4dee3;
-    --tile-sky: #c0e2f2;
+    /* The notices and lists. */
     --info-background: #e5dff4; /* Latte Mauve, tint */
     --info-foreground: #8136e3; /* Latte Mauve, deep */
     --warning-foreground: #915c13; /* Latte Yellow, deep */
     --list-background: #ffffff;
+}
+
+/* The datagrids keep Latte's greys, as they were before those surfaces (docs/adr/0019): a LineGrid and the box it scrolls in, a list
+   card's sheet, and a picker's list drawn as a table. They draw from the same variables as the cards, so theirs are set again here.
+   A table added in a box of its own goes on this list. */
+.line-grid,
+.table-card-lines,
+.list-card .sheet-scroll,
+.e-ddl.e-popup.pick-table {
+    --page-background: #e6e9ef; /* Latte Mantle */
+    --card-background: #eff1f5; /* Latte Base */
+    --card-border: var(--grid-line);
+    --hover-background: var(--grid-line); /* a row of a list that's buttons */
+    --row-hover: #e6e9ef;
+    --control-radius: 3.5px; /* the theme's: a picker's Open item */
 }
 
 html, body {
@@ -140,13 +159,13 @@ html, body {
     height: 100vh;
 }
 
-/* The window's title bar, which the page draws (Layout/TitleBar.razor): 32px in the card colour, the heading on the
+/* The window's title bar, which the page draws (Layout/TitleBar.razor): 32px in the frame's colour, the heading on the
    left, and on the right glyph buttons 40×32, with the theme's faint wash on hover, Close red. Windows drags the rest of the bar (IAppWindow). */
 .app-titlebar {
     display: flex;
     align-items: center;
     height: 32px;
-    background: var(--card-background);
+    background: var(--frame-background);
     flex: none;
     user-select: none;
 }
@@ -264,8 +283,8 @@ html, body {
 }
 
 /* The activity bar (Layout/ActivityBar.razor), as Visual Studio Code's: a 32px column of the screens' icons down the
-   left edge, each a 32×32 square with a 16px glyph, as the title bar's are, in the card colour, Settings at its foot. The screen showing has its icon in the accent, and a line of
-   the accent on its left edge; the rest are a lighter grey, and darken to the heading colour under the pointer. */
+   left edge, each a 32×32 square with a 16px glyph, as the title bar's are, one frame with it, Settings at its foot. The screen
+   showing has its icon in the accent, on white, and a line of the accent on its left edge; the rest are a lighter grey, and darken to the heading colour under the pointer. */
 
 /* The page's tooltips (Shared/Tooltips.razor), the activity bar's look for every data-title: its element wraps the whole
    page but takes no part in its layout, nor in its type (the theme gives a tooltip's element 12px type, which everything
@@ -298,8 +317,7 @@ html, body {
     flex: none;
     width: 32px;
     box-sizing: border-box;
-    background: var(--card-background);
-    border-right: 1px solid var(--card-border);
+    background: var(--frame-background);
 }
 
 .activity-item {
@@ -312,7 +330,7 @@ html, body {
     padding: 0;
     border: none;
     background: none;
-    color: #7c7f93; /* Latte Overlay 2: light enough that hovering, to the heading colour, plainly darkens it */
+    color: #6c6f85; /* Latte Subtext 0: light enough that hovering, to the heading colour, plainly darkens it */
     text-decoration: none;
 }
 
@@ -325,6 +343,7 @@ html, body {
 }
 
 .activity-item.active {
+    background: var(--card-background);
     color: var(--color-sf-primary);
     box-shadow: inset 2px 0 0 var(--color-sf-primary);
 }
@@ -349,11 +368,12 @@ html, body {
     gap: 4px;
 }
 
-/* Cards: rounded, bordered, on the page's darker background. */
+/* Cards: rounded, bordered, white on the page's grey. */
 .card {
     background: var(--card-background);
     border: 1px solid var(--card-border);
-    border-radius: 8px;
+    border-radius: var(--surface-radius);
+    box-shadow: var(--surface-shadow);
     padding: 16px;
     box-sizing: border-box;
 }
@@ -500,16 +520,33 @@ html, body {
     margin-right: 4px;
 }
 
-/* The Settings dialog (Settings/SettingsDialog): its pages listed down the left, the one picked beside them, each
-   scrolling on its own. Syncfusion fixes a dialog's tallest height as it opens, which a window made larger would outgrow. */
+/* The Settings dialog (Settings/SettingsDialog): two panes, its pages listed down the left under the dialog's title and the search
+   box, and the one showing beside them on the page's grey, each scrolling on its own. The dialog has its heading over both, so it's
+   laid over them: the title on the list, the ✕ on the page. Syncfusion fixes a dialog's tallest height as it opens, which a window
+   made larger would outgrow, so it's given here. */
 .settings-dialog.e-dialog {
-    max-height: none !important;
+    max-width: 1120px;
+    max-height: 800px !important;
 }
 
-.settings-dialog.e-dialog .e-dlg-content {
+.settings-dialog.e-dialog .e-dlg-header-content {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 3;
+    padding: 16px 16px 0 22px;
+    background: none;
+    pointer-events: none;
+}
+
+.settings-dialog.e-dialog .e-dlg-closeicon-btn {
+    pointer-events: auto;
+}
+
+.settings-dialog.e-dialog .e-dlg-header-content + .e-dlg-content {
     display: flex;
-    gap: 8px;
     min-height: 0;
+    padding: 0;
+    border-radius: 12px;
     overflow: hidden;
 }
 
@@ -540,8 +577,8 @@ html, body {
     cursor: pointer;
 }
 
-.settings-tab:hover {
-    background: var(--card-border);
+.settings-tab:not(.active):hover {
+    background: var(--hover-background);
 }
 
 .settings-tab:focus-visible {
@@ -560,25 +597,34 @@ html, body {
     flex: 1;
     flex-direction: column;
     min-width: 0;
+    padding: 0 24px;
+    scroll-padding-block: 56px; /* a box the cursor moves to stops clear of the page's name and its Save */
+    background: var(--page-background);
     overflow: auto;
 }
 
 /* The Settings dialog's own list (Settings/SettingsDialog): the search box over the pages by group, which scroll under it. */
 .settings-nav {
+    box-sizing: border-box;
     display: flex;
     flex: none;
     flex-direction: column;
     gap: 8px;
-    width: 208px;
+    width: 216px;
     min-height: 0;
-    /* The box's ring while it has the cursor. */
-    padding: 2px;
+    padding: 56px 12px 12px;
+    border-right: 1px solid var(--card-border);
 }
 
 .settings-nav .settings-tabs {
     flex: 1;
+    gap: 1px;
     width: auto;
     min-height: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    scrollbar-width: thin;
 }
 
 /* Closer together than a short list's, so a long one shows whole in most windows. */
@@ -588,7 +634,7 @@ html, body {
 
 .settings-group {
     flex: none;
-    margin: 6px 10px 0;
+    margin: 8px 10px 0;
     color: var(--muted-foreground);
     font-size: 12px;
     font-weight: 600;
@@ -622,36 +668,132 @@ html, body {
     border-color: var(--color-sf-danger);
 }
 
-/* Over every page: its name, what it's for and who it's for. */
+/* Over every page: its name, and who it's for after it, quietly, clear of the ✕. A long page scrolls under it, as the ✕ stays
+   where it is. */
 .settings-page-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: flex;
     flex: none;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 12px;
-    padding: 4px 4px 0;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0 -24px;
+    padding: 16px 64px 12px 24px;
+    background: var(--page-background);
 }
 
 .settings-page-name {
-    margin: 0 0 2px;
+    margin: 0;
     color: var(--heading-foreground);
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 600;
+    line-height: 28px;
 }
 
 .settings-reach {
     flex: none;
-    padding: 3px 10px;
-    background: var(--card-background);
-    border: 1px solid var(--card-border);
-    border-radius: 999px;
     color: var(--muted-foreground);
     font-size: 12px;
     white-space: nowrap;
 }
 
-/* At a page's foot, in reach however far it's scrolled: its one Discard and one Save. */
+/* A page's cards, one under another in one width. */
+.settings-tab-page > .card-wrap:not(:has(> .list-card)) {
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 12px;
+}
+
+.settings-tab-page .fixed-card {
+    width: auto;
+}
+
+.settings-tab-page .section-header {
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.settings-tab-page .form-row {
+    grid-template-columns: 176px minmax(0, 360px);
+}
+
+.settings-tab-page .card > .form-row:last-child,
+.settings-tab-page .card > .caption:last-child {
+    margin-bottom: 0;
+}
+
+/* A number is typed in a box of its own size, and a tick stands where a box starts. */
+.settings-tab-page .number-field.field-narrow {
+    max-width: 120px;
+}
+
+/* What's long, a folder's path or a text to read (the last backup proved), has the rest of the card, the text on as many lines as
+   it takes. */
+.settings-tab-page .form-row:has(.field-actions, .read-only-text) {
+    grid-template-columns: 176px minmax(0, 1fr);
+}
+
+.settings-tab-page .read-only-text {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.settings-tab-page .form-row .e-checkbox-wrapper .e-frame,
+.settings-tab-page .tip-host .e-checkbox-wrapper .e-frame {
+    margin-left: 0;
+}
+
+/* What's over a table, its button at the other end. */
+.settings-tab-page .card-header-row {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.settings-tab-page .card-header-row > .button-row {
+    flex-wrap: wrap;
+}
+
+.settings-tab-page .card-header-row > .section-header {
+    margin: 0;
+}
+
+/* About's parts, side by side. */
+.settings-tab-page > .card-wrap:has(> .about-card) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.settings-tab-page .about-actions {
+    margin-bottom: 12px;
+}
+
+/* A box with its buttons on its line (Backups' second folder, Printing's logo). */
+.field-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.field-actions > .e-control-wrapper,
+.field-actions > .read-only-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.field-actions > .e-btn {
+    flex: none;
+}
+
+.field-actions > .caption {
+    margin: 0;
+}
+
+/* On a line across a page's foot, in reach however far it's scrolled: its one Discard and one Save. */
 .settings-save-bar {
     position: sticky;
     bottom: 0;
@@ -660,15 +802,10 @@ html, body {
     flex: none;
     align-items: center;
     gap: 8px;
-    margin-top: auto;
-    padding: 10px 16px;
+    margin: auto -24px 0;
+    padding: 12px 24px;
     background: var(--card-background);
-    border: 1px solid var(--card-border);
-    border-radius: 8px;
-}
-
-.settings-save-bar.has-changes {
-    border-color: var(--color-sf-primary);
+    border-top: 1px solid var(--card-border);
 }
 
 .settings-save-bar .glyph {
@@ -681,16 +818,19 @@ html, body {
     font-weight: 600;
 }
 
-/* What fills the page or wraps over it keeps off the bar. */
+/* What's on a page keeps off what's under it, a card or the bar. */
 .settings-tab-page > .card-wrap,
-.settings-tab-page > .table-card,
-.settings-tab-page > .list-card {
+.settings-tab-page > .card {
+    flex: none;
     margin-bottom: 12px;
 }
 
+/* A table fills what the cards over it leave, and the page scrolls once that's too little to read it in. */
+.settings-tab-page > .table-card,
 .settings-tab-page > .list-card {
-    flex: 1;
+    flex: 1 0 0px;
     height: auto;
+    min-height: 260px;
 }
 
 /* Find (Ctrl+K): its box over the matches, which scroll under it. */
@@ -795,8 +935,8 @@ html, body {
     flex: none;
 }
 
-/* The sign-in page (Layout/SignInScreen): the whole window under the title bar, in the card colour, its title, text,
-   boxes and button one column centred on the window, each centred in it, the labels over their boxes. Locked after a
+/* The sign-in page (Layout/SignInScreen): the whole window under the title bar, in the page's grey, its title, text, boxes and
+   button one column on a card centred on the window, each centred in it, the labels over their boxes. Locked after a
    sign-in, it covers the screens, which wait under it as they were, so nothing of them shows. */
 .sign-in-screen {
     position: absolute;
@@ -804,15 +944,21 @@ html, body {
     z-index: 10;
     display: flex;
     padding: 16px;
-    background: var(--card-background);
+    background: var(--page-background);
     overflow: auto;
 }
 
 /* margin: auto rather than the flex parent's centring, so a window too short for it scrolls from its top. */
 .sign-in-page {
-    width: 320px;
+    box-sizing: border-box;
+    width: 400px;
     max-width: 100%;
     margin: auto;
+    padding: 32px 40px;
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    background: var(--card-background);
+    box-shadow: var(--overlay-shadow);
     text-align: center;
 }
 
@@ -984,6 +1130,19 @@ html, body {
     line-height: 16px;
 }
 
+/* The buttons' and the boxes' corners outside the tables; a cell's box has none (.line-grid .cell-field). With the cursor too, which
+   the theme gives corners of its own by rules this specific. In a table's cell they stay the theme's. */
+.e-btn,
+.e-css.e-btn,
+input.e-input,
+.e-input-group,
+.e-input-group.e-control-wrapper,
+.e-input:focus:not(.e-success):not(.e-warning):not(.e-error),
+.e-input-group.e-input-focus:not(.e-success):not(.e-warning):not(.e-error),
+.e-input-group.e-control-wrapper.e-input-focus:not(.e-success):not(.e-warning):not(.e-error) {
+    border-radius: var(--control-radius);
+}
+
 /* A box's text 12px from its right edge (Tailwind's 0 put a number against the border), its left the theme's 8px;
    the same with the cursor in it, or the number would move as the box takes it. */
 input.e-input,
@@ -1057,20 +1216,28 @@ textarea.e-input,
     height: 44px;
 }
 
-/* A dialog: Fluent's heading, 76px with its 20px title, and its margins, so what's in it (Settings' tables) keeps its
-   size; Tailwind's 40px heading gave the tables 36px more. */
+/* A dialog, over the screen, so rounder and with a deeper shadow than a card: Fluent's margins, its heading 60px with an 18px
+   title. */
 .e-dialog {
     border: 1px solid transparent;
+    border-radius: 12px;
+    box-shadow: var(--overlay-shadow);
 }
 
 .e-dialog .e-dlg-header-content {
-    padding: 24px 24px 20px 24px;
+    padding: 16px 24px;
     border-bottom: 0;
+    border-radius: 12px 12px 0 0;
 }
 
 .e-dialog .e-dlg-header {
-    font-size: 20px;
-    line-height: 32px;
+    font-size: 18px;
+    line-height: 28px;
+}
+
+.e-dlg-overlay {
+    background: #4c4f69; /* Latte Text */
+    opacity: 0.35;
 }
 
 .e-dialog .e-dlg-content {
@@ -1084,6 +1251,8 @@ textarea.e-input,
 .e-dialog .e-footer-content {
     padding: 10px 24px 20px 24px;
     border-top: 0;
+    border-radius: 0 0 12px 12px;
+    background: transparent;
 }
 
 /* ---- Control heights: a button, a box, a picker and a table's row and heading are all --control-height tall, where the
@@ -1500,25 +1669,31 @@ input.e-input {
     overflow: auto !important;
 }
 
-/* The toasts: a red edge for what went wrong, green for what was done. */
+/* The toasts, white: what went wrong is told by a red edge, what was done by a green one, under the pointer too, where the theme
+   tints them. */
 .e-toast-container .e-toast {
-    background: #fff;
+    background: var(--card-background);
     color: var(--heading-foreground);
     border: 1px solid var(--card-border);
     border-left-width: 4px;
-    box-shadow: 0 4px 16px rgba(76, 79, 105, 0.22);
+    border-radius: 8px;
+    box-shadow: var(--overlay-shadow);
 }
 
 .e-toast-container.e-toast-danger .e-toast,
-.e-toast-container .e-toast.e-toast-danger {
+.e-toast-container .e-toast.e-toast-danger,
+.e-toast-container .e-toast.e-toast-danger:hover {
     border-left-color: #d20f39;
-    background: #fdf3f4;
+    background: var(--card-background);
+    box-shadow: var(--overlay-shadow);
 }
 
 .e-toast-container.e-toast-success .e-toast,
-.e-toast-container .e-toast.e-toast-success {
+.e-toast-container .e-toast.e-toast-success,
+.e-toast-container .e-toast.e-toast-success:hover {
     border-left-color: #40a02b;
-    background: #f1faf1;
+    background: var(--card-background);
+    box-shadow: var(--overlay-shadow);
 }
 
 .e-toast-container .e-toast .e-toast-message,
@@ -1781,7 +1956,7 @@ input.e-input {
 }
 
 /* ---- A record view's tabs (Shared/RecordTabStrip), over the form of the one showing, as Visual Studio Code's editors:
-   a darker strip, the tab showing in the card's colour under a line of the accent, the preview tab's name in italics, and
+   a strip in the frame's colour, the tab showing in the card's colour under a line of the accent, the preview tab's name in italics, and
    a dot for unsaved changes where the ✕ is, the ✕ under the pointer. A tab's ✕ shows on the tab showing or under the
    pointer. ---- */
 .record-tabs {
@@ -1792,7 +1967,7 @@ input.e-input {
     min-height: 30px;
     padding: 4px 4px 0;
     overflow-x: auto;
-    background: var(--card-border);
+    background: var(--frame-background);
     border-radius: 8px;
 }
 
@@ -1971,7 +2146,7 @@ input.e-input {
 }
 
 .tree-row:hover {
-    background: var(--page-background);
+    background: var(--row-hover);
 }
 
 .tree-row.selected {
@@ -2159,7 +2334,7 @@ input.e-input {
     color: var(--info-foreground);
 }
 
-/* ---- A record's header card: its title and commands, its figure tiles, then its fields row. ---- */
+/* ---- A record's header card: its title and commands, its figures, then its fields row. ---- */
 .header-card {
     padding: 12px;
     flex: none;
@@ -2181,57 +2356,75 @@ input.e-input {
     justify-content: flex-end;
 }
 
+/* A form's buttons and its header are one card, a gap between them. The gap makes the lines 16px higher up than the rule that was
+   there did: whole pixels at a display scale of 125%, where 15 blurred the tables' lines. */
+.header-card > .header-title-row {
+    margin-bottom: 9px;
+}
+
+/* A button with only an icon is flat until it's pointed at; one with a name keeps its border, and the step that finishes the form
+   its colour. */
+.header-title-row .e-btn.icon-only:not(.e-primary) {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+.header-title-row .e-btn.icon-only:not(.e-primary):hover:not(:disabled) {
+    background: var(--hover-background);
+}
+
+.header-title-row .e-btn.icon-only:not(.e-primary):active:not(:disabled) {
+    background: var(--card-border);
+}
+
+/* The keys' ring: the theme's is a shadow, which being flat takes off. */
+.header-title-row .e-btn.icon-only:not(.e-primary):focus-visible {
+    outline: 2px solid var(--color-sf-primary);
+    outline-offset: -2px;
+}
+
 .section-divider {
     height: 1px;
     margin: 12px 0;
     background: var(--card-border);
 }
 
+/* A record's figures, side by side in one box, a line between two. */
 .figure-tiles {
     display: flex;
-    gap: 8px;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: var(--page-background);
 }
 
 .figure-tile {
     flex: 1;
     min-width: 0;
-    border-radius: 6px;
     text-align: center;
-    padding: 8px 6px;
+    padding: 6px;
+}
+
+.figure-tile + .figure-tile {
+    border-left: 1px solid var(--card-border);
 }
 
 .figure-label {
+    color: var(--muted-foreground);
+    font-size: 13px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .figure-value {
-    margin-top: 4px;
+    margin-top: 2px;
     font-size: 16px;
     font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-
-.tile-rosewater { background: var(--tile-rosewater); }
-
-.tile-flamingo { background: var(--tile-flamingo); }
-
-.tile-pink { background: var(--tile-pink); }
-
-.tile-mauve { background: var(--tile-mauve); }
-
-.tile-peach { background: var(--tile-peach); }
-
-.tile-yellow { background: var(--tile-yellow); }
-
-.tile-green { background: var(--tile-green); }
-
-.tile-teal { background: var(--tile-teal); }
-
-.tile-sky { background: var(--tile-sky); }
 
 .header-fields {
     display: flex;
@@ -2718,8 +2911,9 @@ input.e-input {
 .example-result {
     margin-top: 16px;
     padding: 12px;
+    border: 1px solid var(--card-border);
     border-radius: 8px;
-    background: var(--tile-yellow);
+    background: var(--page-background);
     text-align: center;
 }
 
@@ -2928,6 +3122,11 @@ input.e-input {
 .details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-item.e-active .e-text-wrap,
 .details-tabs.e-tab.e-focused .e-tab-header.e-horizontal-bottom .e-toolbar-item .e-tab-wrap:focus .e-text-wrap {
     height: 28px;
+}
+
+/* The one showing is its accent text and line, without the theme's box around it. */
+.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-item.e-active {
+    border-color: transparent;
 }
 
 /* The arrows it scrolls by when its tabs don't fit the form. */

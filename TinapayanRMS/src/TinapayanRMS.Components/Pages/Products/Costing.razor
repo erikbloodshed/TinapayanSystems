@@ -12,25 +12,25 @@
     </div>
     <div class="costing-columns">
         <div class="costing-metrics">
-            <div class="cost-tile cost-labor">
+            <div class="cost-tile">
                 <label class="form-label" for="cost-labor" data-title="@State.Costing.MetricBaseTooltip">Labor Metric</label>
                 <NumberField ID="cost-labor" TValue="decimal" @bind-Value="State.Costing.EditingLaborPercent" Format="N1" Min="0" Suffix="%" />
                 <NumberField TValue="decimal" @bind-Value="State.Costing.EditingLaborAmount" Format="N2" Min="0" Tooltip="@($"{State.Costing.CostUnitCaption}; sets the %")" />
                 <span class="tile-caption">@State.Costing.Costs.LaborShare.ToString("N1")% of the price</span>
             </div>
-            <div class="cost-tile cost-overhead">
+            <div class="cost-tile">
                 <label class="form-label" for="cost-overhead" data-title="@State.Costing.MetricBaseTooltip">Overhead Metric</label>
                 <NumberField ID="cost-overhead" TValue="decimal" @bind-Value="State.Costing.EditingOverheadPercent" Format="N1" Min="0" Suffix="%" />
                 <NumberField TValue="decimal" @bind-Value="State.Costing.EditingOverheadAmount" Format="N2" Min="0" Tooltip="@($"{State.Costing.CostUnitCaption}; sets the %")" />
                 <span class="tile-caption">@State.Costing.Costs.OverheadShare.ToString("N1")% of the price</span>
             </div>
-            <div class="cost-tile cost-administrative">
+            <div class="cost-tile">
                 <label class="form-label" for="cost-administrative" data-title="@State.Costing.MetricBaseTooltip">Admin Metric</label>
                 <NumberField ID="cost-administrative" TValue="decimal" @bind-Value="State.Costing.EditingAdministrativePercent" Format="N1" Min="0" Suffix="%" />
                 <NumberField TValue="decimal" @bind-Value="State.Costing.EditingAdministrativeAmount" Format="N2" Min="0" Tooltip="@($"{State.Costing.CostUnitCaption}; sets the %")" />
                 <span class="tile-caption">@State.Costing.Costs.AdministrativeShare.ToString("N1")% of the price</span>
             </div>
-            <div class="cost-tile cost-markup">
+            <div class="cost-tile">
                 <label class="form-label" for="cost-markup" data-title="% of base cost">Markup Metric</label>
                 <NumberField ID="cost-markup" TValue="decimal" @bind-Value="State.Costing.EditingMarkupPercent" Format="N1" Min="0" Suffix="%" />
                 <NumberField TValue="decimal" @bind-Value="State.Costing.EditingMarkupAmount" Format="N2" Min="0" Tooltip="@($"{State.Costing.CostUnitCaption}, before VAT; sets the %")" />

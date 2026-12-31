@@ -18,7 +18,7 @@ public partial class SheetRowTests
         var css = File.ReadAllText(StyleSheet());
 
         LineRow().Match(css).Groups[1].Value.Should().Be(SheetRow.Height.ToString(CultureInfo.InvariantCulture));
-        css.Should().Contain("--sheet-row: var(--line-row);");
+        css.Should().Contain("--sheet-row: var(--line-row);").And.Contain("--sheet-line: var(--grid-line);");
     }
 
     internal static string StyleSheet([CallerFilePath] string here = "") =>

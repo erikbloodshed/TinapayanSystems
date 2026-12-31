@@ -13,19 +13,19 @@
                        Tooltip="Folder for new products" />
         </FormRow>
         <FormRow Label="Labor %" For="labor-percent">
-            <NumberField TValue="decimal" Format="N2" Min="0" ID="labor-percent" @bind-Value="State!.EditingLaborPercent" Tooltip="% of ingredient cost; categories can override" />
+            <NumberField TValue="decimal" Format="N2" Min="0" CssClass="field-narrow" ID="labor-percent" @bind-Value="State!.EditingLaborPercent" Tooltip="% of ingredient cost; categories can override" />
         </FormRow>
         <FormRow Label="Overhead %" For="overhead-percent">
-            <NumberField TValue="decimal" Format="N2" Min="0" ID="overhead-percent" @bind-Value="State!.EditingOverheadPercent" Tooltip="% of ingredient cost; categories can override" />
+            <NumberField TValue="decimal" Format="N2" Min="0" CssClass="field-narrow" ID="overhead-percent" @bind-Value="State!.EditingOverheadPercent" Tooltip="% of ingredient cost; categories can override" />
         </FormRow>
         <FormRow Label="Administrative %" For="administrative-percent">
-            <NumberField TValue="decimal" Format="N2" Min="0" ID="administrative-percent" @bind-Value="State!.EditingAdministrativePercent" Tooltip="% of ingredient cost; categories can override" />
+            <NumberField TValue="decimal" Format="N2" Min="0" CssClass="field-narrow" ID="administrative-percent" @bind-Value="State!.EditingAdministrativePercent" Tooltip="% of ingredient cost; categories can override" />
         </FormRow>
         <FormRow Label="Markup %" For="markup-percent">
-            <NumberField TValue="decimal" Format="N2" Min="0" ID="markup-percent" @bind-Value="State!.EditingMarkupPercent" Tooltip="% of base cost; categories can override" />
+            <NumberField TValue="decimal" Format="N2" Min="0" CssClass="field-narrow" ID="markup-percent" @bind-Value="State!.EditingMarkupPercent" Tooltip="% of base cost; categories can override" />
         </FormRow>
         <FormRow Label="Cost Buffer %" For="cost-buffer-percent">
-            <NumberField TValue="decimal" Format="N2" Min="0" ID="cost-buffer-percent" @bind-Value="State!.EditingCostBufferPercent" Max="100m" Tooltip="Default for new raw materials" />
+            <NumberField TValue="decimal" Format="N2" Min="0" CssClass="field-narrow" ID="cost-buffer-percent" @bind-Value="State!.EditingCostBufferPercent" Max="100m" Tooltip="Default for new raw materials" />
         </FormRow>
     </section>
 
@@ -33,10 +33,10 @@
         <h2 class="section-header">Every Product's Price</h2>
 
         <FormRow Label="VAT %" For="vat-percent">
-            <NumberField TValue="decimal" Format="N2" Min="0" ID="vat-percent" @bind-Value="State!.EditingVatPercent" Tooltip="Reprices every product" />
+            <NumberField TValue="decimal" Format="N2" Min="0" CssClass="field-narrow" ID="vat-percent" @bind-Value="State!.EditingVatPercent" Tooltip="Reprices every product" />
         </FormRow>
         <FormRow Label="Wastage %" For="wastage-percent">
-            <NumberField TValue="decimal" Format="N2" Min="0" ID="wastage-percent" @bind-Value="State!.EditingWastagePercent" Max="100m" Tooltip="% of ingredient cost; categories can override" />
+            <NumberField TValue="decimal" Format="N2" Min="0" CssClass="field-narrow" ID="wastage-percent" @bind-Value="State!.EditingWastagePercent" Max="100m" Tooltip="% of ingredient cost; categories can override" />
         </FormRow>
         <FormRow Label="Price Rounding" For="price-rounding">
             <PickField ID="price-rounding" TItem="PriceRoundingOption" Items="State!.PriceRoundingOptions" TextOf="o => o.Label"
@@ -44,7 +44,7 @@
                        Tooltip="Exact prices still shown" />
         </FormRow>
         <FormRow Label="Warn Below %" For="markup-floor-percent">
-            <NumberField TValue="decimal?" Format="N2" Min="0" ID="markup-floor-percent" @bind-Value="State!.EditingMarkupFloorPercent"
+            <NumberField TValue="decimal?" Format="N2" Min="0" CssClass="field-narrow" ID="markup-floor-percent" @bind-Value="State!.EditingMarkupFloorPercent"
                          Tooltip="Flags prices also below the Markup Metric. Blank: any shortfall." />
         </FormRow>
     </section>

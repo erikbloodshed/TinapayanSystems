@@ -26,4 +26,4 @@ same rules four times: 375 of them, with 13 that differed. A change to a button'
 
 - A change to the look is made once. An app's accent is one block at the top of its own file.
 - A rule an app puts in its own file comes after the shared one, so it wins over one as specific: that's how it differs.
-- TinapayanMMS's surfaces are its own since 2026-12-30: white cards, over the colours here (its ADR 0066).
+- The surfaces are white cards on a light grey page since 2026-12-31, in every app ([ADR 0019](0019-white-cards-on-a-light-grey-page.md)).

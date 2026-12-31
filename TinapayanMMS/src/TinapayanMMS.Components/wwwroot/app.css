@@ -1,6 +1,6 @@
 /* TinapayanMMS's own over the look the shop's apps share (Tinapayan.Shared.Components' base.css, linked before this): its accent,
-   Catppuccin Latte's Mauve, its surfaces, white on a light grey (docs/adr/0066), and the styles of its own screens. The theme
-   writes most of its colours out rather than deriving them from --color-sf-primary, so each is set here. */
+   Catppuccin Latte's Mauve, and the styles of its own screens. The theme writes most of its colours out rather than deriving
+   them from --color-sf-primary, so each is set here. */
 
 /* The screens' font, Inter (fonts/, its licence OFL.txt beside it), the one Syncfusion's Tailwind theme is drawn for. It ships
    with the app, since Windows hasn't it: a variable font with every weight from 100 to 900, and its optical sizes, which the
@@ -325,231 +325,16 @@ textarea.e-input::placeholder,
     /* A row picked in a list that has the keys, and a tag: the accent at three tenths and at a quarter, over white. */
     --accent-row: #dbc4fa;
     --accent-chip: #e1cdfb;
-
-    /* ---- The surfaces (docs/adr/0066): white cards on a light grey page, thin borders and soft shadows. The text stays Latte's,
-       so the forms and the tables read as one. ---- */
-    --page-background: #f4f5f7;
-    --card-background: #ffffff;
-    --card-border: #e4e6eb;
-    --frame-background: #e9ebf0; /* the title bar and the row of tabs */
-    --hover-background: #eef0f3; /* a row or a button under the pointer, outside the tables */
-    --surface-radius: 10px;
-    --control-radius: 6px;
-    --surface-shadow: 0 1px 2px rgba(76, 79, 105, 0.08);
-    --overlay-shadow: 0 16px 40px rgba(76, 79, 105, 0.22), 0 2px 8px rgba(76, 79, 105, 0.1);
-
-    /* The tables', which keep Latte's greys (below). */
-    --grid-line: #dce0e8;
-}
-
-/* The datagrids keep the look they had before those surfaces, to the pixel (docs/adr/0066): a LineGrid and the box it scrolls in,
-   the list cards' sheets, and a picker's list drawn as a table. They draw from the same variables as the cards, so theirs are
-   set again here. A table added in a box of its own goes on this list. */
-.line-grid,
-.table-card-lines,
-.list-card .sheet-scroll,
-.e-ddl.e-popup.pick-table {
-    --page-background: #e6e9ef;
-    --card-background: #eff1f5;
-    --card-border: var(--grid-line);
-    --hover-background: var(--grid-line); /* a row of a list that's buttons (Suppliers, Settings → Users) */
-    --control-radius: 3.5px; /* the theme's: a picker's Open item */
-}
-
-.card {
-    border-radius: var(--surface-radius);
-    box-shadow: var(--surface-shadow);
-}
-
-/* The buttons and the boxes outside the tables; a cell's box has no corners (above). */
-.e-btn,
-.e-css.e-btn,
-input.e-input,
-.e-input-group,
-.e-input-group.e-control-wrapper {
-    border-radius: var(--control-radius);
-}
-
-/* With the cursor too, which the theme gives corners of its own by rules this specific. In a table's cell they stay the theme's. */
-.e-input:focus:not(.e-success):not(.e-warning):not(.e-error),
-.e-input-group.e-input-focus:not(.e-success):not(.e-warning):not(.e-error),
-.e-input-group.e-control-wrapper.e-input-focus:not(.e-success):not(.e-warning):not(.e-error) {
-    border-radius: var(--control-radius);
 }
 
 /* ---- The Vim keys (Settings → Keyboard; wwwroot/vim.js). ---- */
 
-/* ---- Dialogs, messages and the sign-in: over the screen, so rounder and with a deeper shadow than a card. A dialog's heading is
-   16px shorter than the shared one, its tables higher by whole pixels at a display scale of 125%. ---- */
-.e-dialog {
-    border-radius: 12px;
-    box-shadow: var(--overlay-shadow);
-}
+/* ---- Settings: MMS's own pages, over the two panes the shop's apps share (base.css). ---- */
 
-.e-dialog .e-dlg-header-content {
-    padding: 16px 24px;
-    border-radius: 12px 12px 0 0;
-}
-
-.e-dialog .e-dlg-header {
-    font-size: 18px;
-    line-height: 28px;
-}
-
-.e-dialog .e-footer-content {
-    border-radius: 0 0 12px 12px;
-    background: transparent;
-}
-
-.e-dlg-overlay {
-    background: #4c4f69; /* Latte Text */
-    opacity: 0.35;
-}
-
-/* ---- Settings (docs/adr/0066): two panes, the pages listed down the left under the dialog's title and the search box, and the one
-   showing beside them on the page's grey, its cards one under another in one width. Save is on the foot's own line. The shared dialog
-   has its heading over both, so here it's laid over them: the title on the list, the ✕ on the page. ---- */
-.settings-dialog.e-dialog {
-    max-width: 1120px;
-    max-height: 800px !important; /* over the shared rule's, which is over the one Syncfusion writes on the dialog */
-}
-
-.settings-dialog.e-dialog .e-dlg-header-content {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 3;
-    padding: 16px 16px 0 22px;
-    background: none;
-    pointer-events: none;
-}
-
-.settings-dialog.e-dialog .e-dlg-closeicon-btn {
-    pointer-events: auto;
-}
-
-.settings-dialog.e-dialog .e-dlg-header-content + .e-dlg-content {
-    gap: 0;
-    padding: 0;
-    border-radius: 12px;
-}
-
-.settings-nav {
-    box-sizing: border-box;
-    width: 216px;
-    padding: 56px 12px 12px;
-    border-right: 1px solid var(--card-border);
-}
-
-.settings-nav .settings-tabs {
-    padding: 0;
-    border: none;
-    border-radius: 0;
-    gap: 1px;
-    scrollbar-width: thin;
-}
-
-.settings-nav .settings-tab {
-    padding-block: 2px;
-}
-
-.settings-tab:not(.active):hover {
-    background: var(--hover-background);
-}
-
-.settings-group {
-    margin-top: 8px;
-}
-
-.settings-tab-page {
-    padding: 0 24px;
-    scroll-padding-block: 56px; /* a box the cursor moves to stops clear of the page's name and its Save */
-    background: var(--page-background);
-}
-
-/* Who the page is for follows its name, quietly, clear of the ✕. A long page scrolls under it, as the ✕ stays where it is. */
-.settings-page-header {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    align-items: baseline;
-    justify-content: flex-start;
-    gap: 12px;
-    margin: 0 -24px;
-    padding: 16px 64px 12px 24px;
-    background: var(--page-background);
-}
-
-.settings-page-name {
-    margin: 0;
-    font-size: 18px;
-    line-height: 28px;
-}
-
-.settings-reach {
-    padding: 0;
-    border: none;
-    background: none;
-}
-
-.settings-tab-page > .card-wrap:not(:has(> .list-card)) {
-    flex: none;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    gap: 12px;
-}
-
-.settings-tab-page .fixed-card {
-    width: auto;
-}
-
-.settings-tab-page .section-header {
-    font-size: 14px;
-    line-height: 20px;
-}
-
-.settings-tab-page .form-row {
-    grid-template-columns: 176px minmax(0, 360px);
-}
-
-.settings-tab-page .card > .form-row:last-child,
-.settings-tab-page .card > .caption:last-child {
-    margin-bottom: 0;
-}
-
-/* A number is typed in a box of its own size, and a tick stands where a box starts. */
-.settings-tab-page .number-field.field-narrow {
-    max-width: 120px;
-}
-
-/* What's long, a folder's path, a key made or a text to read (the last backup proved), has the rest of the card, the text on
-   as many lines as it takes. */
-.settings-tab-page .form-row:has(.field-actions, #app-key-made, .read-only-text) {
-    grid-template-columns: 176px minmax(0, 1fr);
-}
-
-.settings-tab-page .read-only-text {
-    overflow-wrap: anywhere;
-    white-space: normal;
-}
-
+/* A key made has the rest of its card. */
 .settings-tab-page .form-row:has(#app-key-made) {
+    grid-template-columns: 176px minmax(0, 1fr);
     margin-top: 16px;
-}
-
-.settings-tab-page .form-row .e-checkbox-wrapper .e-frame,
-.settings-tab-page .tip-host .e-checkbox-wrapper .e-frame {
-    margin-left: 0;
-}
-
-/* What's over a table, its button at the other end. */
-.settings-tab-page .card-header-row {
-    align-items: center;
-    margin-bottom: 8px;
-}
-
-.settings-tab-page .card-header-row > .section-header {
-    margin: 0;
 }
 
 .settings-tab-page .users-list > .button-row {
@@ -564,16 +349,6 @@ input.e-input,
 
 .settings-tab-page .users-form .e-checkbox-wrapper .e-frame + .e-label {
     margin-block: 2px;
-}
-
-/* About's parts, side by side. */
-.settings-tab-page > .card-wrap:has(> .about-card) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.settings-tab-page .about-actions {
-    margin-bottom: 12px;
 }
 
 /* A user beside the list of them, each scrolling in its own card. */
@@ -591,67 +366,6 @@ input.e-input,
 
 .settings-tab-page .users-form .form-row {
     grid-template-columns: 112px minmax(0, 1fr);
-}
-
-/* The page's one Save, on a line across its foot. */
-.settings-save-bar,
-.settings-save-bar.has-changes {
-    margin-inline: -24px;
-    padding: 12px 24px;
-    border: none;
-    border-top: 1px solid var(--card-border);
-    border-radius: 0;
-}
-
-/* A box with its buttons on its line (Backups' second folder, Printing's logo). */
-.field-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.field-actions > .e-control-wrapper {
-    flex: 1;
-    min-width: 0;
-}
-
-.field-actions > .e-btn {
-    flex: none;
-}
-
-.field-actions > .caption {
-    margin: 0;
-}
-
-.e-toast-container .e-toast {
-    border-radius: 8px;
-    box-shadow: var(--overlay-shadow);
-}
-
-/* White, over the shared tints, and under the pointer over the theme's: what went wrong and what was done are told by the edge. */
-.e-toast-container.e-toast-danger .e-toast,
-.e-toast-container .e-toast.e-toast-danger,
-.e-toast-container.e-toast-success .e-toast,
-.e-toast-container .e-toast.e-toast-success,
-.e-toast-container .e-toast.e-toast-danger:hover,
-.e-toast-container .e-toast.e-toast-success:hover {
-    background: var(--card-background);
-    box-shadow: var(--overlay-shadow);
-}
-
-/* The sign-in covers the window in the page's grey, its column a card on it. */
-.sign-in-screen {
-    background: var(--page-background);
-}
-
-.sign-in-page {
-    box-sizing: border-box;
-    width: 400px;
-    padding: 32px 40px;
-    border: 1px solid var(--card-border);
-    border-radius: 12px;
-    background: var(--card-background);
-    box-shadow: var(--overlay-shadow);
 }
 
 /* The sign-in page's server fingerprint (Layout/SignInScreen, docs/adr/0003): set apart to be read pair by pair against
@@ -1131,33 +845,6 @@ input.e-input,
     padding: 0 4px;
 }
 
-/* A form's buttons (FormToolbar) and its header are one card, a gap between them. A button with only an icon is flat until it's
-   pointed at; one with a name keeps its border, and the step that finishes the form its colour. The gap makes the lines 16px
-   higher up than the rule that was there did: whole pixels at a display scale of 125%, where 15 blurred the tables' lines. */
-.header-card > .header-title-row {
-    margin-bottom: 9px;
-}
-
-.header-title-row .e-btn.icon-only:not(.e-primary) {
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-}
-
-.header-title-row .e-btn.icon-only:not(.e-primary):hover:not(:disabled) {
-    background: var(--hover-background);
-}
-
-.header-title-row .e-btn.icon-only:not(.e-primary):active:not(:disabled) {
-    background: var(--card-border);
-}
-
-/* The keys' ring: the theme's is a shadow, which being flat takes off. */
-.header-title-row .e-btn.icon-only:not(.e-primary):focus-visible {
-    outline: 2px solid var(--color-sf-primary);
-    outline-offset: -2px;
-}
-
 /* A form's header (FormHeader), as inFlow's purchase order's: what's typed on the left; on the right its facts, two to a row, each
    label beside its value: a day and its time fit the first of the two. In a narrow window they go under the fields. */
 .form-header {
@@ -1263,11 +950,6 @@ input.e-input,
     font-weight: 700;
     border-top: 1px solid var(--card-border);
     padding-top: 4px;
-}
-
-/* The tab showing at a form's foot is its accent text and line, without the theme's box around it. */
-.details-tabs.e-tab .e-tab-header.e-horizontal-bottom .e-toolbar-item.e-active {
-    border-color: transparent;
 }
 
 /* A purchase order's tab's light (TabHeader's icon), as inFlow's: red while there's nothing on it, yellow while it's under
@@ -1705,11 +1387,6 @@ input.e-input,
 
 /* ---- The Menu (Layout/MainMenu.razor), as inFlow's: a panel under the row's button, over the screen, always the same
    size: the modules down its left, the one showing in the accent's tint, and its entries on the right. ---- */
-/* The title bar and the row of tabs under it are one frame around the screen. */
-.app-titlebar {
-    background: var(--frame-background);
-}
-
 /* The row over the screen (Layout/WorkspaceBar.razor): the Menu's button, Back and Forward, then the window's tabs, which look as a
    record view's strip does (base.css), but each in a shade of its own with a gap beside it, and as wide as its name. More than
    fit scroll, by the two buttons after them or the wheel (workspace-tabs.js): a scroll bar would make the row taller. */

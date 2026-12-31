@@ -26,29 +26,25 @@
             </div>
         </div>
 
-        <div class="section-divider"></div>
-
         <div class="figure-tiles">
             @if (State!.IsPackaging)
             {
-                <div class="figure-tile tile-flamingo">
+                <div class="figure-tile">
                     <div class="figure-label">Set Cost</div>
                     <div class="figure-value">@State!.PackagingSet.Cost.ToString("N4")</div>
                 </div>
-                <div class="figure-tile"></div>
-                <div class="figure-tile"></div>
             }
             else
             {
-                <div class="figure-tile tile-teal">
+                <div class="figure-tile">
                     <div class="figure-label">Batch Weight</div>
                     <div class="figure-value">@State!.Batch.BatchWeight.ToString("#,0.##") g</div>
                 </div>
-                <div class="figure-tile tile-flamingo">
+                <div class="figure-tile">
                     <div class="figure-label">Batch Cost</div>
                     <div class="figure-value">@State!.Batch.BatchCost.ToString("N2")</div>
                 </div>
-                <div class="figure-tile tile-yellow">
+                <div class="figure-tile">
                     <div class="figure-label">Cost per g</div>
                     <div class="figure-value">@State!.Batch.CostPerGram.ToString("N4")</div>
                 </div>

@@ -4,8 +4,7 @@
    for this Windows user. Open starts the app again on the one picked, after asking; New Empty Database… asks for a name
    in the Prompts dialog, makes it, and offers to open it. A new one from a backup is made on the Backups page (Restore as
    New Database…). *@
-<section class="card list-card">
-
+<section class="card">
     <FormRow Label="Open Now">
         <span id="open-database" class="read-only-text">@State!.OpenName</span>
     </FormRow>
@@ -14,16 +13,22 @@
               data-title="Read by the Recipe API">@State!.InstalledName</span>
     </FormRow>
 
-    <div class="button-row form-extra">
-        <CommandButton Command="State!.OpenCommand" Icon="AppIcon.FolderOpen" Label="Open" Primary="true"
-                       Tooltip="Restarts the app" />
-        <CommandButton Command="State!.NewEmptyCommand" Icon="AppIcon.Add" Label="New Empty Database…" />
-        <CommandButton Command="State!.RefreshCommand" Label="Refresh" />
-        @if (State!.BusyText is { } busy)
-        {
-            <span class="busy-text"><span class="busy-spinner" aria-hidden="true"></span>@busy</span>
-        }
+</section>
+
+<section class="card list-card">
+    <div class="card-header-row">
+        <h2 class="section-header">On This PC</h2>
+        <div class="button-row">
+            <CommandButton Command="State!.OpenCommand" Icon="AppIcon.FolderOpen" Label="Open" Primary="true"
+                           Tooltip="Restarts the app" />
+            <CommandButton Command="State!.NewEmptyCommand" Icon="AppIcon.Add" Label="New Empty Database…" />
+            <CommandButton Command="State!.RefreshCommand" Label="Refresh" />
+        </div>
     </div>
+    @if (State!.BusyText is { } busy)
+    {
+        <p class="busy-text"><span class="busy-spinner" aria-hidden="true"></span>@busy</p>
+    }
 
     <PickGrid TItem="DatabaseRow" DataSource="State!.Databases" @bind-SelectedItem="State!.SelectedDatabase">
         <Columns>

@@ -176,6 +176,10 @@
     gap: 8px;
 }
 
+.print-logo-row > .caption {
+    margin: 0;
+}
+
 .print-logo-preview {
     max-height: 40px;
     max-width: 120px;

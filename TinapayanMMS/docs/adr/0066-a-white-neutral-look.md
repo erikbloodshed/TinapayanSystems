@@ -2,7 +2,8 @@
 
 **Status:** Accepted, 2026-12-30, the owner: "let's modernize parts of TinapayanMMS UI with the exception of datagrid which has a better
 functionality than the current ui trend for entering tabular data." Amends ADR 0007: the surfaces are no longer Latte's.
-Amended 2026-12-31: Settings' layout, the owner: "modernize the settings ui layout, it's kinda clumsy".
+Amended 2026-12-31: Settings' layout, the owner: "modernize the settings ui layout, it's kinda clumsy". Amended the same day by the
+repository's [ADR 0019](../../../docs/adr/0019-white-cards-on-a-light-grey-page.md): the look is every app's, in the shared `base.css`.
 
 ## Context
 
