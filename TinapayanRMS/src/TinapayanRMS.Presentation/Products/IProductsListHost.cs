@@ -31,13 +31,10 @@ public interface IProductsListHost : IRecordListHost
     /// <summary>Reads the view's lists again (its LoadCommand), keeping every form and what's typed into it.</summary>
     Task LoadAsync();
 
-    /// <summary>A product's row picked in the list: it shows in its tab, or the preview tab.</summary>
+    /// <summary>A product's row picked in the list: it shows in the tab that has it, or takes the place of the one showing.</summary>
     void Pick(Product product);
 
-    /// <summary>A product's row double-clicked in the list: it shows in a tab that stays, not the preview tab.</summary>
-    void KeepOpen(Product product);
-
-    /// <summary>A fresh form for a new product (a composite one with <paramref name="isComposite"/>), filed in <paramref name="stage"/> and <paramref name="folderId"/>, or Settings' stage for none, in the preview tab.</summary>
+    /// <summary>A fresh form for a new product (a composite one with <paramref name="isComposite"/>), filed in <paramref name="stage"/> and <paramref name="folderId"/>, or Settings' stage for none, in place of what shows.</summary>
     void StartNew(ProductStage? stage, int? folderId, bool isComposite);
 
     /// <summary>The name typed into the new product's row: the form showing, as New left it, is saved under it, and opened.</summary>

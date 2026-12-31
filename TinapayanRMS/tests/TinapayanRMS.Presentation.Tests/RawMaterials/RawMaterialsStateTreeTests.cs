@@ -510,10 +510,19 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         var asked = new List<int>();
         using var subscription = state.View.NewMadeIngredientRequests.Subscribe(asked.Add);
         var tabs = state.View.Tabs.All.Count;
+        state.View.OpensInPlace = true;
+        var questions = 0;
+        using var answers = state.View.Form!.ConfirmUnsavedChanges.RegisterHandler(context =>
+        {
+            questions++;
+            context.SetOutput(UnsavedChangesAnswer.Cancel);
+        });
+        Edit(state.View.Form!, () => state.View.Form!.EditingName = "Typed");
 
         await RunAsync(state.View.List.TreeMenuFor(inHouse).Single(i => i.Header == "New Made Ingredient Here"));
 
-        asked.Should().Equal(inHouseId);
+        (asked.Single(), questions, state.View.Form!.EditingName).Should().Be((inHouseId, 0, "Typed"), "it's in a tab beside this one");
+        state.View.OpensInPlace = false;
         state.View.Tabs.All.Should().HaveCount(tabs, "its recipe is written first, on Sub-Recipes");
         state.View.List.RawMaterialTree.PendingMaterial.Should().BeNull("no new row is named here");
 
@@ -693,7 +702,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         syrup.Recipe.SubRecipeOptions.Select(s => s.Id).Should().Contain(recipeId);
 
         // A kept tab's next pick opens in a new tab too.
-        view.List.KeepOpen(view.List.RawMaterialTree.Find(syrupId)!);
+        view.Keep(view.Tabs.Active!);
         Click(state, view.List.RawMaterialTree.Find(cakeFlourId)!);
         var cake = view.Form!;
         await Settle.UntilAsync(cake, () => cake.SelectedRawMaterial?.Id == cakeFlourId && cake.AreDetailsReady);
@@ -849,7 +858,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
     });
 
     [Test]
-    public Task A_pick_takes_the_preview_tabs_place_while_it_holds_nothing_unsaved_and_a_tab_kept_or_edited_stays() => UiThread.RunAsync(async () =>
+    public Task A_pick_takes_the_form_showing_once_its_changes_may_go_and_one_open_in_another_tab_shows_there() => UiThread.RunAsync(async () =>
     {
         var flourId = await AddCategoryAsync("Flour", RawMaterialCategoryType.Ingredient);
         var breadFlourId = await AddIngredientAsync("Bread Flour", flourId);
@@ -857,34 +866,29 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         var ryeFlourId = await AddIngredientAsync("Rye Flour", flourId);
         var state = await LoadedStateAsync();
         var view = state.View;
+        view.OpensInPlace = true;
+        var answer = UnsavedChangesAnswer.Cancel;
+        state.ConfirmUnsavedChanges.RegisterHandler(context => context.SetOutput(answer));
 
-        // The blank form the view opens on is the preview tab: the first pick takes its place, and the next one's.
         Click(state, view.List.RawMaterialTree.Find(breadFlourId)!);
+        await Settle.UntilAsync(state, () => state.SelectedRawMaterial?.Id == breadFlourId && state.AreDetailsReady);
+        state.EditingName = "Typed";
+        Click(state, view.List.RawMaterialTree.Find(cakeFlourId)!);
+        await Settle.UntilAsync(state, () => view.List.SelectedTreeNode == view.List.RawMaterialTree.Find(breadFlourId));
+        (view.Tabs.All.Count, state.SelectedRawMaterial?.Id, state.EditingName).Should().Be((1, breadFlourId, "Typed"), "Cancel stays");
+
+        answer = UnsavedChangesAnswer.DontSave;
         Click(state, view.List.RawMaterialTree.Find(cakeFlourId)!);
         await Settle.UntilAsync(state, () => state.SelectedRawMaterial?.Id == cakeFlourId && state.AreDetailsReady);
-        view.Tabs.All.Should().ContainSingle().Which.IsPreview.Should().BeTrue();
+        (view.Tabs.All.Count, view.Form).Should().Be((1, state));
 
-        // Kept by a double-click on its row: the next pick opens a tab of its own.
-        view.List.KeepOpen(view.List.RawMaterialTree.Find(cakeFlourId)!);
-        view.Tabs.Active!.IsPreview.Should().BeFalse();
+        // The window's +, and a pick there.
+        var other = view.ShowBlank(_ => true).Form;
         Click(state, view.List.RawMaterialTree.Find(ryeFlourId)!);
-        var rye = view.Form!;
-        await Settle.UntilAsync(rye, () => rye.SelectedRawMaterial?.Id == ryeFlourId && rye.AreDetailsReady);
-        view.Tabs.All.Select(tab => tab.Form).Should().Equal(state, rye);
-        view.Tabs.Preview!.Form.Should().BeSameAs(rye);
-
-        // An edit keeps the preview tab too: the next pick doesn't take its place.
-        rye.EditingName = "Dark Rye Flour";
-        Click(state, view.List.RawMaterialTree.Find(breadFlourId)!);
-        var bread = view.Form!;
-        await Settle.UntilAsync(bread, () => bread.SelectedRawMaterial?.Id == breadFlourId && bread.AreDetailsReady);
-        view.Tabs.All.Select(tab => tab.Form).Should().Equal(state, rye, bread);
-        rye.EditingName.Should().Be("Dark Rye Flour");
-
-        // A material open already shows in its own tab.
+        await Settle.UntilAsync(other, () => other.SelectedRawMaterial?.Id == ryeFlourId && other.AreDetailsReady);
         Click(state, view.List.RawMaterialTree.Find(cakeFlourId)!);
         view.Form.Should().BeSameAs(state);
-        view.Tabs.All.Should().HaveCount(3);
+        (view.Tabs.All.Count, other.EditingName).Should().Be((2, "Rye Flour"));
     });
 
     [Test]

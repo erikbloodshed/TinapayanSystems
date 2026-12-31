@@ -65,7 +65,7 @@ function Stop-WindowMover($mover) {
 
 <#
     One start of $Exe on $ConnectionString, measured from the process's start: when the window showed, when the page
-    began, when the sign-in panel could be typed into, and how long Raw Materials' list took to show once the password
+    began, when the sign-in panel could be typed into, and how long the first screen took to show once the password
     was given; and the page's JS heap. The window is closed again, and waited for, before the next start can be.
 #>
 function Measure-WindowStart([string]$Exe, [string]$ConnectionString, $Mover, [string]$Watcher, [string]$Log) {

@@ -382,13 +382,12 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         Edit(state, () => state.EditingCurrentPrice = 25m);
         await state.SaveCommand.ExecuteAsync();
 
-        // The source as saved is its version 2. The clone opens in a tab of its own.
+        // The source as saved is its version 2. The clone takes its place.
         state.EditingCloneName = "Ube Roll Copy";
         await state.CloneCommand.ExecuteAsync();
         state.ErrorMessage.Should().BeNull();
-        var cloneForm = state.View.Form!;
-        cloneForm.Should().NotBeSameAs(state);
-        var cloneId = cloneForm.SelectedProduct!.Id;
+        state.View.Form.Should().BeSameAs(state);
+        var cloneId = state.SelectedProduct!.Id;
         var clone = (await VersionsAsync(cloneId)).Should().ContainSingle().Subject;
         clone.Note.Should().Be("Cloned from Ube Roll, version 2");
         ProductVersionContent.FromJson(clone.Content).CurrentPrice.Should().Be(25m);
@@ -404,9 +403,11 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         (await VersionsAsync(state.View.Form!.SelectedProduct!.Id)).Single().Note.Should().Be("Variant of Pan de Coco");
 
         // The clone's first Save adds only what it changed: its history began when it was made.
-        await Settle.UntilAsync(cloneForm, () => cloneForm.AreDetailsReady && cloneForm.UsageForm.FormLines.Count == 1, () => $"lines={cloneForm.UsageForm.FormLines.Count}");
-        Edit(cloneForm, () => cloneForm.EditingCurrentPrice = 28m);
-        await cloneForm.SaveCommand.ExecuteAsync();
+        state.OpenRecord(cloneId);
+        await Settle.UntilAsync(state,
+            () => state.AreDetailsReady && state.EditingId == cloneId && state.UsageForm.FormLines.Count == 1, () => $"lines={state.UsageForm.FormLines.Count}");
+        Edit(state, () => state.EditingCurrentPrice = 28m);
+        await state.SaveCommand.ExecuteAsync();
         (await VersionsAsync(cloneId)).Select(v => v.Number).Should().Equal(2, 1);
     });
 

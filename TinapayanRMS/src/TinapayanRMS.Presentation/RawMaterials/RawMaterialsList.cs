@@ -95,23 +95,26 @@ public sealed class RawMaterialsList : RecordList, IListTreeScreen, IDisposable
             moves => host.RunSafelyAsync(() => MoveMaterialsAsync(moves, isUndo: false)));
         UndoMoveCommand = new ScreenCommand(() => host.RunSafelyAsync(() => MoveMaterialsAsync(_moveUndo, isUndo: true)), () => MoveNotice is not null);
         // A made ingredient is made from a recipe, so a new one starts with its recipe, on the Sub-Recipes screen.
-        NewMaterialInCommand = new ScreenCommand<RawMaterialFolderNode?>(folder => host.AfterUnsavedChangesAsync(() =>
+        NewMaterialInCommand = new ScreenCommand<RawMaterialFolderNode?>(folder =>
         {
             var (type, categoryId, source) = RawMaterialTree.NewMaterialPlace(folder ?? SelectedTreeNode);
             if (source == RawMaterialSource.Made && categoryId is { } madeCategoryId)
             {
+                // In a tab of its own, so what shows stays, its changes with it.
                 host.StartMadeIngredientFromRecipe(madeCategoryId);
+                return Task.CompletedTask;
             }
-            else
-            {
-                NewInList(type, categoryId, source);
-            }
-        }));
+
+            return host.AfterUnsavedChangesAsync(() => NewInList(type, categoryId, source));
+        });
         RenameMaterialCommand = ScreenCommand.Of<RawMaterialLeafNode>(BeginRenameMaterial);
         CopyMaterialCommand = new ScreenCommand<RawMaterialLeafNode>(async leaf =>
         {
-            await host.AfterUnsavedChangesAsync(() => host.StartCopyOf(leaf.RawMaterial));
-            Copied?.Invoke();
+            await host.AfterUnsavedChangesAsync(() =>
+            {
+                host.StartCopyOf(leaf.RawMaterial);
+                Copied?.Invoke();
+            });
         });
         DeleteMaterialCommand = new ScreenCommand<RawMaterialLeafNode>(leaf => host.DeleteAsync(leaf.RawMaterial));
         NewCategoryCommand = ScreenCommand.Of<RawMaterialCategoryType>(BeginNewFolder);
@@ -219,15 +222,6 @@ public sealed class RawMaterialsList : RecordList, IListTreeScreen, IDisposable
         if (row is RawMaterialLeafNode { IsNew: false } leaf && leaf.RawMaterial.Id != _host.SelectedRawMaterial?.Id)
         {
             _host.Pick(leaf.RawMaterial);
-        }
-    }
-
-    /// <summary>A row double-clicked: a material's shows in a tab that stays, as a file double-clicked does in Visual Studio Code.</summary>
-    public void KeepOpen(RawMaterialTreeNode node)
-    {
-        if (node is RawMaterialLeafNode { IsNew: false } leaf)
-        {
-            _host.KeepOpen(leaf.RawMaterial);
         }
     }
 

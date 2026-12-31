@@ -14,13 +14,13 @@ using TinapayanRMS.UseCases.SubRecipes;
 namespace TinapayanRMS.Presentation.SubRecipes;
 
 /// <summary>
-/// The Sub-Recipes view: the list of standalone sub-recipes (<see cref="List"/>) beside a strip of tabs, each a
-/// sub-recipe's form of its own (<see cref="SubRecipeForm"/>, through <see cref="RecordViewState{TForm, TCheck}.Tabs"/>), so
-/// several can be open at once, each with its edits and its undo. A sub-recipe picked in the list opens in the preview
-/// tab, which the next pick replaces while it holds nothing unsaved; New starts one there too. The view keeps what every
+/// The Sub-Recipes view: the list of standalone sub-recipes (<see cref="List"/>) beside the form of the one showing. Each
+/// sub-recipe open has a form of its own (<see cref="SubRecipeForm"/>, through <see cref="RecordViewState{TForm, TCheck}.Tabs"/>) and a
+/// tab of the window, so several can be open at once, each with its edits and its undo. What's picked in the list takes the
+/// place of the one showing, once its unsaved changes are dealt with (<see cref="RecordViewState{TForm, TCheck}.OpensInPlace"/>); so
+/// does New. The view keeps what every
 /// form reads (the roles, the ingredients and the packaging materials) and the load that brings them, which keeps each
-/// form, and what's typed into it, as it is. It opens on a blank new sub-recipe in the preview tab, as the screen always
-/// has.
+/// form, and what's typed into it, as it is. It opens on a blank new sub-recipe, as the screen always has.
 /// </summary>
 public sealed class SubRecipesState : RecordViewState<SubRecipeForm>, ISubRecipesListHost
 {
@@ -32,12 +32,6 @@ public sealed class SubRecipesState : RecordViewState<SubRecipeForm>, ISubRecipe
     private readonly Subject<int> _productOpenRequests = new();
     private readonly Subject<int> _rawMaterialOpenRequests = new();
     private readonly Subject<int> _newProductRequests = new();
-
-    /// <summary>
-    /// The Made category a new made ingredient's recipe was asked for (<see cref="StartNewForMadeIngredient"/>), for the load to
-    /// start it with. New drops it.
-    /// </summary>
-    private int? _madeIngredientCategoryToStart;
 
     /// <param name="queries">What the view and its forms read.</param>
     /// <param name="editor">What the forms and the list save, delete, rename and move.</param>
@@ -63,10 +57,10 @@ public sealed class SubRecipesState : RecordViewState<SubRecipeForm>, ISubRecipe
 
         // Through the list, which adds the new sub-recipe's row for its name to be typed into (NewInList), and starts it
         // through the view (StartNew).
-        NewCommand = ScreenCommand.Of(() => List.NewInList());
+        NewCommand = new ScreenCommand(() => StartInListAsync(() => List.NewInList()));
 
         // The view opens on a blank new sub-recipe, as the screen always has: the first one picked takes its place.
-        Show(AddTab(isPreview: true));
+        OpenBlank();
     }
 
     /// <summary>The list: the sub-recipes by role, searched, the rows picked, their menus, moves and naming in place.</summary>
@@ -88,8 +82,8 @@ public sealed class SubRecipesState : RecordViewState<SubRecipeForm>, ISubRecipe
     public override ScreenCommand LoadCommand { get; }
 
     /// <summary>
-    /// New, from a form's header, the list or the Vim keys' <c>:new</c>: a blank new sub-recipe in the preview tab, so a
-    /// tab holding changes is left as it is, and one holding none is used for it.
+    /// New, from a form's header, the list or the Vim keys' <c>:new</c>: a blank new sub-recipe in place of what
+    /// shows, whose unsaved changes are asked about first.
     /// </summary>
     public override ScreenCommand NewCommand { get; }
 
@@ -149,28 +143,21 @@ public sealed class SubRecipesState : RecordViewState<SubRecipeForm>, ISubRecipe
         }
 
         OpenRecordWaiting();
-
-        if (_madeIngredientCategoryToStart is { } categoryId)
-        {
-            _madeIngredientCategoryToStart = null;
-            List.NewInList();
-            Form?.MakesMadeIngredientIn(categoryId);
-        }
     }
 
     /// <summary>
     /// Raw Materials' New Made Ingredient: a new sub-recipe for its recipe, whose first Save asks for the made ingredient in
-    /// the Made category <paramref name="categoryId"/>. It starts at the end of the next load, which showing the view runs, in
-    /// the preview tab, as New does.
+    /// the Made category <paramref name="categoryId"/>. It starts at the end of the next load, which showing the view runs,
+    /// as New does.
     /// </summary>
-    public void StartNewForMadeIngredient(int categoryId)
+    public void StartNewForMadeIngredient(int categoryId) => StartOnLoad(() =>
     {
-        RecordToOpen = null;
-        _madeIngredientCategoryToStart = categoryId;
-    }
+        List.NewInList();
+        Form?.MakesMadeIngredientIn(categoryId);
+    });
 
-    /// <summary>A sub-recipe picked in the list: its tab, or the preview tab.</summary>
-    private void OpenFromList(StandaloneSubRecipeRow row, bool keep = false) => OpenInTab(row.Id, keep, form => form.Pick(row));
+    /// <summary>A sub-recipe picked in the list: the tab that has it, or the one showing.</summary>
+    private void OpenFromList(StandaloneSubRecipeRow row) => OpenInTab(row.Id, keep: false, form => form.Pick(row));
 
     /// <summary>
     /// IRecordOpener: the sub-recipe in the view's address (Back, Forward, a link from another screen, Find), shown as a pick
@@ -241,12 +228,8 @@ public sealed class SubRecipesState : RecordViewState<SubRecipeForm>, ISubRecipe
 
     void ISubRecipesListHost.Pick(StandaloneSubRecipeRow row) => OpenFromList(row);
 
-    void ISubRecipesListHost.KeepOpen(StandaloneSubRecipeRow row) => OpenFromList(row, keep: true);
-
     void ISubRecipesListHost.StartNew(SubRecipeRole? role)
     {
-        // New is the later word: a made ingredient's recipe still waiting for the load to start it no longer is.
-        _madeIngredientCategoryToStart = null;
         OpenDraft(form => form.StartNew(role));
     }
 

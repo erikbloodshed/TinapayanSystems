@@ -358,15 +358,6 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         }
     }
 
-    /// <summary>A row double-clicked: a product's shows in a tab that stays, as a file double-clicked does in Visual Studio Code.</summary>
-    public void KeepOpen(ProductTreeNode node)
-    {
-        if (node is ProductLeafNode { IsDeleted: false, IsNew: false } leaf)
-        {
-            _host.KeepOpen(leaf.Product);
-        }
-    }
-
     /// <summary>Whether a row picked before a move is still the list's own row, to pick again after it.</summary>
     private bool IsStillListed(object row) => row switch
     {

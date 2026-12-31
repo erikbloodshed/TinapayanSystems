@@ -68,6 +68,9 @@ public sealed class WorkspaceState : IDisposable
     private Intent _intent;
     private int? _step;
 
+    // Whether the last move asked for has no tab to show it (OnMoving, as it's asked for).
+    private bool _isRefused;
+
     // The address the tabs last followed.
     private string? _arrivedAt;
 
@@ -208,8 +211,13 @@ public sealed class WorkspaceState : IDisposable
         return true;
     }
 
-    /// <summary>Shows <paramref name="address"/>, a record opened from inside another, in a tab beside the one showing; or goes to the tab that has it.</summary>
-    public void OpenBeside(string address) => Go(address, Intent.Beside);
+    /// <summary>Shows <paramref name="address"/>, a record opened from inside another, in a tab beside the one showing; or goes to the tab that has it. False when there's no room for it.</summary>
+    public bool OpenBeside(string address)
+    {
+        _isRefused = false;
+        Go(address, Intent.Beside);
+        return !_isRefused;
+    }
 
     /// <summary>Opens a Home in a tab after the rest: the strip's +.</summary>
     public void OpenHome()
@@ -510,6 +518,7 @@ public sealed class WorkspaceState : IDisposable
             if (Plan(path, screen, context.IsNavigationIntercepted) is not { } move
                 || (move.Tab.IsLeaving && context.HistoryEntryState == AddressMove.Replaced))
             {
+                _isRefused = true;
                 context.PreventNavigation();
                 return ValueTask.CompletedTask;
             }

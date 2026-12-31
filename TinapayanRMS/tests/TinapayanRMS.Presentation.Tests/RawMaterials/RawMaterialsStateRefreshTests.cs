@@ -1672,7 +1672,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
-        // Flour, saved with a buffer of its own, in the preview tab with nothing unsaved: New takes the tab's place.
+        // Flour, saved with a buffer of its own, with nothing unsaved: New takes its place.
         await SelectAsync(state, state.RawMaterials.Single());
         AddBrandPrice(state, null, "bag", 1250m, contents: 25000m);
         state.PurchaseCost.EditingCostBufferPercent = 5m;

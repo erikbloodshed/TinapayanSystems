@@ -7,5 +7,8 @@ import { syncfusionScripts } from "./syncfusion.js";
 
 // Syncfusion's components can't start before their scripts are in (syncfusion.js says why).
 export function beforeStart() {
+    // Each of the window's tabs has a history of its own (WorkspaceState). The web view's has the one address, so nothing of its own
+    // (Alt+Left, a mouse's Back) goes through every tab's together.
+    history.pushState = history.replaceState;
     return syncfusionScripts;
 }

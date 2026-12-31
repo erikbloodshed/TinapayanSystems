@@ -191,6 +191,22 @@ public class RecordViewStateTests
     }
 
     [Test]
+    public void A_pick_takes_the_preview_tabs_place_until_it_holds_changes()
+    {
+        using var notes = new Notes();
+        var preview = notes.Tabs.Active!;
+        notes.OpenRecord(7);
+        notes.OpenRecord(8);
+        (notes.Tabs.Active, preview.RecordId).Should().Be((preview, 8));
+
+        preview.Form.HasUnsavedChanges = true;
+        notes.OpenRecord(9);
+        (preview.IsPreview, preview.RecordId, notes.Tabs.All.Count).Should().Be((false, 8, 2));
+        notes.OpenRecord(8);
+        notes.Tabs.Active.Should().BeSameAs(preview, "it's open already");
+    }
+
+    [Test]
     public async Task Opening_in_place_whats_picked_and_New_take_the_form_showing_once_its_changes_may_go()
     {
         using var notes = new Notes { OpensInPlace = true };

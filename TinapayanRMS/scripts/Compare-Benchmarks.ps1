@@ -12,7 +12,7 @@
       Startup     the app's start without its window, cold, one sample a process (startup sample): -StartupRuns pairs.
                   Each stage's time, and what the start took in SQL commands, methods compiled, assemblies and memory.
       Window      with -Window: the published app's own start, as the shop starts it: -WindowRuns pairs. When its window
-                  showed, when its page began, when the sign-in panel could be typed into, how long Raw Materials' list
+                  showed, when its page began, when the sign-in panel could be typed into, how long the first screen
                   took to show once signed in, and the page's JS heap. A window opens on the mouse's monitor at each
                   start for a moment before it's moved off the desktop, and can take the keyboard: run it while you
                   aren't typing. It needs no copy of the app open (they share the Windows user's view state), Node.js,
@@ -550,7 +550,7 @@ $windowStarts = 0
 if (Test-Path -LiteralPath $windowBase) {
     $starts = @{ base = (Read-Json $windowBase); head = (Read-Json (Join-Path $results 'window-head.json')) }
     $windowStarts = $starts.base.Count
-    foreach ($measure in @(@('windowMs', 'window shown'), @('pageMs', 'page begun'), @('signInReadyMs', 'sign-in ready'), @('listAfterSignInMs', 'signed in to list'))) {
+    foreach ($measure in @(@('windowMs', 'window shown'), @('pageMs', 'page begun'), @('signInReadyMs', 'sign-in ready'), @('listAfterSignInMs', 'signed in to screen'))) {
         Add-Time 'Window' $measure[1] @($starts.base | ForEach-Object { [double]$_.($measure[0]) }) @($starts.head | ForEach-Object { [double]$_.($measure[0]) }) 'ms'
     }
     Add-Amount 'Window' 'JS heap' @($starts.base | ForEach-Object { [double]$_.heapMB }) @($starts.head | ForEach-Object { [double]$_.heapMB }) 'MB' 5

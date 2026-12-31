@@ -79,8 +79,19 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// <summary>An address is waiting for the view's load to open its record: what the view's address says meanwhile stays.</summary>
     public virtual bool IsOpeningRecord => RecordToOpen is not null;
 
-    /// <summary>A record an address asked for before the list held it: the end of the next load opens it (<see cref="OpenRecordWaiting"/>).</summary>
-    protected int? RecordToOpen { get; set; }
+    /// <summary>A record an address asked for before the list held it: the end of the next load opens it (<see cref="FindRecordWaiting"/>).</summary>
+    protected int? RecordToOpen
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value is not null)
+            {
+                _startOnLoad = null;
+            }
+        }
+    }
 
     /// <summary>
     /// The screen the view's own work runs as: the form showing, so what it says (a load that failed, a rename refused) shows
@@ -232,6 +243,7 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
         if (!isOpenedByLoad)
         {
             StopOpeningRecord();
+            _startOnLoad = null;
         }
 
         if (Tabs.Holding(recordId) is { } open)
@@ -329,16 +341,97 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     }
 
     /// <summary>
+    /// A new record waiting for the load to start it (<see cref="StartOnLoad"/>), and the tab that showed as it was asked for. Any
+    /// record or new one asked for since drops it.
+    /// </summary>
+    private (RecordTab<TForm>? Tab, Action Then)? _startOnLoad;
+
+    /// <summary>
+    /// Starts a new record another screen asks for (<paramref name="then"/>) at the end of the next load, which showing the view
+    /// runs: what it needs may have been made or renamed there since this view last loaded. Not if another tab shows by then.
+    /// </summary>
+    protected void StartOnLoad(Action then)
+    {
+        RecordToOpen = null;
+        _startOnLoad = (Tabs.Active, then);
+    }
+
+    /// <summary>Whether a load has read the list: a view's first is still to come, or running, until then.</summary>
+    private bool _hasLoaded;
+
+    /// <summary>
+    /// Starts a record named in the list (<paramref name="then"/>) once the unsaved changes may go, and the list has been read:
+    /// until then it has no folder for the new row. The Menu's New comes here before the page it opens has begun its load.
+    /// </summary>
+    protected async Task StartInListAsync(Action then)
+    {
+        if (_hasLoaded)
+        {
+            _startOnLoad = null;
+            await AfterUnsavedChangesAsync(then);
+            return;
+        }
+
+        StartOnLoad(then);
+        await (LoadCommand.IsRunning ? LoadEndAsync() : LoadCommand.ExecuteAsync());
+
+        // A load that failed left it waiting, and says why: New starts one all the same.
+        if (_startOnLoad?.Then == then && TakeWaiting() is { } start)
+        {
+            await AfterUnsavedChangesAsync(start);
+        }
+    }
+
+    // What waits to start, which no longer does; null when the tab it was asked for in isn't the one showing.
+    private Action? TakeWaiting()
+    {
+        var waiting = _startOnLoad;
+        _startOnLoad = null;
+        return waiting is { } start && start.Tab == Tabs.Active ? start.Then : null;
+    }
+
+    private async Task LoadEndAsync()
+    {
+        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        LoadCommand.CanExecuteChanged += OnLoadChanged;
+        await ended.Task;
+        LoadCommand.CanExecuteChanged -= OnLoadChanged;
+
+        void OnLoadChanged(object? sender, EventArgs e)
+        {
+            if (!LoadCommand.IsRunning)
+            {
+                ended.TrySetResult();
+            }
+        }
+    }
+
+    /// <summary>
     /// New, or a copy: a fresh form in the preview tab (or the one showing, <see cref="OpensInPlace"/>, asked about already:
     /// <see cref="AfterUnsavedChangesAsync"/>), which <paramref name="start"/> fills, and shown. A record still
-    /// waiting for the load to open it no longer is: New is the later word.
+    /// waiting for the load to open it, or a new one for it to start, no longer is: New is the later word.
     /// </summary>
     protected void OpenDraft(Action<TForm> start)
     {
         RecordToOpen = null;
+        _startOnLoad = null;
         var tab = Slot();
         tab.Open(0, start);
         Show(tab);
+    }
+
+    /// <summary>
+    /// The end of a load: the record waiting for it opens (<see cref="FindRecordWaiting"/>), and so does a new one
+    /// (<see cref="StartOnLoad"/>) in the tab it was asked for in, if that still shows, once what was typed meanwhile is asked about, which the load doesn't wait for.
+    /// </summary>
+    protected void OpenRecordWaiting()
+    {
+        _hasLoaded = true;
+        FindRecordWaiting();
+        if (TakeWaiting() is { } start)
+        {
+            _ = ((IScreenPartHost)this).RunSafelyAsync(() => AfterUnsavedChangesAsync(start));
+        }
     }
 
     /// <summary>
@@ -347,7 +440,7 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// (<see cref="IsOpeningRecord"/>, raised here for the page). Unless another load is running beside this one, which may have
     /// read the list before the record was added: then the last of them says, or, if that one fails, what this one found stands.
     /// </summary>
-    protected void OpenRecordWaiting()
+    private void FindRecordWaiting()
     {
         if (RecordToOpen is not { } id)
         {

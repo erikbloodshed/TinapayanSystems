@@ -6,17 +6,15 @@
 
 <PageTitle>@(State!.Form?.SelectedProduct?.Name ?? "Products") · TinapayanRMS</PageTitle>
 
-@* The Products view: every product, the list by stage and folder, beside a strip of tabs, a product open in each, as Visual
-   Studio Code's editors are; under it, the form of the tab showing (ProductFormView), drawn afresh as another tab shows,
-   each keeping what's typed into it. A product picked in the list opens in the preview tab, which the next one picked
-   replaces while it holds nothing unsaved. *@
+@* The Products view: every product, the list by stage and folder, beside the form of the one
+   showing, each open in a tab of the window (WorkspaceTabs). The form is drawn afresh as another tab shows, each keeping
+   what's typed into it. A product picked in the list takes the place of the one showing, whose unsaved changes are asked
+   about first. *@
 <div class="record-screen">
     <ProductsListCard List="State!.List" />
 
     <div class="record-details">
         <TagsDialog @ref="_tagsDialog" ListTags="State!.ListTags" />
-        <RecordTabStrip TForm="ProductForm" Tabs="State!.Tabs" AddressOf="AddressOf" Close="CloseTabAsync" CanClose="State!.CanClose" Keep="State!.Keep" Label="Products open" />
-
         @if (State!.Form is { } form)
         {
             <ProductFormView @key="form" Form="form" />

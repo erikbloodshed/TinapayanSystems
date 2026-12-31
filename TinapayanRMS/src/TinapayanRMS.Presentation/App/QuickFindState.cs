@@ -3,21 +3,23 @@ using System.Globalization;
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.Domain.Enums;
 using ILogger = Serilog.ILogger;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.UseCases.QuickFind;
 
 namespace TinapayanRMS.Presentation.App;
 
 /// <summary>
-/// One record Find can open: the screen it's on and its id there, its name, what it is ("Raw Material", "Made Ingredient",
-/// "Sub-Recipe", "Product") and its category, or a sub-recipe's role.
+/// What Find can open: its address, its name, what it is ("Raw Material", "Made Ingredient", "Sub-Recipe", "Product",
+/// "Screen") and what goes beside it: its category, a sub-recipe's role, or a screen's module of the Menu.
 /// </summary>
-public sealed record QuickFindResult(AppScreen Screen, int Id, string Name, string Kind, string? Group);
+public sealed record QuickFindResult(string Address, string Name, string Kind, string? Group)
+{
+    /// <summary>Another name it's found by as well: a screen's on its tab, where the Menu's is another.</summary>
+    public string? OtherName { get; init; }
+}
 
 /// <summary>
 /// Find (Ctrl+K): one box over the names of every raw material,
-/// standalone sub-recipe and product, whatever screen is showing, and the record picked opened on its own screen as a link
-/// from another screen opens one, by its address. A sub-recipe a product owns isn't one: it's opened with its product. The
+/// standalone sub-recipe, product and screen, whatever screen is showing, and the one picked opened at its own address. A sub-recipe a product owns isn't one: it's opened with its product. The
 /// records are read each time the dialog opens (<see cref="LoadCommand"/>), so a name saved since is found.
 /// </summary>
 public sealed class QuickFindState : ScreenState
@@ -36,6 +38,9 @@ public sealed class QuickFindState : ScreenState
         _queries = queries;
         LoadCommand = new ScreenCommand(() => LoadSafelyAsync(LoadAsync));
     }
+
+    /// <summary>The app's screens, found by name as the records are.</summary>
+    public IReadOnlyList<QuickFindResult> Screens { get; set; } = [];
 
     /// <summary>Reads every record's name, then lists what <see cref="Query"/> matches.</summary>
     public ScreenCommand LoadCommand { get; }
@@ -77,7 +82,8 @@ public sealed class QuickFindState : ScreenState
     /// <summary>
     /// The records whose names hold every word of <paramref name="query"/>, ignoring case and accents, best first: the name
     /// that's exactly it, then names starting with it, then names with a word starting with its first word, then the rest;
-    /// among equals, by name. Nothing for a query of only spaces.
+    /// among equals, by name. One with another name (<see cref="QuickFindResult.OtherName"/>) goes by the better of the two.
+    /// Nothing for a query of only spaces.
     /// </summary>
     public static IReadOnlyList<QuickFindResult> Match(IEnumerable<QuickFindResult> records, string query)
     {
@@ -89,18 +95,25 @@ public sealed class QuickFindState : ScreenState
         }
 
         var compare = CultureInfo.CurrentCulture.CompareInfo;
+        int? RankOf(string? name) =>
+            name is null || !words.All(word => compare.IndexOf(name, word, Loose) >= 0) ? null
+            : compare.Compare(name, wanted, Loose) == 0 ? 0
+            : compare.IsPrefix(name, wanted, Loose) ? 1
+            : WordsOf(name).Any(w => compare.IsPrefix(w, words[0], Loose)) ? 2
+            : 3;
+
         return
         [
             .. records
-                .Where(r => words.All(word => compare.IndexOf(r.Name, word, Loose) >= 0))
-                .Select(r => (Record: r, Rank:
-                    compare.Compare(r.Name, wanted, Loose) == 0 ? 0
-                    : compare.IsPrefix(r.Name, wanted, Loose) ? 1
-                    : WordsOf(r.Name).Any(w => compare.IsPrefix(w, words[0], Loose)) ? 2
-                    : 3))
+                .Select(r => (Record: r, Rank: (RankOf(r.Name), RankOf(r.OtherName)) switch
+                {
+                    (int name, int other) => Math.Min(name, other),
+                    var (name, other) => name ?? other,
+                }))
+                .Where(m => m.Rank is not null)
                 .OrderBy(m => m.Rank)
                 .ThenBy(m => m.Record.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ThenBy(m => m.Record.Screen)
+                .ThenBy(m => m.Record.Address, StringComparer.Ordinal)
                 .Select(m => m.Record),
         ];
     }
@@ -114,16 +127,18 @@ public sealed class QuickFindState : ScreenState
         _records =
         [
             .. rawMaterials.Select(m => new QuickFindResult(
-                AppScreen.RawMaterials, m.Id, m.Name, m.Source == RawMaterialSource.Made ? "Made Ingredient" : "Raw Material", m.Category?.Name)),
-            .. subRecipes.Select(s => new QuickFindResult(AppScreen.SubRecipes, s.Id, s.Name, "Sub-Recipe", s.Role?.Name)),
-            .. products.Select(p => new QuickFindResult(AppScreen.Products, p.Id, p.Name, "Product", p.Category?.Name)),
+                AddressOf("raw-materials", m.Id), m.Name, m.Source == RawMaterialSource.Made ? "Made Ingredient" : "Raw Material", m.Category?.Name)),
+            .. subRecipes.Select(s => new QuickFindResult(AddressOf("sub-recipes", s.Id), s.Name, "Sub-Recipe", s.Role?.Name)),
+            .. products.Select(p => new QuickFindResult(AddressOf("products", p.Id), p.Name, "Product", p.Category?.Name)),
         ];
         Filter();
     }
 
+    private static string AddressOf(string screen, int id) => string.Create(CultureInfo.InvariantCulture, $"{screen}/{id}");
+
     private void Filter()
     {
-        var matches = Match(_records, Query);
+        var matches = Match([.. Screens, .. _records], Query);
         Results.Clear();
         foreach (var match in matches.Take(MostShown))
         {

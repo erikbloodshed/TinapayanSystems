@@ -1,7 +1,17 @@
-@page "/"
-@inject NavigationManager Navigation
+@page "/home"
+@page "/home/{Number:int}"
+@inject IServiceProvider Provider
+@inject AppMenu Menu
+
+<PageTitle>Home · TinapayanRMS</PageTitle>
+
+@* Home, the first screen: shortcuts to what's used most, a card each (AppMenu's entries with OnHome). What's picked takes
+   the place of this Home in its tab (WorkspaceState). *@
+<div class="home">
+    <HomeShortcuts Entries="Menu.ShortcutsFor(Provider)" />
+</div>
 
 @code {
-    // The app opens on Raw Materials, the first tab on the strip.
-    protected override void OnInitialized() => Navigation.NavigateTo("raw-materials", replace: true);
+    /// <summary>Which of the Home tabs it is, by its address; every one shows the same.</summary>
+    [Parameter] public int? Number { get; set; }
 }

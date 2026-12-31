@@ -3,7 +3,7 @@
    sub-recipes in a folder for each role; and what the last move did, with Undo. Dragging sub-recipes onto another
    role's folder gives them that role, saved at once; a right-click opens the row's menu, or the list's. A name is typed
    in place, as in a file explorer (TreeNameEdit): a sub-recipe or role renamed, or a new sub-recipe or folder named.
-   A click on a sub-recipe opens it in the preview tab; a double-click, in a tab that stays. *@
+   A click on a sub-recipe opens it in place of the one showing. *@
 <section class="card list-card tree-card">
     <div class="list-heading">
         <h2 class="section-header">Sub-Recipes</h2>
@@ -34,8 +34,7 @@
                 CanDrop="(dragged, target) => Screen.CanDrop(dragged, target)"
                 OnDrop="(dragged, target) => Screen.DropAsync(dragged, target)"
                 MenuFor="List.TreeMenuFor"
-                Shortcut="List.TreeShortcut"
-                DoubleClick="List.KeepOpen">
+                Shortcut="List.TreeShortcut">
         <RowTemplate Context="node">@RowContent(node, List)</RowTemplate>
     </FolderTree>
 

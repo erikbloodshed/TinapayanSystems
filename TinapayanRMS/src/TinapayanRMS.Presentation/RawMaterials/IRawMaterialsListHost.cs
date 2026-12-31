@@ -27,13 +27,10 @@ public interface IRawMaterialsListHost : IRecordListHost
     /// <summary>Reads the view's lists again (its LoadCommand), keeping every form and what's typed into it.</summary>
     Task LoadAsync();
 
-    /// <summary>A material's row picked in the list: it shows in its tab, or the preview tab.</summary>
+    /// <summary>A material's row picked in the list: it shows in the tab that has it, or takes the place of the one showing.</summary>
     void Pick(RawMaterial material);
 
-    /// <summary>A material's row double-clicked in the list: it shows in a tab that stays, not the preview tab.</summary>
-    void KeepOpen(RawMaterial material);
-
-    /// <summary>A fresh form for a new material of <paramref name="type"/>, in <paramref name="categoryId"/>, made or purchased as <paramref name="source"/> says, in the preview tab.</summary>
+    /// <summary>A fresh form for a new material of <paramref name="type"/>, in <paramref name="categoryId"/>, made or purchased as <paramref name="source"/> says, in place of what shows.</summary>
     void StartNew(RawMaterialType type, int? categoryId, RawMaterialSource source);
 
     /// <summary>
@@ -42,7 +39,7 @@ public interface IRawMaterialsListHost : IRecordListHost
     /// </summary>
     void StartMadeIngredientFromRecipe(int categoryId);
 
-    /// <summary>A fresh form for a copy of <paramref name="material"/>: its type, category and base unit, named "… Copy", in the preview tab.</summary>
+    /// <summary>A fresh form for a copy of <paramref name="material"/>: its type, category and base unit, named "… Copy", in place of what shows.</summary>
     void StartCopyOf(RawMaterial material);
 
     /// <summary>Deletes the material once it's confirmed, as a form's Delete does.</summary>

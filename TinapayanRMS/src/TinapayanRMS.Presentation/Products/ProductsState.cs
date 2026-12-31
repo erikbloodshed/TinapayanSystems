@@ -17,15 +17,15 @@ using TinapayanRMS.UseCases.Products;
 namespace TinapayanRMS.Presentation.Products;
 
 /// <summary>
-/// The Products view: every product in its stage and the user's folders (<see cref="List"/>) beside a strip of tabs, each a
-/// product's form of its own (<see cref="ProductForm"/>, through <see cref="RecordViewState{TForm, TCheck}.Tabs"/>), so several can
-/// be open at once, each with its edits and its undo. A product picked in the list opens in the preview tab, which the next
-/// pick replaces while it holds nothing unsaved; New, New composite product and a product started from a sub-recipe start
-/// one there too, and a clone or a variant opens in a tab of its own. The view keeps what every form reads (the products,
+/// The Products view: every product in its stage and the user's folders (<see cref="List"/>) beside the form of the one
+/// showing. Each product open has a form of its own (<see cref="ProductForm"/>, through <see cref="RecordViewState{TForm, TCheck}.Tabs"/>)
+/// and a tab of the window, so several can be open at once, each with its edits and its undo. What's picked in the list
+/// takes the place of the one showing, once its unsaved changes are dealt with (<see cref="RecordViewState{TForm, TCheck}.OpensInPlace"/>);
+/// so do New, New composite product, a clone and a variant. The view keeps what every form reads (the products,
 /// the deleted ones, the folders, the categories, the roles and materials, what can be linked, the packaging sets and
 /// Settings' costing defaults) and the load that brings them, which keeps each form, and what's typed into it, as it is; and
 /// the list's actions on products as records (delete, restore, clone, the costing defaults, print). It opens on a blank new
-/// product in the preview tab, as the screen always has.
+/// product, as the screen always has.
 /// </summary>
 public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListHost, IProductListTagsHost
 {
@@ -46,12 +46,6 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     // What the forms and the list ask of other screens, passed on from whichever asks (Wire).
     private readonly Subject<PrintScope> _printRequests = new();
     private readonly Subject<int> _subRecipeOpenRequests = new();
-
-    /// <summary>
-    /// A sub-recipe <see cref="StartNewProductFrom"/> was asked to link, for the load to start the new product with once
-    /// its lists are fresh. New drops it.
-    /// </summary>
-    private int? _subRecipeToStartFrom;
 
     public ProductsState(
         IProductQueries queries,
@@ -91,11 +85,11 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
         // Through the list, which adds the new product's row for its name to be typed into (NewInList), and starts it
         // through the view (StartNew).
-        NewCommand = ScreenCommand.Of(() => List.NewInList());
-        NewCompositeCommand = ScreenCommand.Of(() => List.NewInList(isComposite: true));
+        NewCommand = new ScreenCommand(() => StartInListAsync(() => List.NewInList()));
+        NewCompositeCommand = new ScreenCommand(() => StartInListAsync(() => List.NewInList(isComposite: true)));
 
         // The view opens on a blank new product, as the screen always has: the first one picked takes its place.
-        Show(AddTab(isPreview: true));
+        OpenBlank();
     }
 
     /// <summary>The list: every product in its stage and the user's folders, searched, filtered, its menus, moves and folders.</summary>
@@ -170,12 +164,12 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     public override ScreenCommand LoadCommand { get; }
 
     /// <summary>
-    /// New, from a form's header, the list or the Vim keys' <c>:new</c>: a blank new product in the preview tab, so a tab
-    /// holding changes is left as it is, and one holding none is used for it.
+    /// New, from a form's header, the list or the Vim keys' <c>:new</c>: a blank new product in place of what
+    /// shows, whose unsaved changes are asked about first.
     /// </summary>
     public override ScreenCommand NewCommand { get; }
 
-    /// <summary>New's New composite product: a new product made of other products, in the preview tab.</summary>
+    /// <summary>New's New composite product: a new product made of other products, started as New does.</summary>
     public ScreenCommand NewCompositeCommand { get; }
 
     /// <summary>
@@ -200,13 +194,9 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     /// <summary>
     /// Starts a new product that links a standalone sub-recipe, for Sub-Recipes' New Product. It waits for the next
     /// load, which showing the view runs, so the sub-recipe is found as it's saved now: it may have been made or renamed
-    /// there since this view last loaded. It starts in the preview tab, as New does.
+    /// there since this view last loaded. It starts as New does.
     /// </summary>
-    public void StartNewProductFrom(int subRecipeId)
-    {
-        RecordToOpen = null;
-        _subRecipeToStartFrom = subRecipeId;
-    }
+    public void StartNewProductFrom(int subRecipeId) => StartOnLoad(() => StartNewProductLinking(subRecipeId));
 
     /// <summary>
     /// Flags each product in the list whose current price earns less than its target markup, and each with a recipe section
@@ -310,12 +300,6 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
         }
 
         OpenRecordWaiting();
-
-        if (_subRecipeToStartFrom is { } subRecipeId)
-        {
-            _subRecipeToStartFrom = null;
-            StartNewProductLinking(subRecipeId);
-        }
     }
 
     /// <summary>Whether a list read again holds the same rows, in the same order, with the same values (CollectionMerge.HasSameValues).</summary>
@@ -388,8 +372,8 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
         return tag;
     }
 
-    /// <summary>A product picked in the list: its tab, or the preview tab.</summary>
-    private void OpenFromList(Product product, bool keep = false) => OpenInTab(product.Id, keep, form => form.Pick(product));
+    /// <summary>A product picked in the list: the tab that has it, or the one showing.</summary>
+    private void OpenFromList(Product product) => OpenInTab(product.Id, keep: false, form => form.Pick(product));
 
     /// <summary>
     /// IRecordOpener: the product in the view's address (Back, Forward, a link from another screen, Find), shown as a pick in
@@ -452,17 +436,6 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
         return true;
     }
 
-    /// <summary>
-    /// New, New composite product, or a product started from a sub-recipe: a fresh form in the preview tab, which
-    /// <paramref name="start"/> fills. A product still waiting for the load to open it, or a sub-recipe waiting for it to
-    /// start a product from, no longer is: New is the later word.
-    /// </summary>
-    private void NewDraft(Action<ProductForm> start)
-    {
-        _subRecipeToStartFrom = null;
-        OpenDraft(start);
-    }
-
     /// <summary>Sub-Recipes' New Product, once the load has read the sub-recipe as it's saved now.</summary>
     private void StartNewProductLinking(int subRecipeId)
     {
@@ -472,7 +445,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
             return;
         }
 
-        NewDraft(form => form.StartNewProductLinking(subRecipe));
+        OpenDraft(form => form.StartNewProductLinking(subRecipe));
     }
 
     /// <summary>
@@ -510,7 +483,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     /// <summary>
     /// Makes a product named <paramref name="name"/> from <paramref name="sourceProductId"/> as saved (a clone, or a variant
     /// with <paramref name="isVariant"/>) with its first version, noting where it came from, both or neither
-    /// (IProductEditor.MakeFromAsync), and opens it in a tab of its own. A tab holding the product with changes not
+    /// (IProductEditor.MakeFromAsync), and opens it as a pick in the list does. A tab holding the product with changes not
     /// saved is shown and asked about first, as what's made is the product as saved: saved, they're in it; not, they go.
     /// </summary>
     internal async Task MakeFromAsync(int sourceProductId, string name, bool isVariant, ProductForm? asker)
@@ -531,7 +504,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
             await LoadCommand.ExecuteAsync();
             if (Products.FirstOrDefault(p => p.Id == newId) is { } made)
             {
-                OpenFromList(made, keep: true);
+                OpenFromList(made);
             }
         });
     }
@@ -650,10 +623,8 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
     void IProductsListHost.Pick(Product product) => OpenFromList(product);
 
-    void IProductsListHost.KeepOpen(Product product) => OpenFromList(product, keep: true);
-
     void IProductsListHost.StartNew(ProductStage? stage, int? folderId, bool isComposite) =>
-        NewDraft(form => form.StartNew(stage, folderId, isComposite));
+        OpenDraft(form => form.StartNew(stage, folderId, isComposite));
 
     Task IProductsListHost.SaveNewAsync(string name) => Form?.SaveNewAsync(name) ?? Task.CompletedTask;
 

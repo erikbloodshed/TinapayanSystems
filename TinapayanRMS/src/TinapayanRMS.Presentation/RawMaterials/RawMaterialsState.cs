@@ -16,13 +16,14 @@ using TinapayanRMS.UseCases.RawMaterials;
 namespace TinapayanRMS.Presentation.RawMaterials;
 
 /// <summary>
-/// The Raw Materials view: ingredients and packaging in one list (<see cref="List"/>) beside a strip of tabs, each a
-/// material's form of its own (<see cref="RawMaterialForm"/>, through <see cref="RecordViewState{TForm, TCheck}.Tabs"/>), so several
-/// can be open at once, each with its edits and its undo. A material picked in the list opens in the preview tab, which the
-/// next pick replaces while it holds nothing unsaved; New and the list's Copy start one there too. The view keeps what
+/// The Raw Materials view: ingredients and packaging in one list (<see cref="List"/>) beside the form of the one showing. Each
+/// material open has a form of its own (<see cref="RawMaterialForm"/>, through <see cref="RecordViewState{TForm, TCheck}.Tabs"/>) and a
+/// tab of the window, so several can be open at once, each with its edits and its undo. What's picked in the list takes the
+/// place of the one showing, once its unsaved changes are dealt with (<see cref="RecordViewState{TForm, TCheck}.OpensInPlace"/>); so
+/// do New and the list's Copy. The view keeps what
 /// every form reads (the materials, the categories, the units of measure and Settings' cost buffer) and the load that
-/// brings them, which keeps each form, and what's typed into it, as it is. It opens on a blank new material in the preview
-/// tab, as the screen always has.
+/// brings them, which keeps each form, and what's typed into it, as it is. It opens on a blank new material, as the screen
+/// always has.
 /// </summary>
 public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMaterialsListHost
 {
@@ -80,10 +81,10 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
 
         // Through the list, which adds the new material's row for its name to be typed into (NewInList), and starts it
         // through the view (StartNew).
-        NewCommand = ScreenCommand.Of(() => List.NewInList());
+        NewCommand = new ScreenCommand(() => StartInListAsync(() => List.NewInList()));
 
         // The view opens on a blank new material, as the screen always has: the first one picked takes its place.
-        Show(AddTab(isPreview: true));
+        OpenBlank();
     }
 
     /// <summary>The list: the materials by type and category, searched, the rows picked, their menus, moves and naming in place.</summary>
@@ -120,8 +121,8 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     public override ScreenCommand LoadCommand { get; }
 
     /// <summary>
-    /// New, from a form's header, the list or the Vim keys' <c>:new</c>: a blank new material in the preview tab, so a tab
-    /// holding changes is left as it is, and one holding none is used for it.
+    /// New, from a form's header, the list or the Vim keys' <c>:new</c>: a blank new material in place of what
+    /// shows, whose unsaved changes are asked about first.
     /// </summary>
     public override ScreenCommand NewCommand { get; }
 
@@ -199,8 +200,8 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     /// <summary>A form's own Save read its material back: the list takes the fresh copy at once.</summary>
     internal void TakeSaved(RawMaterial saved) => RawMaterialCache.AddOrUpdate(saved);
 
-    /// <summary>A material picked in the list: its tab, or the preview tab.</summary>
-    private void OpenFromList(RawMaterial material, bool keep = false) => OpenInTab(material.Id, keep, form => form.Pick(material));
+    /// <summary>A material picked in the list: the tab that has it, or the one showing.</summary>
+    private void OpenFromList(RawMaterial material) => OpenInTab(material.Id, keep: false, form => form.Pick(material));
 
     /// <summary>
     /// IRecordOpener: the material in the view's address (Back, Forward, a link from another screen, Find), shown as a pick in
@@ -276,8 +277,6 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
     Task IRawMaterialsListHost.LoadAsync() => LoadCommand.ExecuteAsync();
 
     void IRawMaterialsListHost.Pick(RawMaterial material) => OpenFromList(material);
-
-    void IRawMaterialsListHost.KeepOpen(RawMaterial material) => OpenFromList(material, keep: true);
 
     void IRawMaterialsListHost.StartNew(RawMaterialType type, int? categoryId, RawMaterialSource source) =>
         OpenDraft(form => form.StartNew(type, categoryId, source));

@@ -23,7 +23,7 @@ public class TitleBarTests
 
         bar.Find(".app-heading").TextContent.Should().Be("TINAPAYAN FESTIVAL BAKESHOPPE — RECIPE & COSTING");
         bar.FindAll("button").Select(b => b.GetAttribute("aria-label")).Should().Equal(
-            "Find", "Lock", "Back", "Forward", "Minimize", "Maximize", "Close");
+            "Find", "Lock", "Minimize", "Maximize", "Close");
     }
 
     [Test]
@@ -89,20 +89,5 @@ public class TitleBarTests
         window.TitleBar.Should().NotBeNull();
         window.TitleBar!.Value.TitleBar.Should().Be(new DeviceRect(0, 0, 2120, 40));
         window.TitleBar.Value.Buttons.Should().Equal(buttons);
-    }
-
-    [Test]
-    public async Task Back_and_Forward_follow_the_web_views_history()
-    {
-        await using var context = AppServices.NewContext().RenderingAsTheWebView();
-        var bar = context.Render<TitleBar>();
-
-        await bar.InvokeAsync(() => bar.Instance.HistoryChanged(canGoBack: true, canGoForward: false));
-
-        await bar.WaitForAssertionAsync(() =>
-        {
-            bar.Find("button[aria-label='Back']").HasAttribute("disabled").Should().BeFalse();
-            bar.Find("button[aria-label='Forward']").HasAttribute("disabled").Should().BeTrue();
-        });
     }
 }

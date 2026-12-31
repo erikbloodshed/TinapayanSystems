@@ -5,7 +5,6 @@ using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.Presentation.Tests.Fixtures;
 using TinapayanRMS.Presentation.App;
-using TinapayanRMS.Presentation.Shared;
 using TinapayanRMS.UseCases.QuickFind;
 
 namespace TinapayanRMS.Presentation.Tests.App;
@@ -27,10 +26,10 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         find.Query = "ube";
 
-        find.Results.Select(r => (r.Screen, r.Id, r.Name, r.Kind)).Should().Equal(
-            (AppScreen.Products, pandesalId, "Ube Cheese Pandesal", "Product"),
-            (AppScreen.SubRecipes, fillingId, "Ube Filling", "Sub-Recipe"),
-            (AppScreen.RawMaterials, ubeId, "Ube Halaya", "Raw Material"));
+        find.Results.Select(r => (r.Address, r.Name, r.Kind)).Should().Equal(
+            ($"products/{pandesalId}", "Ube Cheese Pandesal", "Product"),
+            ($"sub-recipes/{fillingId}", "Ube Filling", "Sub-Recipe"),
+            ($"raw-materials/{ubeId}", "Ube Halaya", "Raw Material"));
         find.Results[1].Group.Should().Be("Base", "a sub-recipe's role");
         find.SelectedResult.Should().Be(find.Results[0]);
         find.ResultsNote.Should().BeNull();
@@ -47,7 +46,7 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         find.Query = "pandesal";
 
-        find.Results.Select(r => (r.Screen, r.Name)).Should().Equal((AppScreen.Products, "Pandesal"));
+        find.Results.Select(r => r.Name).Should().Equal("Pandesal");
     });
 
     [Test]
@@ -55,19 +54,34 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     {
         QuickFindResult[] records =
         [
-            new(AppScreen.Products, 1, "Cheese Ensaymada", "Product", null),
-            new(AppScreen.Products, 2, "Ensaymada", "Product", null),
-            new(AppScreen.Products, 3, "Ensaymada Ube", "Product", null),
-            new(AppScreen.Products, 4, "Mini-Ensaymada", "Product", null),
-            new(AppScreen.Products, 5, "Pansensaymada", "Product", null),
-            new(AppScreen.RawMaterials, 6, "Crème Fraîche", "Raw Material", "Dairy"),
+            new("products/1", "Cheese Ensaymada", "Product", null),
+            new("products/2", "Ensaymada", "Product", null),
+            new("products/3", "Ensaymada Ube", "Product", null),
+            new("products/4", "Mini-Ensaymada", "Product", null),
+            new("products/5", "Pansensaymada", "Product", null),
+            new("raw-materials/6", "Crème Fraîche", "Raw Material", "Dairy"),
         ];
 
-        QuickFindState.Match(records, " ensaymada ").Select(r => r.Id).Should().Equal([2, 3, 1, 4, 5], "exact, starts with, a word starts with, then holds it");
-        QuickFindState.Match(records, "ube ENSAY").Select(r => r.Id).Should().Equal(3);
-        QuickFindState.Match(records, "creme fraiche").Select(r => r.Id).Should().Equal(6);
+        QuickFindState.Match(records, " ensaymada ").Select(r => r.Address[^1]).Should().Equal(['2', '3', '1', '4', '5'], "exact, starts with, a word starts with, then holds it");
+        QuickFindState.Match(records, "ube ENSAY").Select(r => r.Address).Should().Equal("products/3");
+        QuickFindState.Match(records, "creme fraiche").Select(r => r.Address).Should().Equal("raw-materials/6");
         QuickFindState.Match(records, "   ").Should().BeEmpty();
     }
+
+    [Test]
+    public Task A_screen_is_found_by_the_Menus_name_and_its_tabs_beside_the_records() => UiThread.RunAsync(async () =>
+    {
+        await AddProductAsync("Product Sampler");
+        var find = Create();
+        find.Screens = [new("products", "Product List", "Screen", "Recipes") { OtherName = "Products" }];
+        await find.LoadCommand.ExecuteAsync();
+
+        find.Query = "products";
+        find.Results.Select(r => r.Address).Should().Equal("products");
+
+        find.Query = "product";
+        find.Results.Select(r => r.Name).Should().Equal("Product List", "Product Sampler");
+    });
 
     [Test]
     public Task Nothing_found_says_so_and_nothing_typed_says_nothing() => UiThread.RunAsync(async () =>

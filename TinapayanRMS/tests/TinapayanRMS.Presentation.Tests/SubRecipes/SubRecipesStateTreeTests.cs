@@ -773,6 +773,22 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         state.View.Form!.HeaderTitle.Should().Be("New sub-recipe");
     });
 
+    // The Menu's New Sub-Recipe opens the screen and starts one in one go.
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public Task New_before_the_first_load_ends_has_its_row_in_the_list_to_name(bool isLoading) => UiThread.RunAsync(async () =>
+    {
+        await AddRoleAsync("Dough", sortOrder: 1);
+        var state = CreateState(null);
+        var load = isLoading ? state.View.LoadCommand.ExecuteAsync() : Task.CompletedTask;
+
+        await state.View.NewCommand.ExecuteAsync();
+
+        state.View.List.TreeNameEdit.Should().NotBeNull();
+        await load;
+        state.View.List.TreeNameEdit.Should().NotBeNull();
+    });
 
     [Test]
     public Task F2_and_Del_do_what_the_menu_shows_for_the_one_row_picked() => UiThread.RunAsync(async () =>
@@ -881,7 +897,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
     });
 
     [Test]
-    public Task A_pick_takes_the_preview_tabs_place_while_it_holds_nothing_unsaved_and_a_tab_kept_or_edited_stays() => UiThread.RunAsync(async () =>
+    public Task A_pick_takes_the_form_showing_once_its_changes_may_go_and_one_open_in_another_tab_shows_there() => UiThread.RunAsync(async () =>
     {
         var doughId = await AddRoleAsync("Dough");
         var sweetId = await AddRecipeAsync("Sweet Dough", doughId);
@@ -889,39 +905,35 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         var softId = await AddRecipeAsync("Soft Dough", doughId);
         var state = await LoadedStateAsync();
         var view = state.View;
+        view.OpensInPlace = true;
+        var answer = UnsavedChangesAnswer.Cancel;
+        state.ConfirmUnsavedChanges.RegisterHandler(context => context.SetOutput(answer));
 
-        // The blank form the view opens on is the preview tab: the first pick takes its place, and the next one's.
         Click(state, view.List.SubRecipeTree.Find(sweetId)!);
+        await Settle.UntilAsync(state, () => state.SelectedRow?.Id == sweetId && state.EditingName.EndsWith("Dough", StringComparison.Ordinal));
+        state.EditingName = "Typed";
         Click(state, view.List.SubRecipeTree.Find(plainId)!);
-        await Settle.UntilAsync(state, () => state.SelectedRow?.Id == plainId && state.EditingName == "Plain Dough");
-        view.Tabs.All.Should().ContainSingle().Which.IsPreview.Should().BeTrue();
+        await Settle.UntilAsync(state, () => view.List.SelectedTreeNode == view.List.SubRecipeTree.Find(sweetId));
+        (view.Tabs.All.Count, state.SelectedRow?.Id, state.EditingName).Should().Be((1, sweetId, "Typed"), "Cancel stays");
 
-        // Kept by a double-click: the next pick opens a tab of its own.
-        view.Keep(view.Tabs.Active!);
+        answer = UnsavedChangesAnswer.DontSave;
+        Click(state, view.List.SubRecipeTree.Find(plainId)!);
+        await Settle.UntilAsync(state, () => state.SelectedRow?.Id == plainId && state.EditingName.EndsWith("Dough", StringComparison.Ordinal));
+        (view.Tabs.All.Count, view.Form).Should().Be((1, state));
+
+        // The window's +, and a pick there.
+        var other = view.ShowBlank(_ => true).Form;
         Click(state, view.List.SubRecipeTree.Find(softId)!);
-        var soft = view.Form!;
-        await Settle.UntilAsync(soft, () => soft.EditingName == "Soft Dough");
-        view.Tabs.All.Select(tab => tab.Form).Should().Equal(state, soft);
-        view.Tabs.Preview!.Form.Should().BeSameAs(soft);
-
-        // An edit keeps the preview tab too: the next pick doesn't take its place.
-        soft.EditingName = "Softer Dough";
-        Click(state, view.List.SubRecipeTree.Find(sweetId)!);
-        var sweet = view.Form!;
-        await Settle.UntilAsync(sweet, () => sweet.EditingName == "Sweet Dough");
-        view.Tabs.All.Select(tab => tab.Form).Should().Equal(state, soft, sweet);
-        soft.EditingName.Should().Be("Softer Dough");
-
-        // A sub-recipe open already shows in its own tab.
+        await Settle.UntilAsync(other, () => other.SelectedRow?.Id == softId && other.EditingName.EndsWith("Dough", StringComparison.Ordinal));
         Click(state, view.List.SubRecipeTree.Find(plainId)!);
         view.Form.Should().BeSameAs(state);
-        view.Tabs.All.Should().HaveCount(3);
+        (view.Tabs.All.Count, other.EditingName).Should().Be((2, "Soft Dough"));
     });
 
     // The tab's record is the one picked from the pick on, before its details are read: it's what the tab's address names,
-    // and a link opening another sub-recipe in the preview tab otherwise put the one before's address in the history.
+    // and a link opening another sub-recipe in the tab otherwise put the one before's address in the history.
     [Test]
-    public Task A_preview_tab_is_for_the_sub_recipe_picked_from_the_pick_on() => UiThread.RunAsync(async () =>
+    public Task A_tab_is_for_the_sub_recipe_picked_from_the_pick_on() => UiThread.RunAsync(async () =>
     {
         var doughId = await AddRoleAsync("Dough");
         var sweetId = await AddRecipeAsync("Sweet Dough", doughId);
@@ -931,7 +943,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
 
         view.OpenRecord(plainId);
 
-        view.Form.Should().BeSameAs(state, "the preview tab takes its place");
+        view.Form.Should().BeSameAs(state, "it takes its place");
         state.RecordId.Should().Be(plainId, "picked, its details not read yet");
         view.Tabs.Holding(plainId)!.Form.Should().BeSameAs(state);
         view.Tabs.Holding(sweetId).Should().BeNull();

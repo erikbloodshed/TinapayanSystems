@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Components.Vim;
 using TinapayanRMS.Presentation.Printing;
@@ -20,14 +21,16 @@ public class VimKeysStateTests
     [Arguments("raw", "raw-materials")]
     [Arguments("sub", "sub-recipes")]
     [Arguments("pro", "products")]
-    [Arguments("rep", "reports")]
+    [Arguments("rep", "reports/product-costs")]
     [Arguments("si", "price-simulator")]
-    public async Task A_screens_command_gives_its_address(string line, string url)
+    public async Task A_screens_command_opens_it(string line, string url)
     {
         await using var context = AppServices.NewContext();
         var keys = context.Services.GetRequiredService<VimKeysState>();
 
-        keys.Run(line).Should().Be(new VimCommandResult(Url: url));
+        keys.Run(line).Should().Be(new VimCommandResult());
+
+        context.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/" + url);
     }
 
     [Test]

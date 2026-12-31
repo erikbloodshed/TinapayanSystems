@@ -9,8 +9,8 @@ namespace TinapayanRMS.Benchmarks.Startup;
 /// <summary>
 /// What the app does as it opens, without its window, a step at a time: its services built (MauiProgram.CreateMauiApp's,
 /// AppServices), the database made ready for this version (DatabaseReadiness, which the sign-in panel waits for), the
-/// sign-in panel's load (SignInState), and the screen it opens on, Raw Materials (Pages/Home.razor), loaded until it has
-/// settled. The panel is signed in to as the Debug build's TINAPAYANRMS_SIGNED_IN start does, AppLock.Unlock: the
+/// sign-in panel's load (SignInState), and Raw Materials loaded until it has settled: the app opens on Home
+/// (Pages/Start.razor), which reads nothing, so a record screen stands for the first one shown. The panel is signed in to as the Debug build's TINAPAYANRMS_SIGNED_IN start does, AppLock.Unlock: the
 /// password's check is a fixed cost (PasswordRules.Iterations) no refactor moves. The steps after the build run on the UI
 /// thread, as the page's do.
 /// </summary>
@@ -49,7 +49,7 @@ public sealed class AppStart : IAsyncDisposable
         appLock.Unlock();
     }
 
-    /// <summary>Raw Materials, the screen the app opens on, loaded until it has settled. On the UI thread.</summary>
+    /// <summary>Raw Materials, for the first screen that reads anything, loaded until it has settled. On the UI thread.</summary>
     public async Task OpenFirstScreenAsync()
     {
         _firstScreen = _page.ServiceProvider.GetRequiredService<RawMaterialsState>();

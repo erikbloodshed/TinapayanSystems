@@ -688,14 +688,14 @@ public class WorkspaceTabsTests
         error().Should().StartWith("Limit of 20 tabs");
         await PickAsync(context, strip, "reorder-stock");
         await strip.WaitForAssertionAsync(() => Showing(strip).Should().Be("Reorder Stock"));
-        await strip.InvokeAsync(() => Workspace(context).OpenBeside("items/5"));
+        (await strip.InvokeAsync(() => Workspace(context).OpenBeside("items/5"))).Should().BeFalse();
         (At(context), strip.FindAll(".record-tab").Count).Should().Be(("reorder-stock", WorkspaceState.MostTabs));
         at.Should().StartWith("home/");
 
         await strip.FindAll(".record-tab-close")[1].ClickAsync(new MouseEventArgs());
         await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab").Should().HaveCount(WorkspaceState.MostTabs - 1));
         error().Should().BeNull("there's room again");
-        await strip.InvokeAsync(() => Workspace(context).OpenBeside("items/5"));
+        (await strip.InvokeAsync(() => Workspace(context).OpenBeside("items/5"))).Should().BeTrue();
         await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab").Should().HaveCount(WorkspaceState.MostTabs));
     }
 

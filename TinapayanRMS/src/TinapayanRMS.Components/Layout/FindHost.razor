@@ -1,12 +1,12 @@
 @using System.Reactive.Linq
-@using TinapayanRMS.Components.Vim
 @implements IAsyncDisposable
 @inject QuickFindState Find
-@inject NavigationManager Navigation
+@inject WorkspaceState Workspace
+@inject AppMenu Menu
 @inject IJSRuntime JS
 
-@* Find: Ctrl+K from anywhere, or the header's magnifier, opens a box over the names of every
-   raw material, standalone sub-recipe and product, read afresh each time it opens. Every word typed has to be in a
+@* Find: Ctrl+K from anywhere, or the title bar's magnifier, opens a box over the names of every
+   raw material, standalone sub-recipe, product and screen, read afresh each time it opens. Every word typed has to be in a
    name, in any order, ignoring capitals and accents; the best matches come first. The keyboard stays in the box: Up and
    Down (and Page Up and Page Down) move the pick, Enter opens it on its own screen, as a link from another screen opens
    one, and Esc closes Find: at the first press with the Vim keys on too, typing or not (its dialog's
@@ -16,7 +16,7 @@
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
     _redraws?.Drawn();
 }
-@* On the title bar's right: a glyph button built like Back, Forward and the window's own. *@
+@* On the title bar's right: a glyph button built like Lock and the window's own. *@
 <button type="button" class="titlebar-button titlebar-small-glyph" data-title="Find (Ctrl+K)"
         aria-label="Find" @onclick="OpenAsync">
     <Icon Of="AppIcon.Search" />
@@ -31,12 +31,12 @@
                        Placeholder="Name" CssClass="find-query" />
             <div class="find-results">
                 <table class="line-grid">
-                    <thead><tr><th>Name</th><th class="col-kind">Kind</th><th class="col-group">Category or Role</th></tr></thead>
+                    <thead><tr><th>Name</th><th class="col-kind">Kind</th><th class="col-group">Detail</th></tr></thead>
                     <tbody>
                         @foreach (var result in Find.Results)
                         {
                             <tr @key="result" id="@RowId(result)" class="@(ReferenceEquals(result, Find.SelectedResult) ? "selected" : "")"
-                                @onclick="() => Find.SelectedResult = result" @ondblclick="() => OpenResult(result)">
+                                @onclick="() => Find.SelectedResult = result" @ondblclick="() => OpenResultAsync(result)">
                                 <td class="cell-text">@result.Name</td>
                                 <td class="cell-text muted">@result.Kind</td>
                                 <td class="cell-text muted">@result.Group</td>
@@ -52,7 +52,7 @@
         </Content>
     </DialogTemplates>
     <DialogButtons>
-        <DialogButton Content="Open" IsPrimary="true" Disabled="Find.SelectedResult is null" OnClick="() => OpenResult(Find.SelectedResult)" />
+        <DialogButton Content="Open" IsPrimary="true" Disabled="Find.SelectedResult is null" OnClick="() => OpenResultAsync(Find.SelectedResult)" />
         <DialogButton Content="Close" OnClick="Close" />
     </DialogButtons>
 </SfDialog>
@@ -85,6 +85,7 @@
     private async Task OpenAsync()
     {
         _open = true;
+        Find.Screens = Menu.FoundScreens();
         StateHasChanged();
         await Find.LoadCommand.ExecuteAsync();
     }
@@ -97,7 +98,7 @@
     {
         if (e.Key == "Enter")
         {
-            OpenResult(Find.SelectedResult);
+            await OpenResultAsync(Find.SelectedResult);
             return;
         }
 
@@ -120,8 +121,8 @@
         await JS.InvokeVoidAsync("tinapayan.scrollIntoView", RowId(result));
     }
 
-    // The match opens on its own screen at its own address: the screen being left asks about its unsaved changes first.
-    private void OpenResult(QuickFindResult? result)
+    // The match takes the tab showing, which asks about its unsaved changes first, or is gone to in the tab that has it.
+    private async Task OpenResultAsync(QuickFindResult? result)
     {
         if (result is null)
         {
@@ -129,10 +130,10 @@
         }
 
         _open = false;
-        Navigation.NavigateTo($"{VimKeysState.UrlOf(result.Screen)}/{result.Id}");
+        await Workspace.OpenAsync(result.Address);
     }
 
-    private static string RowId(QuickFindResult result) => $"find-{result.Screen}-{result.Id}";
+    private static string RowId(QuickFindResult result) => $"find-{result.Address.Replace('/', '-')}";
 
     // Find's changes come in a row (a load sets its results, their note and the pick): drawn once for them all.
     private void OnFindChanged(object? sender, PropertyChangedEventArgs e) => Redraws.Request();

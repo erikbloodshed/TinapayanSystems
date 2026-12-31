@@ -20,7 +20,7 @@
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
     _redraws.Drawn();
 }
-@* The page's tooltips, each element's data-title, in the activity bar's look (a dialog has its own: Tooltips). *@
+@* The page's tooltips, each element's data-title, in the title bar's look (a dialog has its own: Tooltips). *@
 <Tooltips>
 <div class="app-shell">
     @* The window's title bar, which the page draws: the window has none of Windows' own. Locked, it keeps only what moves,
@@ -61,15 +61,18 @@
         </div>
     }
 
+    @* The Menu's button, Back, Forward and the window's tabs. Settings opens over the screen, not over this row. *@
+    @if (_signedIn && !_locked)
+    {
+        <WorkspaceBar TabsInert="@(Settings.Showing is not null)" />
+    }
+
     <div class="app-body">
         @* The window opens locked (AppLock), and nothing of the screens is drawn, or loaded, until the password is given.
            Locked again after that, by the title bar's Lock or the auto-lock, the screens stay as they were, unsaved edits
            and all, but take no click or focus (inert) and are covered by the sign-in panel. *@
         @if (_signedIn)
         {
-            @* The activity bar down the left edge, always out, the one way between the screens, and the screen beside it. *@
-            <ActivityBar Locked="_locked" />
-
             <div class="app-screen" inert="@_locked">
                 @* Out of reach while Settings is open over it, of the keys as well as the mouse. *@
                 <main class="app-page" inert="@(Settings.Showing is not null)">
@@ -81,6 +84,12 @@
 
                 <SettingsDialog />
             </div>
+
+            @if (!_locked)
+            {
+                @* Over the screen, from the row's button; it goes as the window locks. *@
+                <MainMenu />
+            }
         }
         @if (_locked)
         {

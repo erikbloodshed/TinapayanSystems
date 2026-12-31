@@ -39,7 +39,7 @@ const [port, command, ...args] = process.argv.slice(2);
 
   switch (command) {
     case 'ready':
-      await page.waitForSelector('.activity-bar-host:not([inert]), #sign-in-password', { timeout: 60000 });
+      await page.waitForSelector('.workspace-bar, #sign-in-password', { timeout: 60000 });
       console.log(page.url());
       break;
     case 'shot':
@@ -91,7 +91,7 @@ const NOT_DRAWING = "FAIL the web view draws no frames, so no dialog can open: w
 // folders in view-state.json, as any pick does. Returns the exit code: 1 when anything failed. Quiet, it prints only
 // what failed.
 async function smoke(page, quiet) {
-  const screens = ['raw-materials', 'sub-recipes', 'products', 'reports/product-costs', 'reports/raw-material-prices', 'reports/cost-buffers',
+  const screens = ['home', 'raw-materials', 'sub-recipes', 'products', 'reports/product-costs', 'reports/raw-material-prices', 'reports/cost-buffers',
     'reports/cost-drivers', 'reports/margin-erosion', 'price-simulator'];
   // The web view asks for a favicon on every move, which the app hasn't ("Failed to load resource:
   // net::ERR_ADDRESS_UNREACHABLE", the address only in the message's location): not a failure.
@@ -144,17 +144,24 @@ async function smoke(page, quiet) {
     await check(address);
   }
 
-  // Settings: the gear opens its dialog over the screen, each tab is shown in turn, and its ✕ closes it again.
+  // Settings: the Menu's All Settings opens its dialog over the screen, each tab is shown in turn, and its ✕ closes it again.
   // Skipped with no frames to open it by: the screens and records need none, so they're checked all the same.
   const drawing = await draws(page);
   if (drawing) {
-    await page.evaluate(() => document.querySelector("button.activity-item[aria-label='Settings']").click());
+    const click = (selector, label) => waitInPage(page, ([of, text]) => {
+      const found = [...document.querySelectorAll(of)].find(e => e.textContent.trim() === text);
+      found?.click();
+      return !!found;
+    }, [selector, label]);
+    await page.evaluate(() => document.getElementById('main-menu-button').click());
+    await click('.main-menu-module', 'Settings');
+    await click('.main-menu-entry', 'All Settings');
   }
   if (!drawing) {
     console.log(NOT_DRAWING);
     failures++;
   } else if (!(await waitInPage(page, () => !!document.querySelector('.settings-dialog.e-popup-open .settings-tab'), null, 10000))) {
-    console.log('FAIL the gear didn\'t open Settings');
+    console.log('FAIL the Menu didn\'t open Settings');
     failures++;
   } else {
     const tabs = await page.evaluate(() => [...document.querySelectorAll('.settings-dialog .settings-tab')].map(t => t.textContent.trim()));
@@ -226,7 +233,7 @@ async function settled(page) {
 }
 
 // Moves to a screen and waits for its address to show, then for the visit to settle; false when it never shows. The time
-// alone isn't enough: a move still on its way closes Settings as it lands, as any move does, so the gear looked broken.
+// alone isn't enough: a move still on its way closes Settings as it lands, as any move does, so the Menu looked broken.
 async function visit(page, address) {
   await page.evaluate(to => window.Blazor.navigateTo(to), address);
   const moved = await waitInPage(page, to => location.pathname === `/${to}` || location.pathname.startsWith(`/${to}/`), address);
@@ -268,8 +275,10 @@ async function closeCheck(page, browser) {
   if (!(await visit(page, 'raw-materials'))) {
     return fail('raw-materials didn\'t open: its address never showed');
   }
-  if (!(await page.evaluate(() => !!document.getElementById('rm-name')))) {
+  // The screen opens on a blank new one.
+  if (!(await page.evaluate(() => document.getElementById('rm-name')?.value))) {
     await page.evaluate(() => [...document.querySelectorAll('.tree-row')].find(r => !r.hasAttribute('aria-expanded'))?.click());
+    await waitInPage(page, () => !!document.getElementById('rm-name')?.value, null, 10000);
     await settled(page);
   }
   const name = await page.evaluate(() => document.getElementById('rm-name')?.value);

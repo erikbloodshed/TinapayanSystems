@@ -95,8 +95,8 @@ public sealed class OpenViewScenario<TView, TForm>(
 }
 
 /// <summary>
-/// One product picked after another in an open Products view, as a click on the list's row picks it: the preview tab
-/// shows it, its details read and drawn, until the screen has settled. The two products with the most lines, in turn.
+/// One product picked after another in an open Products view, as a click on the list's row picks it: the form showing
+/// takes it, its details read and drawn, until the screen has settled. The two products with the most lines, in turn.
 /// </summary>
 public sealed class PickProductScenario : Scenario
 {

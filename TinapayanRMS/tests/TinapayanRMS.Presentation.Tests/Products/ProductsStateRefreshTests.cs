@@ -1521,6 +1521,67 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         usage.SubRecipeId.Should().Be(doughId, "the product links the sub-recipe, not a copy of it");
     });
 
+    // The window shows Products on a blank form while its load runs: what's typed there by its end isn't written over.
+    [Test]
+    public Task StartNewProductFrom_asks_about_whats_typed_before_the_load_ends() => UiThread.RunAsync(async () =>
+    {
+        var doughId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Name = "Pandesal Dough", RoleId = await AddRoleAsync("Dough") }, [(await AddIngredientAsync("Flour"), 1000m)], Cancellation);
+        var state = CreateState();
+        state.View.OpensInPlace = true;
+        await state.LoadCommand.ExecuteAsync();
+        var answer = UnsavedChangesAnswer.Cancel;
+        state.ConfirmUnsavedChanges.RegisterHandler(context => context.SetOutput(answer));
+        TypeName(state, "Cream Loaf");
+
+        state.View.StartNewProductFrom(doughId);
+        await state.LoadCommand.ExecuteAsync();
+        state.EditingName.Should().Be("Cream Loaf");
+
+        answer = UnsavedChangesAnswer.DontSave;
+        state.View.StartNewProductFrom(doughId);
+        await state.LoadCommand.ExecuteAsync();
+        await Settle.UntilAsync(state, () => state.EditingName == "Pandesal Dough");
+    });
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public Task StartNewProductFrom_starts_nothing_over_what_was_gone_to_before_the_load_ends(bool goesToAnotherTab) => UiThread.RunAsync(async () =>
+    {
+        var creamLoafId = await AddProductAsync("Cream Loaf");
+        var doughId = await new SubRecipeRepository(CreateDbContextFactory()).SaveStandaloneAsync(
+            new SubRecipe { Name = "Pandesal Dough", RoleId = await AddRoleAsync("Dough") }, [(await AddIngredientAsync("Flour"), 1000m)], Cancellation);
+        var state = CreateState();
+        var view = state.View;
+        view.OpensInPlace = true;
+        await state.LoadCommand.ExecuteAsync();
+        state.OpenRecord(creamLoafId);
+        await Settle.UntilAsync(state, () => state.AreDetailsReady);
+        var creamLoaf = view.Tabs.Active!;
+
+        // The tab Sub-Recipes' New Product opens beside it.
+        var asked = view.ShowBlank(tab => tab == creamLoaf);
+        view.StartNewProductFrom(doughId);
+        var loading = view.LoadCommand.ExecuteAsync();
+        if (goesToAnotherTab)
+        {
+            view.Show(creamLoaf);
+        }
+        else
+        {
+            await view.CloseTabAsync(creamLoaf);
+            view.OpenRecord(creamLoafId);
+        }
+
+        await loading;
+        await Settle.UntilAsync(view.Form!, () => view.Form!.AreDetailsReady);
+
+        view.Tabs.Active.Should().BeSameAs(goesToAnotherTab ? creamLoaf : asked);
+        view.Form!.EditingId.Should().Be(creamLoafId);
+        view.Form.EditingName.Should().Be("Cream Loaf");
+    });
+
     [Test]
     public Task OpenByName_opens_the_product_a_name_means_best_as_the_Vim_command_line_asks() => UiThread.RunAsync(async () =>
     {
@@ -2331,15 +2392,14 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.EditingCloneName = "Ensaymada Small";
         await state.CreateVariantCommand.ExecuteAsync();
 
-        // The variant opens in a tab of its own, kept, beside the source's.
+        // The variant takes the place of its source.
         state.ErrorMessage.Should().BeNull();
         var variant = state.View.Form!;
-        variant.Should().NotBeSameAs(state);
-        state.View.Tabs.Active!.IsPreview.Should().BeFalse();
+        variant.Should().BeSameAs(state);
         variant.SelectedProduct!.Name.Should().Be("Ensaymada Small");
         var variantId = variant.SelectedProduct.Id;
         await Settle.UntilAsync(variant,
-            () => variant.AreDetailsReady && variant.Recipe.UsageEdits.Count == 1,
+            () => variant.AreDetailsReady && variant.EditingId == variantId && variant.Recipe.UsageEdits.Count == 1,
             () => $"ready={variant.AreDetailsReady}, usages={variant.Recipe.UsageEdits.Count}");
         var usage = variant.Recipe.UsageEdits.Single();
         usage.IsLinked.Should().BeTrue();
@@ -2356,7 +2416,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         (await new ProductSubRecipeUsageRepository(CreateDbContextFactory()).GetForProductAsync(variantId, Cancellation))
             .Should().ContainSingle().Which.SubRecipeId.Should().Be(doughId);
 
-        // The badge opens the source, where the dough is kept: its own tab.
+        // The badge opens the source, where the dough is kept.
         await variant.Recipe.OpenLinkedSourceCommand.ExecuteAsync(usage);
         state.View.Form.Should().BeSameAs(state);
         state.SelectedProduct!.Id.Should().Be(sourceId);

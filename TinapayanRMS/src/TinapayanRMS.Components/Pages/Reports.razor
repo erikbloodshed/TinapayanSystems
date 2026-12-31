@@ -15,15 +15,6 @@
    Buffers' Re-apply Target Buffer changes the buffered costs of the materials picked, or of every one shown below target,
    after asking. A visit reads all five, which come of the same products and materials, and draws the one showing. *@
 <section class="card report-card">
-    @* Until the window has tabs for them (docs/adr/0020-one-way-around-the-apps.md, the repository's). *@
-    <nav class="record-tabs" aria-label="Reports">
-        @foreach (var report in ReportsState.Reports)
-        {
-            <div @key="report.Name" class="record-tab @(report.Title == Title ? "active" : null)">
-                <a class="record-tab-link" href="reports/@report.Name" aria-current="@(report.Title == Title ? "page" : null)">@report.Title</a>
-            </div>
-        }
-    </nav>
     @if (Title == ReportsState.ProductCostSummaryTitle)
     {
         <div class="report">

@@ -29,13 +29,10 @@ public interface ISubRecipesListHost : IRecordListHost
     /// <summary>Reads the view's lists again (its LoadCommand), keeping every form and what's typed into it.</summary>
     Task LoadAsync();
 
-    /// <summary>A sub-recipe's row picked in the list: it shows in its own tab, or the preview tab.</summary>
+    /// <summary>A sub-recipe's row picked in the list: it shows in the tab that has it, or takes the place of the one showing.</summary>
     void Pick(StandaloneSubRecipeRow row);
 
-    /// <summary>A sub-recipe's row double-clicked in the list: it shows in a tab that stays, not the preview tab.</summary>
-    void KeepOpen(StandaloneSubRecipeRow row);
-
-    /// <summary>A fresh form for a new sub-recipe in <paramref name="role"/>, or the first role, in the preview tab.</summary>
+    /// <summary>A fresh form for a new sub-recipe in <paramref name="role"/>, or the first role, in place of what shows.</summary>
     void StartNew(SubRecipeRole? role);
 
     /// <summary>Deletes the sub-recipe once it's confirmed, as a form's Delete does.</summary>
@@ -274,15 +271,6 @@ public sealed class SubRecipesList : RecordList, IListTreeScreen, IDisposable
         if (row is SubRecipeLeafNode { IsNew: false } leaf && leaf.Row.Id != _host.SelectedRow?.Id)
         {
             _host.Pick(leaf.Row);
-        }
-    }
-
-    /// <summary>A row double-clicked: a sub-recipe's shows in a tab that stays, as a file double-clicked does in Visual Studio Code.</summary>
-    public void KeepOpen(SubRecipeTreeNode node)
-    {
-        if (node is SubRecipeLeafNode { IsNew: false } leaf)
-        {
-            _host.KeepOpen(leaf.Row);
         }
     }
 

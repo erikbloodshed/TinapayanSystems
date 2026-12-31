@@ -1240,7 +1240,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     });
 
     [Test]
-    public Task A_pick_takes_the_preview_tabs_place_while_it_holds_nothing_unsaved_and_a_tab_kept_or_edited_stays() => UiThread.RunAsync(async () =>
+    public Task A_pick_takes_the_form_showing_once_its_changes_may_go_and_one_open_in_another_tab_shows_there() => UiThread.RunAsync(async () =>
     {
         var breadsId = await AddFolderAsync("Breads");
         var mamonId = await SaveProductAsync("Mamon", breadsId);
@@ -1248,34 +1248,29 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var ensaymadaId = await SaveProductAsync("Ensaymada", breadsId);
         var state = await LoadedStateAsync();
         var view = state.View;
+        view.OpensInPlace = true;
+        var answer = UnsavedChangesAnswer.Cancel;
+        state.ConfirmUnsavedChanges.RegisterHandler(context => context.SetOutput(answer));
 
-        // The blank form the view opens on is the preview tab: the first pick takes its place, and the next one's.
         Click(state, view.List.ProductTree.Find(mamonId)!);
+        await Settle.UntilAsync(state, () => state.SelectedProduct?.Id == mamonId && state.AreDetailsReady);
+        state.EditingName = "Typed";
+        Click(state, view.List.ProductTree.Find(pandesalId)!);
+        await Settle.UntilAsync(state, () => view.List.SelectedTreeNode == view.List.ProductTree.Find(mamonId));
+        (view.Tabs.All.Count, state.SelectedProduct?.Id, state.EditingName).Should().Be((1, mamonId, "Typed"), "Cancel stays");
+
+        answer = UnsavedChangesAnswer.DontSave;
         Click(state, view.List.ProductTree.Find(pandesalId)!);
         await Settle.UntilAsync(state, () => state.SelectedProduct?.Id == pandesalId && state.AreDetailsReady);
-        view.Tabs.All.Should().ContainSingle().Which.IsPreview.Should().BeTrue();
+        (view.Tabs.All.Count, view.Form).Should().Be((1, state));
 
-        // Kept by a double-click on its row: the next pick opens a tab of its own.
-        view.List.KeepOpen(view.List.ProductTree.Find(pandesalId)!);
-        view.Tabs.Active!.IsPreview.Should().BeFalse();
+        // The window's +, and a pick there.
+        var other = view.ShowBlank(_ => true).Form;
         Click(state, view.List.ProductTree.Find(ensaymadaId)!);
-        var ensaymada = view.Form!;
-        await Settle.UntilAsync(ensaymada, () => ensaymada.SelectedProduct?.Id == ensaymadaId && ensaymada.AreDetailsReady);
-        view.Tabs.All.Select(tab => tab.Form).Should().Equal(state, ensaymada);
-        view.Tabs.Preview!.Form.Should().BeSameAs(ensaymada);
-
-        // An edit keeps the preview tab too: the next pick doesn't take its place.
-        ensaymada.EditingName = "Ensaymada Special";
-        Click(state, view.List.ProductTree.Find(mamonId)!);
-        var mamon = view.Form!;
-        await Settle.UntilAsync(mamon, () => mamon.SelectedProduct?.Id == mamonId && mamon.AreDetailsReady);
-        view.Tabs.All.Select(tab => tab.Form).Should().Equal(state, ensaymada, mamon);
-        ensaymada.EditingName.Should().Be("Ensaymada Special");
-
-        // A product open already shows in its own tab.
+        await Settle.UntilAsync(other, () => other.SelectedProduct?.Id == ensaymadaId && other.AreDetailsReady);
         Click(state, view.List.ProductTree.Find(pandesalId)!);
         view.Form.Should().BeSameAs(state);
-        view.Tabs.All.Should().HaveCount(3);
+        (view.Tabs.All.Count, other.EditingName).Should().Be((2, "Ensaymada"));
     });
 
     [Test]

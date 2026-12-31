@@ -1,7 +1,7 @@
 // One start of the app's window, seen from its page, for scripts/Compare-Benchmarks.ps1 -Window: started beside the
 // app, it waits for WebView2's debugging port, attaches, and marks when the sign-in panel can be typed into (the
-// database made ready, DatabaseReadiness) and, once it has signed in with the prepared database's password, when Raw
-// Materials' list shows. Each mark is taken in the page as the DOM changes (a MutationObserver), in Unix milliseconds
+// database made ready, DatabaseReadiness) and, once it has signed in with the prepared database's password, when its first
+// screen shows: Home's shortcuts, or Raw Materials' list in a build from before Home, which a comparison may start too. Each mark is taken in the page as the DOM changes (a MutationObserver), in Unix milliseconds
 // (performance.timeOrigin + performance.now()), not from paint: a web view off the screen may not paint at all.
 // Prints one line of JSON. playwright-core comes from NODE_PATH, as the run-tinapayanrms driver installs it.
 //
@@ -49,7 +49,7 @@ function mark(page, name) {
   const marked = again(() => page.evaluate((what) => new Promise((resolve) => {
     const holds = {
       signIn: () => !!document.querySelector('#sign-in-password'),
-      list: () => !!document.querySelector('.tree-row') && !document.querySelector('.details-pending') && !document.querySelector('#sign-in-password'),
+      list: () => !!document.querySelector('.home-shortcut, .tree-row') && !document.querySelector('.details-pending') && !document.querySelector('#sign-in-password'),
     }[what];
     const now = () => performance.timeOrigin + performance.now();
     if (holds()) {
@@ -78,7 +78,7 @@ async function describe(page) {
       address: location.href,
       signIn: !!document.querySelector('#sign-in-password'),
       said: [...document.querySelectorAll('.sign-in-error, .e-toast-content, [role=alert]')].map((e) => e.textContent.trim()).filter((t) => t),
-      rows: document.querySelectorAll('.tree-row').length,
+      rows: document.querySelectorAll('.home-shortcut, .tree-row').length,
       pending: document.querySelectorAll('.details-pending').length,
       title: document.title,
     })));

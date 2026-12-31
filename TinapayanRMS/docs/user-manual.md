@@ -159,12 +159,21 @@ The column heading changes to show which one you're looking at. Only the grams a
 
 - **The window** opens in the middle of the screen the mouse pointer is on. On a screen too small for it, it opens as large as the screen leaves room for, above the taskbar. Only one copy of the app opens on the PC at a time: opening it again brings the window that's open to the front. If it's open in another Windows sign-in on the PC, it says so and doesn't open (see [Troubleshooting](#14-troubleshooting-and-questions)).
 - **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
-- **The title bar**, along the top, has the app's name on the left (followed, in amber, by the database's name when the app has a database open other than the installed one: see [Databases](#databases)), and **Find**, **Lock**, **Back**, **Forward**, then **Minimize**, **Maximize** and **Close** on the right. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
-- **The activity bar**, the strip of icons down the left edge of the window, opens the screens: **Raw Materials**, **Sub-Recipes**, **Products**, **Reports** and **Price Simulator** from the top, and **Settings** (the gear) at the bottom, which opens over the screen you're on (see [Settings](#4-settings)). The screen you're on has its icon in sapphire, the app's blue-green, with a line of it beside it. Hold the pointer over an icon to see its name, in a tooltip to its right; the icon darkens while the pointer is on it. The other buttons and boxes have tooltips in the same look, which say in a line what they do: they show above (or below) what the pointer rests on. The screen showing has its icon darker, with a coloured line on its left.
+- **The title bar**, along the top, has the app's name on the left (followed, in amber, by the database's name when the app has a database open other than the installed one: see [Databases](#databases)), and **Find** and **Lock**, then **Minimize**, **Maximize** and **Close** on the right. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
+- **Home** is what the app opens on, and the first entry in the Menu. Along the top are shortcuts to what's used most.
+- **The Menu** (the three lines at the left, under the title bar, or **F10** anywhere) has everything the app does, by module: **General**, **Materials**, **Recipes**, **Pricing**, **Reports** and **Settings**. It opens on the module of the screen you're on. Point at a module to see what's in it, and click an entry to open it. From the keyboard, Up and Down move, Right goes to the entries, Left goes back, **Enter** opens one and **Esc** closes the Menu; so does a click anywhere else. A **New** entry starts a blank record from whatever screen you're on, with its name ready to be typed in the list. An entry that's a page of Settings, such as **Units of Measure**, opens it over the screen you're on.
+- **Tabs.** The tabs are along the top, beside the Menu. Whatever you pick, in the Menu, in Find, on Home or in a list, opens in the tab you're on, in place of what it shows. To keep what's there and open something else, click the **+** after the last tab first: it adds a tab with **Home** in it, to pick from. Click a tab to go to it: each stays as you left it, with what you've typed and its **Undo**.
+  - If the tab holds changes you haven't saved (a dot on it), you're asked before something else takes its place: **Yes** saves them, **No** throws them away, and **Cancel** stays.
+  - What you open from inside another screen gets a tab of its own beside it: a **Dependents** tile, a product or material in a report, a linked section's badge, or Sub-Recipes' **New Product**.
+  - A record is open in one tab at a time. Pick one that another tab has, and you go to that tab.
+  - The arrows before the tabs, or **Alt+Left** and **Alt+Right**, go back and forward through what the tab you're on has shown.
+  - **✕** closes a tab, asking first if it holds changes, and the one after it shows. The only tab has no ✕. From the keyboard, **Ctrl+Tab** goes to the next tab, **Ctrl+Shift+Tab** to the one before, and **Ctrl+W** closes the one showing.
+  - A tab keeps its screen's name, such as **Products**, whichever record you open in it. Point at it to see which one that is.
+  - With more tabs than fit, **‹** and **›** show after them: click one to scroll to the rest, or roll the mouse wheel over the tabs. At most **20** can be open: for another, close one first.
   - Each screen keeps its place until you close the app. **Raw Materials**, **Sub-Recipes** and **Products** keep every record you've opened, each in a tab of its own along the top, with what you've typed into it: going to another screen asks nothing, and coming back finds them as you left them (see [Editing and saving](#editing-and-saving)).
 - **Printing** opens the **Print** window over the screen you printed from, which stays as it was, changes not yet saved included. It shows the pages as they'll print, with **Print** and **Export to PDF** above them. Close it with its **✕** or **Esc** to go back to the screen (see [Printing recipes and costings](#8-printing-recipes-and-costings)).
-- **Back and Forward** (the arrows at the top right, or **Alt+Left** and **Alt+Right**) move between the screens and the record tabs you've shown, like a web browser. With Settings open, **Back** closes it and goes back a step on the screen under it. If the cursor was in a box when another record opens, the cursor leaves the box, so that you don't type over the record that just opened. Click the box again to type in it.
-- **Find** (the magnifier at the top right, before Back, or **Ctrl+K** from anywhere) looks up any raw material, sub-recipe or product by name and opens it on its own screen: in its tab if it's open already, otherwise in the preview tab. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter, so `ube ensay` finds *Ube Macapuno Ensaymada*. The closest names come first, with what each one is (Raw Material, Made Ingredient, Sub-Recipe or Product) and its category or role. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find, at the first press even with the Vim keys on. The best 50 matches are listed; type more of the name to narrow them. Your last search is still there the next time you open Find. A sub-recipe that belongs to one product isn't listed: find the product instead. Deleted products aren't listed either. Changes you haven't saved on the screen you leave stay in their tab.
+- With Settings open, **Back** closes it and goes back a step on the screen under it. If the cursor was in a box when another record opens, the cursor leaves the box, so that you don't type over the record that just opened. Click the box again to type in it.
+- **Find** (the magnifier at the top right, or **Ctrl+K** from anywhere) looks up any raw material, sub-recipe, product or screen by name and opens it in the tab you're on, or goes to the tab that has it. Type part of the name: every word you type has to be in the name, in any order, and capitals and accents don't matter, so `ube ensay` finds *Ube Macapuno Ensaymada*. The closest names come first, with what each one is (Raw Material, Made Ingredient, Sub-Recipe, Product or Screen) and its category, role or module. **Up** and **Down** pick one, **Enter** or a double-click opens it, and **Esc** closes Find, at the first press even with the Vim keys on. The best 50 matches are listed; type more of the name to narrow them. Your last search is still there the next time you open Find. A sub-recipe that belongs to one product isn't listed: find the product instead. Deleted products aren't listed either.
 - Changes made on one screen show up on another the next time you open it. What you change in Settings shows up on the screen under it as soon as you close Settings.
 - **Closing the window** closes the app. What you've saved is kept. If a raw material, sub-recipe or product open in a tab has changes you **haven't** saved, the app asks whether to save them first, for each with changes, whichever screen it's on (see [Editing and saving](#editing-and-saving)). While a save is still on its way, the window waits for it rather than ask. While **Settings → Backups** is backing up, copying or restoring, the window doesn't close, and a red notice says why: close it once that's done (a restore restarts the app by itself).
 - **Windows closing the app** (when you sign out, shut down or restart) works the same way. Setup doesn't close it: it says the app is open and waits for you to close it. If there are changes you haven't saved, or **Settings → Backups** is busy, the app stays open and asks its question (it comes back up first if it was minimized). When you're signing out or shutting down, Windows lists the app as keeping it waiting, with the reason (*A product, sub-recipe or raw material has changes you haven't saved.*): choose **Cancel** there, answer the app, then sign out or shut down again. **Sign out anyway** or **Shut down anyway** there closes the app without saving.
@@ -175,7 +184,7 @@ The app has one password, for whoever uses it: there's no user name.
 
 - **When the app opens** it asks for the password before it shows anything else: the whole window, under its title bar, is the sign-in page, with the app's name, the password box and the button in a column down the middle. Type it and press **Enter** or **Sign In**. The very first time, or after the password was cleared (see [Troubleshooting](#14-troubleshooting-and-questions)), it asks you to **set** one instead: type it in both boxes, at least 6 characters. Capitals, spaces and accents all count, exactly as typed. When the PC has more than one of the app's databases, the others are listed under the password box: press one to open it instead (see [Databases](#databases)). Each database has its own password.
 - **The first time the app opens on a PC**, PostgreSQL doesn't know it yet, so the sign-in page says **TinapayanRMS can't sign in to PostgreSQL on this PC yet** and asks for the password of PostgreSQL's *postgres* account, the one chosen when PostgreSQL was installed. Type it and press **Set Up**. The app makes its own account in PostgreSQL, keeps that account's password for your Windows user so it's never asked for again, and goes on to ask you to set the app's password. A wrong one says so, and changes nothing. If another Windows user of the PC set the app up first, it asks instead for the password of the app's account there, which is in that user's `%APPDATA%\postgresql\pgpass.conf`. If PostgreSQL isn't installed or isn't running, the page says so instead: install it, or start its service, then press **Try Again**.
-- **Lock** (the padlock at the top right, before Back) covers the window with the password box at once, for when you step away. Everything stays as you left it underneath, changes not yet saved included, and the password brings you back to it. A question the app was asking as it locked is answered No (or Cancel, and nothing is saved or thrown away), and a name being typed for it is cancelled, so nobody can answer it without the password: start it again once you're back. While it's locked, only the password box takes typing, and the title bar keeps just **Minimize**, **Maximize** and **Close**.
+- **Lock** (the padlock at the top right) covers the window with the password box at once, for when you step away. Everything stays as you left it underneath, changes not yet saved included, and the password brings you back to it. A question the app was asking as it locked is answered No (or Cancel, and nothing is saved or thrown away), and a name being typed for it is cancelled, so nobody can answer it without the password: start it again once you're back. While it's locked, only the password box takes typing, and the title bar keeps just **Minimize**, **Maximize** and **Close**.
 - **The window locks itself** after 15 minutes without a key press, a click, a scroll or a mouse movement in it. Change the time, or turn it off, in [Settings → Password and Lock](#password-and-lock). A backup running in Settings → Backups carries on while it's locked. Windows' print window counts as no movement in the app, so one left open is cancelled as the window locks, and nothing is printed: its preview doesn't stay on the screen for anyone to read. Sign in and press **Print** again to go on.
 - **A wrong password** says so, and the box empties. After five wrong ones in a row, the next try has to wait 30 seconds.
 - **Closing a locked window** still asks about changes you haven't saved, as it always does.
@@ -198,14 +207,13 @@ The **Raw Materials**, **Sub-Recipes** and **Products** lists are trees of folde
 - **Pickers** (the boxes with a ˅ arrow, such as Category, Role or Existing Sub-Recipe) can be typed into. Typing narrows the list to the names that contain what you typed, closest first: the name itself, then names starting with it, then names with a word starting with it, then the rest, so "salt" lists Sea Salt before Unsalted Butter. The closest is highlighted in blue, with a bar down its left side, and the box keeps just what you typed. **Enter** or **Tab** picks the highlighted name, so "marg" and Enter picks Margarine, and so does clicking somewhere else. **Down** and **Up** move the highlight through the list: the first press puts the highlighted name in the box, and each one after moves to the next. Before you type, the highlight is on the name the picker holds, or on an empty picker the first name, which Enter picks but Tab doesn't. The name under the mouse is the same blue, without the bar. **Backspace** takes off a letter at a time, and you can empty the picker to see the whole list. If what you typed matches nothing, or you leave the picker empty where a name is needed (a recipe line's ingredient), it shows what it had again once you leave it. **Esc** closes the list, and the picker keeps what it had. Clicking or tabbing into a picker selects its text, so what you type replaces it.
 - **An empty box is blank**: the label beside it says what goes in it, and many say more when you hold the pointer over them. A table with no lines yet is blank too. A box with no label keeps its words: the lists' search boxes and Find, and a picker that stands for an action, such as **Link instead…**.
 - **Number boxes take only numbers**, in the forms and in the tables alike: digits, commas between thousands, and one decimal point. A letter, a symbol or a second point doesn't appear when you press it. A box that holds a count, such as a quantity of pieces, takes no point either, and only a box whose figure can go below zero, such as the Price Simulator's **Change %**, takes a minus, at the start. Pasting or dropping a figure puts it in where the cursor is when it's one number, so `₱1,250.00` goes in as `1,250.00`; text with more than the number in it, such as `1/2` or `3 x 250 g`, and a figure the box can't take, such as `10-12` or a negative figure where none can go, is left out, and the box stays as it was.
-- **New** (the **+** under the list's search box) starts a blank record, in the preview tab. **Delete** asks before deleting anything, and closes the deleted record's tab.
-- **The buttons in a record's header show only their icons.** Point at one to see its name and what it does. The record's name is on its tab, not in the header.
-- **Each raw material, sub-recipe and product you open has a tab of its own** (see Raw Materials' [Tabs](#tabs), Sub-Recipes' [Tabs](#tabs-1) and Products' [Tabs](#tabs-2)), which keeps what you've typed, and its **Undo**, until you save it or close the tab. So going somewhere else asks nothing: picking another item in the list, **New**, **Copy**, another screen (from the activity bar, Find, a **Dependents** tile or another link), **Back** or **Forward** leave the changes in their tab.
-- **Changes you haven't saved are never thrown away without asking.** A message asks **Save changes to …?** when you close a tab that has them, and when you close the window, for each tab with changes, even one on another screen. **Clone**, **Create Variant** and **Apply Costing Defaults** ask too, before they work from a product with changes, since what they make or change is the product as saved. Reloading the page (**F5**) with changes not saved asks whether to leave instead.
+- **New** (the **+** under the list's search box) starts a blank record in the tab you're on. **Delete** asks before deleting anything, and leaves a blank one in the deleted record's place.
+- **The buttons in a record's header show only their icons.** Point at one to see its name and what it does. The record's name is in its **Name** box, and in its tab's tooltip.
+- **Changes you haven't saved are never thrown away without asking.** A message asks **Save changes to …?** before something else takes the place of a form that has them (another item picked in the list, **New**, another screen, **Back** or **Forward**), when you close its tab, and when you close the window, for each tab with changes. Going to another tab, or opening something in a tab of its own, asks nothing: the changes stay where they are. **Clone**, **Create Variant** and **Apply Costing Defaults** ask too, before they work from a product with changes, since what they make or change is the product as saved. Reloading the page (**F5**) with changes not saved asks whether to leave instead.
   - **Yes** saves them, then goes on. If the save is refused, for example because a field is missing, you stay, and the red notice says why.
-  - **No** throws them away, then goes on: the tab closes, or the product is put back as it was last saved. If it can't be put back, for example because the database isn't answering, the red notice says why and you stay.
+  - **No** throws them away, then goes on. If it can't be put back, for example because the database isn't answering, the red notice says why and you stay.
   - **Cancel** keeps them, and you stay where you were.
-  - The **Print** window doesn't ask, since it prints the item with your changes and leaves it as it was. Nor does **Copy**: on Sub-Recipes the copy holds them, and on Raw Materials it opens beside them.
+  - The **Print** window doesn't ask, since it prints the item with your changes and leaves it as it was. Nor does Sub-Recipes' **Copy**, as the copy holds them.
 - **If another PC saves the same record while you have it open**, your **Save** is refused, so neither of you overwrites the other without knowing. So is renaming or moving that record in the list while you have unsaved changes on it, in whichever tab it's open, showing or not (a move of several records, or of a folder, is refused if any one of them is). A red notice says so, and what you typed stays on the form. [Troubleshooting](#14-troubleshooting-and-questions) says what to do next.
 - A green notice confirms a save. A red notice explains anything the app refused, such as a missing field, a name already taken, or something that can't be deleted because it's in use. It also says when the app couldn't reach its database, or the database didn't answer in time. Nothing is saved then, and the screen keeps working: once the database answers again, try again, or pick the record again. A red notice stays until you close it or do something else, and goes when you open another item, answer **No** about unsaved changes, or leave the screen.
 - If something goes wrong that the app didn't expect, a red notice says what happened, the screen keeps working, and the details go in the [log files](#14-troubleshooting-and-questions). Nothing you haven't saved is lost. If it was worse than that, the screen gives way to a panel saying **Unexpected error**: press **Reopen**, and the screen comes back as it was, changes you haven't saved included. The other screens keep working meanwhile. Only rarely, a bar at the bottom of the window says the page needs reloading: see [Troubleshooting](#14-troubleshooting-and-questions).
@@ -226,7 +234,7 @@ The **Raw Materials**, **Sub-Recipes** and **Products** lists are trees of folde
 
 If you'd rather keep your hands on the keyboard, the app can be driven with keys like those of the Vim text editor. They're off until you turn them on in **Settings → Keyboard**, and the setting is only for you, on this computer.
 
-With them on, the keys work in two modes. The mode shows at the top right of the window, before the Back arrow:
+With them on, the keys work in two modes. The mode shows at the top right of the window:
 
 - **NORMAL**: letters move around the app and run commands. They don't type.
 - **INSERT**: what you type goes into the field or table cell, as usual.
@@ -247,7 +255,7 @@ While a picker's list is open, **Ctrl+J** and **Ctrl+K** move down and up it, li
 - **gg** and **G**: the first and last row.
 - **0** and **$**: the first and last column of a table, or the start and end of a field.
 - **J** and **K**: leave the list or table, for the control after it or before it.
-- **gt** and **gT**: the next and previous screen down the activity bar, round from the last to the first. With Settings open, they move through its tabs instead.
+- **gt** and **gT**: the next and previous of the window's tabs, round from the last to the first. With Settings open, they move through its tabs instead.
 - **H** and **L**: Back and Forward, like **Alt+Left** and **Alt+Right**.
 - **/**: the search box of the list on screen.
 - **f**: puts a small yellow label on everything you can click. Type a label to click its item. Esc takes the labels away.
@@ -284,7 +292,7 @@ Type **:**, then a command, then **Enter**. A bar opens at the bottom of the win
 - **:delete** deletes the one open, asking first.
 - **:e** and a name opens the one whose name matches. For example, **:e pandesal** opens Pandesal on the Products screen.
 - **:revert** throws away a product's changes since the last Save.
-- **:raw**, **:sub**, **:products**, **:reports** and **:simulator** switch screens. **:print** opens the Print window on the product of the Products tab showing, as its **Print** button does.
+- **:raw**, **:sub**, **:products**, **:reports** and **:simulator** switch screens, in the tab you're on. **:print** opens the Print window on the product showing, as its **Print** button does.
 - **:settings** opens Settings. While it's open, **:w**, **:new**, **:delete**, **:e** and **:revert** do nothing to the screen under it, and **:print** asks you to close Settings first.
 - **:help** lists every key.
 
@@ -314,7 +322,7 @@ You don't have to finish each list before moving on. You can add a category or u
 
 ## 4. Settings
 
-Open **Settings** from the gear at the bottom of the activity bar. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its pages are listed down its left in five groups, the same ones in TinapayanMMS and TinapayanSMS:
+Choose **All Settings** in the Menu, under **Settings**; the Menu has most of the pages by name too. It opens in a window of its own over the screen you're on, which stays as you left it, changes not yet saved included. Its pages are listed down its left in five groups, the same ones in TinapayanMMS and TinapayanSMS:
 
 | Group | Pages |
 |---|---|
@@ -535,20 +543,7 @@ If the database can't be reached, its card says so in amber, and the rest still 
 
 ## 5. Raw Materials
 
-The Raw Materials screen has the list of materials on the left, and to its right a tab for each material you open, with its details.
-
-### Tabs
-
-**Each material you open has a tab of its own**, along the top, as on the Sub-Recipes screen, so you can have several open at once and go between them. Each keeps what you've typed into it, and its **Undo**, while another shows, and while you're on another screen.
-
-- **A click on a material in the list** opens it in the **preview tab**, whose name is in *italics*. The next one you click takes the preview tab's place, so looking through the list doesn't fill the strip with tabs. A material that's open already just shows its own tab.
-- **To keep a tab open**, double-click the material in the list, or double-click its tab. A tab you type into is kept too: the next click in the list opens in a new preview tab beside it.
-- **New Raw Material** and **Copy** start the new material in the preview tab, so a tab with changes stays as it is. The screen opens on a blank new material, in the preview tab, as it always has.
-- **A dot (●) on a tab** means it has changes you haven't saved. Its **✕** comes back when you point at it.
-- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it. Closing the last one leaves a blank new one, which has no ✕ until you type in it.
-- **Back** and **Forward** go through the tabs you've shown, like a web browser. Going back to a material whose tab you've closed opens it again, in the preview tab.
-- **Delete** closes the deleted material's tab.
-- With every tab closed, the screen says so, with **New** beside it. Click a material in the list to open it.
+Choose **Raw Material List** in the Menu, under **Materials**. The materials are listed on the left, and the one you click shows to the right with its details. The screen opens on a blank new one.
 
 ### The list
 
@@ -571,7 +566,7 @@ The same commands are buttons under the search box: **New Raw Material**, **New 
 
 **A new made ingredient starts with its recipe.** A made ingredient is made from a recipe on the Sub-Recipes screen, so **New Made Ingredient Here** (or **New Raw Material** with a Made folder or a made ingredient highlighted) takes you there first:
 
-1. The Sub-Recipes screen opens on a new recipe, its tab titled *New recipe for a made ingredient*, with its name ready to be typed in the list.
+1. The Sub-Recipes screen opens in a tab beside this one, on a new recipe with its name ready to be typed in the list.
 2. Type the recipe's name and its lines, then press **Save**.
 3. Once it's saved, the **Make In-House Ingredient** prompt opens by itself: the name starts as the recipe's, the **Category** is the Made folder you started from, and **Weight Loss %** starts at 3%. Press **OK** and the made ingredient is saved and opens on the Raw Materials screen.
 
@@ -581,11 +576,11 @@ To make a made ingredient from a recipe that's already written, use **Make In-Ho
 
 Dragging materials onto another category moves them straight away. A material can't be dragged into a category of another type, so a made ingredient only drops into a Made category, and nothing else does.
 
-**Copy** starts a new material from the one you right-clicked, named after it with *Copy* on the end (*Disposable Spoon* becomes *Disposable Spoon Copy*, or *Disposable Spoon Copy 2* if that name is taken). Only its type, its category and its base unit come with it. Its prices, cost buffer and the rest start empty, as for **New**. A copy of a made ingredient is a made ingredient in the same Made category, but you still pick its sub-recipe. Change the name if you like, fill in the rest, then press **Save**: nothing is saved until you do. The copy opens in the preview tab, so a tab with unsaved changes stays as it is.
+**Copy** starts a new material from the one you right-clicked, named after it with *Copy* on the end (*Disposable Spoon* becomes *Disposable Spoon Copy*, or *Disposable Spoon Copy 2* if that name is taken). Only its type, its category and its base unit come with it. Its prices, cost buffer and the rest start empty, as for **New**. A copy of a made ingredient is a made ingredient in the same Made category, but you still pick its sub-recipe. Change the name if you like, fill in the rest, then press **Save**: nothing is saved until you do. The copy takes the place of what shows, whose changes you haven't saved are asked about first.
 
 ### The header
 
-At the top are **Save**, **Undo**, **Redo** and **Delete**, as icons: point at one to see its name. The material's name is on its tab, and **New Raw Material** is under the list's search box. Below them are these figures:
+At the top are **Save**, **Undo**, **Redo** and **Delete**, as icons: point at one to see its name. **New Raw Material** is under the list's search box. Below them are these figures:
 
 - **Base Unit**: *gram (g)* for an ingredient.
 - **Current Cost per …**: the true cost, as last saved. For a purchased material it's the price in **Basis** (the highest price unless you pick a brand), per the unit it's shown in.
@@ -593,7 +588,7 @@ At the top are **Save**, **Undo**, **Redo** and **Delete**, as icons: point at o
 - **Total Weight** and **Total Cost**, for a made ingredient only: what its batch yields after weight loss, and what that batch costs.
 - **Last Updated**: when the material was last saved, and when its cost last changed.
 
-**Delete** removes the material with its prices, and closes its tab. While anything uses it, it stays, and the message names each one and how it uses it: a recipe or packaging set with it in its lines, a product with it in its packaging or as an add-in, a made ingredient with it as an add-in, or an ingredient linked to it. Take it out of those first.
+**Delete** removes the material with its prices. While anything uses it, it stays, and the message names each one and how it uses it: a recipe or packaging set with it in its lines, a product with it in its packaging or as an add-in, a made ingredient with it as an add-in, or an ingredient linked to it. Take it out of those first.
 
 Below the figures are the fields you fill in:
 
@@ -723,18 +718,7 @@ The Sub-Recipes screen keeps the sub-recipes that products **link**: shared doug
 
 Sections that belong to a single product, in a product-owned role, aren't listed here. They're edited in that product's recipe instead.
 
-### Tabs
-
-The list is on the left. To its right, **each sub-recipe you open has a tab of its own**, along the top, as in Visual Studio Code, so you can have several open at once and go between them. Each keeps what you've typed into it, and its **Undo**, while another shows, and while you're on another screen.
-
-- **A click on a sub-recipe in the list** opens it in the **preview tab**, whose name is in *italics*. The next one you click takes the preview tab's place, so looking through the list doesn't fill the strip with tabs. A sub-recipe that's open already just shows its own tab.
-- **To keep a tab open**, double-click the sub-recipe in the list, or double-click its tab. A tab you type into is kept too: the next click in the list opens in a new preview tab beside it.
-- **New Sub-Recipe** starts a blank new sub-recipe in the preview tab, so a tab with changes stays as it is. The screen opens on a blank new one, in the preview tab, as it always has.
-- **A dot (●) on a tab** means it has changes you haven't saved. Its **✕** comes back when you point at it.
-- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it. Closing the last one leaves a blank new one, which has no ✕ until you type in it.
-- **Back** and **Forward** go through the tabs you've shown, like a web browser. Going back to a sub-recipe whose tab you've closed opens it again, in the preview tab.
-- **Delete** closes the deleted sub-recipe's tab.
-- With every tab closed, the screen says so, with **New** beside it. Click a sub-recipe in the list to open it.
+Choose **Sub-Recipe List** in the Menu, under **Recipes**. The sub-recipes are listed on the left, and the one you click shows to the right. The screen opens on a blank new one.
 
 ### The list
 
@@ -775,7 +759,7 @@ If the sub-recipe is open in a tab with changes you haven't saved, save or undo 
 
 ### The form
 
-Each tab holds the sub-recipe's form, which has two cards. The header at the top holds **Copy**, **New Product**, **Make In-House Ingredient**, **Save**, **Undo**, **Redo**, **Print** and **Delete**, as icons: point at one to see its name. **Make In-House Ingredient** does what the list's menu item does (see *Make In-House Ingredient*), for the recipe the tab shows; it isn't offered for a packaging set, or for a new sub-recipe that isn't saved yet. The sub-recipe's name is on its tab, and **New Sub-Recipe** is under the list's search box. Then:
+The form has two cards. The header at the top holds **Copy**, **New Product**, **Make In-House Ingredient**, **Save**, **Undo**, **Redo**, **Print** and **Delete**, as icons: point at one to see its name. **Make In-House Ingredient** does what the list's menu item does (see *Make In-House Ingredient*), for the recipe showing; it isn't offered for a packaging set, or for a new sub-recipe that isn't saved yet. **New Sub-Recipe** is under the list's search box. Then:
 
 - **Batch Weight**, **Batch Cost** and **Cost per g**, worked out from the lines as you type.
 - **Name** and **Role**.
@@ -811,22 +795,7 @@ A sub-recipe can't be switched between a recipe role and the Packaging role once
 
 ## 7. Products
 
-The Products screen has the product list on the left, and to its right a tab for each product you open, with its header, its details, and five tabs of its own along the bottom: **Recipe**, **Costing**, **Clone**, **History** and **Extra Info**. A product not saved yet has no Clone or History.
-
-### Tabs
-
-**Each product you open has a tab of its own**, along the top, as on the Raw Materials and Sub-Recipes screens, so you can have several open at once and go between them. Each keeps what you've typed into it, its **Undo**, the tab it was on along the bottom, and **Unbuffered**, while another shows, and while you're on another screen.
-
-- **A click on a product in the list** opens it in the **preview tab**, whose name is in *italics*. The next one you click takes the preview tab's place, so looking through the list doesn't fill the strip with tabs. A product that's open already just shows its own tab.
-- **To keep a tab open**, double-click the product in the list, or double-click its tab. A tab you type into is kept too: the next click in the list opens in a new preview tab beside it.
-- **New Product** and **New Composite Product** start the new product in the preview tab, so a tab with changes stays as it is. So does Sub-Recipes' **New Product**. The screen opens on a blank new product, in the preview tab, as it always has.
-- **Clone** and **Create Variant** open the new product in a tab of its own, beside the one it came from.
-- **A dot (●) on a tab** means it has changes you haven't saved. Its **✕** comes back when you point at it.
-- **The tab's ✕ closes it.** If it has changes you haven't saved, it shows and asks **Save changes to …?**: **Yes** saves them and closes the tab, **No** throws them away and closes it, and **Cancel** keeps the tab open. Closing the tab showing shows the one before it. Closing the last one leaves a blank new one, which has no ✕ until you type in it.
-- **Back** and **Forward** go through the tabs you've shown, like a web browser. Going back to a product whose tab you've closed opens it again, in the preview tab.
-- **Delete** closes the deleted product's tab. **Restore** opens the product it brings back in the preview tab.
-- With every tab closed, the screen says so, with **New** beside it. Click a product in the list to open it.
-- **Print**, and the Vim keys' `:print`, print the product of the tab showing.
+Choose **Product List** in the Menu, under **Recipes**. The products are listed on the left, and the one you click shows to the right with its header, its details, and five tabs along the bottom: **Recipe**, **Costing**, **Clone**, **History** and **Extra Info**. A product not saved yet has no Clone or History.
 
 ### The list
 
@@ -878,7 +847,7 @@ A ⚠ after a product's name means its **Current Price** earns less than the **M
 
 ### The header
 
-The header has **Save**, **Undo**, **Redo**, **Revert**, **Print**, **Export to PDF**, **Unbuffered** and **Delete**, as icons: point at one to see its name. The product's name is on its tab, and **New Product** and **New Composite Product** are under the list's search box. Below them are these figures, all **per sellable unit**:
+The header has **Save**, **Undo**, **Redo**, **Revert**, **Print**, **Export to PDF**, **Unbuffered** and **Delete**, as icons: point at one to see its name. **New Product** and **New Composite Product** are under the list's search box. Below them are these figures, all **per sellable unit**:
 
 - **Material Cost**: sub-recipes plus packaging. For a composite product, its products' recipe cost and its own sub-recipes, plus its own packaging, and its products' packaging too when it includes theirs.
 - **Base Cost**: materials plus wastage, labour, overhead and administrative.
@@ -907,7 +876,7 @@ A **No piece size** badge in the header means a section of the recipe has neithe
 
 Deleting a product asks first, then moves it to the **Deleted** folder at the bottom of the list. Nothing of it is lost there: its recipe, packaging, costing, stage, folder and category are all kept. Until you restore it, no picker, report, print or Price Simulator includes it, and the copy the shop's other apps keep through the Recipe API leaves it out.
 
-- **Restore** (right-click it in the Deleted folder) puts it back in its folder and opens it in the preview tab. If its folder was deleted in the meantime, it comes back where that folder's products went. If its category was deleted, it comes back uncategorized.
+- **Restore** (right-click it in the Deleted folder) puts it back in its folder and opens it. If its folder was deleted in the meantime, it comes back where that folder's products went. If its category was deleted, it comes back uncategorized.
 - **Delete Permanently** asks first and can't be undone. The product's own sub-recipes are deleted with it. Its linked sub-recipes stay on the Sub-Recipes screen. Deleting a composite product leaves the products it holds as they are.
 - A deleted product **still holds everything it uses**, so it can come back whole. A sub-recipe it links, an ingredient in its recipe, or a product it holds or whose packaging it links can't be deleted until you delete the deleted product permanently. **Dependents** tiles and refusal messages name it with "(deleted)" after its name. Clicking its tile picks it in the Deleted folder.
 - A deleted product keeps its name, so no other product can take that name until it's deleted permanently.
@@ -1091,7 +1060,7 @@ A section that's this product's own shows in the variant with a badge such as "E
 
 While a variant links one of this product's own sub-recipes, this product can't remove that sub-recipe and can't be deleted. Make a copy of it in the variant, or remove it there, first.
 
-The category, Quantity Required, Current Price and costing percentages are copied with both. The new product starts in Innovation, opens in a tab of its own, and you can change its piece sizes. Both copy the product as saved: if it has changes you haven't saved, you're asked about them first. Its History tab starts with one version that says where it came from (see [History tab](#history-tab)).
+The category, Quantity Required, Current Price and costing percentages are copied with both. The new product starts in Innovation and opens in place of the one it came from, and you can change its piece sizes. Both copy the product as saved: if it has changes you haven't saved, you're asked about them first. Its History tab starts with one version that says where it came from (see [History tab](#history-tab)).
 
 A composite product's clone or variant is a composite too, holding the same products at the same quantities. A clone copies its own sections and a variant links them, as for any product.
 
@@ -1176,7 +1145,7 @@ Under each product's title are when it was last updated, when it was printed, an
 
 While the Products screen shows unbuffered costs, everything printed, a single product or a set, is at the materials' true costs. Each product's page says **Unbuffered costs** under its title and over its costing.
 
-Close the Print window with its **✕** at the top right, or **Esc**: the Products screen is as you left it, changes not yet saved included. Going to another screen (Back, **Alt+Left**, or the activity bar) closes it too.
+Close the Print window with its **✕** at the top right, or **Esc**: the Products screen is as you left it, changes not yet saved included. Going back (**Alt+Left**) closes it too.
 
 ### Exporting a product to PDF
 
@@ -1190,7 +1159,7 @@ A production plan prints from the shop's planning app: see [Production Plan](#11
 
 ## 9. Reports
 
-There are five reports, along the top of Reports: **Product Cost Summary**, **Raw Materials Price Summary**, **Cost Buffers**, **Cost Drivers** and **Margin Erosion**. Each opens on its own, so Back returns to the one before, and each is a table you can read but not edit (Cost Buffers has one button that changes buffered costs, after asking). The figures are worked out again each time you open Reports, so they always use today's prices.
+There are five reports, each an entry of its own in the Menu, under **Reports**: **Product Cost Summary**, **Raw Materials Price Summary**, **Cost Buffers**, **Cost Drivers** and **Margin Erosion**. Each is a table you can read but not edit (Cost Buffers has one button that changes buffered costs, after asking). The figures are worked out again each time you open Reports, so they always use today's prices.
 
 Click a heading to sort by it, again to turn the order about, and once more to put the rows back. The funnel in a heading filters: tick the values to show, or type in its search and press **Enter** to show only the rows with that text there, any that come later included. A filled funnel marks a column that's filtered; **All** in its list shows every row again. The order and the filters stay as you left them, for you on this computer: Reports opens with them the next time you open the app.
 
@@ -1301,7 +1270,7 @@ It prints on the paper in [Settings → Printing](#printing), with the shop's he
 
 ## 10. Price Simulator
 
-The **Price Simulator** shows what raw material price changes would do to every product, before they happen. It never changes a real price, and nothing else in the app changes. The changes you try last until you close the window or reload the page, unless you save them as a scenario.
+The **Price Simulator** (in the Menu, under **Pricing**) shows what raw material price changes would do to every product, before they happen. It never changes a real price, and nothing else in the app changes. The changes you try stay when its tab closes, until you close the window or reload the page, unless you save them as a scenario.
 
 ### Price Changes
 
@@ -1530,7 +1499,7 @@ Plan it in the shop's planning app: see [Production Plan](#11-production-plan).
 
 ### See what a price rise would do
 
-1. Open the **Price Simulator** from the activity bar.
+1. Choose **Price Simulator** in the Menu, under **Pricing**.
 2. In the top table, pick the raw material and type its **Change %**, such as **8**, or its **New Price**.
 3. Tick **Only affected products** and sort by **Simulated Markup %**.
 4. Read **Price to Keep Markup** for what to charge to keep each product's markup. Change a product's **Current Price** on **Products**.

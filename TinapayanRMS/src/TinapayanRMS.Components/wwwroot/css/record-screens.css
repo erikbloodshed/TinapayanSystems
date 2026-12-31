@@ -1,7 +1,4 @@
-/* ---- A record view's tabs (Shared/RecordTabStrip), over the form of the one showing, as Visual Studio Code's editors:
-   a darker strip, the tab showing in the card's colour under a line of the accent, the preview tab's name in italics, and
-   a dot for unsaved changes where the ✕ is, the ✕ under the pointer. A tab's ✕ shows on the tab showing or under the
-   pointer. ---- */
+/* ---- A record screen's list, beside the form of the record showing. ---- */
 
 .tree-card {
     width: 363px;

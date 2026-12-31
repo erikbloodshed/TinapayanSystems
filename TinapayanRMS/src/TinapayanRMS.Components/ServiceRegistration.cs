@@ -7,7 +7,9 @@ using Tinapayan.Shared.Postgres;
 using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Components.Workspace;
 using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Infrastructure;
@@ -34,6 +36,7 @@ using TinapayanRMS.UseCases.RawMaterials;
 using TinapayanRMS.UseCases.Reports;
 using TinapayanRMS.UseCases.Settings;
 using TinapayanRMS.UseCases.SubRecipes;
+using TinapayanRMS.Components.Layout;
 using TinapayanRMS.Components.Printing;
 using TinapayanRMS.Components.Shared;
 using TinapayanRMS.Components.Vim;
@@ -130,12 +133,8 @@ public static class ServiceRegistration
         services.AddScoped<MainWindowState>();
         services.AddScoped<RawMaterialsState>();
         services.AddScoped<SubRecipesState>();
-
-        // A record view's open forms, every tab's, which the window asks about as it closes (UnsavedChangesGuard).
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<RawMaterialsState>());
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<SubRecipesState>());
         services.AddScoped<ProductsState>();
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<ProductsState>());
+        AddMenuAndTabs(services);
         services.AddScoped<ReportsState>();
         services.AddScoped<QuickFindState>();
         services.AddScoped<PriceSimulatorState>();
@@ -177,6 +176,18 @@ public static class ServiceRegistration
         services.AddScoped<IPagePrinter, WebViewPagePrinter>();
 
         return services;
+    }
+
+    /// <summary>
+    /// The Menu, and the window's tabs (the repository's docs/adr/0020-one-way-around-the-apps.md), with the screens whose
+    /// forms they hold, which the window asks about as it closes. Apart from AddTinapayanRMS, which is at what CA1506 allows.
+    /// </summary>
+    private static void AddMenuAndTabs(IServiceCollection services)
+    {
+        services.AddWorkspace(MenuModules.All);
+        services.AddRecordView<RawMaterialsState, RawMaterialForm, SavedVersionCheck>("raw-materials");
+        services.AddRecordView<SubRecipesState, SubRecipeForm, SavedVersionCheck>("sub-recipes");
+        services.AddRecordView<ProductsState, ProductForm, SavedVersionCheck>("products");
     }
 
     /// <summary>The data's safety: the day's backup, and Settings' Backups, Start Over and Databases pages.</summary>

@@ -232,7 +232,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     /// <summary>
     /// ITabForm: the product the tab is for, as its tab and its address know it: the one picked, from the pick on, not only
-    /// once its details are read (<see cref="EditingId"/>), or a link opening another in the preview tab gave the tab the one
+    /// once its details are read (<see cref="EditingId"/>), or a link opening another in its place gave the tab the one
     /// before's address meanwhile.
     /// </summary>
     public int RecordId => SelectedProduct?.Id ?? EditingId;
@@ -507,7 +507,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// <summary>The view's load: its lists read again, and every open form kept as it is (ProductsState.LoadCommand).</summary>
     public ScreenCommand LoadCommand => _view.LoadCommand;
 
-    /// <summary>The view's New: a new product, in the preview tab or a tab of its own (ProductsState.NewCommand).</summary>
+    /// <summary>The view's New: a new product (ProductsState.NewCommand).</summary>
     public ScreenCommand NewCommand => _view.NewCommand;
 
     /// <summary>The view's New composite product: a new product made of other products, with its own packaging and toppings or fillings (ProductsState.NewCompositeCommand).</summary>
@@ -1032,7 +1032,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         return true;
     }
 
-    /// <summary>IRecordScreen, for the Vim command line's <c>:e name</c>: the view opens it, in its tab or the preview tab.</summary>
+    /// <summary>IRecordScreen, for the Vim command line's <c>:e name</c>: the view opens it, as a pick in the list does.</summary>
     bool IRecordScreen.OpenByName(string text) => _view.OpenByName(text);
 
     /// <summary>
