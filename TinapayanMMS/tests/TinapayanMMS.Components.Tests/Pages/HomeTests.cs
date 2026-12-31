@@ -1,7 +1,7 @@
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using TinapayanMMS.Components.Layout;
+using Tinapayan.Shared.Components.Workspace;
 using TinapayanMMS.Components.Pages;
 using TinapayanMMS.Components.Tests.Fixtures;
 using TinapayanMMS.Domain.Enums;

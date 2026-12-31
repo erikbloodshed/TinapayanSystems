@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Components;
 using Tinapayan.Shared.Components.Settings;
 
-namespace TinapayanMMS.Components.Layout;
+namespace Tinapayan.Shared.Components.Workspace;
 
 /// <summary>
-/// The Menu (MainMenu, from the title bar's button or F10): whether it's open, on which module, and what whoever is signed in
+/// The Menu (MainMenu, from the button in the row over the screen or F10): whether it's open, on which module, and what whoever is signed in
 /// has in it. One per page the window loads.
 /// </summary>
-public sealed class MainMenuState(NavigationManager navigation, SettingsSections settings, IServiceProvider services)
+public sealed class MainMenuState(AppMenu menu, NavigationManager navigation, SettingsSections settings, IServiceProvider services)
 {
     /// <summary>The entry of the screen the Menu was opened on, if it has one.</summary>
     private MenuEntry? _openedOn;
@@ -21,16 +21,16 @@ public sealed class MainMenuState(NavigationManager navigation, SettingsSections
     public bool IsOpen => Showing is not null;
 
     /// <summary>The modules with an entry the user may see.</summary>
-    public IReadOnlyList<MenuModule> Modules => [.. AppMenu.Modules.Where(module => GroupsOf(module).Count > 0)];
+    public IReadOnlyList<MenuModule> Modules => [.. menu.Modules.Where(module => GroupsOf(module).Count > 0)];
 
     /// <summary>The entries of <paramref name="module"/> the user may see, in their groups; a group with none is left out.</summary>
     public IReadOnlyList<IReadOnlyList<MenuEntry>> GroupsOf(MenuModule module) =>
-        [.. module.Groups.Select(group => group.Where(entry => entry.IsListed(services)).ToList()).Where(group => group.Count > 0)];
+        [.. module.Groups.Select(group => group.Where(entry => entry.IsAllowed(services)).ToList()).Where(group => group.Count > 0)];
 
     /// <summary>Whether <paramref name="entry"/> is the screen showing, a record of its own included.</summary>
     public bool IsShowing(MenuEntry entry) => entry.IsAt(navigation.ScreenPath());
 
-    private MenuEntry? ScreenShowing => AppMenu.ScreenAt(navigation.ScreenPath());
+    private MenuEntry? ScreenShowing => menu.ScreenAt(navigation.ScreenPath());
 
     public void Toggle()
     {

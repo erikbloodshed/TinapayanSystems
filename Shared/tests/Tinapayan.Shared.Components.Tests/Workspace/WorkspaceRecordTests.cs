@@ -4,106 +4,16 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Serilog;
 using Tinapayan.Shared.Components.Controls;
-using Tinapayan.Shared.Components.Settings;
+using Tinapayan.Shared.Components.Workspace;
 using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Presentation.Screens;
-using TinapayanMMS.Components.Layout;
-using TinapayanMMS.Components.Tests.Fixtures;
-using TinapayanMMS.Presentation.Shared;
-using ILogger = Serilog.ILogger;
 
-namespace TinapayanMMS.Components.Tests.Layout;
+namespace Tinapayan.Shared.Components.Tests.Workspace;
 
 /// <summary>The window's tabs over a record view and its page, which moves the address as the records shown change (RecordViewBase).</summary>
 public class WorkspaceRecordTests
 {
-    private static readonly ILogger Log = new LoggerConfiguration().CreateLogger();
-
-    private sealed class Note() : ScreenState(Log), ITabForm, IDisposable
-    {
-        public int RecordId { get; set => RaiseAndSetIfChanged(ref field, value); }
-
-        public string TabTitle => RecordId == 0 ? "New note" : $"Note {RecordId}";
-
-        public bool HasUnsavedChanges { get; set => RaiseAndSetIfChanged(ref field, value); }
-
-        // Saved, a new one is note 50.
-        public Task<bool> ResolveUnsavedChangesAsync(bool revert) => AskAboutUnsavedChangesAsync(
-            HasUnsavedChanges,
-            TabTitle,
-            () =>
-            {
-                (RecordId, HasUnsavedChanges) = (RecordId == 0 ? 50 : RecordId, false);
-                return Task.FromResult(true);
-            },
-            () =>
-            {
-                HasUnsavedChanges &= !revert;
-                return Task.CompletedTask;
-            });
-
-        public void FollowOwnSaveOf(IEnumerable<int> ids)
-        {
-        }
-
-        public void Dispose()
-        {
-        }
-    }
-
-    private sealed class Notes : RecordViewState<Note>
-    {
-        public Notes()
-            : base(Log)
-        {
-            LoadCommand = new ScreenCommand(async () =>
-            {
-                await Reading;
-                OpenRecordWaiting();
-            });
-            OpenBlank();
-        }
-
-        protected override Action<Note> StartBlank => static note => note.RecordId = 0;
-
-        public override ScreenCommand LoadCommand { get; }
-
-        public override ScreenCommand NewCommand => NothingToDo;
-
-        protected override Note NewForm() => new();
-
-        public override bool OpenByName(string text) => false;
-
-        /// <summary>The list being read: until it's done, no record is found.</summary>
-        public Task Reading { get; set; } = Task.CompletedTask;
-
-        private readonly HashSet<int> _deleted = [];
-
-        // There's none past 90.
-        public override void OpenRecord(int id)
-        {
-            var isFound = id <= 90 && !_deleted.Contains(id) && Reading.IsCompleted;
-            RecordToOpen = isFound ? null : id;
-            if (isFound)
-            {
-                OpenInTab(id, keep: false, note => note.RecordId = id);
-            }
-        }
-
-        public void Keep(int id) => OpenInTab(id, keep: true, note => note.RecordId = id);
-
-        public Task NewAsync() => AfterUnsavedChangesAsync(() => OpenDraft(static note => note.RecordId = 0));
-
-        /// <summary>Deletes note <paramref name="id"/>, the question answered Yes.</summary>
-        public async Task DeleteAsync(int id)
-        {
-            using var yes = ConfirmDelete.RegisterHandler(question => question.SetOutput(true));
-            await DeleteRecordAsync(id, null, "Delete it?", () => Task.FromResult(_deleted.Add(id)));
-        }
-    }
-
     private sealed class NotesPage : RecordViewBase<Notes, Note>
     {
         protected override string AddressRoot => "items";
@@ -136,23 +46,21 @@ public class WorkspaceRecordTests
 
     private sealed class Window : IAsyncDisposable
     {
-        private readonly BunitContext _context = AppServices.NewContext();
+        private readonly BunitContext _context = TestShop.NewContext();
         private readonly NavigationManager _navigation;
         private readonly IRenderedComponent<Router> _router;
 
         public Window()
         {
-            _context.Services.AddSingleton(Notes);
             _context.Services.GetRequiredService<AppLock>().Unlock();
             _navigation = _context.Services.GetRequiredService<NavigationManager>();
             _navigation.NavigateTo("home");
+            Notes = _context.Services.GetRequiredService<Notes>();
             _router = _context.Render<Router>();
-            Workspace = new(
-                _navigation, [new RecordWorkspaceView<Note>("items", Notes)], _context.Services.GetRequiredService<Confirmations>(), new Notices(),
-                _context.Services.GetRequiredService<SettingsSections>());
+            Workspace = _context.Services.GetRequiredService<WorkspaceState>();
         }
 
-        public Notes Notes { get; } = new();
+        public Notes Notes { get; }
 
         public WorkspaceState Workspace { get; }
 
@@ -208,11 +116,7 @@ public class WorkspaceRecordTests
             tabs,
             answer);
 
-        public async ValueTask DisposeAsync()
-        {
-            Workspace.Dispose();
-            await _context.DisposeAsync();
-        }
+        public ValueTask DisposeAsync() => _context.DisposeAsync();
     }
 
     [Test]

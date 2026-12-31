@@ -3,11 +3,11 @@
 @inject IJSRuntime JS
 @inject Serilog.ILogger Logger
 
-@* The window's tabs (docs/adr/0058), each with its screen's name, the same whichever record it shows (its tooltip says which), and
-   the icon of the screen's module, the one showing marked. They look as a record view's own strip does in the other apps
+@* The window's tabs (docs/adr/0020-one-way-around-the-apps.md), each with its screen's name, the same whichever record it shows (its tooltip says which), and
+   the icon of the screen's module, the one showing marked. They look as a record view's own strip does where the window has none
    (RecordTabStrip, whose styles they have): a dot for unsaved changes where the ✕ is, the ✕ coming back under the pointer. Ctrl+Tab
    and Ctrl+Shift+Tab go through them, Ctrl+W closes the one showing, and Alt+Left and Alt+Right (a mouse's own buttons too) go back
-   and forward in it. With more than fit, two buttons after them scroll them (docs/adr/0059). The + opens a Home in another. *@
+   and forward in it. With more than fit, two buttons after them scroll them. The + opens a Home in another. *@
 @{
     // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
     _redraws?.Drawn();
@@ -71,7 +71,7 @@
     // With more tabs than fit, the one showing is scrolled to as it comes to show, and as what's picked in it gives it a longer name.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && await JS.InvokeAsync<IJSObjectReference>("import", "./_content/TinapayanMMS.Components/workspace-tabs.js") is { } script)
+        if (firstRender && await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Tinapayan.Shared.Components/workspace-tabs.js") is { } script)
         {
             await script.InvokeVoidAsync("scrollTabs", _strip);
             _self = DotNetObjectReference.Create(this);

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Components.Workspace;
 using Tinapayan.Shared.Testing.Components;
 using TinapayanMMS.Components.Layout;
 using TinapayanMMS.Components.Tests.Fixtures;

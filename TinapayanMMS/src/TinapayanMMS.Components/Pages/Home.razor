@@ -1,12 +1,11 @@
 @page "/home"
 @page "/home/{Number:int}"
-@using TinapayanMMS.Components.Layout
 @using TinapayanMMS.UseCases.Purchasing
 @using TinapayanMMS.UseCases.Reports
 @inherits ScreenBase<HomeState>
 @implements IReloadsOnChanges
 @inject IServiceProvider Provider
-@inject MainMenuState Menu
+@inject AppMenu Menu
 @inject CurrentUserState CurrentUser
 @inject Serilog.ILogger Logger
 
@@ -16,15 +15,7 @@
    what's waiting: the items low on stock and the orders with goods still to come. Each only for whoever may see it.
    What's picked takes the place of this Home in its tab (WorkspaceState). *@
 <div class="home">
-    <nav class="home-shortcuts" aria-label="Shortcuts">
-        @foreach (var entry in Shortcuts)
-        {
-            <button @key="entry" type="button" class="home-shortcut" @onclick="() => Menu.ChooseAsync(entry)">
-                <Icon Of="entry.Icon" />
-                <span>@entry.Label</span>
-            </button>
-        }
-    </nav>
+    <HomeShortcuts Entries="Menu.ShortcutsFor(Provider)" />
     <div class="home-tables">
         @if (State!.CanSeeLowStock)
         {
@@ -54,9 +45,6 @@
 
     /// <summary>Which of the Home tabs it is, by its address; every one shows the same.</summary>
     [Parameter] public int? Number { get; set; }
-
-    private IEnumerable<MenuEntry> Shortcuts =>
-        AppMenu.Modules.SelectMany(module => module.Groups).SelectMany(group => group).Where(entry => entry.OnHome && entry.IsListed(Provider));
 
     protected override ScreenCommand? LoadCommand => State?.LoadCommand;
 

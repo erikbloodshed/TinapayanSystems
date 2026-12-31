@@ -5,9 +5,9 @@
 @inject NavigationManager Navigation
 
 @* The Menu, as inFlow's: one panel over the screen, always the same size, the modules down its left and the entries of the
-   one showing on the right, that module in the accent's tint. It opens on the module of the screen showing, from the title
-   bar's button or F10. Pointing at a module shows its entries once the pointer has rested on it, so one crossed on the way to
-   an entry shows nothing. Up and Down go round the modules, or the entries; Right and Left go between the two. An entry
+   one showing on the right, that module in the accent's tint. It opens on the module of the screen showing, from the
+   button in the row over the screen or F10. Pointing at a module shows its entries once the pointer has rested on it, so one
+   crossed on the way to an entry shows nothing. Up and Down go round the modules, or the entries; Right and Left go between the two. An entry
    chosen, Esc, a click anywhere else, the cursor leaving it or a move to another screen (Alt+Left) closes it; what it takes to
    know of these outside the panel is main-menu.js's. *@
 @{
@@ -51,7 +51,7 @@
 }
 
 @code {
-    /// <summary>The title bar's button, which takes the cursor back as Esc closes the Menu.</summary>
+    /// <summary>The button of the row over the screen, which takes the cursor back as Esc closes the Menu.</summary>
     public const string ButtonId = "main-menu-button";
 
     // How long the pointer rests on a module before its entries show.
@@ -90,7 +90,7 @@
         if (firstRender)
         {
             _self = DotNetObjectReference.Create(this);
-            _script = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/TinapayanMMS.Components/main-menu.js");
+            _script = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Tinapayan.Shared.Components/main-menu.js");
             if (_script is not null && !_disposed)
             {
                 _watch = await _script.InvokeAsync<IJSObjectReference>("watchMenu", _self).KeepUnlessGoneAsync(() => _disposed);

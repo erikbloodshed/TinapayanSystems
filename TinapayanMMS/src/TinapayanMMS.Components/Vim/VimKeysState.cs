@@ -1,9 +1,9 @@
 using Tinapayan.Shared.Components.Controls;
 using Tinapayan.Shared.Components.Vim;
+using Tinapayan.Shared.Components.Workspace;
 using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Components.Settings;
-using TinapayanMMS.Components.Layout;
 using TinapayanMMS.Components.Printing;
 using TinapayanMMS.Presentation.Reports;
 using TinapayanMMS.Presentation.Settings;

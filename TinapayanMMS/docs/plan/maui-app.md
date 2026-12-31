@@ -16,7 +16,7 @@ changes is what lies behind them: the app holds no database, and signing in is a
   mode, Find and Lock, then Minimize, Maximize and Close), and
   Windows takes the gaps between its buttons as the caption. Anything clickable added to the bar must be a `button`,
   `a` or `input`, or it's taken as caption.
-- **A row under it** (`Layout/WorkspaceBar.razor`, ADR 0056) with the Menu's button, Back, Forward and **the window's tabs**, as inFlow's
+- **A row under it** (the shared `Workspace/WorkspaceBar.razor`, ADR 0056 and the repository's ADR 0020) with the Menu's button, Back, Forward and **the window's tabs**, as inFlow's
   (ADR 0058). A tab is a place: it shows a screen, has a record of its own there, and a history of its own. `WorkspaceState` has them, and each screen's
   state owns its forms and tells of them through `IWorkspaceView`. **Whatever opens a screen says how**: `OpenAsync` takes the tab showing, asking first
   about its changes (the Menu, Find, Home's shortcuts, a screen's button); `OpenBeside` adds a tab beside it (a record from inside a screen), as an `<a href>`
@@ -29,15 +29,15 @@ changes is what lies behind them: the app holds no database, and signing in is a
   first three under the Menu.
 - **A form's buttons** are `Shared/FormToolbar.razor`'s, in one order on every form: the form gives the commands its step and the
   user's rights allow, and its own buttons as content, the one in the accent last.
-- **The Menu**, as inFlow's (`Layout/MainMenu.razor`): one panel over the screen, from the row's button or F10, with
+- **The Menu**, as inFlow's (the shared `Workspace/MainMenu.razor`): one panel over the screen, from the row's button or F10, with
   the modules down its left, the one showing in the accent's tint, and its entries on the right (ADR 0066). It opens on the
-  module of the screen showing. **What's in it is one list, `Layout/AppMenu.cs`**: an entry is a screen with the right it
+  module of the screen showing. **What's in it is one list, `Layout/MenuModules.cs`**: an entry is a screen with the right it
   takes, or a page of Settings, and a module with none the user may see isn't shown. A new screen is a line there. An entry
   may do something in its screen too, on the screen's state: New, or a filter of its list (`FormsFilter`), which the list's card
   names above its table. Only the screen's own entry (`IsScreen`) names its tab. It took
-  the place of an activity bar down the left edge, as Visual Studio Code's, which the other apps have. The Vim keys' `gt` and `gT` go
+  the place of an activity bar down the left edge, as Visual Studio Code's. The Vim keys' `gt` and `gT` go
   through the window's tabs.
-- **Home is the first screen** (`Pages/Home.razor`, `HomeState`): shortcuts, the entries of `AppMenu` with `OnHome`, a
+- **Home is the first screen** (`Pages/Home.razor`, `HomeState`): shortcuts, the entries of `MenuModules` with `OnHome`, a
   card each; the items low on stock, with Reports' right; and the orders to receive, with Purchase Orders'. Low stock is read
   from the stock as kept, not from every movement, as every PC reads it each time stock moves. Find lists the screens too.
 - **Each report is a screen of its own** (`reports/low-stock`), listed once in `ReportsState.Reports`; only the one showing is

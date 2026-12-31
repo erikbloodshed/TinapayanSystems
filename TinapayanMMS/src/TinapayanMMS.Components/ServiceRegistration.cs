@@ -5,6 +5,8 @@ using Tinapayan.Shared.Core.Services;
 using Tinapayan.Shared.Presentation.App;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Components.App;
+using Tinapayan.Shared.Components.Workspace;
+using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Client;
 using TinapayanMMS.Client.Connection;
 using TinapayanMMS.Components.Layout;
@@ -94,8 +96,7 @@ public static class ServiceRegistration
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<MainWindowState>();
-        services.AddScoped<MainMenuState>();
-        services.AddScoped<WorkspaceState>();
+        services.AddWorkspace(MenuModules.All);
 
         // Whether the window is locked, one for the process, so the page loading again keeps it.
         services.AddSingleton(new AppLock(TimeProvider.System));
@@ -120,17 +121,11 @@ public static class ServiceRegistration
         return services;
     }
 
-    /// <summary>
-    /// A record view at <paramref name="address"/>: its records have tabs in the window (WorkspaceState), which asks about each one's
-    /// unsaved changes as it closes (UnsavedChangesGuard).
-    /// </summary>
+    /// <summary>A record view at <paramref name="address"/>: its records have tabs in the window (WorkspaceServices.AddRecordView).</summary>
     private static void AddRecordView<TView, TForm>(this IServiceCollection services, string address)
         where TView : RecordViewState<TForm>
-        where TForm : ScreenState, ITabForm, IDisposable
-    {
-        services.AddScoped<IOpenForms>(provider => provider.GetRequiredService<TView>());
-        services.AddScoped<IWorkspaceView>(provider => new RecordWorkspaceView<TForm>(address, provider.GetRequiredService<TView>()));
-    }
+        where TForm : ScreenState, ITabForm, IDisposable =>
+        services.AddRecordView<TView, TForm, SavedVersionCheck>(address);
 
     /// <summary>The server the app talks to: Server:Address and Server:Fingerprint, from installation.ini or appsettings.json.</summary>
     public static ServerOptions ServerOptionsOf(IConfiguration configuration) =>

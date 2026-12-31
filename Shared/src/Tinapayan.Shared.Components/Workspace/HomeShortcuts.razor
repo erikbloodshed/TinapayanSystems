@@ -1,0 +1,17 @@
+@inject MainMenuState Menu
+
+@* Home's shortcuts to what's used most, a card each (AppMenu.ShortcutsFor). What's picked takes the place of this Home in its tab
+   (WorkspaceState). *@
+<nav class="home-shortcuts" aria-label="Shortcuts">
+    @foreach (var entry in Entries)
+    {
+        <button @key="entry" type="button" class="home-shortcut" @onclick="() => Menu.ChooseAsync(entry)">
+            <Icon Of="entry.Icon" />
+            <span>@entry.Label</span>
+        </button>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<MenuEntry> Entries { get; set; } = [];
+}

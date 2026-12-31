@@ -24,3 +24,4 @@ decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have th
 | [0017](0017-a-new-form-while-nothing-is-open.md) | A new form while nothing is open | Accepted 2026-12-26 |
 | [0018](0018-only-the-styles-an-app-can-use.md) | Only the styles an app can use | Accepted 2026-12-27 |
 | [0019](0019-white-cards-on-a-light-grey-page.md) | White cards on a light grey page, in every app | Accepted 2026-12-31 |
+| [0020](0020-one-way-around-the-apps.md) | One way around the apps: the Menu and one strip of tabs | Accepted 2027-01-01 |

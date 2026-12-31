@@ -187,7 +187,7 @@ lost its answer, it's told the first one. `SaveOnceTests` and `SentAgainTests` (
 reads and a tab per record, each a `RecordScreenState<TSnapshot>` with its own undo over a snapshot record of the form; a
 `RecordList` with its rows (`TreeRows`, `TreeLeaves`, `FolderMemory`) for the list; and the pages `RecordViewBase`,
 a list card over `FolderTree`, and a `FormBase` form view. Its tabs are the window's (`WorkspaceTabs`, ADR 0058), not a
-`RecordTabStrip`, and what's picked takes the one showing (`OpensInPlace`): `AddRecordView` in `ServiceRegistration` gives it them, and `AppMenu` their names. `Items/` in Presentation and Components is
+`RecordTabStrip`, and what's picked takes the one showing (`OpensInPlace`): `AddRecordView` in `ServiceRegistration` gives it them, and `MenuModules` their names (the repository's developer manual, "The Menu and the window's tabs"). `Items/` in Presentation and Components is
 the one to copy.
 
 **A list card is a table**, not TinapayanRMS's tree of folders: a flat row per record, with a column each for what tells one

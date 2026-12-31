@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject QuickFindState Find
 @inject WorkspaceState Workspace
+@inject AppMenu Menu
 @inject IJSRuntime JS
 @inject IServiceProvider Provider
 
@@ -86,7 +87,7 @@
     private async Task OpenAsync()
     {
         _open = true;
-        Find.Screens = AppMenu.FoundScreens(Provider);
+        Find.Screens = Menu.FoundScreens(Provider);
         StateHasChanged();
         await Find.LoadCommand.ExecuteAsync();
     }

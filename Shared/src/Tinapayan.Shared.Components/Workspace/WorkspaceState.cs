@@ -5,7 +5,7 @@ using Tinapayan.Shared.Components.Controls;
 using Tinapayan.Shared.Components.Settings;
 using Tinapayan.Shared.Presentation.Screens;
 
-namespace TinapayanMMS.Components.Layout;
+namespace Tinapayan.Shared.Components.Workspace;
 
 /// <summary>A screen a tab shows. Only Home may show in several at once, each at an address of its own.</summary>
 /// <param name="Entry">The screen, as the Menu lists it.</param>
@@ -37,7 +37,7 @@ public sealed record WorkspaceTab(object Key, MenuModule Module, OpenScreen Scre
 }
 
 /// <summary>
-/// The window's tabs, as inFlow's (docs/adr/0058). What's picked, wherever (the Menu, Find, a Home, a list, New), takes the place of
+/// The window's tabs, as inFlow's (docs/adr/0020-one-way-around-the-apps.md). What's picked, wherever (the Menu, Find, a Home, a list, New), takes the place of
 /// what the tab showing has, asking first about its unsaved changes. A tab is added only by the strip's + and for a record opened
 /// from inside another, beside it. Each has a history of its own, which Back and Forward go through. A screen, or a saved record, that
 /// another tab has is gone to there: each has one state. The address says what shows, and each screen's state owns its forms. One per
@@ -45,11 +45,12 @@ public sealed record WorkspaceTab(object Key, MenuModule Module, OpenScreen Scre
 /// </summary>
 public sealed class WorkspaceState : IDisposable
 {
-    /// <summary>The most tabs open at once (docs/adr/0059).</summary>
+    /// <summary>The most tabs open at once (docs/adr/0020-one-way-around-the-apps.md).</summary>
     public const int MostTabs = 20;
 
     private static readonly string NoRoom = FormattableString.Invariant($"Limit of {MostTabs} tabs reached. Close one first.");
 
+    private readonly AppMenu _menu;
     private readonly NavigationManager _navigation;
     private readonly Confirmations _confirmations;
     private readonly Notices _notices;
@@ -76,8 +77,10 @@ public sealed class WorkspaceState : IDisposable
     // What opens a tab can come on any thread (a load's end); the tabs are read on the page's.
     private readonly Lock _gate = new();
 
-    public WorkspaceState(NavigationManager navigation, IEnumerable<IWorkspaceView> views, Confirmations confirmations, Notices notices, SettingsSections settings)
+    public WorkspaceState(
+        AppMenu menu, NavigationManager navigation, IEnumerable<IWorkspaceView> views, Confirmations confirmations, Notices notices, SettingsSections settings)
     {
+        _menu = menu;
         _navigation = navigation;
         _confirmations = confirmations;
         _notices = notices;
@@ -676,7 +679,7 @@ public sealed class WorkspaceState : IDisposable
     private static int? IdOf(string address) =>
         int.TryParse(address[(address.LastIndexOf('/') + 1)..], CultureInfo.InvariantCulture, out var id) ? id : null;
 
-    private static OpenScreen? ScreenOf(string entry) => At(entry);
+    private OpenScreen? ScreenOf(string entry) => At(entry);
 
     /// <summary>
     /// Where in the history of the tab showing Back or Forward goes; null when there's nothing that way. Past what shows already, what
@@ -725,8 +728,8 @@ public sealed class WorkspaceState : IDisposable
         }
     }
 
-    private static OpenScreen? At(string path) =>
-        AppMenu.ScreenAt(path) is { } entry ? new(entry, entry == MenuEntry.Home ? path.ToLowerInvariant() : entry.Address!) : null;
+    private OpenScreen? At(string path) =>
+        _menu.ScreenAt(path) is { } entry ? new(entry, entry == MenuEntry.Home ? path.ToLowerInvariant() : entry.Address!) : null;
 
     private IWorkspaceView? ViewOf(OpenScreen screen) => _views.FirstOrDefault(view => view.Address == screen.Address);
 
@@ -743,7 +746,7 @@ public sealed class WorkspaceState : IDisposable
     private WorkspaceTab Drawn(Tab tab)
     {
         var record = RecordOf(tab);
-        return new(tab, AppMenu.ModuleOf(tab.Screen.Entry), tab.Screen, record, record?.Form ?? ViewOf(tab.Screen)?.Form, WaitingOf(tab), tab == _active);
+        return new(tab, _menu.ModuleOf(tab.Screen.Entry), tab.Screen, record, record?.Form ?? ViewOf(tab.Screen)?.Form, WaitingOf(tab), tab == _active);
     }
 
     /// <summary>

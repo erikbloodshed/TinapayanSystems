@@ -1,10 +1,7 @@
-using System.ComponentModel;
 using Tinapayan.Shared.Components.Controls;
 using Tinapayan.Shared.Presentation.Screens;
-using TinapayanMMS.Presentation.Shared;
-using TinapayanMMS.Presentation.Suppliers;
 
-namespace TinapayanMMS.Components.Layout;
+namespace Tinapayan.Shared.Components.Workspace;
 
 /// <summary>A record open in a view, as the window's tab that has it shows it.</summary>
 /// <param name="Key">What tells it from the others for as long as it's open.</param>
@@ -48,14 +45,16 @@ public interface IWorkspaceView
     event Action? Changed;
 }
 
-/// <summary>A record view's (Items, the numbered forms): each tab at it has a record of its own, new or saved.</summary>
-public sealed class RecordWorkspaceView<TForm> : IWorkspaceView
+/// <summary>A record view's: each tab at it has a record of its own, new or saved.</summary>
+public sealed class RecordWorkspaceView<TForm, TCheck> : IWorkspaceView
     where TForm : ScreenState, ITabForm, IDisposable
+    where TCheck : class
 {
-    private readonly RecordViewState<TForm> _view;
+    private readonly RecordViewState<TForm, TCheck> _view;
 
-    public RecordWorkspaceView(string address, RecordViewState<TForm> view)
+    public RecordWorkspaceView(string address, RecordViewState<TForm, TCheck> view)
     {
+        ArgumentNullException.ThrowIfNull(view);
         (Address, _view) = (address, view);
         view.OpensInPlace = true;
     }
@@ -88,38 +87,4 @@ public sealed class RecordWorkspaceView<TForm> : IWorkspaceView
         add => _view.Tabs.Changed += value;
         remove => _view.Tabs.Changed -= value;
     }
-}
-
-/// <summary>Suppliers': one form beside its list, and one tab.</summary>
-public sealed class SuppliersWorkspaceView : IWorkspaceView, IDisposable
-{
-    private readonly SuppliersState _state;
-
-    public SuppliersWorkspaceView(SuppliersState state)
-    {
-        _state = state;
-        state.PropertyChanged += OnStateChanged;
-    }
-
-    public string Address => "suppliers";
-
-    public IReadOnlyList<WorkspaceRecord> Records => [];
-
-    public IUnsavedChangesScreen Form => _state;
-
-    // A supplier is made inactive instead.
-    public bool IsDeleted(int id) => false;
-
-    public object? ShowBlank(Func<object, bool> isTaken) => null;
-
-    public Func<bool>? MayAddTab
-    {
-        set { }
-    }
-
-    public event Action? Changed;
-
-    private void OnStateChanged(object? sender, PropertyChangedEventArgs e) => Changed?.Invoke();
-
-    public void Dispose() => _state.PropertyChanged -= OnStateChanged;
 }
