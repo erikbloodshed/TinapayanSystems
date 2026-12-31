@@ -335,8 +335,8 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         var small = AddBrandPrice(state, "Gold Medal", "bag", 1100m, contents: 20000m);
         (big.CostPerBaseUnit, small.CostPerBaseUnit).Should().Be((0.05m, 0.055m), "each bag's own size prices it");
         state.PurchaseCost.PurchaseCostText.Should().Be("0.0550");
-        state.PurchaseCost.PurchaseCostSourceText.Should().Be("From Gold Medal, the dearest of 2 prices.");
-        state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal(["Dearest price", "Gold Medal"], "a brand is one choice, whatever it's bought in");
+        state.PurchaseCost.PurchaseCostSourceText.Should().Be("From Gold Medal, the highest of 2 prices.");
+        state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal(["Highest Price", "Gold Medal"], "a brand is one choice, whatever it's bought in");
         state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal(["gram", "bag of 25,000 g", "bag of 20,000 g"], "Per offers each bag by its size");
 
         await state.SaveCommand.ExecuteAsync();
@@ -690,7 +690,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         AddBrandPrice(state, "Gold Medal", "bag", 900m, contents: 25000m); // ₱0.036/g
         AddBrandPrice(state, "Wellington", "pack", 40m, contents: 1000m); // ₱0.04/g
         state.PurchaseCost.PurchaseCostText.Should().Be("0.0400");
-        state.PurchaseCost.PurchaseCostSourceText.Should().Be("From Wellington, the dearest of 2 prices.");
+        state.PurchaseCost.PurchaseCostSourceText.Should().Be("From Wellington, the highest of 2 prices.");
 
         await state.SaveCommand.ExecuteAsync();
 
@@ -1342,13 +1342,13 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         state.PurchaseCost.BufferedCostUnit!.IsBaseUnit.Should().BeTrue();
         state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(0.0525m);
-        state.PurchaseCost.PurchaseBufferedCostText.Should().Be("0.0525/g is 5% over the dearest price's 0.0500/g.");
+        state.PurchaseCost.PurchaseBufferedCostText.Should().Be("0.0525/g is 5% over the highest price's 0.0500/g.");
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(5m);
 
         // On the bag it's to the centavo, as before.
         state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag of 25,000 g");
         state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(1312.5m);
-        state.PurchaseCost.PurchaseBufferedCostText.Should().Be("1,312.50/bag of 25,000 g is 5% over the dearest price's 1,250.00/bag of 25,000 g.");
+        state.PurchaseCost.PurchaseBufferedCostText.Should().Be("1,312.50/bag of 25,000 g is 5% over the highest price's 1,250.00/bag of 25,000 g.");
     });
 
     [Test]

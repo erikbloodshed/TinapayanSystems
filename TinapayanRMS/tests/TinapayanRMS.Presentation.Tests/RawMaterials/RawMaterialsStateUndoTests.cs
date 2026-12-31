@@ -350,7 +350,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
 
         // Kingbake at 1,300 a 25 kg bag (0.052/g) and Gold at 1,100 (0.044/g); 10% on the dearest is 0.0572.
         AddBagPrices(state, ("Kingbake", 1300m), ("Gold", 1100m));
-        state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal("Dearest price", "Kingbake", "Gold");
+        state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal("Highest Price", "Kingbake", "Gold");
         state.PurchaseCost.DearestPurchaseCost.Should().Be(0.052m);
 
         Edit(state, () => state.PurchaseCost.CostFrom = state.PurchaseCost.CostFromOptions.Single(o => o.Brand == "Gold"));

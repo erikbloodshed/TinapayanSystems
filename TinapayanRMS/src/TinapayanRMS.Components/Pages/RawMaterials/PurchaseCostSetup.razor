@@ -20,7 +20,7 @@
         <label class="form-label" for="rm-cost-from">Basis</label>
         <PickField ID="rm-cost-from" TItem="CostFromOption" Items="State.PurchaseCost.CostFromOptions" TextOf="o => o.Label"
                    Value="State.PurchaseCost.CostFrom" ValueChanged="o => State.PurchaseCost.CostFrom = o" CssClass="cost-from-picker" PopupWidth="340px"
-                   Tooltip="Dearest price, or a selected brand" />
+                   Tooltip="Highest price, or a selected brand" />
         <CommandButton Command="State.PurchaseCost.RemoveBrandPriceCommand" CssClass="remove-line" Icon="AppIcon.Remove" Label="Remove" />
         @if (Match.IsOn)
         {

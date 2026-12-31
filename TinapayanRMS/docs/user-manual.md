@@ -588,7 +588,7 @@ Dragging materials onto another category moves them straight away. A material ca
 At the top are **Save**, **Undo**, **Redo** and **Delete**, as icons: point at one to see its name. The material's name is on its tab, and **New Raw Material** is under the list's search box. Below them are these figures:
 
 - **Base Unit**: *gram (g)* for an ingredient.
-- **Current Cost per …**: the true cost, as last saved. For a purchased material it's the price in **Basis** (the dearest price unless you pick a brand), per the unit it's shown in.
+- **Current Cost per …**: the true cost, as last saved. For a purchased material it's the price in **Basis** (the highest price unless you pick a brand), per the unit it's shown in.
 - **Buffered Cost per …**: the cost with the buffer on top. This is the figure recipes use.
 - **Total Weight** and **Total Cost**, for a made ingredient only: what its batch yields after weight loss, and what that batch costs.
 - **Last Updated**: when the material was last saved, and when its cost last changed.
@@ -625,11 +625,11 @@ Enter one row for each way you buy it: each brand and pack. Who you buy it from 
 
 **Each row's pack holds its own amount.** If one brand comes in cases of 20 kg and another in cases of 25 kg, enter two rows, each **case** with its own Contents: each gets its own Unit Price. The same goes for packaging bought in boxes of 20, 100 or 500. The same brand can be priced in two packs, or in two sizes of the same pack, but not twice in the same pack and size.
 
-The material's **current cost** comes from the **dearest** price per base unit: the price divided by what its pack holds. For example, a 25 kg bag at 1,250.00 costs 1,250 ÷ 25,000 = 0.05 per gram, and a 20 kg bag at 1,100.00 costs 0.055 per gram, so the 20 kg bag is the dearer.
+The material's **current cost** comes from the **highest** price per base unit: the price divided by what its pack holds. For example, a 25 kg bag at 1,250.00 costs 1,250 ÷ 25,000 = 0.05 per gram, and a 20 kg bag at 1,100.00 costs 0.055 per gram, so the 20 kg bag has the higher price per gram.
 
 **Prices from before packs (December 2026).** Each price you had kept its unit as its pack and the size that unit held, so no cost moved: a 25 kg bag now reads as a **bag** of **25 kg**. A price you entered per kilogram with the pack's size written into the brand, such as *Unibake BOS 20kg*, is still a price per kilogram. To enter it as the pack it is, change its row: pick **case** (or whatever it comes in) as the Pack, type *20* **kg** as its Contents, put the case's price in Purchase Price, and take the size out of the Brand. Then Save.
 
-<a id="basis"></a>**Basis**, under the brand table beside **Remove**, picks the brand to cost the material at instead of the dearest: say you nearly always buy the cheaper Queen flour, and only buy Sampaguita when Queen runs out. Pick **Queen** and the material is costed at Queen's price; leave it on **Dearest price**, as it starts, to cost it at the most you pay. If that brand is priced in more than one pack, the dearest per base unit is used. If you remove every price of the one you picked, the dearest is used until you price it again or pick another (the picker says *no price: the dearest is used*). The cost buffer, the texts under it, **Re-apply Target**, Price History, and every recipe and product that uses the material all follow the price it's costed at once you Save.
+<a id="basis"></a>**Basis**, under the brand table beside **Remove**, picks the brand to cost the material at instead of the highest price: say you nearly always buy the cheaper Queen flour, and only buy Sampaguita when Queen runs out. Pick **Queen** and the material is costed at Queen's price; leave it on **Highest Price**, as it starts, to cost it at the most you pay. If that brand is priced in more than one pack, the highest per base unit is used. If you remove every price of the one you picked, the highest is used until you price it again or pick another (the picker says *no price: the highest is used*). The cost buffer, the texts under it, **Re-apply Target**, Price History, and every recipe and product that uses the material all follow the price it's costed at once you Save.
 
 <a id="cost-buffer"></a>**Cost buffer.** Under the brand table are **Cost Buffer %**, **Buffered Cost** and **Per**:
 
@@ -1237,7 +1237,7 @@ Double-click a material to open it on the **Raw Materials** screen.
 
 ### Cost Buffers
 
-Every purchased material with a price, and how its fixed **buffered cost** stands against the brand it's costed at now (its [Basis](#basis) brand, or the dearest). Prices rising don't move the buffered cost, so they wear the buffer down: this tab finds the materials where that has happened.
+Every purchased material with a price, and how its fixed **buffered cost** stands against the brand it's costed at now (its [Basis](#basis) brand, or the one with the highest price). Prices rising don't move the buffered cost, so they wear the buffer down: this tab finds the materials where that has happened.
 
 - **Raw Material**, **Type**, **Category** and **Per**: the base unit the costs are per, such as *g*.
 - **Brand Cost** and **Buffered Cost**: the true cost (the price of the brand it's costed at) and the buffered cost, per base unit.
@@ -1308,7 +1308,7 @@ The **Price Simulator** shows what raw material price changes would do to every 
 The top table holds the changes to try, one row per raw material:
 
 - **Raw Material**: pick a purchased ingredient or packaging material. Type to search the list.
-- **Per** and **Current Price**: the pack it's bought in and what one costs now. These come from the price it's costed at on **Cost Setup** (its Basis, or the dearest), which is the price its cost comes from. A material with no price yet shows its base unit and no price.
+- **Per** and **Current Price**: the pack it's bought in and what one costs now. These come from the price it's costed at on **Cost Setup** (its Basis brand, or the highest), which is the price its cost comes from. A material with no price yet shows its base unit and no price.
 - **New Price** or **Change %**: type either one, and the other is worked out. For example, a sack of flour at 1,250 up **10**% shows a new price of 1,375. A material with no price yet needs its new price typed.
 
 **Remove Line** takes the picked row away, and **Clear All** takes them all away, so every figure is today's again.
@@ -1397,7 +1397,7 @@ This happens as soon as you save. A product you had open on the Products screen 
 
 ### Raw materials
 
-- **Purchased**: cost per base unit = the price in Basis (the dearest price unless a brand is picked) ÷ the base units its pack holds. The buffered cost is a fixed amount. It's set from the Cost Buffer % on the first price, or whenever you type the percentage again.
+- **Purchased**: cost per base unit = the price in Basis (the highest price unless a brand is picked) ÷ the base units its pack holds. The buffered cost is a fixed amount. It's set from the Cost Buffer % on the first price, or whenever you type the percentage again.
 - **Made**: final weight = the grams of its sub-recipe's lines and its add-ins × (1 − Weight Loss %). Cost per gram = their total cost ÷ final weight. The buffered cost uses their buffered costs.
 - **Linked**: cost per gram = linked-to ingredient's cost per gram × Cost Share % ÷ Weight Share %.
 

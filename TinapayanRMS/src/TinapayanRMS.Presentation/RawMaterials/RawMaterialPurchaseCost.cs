@@ -304,7 +304,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         private set => RaiseAndSetIfChanged(ref field, value);
     } = "—";
 
-    /// <summary>What EditingBufferedCost comes to over the dearest brand, e.g. "0.0391/g is 5.11% over the dearest price's 0.0372/g.", or empty while unpriced.</summary>
+    /// <summary>What EditingBufferedCost comes to over the dearest brand, e.g. "0.0391/g is 5.11% over the highest price's 0.0372/g.", or empty while unpriced.</summary>
     public string PurchaseBufferedCostText
     {
         get;
@@ -325,7 +325,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         private set => RaiseAndSetIfChanged(ref field, value);
     }
 
-    /// <summary>Which brand the cost comes from, when there's more than one, e.g. "From Gold Medal, the dearest of 2 prices."</summary>
+    /// <summary>Which brand the cost comes from, when there's more than one, e.g. "From Gold Medal, the highest of 2 prices."</summary>
     public string PurchaseCostSourceText
     {
         get;
@@ -571,7 +571,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         // What the cost comes from, as the texts name it: the brand picked in Basis while it has a price, else the dearest.
         var isPreferred = RawMaterialRules.IsBrandPriced(priced.Select(r => r.Brand), EditingPreferredBrand);
         var costedName = RawMaterialRules.NormalizeBrand(priced[dearest].Brand);
-        var source = isPreferred ? costedName! : "the dearest price";
+        var source = isPreferred ? costedName! : "the highest price";
         DearestPurchaseCost = cost;
         PurchaseCostText = $"{cost:N4}";
         if (EditingBufferedCost is > 0 and var buffered)
@@ -598,7 +598,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         PurchaseCostSourceText = isPreferred
             ? $"From {source}, picked in Basis."
             : priced.Count > 1
-                ? $"From {costedName ?? "the unnamed brand"}, the dearest of {priced.Count} prices."
+                ? $"From {costedName ?? "the unnamed brand"}, the highest of {priced.Count} prices."
                 : string.Empty;
     }
 

@@ -14,9 +14,9 @@ public sealed record CostFromOption(string? Brand, bool HasPrice = true)
     public bool IsDearest => RawMaterialRules.NormalizeBrand(Brand) is null;
 
     public string Label =>
-        IsDearest ? "Dearest price"
+        IsDearest ? "Highest Price"
         : HasPrice ? Brand!
-        : $"{Brand} (no price: the dearest is used)";
+        : $"{Brand} (no price: the highest is used)";
 
     /// <summary>Whether this is <paramref name="brand"/>, matched in any case.</summary>
     public bool Is(string? brand) => RawMaterialRules.IsSameBrand(Brand, brand);
