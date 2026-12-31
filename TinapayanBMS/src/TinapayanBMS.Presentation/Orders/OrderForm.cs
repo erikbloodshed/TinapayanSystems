@@ -150,6 +150,8 @@ public sealed partial class OrderForm : RecordScreenState<OrderFormSnapshot>, ID
             {
                 RaisePropertyChanged(nameof(CanEdit));
                 RaisePropertyChanged(nameof(StatusText));
+                RaisePropertyChanged(nameof(StatusTone));
+                RaisePropertyChanged(nameof(StatusDetail));
             }
         }
     }
@@ -157,15 +159,21 @@ public sealed partial class OrderForm : RecordScreenState<OrderFormSnapshot>, ID
     /// <summary>Its store, dates and products can still change: it's not accepted or closed yet.</summary>
     public bool CanEdit => OrderStatusRules.CanEdit(Status);
 
-    /// <summary>"Accepted Sat 28 Nov, 10:00 AM", "Not accepted: the customer wanted it sooner", "Awaiting the customer's answer to: …".</summary>
-    public string StatusText => _saved is not { } saved ? "Not saved" : saved.Status switch
+    /// <summary>Its badge's word: "Received", "Awaiting answer", or "Not saved" while it's new.</summary>
+    public string StatusText => _saved is { } saved ? OrderText.StatusOf(saved.Status) : "Not saved";
+
+    /// <summary>Its badge's colour.</summary>
+    public FormTone StatusTone => _saved is { } saved ? OrderText.ToneOf(saved.Status) : FormTone.Draft;
+
+    /// <summary>When it got there, and why: "Sat 28 Nov, 10:00 AM", "…: the customer wanted it sooner", "Offered: …".</summary>
+    public string? StatusDetail => _saved is not { } saved ? null : saved.Status switch
     {
-        OrderStatus.AwaitingAnswer => $"Awaiting the customer's answer to: {saved.AlternativeOffered}",
-        OrderStatus.Accepted => $"Accepted {Stamp(saved.AcceptedAt)}",
-        OrderStatus.NotAccepted => $"Not accepted {Stamp(saved.ClosedAt)}: {saved.NotAcceptedReason}",
-        OrderStatus.Replaced => $"Replaced by a change {Stamp(saved.ClosedAt)}",
-        OrderStatus.Released => $"Released {Stamp(saved.ClosedAt)}",
-        _ => saved.AlternativeOffered is { } offered ? $"Received. The customer agreed to: {offered}" : "Received: being checked",
+        OrderStatus.AwaitingAnswer => $"Offered: {saved.AlternativeOffered}",
+        OrderStatus.Accepted => Stamp(saved.AcceptedAt),
+        OrderStatus.NotAccepted => $"{Stamp(saved.ClosedAt)}: {saved.NotAcceptedReason}",
+        OrderStatus.Replaced => $"By a change, {Stamp(saved.ClosedAt)}",
+        OrderStatus.Released => Stamp(saved.ClosedAt),
+        _ => saved.AlternativeOffered is { } offered ? $"The customer agreed to: {offered}" : "Being checked",
     };
 
     private IReadOnlyList<OrderCheck> _checks = [];
@@ -309,6 +317,8 @@ public sealed partial class OrderForm : RecordScreenState<OrderFormSnapshot>, ID
         Fill(order);
         Status = order.Status;
         RaisePropertyChanged(nameof(StatusText));
+        RaisePropertyChanged(nameof(StatusTone));
+        RaisePropertyChanged(nameof(StatusDetail));
         HeaderTitle = order.OrderNumber;
         _view.FormShowsAnother(this, true);
         History.MarkClean();
@@ -354,6 +364,8 @@ public sealed partial class OrderForm : RecordScreenState<OrderFormSnapshot>, ID
             NeededOn = DateOnly.FromDateTime(now).AddDays(1),
         });
         RaisePropertyChanged(nameof(StatusText));
+        RaisePropertyChanged(nameof(StatusTone));
+        RaisePropertyChanged(nameof(StatusDetail));
         _view.FormShowsAnother(this, false);
         History.MarkClean();
         RequestCheckData();

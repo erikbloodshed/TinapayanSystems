@@ -1,7 +1,7 @@
 @inherits ListCardBase
 @typeparam TRecord where TRecord : class
 @* A record view's list (Sales Orders, Customers, Products): New, a search, Expand All and Collapse All, what shows
-   (Toolbar, a picker at the toolbar's end), then the records in their folders, each with its note. A click opens a record
+   (Toolbar, a picker at the toolbar's end), then the records in their folders, each with its note and its badge. A click opens a record
    in the preview tab; a double-click, in a tab that stays. *@
 <section class="card list-card tree-card">
     <div class="list-heading">
@@ -54,6 +54,16 @@
     /// <summary>What shows: a picker at the toolbar's end.</summary>
     [Parameter] public RenderFragment? Toolbar { get; set; }
 
-    private static RenderFragment? NoteOf(RecordTreeNode node) =>
-        node is RecordLeafNode<TRecord> { Note.Length: > 0 } leaf ? @<span class="tree-note">@leaf.Note</span> : null;
+    /// <summary>A record's badge after its note, for what has a status.</summary>
+    [Parameter] public RenderFragment<TRecord>? Badge { get; set; }
+
+    private RenderFragment? NoteOf(RecordTreeNode node) => node is RecordLeafNode<TRecord> leaf
+        ? @<text>
+            @if (!string.IsNullOrEmpty(leaf.Note))
+            {
+                <span class="tree-note">@leaf.Note</span>
+            }
+            @Badge?.Invoke(leaf.Record)
+        </text>
+        : null;
 }

@@ -60,9 +60,9 @@ public sealed class SalesOrdersList(IFolderedListHost<SalesOrderSummary> host)
         _ => true,
     };
 
-    /// <summary>"Jolly Mart · ₱1,250.00 · Draft".</summary>
+    /// <summary>"Jolly Mart · 1,250.00"; its status is a badge after it.</summary>
     public static string NoteOf(SalesOrderSummary order) =>
-        $"{order.CustomerName} · {order.TotalAmount.ToString("N2", CultureInfo.CurrentCulture)} · {SalesOrderText.StatusOf(order.Status)}";
+        $"{order.CustomerName} · {order.TotalAmount.ToString("N2", CultureInfo.CurrentCulture)}";
 
     protected override bool Shows(SalesOrderSummary record) => Shows(Show, record.Status);
 

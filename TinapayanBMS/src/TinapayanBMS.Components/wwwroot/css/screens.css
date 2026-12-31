@@ -260,15 +260,21 @@
 
 .plan-part {
     border: 1px solid var(--card-border);
-    background: var(--list-background);
-    border-radius: 4px;
+    background: var(--card-background);
+    border-radius: var(--control-radius);
     padding: 4px 12px;
     cursor: pointer;
     font: inherit;
 }
 
+.plan-part:not(.active):hover {
+    background: var(--hover-background);
+}
+
 .plan-part.active {
+    border-color: transparent;
     background: var(--accent-soft);
+    color: var(--accent-foreground);
     font-weight: 600;
 }
 

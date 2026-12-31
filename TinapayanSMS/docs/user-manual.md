@@ -204,7 +204,7 @@ The list shows the products in folders by their **Category**.
 
 ## 7. Sales Orders
 
-The list shows the orders in a folder for each day they were taken, newest first, each with its number (a draft, which has none yet, shows as **Draft**), customer, total and where it is. **Show**, over the list, picks which: **Open** (drafts and confirmed, as it starts), **Drafts**, **Confirmed**, **Completed**, **Cancelled** or **All**.
+The list shows the orders in a folder for each day they were taken, newest first, each with its number (a draft, which has none yet, shows as **Draft**), customer, total and where it is, on a coloured badge: grey for a draft, blue for confirmed, green for completed and red for cancelled. **Show**, over the list, picks which: **Open** (drafts and confirmed, as it starts), **Drafts**, **Confirmed**, **Completed**, **Cancelled** or **All**.
 
 ### Taking an order
 

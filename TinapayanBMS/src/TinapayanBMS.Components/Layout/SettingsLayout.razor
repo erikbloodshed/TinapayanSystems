@@ -1,0 +1,25 @@
+@using TinapayanBMS.Components.Pages.Settings
+@inherits LayoutComponentBase
+@layout MainLayout
+@inject NavigationManager Navigation
+
+@* Settings' two panes, as the shop's other apps' Settings dialog has them (the repository's docs/adr/0019): its pages listed down
+   the left, and the one at the address beside them under its name, each scrolling on its own. *@
+<div class="settings-screen">
+    <section class="card settings-nav">
+        <h1 class="settings-page-name">Settings</h1>
+        <SettingsTabs />
+    </section>
+
+    @* Keyed by its name, so a page opens at its top. *@
+    <div @key="PageName" class="settings-tab-page">
+        <header class="settings-page-header">
+            <h2 class="settings-page-name">@PageName</h2>
+        </header>
+        @Body
+    </div>
+</div>
+
+@code {
+    private string? PageName => SettingsTabs.NameAt(Navigation.ToBaseRelativePath(Navigation.Uri));
+}

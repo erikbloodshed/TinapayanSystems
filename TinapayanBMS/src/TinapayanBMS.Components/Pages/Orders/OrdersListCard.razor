@@ -50,5 +50,10 @@
         _ => node.Title,
     };
 
-    private static RenderFragment? NoteOf(OrderTreeNode node) => node is OrderLeafNode leaf ? @<span class="tree-note">@leaf.Note</span> : null;
+    private static RenderFragment? NoteOf(OrderTreeNode node) => node is OrderLeafNode leaf
+        ? @<text>
+            <span class="tree-note">@leaf.Note</span>
+            <StatusBadge Text="@OrderText.StatusOf(leaf.Order.Status)" Tone="OrderText.ToneOf(leaf.Order.Status)" />
+        </text>
+        : null;
 }

@@ -124,7 +124,8 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         form.ErrorMessage.Should().BeNull();
         (form.Status, form.CanEdit, form.HasUnsavedChanges).Should().Be((SalesOrderStatus.Confirmed, false, false));
         form.SuccessMessage.Should().Be("Order SO-2026-0001 was confirmed. Available to Production.");
-        form.StatusText.Should().StartWith("Confirmed 12/07/2026");
+        (form.StatusText, form.StatusTone).Should().Be(("Confirmed", FormTone.Open));
+        form.StatusDetail.Should().StartWith("12/07/2026");
         form.SelectedLine = form.Lines.Single();
         form.RemoveLineCommand.CanExecute().Should().BeFalse("a confirmed order's lines are fixed");
 
@@ -132,7 +133,8 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         await form.CancelOrderCommand.ExecuteAsync();
 
         form.Status.Should().Be(SalesOrderStatus.Cancelled);
-        form.StatusText.Should().EndWith(": The customer called it off");
+        (form.StatusText, form.StatusTone).Should().Be(("Cancelled", FormTone.Cancelled));
+        form.StatusDetail.Should().EndWith(": The customer called it off");
     });
 
     [Test]

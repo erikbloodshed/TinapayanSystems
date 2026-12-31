@@ -47,7 +47,7 @@
     padding: 0 6px;
 }
 
-/* Settings is a screen here, its tabs a row of links along its top. */
+/* Batches' and Stock's screens, a row of links along the top. */
 .settings-tabs {
     flex-direction: row;
     box-sizing: content-box;
@@ -58,6 +58,41 @@
 .settings-tab {
     padding: 6px 14px;
     text-decoration: none;
+}
+
+/* Settings is a screen here, in two panes (Layout/SettingsLayout): its pages listed on a card down the left, and the one showing
+   beside them on the page's grey. */
+.settings-screen {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.settings-screen > .settings-nav {
+    padding: 16px 12px 12px;
+    border: 1px solid var(--card-border);
+}
+
+.settings-nav > .settings-page-name {
+    padding: 0 10px 8px;
+}
+
+.settings-nav .settings-tabs {
+    flex-direction: column;
+    overflow: auto;
+}
+
+.settings-nav .settings-tab {
+    padding: 4px 10px;
+}
+
+.settings-screen > .settings-tab-page {
+    flex: 1;
+}
+
+.settings-screen .settings-tab-page > .card,
+.settings-screen .settings-tab-page > .card-wrap {
+    max-width: 1120px;
 }
 
 .settings-tab-pending {

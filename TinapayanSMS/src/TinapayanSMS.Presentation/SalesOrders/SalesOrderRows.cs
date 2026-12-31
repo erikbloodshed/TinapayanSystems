@@ -187,6 +187,15 @@ public static class SalesOrderText
 
     public static string StatusOf(SalesOrderStatus status) => status.ToString();
 
+    /// <summary>What a status comes to: its badge's colour.</summary>
+    public static FormTone ToneOf(SalesOrderStatus status) => status switch
+    {
+        SalesOrderStatus.Confirmed => FormTone.Open,
+        SalesOrderStatus.Completed => FormTone.Done,
+        SalesOrderStatus.Cancelled => FormTone.Cancelled,
+        _ => FormTone.Draft,
+    };
+
     /// <summary>An order's title: its number, or "Draft for Nena Cruz" while it has none.</summary>
     public static string TitleOf(string? number, string? customerName) =>
         number ?? (string.IsNullOrWhiteSpace(customerName) ? Draft : $"Draft for {customerName}");

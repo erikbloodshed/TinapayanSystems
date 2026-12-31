@@ -15,6 +15,9 @@
                        ValueChanged="c => { if (c is not null) State!.List.Show = c.Value; }"
                        Tooltip="Open: drafts and confirmed" />
         </Toolbar>
+        <Badge Context="order">
+            <StatusBadge Text="@SalesOrderText.StatusOf(order.Status)" Tone="SalesOrderText.ToneOf(order.Status)" />
+        </Badge>
     </RecordListCard>
 
     <div class="record-details">

@@ -18,6 +18,9 @@ over the shared colours. For four apps those rules would be four copies again, w
 - **The datagrids keep the look they had**: Latte's greys, their lines and their rows' heights. They draw from the variables the cards
   do, so one rule sets the old values again on every kind of table. `DatagridLookTests` holds it to that.
 - **A form's buttons with only an icon are flat** until they're pointed at, and no rule is drawn between them and the fields.
+- **An order's status is a badge**, its word on a tint that says what it comes to (`StatusBadge`), on the form and in the list.
+- **TinapayanBMS's Settings stays a screen**, each page at its address, in the same two panes (its `SettingsLayout`), until its own plan
+  moves it to the shared dialog ([ADR 0013](0013-settings-in-groups.md)).
 - **What's TinapayanMMS's stays its own**: its Menu and window tabs, Home, its font, and its 22px rows.
 
 ## Turned down

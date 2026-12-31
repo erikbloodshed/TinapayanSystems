@@ -75,8 +75,8 @@ public sealed class OrderLeafNode(OrderSummary order) : OrderTreeNode
 
     public override bool IsFolder => false;
 
-    /// <summary>"Branch 2 · Maria Santos · Accepted".</summary>
-    public string Note => string.Join(" · ", new[] { Order.StoreName, Order.CustomerName, OrderText.StatusOf(Order.Status) }.Where(t => !string.IsNullOrEmpty(t)));
+    /// <summary>"Branch 2 · Maria Santos"; its status is a badge after it.</summary>
+    public string Note => string.Join(" · ", new[] { Order.StoreName, Order.CustomerName }.Where(t => !string.IsNullOrEmpty(t)));
 }
 
 /// <summary>

@@ -9,11 +9,11 @@
         <CascadingValue TValue="IUndoRecorder" Value="null" IsFixed="true">
             <div class="rule-fields">
                 <FormRow Label="VAT Rate %" For="sales-vat">
-                    <NumberField ID="sales-vat" TValue="decimal" @bind-Value="State!.VatPercent" Format="N2" Min="0" Max="100"
+                    <NumberField ID="sales-vat" TValue="decimal" @bind-Value="State!.VatPercent" Format="N2" Min="0" Max="100" CssClass="field-narrow"
                                  Tooltip="Included in vatable prices" />
                 </FormRow>
                 <FormRow Label="SC/PWD Discount %" For="sales-scpwd">
-                    <NumberField ID="sales-scpwd" TValue="decimal" @bind-Value="State!.ScPwdDiscountPercent" Format="N2" Min="0" Max="100"
+                    <NumberField ID="sales-scpwd" TValue="decimal" @bind-Value="State!.ScPwdDiscountPercent" Format="N2" Min="0" Max="100" CssClass="field-narrow"
                                  Tooltip="RA 9994 and RA 10754" />
                 </FormRow>
             </div>

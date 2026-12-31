@@ -237,7 +237,7 @@ implements `IFormsListHost`; `Shared/FormsListCard.razor` draws it. A form's lin
 as TinapayanRMS's are: a wide one gets a class with a minimum width and its narrow columns' widths, and scrolls in its
 card. A day is a `DateField` (`SfDatePicker`, one undo step a change). A form's buttons are
 `Shared/FormToolbar.razor`, and its header is `Shared/FormHeader.razor`: rows of `header-fields` on the left, and on the right
-its `Fact`s, text two to a row; no form has tiles. A status is a `Shared/StatusBadge.razor`, in the list and on the form: its colour is the
+its `Fact`s, text two to a row; no form has tiles. A status is the shared `StatusBadge`, in the list and on the form: its colour is the
 `FormTone` the view's state gives it (`ToneOf`, beside `StatusText`); tables, printed pages and Excel have the word alone. The toolbar's **Excel** saves the `ExcelTable` the form gives it, its lines or the table of the tab
 showing (each tab has a `Workbook`), by
 `Shared/ExportTableButton.razor`: it saves the grid's `Workbook` as shown, in its

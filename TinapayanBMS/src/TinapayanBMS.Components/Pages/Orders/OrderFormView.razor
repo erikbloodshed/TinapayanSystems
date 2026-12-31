@@ -30,9 +30,10 @@
                 <CommandButton Command="State!.ReleaseCommand" Label="Release" Tooltip="Batch Sheets returned" />
             </div>
         </div>
-        <p class="caption">@State!.StatusText</p>
-
-        <div class="section-divider"></div>
+        <div class="form-status">
+            <StatusBadge Text="@State!.StatusText" Tone="State!.StatusTone" />
+            @State!.StatusDetail
+        </div>
 
         <div class="order-fields">
             <FormRow Label="Kind" For="order-kind">

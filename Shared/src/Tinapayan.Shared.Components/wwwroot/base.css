@@ -2277,6 +2277,11 @@ input.e-input {
     white-space: nowrap;
 }
 
+/* An order's status after its note. */
+.tree-note + .status-badge {
+    flex: none;
+}
+
 /* A row's name typed in place (TreeNameBox): the box takes the rest of the row, inside its height, so the row doesn't jump. */
 .tree-name-box {
     flex: 1;
@@ -2382,6 +2387,60 @@ input.e-input {
 .header-title-row .e-btn.icon-only:not(.e-primary):focus-visible {
     outline: 2px solid var(--color-sf-primary);
     outline-offset: -2px;
+}
+
+/* A form's status (StatusBadge): its word on a tint, under a row's height, so no row grows for it. Each word has at least 4.5:1
+   on its tint. */
+.status-badge {
+    display: inline-block;
+    max-width: 100%;
+    box-sizing: border-box;
+    height: 16px;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tone-draft {
+    background: #e6e8ee;
+    color: #5c5f77;
+}
+
+.tone-open {
+    background: #dfe9fe;
+    color: #1d4fc4;
+}
+
+.tone-partial {
+    background: #faecd2;
+    color: #8a5200;
+}
+
+.tone-done {
+    background: #dff1da;
+    color: #2b6e1c;
+}
+
+.tone-cancelled {
+    background: #fbe0e5;
+    color: #b00d30;
+}
+
+/* Where an order is, under its form's buttons: its status, then when and why. */
+.form-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--muted-foreground);
 }
 
 .section-divider {

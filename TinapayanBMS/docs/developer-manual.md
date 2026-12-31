@@ -149,7 +149,7 @@ A failure never escapes a screen, as in RMS:
 - **The banners** (`AppStatus`), shown once signed in: the database not ready, automatic backups failing, a backup that wouldn't prove, and the reminder to set Also Copy To. **The hosts** for what any screen can show: `NoticeHost`, `ConfirmationHost`, `PromptHost`, and the tooltips (`Tooltips`).
 - **The sign-in gate**: until the window has been signed in to, `MainLayout` draws no screen at all, only `SignInScreen`; locked again after that, the screens stay as they were but `inert`, under the panel, and no address can be moved to.
 
-**Every screen is an address** (`prepare`, `plan`, `packs`, `mixes`, `groups`; `/` opens Prepare), and Back and Forward are the web view's history: the title bar's arrows, Alt+Left and Alt+Right, and the Vim keys' `H` and `L`. **Settings** is a screen too, under the gear: `SettingsTabs` is a row of links, each tab a page of its own (`settings/recipe-api`, `settings/keyboard`).
+**Every screen is an address** (`prepare`, `plan`, `packs`, `mixes`, `groups`; `/` opens Prepare), and Back and Forward are the web view's history: the title bar's arrows, Alt+Left and Alt+Right, and the Vim keys' `H` and `L`. **Settings** is a screen too, under the gear: `SettingsLayout` lists its pages down the left (`SettingsTabs`), each at an address of its own (`settings/recipe-api`, `settings/keyboard`), beside the one showing under its name. `Pages/Settings/_Imports.razor` puts every page there in that layout, so a new one only goes on `SettingsTabs`' list.
 
 **Closing the window** asks `UnsavedChangesGuard` first (`WindowsWindow`): about each record tab with changes, and it stays open while work that closing would cut short runs (`IBusyWork`). Windows' own shutdown gets the same answer.
 

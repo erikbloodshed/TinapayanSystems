@@ -25,7 +25,10 @@
                 <CommandButton Command="State!.CancelOrderCommand" Label="Cancel Order" />
             </div>
         </div>
-        <p class="caption">@State!.StatusText</p>
+        <div class="form-status">
+            <StatusBadge Text="@State!.StatusText" Tone="State!.StatusTone" />
+            @State!.StatusDetail
+        </div>
 
         @if (State!.Warnings.Count > 0)
         {
@@ -36,8 +39,6 @@
                 }
             </ul>
         }
-
-        <div class="section-divider"></div>
 
         <div class="order-fields">
             <FormRow Label="Customer" For="so-customer">

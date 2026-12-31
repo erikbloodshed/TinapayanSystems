@@ -67,7 +67,8 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         form.ErrorMessage.Should().BeNull();
         (form.Status, form.CanEdit).Should().Be((OrderStatus.Accepted, false));
-        form.StatusText.Should().StartWith("Accepted Mon 30 Nov 2026");
+        (form.StatusText, form.StatusTone).Should().Be(("Accepted", FormTone.Open));
+        form.StatusDetail.Should().StartWith("Mon 30 Nov 2026");
         form.SuccessMessage.Should().Be("Order SO-1 accepted. Print the acceptance for the Main Store.");
     });
 
@@ -109,7 +110,8 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         await form.OfferAlternativeCommand.ExecuteAsync();
 
-        (form.Status, form.StatusText).Should().Be((OrderStatus.AwaitingAnswer, "Awaiting the customer's answer to: 300 on Saturday, 200 on Sunday"));
+        (form.Status, form.StatusText, form.StatusTone).Should().Be((OrderStatus.AwaitingAnswer, "Awaiting answer", FormTone.Partial));
+        form.StatusDetail.Should().Be("Offered: 300 on Saturday, 200 on Sunday");
         form.AcceptCommand.CanExecute().Should().BeFalse("the customer hasn't answered");
 
         await form.CustomerAgreesCommand.ExecuteAsync();
@@ -137,7 +139,8 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         await form.NotAcceptedCommand.ExecuteAsync();
 
         form.Status.Should().Be(OrderStatus.NotAccepted);
-        form.StatusText.Should().EndWith(": The customer wanted it sooner");
+        (form.StatusText, form.StatusTone).Should().Be(("Not accepted", FormTone.Cancelled));
+        form.StatusDetail.Should().EndWith(": The customer wanted it sooner");
         view.List.VisibleRows.Should().BeEmpty("Current shows no closed order");
         view.List.Show = OrderShow.Closed;
         view.List.VisibleRows.Should().ContainSingle();

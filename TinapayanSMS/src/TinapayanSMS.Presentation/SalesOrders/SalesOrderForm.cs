@@ -166,13 +166,19 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
     /// <summary>Its customer, dates, products and figures can still change: it's a draft.</summary>
     public bool CanEdit => SalesOrderStatusRules.CanEdit(Status);
 
-    /// <summary>"Draft: not confirmed yet", "Confirmed 12/05/2026 9:12 AM", "Cancelled …: the customer called it off".</summary>
-    public string StatusText => _saved is not { } saved ? "Not saved" : saved.Status switch
+    /// <summary>Its badge's word: "Draft", "Confirmed", or "Not saved" while it's new.</summary>
+    public string StatusText => _saved is { } saved ? SalesOrderText.StatusOf(saved.Status) : "Not saved";
+
+    /// <summary>Its badge's colour.</summary>
+    public FormTone StatusTone => _saved is { } saved ? SalesOrderText.ToneOf(saved.Status) : FormTone.Draft;
+
+    /// <summary>When it got there, and why: "12/05/2026 9:12 AM", "12/05/2026 9:12 AM: the customer called it off". Null for a draft.</summary>
+    public string? StatusDetail => _saved is not { } saved ? null : saved.Status switch
     {
-        SalesOrderStatus.Confirmed => $"Confirmed {SalesOrderText.Stamp(saved.ConfirmedAt)}",
-        SalesOrderStatus.Completed => $"Completed {SalesOrderText.Stamp(saved.CompletedAt)}",
-        SalesOrderStatus.Cancelled => $"Cancelled {SalesOrderText.Stamp(saved.CancelledAt)}: {saved.CancelReason}",
-        _ => "Draft: not confirmed yet",
+        SalesOrderStatus.Confirmed => SalesOrderText.Stamp(saved.ConfirmedAt),
+        SalesOrderStatus.Completed => SalesOrderText.Stamp(saved.CompletedAt),
+        SalesOrderStatus.Cancelled => $"{SalesOrderText.Stamp(saved.CancelledAt)}: {saved.CancelReason}",
+        _ => null,
     };
 
     private SalesOrderTotals _totals = new();
@@ -376,6 +382,8 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
         HeaderTitle = SalesOrderText.TitleOf(order.Number, order.CustomerName);
         Fill(order);
         RaisePropertyChanged(nameof(StatusText));
+        RaisePropertyChanged(nameof(StatusTone));
+        RaisePropertyChanged(nameof(StatusDetail));
         _view.FormShowsAnother(this, true);
         History.MarkClean();
     }
@@ -399,6 +407,8 @@ public sealed partial class SalesOrderForm : RecordScreenState<SalesOrderFormSna
             ScPwdDiscountPercent = settings.ScPwdDiscountPercent,
         });
         RaisePropertyChanged(nameof(StatusText));
+        RaisePropertyChanged(nameof(StatusTone));
+        RaisePropertyChanged(nameof(StatusDetail));
         _view.FormShowsAnother(this, false);
         History.MarkClean();
     }

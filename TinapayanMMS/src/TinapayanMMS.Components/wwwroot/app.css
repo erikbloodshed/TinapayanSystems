@@ -788,54 +788,11 @@ textarea.e-input::placeholder,
     width: 100px;
 }
 
-/* A form's status (StatusBadge): its word on a tint, under a row's height, so no row grows for it. Each word has at least 4.5:1
-   on its tint. */
-.status-badge {
-    display: inline-block;
-    max-width: 100%;
-    box-sizing: border-box;
-    height: 16px;
-    padding: 0 6px;
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 16px;
-    vertical-align: middle;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 /* On a form, a hair taller than its line, which it mustn't make taller: the lines under the header would move. */
 .fact-value > .status-badge {
     display: block;
     width: fit-content;
     margin: -1px 0;
-}
-
-.tone-draft {
-    background: #e6e8ee;
-    color: #5c5f77;
-}
-
-.tone-open {
-    background: #dfe9fe;
-    color: #1d4fc4;
-}
-
-.tone-partial {
-    background: #faecd2;
-    color: #8a5200;
-}
-
-.tone-done {
-    background: #dff1da;
-    color: #2b6e1c;
-}
-
-.tone-cancelled {
-    background: #fbe0e5;
-    color: #b00d30;
 }
 
 /* The badge has a padding of its own: with the cell's whole one, "Partly received" wouldn't fit the column. */

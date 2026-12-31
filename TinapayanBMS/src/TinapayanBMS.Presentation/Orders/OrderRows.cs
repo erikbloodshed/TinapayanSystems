@@ -94,6 +94,16 @@ public static class OrderText
         _ => status.ToString(),
     };
 
+    /// <summary>What a status comes to: its badge's colour.</summary>
+    public static FormTone ToneOf(OrderStatus status) => status switch
+    {
+        OrderStatus.AwaitingAnswer => FormTone.Partial,
+        OrderStatus.Accepted => FormTone.Open,
+        OrderStatus.Released => FormTone.Done,
+        OrderStatus.NotAccepted or OrderStatus.Replaced => FormTone.Cancelled,
+        _ => FormTone.Draft,
+    };
+
     /// <summary>"Sat 5 Dec 2026, 8:00 AM", or the day alone with no time.</summary>
     public static string NeededText(DateOnly on, TimeOnly? at) =>
         on.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture) + (at is { } time ? ", " + time.ToString("h:mm tt", CultureInfo.CurrentCulture) : string.Empty);
