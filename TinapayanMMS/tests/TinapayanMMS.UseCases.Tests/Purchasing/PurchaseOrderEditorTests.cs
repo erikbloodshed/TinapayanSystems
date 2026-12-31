@@ -35,7 +35,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var id = (await UseCase<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(
             new MakeOrdersRequest([new MakeOrderLine(due.ItemId, due.SupplierId!.Value, due.UnitId, due.Suggested, due.UnitPrice!.Value)]), Cancellation)).Single();
         var made = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        (made.Number, made.Status).Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed), "an order is open as it's made: no approval, nothing to place");
+        (made.Number, made.Status).Should().Be(($"PO-{DateTime.Today.Year}-0001", PurchaseOrderStatus.Placed), "an order is open as it's made: no approval, nothing to place");
         (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Should().BeEmpty("4 sacks are on order");
 
         await SettleAsync(buyer, id, made.UpdatedAt, Receipt(w, made.Lines.Single().Id, 3m));

@@ -1097,7 +1097,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
-        form.SuccessMessage.Should().Be("PO-2026-0001 receipts saved.");
+        form.SuccessMessage.Should().Be($"PO-{DateTime.Today.Year}-0001 receipts saved.");
         (form.HasUnsavedChanges, form.Status, form.ReceivedOfOrderText, form.ReceiveLines.Single().Quantity)
             .Should().Be((false, PurchaseOrderStatus.PartlyReceived, "Received 75% of the order", (decimal?)3m));
         form.ReceivedTextOf(form.Lines.Single()).Should().Be("3 of 4");

@@ -44,7 +44,7 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         var placed = await On<IPurchaseOrderQueries>(manager).GetAsync(id, Cancellation);
         (draft.TaxingSchemeId, draft.TaxRate).Should().Be(((int?)null, 0m), "Reorder Stock's order for a supplier with no scheme names none");
         (placed.Number, placed.Status, placed.SupplierReference, placed.LocationId, placed.TaxName, placed.TaxRate, placed.VatType)
-            .Should().Be(("PO-2026-0001", PurchaseOrderStatus.Placed, "Q-77", (int?)Location.WarehouseId, "VAT", 12m, (VatType?)VatType.Inclusive));
+            .Should().Be(($"PO-{DateTime.Today.Year}-0001", PurchaseOrderStatus.Placed, "Q-77", (int?)Location.WarehouseId, "VAT", 12m, (VatType?)VatType.Inclusive));
         placed.Lines.Single().Should().Match<PurchaseOrderLineDetail>(l => l.Discount == 10m && l.IsDiscountPercent);
         var oneSack = Came(flour, sack, 1m, reference: "DR-1") with { PurchaseOrderLineId = placed.Lines.Single().Id, ReceivedOn = placed.OrderedOn };
         await On<IPurchaseOrderStockEditor>(buyer).SaveAsync(new PurchaseOrderStockRequest(id, [oneSack], placed.UpdatedAt), Cancellation);
@@ -58,12 +58,12 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         both.Received.Select(l => l.Sublocation).Should().Equal("", "B2");
         var atB2 = both.Received.Single(l => l.Sublocation == "B2");
         var sources = await On<IStockReturnQueries>(buyer).SourcesAsync(ReturnDirection.ToSupplier, placed.SupplierId, Cancellation);
-        sources.Select(r => (r.FormNumber, r.Quantity)).Should().Equal(("PO-2026-0001", 25m), ("PO-2026-0001", 25m));
+        sources.Select(r => (r.FormNumber, r.Quantity)).Should().Equal(($"PO-{DateTime.Today.Year}-0001", 25m), ($"PO-{DateTime.Today.Year}-0001", 25m));
         var returnId = await On<IStockReturnEditor>(buyer).ReturnAsync(new StockReturnSaveRequest(new StockReturnDetail(
             0, string.Empty, ReturnDirection.ToSupplier, ReturnStatus.Draft, placed.OrderedOn, placed.SupplierId, null, "RS-1", null, 0, null, null,
             [new StockReturnLineDetail(0, atB2.Id, null, 10m, atB2.LocationId, "B2", placed.OrderedOn, "Wet")]), null), Cancellation);
         var back = await On<IStockReturnQueries>(buyer).GetAsync(returnId, Cancellation);
-        (back.Number, back.Status, back.Lines.Single().SettledStandardQuantity).Should().Be(("RTN-2026-0001", ReturnStatus.Returned, 10m));
+        (back.Number, back.Status, back.Lines.Single().SettledStandardQuantity).Should().Be(($"RTN-{DateTime.Today.Year}-0001", ReturnStatus.Returned, 10m));
         (await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).Lines.Single().ReturnedStandardQuantity.Should().Be(10m);
         placed = await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
         await On<IPurchaseOrderEditor>(buyer).CompleteAsync(new PurchaseOrderStep(id, placed.UpdatedAt, "Changed our mind"), Cancellation);
@@ -75,7 +75,7 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
 
         (await On<ISupplierEditor>(buyer).GetOrdersAsync(placed.SupplierId, Cancellation)).Should().Contain(o => o.Id == placed.Id && o.Number == placed.Number && o.OrderedOn == placed.OrderedOn && o.Total == 4500m);
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Single().Should().Match<PurchaseOrderSummary>(
-            o => o.Number == "PO-2026-0001" && o.Status == PurchaseOrderStatus.ClosedShort && !o.AllIn);
+            o => o.Number == $"PO-{DateTime.Today.Year}-0001" && o.Status == PurchaseOrderStatus.ClosedShort && !o.AllIn);
 
         var otherId = await On<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(draft with { Id = 0, Number = null, Lines = [new PurchaseOrderLineDetail(0, flour, sack, 1m, 1000m)] }, null), Cancellation);
         var other = await On<IPurchaseOrderQueries>(buyer).GetAsync(otherId, Cancellation);
@@ -88,12 +88,12 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         await On<ISignIn>(admin).SignInAsync(new SignInRequest("admin", TestPassword, "SERVER"), Cancellation);
         var cancelledAt = (await On<IPurchaseOrderQueries>(buyer).GetAsync(otherId, Cancellation)).UpdatedAt;
         var buyers = () => On<IPurchaseOrderEditor>(buyer).DeleteAsync(new PurchaseOrderStep(otherId, cancelledAt), Cancellation);
-        await buyers.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0002 is numbered, so it's kept: cancel it instead. Only an administrator can delete it.");
+        await buyers.Should().ThrowAsync<BusinessRuleException>().WithMessage($"PO-{DateTime.Today.Year}-0002 is numbered, so it's kept: cancel it instead. Only an administrator can delete it.");
         var closedAt = (await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).UpdatedAt;
         var received = () => On<IPurchaseOrderEditor>(admin).DeleteAsync(new PurchaseOrderStep(id, closedAt), Cancellation);
-        await received.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have come in on PO-2026-0001, so it's kept.", "completed, there's nothing more to do with it");
+        await received.Should().ThrowAsync<BusinessRuleException>().WithMessage($"Goods have come in on PO-{DateTime.Today.Year}-0001, so it's kept.", "completed, there's nothing more to do with it");
         await On<IPurchaseOrderEditor>(admin).DeleteAsync(new PurchaseOrderStep(otherId, cancelledAt), Cancellation);
-        (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Select(o => o.Number).Should().Equal("PO-2026-0001");
+        (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Select(o => o.Number).Should().Equal($"PO-{DateTime.Today.Year}-0001");
 
         // Receive Everything: the rows saved into stock and the order completed in one round trip.
         var thirdId = await On<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(draft with { Id = 0, Number = null, Lines = [new PurchaseOrderLineDetail(0, flour, sack, 1m, 1000m)] }, null), Cancellation);

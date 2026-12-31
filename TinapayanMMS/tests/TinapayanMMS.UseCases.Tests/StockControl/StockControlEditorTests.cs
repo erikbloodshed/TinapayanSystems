@@ -172,7 +172,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Places.Select(p => (p.Place, p.Quantity))
             .Should().Equal([("Chiller/C1", 6m), ("Warehouse/A1", 35m)], "15 kg came off A1, the 10 that came since left alone, and 6 went into C1");
         var posted = (await UseCase<IStockAdjustmentQueries>(keeper).ListAsync(AdjustmentKind.Adjustment, Cancellation)).Single();
-        (posted.Number, posted.Status).Should().Be(($"ADJ-{Today.Year}-0001", AdjustmentStatus.Posted));
+        (posted.Number, posted.Status).Should().Be(($"ADJ-{DateTime.Today.Year}-0001", AdjustmentStatus.Posted));
         (await UseCase<IStockAdjustmentQueries>(keeper).GetAsync(posted.Id, Cancellation)).Remarks.Should().Be(ItemStoragePosting.Remarks);
         keeper.GetRequiredService<RecordedChanges>().Published.Should().Contain([(ChangeArea.StockControl, posted.Id), (ChangeArea.Stock, 0), (ChangeArea.Items, w.Flour)]);
     }
