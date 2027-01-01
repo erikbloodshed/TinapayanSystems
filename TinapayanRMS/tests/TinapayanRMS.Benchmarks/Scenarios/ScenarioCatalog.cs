@@ -101,7 +101,7 @@ public static class ScenarioCatalog
     public static Scenario Create(string name) =>
         ByName.TryGetValue(name, out var create)
             ? create()
-            : throw new ArgumentException($"There's no scenario named {name}: there are {string.Join(", ", Names)}.", nameof(name));
+            : throw new ArgumentException($"There is no scenario named {name}: there are {string.Join(", ", Names)}.", nameof(name));
 
     /// <summary>
     /// The names <paramref name="patterns"/> match, in the catalog's order: one or more patterns, a comma between them, where

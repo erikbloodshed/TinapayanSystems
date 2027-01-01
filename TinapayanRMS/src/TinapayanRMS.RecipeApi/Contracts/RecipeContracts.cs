@@ -69,7 +69,7 @@ public sealed record MixLine(int IngredientId, string Ingredient, decimal Grams,
 /// </summary>
 /// <param name="QuantityRequired">How many pieces make one sellable unit.</param>
 /// <param name="WastagePercent">
-/// The Wastage % it's priced with, its category's or the shop-wide one: what a planning app's results set
+/// The Wastage % it's priced with, its category's or the business-wide one: what a planning app's results set
 /// what fell short against.
 /// </param>
 /// <param name="PackagingPerUnit">Its packaging for one sellable unit, in each material's base unit (/materials).</param>

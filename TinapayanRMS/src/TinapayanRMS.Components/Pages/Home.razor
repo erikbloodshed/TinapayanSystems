@@ -36,7 +36,7 @@
         FigureColumn.Money<ProductCostRow>("Current Price", r => r.CurrentPrice),
         FigureColumn.Money<ProductCostRow>("Markup %", r => r.MarkupPercent),
         FigureColumn.Money<ProductCostRow>("Target Markup %", r => r.TargetMarkupPercent, "col-target"),
-        FigureColumn.Money<ProductCostRow>("Short By", r => r.ShortOfTargetMarkup),
+        FigureColumn.Money<ProductCostRow>("Shortfall", r => r.ShortOfTargetMarkup),
     ];
 
     private static readonly IReadOnlyList<LineColumn<RawMaterialPriceSummaryRow>> PriceChangeColumns =

@@ -19,7 +19,7 @@ public sealed class TinapayanRMSDbContext : DbContext
     /// </summary>
     public TimeProvider Clock { get; init; } = TimeProvider.System;
 
-    /// <summary>The shop's local time now, by <see cref="Clock"/>: what every saved time is (see ConfigureConventions).</summary>
+    /// <summary>The business's local time now, by <see cref="Clock"/>: what every saved time is (see ConfigureConventions).</summary>
     public DateTime LocalNow() => ToStoredPrecision(Clock.GetLocalNow().DateTime);
 
     /// <summary>
@@ -191,7 +191,7 @@ public sealed class TinapayanRMSDbContext : DbContext
         configurationBuilder.Properties<decimal>().HavePrecision(18, DecimalScale);
         configurationBuilder.Properties<string>().UseCollation(CaseInsensitiveCollation);
 
-        // The shop's local time, stamped by LocalNow(). Npgsql maps a DateTime to timestamptz by default, which only
+        // The business's local time, stamped by LocalNow(). Npgsql maps a DateTime to timestamptz by default, which only
         // takes UTC values.
         configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp without time zone");
     }

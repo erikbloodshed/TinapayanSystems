@@ -20,6 +20,6 @@ public sealed class RawMaterialCategoriesState(IRawMaterialCategoryEditor editor
     protected override RawMaterialCategoryRow CreateRow() => new();
 
     protected override string DeleteQuestion(IReadOnlyList<string> names) => names.Count == 1
-        ? $"Delete the {names[0]} category? This can't be undone."
-        : $"Delete the {Listed(names)} categories? This can't be undone.";
+        ? $"Delete the {names[0]} category? This cannot be undone."
+        : $"Delete the {Listed(names)} categories? This cannot be undone.";
 }

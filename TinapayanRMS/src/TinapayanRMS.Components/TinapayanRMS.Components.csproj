@@ -6,7 +6,7 @@
        at _content/TinapayanRMS.Components/ to whichever app hosts the screens: the host's page (the MAUI app's index.html)
        links them, and the host's build lists the screens' JS initializer, which loads Syncfusion's scripts before Blazor
        starts. What only the window can do (its file dialogs, its title bar's buttons) is an interface here, which the MAUI
-       app implements. Ported from the TinapayanRMS_Web repo's TinapayanRMS.UI on 2026-11-07, without its shop accounts. -->
+       app implements. Ported from the TinapayanRMS_Web repo's TinapayanRMS.UI on 2026-11-07, without its business accounts. -->
   <PropertyGroup>
     <!-- BL0016 (ASP.NET Core 11) asks for every JS interop call to be inside a try with a catch. Each call here is to the
          app's own script (app.js, vim.js), in the app's own window. The calls that can meet a page that has gone, as a

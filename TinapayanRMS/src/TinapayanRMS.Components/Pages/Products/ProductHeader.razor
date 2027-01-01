@@ -1,6 +1,6 @@
 @* The picked product's header: a tag while its costs show unbuffered and one saying where a new product will be filed;
    Save, Undo, Redo, Revert, Print, Export to PDF, the Buffered/Unbuffered switch and Delete, as icons, each named by its
-   tooltip; its figures in a row; then what's typed in about it on one row. Its tags and description are on the Extra Info tab. No name (its tab shows it) and no New
+   tooltip; its figures in a row; then what's typed in about it on one row. Its tags and description are on the Additional Information tab. No name (its tab shows it) and no New
    (the list's toolbar has it). A composite has no Quantity Required: it's one unit of the products it holds. *@
 <section class="card header-card">
     <div class="header-title-row">
@@ -47,11 +47,11 @@
             <div class="figure-label">Base Cost</div>
             <div class="figure-value">@State.Costing.Costs.BaseCost.ToString("N2")</div>
         </div>
-        <div class="figure-tile" data-title="@($"{State.Costing.CostUnitCaption}, with VAT")">
+        <div class="figure-tile" data-title="@($"{State.Costing.CostUnitCaption}, VAT-inclusive")">
             <div class="figure-label">Current Price</div>
             <div class="figure-value">@(State.EditingCurrentPrice?.ToString("N2") ?? "—")</div>
         </div>
-        <div class="figure-tile" data-title="On base cost, VAT excluded">
+        <div class="figure-tile" data-title="On base cost, VAT-exclusive">
             <div class="figure-label">Markup %</div>
             <div class="figure-value @(State.Costing.Costs.IsCurrentPriceBelowCost ? "figure-error" : State.Costing.Costs.IsBelowTargetMarkup ? "figure-warning" : "")"
                  data-title="@(State.Costing.Costs.IsCurrentPriceBelowCost ? "Below base cost" : State.Costing.Costs.BelowTargetMarkupText)">@(State.Costing.Costs.CurrentMarkupPercent is { } markup ? $"{markup:N2}%" : "—")</div>
@@ -79,9 +79,9 @@
                          Tooltip="1 if sold by the piece" />
         }
 
-        <label class="form-label" for="product-price" data-title="@($"{State.Costing.CostUnitCaption}, with VAT")">Current Price</label>
+        <label class="form-label" for="product-price" data-title="@($"{State.Costing.CostUnitCaption}, VAT-inclusive")">Current Price</label>
         <NumberField ID="product-price" TValue="decimal?" @bind-Value="State.EditingCurrentPrice" Format="N2" Min="0" CssClass="field-medium"
-                     Tooltip="@($"{State.Costing.CostUnitCaption}, with VAT")" />
+                     Tooltip="@($"{State.Costing.CostUnitCaption}, VAT-inclusive")" />
     </div>
 </section>
 

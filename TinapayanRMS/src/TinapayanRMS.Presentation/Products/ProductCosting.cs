@@ -16,7 +16,7 @@ namespace TinapayanRMS.Presentation.Products;
 /// (<see cref="ProductCostingInputs"/>), and again once anything they come from changed: the percentages and the cost basis
 /// here say so themselves, and the product's draft and form say so for the rest (<see cref="InputsChanged"/>). The screen also keeps the undo
 /// history, which these percentages are part of. What Save compares against, the costing as loaded, a new product's
-/// defaults, and the shop's wastage, VAT and price rounding every product is priced with are here.
+/// defaults, and the business's wastage, VAT and price rounding every product is priced with are here.
 /// </summary>
 public sealed class ProductCosting : ObservableState
 {
@@ -36,12 +36,12 @@ public sealed class ProductCosting : ObservableState
     private NewProductCosting _defaults = NewProductCosting.None;
 
     /// <summary>
-    /// The shop-wide Wastage % (Settings → Costing), as of the screen's last load: what a product is priced with
+    /// The business-wide Wastage % (Settings → Costing), as of the screen's last load: what a product is priced with
     /// unless its category sets its own.
     /// </summary>
     private decimal _wastagePercent = CostingDefaults.DefaultWastagePercent;
 
-    /// <summary>The shop's VAT (Settings → Costing), as of the screen's last load: what every product is priced with.</summary>
+    /// <summary>The business's VAT (Settings → Costing), as of the screen's last load: what every product is priced with.</summary>
     private decimal _vatPercent;
 
     /// <summary>What the rounded selling price is rounded up to a multiple of (CostingDefaults.PriceRoundingStep).</summary>
@@ -257,7 +257,7 @@ public sealed class ProductCosting : ObservableState
 
     /// <summary>
     /// Takes up the defaults as the screen's load read them: the percentages for the next new product, Settings' and
-    /// <paramref name="categories"/>' own, and the shop's wastage, VAT, price rounding and Warn Below %, which every
+    /// <paramref name="categories"/>' own, and the business's wastage, VAT, price rounding and Warn Below %, which every
     /// product is priced and flagged with: when those change, the product showing is priced again, as it's next read.
     /// </summary>
     public void SetDefaults(CostingDefaults defaults, IReadOnlyList<ProductCategory>? categories = null)
@@ -311,7 +311,7 @@ public sealed class ProductCosting : ObservableState
 
     /// <summary>
     /// The cost summary from the screen's recipe and product figures as they are now (<see cref="ProductCostingInputs.Recipe"/>),
-    /// with the shop's VAT and price rounding and the product's category's own wastage, or the shop's when it sets none, at
+    /// with the business's VAT and price rounding and the product's category's own wastage, or the business's when it sets none, at
     /// the percentages as typed here; the captions follow the quantity and kind the figures are for, and the below-cost
     /// warning every material the recipe and packaging use.
     /// </summary>
@@ -341,10 +341,10 @@ public sealed class ProductCosting : ObservableState
         var belowCostText = belowCost.Count switch
         {
             0 => null,
-            1 => $"Prices have risen past the buffered cost of {belowCost[0]}, so this product is priced under what it costs. "
+            1 => $"Prices have risen past the buffered cost of {belowCost[0]}, so this product is priced below its cost. "
                 + "Re-apply its target buffer on Raw Materials, or in Reports' Cost Buffers.",
             _ => $"Prices have risen past the buffered costs of {string.Join(", ", belowCost[..^1])} and {belowCost[^1]}, so this "
-                + "product is priced under what they cost. Re-apply their target buffers on Raw Materials, or in Reports' Cost Buffers.",
+                + "product is priced below their cost. Re-apply their target buffers on Raw Materials, or in Reports' Cost Buffers.",
         };
 
         var unsized = inputs.SectionsWithoutPieceSize;
@@ -385,11 +385,11 @@ public sealed record CostingDefaultsMoved(NewProductCosting From, NewProductCost
 
 /// <summary>
 /// What a new product's costing starts with, as a load read it (CostingRules.DefaultCostingFor): Settings' costing
-/// defaults (<paramref name="Shop"/>), and for each category that sets any of its own, by id, what they come to with them
+/// defaults (<paramref name="Business"/>), and for each category that sets any of its own, by id, what they come to with them
 /// in place of Settings' (<paramref name="ByCategory"/>). Kept as figures, so a later load's lists don't change it.
 /// </summary>
 public sealed record NewProductCosting(
-    (decimal Labor, decimal Overhead, decimal Administrative, decimal Margin) Shop,
+    (decimal Labor, decimal Overhead, decimal Administrative, decimal Margin) Business,
     IReadOnlyDictionary<int, (decimal Labor, decimal Overhead, decimal Administrative, decimal Margin)> ByCategory)
 {
     /// <summary>Before any load: all zero, as before there were defaults.</summary>
@@ -402,11 +402,11 @@ public sealed record NewProductCosting(
 
     /// <summary>What a new product in <paramref name="categoryId"/> starts with: its category's, or Settings' own.</summary>
     public (decimal Labor, decimal Overhead, decimal Administrative, decimal Margin) For(int? categoryId) =>
-        categoryId is { } id && ByCategory.TryGetValue(id, out var own) ? own : Shop;
+        categoryId is { } id && ByCategory.TryGetValue(id, out var own) ? own : Business;
 
     /// <summary>Every new product starts with the same costing under <paramref name="other"/>.</summary>
     public bool SameAs(NewProductCosting other) =>
-        Shop == other.Shop && ByCategory.Count == other.ByCategory.Count
+        Business == other.Business && ByCategory.Count == other.ByCategory.Count
         && ByCategory.All(c => other.ByCategory.TryGetValue(c.Key, out var theirs) && theirs == c.Value);
 
     private static (decimal, decimal, decimal, decimal) Percentages(CostingParameters costing) =>

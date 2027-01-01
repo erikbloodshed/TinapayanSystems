@@ -9,7 +9,7 @@ namespace TinapayanRMS.ApplicationCore.Rules;
 /// </summary>
 public static class PriceChangeRules
 {
-    public const string FallTooFarText = "A price can't fall by 100% or more. Type the new price instead.";
+    public const string FallTooFarText = "A price cannot fall by 100% or more. Type the new price instead.";
 
     public const string NewPriceTooLowText = "A new price must be more than 0.";
 

@@ -45,7 +45,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var moveTo = menu.Single(i => i.Header == "Move to").Items;
         Headers(moveTo).Should().Equal("Products", "Bakery", "Breads", "Cakes");
         Headers(moveTo.Single(i => i.Header == "Bakery").Items).Should().Equal(["Bakery", "Rolls"], "a folder with folders in it is a submenu, itself first");
-        moveTo.Single(i => i.Header == "Breads").IsEnabled.Should().BeFalse("it's in that folder already");
+        moveTo.Single(i => i.Header == "Breads").IsEnabled.Should().BeFalse("it is in that folder already");
         moveTo[0].IsEnabled.Should().BeTrue("the top of the list is a place too");
 
         await RunAsync(moveTo.Single(i => i.Header == "Bakery").Items.Single(i => i.Header == "Rolls"));
@@ -74,9 +74,9 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         screen.CanDrag(mamon).Should().BeTrue();
         screen.CanDrag(cakes).Should().BeTrue("a folder is dragged with all it holds");
-        screen.CanDrop([mamon, cakes], top).Should().BeTrue("Cakes is there already, but Mamon isn't");
+        screen.CanDrop([mamon, cakes], top).Should().BeTrue("Cakes is there already, but Mamon is not");
         screen.CanDrag(state.View.List.ProductTree.DeletedFolder).Should().BeFalse("Deleted is fixed");
-        screen.CanDrop([mamon], breads).Should().BeFalse("it's there already");
+        screen.CanDrop([mamon], breads).Should().BeFalse("it is there already");
         screen.CanDrop([mamon], state.View.List.ProductTree.DeletedFolder).Should().BeFalse("nothing is dropped into Deleted");
         screen.CanDrop([mamon], cakes).Should().BeTrue();
 
@@ -88,7 +88,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         (await DropAsync(state, [mamon], cakes)).Should().BeNull("a drop that moves nothing has no row to show");
 
         // A folder dropped in another takes what it holds there.
-        screen.CanDrop([cakes], cakes).Should().BeFalse("a folder doesn't go inside itself");
+        screen.CanDrop([cakes], cakes).Should().BeFalse("a folder does not go inside itself");
         (await DropAsync(state, [cakes], breads)).Should().BeSameAs(cakes);
 
         state.ErrorMessage.Should().BeNull();
@@ -100,7 +100,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.ErrorMessage.Should().BeNull();
         (await FolderOfAsync(mamonId)).Should().Be(cakesId);
-        state.View.List.ProductTree.Top.Folders.Should().Contain(cakes, "Undo puts the folder back with it");
+        state.View.List.ProductTree.Top.Folders.Should().Contain(cakes, "Undo restores the folder with it");
     });
 
     [Test]
@@ -143,7 +143,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.View.List.CutNodes.Should().Equal(tree.Find(mamonId)!, tree.Find(pandesalId)!);
         (await FolderOfAsync(mamonId)).Should().Be(breadsId, "nothing moves until the paste");
-        state.View.List.TreeMenuFor(tree.Find(ensaymadaId)).Single(i => i.Header == "Paste").IsEnabled.Should().BeFalse("they're in that folder already");
+        state.View.List.TreeMenuFor(tree.Find(ensaymadaId)).Single(i => i.Header == "Paste").IsEnabled.Should().BeFalse("they are in that folder already");
         var paste = state.View.List.TreeMenuFor(cakes).Single(i => i.Header == "Paste");
         paste.IsEnabled.Should().BeTrue();
 
@@ -179,7 +179,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         state.ErrorMessage.Should().BeNull();
         breads.ParentFolder.Should().BeSameAs(cakes);
         (await FolderOfAsync(mamonId)).Should().Be(breadsId, "its products go with it");
-        state.View.List.TreeShortcut("Esc").Should().BeNull("there's nothing cut to forget");
+        state.View.List.TreeShortcut("Esc").Should().BeNull("there is nothing cut to forget");
     });
 
     [Test]
@@ -240,7 +240,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
             () => state.AreDetailsReady && state.Costing.EditingMarkupPercent == 60m,
             () => $"ready={state.AreDetailsReady}, markup={state.Costing.EditingMarkupPercent}");
         state.Costing.EditingLaborPercent.Should().Be(35m, "the product showing reads its new costing");
-        state.HasUnsavedChanges.Should().BeFalse("its new costing is how it's saved");
+        state.HasUnsavedChanges.Should().BeFalse("its new costing is how it is saved");
         await using var dbContext = CreateDbContext();
         (await dbContext.CostingParameters.Where(c => c.ProductId == pandesalId).Select(c => c.MarkupPercent).SingleAsync(Cancellation)).Should().Be(60m);
     });
@@ -262,7 +262,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
             "Rename", "Delete", "Expand All", "Collapse All");
         var moveTo = menu.Single(i => i.Header == "Move to").Items;
         Headers(moveTo).Should().Equal(["Products", "Cakes"], "not itself, nor the folders in it");
-        moveTo[0].IsEnabled.Should().BeFalse("it's at the top already");
+        moveTo[0].IsEnabled.Should().BeFalse("it is at the top already");
 
         await RunAsync(moveTo.Single(i => i.Header == "Cakes"));
 
@@ -318,7 +318,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var mamonId = await SaveProductAsync("Mamon", breadsId);
         var state = await LoadedStateAsync();
         await state.View.List.MoveCommand.ExecuteAsync(new ProductListMove([new ProductMove(mamonId, cakesId)], []));
-        state.View.List.MoveNotice.Should().NotBeNull("there's a move to undo");
+        state.View.List.MoveNotice.Should().NotBeNull("there is a move to undo");
         static bool CanRun(ICommand command) => command.CanExecute(null);
 
         // Breads into Pastries: it saves, then reads the list again. Meanwhile a menu's Move to, a folder's own move,
@@ -370,7 +370,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "New Product"));
 
         state.SelectedProduct.Should().BeNull();
-        state.EditingCategory.Should().BeNull("a folder isn't a category");
+        state.EditingCategory.Should().BeNull("a folder is not a category");
         state.NewProductTag.Should().Be("Goes in Breads", "the header says where Save will file it");
         state.History.IsDirty.Should().BeFalse("nothing is typed yet");
 
@@ -460,7 +460,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         list.SelectedTreeNode = list.ProductTree.Folder(holidayId);
         Path().Should().Be("Products › Breads › Holiday");
         list.SelectedTreeNode = list.ProductTree.Find(mamonId);
-        Path().Should().Be("Products › Cakes", "a product's is the one it's in");
+        Path().Should().Be("Products › Cakes", "a product's is the one it is in");
 
         // Moved, the product takes the list along; hidden by a search, it leaves it there, and so does a refresh.
         await DropAsync(state, [list.ProductTree.Find(mamonId)!], list.ProductTree.Folder(breadsId));
@@ -496,7 +496,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         await RunAsync(list.TreeShortcut("Ctrl+V")!);
 
         (await FolderOfAsync(mamonId)).Should().BeNull();
-        list.TreeShortcut("Del").Should().BeNull("the top isn't deleted or renamed");
+        list.TreeShortcut("Del").Should().BeNull("the top is not deleted or renamed");
         list.TreeShortcut("F2").Should().BeNull();
     });
 
@@ -672,7 +672,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         state.TryUndo().Should().BeTrue();
 
         state.EditingDescription.Should().BeEmpty();
-        state.EditingName.Should().Be("Mamon Tostado", "no undo takes back a rename that's saved");
+        state.EditingName.Should().Be("Mamon Tostado", "no undo takes back a rename that is saved");
         state.History.IsDirty.Should().BeFalse();
     });
 
@@ -801,7 +801,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         state.View.List.SelectedTreeNode.Should().BeSameAs(folder);
         state.View.List.TreeNameEdit!.Node.Should().BeSameAs(folder);
         state.View.List.TreeNameEdit.InitialText.Should().Be("New folder");
-        state.View.List.TreeNameEdit.Hint.Should().Contain("isn't a category");
+        state.View.List.TreeNameEdit.Hint.Should().Contain("is not a category");
         state.View.List.TreeMenuFor(folder).Should().BeEmpty();
 
         await state.LoadCommand.ExecuteAsync();
@@ -866,7 +866,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         (await FolderOfAsync(mamonId)).Should().BeNull();
         (await SingleFolderAsync("Holiday")).ParentId.Should().BeNull();
-        screen.CanDrop([mamon], null).Should().BeFalse("it's there already");
+        screen.CanDrop([mamon], null).Should().BeFalse("it is there already");
         screen.CanDrop([holiday], null).Should().BeFalse();
     });
 
@@ -926,7 +926,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         (saved.FolderId, saved.IsComposite).Should().Be((breadsId, false));
         await using (var dbContext = CreateDbContext())
         {
-            (await dbContext.ProductVersions.CountAsync(v => v.ProductId == saved.Id, Cancellation)).Should().Be(1, "it's saved as Save saves it");
+            (await dbContext.ProductVersions.CountAsync(v => v.ProductId == saved.Id, Cancellation)).Should().Be(1, "it is saved as Save saves it");
         }
 
         state.SelectedProduct!.Id.Should().Be(saved.Id, "the form opens on it");
@@ -1031,7 +1031,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         state.View.List.ProductTree.Folder(breadsId).Should().BeNull();
         TitlesIn(state.View.List.ProductTree.Top).Should().Equal("Holiday", "Mamon", "Deleted");
         state.SelectedProduct!.Id.Should().Be(mamonId);
-        state.History.IsDirty.Should().BeFalse("the folder went in the database: there's nothing to save");
+        state.History.IsDirty.Should().BeFalse("the folder went in the database: there is nothing to save");
     });
 
     [Test]
@@ -1053,7 +1053,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         state.Products.Select(p => p.Name).Should().Equal("Mamon");
         state.DeletedProducts.Select(p => p.Name).Should().Equal("Ensaymada");
         TitlesIn(state.View.List.ProductTree.DeletedFolder).Should().Equal("Ensaymada");
-        state.SelectedProduct!.Id.Should().Be(mamonId, "the one showing wasn't the one deleted");
+        state.SelectedProduct!.Id.Should().Be(mamonId, "the one showing was not the one deleted");
         state.View.Tabs.All.Should().ContainSingle("no tab held the one deleted");
 
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.ProductTree.Find(mamonId)).Single(i => i.Header == "Delete"));
@@ -1076,7 +1076,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.View.List.SelectedTreeNode = mamon;
 
-        state.SelectedProduct!.Id.Should().Be(pandesalId, "a deleted product isn't opened");
+        state.SelectedProduct!.Id.Should().Be(pandesalId, "a deleted product is not opened");
         state.View.List.SelectedTreeNode.Should().BeSameAs(mamon, "and its row stays picked");
         state.View.List.SelectedTreeProducts.Should().BeEmpty("no live product's menu takes it in");
         var menu = state.View.List.TreeMenuFor(mamon);
@@ -1105,7 +1105,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.ProductTree.Find(mamonId)).Single(i => i.Header == "Delete Permanently"));
 
-        question.Should().StartWith("Delete 'Mamon' permanently?").And.EndWith("This can't be undone.");
+        question.Should().StartWith("Delete 'Mamon' permanently?").And.EndWith("This cannot be undone.");
         state.DeletedProducts.Should().BeEmpty();
         state.View.List.ProductTree.Find(mamonId).Should().BeNull();
         (await new ProductRepository(CreateDbContextFactory()).GetByIdAsync(mamonId, Cancellation)).Should().BeNull();
@@ -1201,7 +1201,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         state.View.List.TreeShortcut("Del")!.Command.Should().BeSameAs(state.View.List.DeleteFolderCommand);
 
         state.View.List.SelectedTreeNode = state.View.List.ProductTree.DeletedFolder;
-        state.View.List.TreeShortcut("F2").Should().BeNull("Deleted can't be renamed");
+        state.View.List.TreeShortcut("F2").Should().BeNull("Deleted cannot be renamed");
         state.View.List.TreeShortcut("Del").Should().BeNull("nor deleted");
 
         state.View.List.SelectedTreeNode = mamon;
@@ -1209,10 +1209,10 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         state.View.List.TreeShortcut("Del")!.Header.Should().Be("Delete 2 Products");
         state.View.List.TreeShortcut("F2").Should().BeNull("one name is typed at a time");
         state.View.List.SelectedTreeNodes.Add(breads);
-        state.View.List.TreeShortcut("Del").Should().BeNull("a folder's Delete asks about what it holds, so it's asked of one alone");
+        state.View.List.TreeShortcut("Del").Should().BeNull("a folder's Delete asks about what it holds, so it is asked of one alone");
         state.View.List.SelectedTreeNodes.Remove(breads);
         state.View.List.SelectedTreeNodes.Add(state.View.List.ProductTree.DeletedFolder);
-        state.View.List.TreeShortcut("Del").Should().BeNull("Deleted can't be deleted");
+        state.View.List.TreeShortcut("Del").Should().BeNull("Deleted cannot be deleted");
     });
 
     [Test]
@@ -1243,7 +1243,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         }
 
         Headers(list.TreeMenuFor(holiday)[0].Items).Should().Equal(["Products", "Breads", "Pastries"], "none goes in one of them");
-        screen.CanDrop(picked, cakes).Should().BeFalse("Cakes can't go in itself, so nothing goes there");
+        screen.CanDrop(picked, cakes).Should().BeFalse("Cakes cannot go in itself, so nothing goes there");
 
         // Mamon goes with Cakes, which it's in.
         (await DropAsync(state, [.. picked], pastries)).Should().BeSameAs(list.ProductTree.Find(looseId));
@@ -1410,7 +1410,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         await DropAsync(state, [tree.Find(mamonId)!, tree.Folder(breadsHolidayId)!, tree.Folder(cakesHolidayId)!], tree.Top);
 
-        state.ErrorMessage.Should().Contain("Holiday", "two folders of one name can't be side by side");
+        state.ErrorMessage.Should().Contain("Holiday", "two folders of one name cannot be side by side");
         (await FolderOfAsync(mamonId)).Should().Be(cakesId);
         await state.LoadCommand.ExecuteAsync();
         tree.Folder(breadsHolidayId)!.ParentFolderId.Should().Be(breadsId);
@@ -1664,7 +1664,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         (await NameOfAsync(mamonId)).Should().Be(savedName);
         if (!closes)
         {
-            view.Tabs.Active.Should().BeSameAs(mamonTab, "it's shown, so the question is about the form in view");
+            view.Tabs.Active.Should().BeSameAs(mamonTab, "it is shown, so the question is about the form in view");
             state.EditingName.Should().Be("Mamon Tostado");
         }
     });
@@ -1735,7 +1735,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         (await state.ResolveUnsavedChangesAsync(revert: true)).Should().BeTrue();
         state.EditingName.Should().BeEmpty();
         state.History.IsDirty.Should().BeFalse();
-        state.History.CanUndo.Should().BeFalse("what was thrown away isn't there to undo back to");
+        state.History.CanUndo.Should().BeFalse("what was discarded is not there to undo back to");
 
         state.EditingName = "Mamon Tostado";
 

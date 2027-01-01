@@ -5,7 +5,7 @@
 <UndoKeys Screen="State!" Redraw="RedrawNowAsync" />
 
 @* One tab of the Products view: the product's header and its tabs along the bottom. Every tab but Clone and History is
-   part of the one form Save writes, Extra Info's tags and description included. Clone and History only apply to a saved product. Between picking a product and its
+   part of the one form Save writes, Additional Information's tags and description included. Clone and History only apply to a saved product. Between picking a product and its
    details arriving, the tabs ignore the mouse (AreDetailsReady). Drawn afresh each time its tab shows (keyed by its form),
    which keeps everything typed. *@
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
@@ -44,7 +44,7 @@
                     <ContentTemplate><History State="State!" /></ContentTemplate>
                 </TabItem>
                 <TabItem>
-                    <ChildContent><TabHeader Text="Extra Info" /></ChildContent>
+                    <ChildContent><TabHeader Text="Additional Information" /></ChildContent>
                     <ContentTemplate><ExtraInfo State="State!" /></ContentTemplate>
                 </TabItem>
             </TabItems>
@@ -64,7 +64,7 @@
 
         // A name typed into the Category picker that isn't a category yet: asks whether to add it, starting with the name.
         AddSubscription(form.PromptForNewCategory.RegisterHandler(async interaction =>
-            interaction.SetOutput(await Prompts.AskAsync(new TextPromptRequest("New Category", "Name", interaction.Input, $"“{interaction.Input}” isn't a category yet. Add it?")))));
+            interaction.SetOutput(await Prompts.AskAsync(new TextPromptRequest("New Category", "Name", interaction.Input, $"“{interaction.Input}” is not a category yet. Add it?")))));
 
         // Move to In-House: the made ingredient's name and the Made category it goes in.
         AddSubscription(form.Recipe.PromptForMadeIngredient.RegisterHandler(async interaction =>

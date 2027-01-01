@@ -33,12 +33,12 @@ public sealed record ProductDetail(
     public PackagingLink? BulkPackagingLink { get; init; }
 
     /// <summary>
-    /// The Wastage % it's priced with: its category's when that sets one (ProductCategory.WastagePercent), else the shop-wide
+    /// The Wastage % it's priced with: its category's when that sets one (ProductCategory.WastagePercent), else the business-wide
     /// one (CostingDefaults.WastagePercent); today's, or a version's then.
     /// </summary>
     public decimal WastagePercent { get; init; }
 
-    /// <summary>The VAT it's priced with: the shop's (CostingDefaults.VatPercent); today's, or a version's then.</summary>
+    /// <summary>The VAT it's priced with: the business's (CostingDefaults.VatPercent); today's, or a version's then.</summary>
     public decimal VatPercent { get; init; }
 
     /// <summary>What its rounded selling price is rounded up to a multiple of (CostingDefaults.PriceRoundingStep): today's; 0 for a version's.</summary>
@@ -151,7 +151,7 @@ public sealed class SavedProductReader(
 {
     /// <summary>
     /// The product's saved detail: its packaging link and lines, its recipe with its sections' lines and add-ins, a
-    /// composite's products with their recipe costs, its costing, and the shop-wide wastage it's priced with.
+    /// composite's products with their recipe costs, its costing, and the business-wide wastage it's priced with.
     /// </summary>
     public async Task<ProductDetail> ReadDetailAsync(int productId, CancellationToken cancellationToken) =>
         (await ReadDetailsAsync([productId], cancellationToken))[productId];

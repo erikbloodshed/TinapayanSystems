@@ -131,9 +131,9 @@ public class CostCascadeTransactionPersistenceTests(DatabaseFixture fixture) : P
 
         var again = await new CostRecalculator(CreateDbContextFactory()).RecalculateAllAsync(Cancellation);
 
-        again.Should().Be(new CostRecalculation(0), "nothing's out of date any more");
+        again.Should().Be(new CostRecalculation(0), "nothing is out of date any more");
         (await check.RawMaterials.AsNoTracking().SingleAsync(m => m.Id == syrupId, Cancellation)).CostUpdatedAt
-            .Should().Be(syrup.CostUpdatedAt, "a cost recalculated to what it already was hasn't changed");
+            .Should().Be(syrup.CostUpdatedAt, "a cost recalculated to what it already was has not changed");
     }
 
     /// <summary>Flour priced at ₱0.05 a gram, and Syrup made from a recipe of 1,000 g of it with no weight loss: ₱0.05 a gram too.</summary>

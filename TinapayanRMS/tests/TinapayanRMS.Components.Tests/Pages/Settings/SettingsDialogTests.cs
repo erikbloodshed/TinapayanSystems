@@ -38,8 +38,8 @@ public class SettingsDialogTests
             "Lists", "Material Categories", "Product Categories", "Product Tags", "Recipe Roles", "Units of Measure",
             "Personal", "Keyboard",
             "Connections", "TinapayanMMS",
-            "System", "Password and Lock", "Backups", "Databases", "Start Over", "About");
-        dialog.FindAll(".settings-tab.clears-data").Select(tab => tab.TextContent).Should().Equal("Start Over");
+            "System", "Password and Lock", "Backups", "Databases", "Reset Database", "About");
+        dialog.FindAll(".settings-tab.clears-data").Select(tab => tab.TextContent).Should().Equal("Reset Database");
     }
 
     [Test]

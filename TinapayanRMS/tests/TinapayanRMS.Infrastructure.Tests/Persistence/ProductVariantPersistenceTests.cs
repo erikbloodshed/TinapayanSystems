@@ -98,7 +98,7 @@ public class ProductVariantPersistenceTests(DatabaseFixture fixture) : Persisten
                 (doughId, UsageAuthoredField.WeightPerPiece, 60m),
             });
         usages.Where(u => u.SubRecipeId != doughId)
-            .Should().AllSatisfy(u => u.SubRecipe!.OwnerProduct!.Name.Should().Be("Ube Loaf Big", "each is read with the product it's kept in"));
+            .Should().AllSatisfy(u => u.SubRecipe!.OwnerProduct!.Name.Should().Be("Ube Loaf Big", "each is read with the product it is kept in"));
         usages.Single(u => u.SubRecipeId == doughId).SubRecipe!.OwnerProduct.Should().BeNull("the dough is kept on the Sub-Recipes screen");
 
         await using var dbContext = CreateDbContext();
@@ -154,7 +154,7 @@ public class ProductVariantPersistenceTests(DatabaseFixture fixture) : Persisten
 
         var relink = () => SaveRecipeAsync(variantId, new RecipeDraft([], [new LinkedUsageDraft(fillingId, UsageAuthoredField.WeightPerPiece, 30m)]));
 
-        await relink.Should().ThrowAsync<BusinessRuleException>().WithMessage("*is Ensaymada Big's own, so it can't be linked*");
+        await relink.Should().ThrowAsync<BusinessRuleException>().WithMessage("*is Ensaymada Big's own, so it cannot be linked*");
     }
 
     [Test]
@@ -240,7 +240,7 @@ public class ProductVariantPersistenceTests(DatabaseFixture fixture) : Persisten
         variant.Name.Should().Be("Ensaymada Small");
         variant.CategoryId.Should().Be(categoryId);
         variant.Description.Should().Be("Buttery and soft");
-        variant.QuantityRequired.Should().Be(8, "a variant sells the same way its source does until it's changed");
+        variant.QuantityRequired.Should().Be(8, "a variant sells the same way its source does until it is changed");
         variant.CurrentPrice.Should().Be(35m);
 
         // Every percentage the costing has, not only the two named: a variant's costing is its source's.

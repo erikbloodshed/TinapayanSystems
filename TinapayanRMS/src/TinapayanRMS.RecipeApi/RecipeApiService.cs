@@ -29,7 +29,7 @@ public static class RecipeApiService
     /// <summary>The switch that gives a test copy's service a data folder of its own (setup's --test-instance).</summary>
     public const string DataFolderSwitch = "--data-folder";
 
-    /// <summary>The data folder the command line names (<see cref="DataFolderSwitch"/>), or else <see cref="DataFolder"/>, the shop's.</summary>
+    /// <summary>The data folder the command line names (<see cref="DataFolderSwitch"/>), or else <see cref="DataFolder"/>, the business's.</summary>
     public static string DataFolderFrom(IReadOnlyList<string> args)
     {
         for (var i = 0; i + 1 < args.Count; i++)

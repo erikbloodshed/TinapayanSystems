@@ -28,7 +28,7 @@ public sealed class MmsPriceClient(IViewStateStore viewState, HttpMessageHandler
         var status = await AskAsync<MmsStatus>("status", cancellationToken);
         return status.Name == MmsStatus.AppName
             ? status
-            : throw new MmsUnavailableException("What answered there isn't MMS Server. Check the address in Settings: MMS Server's is on port 5292.");
+            : throw new MmsUnavailableException("What answered there is not MMS Server. Check the address in Settings: MMS Server's is on port 5292.");
     }
 
     public Task<IReadOnlyList<MmsItem>> GetItemsAsync(CancellationToken cancellationToken) => AskAsync<IReadOnlyList<MmsItem>>("items", cancellationToken);
@@ -43,7 +43,7 @@ public sealed class MmsPriceClient(IViewStateStore viewState, HttpMessageHandler
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException)
         {
-            throw new MmsUnavailableException("What answered there isn't MMS Server, or it's a version this one doesn't know. Check the address in Settings, and update both.", ex);
+            throw new MmsUnavailableException("What answered there is not MMS Server, or it is a version this one does not know. Check the address in Settings, and update both.", ex);
         }
     }
 
@@ -52,13 +52,13 @@ public sealed class MmsPriceClient(IViewStateStore viewState, HttpMessageHandler
         var settings = MmsSettings.ReadFrom(viewState);
         if (!settings.IsOn)
         {
-            throw new MmsUnavailableException("This PC isn't connected to TinapayanMMS. Give MMS Server's address and key in Settings → TinapayanMMS.");
+            throw new MmsUnavailableException("This computer is not connected to TinapayanMMS. Give MMS Server's address and key in Settings → TinapayanMMS.");
         }
 
         // HTTPS alone: the key goes with every call.
         if (!Uri.TryCreate(settings.Address!.Trim().TrimEnd('/') + "/", UriKind.Absolute, out var server) || server.Scheme != Uri.UriSchemeHttps)
         {
-            throw new MmsUnavailableException($"\"{settings.Address}\" isn't MMS Server's address. In Settings, give it as https://, its PC's name, and :5292.");
+            throw new MmsUnavailableException($"\"{settings.Address}\" is not MMS Server's address. In Settings, give it as https://, its computer's name, and :5292.");
         }
 
         string? shown = null;
@@ -75,7 +75,7 @@ public sealed class MmsPriceClient(IViewStateStore viewState, HttpMessageHandler
         }
         catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new MmsUnavailableException($"MMS Server at {settings.Address} didn't answer in time. Try again.", ex);
+            throw new MmsUnavailableException($"MMS Server at {settings.Address} did not answer in time. Try again.", ex);
         }
         catch (HttpRequestException) when (shown is not null && !FingerprintRules.Same(settings.Fingerprint, shown))
         {
@@ -83,7 +83,7 @@ public sealed class MmsPriceClient(IViewStateStore viewState, HttpMessageHandler
         }
         catch (HttpRequestException ex)
         {
-            throw new MmsUnavailableException($"Couldn't reach MMS Server at {settings.Address}. Check that its PC is on, and the address in Settings → TinapayanMMS.", ex);
+            throw new MmsUnavailableException($"Could not reach MMS Server at {settings.Address}. Check that its computer is on, and the address in Settings → TinapayanMMS.", ex);
         }
 
         if (answer.IsSuccessStatusCode)
@@ -126,8 +126,8 @@ public sealed class MmsPriceClient(IViewStateStore viewState, HttpMessageHandler
         return answer.StatusCode switch
         {
             HttpStatusCode.Unauthorized => new MmsUnavailableException(error?.Error
-                ?? "MMS Server didn't accept this PC's key. Make one to read the price list in TinapayanMMS's Settings → Connected Apps."),
-            HttpStatusCode.NotFound => new MmsUnavailableException("MMS Server is older than this app: update TinapayanMMS on its PC first."),
+                ?? "MMS Server did not accept this computer's key. Make one to read the price list in TinapayanMMS's Settings → Connected Applications."),
+            HttpStatusCode.NotFound => new MmsUnavailableException("MMS Server is older than this application: update TinapayanMMS on its computer first."),
             _ => new MmsUnavailableException(error?.Error ?? $"MMS Server at {address} answered with an error ({(int)answer.StatusCode}). Its log says more."),
         };
     }

@@ -411,12 +411,12 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public async Task A_rules_refusal_comes_back_as_a_400_in_its_own_words()
     {
-        using var host = await StartAsync(costingDefaults: new FailingCostingDefaults(new BusinessRuleException("That won't do.")));
+        using var host = await StartAsync(costingDefaults: new FailingCostingDefaults(new BusinessRuleException("That will not do.")));
 
         var response = await host.GetTestClient().GetAsync("/api/v1/status", Cancellation);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await ErrorOf(response)).Should().Be("That won't do.");
+        (await ErrorOf(response)).Should().Be("That will not do.");
     }
 
     [Test]

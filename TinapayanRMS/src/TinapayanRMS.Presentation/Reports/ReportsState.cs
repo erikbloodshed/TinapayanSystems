@@ -41,7 +41,7 @@ public sealed class ProductCostRow(Product product, ProductCostSummary costs, st
     /// <summary>All of the packaging, the Costing tab's Packaging row: a composite's products' too when it includes theirs.</summary>
     public decimal PackagingCost => costs.Packaging;
 
-    /// <summary>The shop-wide Wastage %'s share of the ingredients cost, in pesos: the Costing tab's Wastage row.</summary>
+    /// <summary>The business-wide Wastage %'s share of the ingredients cost, in pesos: the Costing tab's Wastage row.</summary>
     public decimal WastageCost => costs.Wastage;
 
     /// <summary>The Labor Metric's percentage of the ingredients cost, in pesos.</summary>
@@ -60,7 +60,7 @@ public sealed class ProductCostRow(Product product, ProductCostSummary costs, st
     public decimal SuggestedPrice => costs.SellingPrice;
 
     /// <summary>
-    /// <see cref="SuggestedPrice"/> rounded up to a price the shop would charge (Settings' price rounding); the
+    /// <see cref="SuggestedPrice"/> rounded up to a price the business would charge (Settings' price rounding); the
     /// same figure without rounding.
     /// </summary>
     public decimal RoundedPrice => costs.RoundedSellingPrice;

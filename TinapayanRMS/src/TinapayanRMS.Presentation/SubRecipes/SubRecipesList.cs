@@ -664,7 +664,7 @@ public sealed class SubRecipesList : RecordList, IListTreeScreen, IDisposable
         }
 
         return _host.RunWithConfirmationAsync(
-            $"Delete the '{role.Name}' role? It holds no sub-recipes here. This can't be undone.",
+            $"Delete the '{role.Name}' role? It holds no sub-recipes here. This cannot be undone.",
             async () =>
             {
                 await _roleEditor.DeleteAsync(role.Id, CancellationToken.None);

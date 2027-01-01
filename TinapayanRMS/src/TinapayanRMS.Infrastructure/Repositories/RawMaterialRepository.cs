@@ -538,7 +538,7 @@ public sealed class RawMaterialRepository(IDbContextFactory<TinapayanRMSDbContex
             .Where(s => s.Id == subRecipeId)
             .Select(s => new { s.Name, OwnerName = s.OwnerProduct!.Name, s.Role!.IsPackaging })
             .FirstOrDefaultAsync(cancellationToken)
-            ?? throw new BusinessRuleException("The sub-recipe it's made from no longer exists.");
+            ?? throw new BusinessRuleException("The sub-recipe it is made from no longer exists.");
         var lineIngredientIds = await dbContext.SubRecipeLines
             .Where(l => l.SubRecipeId == subRecipeId)
             .Select(l => l.IngredientId)

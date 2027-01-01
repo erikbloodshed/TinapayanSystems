@@ -211,7 +211,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await state.NewCommand.ExecuteAsync();
         state.EditingName = "Flour";
         PickCategory(state);
-        state.ShowPurchaseSetup.Should().BeTrue("a new purchased material can be priced before it's saved");
+        state.ShowPurchaseSetup.Should().BeTrue("a new purchased material can be priced before it is saved");
         AddBrandPrice(state, "Gold Medal", "bag", 1250m, contents: 25000m);
         await state.SaveCommand.ExecuteAsync();
 
@@ -269,7 +269,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await state.NewCommand.ExecuteAsync();
         state.EditingName = "Flour";
         PickCategory(state);
-        state.PurchaseCost.PurchaseUnitOptions.Count(o => o.Name == "gram").Should().Be(1, "a unit of measure named like the ingredient's gram isn't offered twice");
+        state.PurchaseCost.PurchaseUnitOptions.Count(o => o.Name == "gram").Should().Be(1, "a unit of measure named like the ingredient's gram is not offered twice");
         state.PurchaseCost.ContentsUnitOptions.Select(o => o.Name).Should().Equal(["gram", "kilogram"], "contents are in the base unit, or one that converts to it");
 
         // The grid's add row edits the screen's own row.
@@ -291,7 +291,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
             () => $"price rows={state.PriceLog.Entries.Count}, brands={state.PurchaseCost.BrandPriceRows.Count}, error={state.ErrorMessage ?? "none"}");
         state.ErrorMessage.Should().BeNull();
         state.PriceLog.Entries.Single().UnitName.Should().Be("sack of 25 kg");
-        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("sack of 25 kg", "Per starts on the costed price's pack, named as it's typed");
+        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("sack of 25 kg", "Per starts on the costed price's pack, named as it is typed");
         var reloaded = state.PurchaseCost.BrandPriceRows.Single();
         (reloaded.PackKey, reloaded.ContentsQuantity, reloaded.ContentsUnitKey, reloaded.Quantity).Should().Be((sackId, 25m, kilogramId, 25000m));
     });
@@ -336,7 +336,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         (big.CostPerBaseUnit, small.CostPerBaseUnit).Should().Be((0.05m, 0.055m), "each bag's own size prices it");
         state.PurchaseCost.PurchaseCostText.Should().Be("0.0550");
         state.PurchaseCost.PurchaseCostSourceText.Should().Be("From Gold Medal, the highest of 2 prices.");
-        state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal(["Highest Price", "Gold Medal"], "a brand is one choice, whatever it's bought in");
+        state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal(["Highest Price", "Gold Medal"], "a brand is one choice, whatever it is bought in");
         state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal(["gram", "bag of 25,000 g", "bag of 20,000 g"], "Per offers each bag by its size");
 
         await state.SaveCommand.ExecuteAsync();
@@ -390,7 +390,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         row.ContentsQuantity.Should().BeNull("the gram was the base unit's, not typed for the sack");
         row.ContentsUnitKey.Should().Be(kilogramId, "the sack's contents start in the largest unit, as a new pack's do");
-        row.CostPerBaseUnit.Should().BeNull("there's no size to work it out from yet");
+        row.CostPerBaseUnit.Should().BeNull("there is no size to work it out from yet");
         await state.SaveCommand.ExecuteAsync();
         state.ErrorMessage.Should().Be("Enter what one sack holds (Contents).");
         await using (var dbContext = CreateDbContext())
@@ -443,7 +443,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await state.NewCommand.ExecuteAsync();
 
         state.ShowPriceHistory.Should().BeFalse("a new material has no price history");
-        state.SelectedDetailsTab.Should().Be(0, "a hidden tab can't stay the one showing");
+        state.SelectedDetailsTab.Should().Be(0, "a hidden tab cannot stay the one showing");
     });
 
     // The view's load reads the products using each tab's material as it sets out. A tab that reads its own since (another
@@ -586,7 +586,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         opened.Should().Equal(pandesalId);
 
         await state.NewCommand.ExecuteAsync();
-        state.Dependents.Products.Should().BeEmpty("a new material isn't used by anything");
+        state.Dependents.Products.Should().BeEmpty("a new material is not used by anything");
         state.Dependents.Text.Should().Be("No product uses it yet.");
     });
 
@@ -608,7 +608,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.ErrorMessage.Should().Be("That name is already in use.");
         state.SuccessMessage.Should().BeNull("nothing was saved");
         state.SelectedRawMaterial.Should().BeNull();
-        state.CanChangeTypeAndSource.Should().BeTrue("the material still isn't saved");
+        state.CanChangeTypeAndSource.Should().BeTrue("the material still is not saved");
         state.PurchaseCost.BrandPriceRows.Should().ContainSingle().Which.Price.Should().Be(1250m);
 
         await using var dbContext = CreateDbContext();
@@ -632,7 +632,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.ErrorMessage.Should().BeNull();
         state.EditingName.Should().Be("Brown Sugar");
         state.SuccessMessage.Should().Be("Brown Sugar was saved.");
-        state.History.IsDirty.Should().BeFalse("what's showing is what was saved");
+        state.History.IsDirty.Should().BeFalse("what is showing is what was saved");
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterials.SingleAsync(Cancellation)).Name.Should().Be("Brown Sugar");
     });
@@ -810,7 +810,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        (await AddInIdAsync()).Should().Be(addInId, "untouched add-ins aren't sent, so the line isn't replaced");
+        (await AddInIdAsync()).Should().Be(addInId, "untouched add-ins are not sent, so the line is not replaced");
     });
 
     [Test]
@@ -827,7 +827,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         PickCategory(state);
         await state.SaveCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be("Select the sub-recipe it's made from.");
+        state.ErrorMessage.Should().Be("Select the sub-recipe it is made from.");
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterials.AnyAsync(m => m.Name == "Simple Syrup", Cancellation)).Should().BeFalse();
     });
@@ -846,7 +846,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
-        state.Recipe.SubRecipeOptions.Select(s => s.Name).Should().Equal(["Syrup Base"], "a packaging set isn't a recipe");
+        state.Recipe.SubRecipeOptions.Select(s => s.Name).Should().Equal(["Syrup Base"], "a packaging set is not a recipe");
 
         var opened = new List<int>();
         using var subscription = state.Recipe.SubRecipeOpenRequests.Subscribe(opened.Add);
@@ -912,7 +912,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await Settle.UntilAsync(state, () => state.SelectedRawMaterial?.Name == "Simple Syrup",
             () => $"selected={state.SelectedRawMaterial?.Name ?? "none"}, error={state.ErrorMessage ?? "none"}");
 
-        state.AddInOptions.Should().NotContain(m => m.Name == "Simple Syrup", "a made ingredient can't be an add-in of itself");
+        state.AddInOptions.Should().NotContain(m => m.Name == "Simple Syrup", "a made ingredient cannot be an add-in of itself");
         state.AddInOptions.Should().Contain(m => m.Name == "Sugar");
     });
 
@@ -944,10 +944,10 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         await state.SaveCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be("An ingredient can't be an add-in of itself.");
+        state.ErrorMessage.Should().Be("An ingredient cannot be an add-in of itself.");
         state.SuccessMessage.Should().BeNull("nothing was saved");
         await using var dbContext = CreateDbContext();
-        (await dbContext.RawMaterials.SingleAsync(m => m.Name == "Simple Syrup", Cancellation)).WeightLossPercent.Should().Be(20m, "the unrelated edit wasn't saved either");
+        (await dbContext.RawMaterials.SingleAsync(m => m.Name == "Simple Syrup", Cancellation)).WeightLossPercent.Should().Be(20m, "the unrelated edit was not saved either");
         (await dbContext.IngredientAddInLines.CountAsync(Cancellation)).Should().Be(1, "the bad line was never persisted");
     });
 
@@ -1256,7 +1256,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.SelectedRawMaterial!.CostBufferPercent.Should().Be(5m);
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(5m, "the form reloads what was saved");
         state.PurchaseCost.EditingBufferedCost.Should().Be(0.0525m);
-        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("bag of 25,000 g", "a saved material starts on its dearest brand's pack");
+        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("bag of 25,000 g", "a saved material starts on its highest-priced brand's pack");
         state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(1312.5m);
         state.PurchaseCost.HeaderCostUnitText.Should().Be("bag of 25,000 g");
         state.PurchaseCost.CurrentCostText.Should().Be("1,250.00");
@@ -1273,7 +1273,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         // The bag goes up to ₱1,500 (₱0.06/g): the buffered cost stays, the % follows it over the new price, and the
         // screen says the buffer's gone.
         state.PurchaseCost.BrandPriceRows.Single().Price = 1500m;
-        state.PurchaseCost.EditingBufferedCost.Should().Be(0.0525m, "a new price doesn't move the amount");
+        state.PurchaseCost.EditingBufferedCost.Should().Be(0.0525m, "a new price does not move the amount");
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(0m, "₱1,312.50 is under ₱1,500, so the buffer's gone");
         state.PurchaseCost.BrandPriceRows.Single().BufferPercent.Should().Be(-12.5m, "₱1,312.50 is 12.5% under ₱1,500");
         state.PurchaseCost.BrandPriceRows.Single().CostPerBaseUnit.Should().Be(0.06m);
@@ -1419,7 +1419,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await SelectAsync(reopened, reopened.RawMaterials.Single());
         reopened.PurchaseCost.EditingBufferedCost.Should().Be(0.70833333333333333333m);
         reopened.PurchaseCost.DearestPurchaseCost.Should().BeGreaterThan(reopened.PurchaseCost.EditingBufferedCost!.Value, "the grid works it out to 28 places");
-        reopened.PurchaseCost.BufferedCostWarningText.Should().BeEmpty("the dearest brand hasn't moved, only the stored amount was rounded");
+        reopened.PurchaseCost.BufferedCostWarningText.Should().BeEmpty("the dearest brand has not moved, only the stored amount was rounded");
 
         // A real rise still warns.
         reopened.PurchaseCost.BrandPriceRows.Single().Price = 171m;
@@ -1445,7 +1445,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions[0];
         state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(0.0519m, "shown to 4 decimals on the base unit, where a centavo is too coarse");
-        state.PurchaseCost.EditingBufferedCost.Should().Be(0.0518948m, "which only rounds what's shown");
+        state.PurchaseCost.EditingBufferedCost.Should().Be(0.0518948m, "which only rounds what is shown");
 
         // Removing the bag's price takes the picker back to the base unit.
         state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag of 25,000 g");
@@ -1464,7 +1464,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         await state.NewCommand.ExecuteAsync();
         var dearer = state.PurchaseCost.NewBrandPriceRow();
-        dearer.BufferPercent.Should().BeNull("there's no price to work a buffer out from");
+        dearer.BufferPercent.Should().BeNull("there is no price to work a buffer out from");
 
         dearer.PackKey = PurchaseUnitChoice.BaseUnitKey;
         dearer.Price = 1m;
@@ -1491,7 +1491,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         dearer.Price = 1.5m;
         changed.Should().Contain(nameof(BrandPriceRow.CostPerBaseUnit), "the Unit Price shows the new price");
         dearer.CostPerBaseUnit.Should().Be(1.5m);
-        state.PurchaseCost.EditingBufferedCost.Should().Be(1.2m, "a new price doesn't move it");
+        state.PurchaseCost.EditingBufferedCost.Should().Be(1.2m, "a new price does not move it");
         dearer.BufferPercent.Should().Be(-20m);
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(0m, "the % follows the price: ₱1.20 is under ₱1.50, so it pins at 0");
 
@@ -1599,7 +1599,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.EditingSource.Should().Be(RawMaterialSource.Purchased, "packaging is always purchased");
         state.EditingWeightLossPercent.Should().BeNull();
         state.IsEditingMade.Should().BeFalse();
-        state.EditingCategory.Should().BeNull("the Made category it had can't hold packaging");
+        state.EditingCategory.Should().BeNull("the Made category it had cannot hold packaging");
 
         state.CategoryOptions.Where(c => c.Id > 0).Select(c => c.Id).Should().Equal([boxesId], "packaging is offered packaging categories only");
         state.EditingCategory = state.CategoryOptions.Single(c => c.Id == boxesId);
@@ -1607,7 +1607,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.ChangeBaseUnit(state.UnitsOfMeasure.Single(u => u.Id == pieceId));
         state.BaseUnitAbbreviation.Should().Be("pc", "the form names the base unit before the material is saved");
         state.PurchaseCost.PurchaseUnitOptions.Select(o => o.Name).Should().Equal("piece");
-        state.SavedBaseUnitText.Should().Be("—", "the Base Unit tile shows the unit only once it's saved");
+        state.SavedBaseUnitText.Should().Be("—", "the Base Unit tile shows the unit only once it is saved");
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
@@ -1631,7 +1631,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await state.NewCommand.ExecuteAsync();
 
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(7.5m);
-        state.History.IsDirty.Should().BeFalse("the default isn't an edit to save");
+        state.History.IsDirty.Should().BeFalse("the default is not an edit to save");
 
         // Changed in Settings while the form is still as New left it: it takes the new default, and still has nothing to save.
         await defaults.SetAsync(new CostingDefaults { CostBufferPercent = 12m }, Cancellation);
@@ -1675,7 +1675,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.EditingName.Should().BeEmpty();
         (state.PurchaseCost.EditingCostBufferPercent, state.PurchaseCost.EditingTargetCostBufferPercent)
             .Should().Be((12m, 12m), "the step held the default, which is 12% now");
-        state.History.IsDirty.Should().BeFalse("it's the material as New left it, at the default as it is now");
+        state.History.IsDirty.Should().BeFalse("it is the material as New left it, at the default as it is now");
     });
 
     [Test]
@@ -1720,7 +1720,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await Settle.UntilAsync(state, () => state.AreDetailsReady && !state.History.IsDirty, () => $"ready={state.AreDetailsReady}");
         state.UsageExample.Material.Should().NotBeNull("selecting a material puts it in the usage example");
         state.UsageExample.Quantity = 3m;
-        state.History.IsDirty.Should().BeFalse("the usage example isn't part of the form");
+        state.History.IsDirty.Should().BeFalse("the usage example is not part of the form");
 
         await state.NewCommand.ExecuteAsync();
 
@@ -1728,7 +1728,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.EditingName.Should().BeEmpty();
         state.EditingType.Should().Be(RawMaterialType.Ingredient, "most materials are purchased ingredients");
         state.EditingSource.Should().Be(RawMaterialSource.Purchased);
-        state.EditingCategory.Should().BeNull("the category isn't guessed");
+        state.EditingCategory.Should().BeNull("the category is not guessed");
         state.PurchaseCost.BrandPriceRows.Should().BeEmpty();
         state.UsageExample.Material.Should().BeNull();
         state.UsageExample.Unit.Should().BeNull();
@@ -1737,7 +1737,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.PurchaseCost.PurchaseCostText.Should().Be("—");
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(10m, "Settings' default buffer, not the last material's");
         state.UsageExample.Quantity.Should().Be(3m, "the usage example's quantity stays");
-        state.ShowPurchaseSetup.Should().BeTrue("a new purchased material can be priced before it's saved");
+        state.ShowPurchaseSetup.Should().BeTrue("a new purchased material can be priced before it is saved");
         state.BaseUnitAbbreviation.Should().Be("g");
     });
 
@@ -1795,7 +1795,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.ErrorMessage.Should().BeNull();
         state.View.ErrorMessage.Should().BeNull();
         state.View.RawMaterials.Should().BeEmpty();
-        state.View.IsBlank(state.View.Tabs.Active!).Should().BeTrue("the deleted material's details don't stay in a tab, and a new one shows");
+        state.View.IsBlank(state.View.Tabs.Active!).Should().BeTrue("the deleted material's details do not stay in a tab, and a new one shows");
         state.View.Form!.ErrorMessage.Should().BeNull();
     });
 
@@ -1827,7 +1827,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         TypeCategory(state, "  dry GOODS ");
         await state.CategoryPicker.CommitAsync();
 
-        prompted.Should().BeFalse("it's a category already");
+        prompted.Should().BeFalse("it is a category already");
         state.EditingCategory!.Name.Should().Be("Dry goods");
     });
 
@@ -1841,7 +1841,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         {
             if (failing)
             {
-                throw new InvalidOperationException("The prompt couldn't open.");
+                throw new InvalidOperationException("The prompt could not open.");
             }
 
             interaction.SetOutput("Dry goods");
@@ -1852,7 +1852,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         TypeCategory(state, "Dry");
         await state.CategoryPicker.CommitAsync();
 
-        state.ErrorMessage.Should().Contain("The prompt couldn't open.");
+        state.ErrorMessage.Should().Contain("The prompt could not open.");
 
         failing = false;
         await state.CategoryPicker.CommitAsync();
@@ -1876,7 +1876,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         TypeCategory(state, " Spices ");
         await state.CategoryPicker.CommitAsync();
 
-        promptedWith.Should().Be("Spices", "the prompt starts with the name typed, so it needn't be typed again");
+        promptedWith.Should().Be("Spices", "the prompt starts with the name typed, so it need not be typed again");
         state.ErrorMessage.Should().BeNull();
         state.SuccessMessage.Should().Be("Spices was added.", "a toast says so");
         state.EditingCategory!.Name.Should().Be("Spices", "the material is filed under the category just added");
@@ -1919,7 +1919,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
 
         state.CategoryPicker.Begin();
         TypeCategory(state, "Spi");
-        state.EditingCategory!.Name.Should().Be("Dry goods", "the no pick for a name the picker doesn't list changes nothing");
+        state.EditingCategory!.Name.Should().Be("Dry goods", "the no pick for a name the picker does not list changes nothing");
         await state.CategoryPicker.CommitAsync();
 
         prompted.Should().BeTrue();
@@ -2038,7 +2038,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         recorder.EndUndoStep();
 
         state.PurchaseCost.HeaderCostUnitText.Should().Be("g");
-        state.History.IsDirty.Should().BeFalse("the buffered cost is kept per base unit, whatever it's shown in");
+        state.History.IsDirty.Should().BeFalse("the buffered cost is kept per base unit, whatever it is shown in");
         state.History.CanUndo.Should().BeTrue();
 
         state.TryUndo().Should().BeTrue();

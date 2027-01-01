@@ -75,7 +75,7 @@ public class RawMaterialTreeTests
 
         tree.Refresh(Categories, materials, isFiltered: false);
         Folder(tree, RawMaterialType.Ingredient, "Flour").IsExpanded.Should().BeTrue("a folder stays as it was left");
-        Folder(tree, RawMaterialType.Ingredient, "Dairy").IsExpanded.Should().BeFalse("the search didn't show it");
+        Folder(tree, RawMaterialType.Ingredient, "Dairy").IsExpanded.Should().BeFalse("the search did not show it");
     }
 
     [Test]
@@ -131,9 +131,9 @@ public class RawMaterialTreeTests
         RawMaterialTree.MoveTo(Folder(tree, RawMaterialType.Ingredient, "Dairy"), breadFlour).Should().Be(new RawMaterialMove(1, Dairy.Id));
         RawMaterialTree.MoveTo(tree.Find(2), breadFlour).Should().Be(new RawMaterialMove(1, Dairy.Id), "onto a material is into its folder");
 
-        RawMaterialTree.MoveTo(Folder(tree, RawMaterialType.Ingredient, "Flour"), breadFlour).Should().BeNull("it's there already");
+        RawMaterialTree.MoveTo(Folder(tree, RawMaterialType.Ingredient, "Flour"), breadFlour).Should().BeNull("it is there already");
         RawMaterialTree.MoveTo(tree.TypeFolder(RawMaterialType.Ingredient), breadFlour).Should().BeNull("a type's folder has no category to give");
-        RawMaterialTree.MoveTo(Folder(tree, RawMaterialType.Packaging, "Boxes"), breadFlour).Should().BeNull("an ingredient can't be packaging");
+        RawMaterialTree.MoveTo(Folder(tree, RawMaterialType.Packaging, "Boxes"), breadFlour).Should().BeNull("an ingredient cannot be packaging");
         RawMaterialTree.MoveTo(tree.Find(3), breadFlour).Should().BeNull();
         RawMaterialTree.MoveTo(null, breadFlour).Should().BeNull();
     }
@@ -161,10 +161,10 @@ public class RawMaterialTreeTests
         tree.Refresh(Categories, [MaterialOf(1, "Bread Flour", Flour)], isFiltered: false);
 
         flour.IsExpanded.Should().BeTrue();
-        flourFolderAnnounced.Should().Be(1, "the tree can't open a folder with nothing in it, and has to be told again once it has rows");
+        flourFolderAnnounced.Should().Be(1, "the tree cannot open a folder with nothing in it, and has to be told again once it has rows");
         Folder(tree, RawMaterialType.Ingredient, "Dairy").IsExpanded.Should().BeFalse("it was left closed");
         tree.TypeFolder(RawMaterialType.Packaging).IsExpanded.Should().BeFalse("it was left closed");
-        Folder(tree, RawMaterialType.Packaging, "Boxes").IsExpanded.Should().BeTrue("it wasn't left closed");
+        Folder(tree, RawMaterialType.Packaging, "Boxes").IsExpanded.Should().BeTrue("it was not left closed");
         tree.ClosedFolderKeys().Should().Equal($"Ingredient/{Dairy.Id}", "Packaging");
     }
 
@@ -173,7 +173,7 @@ public class RawMaterialTreeTests
     {
         var openKept = new RawMaterialTree(new FolderMemory(openKeys: ["Ingredient", $"Ingredient/{Flour.Id}"]));
         openKept.Refresh([], [], isFiltered: false);
-        openKept.ClosedFolderKeys().Should().BeEmpty("which folders are closed isn't known until the categories come");
+        openKept.ClosedFolderKeys().Should().BeEmpty("which folders are closed is not known until the categories come");
 
         openKept.Refresh(Categories, [], isFiltered: false);
         openKept.ClosedFolderKeys().Should().Equal($"Ingredient/{Dairy.Id}", "Packaging", $"Packaging/{Boxes.Id}");
@@ -233,7 +233,7 @@ public class RawMaterialTreeTests
 
         tree.Refresh(Categories, [], isFiltered: false);
         TitlesIn(ingredients).Should().Equal("Dairy", "Flour", "New folder");
-        RawMaterialTree.MoveTo(folder, MaterialOf(1, "Bread Flour", Flour)).Should().BeNull("nothing is dropped on a folder that isn't a category yet");
+        RawMaterialTree.MoveTo(folder, MaterialOf(1, "Bread Flour", Flour)).Should().BeNull("nothing is dropped on a folder that is not a category yet");
 
         tree.EndNewFolder();
         tree.PendingFolder.Should().BeNull();
@@ -258,15 +258,15 @@ public class RawMaterialTreeTests
 
         tree.Refresh(Categories, [breadFlour], isFiltered: false);
         TitlesIn(flour).Should().Equal("Bread Flour", "New ingredient");
-        flour.Count.Should().Be(1, "it isn't a material until it's saved");
+        flour.Count.Should().Be(1, "it is not a material until it is saved");
         ingredients.Count.Should().Be(1);
         tree.Find(0).Should().BeNull();
         RawMaterialTree.MoveTo(row, MaterialOf(2, "Cake Flour", Dairy)).Should().BeNull("nothing is dropped on it");
-        RawMaterialTree.MoveTo(Folder(tree, RawMaterialType.Ingredient, "Dairy"), row.RawMaterial).Should().BeNull("and it isn't moved");
+        RawMaterialTree.MoveTo(Folder(tree, RawMaterialType.Ingredient, "Dairy"), row.RawMaterial).Should().BeNull("and it is not moved");
 
         // With no category yet (the view's New), last in its type's folder, where a refresh keeps it too.
         tree.BeginNewMaterial(new RawMaterial { Name = "New ingredient", Type = RawMaterialType.Ingredient });
-        TitlesIn(flour).Should().Equal(["Bread Flour"], "there's one at a time");
+        TitlesIn(flour).Should().Equal(["Bread Flour"], "there is one at a time");
         TitlesIn(ingredients).Should().Equal("Dairy", "Flour", "New ingredient");
         tree.Refresh(Categories, [breadFlour], isFiltered: false);
         TitlesIn(ingredients).Should().Equal("Dairy", "Flour", "New ingredient");

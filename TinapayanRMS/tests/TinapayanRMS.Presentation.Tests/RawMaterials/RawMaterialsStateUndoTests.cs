@@ -127,7 +127,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
         await state.SaveCommand.ExecuteAsync();
         state.ErrorMessage.Should().BeNull();
         await Settle.UntilAsync(state, () => state.AreDetailsReady, () => $"ready={state.AreDetailsReady}");
-        state.History.CanUndo.Should().BeFalse("what's saved is the new starting point");
+        state.History.CanUndo.Should().BeFalse("what is saved is the new starting point");
 
         Edit(state, () => state.EditingName = "Renamed again");
         state.History.CanUndo.Should().BeTrue();
@@ -206,7 +206,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
 
         Edit(state, () => state.EditingWeightLossPercent = 20m);
         state.Recipe.BomTotalWeight.Should().Be(800m);
-        state.Recipe.BomTotalCost.Should().Be(110m, "the weight loss doesn't move the cost");
+        state.Recipe.BomTotalCost.Should().Be(110m, "the weight loss does not move the cost");
 
         state.TryUndo().Should().BeTrue();
         state.EditingWeightLossPercent.Should().Be(3m);
@@ -218,7 +218,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
     {
         var (state, _) = await OpenPurchasedIngredientAsync();
 
-        state.History.IsDirty.Should().BeFalse("the load itself isn't a change");
+        state.History.IsDirty.Should().BeFalse("the load itself is not a change");
         CanSave(state).Should().BeFalse();
 
         Edit(state, () => state.EditingName = "Flour, Renamed");
@@ -299,7 +299,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
 
         await state.LoadCommand.ExecuteAsync();
 
-        CanSave(state).Should().BeFalse("a refresh isn't an edit");
+        CanSave(state).Should().BeFalse("a refresh is not an edit");
     });
 
     /// <summary>Whether the Save button would be enabled: the command's own CanExecute, as the page's button reads it.</summary>
@@ -339,7 +339,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(10m);
         state.PurchaseCost.EditingBufferedCost.Should().Be(0.0572m);
         state.PurchaseCost.IsBufferOffTarget.Should().BeFalse();
-        state.TryUndo().Should().BeTrue("it's one step to take back");
+        state.TryUndo().Should().BeTrue("it is one step to take back");
         state.PurchaseCost.EditingBufferedCost.Should().Be(0.055m);
     });
 
@@ -421,7 +421,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
             () => state.AreDetailsReady,
             () => $"ready={state.AreDetailsReady}");
 
-        state.History.CanUndo.Should().BeFalse("the load itself isn't a change");
+        state.History.CanUndo.Should().BeFalse("the load itself is not a change");
         return (state, materialId);
     }
 
@@ -474,7 +474,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
             () => state.AreDetailsReady && state.Recipe.AddIns.Count == 1 && state.Recipe.Lines.Count == 1,
             () => $"ready={state.AreDetailsReady}, add-ins={state.Recipe.AddIns.Count}, recipe lines={state.Recipe.Lines.Count}");
 
-        state.History.CanUndo.Should().BeFalse("the load itself isn't a change");
+        state.History.CanUndo.Should().BeFalse("the load itself is not a change");
         return (state, materialId);
     }
 

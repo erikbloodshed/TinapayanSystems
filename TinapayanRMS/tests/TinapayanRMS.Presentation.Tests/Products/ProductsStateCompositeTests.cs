@@ -243,7 +243,7 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         state.ComponentsTable.ComponentEdits[0].Quantity = 7;
         await state.SaveCommand.ExecuteAsync();
         state.ErrorMessage.Should().Be(
-            "Party Tray can't go into Pasalubong Box: it already contains Pasalubong Box, so Pasalubong Box would end up containing itself.");
+            "Party Tray cannot go into Pasalubong Box: it already contains Pasalubong Box, so Pasalubong Box would end up containing itself.");
     });
 
     [Test]
@@ -261,7 +261,7 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
 
         state.ComponentsTable.ComponentProductOptions.Select(p => p.Name).Should().Equal(
             ["Cheese Roll", "Chocolate Cake", "Ensaymada", "Office Tray"],
-            "the Party Package holds the box, and the box can't hold itself; the Office Tray doesn't hold it");
+            "the Party Package holds the box, and the box cannot hold itself; the Office Tray does not hold it");
 
         state.Pick(state.Products.Single(p => p.Name == "Party Package"));
         await Settle.UntilAsync(state, () => state.AreDetailsReady && state.ComponentsTable.ComponentEdits.Count == 2 && state.ComponentsTable.ComponentEdits[0].ComponentProductId == boxId, () => $"lines={state.ComponentsTable.ComponentEdits.Count}");
@@ -349,7 +349,7 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         await Settle.UntilAsync(state, () => state.AreDetailsReady && state.ComponentsTable.ComponentEdits.Count == 2, () => $"lines={state.ComponentsTable.ComponentEdits.Count}");
 
         state.ComponentsTable.IncludesPackaging.Should().BeFalse();
-        state.Costing.Costs.Packaging.Should().Be(0m, "a product's own packaging stays out until the box is ticked");
+        state.Costing.Costs.Packaging.Should().Be(0m, "a product's own packaging stays out until the box is selected");
         state.Costing.Costs.PackagingTitle.Should().Be("Packaging");
         state.ComponentsTable.ComponentEdits.Select(r => (r.PackagingCost, r.Cost)).Should().Equal((1.50m, 15m), (0m, 20m));
         state.ComponentsTable.ComponentsCost.Should().Be(35m);
@@ -444,7 +444,7 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
 
         state.ComponentsTable.ComponentEdits[0].RecipeCost.Should().Be(5m);
         state.Costing.Costs.SubRecipes.Should().Be(50m);
-        CanSave(state).Should().BeFalse("a product repriced elsewhere isn't this product's change");
+        CanSave(state).Should().BeFalse("a product repriced elsewhere is not this product's change");
     });
 
     [Test]
@@ -459,7 +459,7 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
 
         await state.DeleteCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be("Pasalubong Box holds this product. Take it out there first.");
+        state.ErrorMessage.Should().Be("Pasalubong Box holds this product. Remove it there first.");
         state.Products.Should().Contain(p => p.Id == ensaymadaId);
     });
 

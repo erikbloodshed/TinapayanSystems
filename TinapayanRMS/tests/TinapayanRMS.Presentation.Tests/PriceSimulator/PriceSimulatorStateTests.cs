@@ -203,7 +203,7 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
 
         var choices = state.PrintChoices(new DateTime(2026, 10, 6, 9, 0, 0));
 
-        var shown = choices.Should().ContainSingle("nothing is picked in the table").Subject;
+        var shown = choices.Should().ContainSingle("nothing is selected in the table").Subject;
         shown.Label.Should().Be("All products shown (3)");
         shown.Set.Title.Should().Be(PriceSimulatorReport.Title);
         var egg = new PrintedPriceChange("Egg", "gram", 0.014m, 10m, 0.0154m);
@@ -252,7 +252,7 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
         printed!.Select(c => c.Label).Should().Equal("Selected products (2)", "All products shown (3)");
         printed[0].Set.Products.Select(p => p.ProductName).Should().Equal(
             state.Products.Where(r => r.ProductId is var id && (id == bakery.PandesalId || id == bakery.MeringueId)).Select(r => r.ProductName),
-            "in the table's order, not the order they were picked in");
+            "in the table's order, not the order they were selected in");
         printed[0].Set.PriceChanges.Should().BeEmpty();
 
         // A change makes new rows, and the products picked are picked again among them; ticking Only affected hides Pandesal.
@@ -491,7 +491,7 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
         Row(state, bakery.MeringueId)!.BaseCost.Should().Be(Row(state, bakery.MeringueId)!.SimulatedBaseCost, "no change reaches it");
 
         var pandesal = state.PrintChoices(DateTime.Now).Single().Set.Products.Single(p => p.ProductName == "Pandesal");
-        pandesal.CostBasis.Should().Be(CostBasis.Unbuffered, "the page says it's unbuffered");
+        pandesal.CostBasis.Should().Be(CostBasis.Unbuffered, "the page says it is unbuffered");
         pandesal.Costs.BaseCost.Should().Be(unbuffered.SimulatedBaseCost);
         pandesal.Simulation!.Now.BaseCost.Should().Be(unbuffered.BaseCost);
 

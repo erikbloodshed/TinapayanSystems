@@ -245,7 +245,7 @@ public sealed class RawMaterialsState : RecordViewState<RawMaterialForm>, IRawMa
         DeleteRecordAsync(
             material.Id,
             asker,
-            $"Delete '{material.Name}'? This can't be undone.",
+            $"Delete '{material.Name}'? This cannot be undone.",
             () => _editor.DeleteAsync(material.Id, CancellationToken.None));
 
     protected override void Dispose(bool disposing)

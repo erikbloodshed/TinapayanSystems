@@ -66,7 +66,7 @@ function mark(page, name) {
   }), name));
   const overdue = new Promise((_, reject) => setTimeout(async () => {
     const seen = await describe(page);
-    reject(new Error(`${name} wasn't seen within ${timeout} ms: ${seen}`));
+    reject(new Error(`${name} was not seen within ${timeout} ms: ${seen}`));
   }, left()));
   return Promise.race([marked, overdue]);
 }
@@ -83,7 +83,7 @@ async function describe(page) {
       title: document.title,
     })));
   } catch (error) {
-    return `the page couldn't be read (${error.message})`;
+    return `the page could not be read (${error.message})`;
   }
 }
 
@@ -121,7 +121,7 @@ async function describe(page) {
     await new Promise((resolve) => setTimeout(resolve, 100));
     const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
     if (focused !== 'sign-in-password') {
-      throw new Error(`The password box didn't take the cursor (${focused} has it).`);
+      throw new Error(`The password box did not take the cursor (${focused} has it).`);
     }
     await page.keyboard.type(password, { delay: 20 });
     await page.waitForFunction((typed) => document.querySelector('#sign-in-password')?.value === typed, password, { polling: 20, timeout: 5000 });

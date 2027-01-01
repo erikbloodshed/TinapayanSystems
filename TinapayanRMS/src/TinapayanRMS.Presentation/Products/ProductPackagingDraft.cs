@@ -55,7 +55,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
 
     /// <param name="host">The form: the cost basis the rows are priced at.</param>
     /// <param name="packagingMaterials">The packaging materials as the screen last loaded them, which a row prices itself from.</param>
-    /// <param name="unitsOfMeasure">The shop's Units of Measure as the screen last loaded them, whose standard units a row offers.</param>
+    /// <param name="unitsOfMeasure">The business's Units of Measure as the screen last loaded them, whose standard units a row offers.</param>
     public ProductPackagingDraft(IProductPackagingDraftHost host, IReadOnlyList<RawMaterial> packagingMaterials, IReadOnlyList<UnitOfMeasure> unitsOfMeasure)
     {
         _host = host;
@@ -102,7 +102,7 @@ public sealed class ProductPackagingDraft : ObservableState, IDisposable
     /// <summary>A packaging material as the screen last loaded it, for a row that prices itself.</summary>
     public RawMaterial? FindMaterial(int id) => _packagingMaterials.FirstOrDefault(m => m.Id == id);
 
-    /// <summary>The shop's Units of Measure as the screen last loaded them, whose standard units a row offers.</summary>
+    /// <summary>The business's Units of Measure as the screen last loaded them, whose standard units a row offers.</summary>
     public IReadOnlyList<UnitOfMeasure> UnitsOfMeasure => _unitsOfMeasure;
 
     private int? _bulkQuantity;

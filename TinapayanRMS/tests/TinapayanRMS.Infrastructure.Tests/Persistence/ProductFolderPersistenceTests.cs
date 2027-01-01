@@ -129,8 +129,8 @@ public class ProductFolderPersistenceTests(DatabaseFixture fixture) : Persistenc
         var nameTaken = () => CreateRepository().MoveAsync(new ProductFolderMove(holidayId, null), Cancellation);
         var gone = () => CreateRepository().MoveAsync(new ProductFolderMove(holidayId, otherHolidayId + 999), Cancellation);
 
-        await intoItself.Should().ThrowAsync<BusinessRuleException>().WithMessage("A folder can't go inside itself.");
-        await intoItsOwn.Should().ThrowAsync<BusinessRuleException>().WithMessage("A folder can't go inside itself.");
+        await intoItself.Should().ThrowAsync<BusinessRuleException>().WithMessage("A folder cannot go inside itself.");
+        await intoItsOwn.Should().ThrowAsync<BusinessRuleException>().WithMessage("A folder cannot go inside itself.");
         await nameTaken.Should().ThrowAsync<BusinessRuleException>().WithMessage("Products already has a folder named Holiday.");
         await gone.Should().ThrowAsync<BusinessRuleException>().WithMessage("The folder to move it to no longer exists.");
         (await FolderAsync(holidayId))!.ParentId.Should().Be(breadsId);

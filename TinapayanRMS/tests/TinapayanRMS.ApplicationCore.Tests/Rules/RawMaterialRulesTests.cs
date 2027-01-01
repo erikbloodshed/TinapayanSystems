@@ -70,7 +70,7 @@ public class RawMaterialRulesTests
     {
         RawMaterialRules.TargetBufferPercentOf(Purchased(0.05m, 0.055m, 10m, null)).Should().Be(10m);
         RawMaterialRules.TargetBufferPercentOf(Purchased(0.05m, 0.055m, 10m, 12m)).Should().Be(12m);
-        RawMaterialRules.CurrentBufferPercentOf(Purchased(0m, 0m, 10m, 10m)).Should().BeNull("there's no price to have a buffer over");
+        RawMaterialRules.CurrentBufferPercentOf(Purchased(0m, 0m, 10m, 10m)).Should().BeNull("there is no price to have a buffer over");
     }
 
     [Test]
@@ -152,7 +152,7 @@ public class RawMaterialRulesTests
 
         var act = () => RawMaterialRules.EnsureFieldsMatchSource(ingredient);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Select the sub-recipe it's made from.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Select the sub-recipe it is made from.");
     }
 
     [Test]
@@ -491,7 +491,7 @@ public class RawMaterialRulesTests
 
         var act = () => RawMaterialRules.EnsureValidBufferedCost(-0.01m);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Buffered cost can't be negative.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Buffered cost cannot be negative.");
     }
 
     public static IEnumerable<(CostBasis, decimal)> CostsAtEachBasis() =>
@@ -731,7 +731,7 @@ public class RawMaterialRulesTests
 
         RawMaterialRules.ApplyBrandPrices(material, [(170m, 240m)]);
 
-        material.CostPerBaseUnit.Should().Be(0.70833333333333333333m, "compared with the stored cost, it mustn't read as a change");
+        material.CostPerBaseUnit.Should().Be(0.70833333333333333333m, "compared with the stored cost, it must not read as a change");
         material.BufferedCostPerBaseUnit.Should().Be(0.77916666666666666667m, "the cost with its 10% buffer on top, stored the same way");
     }
 
@@ -795,8 +795,8 @@ public class RawMaterialRulesTests
     }
 
     [Test]
-    [Arguments(1, RawMaterialCategoryType.Made, "Filling has 1 material that can't go in a Made category, so its type can't change. Move it to another category first.")]
-    [Arguments(7, RawMaterialCategoryType.Packaging, "Filling has 7 materials that can't go in a packaging category, so its type can't change. Move them to another category first.")]
+    [Arguments(1, RawMaterialCategoryType.Made, "Filling has 1 material that cannot go in a Made category, so its type cannot change. Move it to another category first.")]
+    [Arguments(7, RawMaterialCategoryType.Packaging, "Filling has 7 materials that cannot go in a packaging category, so its type cannot change. Move them to another category first.")]
     public void EnsureCategoryTypeCanChange_rejects_a_change_that_leaves_materials_in_a_category_they_cant_go_in(
         int materialsThatDontFit, RawMaterialCategoryType newType, string message)
     {
@@ -847,6 +847,6 @@ public class RawMaterialRulesTests
             "Butter", [("Ube Bun", "add-in"), ("Butter Icing Base", "recipe"), ("Ube Bun", "add-in"), ("ensaymada", "packaging")]);
 
         act.Should().Throw<BusinessRuleException>().Which.Message.Should().Be(
-            "Butter can't be deleted while it's used: Butter Icing Base (recipe), ensaymada (packaging), Ube Bun (add-in). Take it out of them first.");
+            "Butter cannot be deleted while it is used: Butter Icing Base (recipe), ensaymada (packaging), Ube Bun (add-in). Remove it from them first.");
     }
 }

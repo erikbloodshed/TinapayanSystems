@@ -41,7 +41,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         menu.Single(i => i.Header == "Delete").Gesture.Should().Be("Del");
         var moveTo = menu.Single(i => i.Header == "Move to").Items;
         moveTo.Select(i => i.Header).Should().Equal(["Dry Goods", "Flour"], "only its own type's categories");
-        moveTo.Single(i => i.Header == "Flour").IsEnabled.Should().BeFalse("it's in that folder already");
+        moveTo.Single(i => i.Header == "Flour").IsEnabled.Should().BeFalse("it is in that folder already");
     });
 
     [Test]
@@ -56,7 +56,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         var breadFlour = state.View.List.RawMaterialTree.Find(breadFlourId)!;
 
         screen.CanDrag(breadFlour).Should().BeTrue();
-        screen.CanDrag(TreeFolder(state, RawMaterialType.Ingredient, "Flour")).Should().BeFalse("a folder isn't dragged");
+        screen.CanDrag(TreeFolder(state, RawMaterialType.Ingredient, "Flour")).Should().BeFalse("a folder is not dragged");
         screen.CanDrop([breadFlour], TreeFolder(state, RawMaterialType.Packaging, "Boxes")).Should().BeFalse("a material's type is fixed");
         screen.CanDrop([breadFlour], state.View.List.RawMaterialTree.TypeFolder(RawMaterialType.Ingredient)).Should().BeFalse("a type's folder has no category to give");
 
@@ -172,7 +172,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         state.TryUndo().Should().BeTrue();
 
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(0m);
-        state.EditingCategory!.Id.Should().Be(dryGoodsId, "no undo takes back a move that's saved");
+        state.EditingCategory!.Id.Should().Be(dryGoodsId, "no undo takes back a move that is saved");
         state.History.IsDirty.Should().BeFalse();
     });
 
@@ -206,7 +206,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
 
         state.TryUndo().Should().BeTrue();
 
-        state.EditingName.Should().Be("Strong Flour", "no undo takes back a rename that's saved");
+        state.EditingName.Should().Be("Strong Flour", "no undo takes back a rename that is saved");
         state.History.IsDirty.Should().BeFalse();
     });
 
@@ -253,7 +253,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         state.View.List.SearchText.Should().BeEmpty("the search is cleared, so the new row shows");
         var row = state.View.List.RawMaterialTree.PendingMaterial!;
         flour.Children.Should().Equal(row);
-        flour.Count.Should().Be(0, "it isn't a material until it's saved");
+        flour.Count.Should().Be(0, "it is not a material until it is saved");
         state.View.List.SelectedTreeNode.Should().BeSameAs(row);
         state.View.List.TreeNameEdit.Should().Be(new TreeNameEdit(row, "New ingredient"));
         state.View.List.TreeMenuFor(row).Should().BeEmpty();
@@ -277,7 +277,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        state.FormVersion.Should().Be(version, "its boxes and tables keep their place as it's saved");
+        state.FormVersion.Should().Be(version, "its boxes and tables keep their place as it is saved");
         state.View.List.RawMaterialTree.PendingMaterial.Should().BeNull();
         var saved = state.View.List.RawMaterialTree.Find(state.SelectedRawMaterial!.Id)!;
         flour.Children.Should().Equal(saved);
@@ -296,7 +296,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         await state.NewCommand.ExecuteAsync();
 
         var row = state.View.List.RawMaterialTree.PendingMaterial!;
-        TitlesIn(ingredients).Should().Equal(["Flour", "New ingredient"], "with no category yet, it's last in its type's folder");
+        TitlesIn(ingredients).Should().Equal(["Flour", "New ingredient"], "with no category yet, it is last in its type's folder");
         state.View.List.CancelTreeName();
         TitlesIn(ingredients).Should().Equal("Flour");
         state.View.List.SelectedTreeNode.Should().BeNull();
@@ -306,7 +306,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         await state.View.List.CommitTreeNameAsync("Rye Flour");
         TitlesIn(ingredients).Should().Equal("Flour", "Rye Flour");
 
-        (await state.ResolveUnsavedChangesAsync(revert: true)).Should().BeTrue("Don't Save puts the form back blank");
+        (await state.ResolveUnsavedChangesAsync(revert: true)).Should().BeTrue("Do not Save puts the form back blank");
 
         state.View.List.RawMaterialTree.PendingMaterial.Should().BeNull("put back blank, it has no row");
         TitlesIn(ingredients).Should().Equal("Flour");
@@ -404,7 +404,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         syrupCopy.EditingName.Should().Be("Simple Syrup Copy");
         (syrupCopy.EditingType, syrupCopy.EditingSource).Should().Be((RawMaterialType.Ingredient, RawMaterialSource.Made));
         syrupCopy.EditingCategory!.Id.Should().Be(inHouseId);
-        syrupCopy.Recipe.SubRecipe.Should().BeNull("its recipe isn't copied");
+        syrupCopy.Recipe.SubRecipe.Should().BeNull("its recipe is not copied");
     });
 
     [Test]
@@ -467,7 +467,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         await RunAsync(state.View.List.TreeMenuFor(ingredients).Single(i => i.Header == "New Folder"));
         await state.View.List.CommitTreeNameAsync("flour");
 
-        state.Categories.Should().HaveCount(3, "a name that's one of the type's categories already adds none");
+        state.Categories.Should().HaveCount(3, "a name that is one of the type's categories already adds none");
         state.View.List.SelectedTreeNode.Should().BeSameAs(TreeFolder(state, RawMaterialType.Ingredient, "Flour"));
 
         await RunAsync(state.View.List.TreeMenuFor(null).Single(i => i.Header == "New Made Folder"));
@@ -500,7 +500,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         inHouse.Materials.Select(l => l.Title).Should().Equal("Simple Syrup");
         Headers(state.View.List.TreeMenuFor(inHouse)).Should().StartWith(["New Made Ingredient Here", "New Folder"]);
         state.View.List.TreeMenuFor(state.View.List.RawMaterialTree.Find(breadFlourId)).Single(i => i.Header == "Move to").Items
-            .Select(i => i.Header).Should().Equal(["Flour"], "a purchased ingredient can't go in a Made category");
+            .Select(i => i.Header).Should().Equal(["Flour"], "a purchased ingredient cannot go in a Made category");
         state.View.List.TreeMenuFor(state.View.List.RawMaterialTree.Find(syrupId)).Single(i => i.Header == "Move to").Items
             .Select(i => i.Header).Should().Equal(["In-House"], "and a made one goes in nothing else");
         RawMaterialTree.MoveTo(TreeFolder(state, RawMaterialType.Ingredient, "Flour"), state.View.List.RawMaterialTree.Find(syrupId)!.RawMaterial)
@@ -523,7 +523,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
 
         await RunAsync(state.View.List.TreeMenuFor(inHouse).Single(i => i.Header == "New Made Ingredient Here"));
 
-        (asked.Single(), questions, state.View.Form!.EditingName).Should().Be((inHouseId, 0, "Typed"), "it's in a tab beside this one");
+        (asked.Single(), questions, state.View.Form!.EditingName).Should().Be((inHouseId, 0, "Typed"), "it is in a tab beside this one");
         state.View.OpensInPlace = false;
         state.View.Tabs.All.Should().HaveCount(tabs, "its recipe is written first, on Sub-Recipes");
         state.View.List.RawMaterialTree.PendingMaterial.Should().BeNull("no new row is named here");
@@ -643,7 +643,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         await RunAsync(state.View.List.TreeMenuFor(TreeFolder(state, RawMaterialType.Ingredient, "Dairy")).Single(i => i.Header == "Delete Category"));
 
         state.ErrorMessage.Should().BeNull();
-        question.Should().Be("Delete the 'Dairy' category? It holds no materials. This can't be undone.");
+        question.Should().Be("Delete the 'Dairy' category? It holds no materials. This cannot be undone.");
         state.Categories.Select(c => c.Name).Should().Equal("Flour");
         TitlesIn(state.View.List.RawMaterialTree.TypeFolder(RawMaterialType.Ingredient)).Should().Equal("Flour");
     });
@@ -666,7 +666,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
 
         question.Should().StartWith("Delete 'Cake Flour'?");
         state.RawMaterials.Select(m => m.Name).Should().Equal("Bread Flour");
-        state.SelectedRawMaterial!.Id.Should().Be(breadFlourId, "the one showing wasn't the one deleted");
+        state.SelectedRawMaterial!.Id.Should().Be(breadFlourId, "the one showing was not the one deleted");
         state.View.Tabs.All.Should().ContainSingle("no tab held the one deleted");
 
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.RawMaterialTree.Find(breadFlourId)).Single(i => i.Header == "Delete"));
@@ -700,7 +700,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         var syrup = view.Form!;
         await Settle.UntilAsync(syrup, () => syrup.SelectedRawMaterial?.Id == syrupId && syrup.AreDetailsReady);
 
-        (syrup.Recipe.SubRecipe?.Id).Should().Be(recipeId, "the made ingredient shows the sub-recipe it's made from");
+        (syrup.Recipe.SubRecipe?.Id).Should().Be(recipeId, "the made ingredient shows the sub-recipe it is made from");
         syrup.Recipe.SubRecipeOptions.Select(s => s.Id).Should().Contain(recipeId);
 
         // A kept tab's next pick opens in a new tab too.
@@ -730,7 +730,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         state.View.List.TreeShortcut("Del")!.Command.Should().BeSameAs(state.View.List.DeleteCategoryCommand);
 
         state.View.List.SelectedTreeNode = state.View.List.RawMaterialTree.TypeFolder(RawMaterialType.Ingredient);
-        state.View.List.TreeShortcut("F2").Should().BeNull("a type can't be renamed");
+        state.View.List.TreeShortcut("F2").Should().BeNull("a type cannot be renamed");
 
         state.View.List.SelectedTreeNode = breadFlour;
         state.View.List.SelectedTreeNodes.Add(state.View.List.RawMaterialTree.Find(cakeFlourId)!);
@@ -916,7 +916,7 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         (await NameOfAsync(breadFlourId)).Should().Be(savedName);
         if (!closes)
         {
-            view.Tabs.Active.Should().BeSameAs(breadTab, "it's shown, so the question is about the form in view");
+            view.Tabs.Active.Should().BeSameAs(breadTab, "it is shown, so the question is about the form in view");
             state.EditingName.Should().Be("Strong Bread Flour");
         }
     });

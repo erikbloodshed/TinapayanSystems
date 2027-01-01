@@ -3,8 +3,8 @@ using TinapayanRMS.Domain.Enums;
 namespace TinapayanRMS.Domain.Entities;
 
 /// <summary>
-/// How the bakeshop's printouts are laid out, set in Settings → Printing: the paper, which way up and the margins; the
-/// shop's heading (name, address, logo) at the top of each part and a note at the foot of each page; the type's size; and
+/// How the business's printouts are laid out, set in Settings → Printing: the paper, which way up and the margins; the
+/// business's heading (name, address, logo) at the top of each part and a note at the foot of each page; the type's size; and
 /// which columns and parts are left out. Print, Export to PDF and the Price Simulator report all use it. One row at most
 /// (Id 1); no row means A4, portrait, normal margins, normal type, no heading or note, and everything printed.
 /// </summary>
@@ -21,7 +21,7 @@ public sealed class PrintSettings
 
     public PageMargins Margins { get; set; } = PageMargins.Normal;
 
-    /// <summary>The shop's name, at the top of each part of a printout; null for no heading.</summary>
+    /// <summary>The business's name, at the top of each part of a printout; null for no heading.</summary>
     public string? ShopName { get; set; }
 
     /// <summary>A line under the name: an address, a phone number; null for none.</summary>

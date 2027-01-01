@@ -73,7 +73,7 @@ public class ProductFolderRulesTests
         var intoItsOwn = () => ProductFolderRules.EnsureNotInsideItself(Folders, 1, 4);
         var intoItself = () => ProductFolderRules.EnsureNotInsideItself(Folders, 1, 1);
 
-        intoItsOwn.Should().Throw<BusinessRuleException>().WithMessage("A folder can't go inside itself.");
+        intoItsOwn.Should().Throw<BusinessRuleException>().WithMessage("A folder cannot go inside itself.");
         intoItself.Should().Throw<BusinessRuleException>();
         ProductFolderRules.EnsureNotInsideItself(Folders, 4, 2);
         ProductFolderRules.EnsureNotInsideItself(Folders, 4, null);
@@ -87,7 +87,7 @@ public class ProductFolderRulesTests
         ProductFolderRules.PathOf(Folders, 99).Should().BeEmpty();
         ProductFolderRules.PathTitle(Folders, 4).Should().Be("Breads › Holiday › Christmas");
         ProductFolderRules.PathTitle(Folders, null).Should().Be("Products");
-        ProductFolderRules.PathTitle(Folders, 99).Should().Be("Products", "a product in a folder that's gone shows at the top");
+        ProductFolderRules.PathTitle(Folders, 99).Should().Be("Products", "a product in a folder that has gone shows at the top");
 
         var titles = ProductFolderRules.PathTitles(Folders);
         new int?[] { 4, 2, null, 99 }.Select(titles).Should().Equal("Breads › Holiday › Christmas", "Cakes", "Products", "Products");

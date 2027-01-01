@@ -59,7 +59,7 @@ public class RawMaterialsStateSavedVersionTests(DatabaseFixture fixture) : Persi
 
         (await state.OpenRecordAsync(otherId)).Should().BeTrue();
         await ShowingAsync(state, otherId);
-        state.ErrorMessage.Should().BeNull("what was said was about the changes thrown away");
+        state.ErrorMessage.Should().BeNull("what was said was about the changes discarded");
         (await state.OpenRecordAsync(id)).Should().BeTrue();
         await ShowingAsync(state, id);
 
@@ -86,7 +86,7 @@ public class RawMaterialsStateSavedVersionTests(DatabaseFixture fixture) : Persi
         (await state.ResolveUnsavedChangesAsync(revert: true)).Should().BeTrue();
         await Settle.UntilAsync(state, () => state.AreDetailsReady && state.EditingName == "Strong Flour", () => $"name={state.EditingName}");
 
-        state.ErrorMessage.Should().BeNull("what was said was about the changes thrown away");
+        state.ErrorMessage.Should().BeNull("what was said was about the changes discarded");
         state.History.IsDirty.Should().BeFalse();
 
         TypeBuffer(state, 7m);

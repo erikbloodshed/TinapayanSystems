@@ -13,13 +13,13 @@ public static class PackagingLinkRules
     /// same, showing no packaging, rather than fail every product's read (PackagingLineRepository).
     /// </summary>
     public static string LinkedRoundInALoopText(string name) =>
-        $"{name}'s packaging links come round in a loop, so it shows no packaging and none is costed. Link it to a product or set outside the loop.";
+        $"{name}'s packaging links form a loop, so it shows no packaging and none is costed. Link it to a product or set outside the loop.";
 
     public static void EnsureNotSelfLink(int productId, int linkedProductId)
     {
         if (productId == linkedProductId)
         {
-            throw new BusinessRuleException("A product's packaging can't be linked to itself.");
+            throw new BusinessRuleException("A product's packaging cannot be linked to itself.");
         }
     }
 
@@ -47,7 +47,7 @@ public static class PackagingLinkRules
             {
                 // A cycle exists among other products' links already, unrelated to
                 // productId, but still not safe to link into.
-                throw new BusinessRuleException("This product's packaging can't be linked here — it would join an existing circular chain of links.");
+                throw new BusinessRuleException("This product's packaging cannot be linked here — it would join an existing circular chain of links.");
             }
 
             var next = existingLinkedProductId(current);

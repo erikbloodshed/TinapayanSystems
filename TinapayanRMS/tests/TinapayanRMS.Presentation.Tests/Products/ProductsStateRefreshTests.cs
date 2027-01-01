@@ -124,7 +124,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.EditingDescription = "Soft bread with ube filling";
         await state.Recipe.AddUsageCommand.ExecuteAsync(UsageFormMode.New);
         state.UsageForm.IsFormEditingLines.Should().BeTrue("a new sub-recipe is made in the form");
-        state.UsageForm.EditingUsageRole!.Name.Should().Be("Filling", "the add form starts on the first role the recipe doesn't have yet");
+        state.UsageForm.EditingUsageRole!.Name.Should().Be("Filling", "the add form starts on the first role the recipe does not have yet");
         state.UsageForm.FormLines.Add(new IngredientLineRow { IngredientId = state.Ingredients.Single().Id, Grams = 100m });
         state.UsageForm.UsageFormTotalWeightText.Should().Be("100 g");
         state.UsageForm.TypeWeightPerPiece(10m);
@@ -593,7 +593,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.UsageForm.EditingUsageYield.Should().Be(28.33m, "1,700 g at 60 g a piece: nothing is taken off the batch");
         state.UsageForm.UsageFormTotalWeightText.Should().Be("1,700 g");
 
-        // A piece takes ₱3 of the ₱85 batch (60 g of ₱0.05 flour). The shop-wide 3% wastage goes on the costing, on top.
+        // A piece takes ₱3 of the ₱85 batch (60 g of ₱0.05 flour). The business-wide 3% wastage goes on the costing, on top.
         state.Costing.Costs.SubRecipes.Should().Be(3m);
         state.Costing.Costs.WastagePercent.Should().Be(3m, "nothing is saved in Settings yet");
         state.Costing.Costs.Wastage.Should().Be(0.09m);
@@ -601,7 +601,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
     });
 
     /// <summary>
-    /// The wastage is the shop's, not the product's: one changed in Settings reprices a product already open on the
+    /// The wastage is the business's, not the product's: one changed in Settings reprices a product already open on the
     /// screen's next load, and isn't an edit of it.
     /// </summary>
     [Test]
@@ -638,7 +638,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         await state.LoadCommand.ExecuteAsync();
         state.Pick(state.Products.Single());
         await Settle.UntilAsync(state, () => state.AreDetailsReady && state.Recipe.UsageEdits.Count == 1, () => $"usage rows={state.Recipe.UsageEdits.Count}");
-        state.Costing.Costs.WastagePercent.Should().Be(3m, "no category: the shop-wide one");
+        state.Costing.Costs.WastagePercent.Should().Be(3m, "no category: the business-wide one");
 
         state.EditingCategory = state.Categories.Single(c => c.Name == "Breads");
 
@@ -646,7 +646,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.Costing.Costs.Wastage.Should().Be(0.3m, "10% of the ₱3 a piece takes");
 
         state.EditingCategory = state.Categories.Single(c => c.Name == "Cakes");
-        state.Costing.Costs.WastagePercent.Should().Be(3m, "Cakes leaves it to the shop-wide one");
+        state.Costing.Costs.WastagePercent.Should().Be(3m, "Cakes leaves it to the business-wide one");
     });
 
     /// <summary>
@@ -672,7 +672,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
 
         state.UsageForm.PickRole(state.UsageForm.FormRoleOptions.Single(r => r.Id == toppingRoleId));
         state.UsageForm.EditingUsageYield.Should().Be(1m, "a Topping is the product's own");
-        state.UsageForm.EditingUsageWeightPerPiece.Should().Be(0m, "there's no batch yet");
+        state.UsageForm.EditingUsageWeightPerPiece.Should().Be(0m, "there is no batch yet");
 
         state.UsageForm.FormLines.Add(new IngredientLineRow { IngredientId = cheeseId, Grams = 20m });
         state.UsageForm.EditingUsageWeightPerPiece.Should().Be(20m, "the 20 g that go in");
@@ -709,7 +709,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         await Settle.UntilAsync(state, () => state.SelectedProduct?.Id == productId && state.AreDetailsReady, () => $"selected={state.SelectedProduct?.Id}");
 
         await state.Recipe.AddUsageCommand.ExecuteAsync(UsageFormMode.New);
-        state.UsageForm.EditingUsageRole!.Name.Should().Be("Topping", "the first role the recipe doesn't have yet");
+        state.UsageForm.EditingUsageRole!.Name.Should().Be("Topping", "the first role the recipe does not have yet");
         state.UsageForm.EditingUsageYield.Should().Be(1m);
 
         await state.Recipe.AddUsageCommand.ExecuteAsync(UsageFormMode.Link);
@@ -739,7 +739,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.UsageForm.EditingUsageWeightPerPiece.Should().Be(15m, "the typed figure stays put");
         state.UsageForm.PickRole(state.UsageForm.FormRoleOptions.Single(r => r.Name == "Topping"));
         state.UsageForm.EditingUsageWeightPerPiece.Should().Be(15m);
-        state.UsageForm.EditingUsageYield.Should().Be(0m, "the weight is the figure kept, and there's no batch to work a yield out from");
+        state.UsageForm.EditingUsageYield.Should().Be(0m, "the weight is the figure kept, and there is no batch to work a yield out from");
     });
 
     /// <summary>
@@ -783,8 +783,8 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         await state.Recipe.AddUsageCommand.ExecuteAsync(UsageFormMode.New);
         state.UsageForm.UsageFormTitle.Should().BeEmpty();
         state.UsageForm.IsFormPickingSource.Should().BeFalse();
-        state.UsageForm.EditingUsageRole!.Name.Should().Be("Dough", "the first role the recipe doesn't have yet");
-        state.UsageForm.IsFormNewMovingToSubRecipes.Should().BeTrue("a Dough isn't product-owned, so Save moves it to Sub-Recipes");
+        state.UsageForm.EditingUsageRole!.Name.Should().Be("Dough", "the first role the recipe does not have yet");
+        state.UsageForm.IsFormNewMovingToSubRecipes.Should().BeTrue("a Dough is not product-owned, so Save moves it to Sub-Recipes");
         state.UsageForm.PickRole(state.UsageForm.FormRoleOptions.Single(r => r.Name == "Filling"));
         state.UsageForm.IsFormNewMovingToSubRecipes.Should().BeFalse("a Filling is product-owned, so it stays the product's own");
         state.UsageForm.PickRole(state.UsageForm.FormRoleOptions.Single(r => r.Name == "Dough"));
@@ -901,7 +901,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.TryUndo().Should().BeTrue();
 
         state.EditingName.Should().Be("Cream Loaf Mini");
-        state.Recipe.UsageEdits.Single().TotalWeight.Should().Be(1250m, "the dough as it's saved now, not as it was");
+        state.Recipe.UsageEdits.Single().TotalWeight.Should().Be(1250m, "the dough as it is saved now, not as it was");
         state.UsageForm.FormLines.Select(l => (l.Ingredient!.Name, l.Grams)).Should()
             .Equal([("Flour", 1000m), ("Butter", 250m)], "the form open on it shows it as saved now too");
         state.SaveCommand.CanExecute().Should().BeFalse("nothing typed is left");
@@ -1008,7 +1008,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
             () => state.AreDetailsReady && state.Recipe.UsageEdits.SingleOrDefault() is { AreLinkedLinesEdited: false, TotalWeight: 1250m },
             () => $"ready={state.AreDetailsReady}, usages={state.Recipe.UsageEdits.Count}");
         var saved = state.Recipe.UsageEdits.Single();
-        saved.IsLinked.Should().BeTrue("it's still the one kept on the Sub-Recipes screen, not a copy");
+        saved.IsLinked.Should().BeTrue("it is still the one kept on the Sub-Recipes screen, not a copy");
         saved.SubRecipeId.Should().Be(doughId);
         saved.CostPerPieceAt(CostBasis.Buffered).Should().Be(3.6m, "30 g of a ₱150, 1,250 g batch");
         state.History.IsDirty.Should().BeFalse("what was saved is the new starting point");
@@ -1127,7 +1127,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
 
         form.FormAddIns.Select(l => l.IngredientId).Should().Equal(ubeId);
         state.TryUndo().Should().BeTrue();
-        form.FormAddIns.Select(l => l.IngredientId).Should().BeEquivalentTo([butterId, ubeId], "Undo puts it back");
+        form.FormAddIns.Select(l => l.IngredientId).Should().BeEquivalentTo([butterId, ubeId], "Undo restores it");
     });
 
     [Test]
@@ -1164,7 +1164,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
             () => state.AreDetailsReady && state.Recipe.UsageEdits.Count == 1 && state.Recipe.UsageEdits[0].SubRecipeId > 0,
             () => $"usage rows={state.Recipe.UsageEdits.Count}");
 
-        state.Recipe.UsageEdits.Single().IsOwned.Should().BeTrue("it's read back as the product's own");
+        state.Recipe.UsageEdits.Single().IsOwned.Should().BeTrue("it is read back as the product's own");
         await using var dbContext = CreateDbContext();
         var usage = await dbContext.ProductSubRecipeUsages.Include(u => u.SubRecipe).SingleAsync(u => u.ProductId == productId, Cancellation);
         usage.SubRecipeId.Should().NotBe(doughId);
@@ -1174,7 +1174,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         usage.AuthoredValue.Should().Be(30m);
         (await dbContext.UsageAddInLines.AnyAsync(Cancellation)).Should().BeFalse("the add-in went into the copy's lines");
         (await subRecipes.GetStandaloneAsync(Cancellation)).Select(s => s.Name).Should()
-            .Equal(["House Dough"], "the one it was linked to stays on the Sub-Recipes screen, and the copy isn't there");
+            .Equal(["House Dough"], "the one it was linked to stays on the Sub-Recipes screen, and the copy is not there");
         (await SubRecipeTotalsAsync(doughId)).TotalWeight.Should().Be(1000m, "as it was");
     });
 
@@ -1203,7 +1203,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         moving.IsReleasing.Should().BeTrue();
         moving.Lines.Single().Grams.Should().Be(120m);
         state.UsageForm.EditingUsage.Should().BeSameAs(moving, "its tab is its form, so the form stays open on it");
-        state.UsageForm.IsEditingOwnedUsage.Should().BeFalse("it's on its way already");
+        state.UsageForm.IsEditingOwnedUsage.Should().BeFalse("it is on its way already");
         state.UsageForm.IsFormEditingLines.Should().BeTrue("its lines are still edited here until Save");
         state.SaveCommand.CanExecute().Should().BeTrue();
 
@@ -1252,16 +1252,16 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
 
         state.ErrorMessage.Should().BeNull();
         asked!.Title.Should().Be("Move to In-House");
-        asked.InitialValue.Should().Be("Cheese Roll Filling", "the name it's saved under");
+        asked.InitialValue.Should().Be("Cheese Roll Filling", "the name it is saved under");
         asked.Choices.Should().Equal(["Fillings", "In-House"], "the Made categories, by name");
-        asked.InitialChoice.Should().Be(1, "In-House, when there's one");
+        asked.InitialChoice.Should().Be(1, "In-House, when there is one");
         var moving = state.Recipe.UsageEdits.Single();
         moving.ToMadeIngredient.Should().Be(new MadeIngredientDraft("Cheese Filling", inHouseId));
         moving.MovingToInHouseText.Should().Be("Moves to Sub-Recipes and In-House on Save, as Cheese Filling");
         moving.Lines[0].Grams.Should().Be(120m);
         state.UsageForm.EditingUsage.Should().BeSameAs(moving, "its tab is its form, so the form stays open on it");
-        state.UsageForm.CanMoveEditingUsageToInHouse.Should().BeFalse("it's on its way already");
-        state.UsageForm.IsEditingOwnedUsage.Should().BeFalse("so it can't move to Sub-Recipes as well");
+        state.UsageForm.CanMoveEditingUsageToInHouse.Should().BeFalse("it is on its way already");
+        state.UsageForm.IsEditingOwnedUsage.Should().BeFalse("so it cannot move to Sub-Recipes as well");
         var costPerPiece = moving.CostPerPieceAt(CostBasis.Buffered);
 
         await state.SaveCommand.ExecuteAsync();
@@ -1300,13 +1300,13 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         await state.Recipe.MoveToInHouseCommand.ExecuteAsync(state.UsageForm.EditingUsage!);
 
         state.ErrorMessage.Should().Be("No Made category. Add one in Raw Materials first.");
-        asked.Should().Be(0, "there's nothing to pick");
+        asked.Should().Be(0, "there is nothing to pick");
 
         // One added since is offered at once: the categories are read when it's clicked.
         await MadeCategoryIdAsync();
         await state.Recipe.MoveToInHouseCommand.ExecuteAsync(state.UsageForm.EditingUsage!);
 
-        state.ErrorMessage.Should().Be("There's already a raw material named 'cheese'. Give the made ingredient its own name.");
+        state.ErrorMessage.Should().Be("There is already a raw material named 'cheese'. Give the made ingredient its own name.");
         state.Recipe.UsageEdits.Single().IsMovingToInHouse.Should().BeFalse();
         state.SaveCommand.CanExecute().Should().BeFalse("nothing changed");
     });
@@ -1445,7 +1445,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
 
         await state.Recipe.AddUsageCommand.ExecuteAsync(UsageFormMode.New);
         state.UsageForm.FormRoleOptions.Select(r => r.Name).Should().Equal(["Dough", "Filling"], "a recipe can have more than one in a role");
-        state.UsageForm.EditingUsageRole!.Name.Should().Be("Dough", "the first role the recipe doesn't have yet");
+        state.UsageForm.EditingUsageRole!.Name.Should().Be("Dough", "the first role the recipe does not have yet");
         state.UsageForm.PickRole(state.Roles.Single(r => r.Id == doughRoleId));
         state.UsageForm.FormLines.Add(new IngredientLineRow { IngredientId = flourId, Grams = 1000m });
         state.UsageForm.TypeWeightPerPiece(50m);
@@ -1503,7 +1503,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         await state.LoadCommand.ExecuteAsync();
 
         state.SelectedProduct.Should().BeNull("the product is a new one, not saved yet");
-        state.EditingName.Should().Be("Pandesal Dough", "it's named after the sub-recipe, to rename");
+        state.EditingName.Should().Be("Pandesal Dough", "it is named after the sub-recipe, to rename");
         state.Recipe.SelectedRecipeTab.Should().BeSameAs(state.Recipe.AddSubRecipeTab);
         state.UsageForm.EditingUsageMode.Should().Be(UsageFormMode.Link);
         state.UsageForm.EditingUsageSource!.SubRecipe!.Id.Should().Be(doughId);
@@ -1849,7 +1849,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.Recipe.PickRecipeTab(state.Recipe.PackagingTab);
         state.Recipe.RecipeTabs.Select(t => t.Header).Should().Equal("Filling", "Packaging");
         state.UsageForm.IsUsageFormOpen.Should().BeFalse();
-        state.Recipe.RemoveUsageCommand.CanExecute().Should().BeFalse("the Packaging tab isn't a sub-recipe to delete");
+        state.Recipe.RemoveUsageCommand.CanExecute().Should().BeFalse("the Packaging tab is not a sub-recipe to delete");
 
         // Left with a sub-recipe typed in: it's applied, in role order, and its tab goes.
         await state.Recipe.AddUsageCommand.ExecuteAsync(UsageFormMode.New);
@@ -1864,7 +1864,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
 
         // Applied on the way out of its tab: the Dough is the first tab, since Dough is the first role.
         await state.Recipe.AddUsageCommand.ExecuteAsync(UsageFormMode.New);
-        state.UsageForm.EditingUsageRole!.Name.Should().Be("Dough", "the only role the recipe doesn't have yet");
+        state.UsageForm.EditingUsageRole!.Name.Should().Be("Dough", "the only role the recipe does not have yet");
         state.UsageForm.FormLines.Add(new IngredientLineRow { IngredientId = flourId, Grams = 800m });
         state.UsageForm.TypeWeightPerPiece(40m);
         state.Recipe.PickRecipeTab(state.Recipe.PackagingTab);
@@ -2001,7 +2001,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
 
         var usage = state.Recipe.UsageEdits.Should().ContainSingle().Subject;
         usage.IsLinked.Should().BeTrue();
-        usage.LinkedFromText.Should().Be("Chocolate Glaze, from Sub-Recipes", "a standalone one keeps its name, which its tab doesn't show");
+        usage.LinkedFromText.Should().Be("Chocolate Glaze, from Sub-Recipes", "a standalone one keeps its name, which its tab does not show");
         usage.RoleName.Should().Be("Glaze");
         usage.CostPerPieceAt(CostBasis.Buffered).Should().Be(0.45m, "5 g of a 100 g, ₱9 batch");
 
@@ -2023,7 +2023,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.HeaderTitle.Should().Be("New product");
 
         state.EditingName = "Cheese roll";
-        state.HeaderTitle.Should().Be("Cheese roll", "the header follows the name as it's typed");
+        state.HeaderTitle.Should().Be("Cheese roll", "the header follows the name as it is typed");
     });
 
     [Test]
@@ -2176,7 +2176,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         {
             if (failing)
             {
-                throw new InvalidOperationException("The prompt couldn't open.");
+                throw new InvalidOperationException("The prompt could not open.");
             }
 
             interaction.SetOutput("Pastries");
@@ -2187,7 +2187,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.CategorySearchText = "Pas";
         await state.CategoryPicker.CommitAsync();
 
-        state.ErrorMessage.Should().Contain("The prompt couldn't open.");
+        state.ErrorMessage.Should().Contain("The prompt could not open.");
 
         failing = false;
         await state.CategoryPicker.CommitAsync();
@@ -2326,7 +2326,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         {
             var saved = await dbContext.Products.SingleAsync(Cancellation);
             saved.FolderId.Should().Be(cakesId);
-            saved.CategoryId.Should().Be(breadsCategoryId, "a folder isn't a category");
+            saved.CategoryId.Should().Be(breadsCategoryId, "a folder is not a category");
             saved.Name.Should().Be("Mamon", "the move saves nothing typed into the form");
         }
 
@@ -2334,9 +2334,9 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.View.List.ProductTree.Folder(cakesId)!.Children.Should().ContainSingle().Which.Should().BeSameAs(leaf);
         state.View.List.ProductTree.Folder(breadsId)!.Children.Should().BeEmpty();
         state.View.List.SelectedTreeNode.Should().BeSameAs(leaf);
-        state.SelectedProduct!.FolderId.Should().Be(cakesId, "the selection is the product as it's saved now");
+        state.SelectedProduct!.FolderId.Should().Be(cakesId, "the selection is the product as it is saved now");
         state.EditingCategory!.Name.Should().Be("Breads", "the Category picker stays as it was");
-        state.EditingName.Should().Be("Mamon Special", "what's typed into the form stays");
+        state.EditingName.Should().Be("Mamon Special", "what is typed into the form stays");
         state.History.IsDirty.Should().BeTrue("the new name is still to be saved");
 
         state.TryUndo().Should().BeTrue();
@@ -2433,7 +2433,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         (state.Costing.EditingLaborPercent, state.Costing.EditingOverheadPercent, state.Costing.EditingAdministrativePercent, state.Costing.EditingMarkupPercent)
             .Should().Be((25m, 10m, 5m, 40m), "the screen opens on a new product");
         state.Costing.Costs.VatPercent.Should().Be(12m, "every product is priced with the business's VAT");
-        state.Costing.Costs.PriceRoundingStep.Should().Be(0.25m, "and its price rounded up as the shop rounds");
+        state.Costing.Costs.PriceRoundingStep.Should().Be(0.25m, "and its price rounded up as the business rounds");
 
         state.EditingName = "Pandesal";
         await state.SaveCommand.ExecuteAsync();
@@ -2494,7 +2494,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
 
         state.ErrorMessage.Should().BeNull();
         await Settle.UntilAsync(state, () => state.AreDetailsReady && state.EditingName == "Pandesal", () => $"name=[{state.EditingName}]");
-        state.History.IsDirty.Should().BeFalse("what's showing is what was saved");
+        state.History.IsDirty.Should().BeFalse("what is showing is what was saved");
         await using var dbContext = CreateDbContext();
         (await dbContext.Products.SingleAsync(Cancellation)).Name.Should().Be("Pandesal");
     });
@@ -2928,7 +2928,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        AddInIdAsync().Should().Be(before, "a recipe that didn't change isn't rewritten — the draft is compared field by field, not by record equality");
+        AddInIdAsync().Should().Be(before, "a recipe that did not change is not rewritten — the draft is compared field by field, not by record equality");
     });
 
     [Test]
@@ -2985,7 +2985,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.UsageForm.UsageFormPercentHeader.Should().Be("Absolute %");
         state.UsageForm.FormLines.Single(l => l.Ingredient!.Id == flourId).Percent.Should().Be(1000m / 1650m * 100m);
         state.UsageForm.FormLines.Sum(l => l.Percent).Should().BeApproximately(100m, 0.0001m);
-        state.UsageForm.FormLines.Should().OnlyContain(l => !l.CanTypeBakersPercent, "an absolute percentage isn't typed");
+        state.UsageForm.FormLines.Should().OnlyContain(l => !l.CanTypeBakersPercent, "an absolute percentage is not typed");
 
         state.UsageForm.FormLines.Single(l => l.Ingredient!.Id == flourId).IsFormulaBase = true;
 
@@ -3120,7 +3120,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
 
         // The batch is the recipe's 900 g and the 100 g add-in: 90% and 10%, together 100%.
         state.UsageForm.UsageFormPercentHeader.Should().Be("Absolute %");
-        state.UsageForm.UsageFormBaseCaption.Should().BeEmpty("no line is ticked as the base");
+        state.UsageForm.UsageFormBaseCaption.Should().BeEmpty("no line is selected as the base");
         state.UsageForm.FormLines.Single().Percent.Should().Be(90m);
         state.UsageForm.FormAddIns.Single().Percent.Should().Be(10m);
     });

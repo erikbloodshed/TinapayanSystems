@@ -55,19 +55,19 @@ public sealed class DatabaseReadiness(IDatabaseUpdates updater, ILogger logger)
         {
             var update = await updater.UpdateAsync(count =>
             {
-                logger.Information("The database needs {Count} updates for this version of the app: applying them", count);
+                logger.Information("The database needs {Count} updates for this version of the application: applying them", count);
                 IsUpdating = true;
             }, CancellationToken.None);
 
             if (update.RecoveredRestore)
             {
                 logger.Warning(
-                    "A restore was cut short as it put the restored copy in place: the database was put back as it was before the restore");
+                    "A restore was cut short as it put the restored copy in place: the database was restored to its previous state before the restore");
             }
 
             if (update.Created)
             {
-                logger.Information("The database wasn't there: made it, with {Count} updates", update.Applied);
+                logger.Information("The database was not there: made it, with {Count} updates", update.Applied);
             }
             else if (update.Applied > 0)
             {

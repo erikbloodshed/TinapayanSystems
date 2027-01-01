@@ -64,14 +64,14 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         sugar.Percent = 65m;
         sugar.AuthoredBakersPercent.Should().Be(65m);
         flour.IsFormulaBase = false;
-        sugar.CanTypeBakersPercent.Should().BeFalse("with no base there's nothing to read a percentage against");
+        sugar.CanTypeBakersPercent.Should().BeFalse("with no base there is nothing to read a percentage against");
 
         // An unrelated change, then take it back: the held percentage has to survive the round trip.
         Edit(state, () => state.EditingName = "Renamed");
         state.TryUndo().Should().BeTrue();
 
         var restored = state.UsageForm.FormLines[1];
-        restored.AuthoredBakersPercent.Should().Be(65m, "the percentage was waiting for a base, not thrown away");
+        restored.AuthoredBakersPercent.Should().Be(65m, "the percentage was waiting for a base, not discarded");
 
         // And it still works out the grams once a base comes back, which is the only way the loss would show.
         state.UsageForm.FormLines[0].IsFormulaBase = true;
@@ -106,7 +106,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
 
         var added = state.UsageForm.FormLines.Should().HaveCount(2).And.Subject.Last();
         added.IngredientId.Should().Be(seeded.Ingredients.SugarId);
-        added.Grams.Should().BeNull("it was half filled in, and that's how it comes back");
+        added.Grams.Should().BeNull("it was half filled in, and that is how it comes back");
     });
 
     [Test]
@@ -210,7 +210,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         state.Recipe.SelectedRecipeTab.Should().BeSameAs(dough, "the tab the form was applied from, never Filling over Dough's form");
         state.UsageForm.EditingUsage!.RoleName.Should().Be("Dough");
         state.UsageForm.EditingUsageWeightPerPiece.Should().Be(75m);
-        CanSave(state).Should().BeTrue("the 75 g typed into the form isn't in the recipe yet, and Save would write it");
+        CanSave(state).Should().BeTrue("the 75 g typed into the form is not in the recipe yet, and Save would write it");
     });
 
     [Test]
@@ -242,7 +242,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Header == "Dough"));
         recorder.EndUndoStep();
 
-        state.History.CanUndo.Should().BeFalse("the form opening on the tab picked isn't an edit");
+        state.History.CanUndo.Should().BeFalse("the form opening on the tab picked is not an edit");
 
         // And a field still holding the cursor after the change records what's typed into it next.
         recorder.BeginUndoStep();
@@ -396,7 +396,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
 
         await state.SaveCommand.ExecuteAsync();
         state.ErrorMessage.Should().BeNull();
-        state.History.CanUndo.Should().BeFalse("what's saved is the new starting point");
+        state.History.CanUndo.Should().BeFalse("what is saved is the new starting point");
 
         await Settle.UntilAsync(state, () => state.AreDetailsReady, () => $"ready={state.AreDetailsReady}");
         Edit(state, () => state.EditingName = "Renamed again");
@@ -480,7 +480,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         var (state, _) = await OpenOneSubRecipeProductAsync();
 
-        state.History.IsDirty.Should().BeFalse("the load itself isn't a change");
+        state.History.IsDirty.Should().BeFalse("the load itself is not a change");
         CanSave(state).Should().BeFalse();
 
         // Typed into the form and not applied: Save applies it on the way in, so it counts.
@@ -596,7 +596,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
-        state.Costing.EditingLaborPercent.Should().Be(12m, "a new product takes the defaults once they've loaded");
+        state.Costing.EditingLaborPercent.Should().Be(12m, "a new product takes the defaults once they have loaded");
         CanSave(state).Should().BeFalse();
     });
 
@@ -608,7 +608,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
 
         await state.LoadCommand.ExecuteAsync();
 
-        CanSave(state).Should().BeFalse("a refresh isn't an edit");
+        CanSave(state).Should().BeFalse("a refresh is not an edit");
     });
 
     [Test]
@@ -713,7 +713,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.EditingName.Should().Be("Ube Roll");
         state.UsageForm.EditingUsageWeightPerPiece.Should().Be(70m);
-        CanSave(state).Should().BeTrue("the 70 g typed into the form isn't in the recipe yet, and Save would write it");
+        CanSave(state).Should().BeTrue("the 70 g typed into the form is not in the recipe yet, and Save would write it");
     });
 
     /// <summary>Whether the Save button would be enabled: the command's own CanExecute, as the page's button reads it.</summary>
@@ -832,7 +832,7 @@ public class ProductsStateUndoTests(DatabaseFixture fixture) : PersistenceTestBa
             () => state.AreDetailsReady && ready(state),
             () => $"ready={state.AreDetailsReady}, usages={state.Recipe.UsageEdits.Count}, lines={state.UsageForm.FormLines.Count}");
 
-        state.History.CanUndo.Should().BeFalse("the load itself isn't a change");
+        state.History.CanUndo.Should().BeFalse("the load itself is not a change");
         return state;
     }
 

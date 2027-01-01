@@ -18,7 +18,7 @@ namespace TinapayanRMS.Pricing.Tests.Versions;
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class VersionedSavesTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
-    private const string Refused = "Simulated: the version couldn't be written.";
+    private const string Refused = "Simulated: the version could not be written.";
 
     [Test]
     public async Task SaveProduct_records_how_it_stood_then_the_product_as_saved()
@@ -91,7 +91,7 @@ public class VersionedSavesTests(DatabaseFixture fixture) : PersistenceTestBase(
         {
             var costing = (await costings.GetForProductAsync(id, Cancellation))!;
             (costing.LaborPercent, costing.OverheadPercent, costing.AdministrativePercent, costing.MarkupPercent).Should().Be((35m, 25m, 15m, 60m));
-            (await products.GetByIdAsync(id, Cancellation))!.UpdatedAt.Should().BeOnOrAfter(appliedAt.AddSeconds(-1), "it's stamped as saved");
+            (await products.GetByIdAsync(id, Cancellation))!.UpdatedAt.Should().BeOnOrAfter(appliedAt.AddSeconds(-1), "it is stamped as saved");
         }
 
         (await products.GetByIdAsync(ensaymadaId, Cancellation))!.UpdatedAt.Should().Be(ensaymadaSavedAt, "nothing about it changed");

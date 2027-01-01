@@ -59,7 +59,7 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
 
         await using var dbContext = CreateDbContext();
         var logged = await dbContext.RawMaterialPriceHistories.AsNoTracking().SingleAsync(h => h.RawMaterialId == flourId, Cancellation);
-        logged.Date.Should().Be(DateOnly.FromDateTime(_clock.Now), "it's the save's own day, not the computer's");
+        logged.Date.Should().Be(DateOnly.FromDateTime(_clock.Now), "it is the save's own day, not the computer's");
     }
 
     [Test]
@@ -110,7 +110,7 @@ public class RawMaterialUpdatedDatesPersistenceTests(DatabaseFixture fixture) : 
         var repriced = await GetMaterialAsync(flourId);
         repriced.CostPerBaseUnit.Should().Be(0.08m);
         repriced.CostUpdatedAt.Should().Be(_clock.Now);
-        repriced.UpdatedAt.Should().Be(priced.UpdatedAt, "a price isn't a save of the material");
+        repriced.UpdatedAt.Should().Be(priced.UpdatedAt, "a price is not a save of the material");
     }
 
     [Test]

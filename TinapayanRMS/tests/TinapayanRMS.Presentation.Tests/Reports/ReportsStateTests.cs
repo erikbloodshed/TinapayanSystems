@@ -84,7 +84,7 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
 
         // A 1,000 g / ₱50 dough at 50 g a piece, a ₱30 gift box a piece, and 25% labor, 10% overhead and 5% admin, at the
-        // 3% wastage nothing saved in Settings gives, and the shop's 12% VAT.
+        // 3% wastage nothing saved in Settings gives, and the business's 12% VAT.
         await SetVatAsync(12m);
         var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", roleId, [(flourId, 1000m)], weightPerPiece: 50m);
         await using (var dbContext = CreateDbContext())

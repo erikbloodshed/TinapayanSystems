@@ -653,7 +653,7 @@ public sealed class RawMaterialsList : RecordList, IListTreeScreen, IDisposable
         }
 
         return _host.RunWithConfirmationAsync(
-            $"Delete the '{category.Name}' category? It holds no materials. This can't be undone.",
+            $"Delete the '{category.Name}' category? It holds no materials. This cannot be undone.",
             async () =>
             {
                 await _categoryEditor.DeleteAsync(category.Id, CancellationToken.None);

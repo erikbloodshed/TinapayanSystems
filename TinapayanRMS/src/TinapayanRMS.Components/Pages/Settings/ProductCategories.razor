@@ -1,6 +1,6 @@
 @inherits ScreenBase<ProductCategoriesState>
 
-@* A table typed straight into (LookupTable). A percentage left blank is the shop's (Settings → Costing), which its cell shows
+@* A table typed straight into (LookupTable). A percentage left blank is the business's (Settings → Costing), which its cell shows
    greyed. *@
 <LookupTable TRow="ProductCategoryRow" TItem="ProductCategory" State="State!"
              RemoveTooltip="Its products become Uncategorized" Columns="_columns" />
@@ -29,12 +29,12 @@
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
 
     private LineColumn<ProductCategoryRow> PercentColumn(
-        string title, string tooltip, string cell, Func<ProductCategoryRow, decimal?> value, Action<ProductCategoryRow, decimal?> set, Func<Domain.Entities.CostingDefaults, decimal?> shops, decimal? max = null) =>
+        string title, string tooltip, string cell, Func<ProductCategoryRow, decimal?> value, Action<ProductCategoryRow, decimal?> set, Func<Domain.Entities.CostingDefaults, decimal?> standard, decimal? max = null) =>
         new(title, r => value(r))
         {
             CssClass = "col-number", IsNumber = true, Format = "N2", Tooltip = tooltip,
             Edit = row => @<NumberField TValue="decimal?" Value="value(row)" ValueChanged="@(Cells.Of(row, cell, set))" Format="N2" Min="0" Max="max"
-                                        Placeholder="@DefaultIn(row, State!.Defaults is { } defaults ? shops(defaults) : null)" CssClass="cell-field" />,
+                                        Placeholder="@DefaultIn(row, State!.Defaults is { } defaults ? standard(defaults) : null)" CssClass="cell-field" />,
         };
 
     // A blank percentage shows, greyed, the figure it stands for (Settings → Costing's), but only

@@ -139,7 +139,7 @@ public sealed class SubRecipeBatch : ObservableState
     public IReadOnlyList<BatchScaleOption> ScaleOptions { get; } =
     [
         new(BatchScaleBasis.Batch, "the whole batch"),
-        new(BatchScaleBasis.Base, "the base (ticked lines)"),
+        new(BatchScaleBasis.Base, "the base (selected lines)"),
     ];
 
     private BatchScaleOption _scaleOption;
@@ -211,7 +211,7 @@ public sealed class SubRecipeBatch : ObservableState
         var from = ScaleOption.Basis == BatchScaleBasis.Base ? FormulaBase : BatchWeight;
         if (from <= 0m || ScaleTo is not { } to || to <= 0m)
         {
-            _showError("Nothing is ticked as the base, so there's no base to scale. Tick the base lines, or scale the whole batch.");
+            _showError("No line is selected as the base, so there is no base to scale. Select the base lines, or scale the whole batch.");
             return;
         }
 

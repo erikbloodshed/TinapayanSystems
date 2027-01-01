@@ -39,10 +39,10 @@ public class StoredCostPrecisionPersistenceTests(DatabaseFixture fixture) : Pers
 
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterialPriceHistories.CountAsync(h => h.RawMaterialId == wrapperId, Cancellation))
-            .Should().Be(1, "the price didn't change, so there's nothing new to log");
+            .Should().Be(1, "the price did not change, so there is nothing new to log");
         var resaved = await dbContext.RawMaterials.AsNoTracking().SingleAsync(m => m.Id == wrapperId, Cancellation);
-        resaved.CostPerBaseUnit.Should().Be(0.70833333333333333333m, "170 ÷ 240, to the 20 places it's stored to");
-        resaved.CostUpdatedAt.Should().Be(costDate, "the cost didn't move");
+        resaved.CostPerBaseUnit.Should().Be(0.70833333333333333333m, "170 ÷ 240, to the 20 places it is stored to");
+        resaved.CostUpdatedAt.Should().Be(costDate, "the cost did not move");
     }
 
     [Test]
@@ -68,7 +68,7 @@ public class StoredCostPrecisionPersistenceTests(DatabaseFixture fixture) : Pers
 
         var resaved = (await repository.GetByIdAsync(doughId, Cancellation))!;
         resaved.CostPerBaseUnit.Should().Be(0.03703703703703703704m);
-        resaved.CostUpdatedAt.Should().Be(costDate, "nothing it's made from changed, so neither did its cost");
+        resaved.CostUpdatedAt.Should().Be(costDate, "nothing it is made from changed, so neither did its cost");
     }
 
     private async Task<int> IngredientsCategoryIdAsync()

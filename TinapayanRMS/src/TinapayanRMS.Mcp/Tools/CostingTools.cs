@@ -26,11 +26,11 @@ public sealed class CostingTools(
     SavedProductReader savedProducts)
 {
     private const string UnbufferedDescription =
-        "Price at the materials' true costs instead of their buffered ones (the Products screen's Unbuffered switch). Buffered, as the app prices by default, when left out.";
+        "Price at the materials' true costs instead of their buffered ones (the Products screen's Unbuffered switch). Buffered, as the application prices by default, when left out.";
 
     [McpServerTool(Name = "list_products", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description(
-        "Lists the bakeshop's products (not deleted ones), each priced as Reports prices it: base cost, suggested selling price, " +
+        "Lists the business's products (not deleted ones), each priced as Reports prices it: base cost, suggested selling price, " +
         "current price and the markup it earns. Use it to find a product's exact name, or to compare products.")]
     public Task<IReadOnlyList<ProductListing>> ListProductsAsync(
         [Description("Only products whose name contains this, ignoring case. Every product when left out.")] string? search = null,
@@ -49,7 +49,7 @@ public sealed class CostingTools(
     [Description(
         "One product's full costing, as the Products screen shows it once opened: each recipe section's batch, lines and cost per " +
         "piece, a composite's products, its packaging lines, and the Costing tab from material cost through wastage, labor, " +
-        "overhead, administrative and markup to the selling price with VAT.")]
+        "overhead, administrative and markup to the VAT-inclusive selling price.")]
     public Task<ProductCostSheet> GetProductCostingAsync(
         [Description("The product's name, or a part of it that names only it.")] string product,
         [Description(UnbufferedDescription)] bool unbuffered = false,
@@ -144,7 +144,7 @@ public sealed class CostingTools(
         {
             throw new McpException(
                 $"{material.Name} is {(material.Source == RawMaterialSource.Made ? "made in-house" : "linked to another ingredient")}: its cost " +
-                "follows from what it's made of or cut from. Change the price of a purchased material instead.");
+                "follows from what it is made of or cut from. Change the price of a purchased material instead.");
         }
 
         if (change.NewPrice is null == change.ChangePercent is null)

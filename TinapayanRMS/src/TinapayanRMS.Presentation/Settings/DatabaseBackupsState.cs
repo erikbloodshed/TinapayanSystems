@@ -25,7 +25,7 @@ public sealed class DatabaseBackupRow(DatabaseBackup backup)
         BackupKind.Automatic => "Automatic",
         BackupKind.BeforeRestore => "Before restore",
         BackupKind.BeforeUpdate => "Before update",
-        BackupKind.BeforeStartOver => "Before start over",
+        BackupKind.BeforeStartOver => "Before reset",
         _ => "Copied in",
     };
 
@@ -324,8 +324,8 @@ public sealed class DatabaseBackupsState : ScreenState, IBusyWork
         + (restored.UpdatesApplied switch
         {
             0 => string.Empty,
-            1 => " 1 app update applied.",
-            var count => $" {count} app updates applied.",
+            1 => " 1 application update applied.",
+            var count => $" {count} application updates applied.",
         })
         + Environment.NewLine + Environment.NewLine
         + $"Safety backup: {Path.GetFileName(restored.SafetyBackup.Path)}. TinapayanRMS restarts now.";

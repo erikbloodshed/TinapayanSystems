@@ -136,7 +136,7 @@ public class ProductPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
         ], Cancellation);
 
         await act.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("A packaging line's unit must be centimeter or a standard unit of its kind: Satin Ribbon can't be counted in that unit.");
+            .WithMessage("A packaging line's unit must be centimeter or a standard unit of its kind: Satin Ribbon cannot be counted in that unit.");
     }
 
     [Test]

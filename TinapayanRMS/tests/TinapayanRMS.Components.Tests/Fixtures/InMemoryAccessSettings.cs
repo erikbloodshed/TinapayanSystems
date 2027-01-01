@@ -43,7 +43,7 @@ public sealed class InMemoryAccessSettings : IAccessSettingsRepository
     {
         if (!await VerifyAsync(currentPassword, cancellationToken))
         {
-            throw new BusinessRuleException("That isn't the current password.");
+            throw new BusinessRuleException("That is not the current password.");
         }
 
         Set(newPassword);

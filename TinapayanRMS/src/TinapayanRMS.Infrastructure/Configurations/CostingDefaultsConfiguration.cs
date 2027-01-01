@@ -23,7 +23,7 @@ public sealed class CostingDefaultsConfiguration : IEntityTypeConfiguration<Cost
             .HasDefaultValue(CostingDefaults.DefaultCostBufferPercent)
             .HasSentinel(-1m);
 
-        // The same for the shop-wide wastage: the row saved before it was is given 3%, and 0 is written as typed.
+        // The same for the business-wide wastage: the row saved before it was is given 3%, and 0 is written as typed.
         builder.Property(d => d.WastagePercent)
             .HasDefaultValue(CostingDefaults.DefaultWastagePercent)
             .HasSentinel(-1m);

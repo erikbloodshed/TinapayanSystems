@@ -188,7 +188,7 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
         failure.Should().Be(new Failure("The database was busy with another change. Try again.", IsRejection: false));
     }
 
-    // A database whose data was moved into the one the shop's apps share is kept so (PostgresBackups.MoveInAsync).
+    // A database whose data was moved into the one the business's apps share is kept so (PostgresBackups.MoveInAsync).
     [Test]
     public async Task Saving_in_a_database_kept_read_only_says_so()
     {
@@ -308,7 +308,7 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
         var failure = Failure.Of(new InvalidOperationException("Sequence contains no elements" + Environment.NewLine + "   at Somewhere()"));
 
         failure.Text.Should().Be("An error occurred. The details are in the log: Sequence contains no elements");
-        failure.IsRejection.Should().BeFalse("it's logged as an error, with its stack");
+        failure.IsRejection.Should().BeFalse("it is logged as an error, with its stack");
     }
 
     private async Task AddCategoryAsync(string name)
@@ -329,6 +329,6 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
             return Failure.Of(ex);
         }
 
-        throw new InvalidOperationException("It didn't fail.");
+        throw new InvalidOperationException("It did not fail.");
     }
 }

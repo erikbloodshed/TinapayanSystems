@@ -16,7 +16,7 @@
             <TextField ID="mms-search" Value="@Match.Search" ValueChanged="t => Match.Search = t" Placeholder="Item or supplier" CssClass="find-query" />
             <div class="find-results">
                 <table class="line-grid">
-                    <thead><tr><th>Item</th><th>Supplier</th><th>Pack</th><th class="col-number">Price with VAT</th></tr></thead>
+                    <thead><tr><th>Item</th><th>Supplier</th><th>Pack</th><th class="col-number">VAT-Inclusive Price</th></tr></thead>
                     <tbody>
                         @foreach (var choice in Match.Choices)
                         {
@@ -44,7 +44,7 @@
                     <NumberField ID="mms-unit-size" TValue="decimal?" Value="Match.UnitSize" ValueChanged="v => Match.UnitSize = v" Format="#,0.####" Min="0" Suffix="@Match.BaseUnit" ReadOnly="Match.IsUnitSizeKnown" />
                     <span class="caption">@Match.UnitSizeText @Match.PriceText</span>
                 </FormRow>
-                <span class="tip-host" data-title="With VAT; later changes need acceptance"><SfCheckBox Checked="Match.TakesPrice" CheckedChanged="(bool on) => Match.TakesPrice = on" Label="Price from MMS" ID="mms-takes-price" /></span>
+                <span class="tip-host" data-title="VAT-inclusive; later changes need acceptance"><SfCheckBox Checked="Match.TakesPrice" CheckedChanged="(bool on) => Match.TakesPrice = on" Label="Price from MMS" ID="mms-takes-price" /></span>
             }
 
             @* Not the dialog's own buttons: Syncfusion's script presses its primary one on Enter in any box (TagsDialog). *@

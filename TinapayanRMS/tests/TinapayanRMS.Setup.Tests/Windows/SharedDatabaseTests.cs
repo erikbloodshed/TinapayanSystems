@@ -7,7 +7,7 @@ using Tinapayan.Shared.Testing.Setup;
 namespace TinapayanRMS.Setup.Tests.Windows;
 
 /// <summary>
-/// The database the shop's apps share, each in its section (the repository's docs/adr/0004), as setup makes it: each role
+/// The database the business's apps share, each in its section (the repository's docs/adr/0004), as setup makes it: each role
 /// kept to its own section, and whatever point an update fails or is cut at, every section, role and right as it was. Setup
 /// does this as postgres, which no test is on the developer's server, so these have a server of their own
 /// (<see cref="ScratchPostgres"/>).
@@ -164,10 +164,10 @@ public class SharedDatabaseTests(ScratchPostgres server) : IDisposable
     [Test]
     [Arguments("nothing", false)]
     [Arguments("nothing", true)]
-    [Arguments("another app's", false)]
-    [Arguments("another app's", true)]
-    [Arguments("this app's too", false)]
-    [Arguments("this app's too", true)]
+    [Arguments("another application's", false)]
+    [Arguments("another application's", true)]
+    [Arguments("this application's too", false)]
+    [Arguments("this application's too", true)]
     public async Task Whatever_point_it_stops_at_the_database_and_the_roles_rights_are_as_they_were(string there, bool cut)
     {
         if (there != "nothing")
@@ -175,7 +175,7 @@ public class SharedDatabaseTests(ScratchPostgres server) : IDisposable
             await MakeTheOthersAsync();
         }
 
-        if (there == "this app's too")
+        if (there == "this application's too")
         {
             await MakeThisAppsAsync();
         }
@@ -202,10 +202,10 @@ public class SharedDatabaseTests(ScratchPostgres server) : IDisposable
             (await StateAsync()).Should().Be(before, point);
         }
 
-        reached.Should().Be(there switch { "nothing" => 4, "another app's" => 3, _ => 5 });
+        reached.Should().Be(there switch { "nothing" => 4, "another application's" => 3, _ => 5 });
     }
 
-    /// <summary>A name the shop chose: the database is the app's own, made by setup, copied whole and updated.</summary>
+    /// <summary>A name the business chose: the database is the app's own, made by setup, copied whole and updated.</summary>
     [Test]
     public async Task A_database_the_shop_named_is_the_apps_to_copy_and_the_reader_reads_it()
     {
@@ -256,7 +256,7 @@ public class SharedDatabaseTests(ScratchPostgres server) : IDisposable
     [Test]
     [Arguments("", "off")]
     [Arguments("COMMENT ON DATABASE bakeshop IS 'Moved into tinapayan'", "on")]
-    [Arguments("COMMENT ON DATABASE bakeshop IS 'The shop''s'", "off")]
+    [Arguments("COMMENT ON DATABASE bakeshop IS 'The business''s'", "off")]
     public async Task A_move_put_back_opens_the_old_database_again_unless_its_data_had_left_before(string before, string readOnlyAfter)
     {
         await Sql(As(Role), "postgres", $"CREATE DATABASE {OwnDatabase}");

@@ -104,7 +104,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
 
         (await state.OpenRecordAsync(otherId)).Should().BeTrue();
         await ShowingAsync(state, otherId);
-        state.ErrorMessage.Should().BeNull("what was said was about the changes thrown away");
+        state.ErrorMessage.Should().BeNull("what was said was about the changes discarded");
         (await state.OpenRecordAsync(id)).Should().BeTrue();
         await ShowingAsync(state, id);
 
@@ -263,7 +263,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         await source.SaveCommand.ExecuteAsync();
 
         source.ErrorMessage.Should().Be(SavedVersionRules.SavedSinceText("Loaf"));
-        source.EditingDescription.Should().Be("Toasted", "what's typed stays");
+        source.EditingDescription.Should().Be("Toasted", "what is typed stays");
         (await StoredLinesAsync(sectionId)).Should().Equal((flourId, 1000m), (butterId, 250m));
     });
 
@@ -291,7 +291,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
 
         state.ErrorMessage.Should().Be(SavedVersionRules.LinesSavedSinceText("House Dough"));
         (await StoredLinesAsync(linkedId)).Should().Equal((flourId, 1000m), (sugarId, 100m));
-        state.Recipe.UsageEdits.Single().Lines.Select(l => l.Ingredient.Id).Should().Equal([flourId, butterId], "what's typed stays");
+        state.Recipe.UsageEdits.Single().Lines.Select(l => l.Ingredient.Id).Should().Equal([flourId, butterId], "what is typed stays");
 
         // As often as it's pressed, the refusal's own load included.
         await state.SaveCommand.ExecuteAsync();
@@ -380,7 +380,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         var refusal = SavedVersionRules.OwnershipChangedText("Loaf Topping", isOwnNow: !startsOwned);
         state.ErrorMessage.Should().Be(refusal);
         (await StoredLinesAsync(sectionId)).Should().Equal((flourId, 1000m));
-        state.Recipe.UsageEdits.Single().Lines.Select(l => l.Ingredient.Id).Should().Equal([flourId, butterId], "what's typed stays");
+        state.Recipe.UsageEdits.Single().Lines.Select(l => l.Ingredient.Id).Should().Equal([flourId, butterId], "what is typed stays");
 
         // As often as it's pressed, the refusal's own load included.
         await state.SaveCommand.ExecuteAsync();
@@ -424,7 +424,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         await state.LoadCommand.ExecuteAsync();
 
         state.UsageForm.EditingUsageName.Should().Be("Crumb");
-        state.UsageForm.IsFormEditingLines.Should().BeTrue("it stays as it's being edited until it's reverted");
+        state.UsageForm.IsFormEditingLines.Should().BeTrue("it stays as it is being edited until it is reverted");
     });
 
     [Test]
@@ -657,9 +657,9 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         var id = await SaveProductAsync("Mamon");
         var state = await OpenedStateAsync(id);
 
-        await AnotherPcDescribesAsync(id, "Saved on the other PC");
+        await AnotherPcDescribesAsync(id, "Saved on the other computer");
         await RenameFromTheListAsync(state, id, "Mamon Tostado");
-        await Settle.UntilAsync(state, () => state.AreDetailsReady && state.EditingDescription == "Saved on the other PC", () => $"description={state.EditingDescription}");
+        await Settle.UntilAsync(state, () => state.AreDetailsReady && state.EditingDescription == "Saved on the other computer", () => $"description={state.EditingDescription}");
 
         state.ErrorMessage.Should().BeNull();
         state.EditingName.Should().Be("Mamon Tostado");

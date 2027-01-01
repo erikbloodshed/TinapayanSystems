@@ -36,7 +36,7 @@ public static class RawMaterialRules
 
     /// <summary>
     /// The weight loss a made ingredient starts with when it's made on the Raw Materials screen or by Make In-House
-    /// Ingredient: a small shrink is the normal case in the shop. Move to In-House starts at 0, so the product's cost doesn't move.
+    /// Ingredient: a small shrink is the normal case in the business. Move to In-House starts at 0, so the product's cost doesn't move.
     /// </summary>
     public const decimal NewMadeWeightLossPercent = 3m;
 
@@ -83,7 +83,7 @@ public static class RawMaterialRules
 
                 if (material.SubRecipeId is not > 0)
                 {
-                    throw new BusinessRuleException("Select the sub-recipe it's made from.");
+                    throw new BusinessRuleException("Select the sub-recipe it is made from.");
                 }
 
                 break;
@@ -96,7 +96,7 @@ public static class RawMaterialRules
 
                 if (material.LinkedToId is not > 0)
                 {
-                    throw new BusinessRuleException("Select the ingredient it's linked to.");
+                    throw new BusinessRuleException("Select the ingredient it is linked to.");
                 }
 
                 EnsureValidShare(material.WeightSharePercent, "Weight share");
@@ -131,7 +131,7 @@ public static class RawMaterialRules
     {
         if (id != 0 && id == linkedToId)
         {
-            throw new BusinessRuleException("An ingredient can't be linked to itself.");
+            throw new BusinessRuleException("An ingredient cannot be linked to itself.");
         }
 
         if (linkedToType != RawMaterialType.Ingredient)
@@ -176,7 +176,7 @@ public static class RawMaterialRules
     {
         if (original != updated)
         {
-            throw new BusinessRuleException("A raw material's type can't change after it's created.");
+            throw new BusinessRuleException("A raw material's type cannot change after it is created.");
         }
     }
 
@@ -185,7 +185,7 @@ public static class RawMaterialRules
     {
         if (original != updated)
         {
-            throw new BusinessRuleException("A raw material's source can't change after it's created.");
+            throw new BusinessRuleException("A raw material's source cannot change after it is created.");
         }
     }
 
@@ -445,7 +445,7 @@ public static class RawMaterialRules
     {
         if (bufferedCost < 0)
         {
-            throw new BusinessRuleException("Buffered cost can't be negative.");
+            throw new BusinessRuleException("Buffered cost cannot be negative.");
         }
     }
 
@@ -465,7 +465,7 @@ public static class RawMaterialRules
             .Distinct()
             .OrderBy(u => u.User, StringComparer.CurrentCultureIgnoreCase)
             .Select(u => $"{u.User} ({u.How})"));
-        throw new BusinessRuleException($"{name} can't be deleted while it's used: {listed}. Take it out of them first.");
+        throw new BusinessRuleException($"{name} cannot be deleted while it is used: {listed}. Remove it from them first.");
     }
 
     /// <summary>
@@ -477,7 +477,7 @@ public static class RawMaterialRules
         if (hasPrices || hasLines)
         {
             throw new BusinessRuleException(
-                "The base unit can't change once the material has prices or packaging lines, which are all measured in it.");
+                "The base unit cannot change once the material has prices or packaging lines, which are all measured in it.");
         }
     }
 
@@ -525,7 +525,7 @@ public static class RawMaterialRules
         {
             var one = materialsThatDontFit == 1;
             throw new BusinessRuleException(
-                $"{categoryName} has {materialsThatDontFit} material{(one ? "" : "s")} that can't go in {CategoryNoun(newType)}, so its type can't change. "
+                $"{categoryName} has {materialsThatDontFit} material{(one ? "" : "s")} that cannot go in {CategoryNoun(newType)}, so its type cannot change. "
                 + $"Move {(one ? "it" : "them")} to another category first.");
         }
     }

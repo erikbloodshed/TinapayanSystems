@@ -49,7 +49,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         factory.Fail = true;
         await Settle.PickAsync(state, () => state.Pick(Named("Banana Bread")), () => state.ErrorMessage is not null);
         state.ErrorMessage.Should().Be(Failure.TimedOutText);
-        state.Recipe.UsageEdits.Should().BeEmpty("nothing of Banana Bread's came, and Almond Bread's mustn't show under its name");
+        state.Recipe.UsageEdits.Should().BeEmpty("nothing of Banana Bread's came, and Almond Bread's must not show under its name");
 
         factory.Fail = false;
         await Settle.PickAsync(state,
@@ -84,7 +84,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         state.EditingName = "Banana Loaf";
 
         state.History.IsDirty.Should().BeFalse("the history records nothing until the details come");
-        state.SaveCommand.CanExecute().Should().BeFalse("what the form holds isn't Banana Bread's to save");
+        state.SaveCommand.CanExecute().Should().BeFalse("what the form holds is not Banana Bread's to save");
 
         factory.Hold = null;
         hold.SetResult();
@@ -160,7 +160,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         factory.Fail = true;
         await state.LoadCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be(Failure.TimedOutText, "the load said why, and didn't throw");
+        state.ErrorMessage.Should().Be(Failure.TimedOutText, "the load said why, and did not throw");
 
         factory.Fail = false;
         await state.LoadCommand.ExecuteAsync();
@@ -210,7 +210,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         factory.Fail = true;
         var mayLeave = await state.ResolveUnsavedChangesAsync(revert: true);
 
-        mayLeave.Should().BeFalse("the form couldn't be put back, so it isn't left");
+        mayLeave.Should().BeFalse("the form could not be put back, so it is not left");
         state.ErrorMessage.Should().Be(Failure.TimedOutText);
 
         factory.Fail = false;
@@ -234,7 +234,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         factory.Fail = true;
         var mayLeave = await state.ResolveUnsavedChangesAsync(revert: true);
 
-        mayLeave.Should().BeFalse("the form couldn't be put back, so it isn't left");
+        mayLeave.Should().BeFalse("the form could not be put back, so it is not left");
         state.ErrorMessage.Should().Be(Failure.TimedOutText);
         state.EditingName.Should().Be("Strong Flour", "the changes are still there");
         state.History.IsDirty.Should().BeTrue();
@@ -259,7 +259,7 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         factory.Fail = true;
         var mayLeave = await state.ResolveUnsavedChangesAsync(revert: true);
 
-        mayLeave.Should().BeFalse("the form couldn't be put back, so it isn't left");
+        mayLeave.Should().BeFalse("the form could not be put back, so it is not left");
         state.ErrorMessage.Should().Be(Failure.TimedOutText);
 
         factory.Fail = false;
@@ -281,13 +281,13 @@ public class LoadFailureTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         var state = CreateRawMaterialsState(new FailingDbContextFactory(CreateDbContextFactory()));
         await state.LoadCommand.ExecuteAsync();
         await Settle.PickAsync(state, () => state.Pick(state.RawMaterials.Single(m => m.Id == ids[0])), () => state.AreDetailsReady && state.PurchaseCost.BrandPriceRows.Count == 1);
-        state.ConfirmUnsavedChanges.RegisterHandler(_ => throw new InvalidOperationException("The question couldn't be asked."));
+        state.ConfirmUnsavedChanges.RegisterHandler(_ => throw new InvalidOperationException("The question could not be asked."));
         state.EditingName = "Salted Butter";
 
         state.OpenByName("Flour").Should().BeTrue();
 
         await Settle.PickAsync(state, () => { }, () => state.ErrorMessage is not null);
-        state.ErrorMessage.Should().Contain("The question couldn't be asked.");
+        state.ErrorMessage.Should().Contain("The question could not be asked.");
         state.SelectedRawMaterial!.Id.Should().Be(ids[0], "it stays on the form it was asked to leave");
         state.EditingName.Should().Be("Salted Butter");
     });

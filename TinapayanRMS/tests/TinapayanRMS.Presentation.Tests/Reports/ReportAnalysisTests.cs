@@ -31,7 +31,7 @@ public class ReportAnalysisTests(DatabaseFixture fixture) : PersistenceTestBase(
         rows.Select(r => (r.Name, r.Products)).Should().Equal(("Flour", 2), ("Sugar", 1));
         rows[0].CostInProducts.Should().BeApproximately(0.95m, 0.0000001m);
         rows[0].ShareOfAll.Should().BeApproximately(0.95m / 1.04m * 100m, 0.0000001m);
-        rows[0].LargestIn.Should().Be("Pandesal", "it's all flour");
+        rows[0].LargestIn.Should().Be("Pandesal", "it is all flour");
         rows[0].LargestShare.Should().BeApproximately(100m, 0.0000001m);
         rows[^1].CumulativeShare.Should().BeApproximately(100m, 0.0000001m, "every peso of these products' material cost is a purchased material's");
     });
@@ -45,7 +45,7 @@ public class ReportAnalysisTests(DatabaseFixture fixture) : PersistenceTestBase(
         (await AnalyseCostDriversAsync()).Should().ContainSingle();
         await new ProductRepository(CreateDbContextFactory()).DeleteAsync(testBunId, Cancellation);
 
-        (await AnalyseCostDriversAsync()).Should().BeEmpty("a deleted product isn't counted");
+        (await AnalyseCostDriversAsync()).Should().BeEmpty("a deleted product is not counted");
     });
 
     [Test]

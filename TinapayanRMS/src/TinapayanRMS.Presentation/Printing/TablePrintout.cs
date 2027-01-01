@@ -3,7 +3,7 @@ namespace TinapayanRMS.Presentation.Printing;
 /// <summary>
 /// A printout of tables rather than products: a Reports table as it's shown, or a sub-recipe on its own. Its
 /// cells are already text, as the screen shows them. It prints as a product's printout does, on Settings → Printing's
-/// page, with the shop's heading, the pages worked out and "Continued on page" under a table that goes on.
+/// page, with the business's heading, the pages worked out and "Continued on page" under a table that goes on.
 /// </summary>
 /// <param name="Title">What it is, the page's title: "Product Cost Summary", "Asado Roll Dough".</param>
 /// <param name="Lines">Lines under the title: what it shows, how many rows, a note.</param>

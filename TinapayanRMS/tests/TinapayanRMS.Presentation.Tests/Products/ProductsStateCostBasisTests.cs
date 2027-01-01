@@ -44,7 +44,7 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
         state.UsageForm.UsageFormBatchCostText.Should().Be($"{40m:N2}");
         state.UsageForm.NewFormLine().CostBasis.Should().Be(CostBasis.Unbuffered, "a row started in the add row is priced the same");
         state.Packaging.NewLineEdit().CostBasis.Should().Be(CostBasis.Unbuffered);
-        state.History.IsDirty.Should().BeFalse("the switch isn't an edit");
+        state.History.IsDirty.Should().BeFalse("the switch is not an edit");
         state.History.CanUndo.Should().BeFalse();
 
         var printout = state.PreparePrintout().Value.Should().BeOfType<ProductPrintout>().Subject;
@@ -142,7 +142,7 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
         }
 
         (await OpenAsync(productId)).Costing.BelowCostText.Should().Be(
-            "Prices have risen past the buffered cost of Flour, so this product is priced under what it costs. "
+            "Prices have risen past the buffered cost of Flour, so this product is priced below its cost. "
             + "Re-apply its target buffer on Raw Materials, or in Reports' Cost Buffers.");
 
         await using (var dbContext = CreateDbContext())
@@ -151,7 +151,7 @@ public class ProductsStateCostBasisTests(DatabaseFixture fixture) : PersistenceT
         }
 
         (await OpenAsync(productId)).Costing.BelowCostText.Should().Be(
-            "Prices have risen past the buffered costs of Flour and Gift Box, so this product is priced under what they cost. "
+            "Prices have risen past the buffered costs of Flour and Gift Box, so this product is priced below their cost. "
             + "Re-apply their target buffers on Raw Materials, or in Reports' Cost Buffers.");
     });
 

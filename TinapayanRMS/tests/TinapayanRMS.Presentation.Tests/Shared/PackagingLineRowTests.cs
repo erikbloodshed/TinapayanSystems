@@ -8,7 +8,7 @@ namespace TinapayanRMS.Presentation.Tests.Shared;
 
 /// <summary>
 /// The row behind every packaging table: a quantity typed in the material's base unit or in a standard unit of its kind
-/// among the shop's Units of Measure (an inch of ribbon measured in centimetres), which is what the line stores, and the
+/// among the business's Units of Measure (an inch of ribbon measured in centimetres), which is what the line stores, and the
 /// base-unit figure and cost that follow from it.
 /// </summary>
 public class PackagingLineRowTests
@@ -35,7 +35,7 @@ public class PackagingLineRowTests
     private static readonly UnitOfMeasure Piece = new() { Id = 12, Name = "piece", Abbreviation = "pc" };
     private static readonly UnitOfMeasure Inch = new() { Id = 13, Name = "inch", Abbreviation = "in" };
 
-    /// <summary>The shop's Units of Measure.</summary>
+    /// <summary>The business's Units of Measure.</summary>
     private static readonly IReadOnlyList<UnitOfMeasure> UnitsOfMeasure = [Centimeter, Meter, Piece, Inch];
 
     /// <summary>Ribbon at ₱0.05 a cm buffered (₱0.04 unbuffered).</summary>
@@ -114,7 +114,7 @@ public class PackagingLineRowTests
     {
         var row = new PackagingLineRow(Ribbon(), 2m, Inch, unitsOfMeasure: []);
 
-        row.UnitKey.Should().Be(Inch.Id, "a unit the row didn't offer would read the 2 as centimetres");
+        row.UnitKey.Should().Be(Inch.Id, "a unit the row did not offer would read the 2 as centimetres");
         row.BaseQty.Should().Be(5.08m);
     }
 
@@ -154,7 +154,7 @@ public class PackagingLineRowTests
             UnitKey = Meter.Id,
         };
 
-        row.UnitKey.Should().Be(PackagingUnitChoice.BaseUnitKey, "a box can't be counted in metres");
+        row.UnitKey.Should().Be(PackagingUnitChoice.BaseUnitKey, "a box cannot be counted in metres");
         row.UnitOfMeasureId.Should().BeNull();
         var onlyOption = row.UnitOptions.Should().ContainSingle().Subject;
         onlyOption.Abbreviation.Should().Be("pc");

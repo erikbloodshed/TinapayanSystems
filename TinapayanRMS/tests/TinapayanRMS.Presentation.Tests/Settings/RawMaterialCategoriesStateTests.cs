@@ -62,7 +62,7 @@ public class RawMaterialCategoriesStateTests(DatabaseFixture fixture) : Persiste
 
         state.ErrorMessage.Should().BeNull();
         state.SuccessMessage.Should().Be("Material categories saved.");
-        asked.Should().Equal("Delete the 'Spare' category? This can't be undone.");
+        asked.Should().Equal("Delete the 'Spare' category? This cannot be undone.");
         state.Rows.Select(r => (r.Name, r.Type)).Should().Equal(("Boxes", RawMaterialCategoryType.Packaging));
     });
 }

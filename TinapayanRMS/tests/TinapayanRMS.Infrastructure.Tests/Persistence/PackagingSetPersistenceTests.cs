@@ -111,7 +111,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var set = (await CreateRepository().GetStandaloneAsync(Cancellation)).Should().ContainSingle().Subject;
         set.Name.Should().Be("Ensaymada Packaging");
         set.Role!.IsPackaging.Should().BeTrue();
-        set.OwnerProductId.Should().BeNull("it's kept on the Sub-Recipes screen, for any product to link");
+        set.OwnerProductId.Should().BeNull("it is kept on the Sub-Recipes screen, for any product to link");
         (await CreateRepository().GetPackagingLinesAsync(set.Id, Cancellation)).Select(l => (l.PackagingMaterialId, l.UnitOfMeasureId, l.QtyPerSet)).Should()
             .Equal([(ribbonId, meterId, 0.3m), (boxId, null, 1m)], "the lines as they were, in their units and order, one set per sellable unit");
 
@@ -239,7 +239,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
         var setToRecipe = () => repository.SaveStandaloneAsync(new SubRecipe { Id = setId, Name = "Gift Box Set", RoleId = glazeRoleId }, [(sugarId, 100m)], Cancellation);
 
         await newRecipeAsPackaging.Should().ThrowAsync<BusinessRuleException>().WithMessage("*for packaging sets*");
-        await recipeToSet.Should().ThrowAsync<BusinessRuleException>().WithMessage("*recipe can't move to the Packaging role*");
+        await recipeToSet.Should().ThrowAsync<BusinessRuleException>().WithMessage("*recipe cannot move to the Packaging role*");
         await setToRecipe.Should().ThrowAsync<BusinessRuleException>().WithMessage("*stays in the Packaging role*");
     }
 
@@ -364,7 +364,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
 
         var link = await CreatePackagingLinkRepository().GetForProductAsync(cloneId, Cancellation);
         link!.LinkedSubRecipeId.Should().Be(setId);
-        (await CreatePackagingLineRepository().GetForProductAsync(cloneId, Cancellation)).Should().BeEmpty("the clone reads the set, it doesn't copy it");
+        (await CreatePackagingLineRepository().GetForProductAsync(cloneId, Cancellation)).Should().BeEmpty("the clone reads the set, it does not copy it");
     }
 
     [Test]
@@ -425,7 +425,7 @@ public class PackagingSetPersistenceTests(DatabaseFixture fixture) : Persistence
 
         var act = () => roleRepository.DeleteAsync(packagingRoleId, Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*can't be deleted*");
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*cannot be deleted*");
         await roleRepository.DeleteAsync(glazeRoleId, Cancellation);
         (await roleRepository.GetAllAsync(Cancellation)).Should().ContainSingle().Which.IsPackaging.Should().BeTrue();
     }

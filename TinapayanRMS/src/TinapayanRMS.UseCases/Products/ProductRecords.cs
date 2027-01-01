@@ -40,7 +40,7 @@ public sealed record ProductsLoad(
     /// <summary>Which tags each product carries, deleted products' included.</summary>
     public IReadOnlyList<ProductTagLink> TagLinks { get; init; } = [];
 
-    /// <summary>The shop's Units of Measure, whose standard units a packaging line can be typed in (PricedPackagingLine.UnitChoices).</summary>
+    /// <summary>The business's Units of Measure, whose standard units a packaging line can be typed in (PricedPackagingLine.UnitChoices).</summary>
     public IReadOnlyList<UnitOfMeasure> UnitsOfMeasure { get; init; } = [];
 }
 

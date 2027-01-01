@@ -47,23 +47,23 @@ public sealed class MmsPriceClientTests : IDisposable
     [Test]
     public async Task A_key_made_for_another_app_and_an_older_server_are_said()
     {
-        var another = () => Client(HttpStatusCode.Unauthorized, """{"error":"This key is another app's: it doesn't open this.","kind":"NotSignedIn"}""").GetItemsAsync(Cancellation);
+        var another = () => Client(HttpStatusCode.Unauthorized, """{"error":"This key is another application's: it does not open this.","kind":"NotSignedIn"}""").GetItemsAsync(Cancellation);
         var older = () => Client(HttpStatusCode.NotFound, "").GetItemsAsync(Cancellation);
 
-        await another.Should().ThrowAsync<MmsUnavailableException>().WithMessage("This key is another app's*");
-        await older.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*update TinapayanMMS on its PC first*");
+        await another.Should().ThrowAsync<MmsUnavailableException>().WithMessage("This key is another application's*");
+        await older.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*update TinapayanMMS on its computer first*");
     }
     [Test]
     public async Task Another_app_there_or_no_address_or_one_without_HTTPS_is_refused_before_the_key_goes_anywhere()
     {
         var anotherApp = () => Client(HttpStatusCode.OK, """{"name":"TinapayanRMS","version":"1"}""").GetStatusAsync(Cancellation);
-        await anotherApp.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*isn't MMS Server*");
+        await anotherApp.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*is not MMS Server*");
         _asked.Clear();
 
         var plain = () => Client(HttpStatusCode.OK, "{}", new MmsSettings("http://office-pc:5292", "s3cret")).GetStatusAsync(Cancellation);
         await plain.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*give it as https://*");
         var off = () => Client(HttpStatusCode.OK, "{}", MmsSettings.Off).GetStatusAsync(Cancellation);
-        await off.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*isn't connected to TinapayanMMS*");
+        await off.Should().ThrowAsync<MmsUnavailableException>().WithMessage("*is not connected to TinapayanMMS*");
         _asked.Should().BeEmpty();
     }
 
@@ -77,7 +77,7 @@ public sealed class MmsPriceClientTests : IDisposable
         var first = () => client.GetStatusAsync(Cancellation);
         var shown = (await first.Should().ThrowAsync<UntrustedMmsException>()).Which;
         (shown.Fingerprint, shown.Changed).Should().Be((server.Fingerprint, false));
-        server.KeysSeen.Should().BeEmpty("nothing is sent to a server that isn't trusted");
+        server.KeysSeen.Should().BeEmpty("nothing is sent to a server that is not trusted");
 
         new MmsSettings(server.Address, "s3cret", server.Fingerprint).WriteTo(_viewState);
         (await client.GetStatusAsync(Cancellation)).Version.Should().Be("1.0.99");

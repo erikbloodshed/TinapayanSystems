@@ -32,7 +32,7 @@ public sealed record ProductCostInputs
 
     public decimal VatPercent { get; init; }
 
-    /// <summary>The Wastage % it's priced with: its category's when that sets one, else the shop's.</summary>
+    /// <summary>The Wastage % it's priced with: its category's when that sets one, else the business's.</summary>
     public decimal WastagePercent { get; init; }
 
     /// <summary>What the selling price is rounded up to a multiple of; 0 for no rounding.</summary>
@@ -44,7 +44,7 @@ public sealed record ProductCostInputs
     /// </summary>
     public decimal? MarkupFloorPercent { get; init; }
 
-    /// <summary>What the shop charges now, VAT included; null when none is entered.</summary>
+    /// <summary>What the business charges now, VAT included; null when none is entered.</summary>
     public decimal? CurrentPrice { get; init; }
 
     /// <summary>The product is a composite, whose recipe is the products it holds.</summary>

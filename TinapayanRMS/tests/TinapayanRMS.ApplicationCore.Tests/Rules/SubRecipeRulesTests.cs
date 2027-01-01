@@ -138,7 +138,7 @@ public class SubRecipeRulesTests
     {
         SubRecipeRules.StandaloneNameFor(" Cheese Roll ", "Dough", null).Should().Be("Cheese Roll Dough");
         SubRecipeRules.StandaloneNameFor("Cheese Roll", "Filling", " Cheese ").Should().Be("Cheese Roll Filling: Cheese");
-        SubRecipeRules.StandaloneNameFor("Cheese Roll", "Dough", "dough").Should().Be("Cheese Roll Dough", "a name that's just the role's adds nothing");
+        SubRecipeRules.StandaloneNameFor("Cheese Roll", "Dough", "dough").Should().Be("Cheese Roll Dough", "a name that is just the role's adds nothing");
         SubRecipeRules.StandaloneNameFor("Cheese Roll", "Dough", "  ").Should().Be("Cheese Roll Dough");
     }
 
@@ -200,7 +200,7 @@ public class SubRecipeRulesTests
         var named = new SubRecipe { Name = "Cheese Roll Filling: Cheese", OwnerProductId = 7, SectionName = "Cheese" };
         var linked = new SubRecipe { Name = "Cheese Roll Filling: Ube", OwnerProductId = null };
 
-        SubRecipeRules.LabelIn(own, 7, "Cheese Roll", "Filling").Should().BeNull("a number its name was given isn't its label");
+        SubRecipeRules.LabelIn(own, 7, "Cheese Roll", "Filling").Should().BeNull("a number its name was given is not its label");
         SubRecipeRules.LabelIn(named, 7, "Cheese Roll", "Filling").Should().Be("Cheese");
         SubRecipeRules.LabelIn(named, 8, "Cheese Bun", "Filling").Should().Be("Cheese Roll Filling: Cheese", "a variant linking it reads its name");
         SubRecipeRules.LabelIn(linked, 7, "Cheese Roll", "Filling").Should().Be("Ube");
@@ -220,7 +220,7 @@ public class SubRecipeRulesTests
         var own = () => SubRecipeRules.EnsureLinkable("Cheese Roll Filling: Cheese", "Cheese Roll");
         var standalone = () => SubRecipeRules.EnsureLinkable("Pan de Coco", null);
 
-        own.Should().Throw<BusinessRuleException>().WithMessage("Cheese Roll Filling: Cheese is Cheese Roll's own, so it can't be linked. Copy it instead*");
+        own.Should().Throw<BusinessRuleException>().WithMessage("Cheese Roll Filling: Cheese is Cheese Roll's own, so it cannot be linked. Copy it instead*");
         standalone.Should().NotThrow();
     }
 
@@ -231,7 +231,7 @@ public class SubRecipeRulesTests
         var set = () => SubRecipeRules.EnsureLinkableByMadeIngredient("Gift Box Set", null, isPackaging: true);
         var standalone = () => SubRecipeRules.EnsureLinkableByMadeIngredient("Butter Icing", null, isPackaging: false);
 
-        own.Should().Throw<BusinessRuleException>().WithMessage("Cheese Roll Filling: Cheese is Cheese Roll's own, so a made ingredient can't be made from it*");
+        own.Should().Throw<BusinessRuleException>().WithMessage("Cheese Roll Filling: Cheese is Cheese Roll's own, so a made ingredient cannot be made from it*");
         set.Should().Throw<BusinessRuleException>().WithMessage("Gift Box Set is a packaging set*");
         standalone.Should().NotThrow();
     }
@@ -243,7 +243,7 @@ public class SubRecipeRulesTests
         var two = () => SubRecipeRules.EnsureNoMadeIngredientMadeFrom("Butter Icing Base", ["Butter Icing", "Ube Icing"]);
         var none = () => SubRecipeRules.EnsureNoMadeIngredientMadeFrom("Butter Icing Base", []);
 
-        one.Should().Throw<BusinessRuleException>().WithMessage("Butter Icing is made from Butter Icing Base, so it can't be deleted. On the Raw Materials screen, make it from another*");
+        one.Should().Throw<BusinessRuleException>().WithMessage("Butter Icing is made from Butter Icing Base, so it cannot be deleted. On the Raw Materials screen, make it from another*");
         two.Should().Throw<BusinessRuleException>().WithMessage("Butter Icing, Ube Icing are made from Butter Icing Base*make them from another*");
         none.Should().NotThrow();
     }
@@ -255,8 +255,8 @@ public class SubRecipeRulesTests
         var packagingInOthers = () => SubRecipeRules.EnsureRoleTicksAllowed(new SubRecipeRole { Name = "Packaging", IsPackaging = true, CanGoIntoOtherSections = true });
         var filling = () => SubRecipeRules.EnsureRoleTicksAllowed(new SubRecipeRole { Name = "Filling", IsProductOwned = true, CanGoIntoOtherSections = true });
 
-        ownedPackaging.Should().Throw<BusinessRuleException>().WithMessage("*can't be product-owned*");
-        packagingInOthers.Should().Throw<BusinessRuleException>().WithMessage("*can't go into another section*");
+        ownedPackaging.Should().Throw<BusinessRuleException>().WithMessage("*cannot be product-owned*");
+        packagingInOthers.Should().Throw<BusinessRuleException>().WithMessage("*cannot go into another section*");
         filling.Should().NotThrow();
     }
 
@@ -264,7 +264,7 @@ public class SubRecipeRulesTests
     public void StillGoesIntoOthersMessage_names_the_products()
     {
         SubRecipeRules.StillGoesIntoOthersMessage("Sponge", ["Spanish Bread"]).Should().Be(
-            "Spanish Bread has a Sponge section on another section's lines. Take it off those lines first, then untick Into other sections.");
+            "Spanish Bread has a Sponge section on another section's lines. Remove it from those lines first, then clear Into other sections.");
         SubRecipeRules.StillGoesIntoOthersMessage("Sponge", ["Spanish Bread", "Pan de Coco"]).Should().StartWith("Spanish Bread, Pan de Coco have a Sponge section");
     }
 
@@ -310,7 +310,7 @@ public class SubRecipeRulesTests
     {
         var act = () => SubRecipeRules.EnsureStandaloneNameAvailable(" sweet dough ", ["Sweet Dough"]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("There's already a sub-recipe named 'sweet dough'. Give this one its own name.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("There is already a sub-recipe named 'sweet dough'. Give this one its own name.");
     }
 
     [Test]

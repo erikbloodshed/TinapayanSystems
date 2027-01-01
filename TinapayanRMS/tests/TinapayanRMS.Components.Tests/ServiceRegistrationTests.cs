@@ -104,7 +104,7 @@ public class ServiceRegistrationTests
         var keys = context.Services.GetRequiredService<VimKeysState>();
         var changes = 0;
         keys.Changed += () => changes++;
-        keys.IsOn.Should().BeFalse("they're off until the Windows user turns them on");
+        keys.IsOn.Should().BeFalse("they are off until the Windows user turns them on");
 
         context.Services.GetRequiredService<KeyboardState>().IsVimKeysOn = true;
 

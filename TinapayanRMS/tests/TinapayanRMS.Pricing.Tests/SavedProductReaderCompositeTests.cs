@@ -29,7 +29,7 @@ public class SavedProductReaderCompositeTests(DatabaseFixture fixture) : Persist
     /// </summary>
     private async Task<(Product Ensaymada, Product CheeseRoll)> AddTwoProductsAsync()
     {
-        // The shop's VAT, which every product is priced with.
+        // The business's VAT, which every product is priced with.
         await SetVatAsync(12m);
         var doughRoleId = await AddRoleAsync("Dough");
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.04m, bufferedCostPerGram: 0.05m);

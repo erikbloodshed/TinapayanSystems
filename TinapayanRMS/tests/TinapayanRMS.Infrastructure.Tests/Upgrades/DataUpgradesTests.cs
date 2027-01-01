@@ -268,7 +268,7 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         (await StoredAsync($"SELECT string_agg(DISTINCT stage, ',') AS \"Value\" FROM (SELECT stage FROM products UNION ALL SELECT stage FROM product_folders UNION ALL SELECT new_product_stage FROM costing_defaults) s"))
             .Should().Be("Production");
         await using var after = CreateDbContext();
-        (await after.Products.SingleAsync(p => p.Name == "Test Bun", Cancellation)).UpdatedAt.Should().Be(new DateTime(2026, 12, 1), "it's no edit of the product");
+        (await after.Products.SingleAsync(p => p.Name == "Test Bun", Cancellation)).UpdatedAt.Should().Be(new DateTime(2026, 12, 1), "it is no edit of the product");
     }
 
     [Test]

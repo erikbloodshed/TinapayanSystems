@@ -12,7 +12,7 @@ public static class VimCommands
         new("new", 3, VimCommandKind.New, null, false, ":new", "Start a new one"),
         new("delete", 3, VimCommandKind.Delete, null, false, ":delete", "Delete the one open, asking first"),
         new("edit", 1, VimCommandKind.Open, null, true, ":e name", "Open the one whose name matches, from the screen's list"),
-        new("revert", 3, VimCommandKind.Revert, null, false, ":revert", "Throw away the changes since the last Save (Products)"),
+        new("revert", 3, VimCommandKind.Revert, null, false, ":revert", "Discard the changes since the last Save (Products)"),
         new("raw", 2, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.RawMaterials), false, ":raw", "Raw Materials"),
         new("sub", 3, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.SubRecipes), false, ":sub", "Sub-Recipes"),
         new("products", 3, VimCommandKind.Screen, VimKeysState.UrlOf(AppScreen.Products), false, ":products", "Products"),

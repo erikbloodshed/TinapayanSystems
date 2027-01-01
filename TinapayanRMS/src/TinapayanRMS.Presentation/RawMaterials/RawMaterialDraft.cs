@@ -171,7 +171,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
 
         Source = source;
 
-        // A made ingredient starts at 3% weight loss, since a small shrink is the normal case in the shop, and the box stays
+        // A made ingredient starts at 3% weight loss, since a small shrink is the normal case in the business, and the box stays
         // freely editable: typing 0 is a legitimate custom value. Only when the box is empty, so one that holds a figure
         // keeps it.
         if (source == RawMaterialSource.Made)
@@ -519,7 +519,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         // caught here with a plainer message than the editor's cycle check gives.
         if (material.Source == RawMaterialSource.Made && Recipe.AddIns.Any(l => l.IngredientId == material.Id))
         {
-            throw new BusinessRuleException("An ingredient can't be an add-in of itself.");
+            throw new BusinessRuleException("An ingredient cannot be an add-in of itself.");
         }
 
         var addIns = material.Source == RawMaterialSource.Made ? Recipe.ChangedAddIns() : null;

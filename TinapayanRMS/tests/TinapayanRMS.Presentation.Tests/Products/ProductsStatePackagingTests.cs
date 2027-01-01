@@ -272,7 +272,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         gift.Packaging.PackagingLinkedToText.Should().Be("Linked to Gift Box Set Deluxe (Sub-Recipes)");
         gift.SaveCommand.CanExecute().Should().BeFalse("the set was saved on the Sub-Recipes screen, not typed here");
         gift.HasUnsavedChanges.Should().BeFalse();
-        party.Packaging.LineEdits.Should().ContainSingle().Which.Should().BeSameAs(partyRow, "its set didn't change, so its rows stay");
+        party.Packaging.LineEdits.Should().ContainSingle().Which.Should().BeSameAs(partyRow, "its set did not change, so its rows stay");
         partyRow.QtyPerUnit.Should().Be(2m);
 
         // What's typed here still counts.
@@ -310,7 +310,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         form.TryUndo().Should().BeTrue();
 
         form.EditingName.Should().Be("Ensaymada");
-        form.Packaging.LineEdits.Should().ContainSingle().Which.QtyPerUnit.Should().Be(3m, "the set as it's saved now, not as it was");
+        form.Packaging.LineEdits.Should().ContainSingle().Which.QtyPerUnit.Should().Be(3m, "the set as it is saved now, not as it was");
         form.SaveCommand.CanExecute().Should().BeFalse("nothing typed is left");
     });
 
@@ -337,7 +337,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
 
         state.ErrorMessage.Should().BeNull();
         state.Packaging.IsPackagingMoving.Should().BeTrue("the badge says Save moves it");
-        state.Packaging.CanMovePackaging.Should().BeFalse("it's on its way already");
+        state.Packaging.CanMovePackaging.Should().BeFalse("it is on its way already");
         state.Packaging.IsPackagingEditable.Should().BeTrue("its lines are still typed into here until Save");
         state.SaveCommand.CanExecute().Should().BeTrue();
 
@@ -406,7 +406,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         await SaveBulkAsync(productId, boxId, productsPerPack: 6);
         var state = await OpenLinkedAsync();
         state.Costing.Costs.Packaging.Should().Be(4m, "a ₱2 wrapper a piece, and a ₱12 box shared by 6");
-        state.Recipe.RemoveUsageCommand.CanExecute().Should().BeFalse("the Packaging tab isn't a sub-recipe to delete");
+        state.Recipe.RemoveUsageCommand.CanExecute().Should().BeFalse("the Packaging tab is not a sub-recipe to delete");
         state.Packaging.RemoveLinkCommand.CanExecute().Should().BeTrue();
 
         await state.Packaging.RemoveLinkCommand.ExecuteAsync();
@@ -673,7 +673,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
         state.TryUndo().Should().BeTrue();
         state.Packaging.IsBulkLinked.Should().BeTrue();
         state.Packaging.BulkEdits.Should().ContainSingle();
-        state.SaveCommand.CanExecute().Should().BeFalse("it's as it was saved");
+        state.SaveCommand.CanExecute().Should().BeFalse("it is as it was saved");
     });
 
     [Test]
@@ -703,7 +703,7 @@ public class ProductsStatePackagingTests(DatabaseFixture fixture) : PersistenceT
 
         form.Packaging.BulkLinkedToText.Should().Be("Linked to Box of 6 Deluxe (Sub-Recipes)");
         form.TryUndo().Should().BeTrue();
-        form.Packaging.BulkEdits.Should().ContainSingle().Which.QtyPerUnit.Should().Be(2m, "the set as it's saved now, not as it was");
+        form.Packaging.BulkEdits.Should().ContainSingle().Which.QtyPerUnit.Should().Be(2m, "the set as it is saved now, not as it was");
         form.SaveCommand.CanExecute().Should().BeFalse("the set was saved on the Sub-Recipes screen, not typed here");
     });
 

@@ -54,7 +54,7 @@ public sealed class SubRecipeRoleRepository(IDbContextFactory<TinapayanRMSDbCont
         {
             throw new BusinessRuleException(
                 $"{ProductComponentRepository.NamesHave(composites)} a {existing.Name} section, and a composite product can only have "
-                + $"sections in product-owned roles. Take it out there first, then untick Product-owned.");
+                + $"sections in product-owned roles. Remove it there first, then clear Product-owned.");
         }
 
         var oldName = existing.Name;
@@ -109,7 +109,7 @@ public sealed class SubRecipeRoleRepository(IDbContextFactory<TinapayanRMSDbCont
         var isPackaging = await dbContext.SubRecipeRoles.AnyAsync(r => r.Id == id && r.IsPackaging, cancellationToken);
         if (isPackaging)
         {
-            throw new BusinessRuleException("The Packaging role holds the packaging sets, so it can't be deleted. It can be renamed.");
+            throw new BusinessRuleException("The Packaging role holds the packaging sets, so it cannot be deleted. It can be renamed.");
         }
 
         await using var transaction = await dbContext.Database.BeginOrJoinTransactionAsync(cancellationToken);

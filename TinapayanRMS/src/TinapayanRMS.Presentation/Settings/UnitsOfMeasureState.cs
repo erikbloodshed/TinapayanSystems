@@ -14,5 +14,5 @@ public sealed class UnitsOfMeasureState(ILookupTableEditor<UnitOfMeasure> editor
 
     protected override UnitOfMeasureRow CreateRow() => new();
 
-    protected override string DeleteQuestion(IReadOnlyList<string> names) => $"Delete {Listed(names)}? This can't be undone.";
+    protected override string DeleteQuestion(IReadOnlyList<string> names) => $"Delete {Listed(names)}? This cannot be undone.";
 }

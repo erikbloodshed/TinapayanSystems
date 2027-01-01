@@ -10,7 +10,7 @@ namespace TinapayanRMS.UseCases.Products;
 /// <summary>
 /// What can be done to a product: checked, saved with its recipe, packaging, costing and tags (with its versions, all or nothing),
 /// deleted to the Deleted folder, restored, deleted for good, cloned or made a variant of, given Settings' costing, and a
-/// version's note set. A refusal is a <see cref="BusinessRuleException"/>, in words for the shop's staff.
+/// version's note set. A refusal is a <see cref="BusinessRuleException"/>, in words for the business's staff.
 /// </summary>
 public interface IProductEditor
 {

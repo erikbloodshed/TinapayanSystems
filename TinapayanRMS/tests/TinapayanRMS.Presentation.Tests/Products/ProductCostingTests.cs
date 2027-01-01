@@ -98,7 +98,7 @@ public class ProductCostingTests
                 model = step is ReadDefaults && model == defaultsBefore ? world.DefaultsAsPercentages : world.Costing.Percentages;
 
                 world.Costing.Percentages.Should().Be(model, $"after {step}");
-                world.History.IsDirty.Should().Be(world.Costing.Percentages != world.Baseline, $"after {step}, defaults landing aren't the user's change");
+                world.History.IsDirty.Should().Be(world.Costing.Percentages != world.Baseline, $"after {step}, defaults landing are not the user's change");
                 world.ShouldPriceAsNow($"after {step}");
             }
         }, iter: 300);
@@ -139,7 +139,7 @@ public class ProductCostingTests
         world.Costing.EditingLaborPercent.Should().Be(40m);
         world.Apply(new Undo()).Should().BeTrue();
         world.Costing.EditingLaborPercent.Should().Be(30m, "the step before the typing showed the defaults, which are 30 now");
-        world.History.IsDirty.Should().BeFalse("it's back where it started, so there's nothing for Save");
+        world.History.IsDirty.Should().BeFalse("it is back where it started, so there is nothing for Save");
 
         world.Apply(new Redo()).Should().BeTrue();
         world.Apply(new Redo()).Should().BeTrue();
@@ -157,7 +157,7 @@ public class ProductCostingTests
 
         world.Apply(new Undo()).Should().BeTrue();
         world.Costing.EditingLaborPercent.Should().Be(30m, "the step before the typing showed the defaults, which are 30 now");
-        world.History.IsDirty.Should().BeFalse("it's back where it started, so there's nothing for Save");
+        world.History.IsDirty.Should().BeFalse("it is back where it started, so there is nothing for Save");
 
         world.Apply(new ReadDefaults(28, 12, 1));
         world.Costing.EditingLaborPercent.Should().Be(28m, "back on the defaults, it follows them again");
@@ -184,8 +184,8 @@ public class ProductCostingTests
         untouched.ApplyDefaults();
 
         var moved = untouched.TakeDefaults(Defaults(labor: 30m), [], null, isNewProduct: true);
-        moved!.From.Shop.Should().Be((35m, 25m, 15m, 40m));
-        moved.To.Shop.Should().Be((30m, 25m, 15m, 40m));
+        moved!.From.Business.Should().Be((35m, 25m, 15m, 40m));
+        moved.To.Business.Should().Be((30m, 25m, 15m, 40m));
         moved.Carry((35m, 25m, 15m, 40m), null).Should().Be((30m, 25m, 15m, 40m), "a step on the old defaults takes the new ones");
         moved.Carry((40m, 25m, 15m, 40m), null).Should().Be((40m, 25m, 15m, 40m), "one typed into keeps what was typed");
         untouched.EditingLaborPercent.Should().Be(30m);
@@ -196,7 +196,7 @@ public class ProductCostingTests
         typed.ApplyDefaults();
         typed.EditingLaborPercent = 40m;
 
-        typed.TakeDefaults(Defaults(labor: 30m), [], null, isNewProduct: true)!.To.Shop.Should()
+        typed.TakeDefaults(Defaults(labor: 30m), [], null, isNewProduct: true)!.To.Business.Should()
             .Be((30m, 25m, 15m, 40m), "its undo steps on the old defaults still move");
         typed.EditingLaborPercent.Should().Be(40m, "what was typed stays");
 
@@ -243,7 +243,7 @@ public class ProductCostingTests
     /// <summary>Butter priced past its buffer or not, and the dough's piece size taken out or not: the header's warnings.</summary>
     private sealed record EditMaterials(bool ButterBelowCost, bool DoughUnsized) : Step;
 
-    /// <summary>A load read Settings' defaults and the shop's rates again, moved or not.</summary>
+    /// <summary>A load read Settings' defaults and the business's rates again, moved or not.</summary>
     private sealed record ReadDefaults(int Labor, int Vat, int Rounding) : Step;
 
     private sealed record Undo : Step;

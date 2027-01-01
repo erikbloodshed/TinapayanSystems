@@ -31,7 +31,7 @@ public sealed class SimulationScenario : Scenario
     {
         Screens.Ensure(
             _last is not null && _last.Products.Count == _read.Products.Count && _last.ReachedBy.Count == FixtureRecords.PriceChanges.Count,
-            $"{Name} didn't price every product with every change.");
+            $"{Name} did not price every product with every change.");
         return Task.CompletedTask;
     }
 

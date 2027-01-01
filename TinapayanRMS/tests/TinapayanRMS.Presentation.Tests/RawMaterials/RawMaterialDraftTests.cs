@@ -136,7 +136,7 @@ public class RawMaterialDraftTests
         world.Buffer.Should().Be((12m, 12m));
         world.Apply(new Undo()).Should().BeTrue();
         world.Buffer.Should().Be((15m, 15m), "the step before the typing showed the default, which is 15 now");
-        world.History.IsDirty.Should().BeFalse("it's back where it started, so there's nothing for Save");
+        world.History.IsDirty.Should().BeFalse("it is back where it started, so there is nothing for Save");
 
         world.Apply(new Redo()).Should().BeTrue();
         world.Apply(new Redo()).Should().BeTrue();
@@ -154,7 +154,7 @@ public class RawMaterialDraftTests
 
         world.Apply(new Undo()).Should().BeTrue();
         world.Buffer.Should().Be((15m, 15m), "the step before the typing showed the default, which is 15 now");
-        world.History.IsDirty.Should().BeFalse("it's back where it started, so there's nothing for Save");
+        world.History.IsDirty.Should().BeFalse("it is back where it started, so there is nothing for Save");
 
         world.Apply(new MoveDefault(18));
         world.Buffer.Should().Be((18m, 18m), "back on the default, it follows it again");
@@ -513,7 +513,7 @@ public class RawMaterialDraftTests
             {
                 (subRecipe.Name, subRecipe.Role?.Name).Should().Be(
                     (_subRecipes.Single(s => s.Id == subRecipe.Id).Name, _subRecipes.Single(s => s.Id == subRecipe.Id).Role?.Name),
-                    $"after {load}, the sub-recipe shows as it's saved now");
+                    $"after {load}, the sub-recipe shows as it is saved now");
             }
 
             foreach (var line in draft.Recipe.Lines.Concat(draft.Recipe.AddIns).Where(l => l.IngredientId is not null))

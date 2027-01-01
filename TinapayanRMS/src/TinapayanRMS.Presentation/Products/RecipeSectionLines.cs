@@ -61,7 +61,7 @@ internal static class RecipeSectionLines
         if (UsedElsewhere(draft, usage).Users is { Count: > 0 } users)
         {
             throw new BusinessRuleException(
-                $"{string.Join(" and ", users)} {(users.Count == 1 ? "uses" : "use")} {usage.SectionName}. Take it off {(users.Count == 1 ? "its" : "their")} lines first.");
+                $"{string.Join(" and ", users)} {(users.Count == 1 ? "uses" : "use")} {usage.SectionName}. Remove it from {(users.Count == 1 ? "its" : "their")} lines first.");
         }
     }
 

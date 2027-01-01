@@ -78,7 +78,7 @@ public static class ServiceRegistration
 
     /// <summary>
     /// --update-database on the installed database (<paramref name="installedSettings"/>), its Before update backup in the
-    /// shop's backups folder: what it did, or why it didn't, said to setup, and its exit code returned, whatever happens.
+    /// business's backups folder: what it did, or why it didn't, said to setup, and its exit code returned, whatever happens.
     /// </summary>
     public static Task<int> UpdateDatabaseAsync(Func<IConfiguration> installedSettings) =>
         DatabaseUpdateCommand.RunForSetupAsync((output, error, cancellationToken) =>
@@ -168,7 +168,7 @@ public static class ServiceRegistration
         // Started by the MAUI app once it's built, as a web host starts its hosted services.
         services.AddHostedService<StartupTasks>();
 
-        services.AddSharedComponents<VimKeysState>(AppName, "A product, sub-recipe or raw material has changes you haven't saved.");
+        services.AddSharedComponents<VimKeysState>(AppName, "A product, sub-recipe or raw material has changes you have not saved.");
         services.AddScoped<ScreenLinks>();
         services.AddScoped<PrintPreviews>();
         services.AddSettingsDialog(Pages.Settings.SettingsPages.All);
@@ -192,7 +192,7 @@ public static class ServiceRegistration
         services.AddRecordView<ProductsState, ProductForm, SavedVersionCheck>("products");
     }
 
-    /// <summary>The data's safety: the day's backup, and Settings' Backups, Start Over and Databases pages.</summary>
+    /// <summary>The data's safety: the day's backup, and Settings' Backups, Reset Database and Databases pages.</summary>
     private static void AddDataSafety(IServiceCollection services)
     {
         // The day's automatic backup and its copy to a second folder, checked every hour (StartupTasks). The second folder
@@ -209,7 +209,7 @@ public static class ServiceRegistration
         // A backup or restore running there keeps the window open (UnsavedChangesGuard): closing ends the process.
         services.AddScoped<IBusyWork>(provider => provider.GetRequiredService<DatabaseBackupsState>());
 
-        // Settings → Start Over, which restarts the app as a restore does, and keeps the window open while it runs.
+        // Settings → Reset Database, which restarts the app as a restore does, and keeps the window open while it runs.
         services.AddScoped(provider => new StartOverState(
             provider.GetRequiredService<IBackupLibrary>(),
             message => provider.GetRequiredService<AppStatus>().AnnounceRestore(message),

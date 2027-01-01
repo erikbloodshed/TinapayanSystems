@@ -138,7 +138,7 @@ public sealed class PackagingLinkRepository(IDbContextFactory<TinapayanRMSDbCont
 
         // Known by its flag, never its name: the role can be renamed.
         var role = await dbContext.SubRecipeRoles.AsNoTracking().FirstOrDefaultAsync(r => r.IsPackaging, cancellationToken)
-            ?? throw new BusinessRuleException("There's no Packaging role to keep a packaging set in.");
+            ?? throw new BusinessRuleException("There is no Packaging role to keep a packaging set in.");
         var takenNames = await dbContext.SubRecipes.Select(s => s.Name).ToListAsync(cancellationToken);
         var name = SubRecipeRules.UniqueStandaloneName(SubRecipeRules.StandaloneNameFor(productName, role.Name, null), takenNames);
 

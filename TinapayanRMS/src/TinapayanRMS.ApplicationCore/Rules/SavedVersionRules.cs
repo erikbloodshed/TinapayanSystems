@@ -93,18 +93,18 @@ public static class SavedVersionRules
     /// it is now, as a load does one with nothing changed in it: Save again saves what's typed, with no Revert.
     /// </summary>
     public static string OwnershipShownText(OwnershipChange change) =>
-        $"{OwnershipChangedSince(change.Name, change.IsOwnNow)} after you opened this product, so your changes weren't saved. "
-        + $"They're still on the form, which shows {change.Name} as it is now: press Save again.";
+        $"{OwnershipChangedSince(change.Name, change.IsOwnNow)} after you opened this product, so your changes were not saved. "
+        + $"They are still on the form, which shows {change.Name} as it is now: press Save again.";
 
     private static string OwnershipChangedSince(string name, bool isOwnNow) =>
         isOwnNow ? $"{name} became this product's own" : $"{name} moved to the Sub-Recipes screen";
 
     private static string RecipeSavedSinceText(string happened) =>
-        $"{happened} after you opened this product, so your changes weren't saved. They're still on the form: "
-        + "note them, press Revert to see what was saved, then make yours again.";
+        $"{happened} after you opened this product, so your changes were not saved. They are still on the form: "
+        + "note them, press Revert to see what was saved, then make your changes again.";
 
     /// <summary>"Someone else saved Pandesal after you opened it, …": what a refused save says, true of every screen's form.</summary>
     public static string SavedSinceText(string name) =>
-        $"Someone else saved {name} after you opened it, so your changes weren't saved. They're still on the form: note them, "
-        + $"open {name} again without saving to see what was saved, then make yours again.";
+        $"Another user saved {name} after you opened it, so your changes were not saved. They are still on the form: note them, "
+        + $"open {name} again without saving to see what was saved, then make your changes again.";
 }

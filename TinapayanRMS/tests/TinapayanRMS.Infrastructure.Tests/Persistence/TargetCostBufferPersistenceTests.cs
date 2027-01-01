@@ -35,7 +35,7 @@ public class TargetCostBufferPersistenceTests(DatabaseFixture fixture) : Persist
         var flour = await dbContext.RawMaterials.AsNoTracking().SingleAsync(m => m.Id == flourId, Cancellation);
         flour.BufferedCostPerBaseUnit.Should().Be(0.066m);
         flour.CostBufferPercent.Should().Be(10m);
-        flour.CostPerBaseUnit.Should().Be(0.06m, "the true cost doesn't move");
+        flour.CostPerBaseUnit.Should().Be(0.06m, "the true cost does not move");
         (await SubRecipeCostAsync(subRecipeId)).Should().Be(66m, "the recipes using it are costed at the new buffered cost");
     }
 

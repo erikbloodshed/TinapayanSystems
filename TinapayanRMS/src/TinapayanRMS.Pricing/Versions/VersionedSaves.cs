@@ -44,7 +44,7 @@ public sealed class VersionedSaves(
         unitOfWork.RunAsync<IReadOnlyList<string>>(async () =>
         {
             // The products are read and written together, in the same few commands however many there are (one more for each
-            // other set of percentages): one at a time, it took some 30 a product, over 2,400 for the shop's 84, and 1.6 s
+            // other set of percentages): one at a time, it took some 30 a product, over 2,400 for the business's 84, and 1.6 s
             // (2026-11-13).
             static (decimal, decimal, decimal, decimal) Percentages(CostingParameters? costing) =>
                 (costing?.LaborPercent ?? 0m, costing?.OverheadPercent ?? 0m, costing?.AdministrativePercent ?? 0m, costing?.MarkupPercent ?? 0m);
@@ -120,7 +120,7 @@ public sealed class VersionedSaves(
 
             var id = await productRepository.SaveAsync(product, recipe, packagingLink, packagingLines, bulkPackaging, costing, cancellationToken);
             var saved = await productRepository.GetByIdAsync(id, cancellationToken)
-                ?? throw new InvalidOperationException($"Product {id} wasn't there to read back after its Save.");
+                ?? throw new InvalidOperationException($"Product {id} was not there to read back after its Save.");
             var detail = await savedProducts.ReadDetailAsync(id, cancellationToken);
             await versionRepository.AddAsync(id, ProductVersionSnapshot.From(saved, detail), savedAt, null, cancellationToken);
 

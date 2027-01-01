@@ -32,8 +32,8 @@ public sealed class SubRecipeRolesState : LookupTableState<SubRecipeRoleRow, Sub
         rows.OrderBy(row => row.SortOrder).ThenBy(row => row.Name, StringComparer.CurrentCulture);
 
     protected override string DeleteQuestion(IReadOnlyList<string> names) => names.Count == 1
-        ? $"Delete the {names[0]} role? This can't be undone."
-        : $"Delete the {Listed(names)} roles? This can't be undone.";
+        ? $"Delete the {names[0]} role? This cannot be undone."
+        : $"Delete the {Listed(names)} roles? This cannot be undone.";
 
     /// <summary>
     /// Turning Product-owned on or off moves sub-recipes between products and the Sub-Recipes screen, which turning

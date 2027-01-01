@@ -22,7 +22,7 @@ public sealed class SubRecipePackagingSet : ObservableState
     private readonly Derived<decimal> _cost;
 
     /// <param name="packagingMaterials">The packaging materials as the screen last loaded them, which a line prices itself from.</param>
-    /// <param name="unitsOfMeasure">The shop's Units of Measure as the screen last loaded them, whose standard units a line offers.</param>
+    /// <param name="unitsOfMeasure">The business's Units of Measure as the screen last loaded them, whose standard units a line offers.</param>
     /// <param name="updates">The screen's derived updates, so an undo putting the lines back points them at their materials once.</param>
     public SubRecipePackagingSet(IReadOnlyList<RawMaterial> packagingMaterials, IReadOnlyList<UnitOfMeasure> unitsOfMeasure, DerivedUpdates updates)
     {

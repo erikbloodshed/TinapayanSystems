@@ -12,7 +12,7 @@
    totals once, after its last row, the part's name and a split table's column headings at the top of each page after its
    first, "Continued on page n" under a table that goes on, and a set's contents' page numbers), and the browser numbers
    the pages. The page is Settings → Printing's (PrintPage): the paper's size and margins, and the note at each page's foot,
-   for @page; each sheet's size on the screen and the type's; the height app.js fills each page to; the shop's heading at
+   for @page; each sheet's size on the screen and the type's; the height app.js fills each page to; the business's heading at
    the top of each part; and the columns and parts it leaves out. *@
 <style>@PageRule</style>
 <div class="print-document" style="@SheetStyle" data-page-height="@PageSetup.PrintedArea.Height.ToString("0.##", CultureInfo.InvariantCulture)">
@@ -30,7 +30,7 @@
             </header>
             @if (tables.SaveNote == ProductPrintout.UnsavedChangesNote || tables.SaveNote == ProductPrintout.NotSavedNote)
             {
-                <p class="print-draft">Draft: @(tables.SaveNote == ProductPrintout.NotSavedNote ? "this hasn't been saved yet" : "it includes changes not yet saved"). Save it before it's used.</p>
+                <p class="print-draft">Draft: @(tables.SaveNote == ProductPrintout.NotSavedNote ? "this has not been saved yet" : "it includes changes not yet saved"). Save it before it is used.</p>
                 <div class="print-draft-mark" aria-hidden="true">Draft</div>
             }
             @foreach (var table in tables.Tables)
@@ -46,7 +46,7 @@
             <header class="print-title">
                 <h1>@title</h1>
                 <p class="print-muted">@Set.Products.Count @(Set.Products.Count == 1 ? "product" : "products") · @Parts · Printed @Printed(Set.PrintedAt)</p>
-                <p class="print-small">As saved: edits not yet saved on the Products screen aren't in these pages.</p>
+                <p class="print-small">As saved: edits not yet saved on the Products screen are not in these pages.</p>
                 @if (IsSimulation)
                 {
                     <p class="print-small">At buffered costs, with the price changes tried on the Price Simulator screen, beside today's figures. Nothing in it is saved.</p>
@@ -245,7 +245,7 @@
     private bool ShowsFigures => IncludeCosting && !PageSetup.Settings.OmitFigures;
     private bool ShowsPriceComparison => !PageSetup.Settings.OmitPriceComparison;
 
-    // The shop's name, address line and logo at the top of each part, when Settings has any of them.
+    // The business's name, address line and logo at the top of each part, when Settings has any of them.
     private RenderFragment ShopHeading => @<text>
         @if (PageSetup.HasHeading)
         {
@@ -350,7 +350,7 @@
         {
             @* A banner under the title, and on paper "Draft" faintly across every page (print.css: a fixed box is printed
                on each page). Only This product can be a draft: a set prints as saved. *@
-            <p class="print-draft">Draft: @(printout.SaveNote == ProductPrintout.NotSavedNote ? "this product hasn't been saved yet" : "it includes changes not yet saved"). Save it on the Products screen before it's used.</p>
+            <p class="print-draft">Draft: @(printout.SaveNote == ProductPrintout.NotSavedNote ? "this product has not been saved yet" : "it includes changes not yet saved"). Save it on the Products screen before it is used.</p>
             <div class="print-draft-mark" aria-hidden="true">Draft</div>
         }
 
@@ -466,7 +466,7 @@
                             <th class="n">Recipe Cost</th>
                             @if (withPackaging) { <th class="n">Packaging Cost</th> }
                             <th class="n">Cost</th>
-                            @if (withNow) { <th class="n">Cost Now</th> }
+                            @if (withNow) { <th class="n">Current Cost</th> }
                         }
                     </tr>
                 </thead>
@@ -510,7 +510,7 @@
                     @if (ShowsPercentages) { <th class="n">@section.PercentHeader</th> }
                     @if (ShowsUnitCosts) { <th class="n">Cost/g</th> }
                     @if (ShowsRecipeCosts) { <th class="n">Cost</th> }
-                    @if (withNow) { <th class="n">Cost Now</th> }
+                    @if (withNow) { <th class="n">Current Cost</th> }
                     @if (ProductionCopy) { <th class="print-tick">Done</th> }
                 </tr>
             </thead>
@@ -561,7 +561,7 @@
                     <th>Material</th><th class="n">Qty</th><th>Unit</th>
                     @if (ShowsUnitCosts) { <th class="n">Unit Cost</th> }
                     @if (ShowsRecipeCosts) { <th class="n">Cost</th> }
-                    @if (withNow) { <th class="n">Cost Now</th> }
+                    @if (withNow) { <th class="n">Current Cost</th> }
                     @if (ProductionCopy) { <th class="print-tick">Done</th> }
                 </tr>
             </thead>

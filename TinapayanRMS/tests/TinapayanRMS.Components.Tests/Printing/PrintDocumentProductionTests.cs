@@ -20,7 +20,7 @@ public class PrintDocumentProductionTests
         var draft = Render(context, Printout(ProductPrintout.UnsavedChangesNote));
 
         draft.Find(".print-draft").TextContent.Should().Be(
-            "Draft: it includes changes not yet saved. Save it on the Products screen before it's used.");
+            "Draft: it includes changes not yet saved. Save it on the Products screen before it is used.");
         draft.FindAll(".print-draft-mark").Should().ContainSingle("the faint Draft across each printed page");
     }
 
@@ -29,7 +29,7 @@ public class PrintDocumentProductionTests
     {
         await using var context = AppServices.NewContext();
 
-        Render(context, Printout(ProductPrintout.NotSavedNote)).Find(".print-draft").TextContent.Should().StartWith("Draft: this product hasn't been saved yet.");
+        Render(context, Printout(ProductPrintout.NotSavedNote)).Find(".print-draft").TextContent.Should().StartWith("Draft: this product has not been saved yet.");
         Render(context, Printout(null)).FindAll(".print-draft, .print-draft-mark").Should().BeEmpty();
         Render(context, Printout(ProductPrintout.VersionNote)).FindAll(".print-draft, .print-draft-mark").Should().BeEmpty();
     }

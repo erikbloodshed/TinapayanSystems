@@ -47,7 +47,7 @@ public class IngredientBomRulesTests
     {
         var act = () => IngredientBomRules.EnsureNotInOwnRecipe(5, "Butter Icing", "Butter Icing Base", [1, 5]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Butter Icing is made from Butter Icing Base, so it can't be one of Butter Icing Base's ingredients.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Butter Icing is made from Butter Icing Base, so it cannot be one of Butter Icing Base's ingredients.");
     }
 
     private static readonly Dictionary<int, string> Names = new()
@@ -66,7 +66,7 @@ public class IngredientBomRulesTests
         var act = () => IngredientBomRules.EnsureNoCycle(
             ingredientId: 1, newComponentIds: [1], componentIdsByIngredientId: new Dictionary<int, IReadOnlyList<int>>(), NameOf);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("An ingredient can't be a component of itself.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("An ingredient cannot be a component of itself.");
     }
 
     [Test]
@@ -82,7 +82,7 @@ public class IngredientBomRulesTests
         var act = () => IngredientBomRules.EnsureNoCycle(ingredientId: 1, newComponentIds: [2], componentIdsByIngredientId, NameOf);
 
         act.Should().Throw<BusinessRuleException>().WithMessage(
-            "Sugar can't be costed from Simple Syrup: Simple Syrup is already costed from Sugar, through a recipe or a link, so Sugar would end up costed from itself.");
+            "Sugar cannot be costed from Simple Syrup: Simple Syrup is already costed from Sugar, through a recipe or a link, so Sugar would end up costed from itself.");
     }
 
     [Test]
@@ -99,7 +99,7 @@ public class IngredientBomRulesTests
 
         var act = () => IngredientBomRules.EnsureNoCycle(ingredientId: 1, newComponentIds: [4], componentIdsByIngredientId, NameOf);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Sugar can't be costed from Caramel: Caramel is already costed from Sugar*");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Sugar cannot be costed from Caramel: Caramel is already costed from Sugar*");
     }
 
     [Test]

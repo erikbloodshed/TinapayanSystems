@@ -55,7 +55,7 @@ public class ProductTagsStateTests(DatabaseFixture fixture) : PersistenceTestBas
 
         state.ErrorMessage.Should().BeNull();
         state.SuccessMessage.Should().Be("Product tags saved.");
-        asked.Should().Equal("Delete the 'Spare' tag? Its products lose the tag. This can't be undone.");
+        asked.Should().Equal("Delete the 'Spare' tag? Its products lose the tag. This cannot be undone.");
         state.Rows.Select(r => r.Name).Should().Equal("Best seller", "Christmas");
         (await new ProductTagRepository(CreateDbContextFactory()).GetLinksAsync(Cancellation)).Select(l => l.TagId)
             .Should().Equal([holiday.Id], "the deleted tag is off the product, the renamed one still on it");
@@ -69,6 +69,6 @@ public class ProductTagsStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var act = () => CreateEditor().AddAsync(" holiday ", Cancellation);
 
         await act.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("There's already a tag named 'holiday'. Each tag needs a name of its own.");
+            .WithMessage("There is already a tag named 'holiday'. Each tag needs a name of its own.");
     }
 }

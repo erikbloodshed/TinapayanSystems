@@ -37,7 +37,7 @@ public class DatabaseLibraryTests
     }
 
     [Test]
-    [Arguments("TinapayanRMS", "There's a database named tinapayanrms already*")]
+    [Arguments("TinapayanRMS", "There is a database named tinapayanrms already*")]
     [Arguments("2nd", DatabaseNameRules.RuleText)]
     [Arguments("", "Type a name*")]
     public async Task A_name_the_rules_refuse_makes_nothing(string typed, string refusal)
@@ -61,7 +61,7 @@ public class DatabaseLibraryTests
         (await library.ListNamesAsync(CancellationToken.None)).Should().Equal("tinapayanrms", "practice");
         backups.Sized.Should().BeEmpty("the names alone size nothing");
         (await library.ListAsync(CancellationToken.None)).Select(database => database.Name).Should().Equal("tinapayanrms", "practice");
-        backups.Sized.Should().ContainSingle().Which.Should().Equal(["tinapayanrms", "practice"], "only what's listed is sized");
+        backups.Sized.Should().ContainSingle().Which.Should().Equal(["tinapayanrms", "practice"], "only what is listed is sized");
     }
 
     [Test]

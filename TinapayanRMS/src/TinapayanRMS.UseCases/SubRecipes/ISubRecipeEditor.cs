@@ -8,7 +8,7 @@ namespace TinapayanRMS.UseCases.SubRecipes;
 /// <summary>
 /// What can be done to a standalone sub-recipe: saved with its lines and a version of each product it changes, deleted,
 /// renamed, moved to another role, and a made ingredient made from it. A refusal is a <see cref="BusinessRuleException"/>,
-/// in words for the shop's staff.
+/// in words for the business's staff.
 /// </summary>
 public interface ISubRecipeEditor
 {

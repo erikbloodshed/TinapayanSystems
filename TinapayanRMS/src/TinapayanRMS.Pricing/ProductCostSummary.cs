@@ -112,7 +112,7 @@ public sealed class ProductCostSummary
 
     public decimal Material { get; }
 
-    /// <summary>The shop-wide Wastage % it's priced with.</summary>
+    /// <summary>The business-wide Wastage % it's priced with.</summary>
     public decimal WastagePercent { get; }
 
     /// <summary>The wastage per sellable unit, in pesos: WastagePercent of the sub-recipe cost. It's in the base cost.</summary>
@@ -149,7 +149,7 @@ public sealed class ProductCostSummary
 
     public decimal Vat => SellingPrice - PreVatPrice;
 
-    /// <summary>What the shop charges for one sellable unit now, with VAT, as entered on the form; null when not entered.</summary>
+    /// <summary>What the business charges for one sellable unit now, with VAT, as entered on the form; null when not entered.</summary>
     public decimal? CurrentPrice { get; }
 
     /// <summary>
@@ -177,7 +177,7 @@ public sealed class ProductCostSummary
     public bool HasPriceRounding => PriceRoundingStep > 0m;
 
     /// <summary>
-    /// The selling price rounded up to a price the shop would charge (CostingRules.RoundPriceUp): the exact one
+    /// The selling price rounded up to a price the business would charge (CostingRules.RoundPriceUp): the exact one
     /// when there's no rounding. Only shown and offered; every figure above it stays exact.
     /// </summary>
     public decimal RoundedSellingPrice => CostingRules.RoundPriceUp(SellingPrice, PriceRoundingStep);

@@ -26,7 +26,7 @@ public class PrintQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
 
         var lists = await CreateQueries().ReadListsAsync(Cancellation);
 
-        lists.Products.Select(p => p.Id).Should().BeEquivalentTo([pandesalId, ensaymadaId], "a deleted product isn't printed");
+        lists.Products.Select(p => p.Id).Should().BeEquivalentTo([pandesalId, ensaymadaId], "a deleted product is not printed");
         lists.Categories.Select(c => c.Name).Should().Contain("Breads");
         lists.Folders.Should().ContainSingle(f => f.Name == "Christmas");
     }

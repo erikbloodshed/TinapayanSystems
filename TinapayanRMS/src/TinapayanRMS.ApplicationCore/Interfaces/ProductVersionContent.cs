@@ -17,7 +17,7 @@ public sealed record ProductVersionContent
 {
     /// <summary>
     /// The shape written today. A later change of shape bumps it, so an old snapshot can still be read. 2: each section
-    /// keeps its label (VersionSection.Label), which 1 read from the sub-recipe's name. 3: the VAT is the shop's
+    /// keeps its label (VersionSection.Label), which 1 read from the sub-recipe's name. 3: the VAT is the business's
     /// (<see cref="VatPercent"/>), where 2 and before kept the product's own in its costing. 4: a section could go whole into
     /// another (VersionSection.GoesIntoSubRecipeId), which before 4 none did. 5: a section can be on another's lines, in
     /// grams (VersionSection.SectionLines), which replaced 4's; <see cref="FromJson"/> reads a 4 as lines of the whole batch.
@@ -49,19 +49,19 @@ public sealed record ProductVersionContent
     public VersionCosting? Costing { get; init; }
 
     /// <summary>
-    /// The shop-wide Wastage % it was priced with then (CostingDefaults.WastagePercent); null for a version saved before
-    /// there was one, which prices with none. Not part of its recipe (ProductVersionRules.IsSameRecipe): it's the shop's,
+    /// The business-wide Wastage % it was priced with then (CostingDefaults.WastagePercent); null for a version saved before
+    /// there was one, which prices with none. Not part of its recipe (ProductVersionRules.IsSameRecipe): it's the business's,
     /// like a material's price. A version saved before then has a ShrinkagePercent on each section, which is ignored.
     /// </summary>
     public decimal? WastagePercent { get; init; }
 
     /// <summary>
-    /// The shop's VAT it was priced with then (CostingDefaults.VatPercent); null for a version saved while each product had
+    /// The business's VAT it was priced with then (CostingDefaults.VatPercent); null for a version saved while each product had
     /// its own, which its costing kept (VersionCosting.VatPercent). Not part of its recipe, as the wastage isn't.
     /// </summary>
     public decimal? VatPercent { get; init; }
 
-    /// <summary>The VAT it was priced with then: the shop's, or before that its costing's own; 0 when it had none.</summary>
+    /// <summary>The VAT it was priced with then: the business's, or before that its costing's own; 0 when it had none.</summary>
     public decimal VatThen => VatPercent ?? Costing?.VatPercent ?? 0m;
 
     /// <summary>Its sub-recipes, in the order they were read.</summary>
@@ -95,7 +95,7 @@ public sealed record ProductVersionContent
         }
         catch (JsonException)
         {
-            throw new BusinessRuleException("This version's record can't be read.");
+            throw new BusinessRuleException("This version's record cannot be read.");
         }
     }
 
@@ -165,7 +165,7 @@ internal sealed partial class ProductVersionJsonContext : JsonSerializerContext;
 
 /// <summary>The costing percentages (CostingParameters).</summary>
 /// <param name="MarkupPercent">The markup on cost, stored by its name before 2026-11-22, "MarginPercent", as every snapshot written since the first was.</param>
-/// <param name="VatPercent">The product's own VAT, in a snapshot from before VAT was the shop's (ProductVersionContent.VatPercent); null since.</param>
+/// <param name="VatPercent">The product's own VAT, in a snapshot from before VAT was the business's (ProductVersionContent.VatPercent); null since.</param>
 public sealed record VersionCosting(
     decimal LaborPercent, decimal OverheadPercent, decimal AdministrativePercent, [property: JsonPropertyName("MarginPercent")] decimal MarkupPercent, decimal? VatPercent = null);
 

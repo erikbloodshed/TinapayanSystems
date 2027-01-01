@@ -11,7 +11,7 @@ namespace TinapayanRMS.Presentation.Shared;
 /// </summary>
 public static class MadeIngredientPrompt
 {
-    /// <summary>The category the picker starts on when there's one by this name: the shop's own.</summary>
+    /// <summary>The category the picker starts on when there's one by this name: the business's own.</summary>
     public const string DefaultCategoryName = "In-House";
 
     /// <summary>The weight loss box's label.</summary>
@@ -45,5 +45,5 @@ public static class MadeIngredientPrompt
     }
 
     /// <summary>A name another raw material has, or another section is moving under, refused before anything is saved.</summary>
-    public static string NameTakenMessage(string name) => $"There's already a raw material named '{name}'. Give the made ingredient its own name.";
+    public static string NameTakenMessage(string name) => $"There is already a raw material named '{name}'. Give the made ingredient its own name.";
 }

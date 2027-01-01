@@ -25,7 +25,7 @@ public sealed class SubRecipeDraft : ObservableState
     /// <param name="roles">The roles as the screen last loaded them, which <see cref="Role"/> is one of.</param>
     /// <param name="ingredients">The ingredients as the screen last loaded them, which a recipe's line prices itself from.</param>
     /// <param name="packagingMaterials">The packaging materials as the screen last loaded them, for a packaging set's lines.</param>
-    /// <param name="unitsOfMeasure">The shop's Units of Measure as the screen last loaded them, whose standard units a set's line offers.</param>
+    /// <param name="unitsOfMeasure">The business's Units of Measure as the screen last loaded them, whose standard units a set's line offers.</param>
     public SubRecipeDraft(
         IUndoRecorder recorder,
         Action<string?> showError,

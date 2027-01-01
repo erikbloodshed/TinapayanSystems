@@ -144,7 +144,7 @@ public class ProductPackagingDraftTests
         copied.Apply(new MakeCopy());
 
         copied.Draft.ChangedLink().Should().Be(new PackagingLinkDraft.None());
-        copied.Draft.ChangedLines().Should().HaveCount(2, "the product had none of its own, so they're written though they match what the link showed");
+        copied.Draft.ChangedLines().Should().HaveCount(2, "the product had none of its own, so they are written though they match what the link showed");
 
         var removed = new World(linked: true);
         removed.Apply(new AddBulkLine(2, 3));
@@ -487,7 +487,7 @@ public class ProductPackagingDraftTests
         private static readonly UnitOfMeasure Metre = new() { Id = 2, Name = "metre", Abbreviation = "m" };
         private static readonly UnitOfMeasure Piece = new() { Id = 3, Name = "piece", Abbreviation = "pc" };
 
-        /// <summary>The shop's Units of Measure: a ribbon or tape by the centimetre can also be typed in metres.</summary>
+        /// <summary>The business's Units of Measure: a ribbon or tape by the centimetre can also be typed in metres.</summary>
         private static readonly IReadOnlyList<UnitOfMeasure> UnitsOfMeasure = [Centimetre, Metre, Piece];
 
         /// <summary>Fresh copies of the packaging materials, in place of the ones held: a ribbon by the centimetre, a box, tape.</summary>

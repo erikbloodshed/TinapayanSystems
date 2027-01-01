@@ -69,7 +69,7 @@ internal static class LineChecks
                 && (units.GetValueOrDefault(id) is not { } unit || StandardUnitRules.StandardUnitsOf([unit], material.Type, material.BaseUnit).Count == 0))
             {
                 throw new BusinessRuleException(
-                    $"A {line}'s unit must be {BaseUnitText(material)} or a standard unit of its kind: {material.Name} can't be counted in that unit.");
+                    $"A {line}'s unit must be {BaseUnitText(material)} or a standard unit of its kind: {material.Name} cannot be counted in that unit.");
             }
         }
     }

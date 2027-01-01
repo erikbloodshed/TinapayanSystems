@@ -35,7 +35,7 @@ internal sealed class InHouseIngredientMaker(ISubRecipesListHost host, ISubRecip
         host.ShowError(null);
         if (host.HasUnsavedChangesFor(row.Id))
         {
-            host.ShowError($"Save {row.Name} first, or undo its changes: the made ingredient is made from it as it's saved.");
+            host.ShowError($"Save {row.Name} first, or undo its changes: the made ingredient is made from it as it is saved.");
             return null;
         }
 

@@ -98,8 +98,8 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
 
         await state.PrintCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Contain("Sugar", "a line with no grams can't go into the recipe");
-        requests.Should().Be(0, "the Print dialog doesn't open");
+        state.ErrorMessage.Should().Contain("Sugar", "a line with no grams cannot go into the recipe");
+        requests.Should().Be(0, "the Print dialog does not open");
         state.Recipe.UsageEdits.Single().Lines.Should().ContainSingle();
     });
 
@@ -128,7 +128,7 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
         var problem = state.PreparePrintout().Value.Should().BeOfType<PrintProblem>("the tab keeps the pages it has").Subject.Message;
 
         problem.Should().Contain("Sugar");
-        state.ErrorMessage.Should().Be(problem, "Products shows it too, for when it's next shown");
+        state.ErrorMessage.Should().Be(problem, "Products shows it too, for when it is next shown");
     });
 
     [Test]
@@ -194,7 +194,7 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
 
         await state.ExportPdfCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Contain("Sugar", "a line with no grams can't go into the recipe");
+        state.ErrorMessage.Should().Contain("Sugar", "a line with no grams cannot go into the recipe");
         asked.Should().Be(0);
     });
 

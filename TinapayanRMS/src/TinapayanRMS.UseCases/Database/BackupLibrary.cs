@@ -8,7 +8,7 @@ namespace TinapayanRMS.UseCases.Database;
 /// The backups folder and what's done with it: Settings' Backups page (list, back up now, copy out, restore, restore from a
 /// file) and the day's automatic backup (AutomaticBackups). Taking a backup never changes the database; restoring one
 /// replaces everything in it, after a safety backup of what was there. A refusal is a <see cref="BusinessRuleException"/>,
-/// in words for the shop's staff.
+/// in words for the business's staff.
 /// </summary>
 public interface IBackupLibrary
 {
@@ -57,14 +57,14 @@ public interface IBackupLibrary
     /// <summary>Deletes a backup file: one copied in to restore and then refused or not used.</summary>
     void Delete(DatabaseBackup backup);
 
-    /// <summary>The database the app uses: the name Start Over asks to be typed.</summary>
+    /// <summary>The database the app uses: the name Reset Database asks to be typed.</summary>
     Task<string> DatabaseNameAsync(CancellationToken cancellationToken);
 
-    /// <summary>Whether the app has a password, which Start Over then asks for.</summary>
+    /// <summary>Whether the app has a password, which Reset Database then asks for.</summary>
     Task<bool> HasPasswordAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    /// Empties the database, the password with it, after a safety backup (Settings → Backups' Start Over). Refused unless
+    /// Empties the database, the password with it, after a safety backup (Settings → Backups' Reset Database). Refused unless
     /// <paramref name="typedName"/> is the database's name and <paramref name="password"/> the app's, when it has one.
     /// </summary>
     Task<DatabaseBackup> StartOverAsync(string typedName, string? password, CancellationToken cancellationToken);
@@ -77,7 +77,7 @@ public interface IBackupLibrary
 }
 
 /// <inheritdoc cref="IBackupLibrary"/>
-/// <param name="access">The app's password, which Start Over asks for; null in a library built with none to check, as the tests of the backups alone build it, for which the app has no password.</param>
+/// <param name="access">The app's password, which Reset Database asks for; null in a library built with none to check, as the tests of the backups alone build it, for which the app has no password.</param>
 public sealed class BackupLibrary(IAppDatabases backups, IAccessSettingsRepository? access = null) : IBackupLibrary, IDailyBackups
 {
     public string Folder => backups.Folder;
@@ -118,12 +118,12 @@ public sealed class BackupLibrary(IAppDatabases backups, IAccessSettingsReposito
         var database = await backups.DatabaseNameAsync(cancellationToken);
         if (!string.Equals(typedName.Trim(), database, StringComparison.Ordinal))
         {
-            throw new BusinessRuleException($"That isn't {database}, so nothing was changed.");
+            throw new BusinessRuleException($"That is not {database}, so nothing was changed.");
         }
 
         if (await HasPasswordAsync(cancellationToken) && !await access!.VerifyAsync(password ?? string.Empty, cancellationToken))
         {
-            throw new BusinessRuleException("That isn't the app's password, so nothing was changed.");
+            throw new BusinessRuleException("That is not the application's password, so nothing was changed.");
         }
 
         return await backups.StartOverAsync(cancellationToken);

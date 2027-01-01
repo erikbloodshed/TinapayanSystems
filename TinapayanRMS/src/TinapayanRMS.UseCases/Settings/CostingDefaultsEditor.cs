@@ -8,7 +8,7 @@ namespace TinapayanRMS.UseCases.Settings;
 /// <summary>
 /// Settings' Costing page: what a new product and a new raw material start with and what every product is priced
 /// with (<see cref="CostingDefaults"/>), and working every stored cost out again. A refusal is a
-/// <see cref="BusinessRuleException"/>, in words for the shop's staff.
+/// <see cref="BusinessRuleException"/>, in words for the business's staff.
 /// </summary>
 public interface ICostingDefaultsEditor
 {

@@ -12,7 +12,7 @@ namespace TinapayanRMS.UseCases.RawMaterials;
 /// What the Raw Materials screen does to a category, its list's folders and its forms' Category picker: adds one of a kind,
 /// renames one, deletes one; and Settings' Material Categories table (<see cref="ILookupTableEditor{TItem}"/>), whose
 /// Save writes every changed row at once. A category's type changes only when everything in it fits the new one, and one
-/// with materials in it can't be deleted. A refusal is a <see cref="BusinessRuleException"/>, in words for the shop's
+/// with materials in it can't be deleted. A refusal is a <see cref="BusinessRuleException"/>, in words for the business's
 /// staff.
 /// </summary>
 public interface IRawMaterialCategoryEditor : ILookupTableEditor<RawMaterialCategory>

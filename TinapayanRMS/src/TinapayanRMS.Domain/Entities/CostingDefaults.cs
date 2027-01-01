@@ -2,7 +2,7 @@ namespace TinapayanRMS.Domain.Entities;
 
 /// <summary>
 /// The labor, overhead, administrative and markup percentages its costing starts
-/// with, the cost buffer a new raw material starts with, and the shop's VAT and wastage, which every product is priced
+/// with, the cost buffer a new raw material starts with, and the business's VAT and wastage, which every product is priced
 /// with, set in Settings. One row at most (Id 1); none until they're first saved, which reads as the
 /// costing and VAT at zero, the buffer at <see cref="DefaultCostBufferPercent"/>
 /// and the wastage at <see cref="DefaultWastagePercent"/>. A product keeps its own CostingParameters and a
@@ -16,7 +16,7 @@ public sealed class CostingDefaults
     /// <summary>The one row's id.</summary>
     public const int SingletonId = 1;
 
-    /// <summary>The shop-wide wastage until Settings says otherwise.</summary>
+    /// <summary>The business-wide wastage until Settings says otherwise.</summary>
     public const decimal DefaultWastagePercent = 3m;
 
     /// <summary>The cost buffer a new raw material starts with until Settings says otherwise.</summary>
@@ -33,11 +33,11 @@ public sealed class CostingDefaults
     /// <summary>Markup on cost, as CostingParameters.MarkupPercent.</summary>
     public decimal MarkupPercent { get; set; }
 
-    /// <summary>The shop's VAT, added on top of every product's marked-up price, as a percentage.</summary>
+    /// <summary>The business's VAT, added on top of every product's marked-up price, as a percentage.</summary>
     public decimal VatPercent { get; set; }
 
     /// <summary>
-    /// The shop-wide Wastage %, 0 to 100: a cost allowance for what's lost making a product, added to every product's
+    /// The business-wide Wastage %, 0 to 100: a cost allowance for what's lost making a product, added to every product's
     /// costing as a percentage of its ingredient (sub-recipe) cost, packaging left out (CostingRules.CalculateSellingPrice).
     /// Added once, on the product's whole recipe cost, never again at each level of a composite.
     /// </summary>
@@ -50,7 +50,7 @@ public sealed class CostingDefaults
     public decimal CostBufferPercent { get; set; } = DefaultCostBufferPercent;
 
     /// <summary>
-    /// What a suggested price is rounded up to a multiple of, such as 0.25 or 1: a price the shop would charge.
+    /// What a suggested price is rounded up to a multiple of, such as 0.25 or 1: a price the business would charge.
     /// 0 for none. Only the rounded figures shown beside the costing's exact ones follow it (CostingRules.RoundPriceUp).
     /// </summary>
     public decimal PriceRoundingStep { get; set; }

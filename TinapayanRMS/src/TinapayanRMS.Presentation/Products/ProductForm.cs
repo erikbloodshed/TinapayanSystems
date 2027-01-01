@@ -36,7 +36,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 #pragma warning restore CA1506
     IProductDraftHost, IProductRecipeHost, IProductPackagingHost, IProductVersionHistoryHost, IProductUsageFormHost, IProductComponentsHost
 {
-    /// <summary>The details tabs along the bottom: Recipe, Costing, Clone, History, then Extra Info (4).</summary>
+    /// <summary>The details tabs along the bottom: Recipe, Costing, Clone, History, then Additional Information (4).</summary>
     public const int RecipeTab = 0;
 
     /// <summary>Recipe 0, Costing 1, then Clone.</summary>
@@ -423,7 +423,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         set => Draft.EditingQuantityRequired = value;
     }
 
-    /// <summary>What the shop charges for one sellable unit now, with VAT; null when not entered (the draft's).</summary>
+    /// <summary>What the business charges for one sellable unit now, with VAT; null when not entered (the draft's).</summary>
     public decimal? EditingCurrentPrice
     {
         get => Draft.EditingCurrentPrice;
@@ -1359,7 +1359,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// </summary>
     internal void RefreshCostingDefaults(CostingDefaults defaults)
     {
-        // Every product is priced with the shop's wastage, VAT and price rounding, the one open included: its Costing tab
+        // Every product is priced with the business's wastage, VAT and price rounding, the one open included: its Costing tab
         // follows them; and a new product still showing the defaults it started with takes the new ones (TakeDefaults).
         if (Costing.TakeDefaults(defaults, Categories, EditingCategory?.Id, isNewProduct: EditingId == 0) is { } moved)
         {
@@ -1622,7 +1622,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         if (EditingId == 0 && ErrorMessage is null)
         {
             // Save turned it down without a reason of its own (the details weren't ready yet).
-            ErrorMessage = $"{name} couldn't be saved yet. Press Enter to try again.";
+            ErrorMessage = $"{name} could not be saved yet. Press Enter to try again.";
         }
     }
 

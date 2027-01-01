@@ -296,7 +296,7 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
 
         AMinuteLater();
         var theirs = await ProductAsync(secondId);
-        theirs.Description = "Saved on the other PC";
+        theirs.Description = "Saved on the other computer";
         await SaveAsync(theirs);
 
         var move = () => Products.MoveAsync(

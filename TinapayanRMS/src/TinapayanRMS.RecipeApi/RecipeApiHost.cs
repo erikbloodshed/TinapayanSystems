@@ -30,9 +30,9 @@ public static class RecipeApiHost
 {
     public const string ApiKeyHeader = "X-Api-Key";
 
-    public const string NoKeyText = "The Recipe API has no key set, so it only answers on its own PC. Set RecipeApi:Key in its recipeapi.json.";
+    public const string NoKeyText = "The Recipe API has no key set, so it only answers on its own computer. Set RecipeApi:Key in its recipeapi.json.";
 
-    public const string UnexpectedText = "The Recipe API hit a problem it didn't expect. Its log has the details.";
+    public const string UnexpectedText = "The Recipe API encountered an unexpected problem. Its log has the details.";
 
     /// <param name="configureWeb">More web host setup after the API's own, such as the tests' in-memory server.</param>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A composition root couples to everything it registers, by design.")]
@@ -54,7 +54,7 @@ public static class RecipeApiHost
                     var logger = app.ApplicationServices.GetRequiredService<ILogger>().ForContext(typeof(RecipeApiHost));
                     if (string.IsNullOrEmpty(key))
                     {
-                        logger.Warning("RecipeApi:Key isn't set, so only this PC can use the Recipe API");
+                        logger.Warning("RecipeApi:Key is not set, so only this computer can use the Recipe API");
                     }
 
                     app.Use(async (http, next) =>

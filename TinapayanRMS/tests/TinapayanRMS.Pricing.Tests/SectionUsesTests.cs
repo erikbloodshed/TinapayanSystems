@@ -110,7 +110,7 @@ public class SectionUsesTests
         var sponge = SectionUses.Apply([Dough(spongeGrams: 300m), Sponge(UsageAuthoredField.Yield, 10m, unlocked: false)])[1];
 
         sponge.IsLocked.Should().BeTrue();
-        (sponge.WeightPerPiece, sponge.CostPerPieceAt(CostBasis.Buffered)).Should().Be((0m, 0m), "it's only the dough's ingredient");
+        (sponge.WeightPerPiece, sponge.CostPerPieceAt(CostBasis.Buffered)).Should().Be((0m, 0m), "it is only the dough's ingredient");
         sponge.LacksPieceSize.Should().BeFalse();
         Sponge(UsageAuthoredField.Yield, 10m, unlocked: false).IsLocked.Should().BeFalse("nothing uses it, so nothing locks it");
     }

@@ -71,7 +71,7 @@ public sealed record PricedPackagingLine(
 
     /// <summary>
     /// The units a line of <paramref name="material"/> can be entered in, priced at <paramref name="basis"/>: its base unit
-    /// first, then the standard units of its kind among <paramref name="unitsOfMeasure"/> (the shop's Units of Measure),
+    /// first, then the standard units of its kind among <paramref name="unitsOfMeasure"/> (the business's Units of Measure),
     /// largest first.
     /// </summary>
     public static IReadOnlyList<PackagingUnitChoice> UnitChoices(RawMaterial? material, IEnumerable<UnitOfMeasure> unitsOfMeasure, CostBasis basis)

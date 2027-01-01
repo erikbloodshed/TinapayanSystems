@@ -71,7 +71,7 @@ public class ProductVersionPersistenceTests(DatabaseFixture fixture) : Persisten
         var same = await repository.AddAsync(productId, Recipe(500m) with { ProductName = "Pandesal Classic" }, DateTime.Now, null, Cancellation);
         var repriced = await repository.AddAsync(productId, Recipe(500m, currentPrice: 6m), DateTime.Now, null, Cancellation);
 
-        same.Should().BeNull("a rename alone isn't a change of recipe or price");
+        same.Should().BeNull("a rename alone is not a change of recipe or price");
         repriced!.Number.Should().Be(2);
     }
 
@@ -101,7 +101,7 @@ public class ProductVersionPersistenceTests(DatabaseFixture fixture) : Persisten
 
         recorded.Select(v => v?.Number).Should().Equal(2, 2, null, null);
         var pandesal = await repository.GetForProductAsync(pandesalId, Cancellation);
-        pandesal.Select(v => v.Note).Should().Equal(new[] { "Dough changed", null }, "Pandesal has versions, so its baseline isn't wanted");
+        pandesal.Select(v => v.Note).Should().Equal(new[] { "Dough changed", null }, "Pandesal has versions, so its baseline is not wanted");
         var ensaymada = await repository.GetForProductAsync(ensaymadaId, Cancellation);
         ensaymada.Select(v => (v.Number, v.Note, v.SavedAt)).Should().Equal(
             (2, "Dough changed", savedAt), (1, ProductVersionRules.BaselineNote, new DateTime(2026, 9, 1)));

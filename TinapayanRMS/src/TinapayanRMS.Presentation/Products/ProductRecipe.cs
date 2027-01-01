@@ -823,7 +823,7 @@ public sealed class ProductRecipe : ObservableState
         else if (_usageForm.IsFormEditingLines)
         {
             var role = _usageForm.EditingUsageRole
-                ?? throw new BusinessRuleException("Select the sub-recipe's role. It's what the sub-recipe is called.");
+                ?? throw new BusinessRuleException("Select the sub-recipe's role. It is what the sub-recipe is called.");
 
             var lines = IngredientLineRow.CompleteLines(_usageForm.FormLines, role.Name);
             if (lines.Count == 0)

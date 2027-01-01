@@ -95,7 +95,7 @@ public class SubRecipeEditorTests(DatabaseFixture fixture) : PersistenceTestBase
         var flourId = await AddIngredientAsync("Bread Flour", 0.05m);
         var (_, doughId) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
 
-        // Pandesal x 8 takes a tenth of the batch: 25.00 of flour, so 2.50 and the shop's 3% wastage, 2.575; 450 g makes 2.3175.
+        // Pandesal x 8 takes a tenth of the batch: 25.00 of flour, so 2.50 and the business's 3% wastage, 2.575; 450 g makes 2.3175.
         var packId = await AddProductAsync("Pandesal x 8");
         await SaveRecipeAsync(packId, new RecipeDraft([], [new LinkedUsageDraft(doughId, UsageAuthoredField.Yield, 10m)]));
         var flour = (await new RawMaterialRepository(CreateDbContextFactory()).GetByIdAsync(flourId, Cancellation))!;

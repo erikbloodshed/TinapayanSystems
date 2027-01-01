@@ -28,8 +28,8 @@ public class SavedVersionRulesTests
         var reticked = () => SavedVersionRules.EnsureLinesNotSavedSince("House Dough", storedLines: [new(1, 1000m), new(2, 650m)], taken);
 
         regrammed.Should().Throw<SavedSinceException>().WithMessage(
-            "House Dough's lines were saved after you opened this product, so your changes weren't saved. They're still on the form: "
-            + "note them, press Revert to see what was saved, then make yours again.");
+            "House Dough's lines were saved after you opened this product, so your changes were not saved. They are still on the form: "
+            + "note them, press Revert to see what was saved, then make your changes again.");
         reticked.Should().Throw<SavedSinceException>();
     }
 
@@ -41,8 +41,8 @@ public class SavedVersionRulesTests
 
         adopted.Change.Should().Be(new OwnershipChange(12, "Loaf Topping", IsOwnNow: true));
         adopted.Message.Should().Be(
-            "Loaf Topping became this product's own after you opened this product, so your changes weren't saved. They're still on "
-            + "the form: note them, press Revert to see what was saved, then make yours again.");
+            "Loaf Topping became this product's own after you opened this product, so your changes were not saved. They are still on "
+            + "the form: note them, press Revert to see what was saved, then make your changes again.");
         released.Message.Should().StartWith("Loaf Topping moved to the Sub-Recipes screen after you opened this product");
     }
 
@@ -52,7 +52,7 @@ public class SavedVersionRulesTests
         var text = SavedVersionRules.OwnershipShownText(new OwnershipChange(12, "Loaf Topping", IsOwnNow: false));
 
         text.Should().Be(
-            "Loaf Topping moved to the Sub-Recipes screen after you opened this product, so your changes weren't saved. They're "
+            "Loaf Topping moved to the Sub-Recipes screen after you opened this product, so your changes were not saved. They are "
             + "still on the form, which shows Loaf Topping as it is now: press Save again.");
     }
 
@@ -78,8 +78,8 @@ public class SavedVersionRulesTests
         var act = () => SavedVersionRules.EnsureNotSavedSince("Pandesal", storedSavedAt: Opened.AddMinutes(1), openedSavedAt: Opened);
 
         act.Should().Throw<SavedSinceException>().WithMessage(
-            "Someone else saved Pandesal after you opened it, so your changes weren't saved. They're still on the form: note them, "
-            + "open Pandesal again without saving to see what was saved, then make yours again.");
+            "Another user saved Pandesal after you opened it, so your changes were not saved. They are still on the form: note them, "
+            + "open Pandesal again without saving to see what was saved, then make your changes again.");
     }
 
     [Test]
@@ -96,7 +96,7 @@ public class SavedVersionRulesTests
     {
         var act = () => SavedVersionRules.EnsureNotSavedSince("Pandesal", storedSavedAt: Opened, openedSavedAt: null);
 
-        act.Should().NotThrow("a new record, or a caller that isn't a form, has opened nothing");
+        act.Should().NotThrow("a new record, or a caller that is not a form, has opened nothing");
     }
 
     [Test]

@@ -102,7 +102,7 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
 
         state.UsageForm.Sections.UsedElsewhere.Should().Be(300m);
         state.UsageForm.Sections.Users.Should().Equal("Dough");
-        state.UsageForm.Sections.Picks.Should().NotContain(p => p.Section != null, "the dough uses the sponge, so it can't be on the sponge's lines");
+        state.UsageForm.Sections.Picks.Should().NotContain(p => p.Section != null, "the dough uses the sponge, so it cannot be on the sponge's lines");
         state.UsageForm.EditingUsageWeightPerPiece.Should().Be(100m, "one piece of the 100 g the dough leaves");
         state.UsageForm.UsageFormPieceSizeCaption.Should().Be("The yield stays at 1 piece of the 100 g that Dough leaves, if the batch changes.");
         state.UsageForm.UsageFormCostPerPieceText.Should().Be("5.00");
@@ -116,7 +116,7 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
         state.Recipe.PickRecipeTab(Tab(state, "Sponge"));
 
         state.UsageForm.Sections.IsLocked.Should().BeTrue();
-        state.UsageForm.IsFormLinesEditable.Should().BeFalse("a locked section's lines wait until it's unlocked");
+        state.UsageForm.IsFormLinesEditable.Should().BeFalse("a locked section's lines wait until it is unlocked");
         state.UsageForm.UsageFormCostPerPieceText.Should().Be("—");
         state.UsageForm.UsageFormPieceSizeCaption.Should().StartWith("Locked as Dough's ingredient: Dough uses 300 g of it");
         state.Costing.Costs.SubRecipes.Should().Be(3.5m, "the dough's piece, and no piece of the sponge");
@@ -241,7 +241,7 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
         await state.Recipe.RemoveUsageCommand.ExecuteAsync();
 
         state.Recipe.UsageEdits.Should().HaveCount(2);
-        state.ErrorMessage.Should().Be("Dough uses Sponge. Take it off its lines first.");
+        state.ErrorMessage.Should().Be("Dough uses Sponge. Remove it from its lines first.");
     });
 
     [Test]
@@ -326,7 +326,7 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
             () => string.Join(", ", state.UsageForm.Sections.Picks.Where(p => p.Section != null).Select(p => p.Name)));
 
         state.UsageForm.Sections.Picks.Where(p => p.Section != null).Select(p => p.Name).Should().Equal("Sponge (section)", "Filling (section)");
-        state.History.IsDirty.Should().BeFalse("a role's tick isn't an edit of the product");
+        state.History.IsDirty.Should().BeFalse("a role's tick is not an edit of the product");
     });
 
     [Test]
@@ -346,7 +346,7 @@ public class ProductsStateSectionLineTests(DatabaseFixture fixture) : Persistenc
         state.Recipe.PickRecipeTab(Tab(state, "Sponge"));
         await state.SaveCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().StartWith("Sponge can't be on Dough's lines: Settings → Recipe Roles doesn't let a Sponge section go into another.");
+        state.ErrorMessage.Should().StartWith("Sponge cannot be on Dough's lines: Settings → Recipe Roles does not let a Sponge section go into another.");
         (await SavedSectionLinesAsync()).Should().Equal((300m, 1));
     });
 

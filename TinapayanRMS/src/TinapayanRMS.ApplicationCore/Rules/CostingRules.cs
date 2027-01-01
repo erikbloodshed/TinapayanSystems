@@ -9,12 +9,12 @@ public static class CostingRules
     {
         if (laborPercent < 0 || overheadPercent < 0 || administrativePercent < 0)
         {
-            throw new BusinessRuleException("Labor, overhead and administrative percentages can't be negative.");
+            throw new BusinessRuleException("Labor, overhead and administrative percentages cannot be negative.");
         }
 
         if (markupPercent < 0)
         {
-            throw new BusinessRuleException("The markup percentage can't be negative.");
+            throw new BusinessRuleException("The markup percentage cannot be negative.");
         }
     }
 
@@ -50,20 +50,20 @@ public static class CostingRules
     {
         if (floorPercent < 0)
         {
-            throw new BusinessRuleException("The Warn Below % can't be negative.");
+            throw new BusinessRuleException("The Warn Below % cannot be negative.");
         }
     }
 
-    /// <summary>The shop's VAT (CostingDefaults.VatPercent), which every product is priced with: 0 or more.</summary>
+    /// <summary>The business's VAT (CostingDefaults.VatPercent), which every product is priced with: 0 or more.</summary>
     public static void EnsureValidVat(decimal vatPercent)
     {
         if (vatPercent < 0)
         {
-            throw new BusinessRuleException("The VAT percentage can't be negative.");
+            throw new BusinessRuleException("The VAT percentage cannot be negative.");
         }
     }
 
-    /// <summary>The shop-wide Wastage % (CostingDefaults.WastagePercent): 0 to 100, a share of the ingredient cost added on top of it.</summary>
+    /// <summary>The business-wide Wastage % (CostingDefaults.WastagePercent): 0 to 100, a share of the ingredient cost added on top of it.</summary>
     public static void EnsureValidWastage(decimal wastagePercent)
     {
         if (wastagePercent is < 0 or > 100)
@@ -101,7 +101,7 @@ public static class CostingRules
     /// <summary>
     /// Cost-plus pricing: margin is a markup on cost (BaseCost × (1 + Margin%)), and VAT is
     /// added on top of that pre-VAT price (× (1 + VAT%)) as a separate step — never combined
-    /// into one formula, so each input maps to exactly one step a shop owner can check by hand.
+    /// into one formula, so each input maps to exactly one step a business owner can check by hand.
     /// The base cost is the materials — the sub-recipes plus the packaging — plus the wastage, labor,
     /// overhead and administrative costs, each of those a percentage of the sub-recipes alone
     /// (CalculateCostFromSubRecipePercent). The wastage is a cost allowance for what's lost making the

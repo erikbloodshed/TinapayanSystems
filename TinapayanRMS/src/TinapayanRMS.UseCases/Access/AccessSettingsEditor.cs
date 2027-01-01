@@ -8,7 +8,7 @@ namespace TinapayanRMS.UseCases.Access;
 /// The app's password and the idle minutes before the window locks itself (<see cref="AccessSettings"/>), kept in the
 /// database: what the sign-in panel and Settings' Password and Lock page read and write. What's typed is checked by the screens
 /// (PasswordRules) before it's asked for here. A refusal is a <see cref="BusinessRuleException"/>, in words for the
-/// shop's staff.
+/// business's staff.
 /// </summary>
 public interface IAccessSettingsEditor
 {

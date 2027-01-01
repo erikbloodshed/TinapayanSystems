@@ -55,7 +55,7 @@ public class SubRecipesStateUndoTests(DatabaseFixture fixture) : PersistenceTest
         Edit(state, () => state.EditingName = "Renamed");
         state.TryUndo().Should().BeTrue();
 
-        state.Batch.Lines[1].AuthoredBakersPercent.Should().Be(65m, "the percentage was waiting for a base, not thrown away");
+        state.Batch.Lines[1].AuthoredBakersPercent.Should().Be(65m, "the percentage was waiting for a base, not discarded");
 
         state.Batch.Lines[0].IsFormulaBase = true;
         state.Batch.Lines[0].Grams = 2000m;
@@ -121,7 +121,7 @@ public class SubRecipesStateUndoTests(DatabaseFixture fixture) : PersistenceTest
         // A Save reloads what was saved into the form, which is where the history goes.
         await state.SaveCommand.ExecuteAsync();
         state.ErrorMessage.Should().BeNull();
-        state.History.CanUndo.Should().BeFalse("what's saved is the new starting point");
+        state.History.CanUndo.Should().BeFalse("what is saved is the new starting point");
 
         Edit(state, () => state.EditingName = "Renamed again");
         state.History.CanUndo.Should().BeTrue();
@@ -160,7 +160,7 @@ public class SubRecipesStateUndoTests(DatabaseFixture fixture) : PersistenceTest
         state.Batch.ScaleTo = 500m;
 
         await state.Batch.ScaleCommand.ExecuteAsync();
-        state.ErrorMessage.Should().Contain("Nothing is ticked as the base");
+        state.ErrorMessage.Should().Contain("No line is selected as the base");
         state.Batch.Lines.Select(l => l.Grams).Should().Equal(1000m, 200m);
 
         // The flour ticked as the base: 500 g of it, so the sugar is halved too, still 20% of the flour.
@@ -177,7 +177,7 @@ public class SubRecipesStateUndoTests(DatabaseFixture fixture) : PersistenceTest
     {
         var (state, _) = await OpenSavedSubRecipeAsync();
 
-        state.History.IsDirty.Should().BeFalse("the load itself isn't a change");
+        state.History.IsDirty.Should().BeFalse("the load itself is not a change");
         CanSave(state).Should().BeFalse();
 
         Edit(state, () => state.Batch.Lines[0].Grams = 500m);
@@ -247,7 +247,7 @@ public class SubRecipesStateUndoTests(DatabaseFixture fixture) : PersistenceTest
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
 
-        state.EditingRole.Should().NotBeNull("a new form takes the first role once they've loaded");
+        state.EditingRole.Should().NotBeNull("a new form takes the first role once they have loaded");
         CanSave(state).Should().BeFalse();
     });
 
@@ -259,7 +259,7 @@ public class SubRecipesStateUndoTests(DatabaseFixture fixture) : PersistenceTest
 
         await state.LoadCommand.ExecuteAsync();
 
-        CanSave(state).Should().BeFalse("a refresh isn't an edit");
+        CanSave(state).Should().BeFalse("a refresh is not an edit");
     });
 
     /// <summary>Whether the Save button would be enabled: the command's own CanExecute, as the page's button reads it.</summary>
@@ -290,7 +290,7 @@ public class SubRecipesStateUndoTests(DatabaseFixture fixture) : PersistenceTest
         state.Pick(state.View.List.Rows.Single(r => r.Id == subRecipeId));
         await Settle.UntilAsync(state, () => state.Batch.Lines.Count == 2, () => $"lines={state.Batch.Lines.Count}");
 
-        state.History.CanUndo.Should().BeFalse("the load itself isn't a change");
+        state.History.CanUndo.Should().BeFalse("the load itself is not a change");
         return (state, subRecipeId);
     }
 

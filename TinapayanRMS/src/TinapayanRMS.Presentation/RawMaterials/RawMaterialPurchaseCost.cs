@@ -586,17 +586,17 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
             // Compared to the 4 places costs per base unit are shown to: a saved buffered cost comes back cut to its
             // column's 20 places, so a repeating one (170/240) would otherwise read as a hair under an unchanged dearest brand.
             BufferedCostWarningText = Math.Round(buffered, 4, MidpointRounding.AwayFromZero) < Math.Round(cost, 4, MidpointRounding.AwayFromZero)
-                ? $"{char.ToUpperInvariant(source[0])}{source[1..]} now costs more than the buffered cost. Type the Cost Buffer % again to put the buffer back on top."
+                ? $"{char.ToUpperInvariant(source[0])}{source[1..]} now costs more than the buffered cost. Type the Cost Buffer % again to restore the buffer."
                 : string.Empty;
         }
         else
         {
-            PurchaseBufferedCostText = $"Save works it out as {FormatInBufferedCostUnit(RawMaterialRules.BufferedCost(cost, EditingCostBufferPercent ?? 0m))}/{unit}, {source} with the buffer on top.";
+            PurchaseBufferedCostText = $"Save calculates it as {FormatInBufferedCostUnit(RawMaterialRules.BufferedCost(cost, EditingCostBufferPercent ?? 0m))}/{unit}, {source} with the buffer added.";
             BufferedCostWarningText = string.Empty;
         }
 
         PurchaseCostSourceText = isPreferred
-            ? $"From {source}, picked in Basis."
+            ? $"From {source}, selected in Basis."
             : priced.Count > 1
                 ? $"From {costedName ?? "the unnamed brand"}, the highest of {priced.Count} prices."
                 : string.Empty;

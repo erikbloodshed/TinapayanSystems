@@ -4,12 +4,12 @@ namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
 /// A row of Settings' Product Categories table: a category's name and its percentages, each blank (null) for the
-/// shop-wide one, or Costing Defaults'.
+/// business-wide one, or Costing Defaults'.
 /// </summary>
 public sealed class ProductCategoryRow : LookupTableRow<ProductCategory>
 {
     private decimal? _wastagePercent;
-    /// <summary>The Wastage % the category's products are priced with; null (blank) for the shop-wide one.</summary>
+    /// <summary>The Wastage % the category's products are priced with; null (blank) for the business-wide one.</summary>
     public decimal? WastagePercent
     {
         get => _wastagePercent;

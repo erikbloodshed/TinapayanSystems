@@ -437,7 +437,7 @@ public sealed class IngredientLineRow : ObservableRow
 
             if (lines.Any(l => l.Ingredient.Id == ingredient.Id))
             {
-                throw new BusinessRuleException($"{ingredient.Name} is on two lines of {madeInto}. Put its total on one line and delete the other.");
+                throw new BusinessRuleException($"{ingredient.Name} is on two lines of {madeInto}. Enter its total on one line and delete the other.");
             }
 
             lines.Add((ingredient, row.Grams.Value, row.IsFormulaBase, row.AuthoredBakersPercent));
@@ -467,7 +467,7 @@ public sealed class IngredientLineRow : ObservableRow
 
                 if (lines.Any(l => l.Section.Key == section.Key))
                 {
-                    throw new BusinessRuleException($"{section.Name} is on two lines of {madeInto}. Put its total on one line and delete the other.");
+                    throw new BusinessRuleException($"{section.Name} is on two lines of {madeInto}. Enter its total on one line and delete the other.");
                 }
 
                 lines.Add((section, row.Grams.Value, row.AuthoredBakersPercent, position));

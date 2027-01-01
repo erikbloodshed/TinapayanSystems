@@ -95,7 +95,7 @@ public sealed class MmsPrices(
             }
             else if (offered is null || MmsPriceRules.PriceFor(offered, size, price.BaseUnitsPerPack * (contents ?? price.ContentsQuantity) / price.ContentsQuantity) is not { } now)
             {
-                unpriced.Add(offered is null ? $"{material.Name}: {match.Name} isn't in use in TinapayanMMS any more." : $"{material.Name}: {match.Name} has no price in TinapayanMMS yet.");
+                unpriced.Add(offered is null ? $"{material.Name}: {match.Name} is no longer in use in TinapayanMMS." : $"{material.Name}: {match.Name} has no price in TinapayanMMS yet.");
             }
             else if (now != price.Price || size != match.UnitSize)
             {

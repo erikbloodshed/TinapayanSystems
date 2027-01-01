@@ -10,7 +10,7 @@ namespace Tinapayan.Shared.Testing.Components;
 public partial class WordingTests
 {
     /// <summary>The folders whose wording isn't done yet. One is taken out as it's done, and the list only shrinks.</summary>
-    private static readonly string[] NotYet = ["TinapayanRMS", "TinapayanMMS", "TinapayanSMS", "TinapayanBMS"];
+    private static readonly string[] NotYet = ["TinapayanMMS", "TinapayanSMS", "TinapayanBMS"];
 
     /// <summary>What keeps the old words, as the decision says: the comment setup's lines in PostgreSQL's access file are found by.</summary>
     private static readonly string[] Kept = ["# The shop's other PCs, by its setup"];

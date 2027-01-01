@@ -430,7 +430,7 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
     {
         if (History.IsDirty)
         {
-            ErrorMessage = $"Save {HeaderTitle} first, or undo its changes: the new product links it as it's saved.";
+            ErrorMessage = $"Save {HeaderTitle} first, or undo its changes: the new product links it as it is saved.";
             return;
         }
 

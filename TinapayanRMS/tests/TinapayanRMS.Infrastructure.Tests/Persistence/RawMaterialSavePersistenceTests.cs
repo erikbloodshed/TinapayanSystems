@@ -61,7 +61,7 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
         var price = await dbContext.RawMaterialPriceHistories.AsNoTracking().SingleAsync(Cancellation);
         (price.Brand, price.PackUnitId, price.BaseUnitsPerPack, price.ContentsQuantity, price.ContentsUnitId)
             .Should().Be(("Gold", bagId, 25000m, 25000m, (int?)null), "the price's bag holds what was typed with it");
-        price.Date.Should().Be(Today, "a new cost is logged the day it's saved");
+        price.Date.Should().Be(Today, "a new cost is logged the day it is saved");
         price.Price.Should().Be(1250m);
     }
 
@@ -230,7 +230,7 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
         await repository.SaveAsync(MadeIngredient("Simple Syrup", madeCategoryId, 10m, recipeId, syrupId), brandPrices: null, addIns: null, Cancellation);
 
         await using var check = CreateDbContext();
-        (await check.IngredientAddInLines.SingleAsync(Cancellation)).Id.Should().Be(addInId, "the add-in wasn't replaced");
+        (await check.IngredientAddInLines.SingleAsync(Cancellation)).Id.Should().Be(addInId, "the add-in was not replaced");
         (await repository.GetByIdAsync(syrupId, Cancellation))!.CostPerBaseUnit
             .Should().Be(RawMaterialRules.StoredCost(90m / 1012.5m), "recomputed from the recipe and add-in it kept: ₱90 over the 1,125 g less 10% weight loss");
     }

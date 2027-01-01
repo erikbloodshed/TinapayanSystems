@@ -66,7 +66,7 @@ public sealed class CascadeScenario : Scenario
         _editor = _services.GetRequiredService<IRawMaterialEditor>();
 
         var flour = await FixtureRecords.MaterialAsync(_services, FixtureRecords.Flour);
-        Screens.Ensure(flour.Source == RawMaterialSource.Purchased, $"{FixtureRecords.Flour} isn't a purchased material.");
+        Screens.Ensure(flour.Source == RawMaterialSource.Purchased, $"{FixtureRecords.Flour} is not a purchased material.");
         _flourId = flour.Id;
 
         var saved = (await _queries.ReadAsync(_flourId, CancellationToken.None))!;

@@ -47,7 +47,7 @@ public class PrintPaneTests
         window.OnSavePdf = _ => throw new IOException("The file is open in another program.");
         await pane.InvokeAsync(() => ButtonLabelled(pane, "Export to PDF").Click());
 
-        await pane.WaitForAssertionAsync(() => notices.Should().Contain((NoticeKind.Error, "The PDF wasn't saved: The file is open in another program.")));
+        await pane.WaitForAssertionAsync(() => notices.Should().Contain((NoticeKind.Error, "The PDF was not saved: The file is open in another program.")));
     }
 
     [Test]
@@ -59,7 +59,7 @@ public class PrintPaneTests
 
         var pane = context.Render<PrintPane>(parameters => parameters.Add(p => p.Set, Set()));
 
-        pane.FindAll(".print-production").Should().HaveCount(2, "each product says it's a production copy");
+        pane.FindAll(".print-production").Should().HaveCount(2, "each product says it is a production copy");
         pane.FindAll(".print-costing").Should().BeEmpty();
         pane.Find(".print-sheet .print-title p").TextContent.Should().Contain("Production Copy");
     }

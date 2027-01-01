@@ -49,7 +49,7 @@ public class UnitsOfMeasureStateTests(DatabaseFixture fixture) : PersistenceTest
         state.Rows.Select(r => (r.Name, r.Abbreviation)).Should().Equal(("kilogram", "kg"));
 
         state.Rows.Single().Name = "KILOGRAM";
-        state.HasUnsavedChanges.Should().BeFalse("it's saved as the same name");
+        state.HasUnsavedChanges.Should().BeFalse("it is saved as the same name");
     });
 
     [Test]
@@ -71,7 +71,7 @@ public class UnitsOfMeasureStateTests(DatabaseFixture fixture) : PersistenceTest
 
         await state.SaveCommand.ExecuteAsync();
 
-        asked.Should().Equal("Delete 'gram' and 'kilogram'? This can't be undone.");
+        asked.Should().Equal("Delete 'gram' and 'kilogram'? This cannot be undone.");
         (await CreateEditor().GetAllAsync(Cancellation)).Should().BeEmpty();
     });
 }

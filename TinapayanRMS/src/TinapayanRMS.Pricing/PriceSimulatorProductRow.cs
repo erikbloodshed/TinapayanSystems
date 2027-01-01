@@ -35,7 +35,7 @@ public sealed class PriceSimulatorProductRow(Product product, ProductCostSummary
 
     public decimal SimulatedSuggestedPrice => simulated.SellingPrice;
 
-    /// <summary>What the shop charges now, with VAT, as entered on the product; null when none is.</summary>
+    /// <summary>What the business charges now, with VAT, as entered on the product; null when none is.</summary>
     public decimal? CurrentPrice => now.CurrentPrice;
 
     /// <summary>What the current price earns now, as the Products header shows it; null without a current price.</summary>

@@ -24,7 +24,7 @@ public static class CompositeProductRules
     {
         if (productId > 0 && components.Any(c => c.ComponentProductId == productId))
         {
-            throw new BusinessRuleException("A composite product can't contain itself.");
+            throw new BusinessRuleException("A composite product cannot contain itself.");
         }
 
         var notCounted = components.Where(c => c.Quantity < 1).Select(c => c.Name).FirstOrDefault();
@@ -37,7 +37,7 @@ public static class CompositeProductRules
         if (duplicate is not null)
         {
             throw new BusinessRuleException(
-                $"{duplicate.First().Name} is on two lines. Put its quantity on one line and delete the other.");
+                $"{duplicate.First().Name} is on two lines. Enter its quantity on one line and delete the other.");
         }
 
         if (components.Count < MinimumProducts)
@@ -63,13 +63,13 @@ public static class CompositeProductRules
         {
             if (componentId == productId)
             {
-                throw new BusinessRuleException("A composite product can't contain itself.");
+                throw new BusinessRuleException("A composite product cannot contain itself.");
             }
 
             if (Contains(componentId, productId, componentIdsByProductId))
             {
                 throw new BusinessRuleException(
-                    $"{nameOf(componentId)} can't go into {nameOf(productId)}: it already contains {nameOf(productId)}, so {nameOf(productId)} would end up containing itself.");
+                    $"{nameOf(componentId)} cannot go into {nameOf(productId)}: it already contains {nameOf(productId)}, so {nameOf(productId)} would end up containing itself.");
             }
         }
     }
@@ -80,7 +80,7 @@ public static class CompositeProductRules
     /// same, the product that closes the loop bringing nothing there (SavedProductReader).
     /// </summary>
     public static string HoldsItselfText(string name) =>
-        $"{name} holds itself, through the products in it, so its cost leaves out the one that comes round again. Take one of them out of another.";
+        $"{name} holds itself, through the products in it, so its cost leaves out the one that repeats. Remove one of them from another.";
 
     /// <summary>Whether <paramref name="containerId"/> holds <paramref name="targetId"/>, directly or through the composites in it.</summary>
     public static bool Contains(int containerId, int targetId, IReadOnlyDictionary<int, IReadOnlyList<int>> componentIdsByProductId)
@@ -122,7 +122,7 @@ public static class CompositeProductRules
         if (notOwned is not null)
         {
             throw new BusinessRuleException(
-                $"{compositeName} can only have sections in product-owned roles, such as a topping or filling. {notOwned} isn't one: tick Product-owned for it in Settings ▸ Roles, or take that section out.");
+                $"{compositeName} can only have sections in product-owned roles, such as a topping or filling. {notOwned} is not one: select Product-owned for it in Settings ▸ Roles, or remove that section.");
         }
     }
 
@@ -133,8 +133,8 @@ public static class CompositeProductRules
         {
             throw new BusinessRuleException(
                 storedIsComposite
-                    ? "A composite product can't become a single product once it's saved."
-                    : "A product can't become a composite product once it's saved. Make a new composite product instead.");
+                    ? "A composite product cannot become a single product once it is saved."
+                    : "A product cannot become a composite product once it is saved. Make a new composite product instead.");
         }
     }
 
@@ -144,7 +144,7 @@ public static class CompositeProductRules
         if (isComposite && quantityRequired != 1)
         {
             throw new BusinessRuleException(
-                "A composite product is one sellable unit. Say how many of each product go in on its Products table instead.");
+                "A composite product is one sellable unit. Specify how many of each product go in on its Products table instead.");
         }
     }
 

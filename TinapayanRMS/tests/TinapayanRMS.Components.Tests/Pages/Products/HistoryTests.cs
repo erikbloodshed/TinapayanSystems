@@ -26,7 +26,7 @@ public class HistoryTests
         var history = context.Render<History>(parameters => parameters.Add(p => p.State, form));
 
         history.FindAll(".history-table tbody tr").Select(row => row.ClassList.Contains("fill-row") ? "fill" : row.Children[0].TextContent.Trim())
-            .Should().Equal(["2", "1", "fill"], "a version is made by Save, so there's no add row");
+            .Should().Equal(["2", "1", "fill"], "a version is made by Save, so there is no add row");
         history.FindAll(".history-table input").Should().HaveCount(2, "only the notes are typed");
 
         await history.FindAll(".history-table tbody tr")[1].ClickAsync(new());
@@ -34,7 +34,7 @@ public class HistoryTests
         form.VersionHistory.SelectedRow!.Number.Should().Be(1);
 
         await history.FindAll(".history-table input")[1].InputAsync(new() { Value = " Less sugar " });
-        kept.Should().BeEmpty("it's still being typed");
+        kept.Should().BeEmpty("it is still being typed");
         await history.FindAll(".history-table input")[1].BlurAsync(new());
 
         kept.Should().Equal("Less sugar");

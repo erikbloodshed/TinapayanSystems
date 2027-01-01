@@ -14,7 +14,7 @@ namespace TinapayanRMS.Presentation.Tests.Fixtures;
 /// <param name="inner">The test's own factory, which is the unit of work the runs are passed on to.</param>
 public sealed class FailingDbContextFactory(IDbContextFactory<TinapayanRMSDbContext> inner) : IDbContextFactory<TinapayanRMSDbContext>, IUnitOfWork
 {
-    public const string Message = "Simulated: the database didn't answer in time.";
+    public const string Message = "Simulated: the database did not answer in time.";
 
     private volatile bool _fail;
     private volatile TaskCompletionSource? _hold;

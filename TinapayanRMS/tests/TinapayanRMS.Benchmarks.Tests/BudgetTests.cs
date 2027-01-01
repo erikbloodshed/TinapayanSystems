@@ -35,7 +35,7 @@ public sealed class BudgetTests(BudgetDatabases databases)
         var measured = await MeasureAsync(scenario);
         if (ApprovedBudgets.Approving)
         {
-            Environment.GetEnvironmentVariable("CI").Should().BeNullOrEmpty("budgets are approved on a developer's PC, where the change can be read");
+            Environment.GetEnvironmentVariable("CI").Should().BeNullOrEmpty("budgets are approved on a developer's computer, where the change can be read");
             ApprovedBudgets.Approve(measured);
             return;
         }

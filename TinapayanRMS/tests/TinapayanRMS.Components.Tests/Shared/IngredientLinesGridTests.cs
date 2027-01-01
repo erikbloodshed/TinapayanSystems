@@ -59,7 +59,7 @@ public class IngredientLinesGridTests
         grid.FindAll("tbody tr").Select(row => row.ClassList.Contains("fill-row") ? "fill" : row.ClassList.Contains("add-row") ? "add" : "line")
             .Should().Equal("line", "add", "fill");
         grid.FindAll("tbody tr")[0].QuerySelectorAll(".number-field input").Should().HaveCount(2, "its grams and its percentage");
-        grid.FindAll("input[type=checkbox]").Should().ContainSingle("the add row has no tick until it's a line");
+        grid.FindAll("input[type=checkbox]").Should().ContainSingle("the add row has no tick until it is a line");
 
         grid.Render(parameters => parameters.Add(g => g.PercentHeader, "Absolute %").Add(g => g.ShowBase, false));
 

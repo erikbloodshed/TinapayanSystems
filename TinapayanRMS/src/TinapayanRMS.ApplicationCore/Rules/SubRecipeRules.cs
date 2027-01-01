@@ -22,7 +22,7 @@ public static class SubRecipeRules
 
         if (lines.Select(l => l.IngredientId).Distinct().Count() != lines.Count)
         {
-            throw new BusinessRuleException("A sub-recipe can't use the same ingredient more than once — combine it into a single line instead.");
+            throw new BusinessRuleException("A sub-recipe cannot use the same ingredient more than once — combine it into a single line instead.");
         }
 
         // The base is 100% between its lines by definition, so a base line is always given in grams.
@@ -56,7 +56,7 @@ public static class SubRecipeRules
 
         if (lines.Select(l => l.PackagingMaterialId).Distinct().Count() != lines.Count)
         {
-            throw new BusinessRuleException("A packaging set can't use the same material more than once — put its quantity on a single line instead.");
+            throw new BusinessRuleException("A packaging set cannot use the same material more than once — enter its quantity on a single line instead.");
         }
     }
 
@@ -70,7 +70,7 @@ public static class SubRecipeRules
         {
             throw new BusinessRuleException(wasPackaging
                 ? "A packaging set stays in the Packaging role. Make a new sub-recipe for a recipe instead."
-                : "A recipe can't move to the Packaging role. Make a new sub-recipe for a packaging set instead.");
+                : "A recipe cannot move to the Packaging role. Make a new sub-recipe for a packaging set instead.");
         }
     }
 
@@ -97,7 +97,7 @@ public static class SubRecipeRules
         if (ownerName is not null)
         {
             throw new BusinessRuleException(
-                $"{subRecipeName} is {ownerName}'s own, so it can't be linked. Copy it instead: Add Sub-Recipe, then Copy Existing.");
+                $"{subRecipeName} is {ownerName}'s own, so it cannot be linked. Copy it instead: Add Sub-Recipe, then Copy Existing.");
         }
     }
 
@@ -116,7 +116,7 @@ public static class SubRecipeRules
         if (ownerName is not null)
         {
             throw new BusinessRuleException(
-                $"{subRecipeName} is {ownerName}'s own, so a made ingredient can't be made from it. Move it to Sub-Recipes from that product's recipe first.");
+                $"{subRecipeName} is {ownerName}'s own, so a made ingredient cannot be made from it. Move it to Sub-Recipes from that product's recipe first.");
         }
     }
 
@@ -130,7 +130,7 @@ public static class SubRecipeRules
         {
             var one = madeIngredientNames.Count == 1;
             throw new BusinessRuleException(
-                $"{string.Join(", ", madeIngredientNames)} {(one ? "is" : "are")} made from {subRecipeName}, so it can't be deleted. "
+                $"{string.Join(", ", madeIngredientNames)} {(one ? "is" : "are")} made from {subRecipeName}, so it cannot be deleted. "
                 + $"On the Raw Materials screen, make {(one ? "it" : "them")} from another sub-recipe, or delete {(one ? "it" : "them")}, first.");
         }
     }
@@ -194,13 +194,13 @@ public static class SubRecipeRules
         if (role.IsPackaging && role.IsProductOwned)
         {
             throw new BusinessRuleException(
-                $"The {role.Name} role holds packaging sets from the Sub-Recipes screen, so it can't be product-owned.");
+                $"The {role.Name} role holds packaging sets from the Sub-Recipes screen, so it cannot be product-owned.");
         }
 
         if (role.IsPackaging && role.CanGoIntoOtherSections)
         {
             throw new BusinessRuleException(
-                $"The {role.Name} role holds packaging sets from the Sub-Recipes screen, so it can't go into another section.");
+                $"The {role.Name} role holds packaging sets from the Sub-Recipes screen, so it cannot go into another section.");
         }
     }
 
@@ -210,7 +210,7 @@ public static class SubRecipeRules
     /// </summary>
     public static string StillGoesIntoOthersMessage(string roleName, IReadOnlyList<string> productNames) =>
         $"{string.Join(", ", productNames)} {(productNames.Count == 1 ? "has" : "have")} a {roleName} section on another section's lines. "
-        + "Take it off those lines first, then untick Into other sections.";
+        + "Remove it from those lines first, then clear Into other sections.";
 
     /// <summary>
     /// A batch from its lines: TotalWeight = Σ grams; TotalCost = Σ (grams × the line's ingredient cost per gram as given,
@@ -383,7 +383,7 @@ public static class SubRecipeRules
         var trimmed = name.Trim();
         if (otherStandaloneNames.Any(n => string.Equals(n.Trim(), trimmed, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new BusinessRuleException($"There's already a sub-recipe named '{trimmed}'. Give this one its own name.");
+            throw new BusinessRuleException($"There is already a sub-recipe named '{trimmed}'. Give this one its own name.");
         }
     }
 
@@ -410,7 +410,7 @@ public static class SubRecipeRules
 
         if (isNameTaken)
         {
-            throw new BusinessRuleException($"There's already a raw material named '{name}'. Give the made ingredient its own name.");
+            throw new BusinessRuleException($"There is already a raw material named '{name}'. Give the made ingredient its own name.");
         }
     }
 

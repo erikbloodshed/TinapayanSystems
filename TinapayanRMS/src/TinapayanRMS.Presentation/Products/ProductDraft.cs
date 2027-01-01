@@ -21,7 +21,7 @@ public sealed record ProductLists(
     IReadOnlyList<RawMaterial> PackagingMaterials,
     IReadOnlyList<Product> Products)
 {
-    /// <summary>The shop's Units of Measure, whose standard units a packaging line can be typed in.</summary>
+    /// <summary>The business's Units of Measure, whose standard units a packaging line can be typed in.</summary>
     public IReadOnlyList<UnitOfMeasure> UnitsOfMeasure { get; init; } = [];
 }
 
@@ -108,7 +108,7 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
     }
 
     private decimal? _editingCurrentPrice;
-    /// <summary>What the shop charges for one sellable unit now, with VAT (Product.CurrentPrice); null when not entered.</summary>
+    /// <summary>What the business charges for one sellable unit now, with VAT (Product.CurrentPrice); null when not entered.</summary>
     public decimal? EditingCurrentPrice
     {
         get => _editingCurrentPrice;

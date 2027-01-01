@@ -136,14 +136,14 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     }
 
     /// <summary>
-    /// Settings' shop-wide Wastage % set to <paramref name="wastagePercent"/>, which every product is priced with: 3% until
+    /// Settings' business-wide Wastage % set to <paramref name="wastagePercent"/>, which every product is priced with: 3% until
     /// something is saved. The other defaults stay as they are. Set it before the screen or reader that prices a product
     /// reads it.
     /// </summary>
     protected Task SetWastageAsync(decimal wastagePercent) => ChangeDefaultsAsync(defaults => defaults.WastagePercent = wastagePercent);
 
     /// <summary>
-    /// Settings' shop VAT set to <paramref name="vatPercent"/>, which every product is priced with: none until something is
+    /// Settings' business VAT set to <paramref name="vatPercent"/>, which every product is priced with: none until something is
     /// saved. The other defaults stay as they are. Set it before the screen or reader that prices a product reads it.
     /// </summary>
     protected Task SetVatAsync(decimal vatPercent) => ChangeDefaultsAsync(defaults => defaults.VatPercent = vatPercent);

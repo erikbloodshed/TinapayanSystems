@@ -5,7 +5,7 @@ namespace TinapayanRMS.ApplicationCore.Interfaces;
 public interface ICostingDefaultsRepository
 {
     /// <summary>
-    /// The percentages a new product's costing and a new raw material's cost buffer start with, and the shop-wide wastage
+    /// The percentages a new product's costing and a new raw material's cost buffer start with, and the business-wide wastage
     /// every product's costing adds: the costing at zero, the buffer at CostingDefaults.DefaultCostBufferPercent and the
     /// wastage at CostingDefaults.DefaultWastagePercent until they're first saved.
     /// </summary>

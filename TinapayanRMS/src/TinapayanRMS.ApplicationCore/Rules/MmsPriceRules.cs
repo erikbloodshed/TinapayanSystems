@@ -6,7 +6,7 @@ using TinapayanRMS.Domain.Enums;
 namespace TinapayanRMS.ApplicationCore.Rules;
 
 /// <summary>
-/// What a price of TinapayanMMS's comes to on a brand price here (docs/adr/0029): with VAT, as the shop pays it, for this
+/// What a price of TinapayanMMS's comes to on a brand price here (docs/adr/0029): with VAT, as the business pays it, for this
 /// row's own pack, whatever pack the supplier's price is for.
 /// </summary>
 public static class MmsPriceRules
@@ -79,13 +79,13 @@ public static class MmsPriceRules
     {
         if (match.UnitSize <= 0m)
         {
-            throw new BusinessRuleException($"Say how much one unit of \"{match.Name}\" is, above 0.");
+            throw new BusinessRuleException($"Specify how much one unit of \"{match.Name}\" is, above 0.");
         }
     }
 
     /// <summary>Refuses an item of MMS's that another raw material has: it's one thing in the warehouse, so it's one material here.</summary>
     public static BusinessRuleException TakenBy(string match, string material) =>
-        new($"\"{match}\" is matched to {material} already. An item in TinapayanMMS is one raw material here: take it off {material} first.");
+        new($"\"{match}\" is matched to {material} already. An item in TinapayanMMS is one raw material here: remove it from {material} first.");
 
     /// <summary>The change from <paramref name="before"/> to <paramref name="after"/> in percent: 1,180 to 1,239 is 5%.</summary>
     public static decimal ChangePercent(decimal before, decimal after) => PriceChangeRules.ChangePercent(before, after);

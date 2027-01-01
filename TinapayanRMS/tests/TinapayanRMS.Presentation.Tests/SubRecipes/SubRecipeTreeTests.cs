@@ -60,7 +60,7 @@ public class SubRecipeTreeTests
         tree.Refresh(Roles, rows, isFiltered: false);
         tree.Roots.Should().HaveCount(4);
         tree.Folder(Dough.Id)!.IsExpanded.Should().BeTrue("a folder stays as it was left");
-        tree.Folder(Filling.Id)!.IsExpanded.Should().BeFalse("the search didn't show it");
+        tree.Folder(Filling.Id)!.IsExpanded.Should().BeFalse("the search did not show it");
     }
 
     [Test]
@@ -106,8 +106,8 @@ public class SubRecipeTreeTests
         SubRecipeTree.MoveTo(tree.Folder(Sponge.Id), pandesal.SubRecipe).Should().Be(new SubRecipeMove(1, Sponge.Id));
         SubRecipeTree.MoveTo(tree.Find(2), pandesal.SubRecipe).Should().Be(new SubRecipeMove(1, Filling.Id), "onto a sub-recipe is into its folder");
 
-        SubRecipeTree.MoveTo(tree.Folder(Dough.Id), pandesal.SubRecipe).Should().BeNull("it's there already");
-        SubRecipeTree.MoveTo(tree.Folder(Packaging.Id), pandesal.SubRecipe).Should().BeNull("a recipe isn't a packaging set");
+        SubRecipeTree.MoveTo(tree.Folder(Dough.Id), pandesal.SubRecipe).Should().BeNull("it is there already");
+        SubRecipeTree.MoveTo(tree.Folder(Packaging.Id), pandesal.SubRecipe).Should().BeNull("a recipe is not a packaging set");
         SubRecipeTree.MoveTo(tree.Find(3), pandesal.SubRecipe).Should().BeNull();
         SubRecipeTree.MoveTo(tree.Folder(Dough.Id), set.SubRecipe).Should().BeNull("a packaging set stays in the Packaging role");
         SubRecipeTree.MoveTo(null, pandesal.SubRecipe).Should().BeNull();
@@ -140,7 +140,7 @@ public class SubRecipeTreeTests
 
         tree.Refresh(Roles, [RowOf(1, "Pandesal Dough", Dough)], isFiltered: false);
 
-        announced.Should().Be(1, "the tree can't open a folder with nothing in it, and has to be told again once it has rows");
+        announced.Should().Be(1, "the tree cannot open a folder with nothing in it, and has to be told again once it has rows");
 
         tree.Refresh(Roles, [RowOf(1, "Pandesal Dough", Dough), RowOf(2, "Ensaymada Dough", Dough)], isFiltered: false);
 
@@ -189,7 +189,7 @@ public class SubRecipeTreeTests
 
         tree.Refresh(Roles, [], isFiltered: false);
         tree.Roots.Select(r => r.Title).Should().Equal("Sponge", "Dough", "Filling", "Packaging", "New folder");
-        SubRecipeTree.MoveTo(folder, RowOf(1, "Pandesal Dough", Dough).SubRecipe).Should().BeNull("nothing is dropped on a folder that isn't a role yet");
+        SubRecipeTree.MoveTo(folder, RowOf(1, "Pandesal Dough", Dough).SubRecipe).Should().BeNull("nothing is dropped on a folder that is not a role yet");
 
         tree.EndNewFolder();
         tree.PendingFolder.Should().BeNull();
@@ -215,10 +215,10 @@ public class SubRecipeTreeTests
 
         tree.Refresh(Roles, [pandesal], isFiltered: false);
         TitlesIn(dough).Should().Equal("Pandesal Dough", "New sub-recipe");
-        dough.Count.Should().Be(1, "it isn't a sub-recipe until it's saved");
+        dough.Count.Should().Be(1, "it is not a sub-recipe until it is saved");
         tree.Find(0).Should().BeNull();
         SubRecipeTree.MoveTo(row, RowOf(2, "Ube Halaya", Filling).SubRecipe).Should().BeNull("nothing is dropped on it");
-        SubRecipeTree.MoveTo(tree.Folder(Filling.Id), row.SubRecipe).Should().BeNull("and it isn't moved");
+        SubRecipeTree.MoveTo(tree.Folder(Filling.Id), row.SubRecipe).Should().BeNull("and it is not moved");
 
         tree.EndNewSubRecipe();
         tree.PendingSubRecipe.Should().BeNull();

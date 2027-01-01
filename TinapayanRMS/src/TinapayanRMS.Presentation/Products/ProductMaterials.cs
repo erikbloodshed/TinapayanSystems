@@ -9,7 +9,7 @@ namespace TinapayanRMS.Presentation.Products;
 /// <summary>
 /// What the Products view's forms pick materials from, as last loaded, each list merged in place so a picker keeps its
 /// choices (CollectionMerge.MergeFrom): the ingredients for a section's lines, the packaging materials for a packaging
-/// line, and the shop's Units of Measure, whose standard units a packaging line can be typed in.
+/// line, and the business's Units of Measure, whose standard units a packaging line can be typed in.
 /// </summary>
 public sealed class ProductMaterials
 {
@@ -19,7 +19,7 @@ public sealed class ProductMaterials
     /// <summary>The packaging materials only: ingredients never go on a packaging line.</summary>
     public ObservableCollection<RawMaterial> PackagingMaterials { get; } = [];
 
-    /// <summary>The shop's Units of Measure, whose standard units a packaging line can be typed in (PricedPackagingLine.UnitChoices).</summary>
+    /// <summary>The business's Units of Measure, whose standard units a packaging line can be typed in (PricedPackagingLine.UnitChoices).</summary>
     public ObservableCollection<UnitOfMeasure> UnitsOfMeasure { get; } = [];
 
     /// <summary>The lists as <paramref name="read"/> has them.</summary>

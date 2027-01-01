@@ -2,7 +2,7 @@ namespace TinapayanRMS.Domain.Entities;
 
 /// <summary>
 /// Labor, overhead, administrative and markup for one product's selling price. Always independent per product, even for
-/// a derived/linked product (Phase 10) — never live-templated. VAT isn't one of them: it's the shop's
+/// a derived/linked product (Phase 10) — never live-templated. VAT isn't one of them: it's the business's
 /// (CostingDefaults.VatPercent), as the wastage is.
 /// </summary>
 public sealed class CostingParameters

@@ -8,8 +8,8 @@ public sealed class ProductCategory
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
-    /// The Wastage % its products are priced with in place of the shop-wide one (CostingDefaults.WastagePercent), 0 to 100;
-    /// null for the shop-wide one.
+    /// The Wastage % its products are priced with in place of the business-wide one (CostingDefaults.WastagePercent), 0 to 100;
+    /// null for the business-wide one.
     /// </summary>
     public decimal? WastagePercent { get; set; }
 

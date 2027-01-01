@@ -1,8 +1,8 @@
 @using TinapayanRMS.Domain.Enums
 @inherits ScreenBase<PrintingState>
 
-@* How printouts are laid out, kept in the database for every computer the shop prints from (PrintSettings): the paper,
-   which way up and the margins; then what's on each printout: the shop's heading and the note at each page's foot, the
+@* How printouts are laid out, kept in the database for every computer the business prints from (PrintSettings): the paper,
+   which way up and the margins; then what's on each printout: the business's heading and the note at each page's foot, the
    type's size, and what's left out. Print, Export to PDF and the Price Simulator's report all use it; one Save, at the foot, keeps both
    cards. *@
 <div class="card-wrap">
@@ -28,17 +28,17 @@
     <section class="card fixed-card">
         <h2 class="section-header">On Each Printout</h2>
 
-        <FormRow Label="Shop Name" For="shop-name">
-            <TextField ID="shop-name" @bind-Value="State!.EditingShopName" />
+        <FormRow Label="Business Name" For="business-name">
+            <TextField ID="business-name" @bind-Value="State!.EditingShopName" />
         </FormRow>
-        <FormRow Label="Address Line" For="shop-address">
-            <TextField ID="shop-address" @bind-Value="State!.EditingShopAddress" Tooltip="Address or phone" />
+        <FormRow Label="Address Line" For="business-address">
+            <TextField ID="business-address" @bind-Value="State!.EditingShopAddress" Tooltip="Address or phone" />
         </FormRow>
         <FormRow Label="Logo">
             <div class="print-logo-row">
                 @if (State!.LogoSource is { } logo)
                 {
-                    <img class="print-logo-preview" src="@logo" alt="The shop's logo" />
+                    <img class="print-logo-preview" src="@logo" alt="The business's logo" />
                 }
                 else
                 {

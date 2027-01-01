@@ -54,7 +54,7 @@ public class SecurityStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
         state.NewPassword = "ensaymada";
         state.Confirmation = "ensaymada";
         await state.ChangePasswordCommand.ExecuteAsync();
-        state.ErrorMessage.Should().Be("That isn't the current password.");
+        state.ErrorMessage.Should().Be("That is not the current password.");
 
         state.CurrentPassword = "pandesal 6am";
         state.NewPassword = "ensaymada";

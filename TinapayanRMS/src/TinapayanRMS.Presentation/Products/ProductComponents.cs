@@ -135,7 +135,7 @@ public sealed class ProductComponents : ObservableState, IDisposable
         {
             // Nothing awaits this read, so what went wrong is shown rather than lost. The line stays unpriced, and the
             // next LoadCommand reads it again.
-            _host.ShowFailure(ex, "Couldn't read what a product in the Products table costs");
+            _host.ShowFailure(ex, "Could not read what a product in the Products table costs");
         }
         finally
         {

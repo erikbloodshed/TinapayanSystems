@@ -90,7 +90,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         {
             if (rolePassword != RolePassword)
             {
-                throw new BusinessRuleException("That isn't the password of TinapayanRMS's PostgreSQL account, tinapayanrms.");
+                throw new BusinessRuleException("That is not the password of TinapayanRMS's PostgreSQL account, tinapayanrms.");
             }
 
             Access = ServerAccess.Ready;
@@ -196,8 +196,8 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         state.Password = "pandesal 7am";
         await state.SignInCommand.ExecuteAsync();
-        state.ErrorMessage.Should().Be("Wrong password.");
-        state.Password.Should().BeEmpty("what's typed is cleared after every try");
+        state.ErrorMessage.Should().Be("Incorrect password.");
+        state.Password.Should().BeEmpty("what is typed is cleared after every try");
 
         for (var i = 1; i < AppLock.WrongTriesBeforeWait; i++)
         {
@@ -205,7 +205,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
             await state.SignInCommand.ExecuteAsync();
         }
 
-        state.ErrorMessage.Should().Be("Wrong password. Too many attempts. Wait 30 seconds.");
+        state.ErrorMessage.Should().Be("Incorrect password. Too many attempts. Wait 30 seconds.");
 
         // Even the right one waits: the clock hasn't moved.
         state.Password = "pandesal 6am";
@@ -281,7 +281,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         await state.LoadCommand.ExecuteAsync();
 
-        state.IsLoaded.Should().BeFalse("the password isn't read from a database this copy can't use");
+        state.IsLoaded.Should().BeFalse("the password is not read from a database this copy cannot use");
         state.ErrorMessage.Should().Be(BackupTexts.Words.DatabaseFromLaterVersionText);
         appLock.IsLocked.Should().BeTrue();
 
@@ -327,7 +327,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         state.ServerPassword = "postgres 17";
         await state.SetUpServerCommand.ExecuteAsync();
         state.ErrorMessage.Should().Be(ServerAccount.WrongSuperuserPasswordText);
-        state.ServerPassword.Should().BeEmpty("what's typed is cleared after every try");
+        state.ServerPassword.Should().BeEmpty("what is typed is cleared after every try");
         state.IsSettingUpServer.Should().BeTrue();
 
         state.ServerPassword = TestServer.SuperuserPassword;
@@ -355,7 +355,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         state.ServerPassword = "made here";
         await state.SetUpServerCommand.ExecuteAsync();
-        state.ErrorMessage.Should().StartWith("That isn't the password");
+        state.ErrorMessage.Should().StartWith("That is not the password");
         state.NeedsRolePassword.Should().BeTrue();
 
         state.ServerPassword = TestServer.RolePassword;

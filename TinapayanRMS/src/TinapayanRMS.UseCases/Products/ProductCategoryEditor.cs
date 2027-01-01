@@ -10,7 +10,7 @@ namespace TinapayanRMS.UseCases.Products;
 /// <summary>
 /// What the Products forms' Category picker does, adding a category typed into it, and Settings' Product Categories table
 /// (<see cref="ILookupTableEditor{TItem}"/>), whose Save writes every changed row at once; deleting a category leaves its
-/// products uncategorized. A refusal is a <see cref="BusinessRuleException"/>, in words for the shop's staff.
+/// products uncategorized. A refusal is a <see cref="BusinessRuleException"/>, in words for the business's staff.
 /// </summary>
 public interface IProductCategoryEditor : ILookupTableEditor<ProductCategory>
 {

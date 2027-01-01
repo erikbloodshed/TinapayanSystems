@@ -145,8 +145,8 @@
     private ProductCostSummary Costs => State.Costing.Costs;
 
     private string CurrentPriceTooltip => Costs.CurrentPrice is null
-        ? $"No current price yet: type what the shop charges, {State.Costing.CostUnitCaption.ToLowerInvariant()} with VAT, in Current Price above to compare."
-        : $"What the shop charges now, {State.Costing.CostUnitCaption.ToLowerInvariant()} with VAT (Current Price above), and what it earns once VAT is taken out.";
+        ? $"No current price yet: enter the selling price, {State.Costing.CostUnitCaption.ToLowerInvariant()} VAT-inclusive, in Current Price above to compare."
+        : $"The current selling price, {State.Costing.CostUnitCaption.ToLowerInvariant()} VAT-inclusive (Current Price above), and what it earns net of VAT.";
 
     // Red when the price doesn't cover the base cost, amber when it earns less than the Markup Metric, as the header's Markup %.
     private string CurrentMarkupClass => Costs.IsCurrentPriceBelowCost ? "figure-error" : Costs.IsBelowTargetMarkup ? "figure-warning" : "";
@@ -156,6 +156,6 @@
     private static string PercentBefore(decimal percent) => $"({percent:N1}%) ";
 
     private string? CurrentMarkupTooltip => Costs.IsCurrentPriceBelowCost
-        ? "The current price doesn't cover the base cost."
+        ? "The current price does not cover the base cost."
         : Costs.BelowTargetMarkupText;
 }

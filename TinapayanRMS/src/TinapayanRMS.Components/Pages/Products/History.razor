@@ -94,10 +94,10 @@
             Edit = row => @<TextField Value="@row.Note" ValueChanged="v => _drafts[row] = v" OnLeave="() => CommitNote(row)" OnEnter="() => CommitNote(row)"
                                       CssClass="cell-field" Tooltip="Reason for this version" />,
         },
-        FigureColumn.Money<ProductVersionRow>("Base Cost Then", r => r.BaseCostThen),
-        FigureColumn.Money<ProductVersionRow>("Suggested Price Then", r => r.SuggestedPriceThen),
-        FigureColumn.Money<ProductVersionRow>("Base Cost Today", r => r.BaseCostToday),
-        FigureColumn.Money<ProductVersionRow>("Suggested Price Today", r => r.SuggestedPriceToday),
+        FigureColumn.Money<ProductVersionRow>("Previous Base Cost", r => r.BaseCostThen),
+        FigureColumn.Money<ProductVersionRow>("Previous Suggested Price", r => r.SuggestedPriceThen),
+        FigureColumn.Money<ProductVersionRow>("Current Base Cost", r => r.BaseCostToday),
+        FigureColumn.Money<ProductVersionRow>("Current Suggested Price", r => r.SuggestedPriceToday),
         FigureColumn.Money<ProductVersionRow>("Current Price", r => r.CurrentPrice),
     ];
 

@@ -80,8 +80,8 @@ public class StandaloneSubRecipePersistenceTests(DatabaseFixture fixture) : Pers
         var act = () => SaveStandaloneAsync(" glaze ", roleId, [(sugarId, 50m)]);
         var productsName = () => SaveStandaloneAsync("cream loaf glaze", roleId, [(sugarId, 50m)]);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a sub-recipe named 'glaze'*");
-        await productsName.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a sub-recipe named 'cream loaf glaze'*");
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a sub-recipe named 'glaze'*");
+        await productsName.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a sub-recipe named 'cream loaf glaze'*");
     }
 
     [Test]
@@ -136,7 +136,7 @@ public class StandaloneSubRecipePersistenceTests(DatabaseFixture fixture) : Pers
         var usage = (await CreateUsageRepository().GetForProductAsync(productId, Cancellation)).Should().ContainSingle().Subject;
         usage.SubRecipeId.Should().Be(glazeId);
         usage.AuthoredValue.Should().Be(5m);
-        (await SubRecipeTotalsAsync(usage.SubRecipeId)).TotalWeight.Should().Be(200m, "a link reads the sub-recipe as it's saved now");
+        (await SubRecipeTotalsAsync(usage.SubRecipeId)).TotalWeight.Should().Be(200m, "a link reads the sub-recipe as it is saved now");
         (await CreateRepository().GetStandaloneLinkedByAsync(Cancellation))[glazeId].Select(p => p.Name).Should().Equal("Cream Loaf");
     }
 

@@ -119,7 +119,7 @@ You'll be productive sooner if you're comfortable with the following.
 | AwesomeAssertions | `Should()` assertions. It's a fork of FluentAssertions 7, with the same API. | `tests/` |
 | Respawn | Resetting a database between tests | The test fixtures |
 | MSBuild | `../Directory.Build.props`, Central Package Management | The build |
-| The domain | Recipe costing in a bakery: bills of materials, yield, wastage, baker's percentage, cost-plus pricing | Read the user manual's [Key ideas](user-manual.md#1-key-ideas) and [How costs are worked out](user-manual.md#12-how-costs-are-worked-out) |
+| The domain | Recipe costing in a bakery: bills of materials, yield, wastage, baker's percentage, cost-plus pricing | Read the user manual's [Key ideas](user-manual.md#1-key-ideas) and [How costs are worked out](user-manual.md#12-how-costs-are-calculated) |
 
 ### Software
 
@@ -670,7 +670,7 @@ The database's messages say what kind of thing went wrong, never which rule. So 
 
 ## 7. Costing
 
-Before you change any cost path, read the user manual's [How costs are worked out](user-manual.md#12-how-costs-are-worked-out), which has worked examples, and PLAN.md's [Reactive Costing Cascade](../PLAN.md#reactive-costing-cascade).
+Before you change any cost path, read the user manual's [How costs are worked out](user-manual.md#12-how-costs-are-calculated), which has worked examples, and PLAN.md's [Reactive Costing Cascade](../PLAN.md#reactive-costing-cascade).
 
 ### Stored and computed costs
 
@@ -1517,7 +1517,7 @@ Respawn picks up the new table by itself.
 3. If the figure is stored, make sure every write path that can change one of its inputs recomputes it, and that the propagator does too. If it's computed on read, the Rules change is enough: `SavedProductReader` and the screens share it.
 4. Extend `ReactiveCostCascadeTests` with the end-to-end case.
 5. Run [the costing golden master](#the-costing-golden-master). If the change is meant to move figures, approve them and read the diff of what moved.
-6. Update the user manual's [How costs are worked out](user-manual.md#12-how-costs-are-worked-out), including its worked example, in the same change.
+6. Update the user manual's [How costs are worked out](user-manual.md#12-how-costs-are-calculated), including its worked example, in the same change.
 7. Record the decision in PLAN.md.
 
 ### Add a screen

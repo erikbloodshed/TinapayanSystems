@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <!-- The app: a .NET MAUI Blazor Hybrid window that draws the screens (TinapayanRMS.Components) in its WebView2. Its
-       wwwroot is the host page alone, which links the screens' styles and scripts from their library. Windows only. Ported from the TinapayanRMS_Web repo's on 2026-11-07, without its shop accounts or its Mac target. -->
+       wwwroot is the host page alone, which links the screens' styles and scripts from their library. Windows only. Ported from the TinapayanRMS_Web repo's on 2026-11-07, without its business accounts or its Mac target. -->
   <PropertyGroup>
     <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
     <OutputType>Exe</OutputType>

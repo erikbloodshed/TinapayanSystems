@@ -110,7 +110,7 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
 
         state.ErrorMessage.Should().BeNull();
         shown.Should().Be(_folder);
-        existed.Should().BeTrue("File Explorer opens somewhere else on a folder that isn't there");
+        existed.Should().BeTrue("File Explorer opens somewhere else on a folder that is not there");
     });
 
     [Test]
@@ -158,7 +158,7 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
         asked.Should().StartWith("Restore the backup taken ").And.Contain("A safety backup is taken first.");
         (await CategoryNamesAsync()).Should().Equal("Breads", "Cakes");
         _restarts.Should().BeEmpty();
-        _backups.List().Should().ContainSingle("no safety backup is taken for a restore that doesn't happen");
+        _backups.List().Should().ContainSingle("no safety backup is taken for a restore that does not happen");
     });
 
     [Test]
@@ -211,7 +211,7 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
         _backups.List().Should().BeEmpty();
     });
 
-    // Settings → Start Over, here for the real backups and database it takes.
+    // Settings → Reset Database, here for the real backups and database it takes.
     private StartOverState CreateStartOver() => new(new BackupLibrary(_backups, new AccessSettingsRepository(_database.CreateDbContextFactory())), _restarts.Add, new LoggerConfiguration().CreateLogger());
 
     [Test]
@@ -240,7 +240,7 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
         prompts.Select(p => (p.Label, p.Password)).Should().Equal(("Database name", false), ("Password", true));
         (await CategoryNamesAsync()).Should().BeEmpty();
         (await new AccessSettingsRepository(_database.CreateDbContextFactory()).GetAsync(Cancellation)).HasPassword
-            .Should().BeFalse("the password goes with everything else, and the app asks for a new one");
+            .Should().BeFalse("the password goes with everything else, and the application asks for a new one");
         var safety = _backups.List().Should().ContainSingle().Which;
         safety.Kind.Should().Be(BackupKind.BeforeStartOver);
         _restarts.Should().Equal(StartOverState.DoneText(_database.Name, safety));
@@ -257,10 +257,10 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
 
         await state.StartOverCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be("That isn't the app's password, so nothing was changed.");
+        state.ErrorMessage.Should().Be("That is not the application's password, so nothing was changed.");
         (await CategoryNamesAsync()).Should().Equal("Breads");
         _restarts.Should().BeEmpty();
-        _backups.List().Should().BeEmpty("no safety backup is taken for a start over that doesn't happen");
+        _backups.List().Should().BeEmpty("no safety backup is taken for a start over that does not happen");
     });
 
     [Test]
@@ -317,7 +317,7 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
         }
 
         (await CategoryNamesAsync()).Should().Equal("Breads", "Cakes");
-        _restarts.Should().BeEmpty("the open database wasn't restored over");
+        _restarts.Should().BeEmpty("the open database was not restored over");
     });
 
     [Test]

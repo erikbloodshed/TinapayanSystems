@@ -5,7 +5,7 @@ using TinapayanRMS.Tests.Common.Fixtures;
 namespace TinapayanRMS.Benchmarks.Scenarios;
 
 /// <summary>
-/// The databases a run measures on: the golden master's anonymized copy of the shop's data (Golden/costing-fixture.backup),
+/// The databases a run measures on: the golden master's anonymized copy of the business's data (Golden/costing-fixture.backup),
 /// restored as a backup is restored (Copy In, then Restore, which brings it up to this build's migrations), and a copy of
 /// it for the scenarios that write, so a write never moves what the reads read. Named tinapayanrms_bench_ (BenchServer),
 /// and dropped again as the run ends; the clean command drops what a killed run left (<see cref="LeftoversAsync"/>).

@@ -17,7 +17,7 @@ public class MmsPriceRulesTests
         MmsPriceRules.PriceFor(Bag(1180m), 1000m, 25000m).Should().Be(1321.60m, "a 25 kg bag, with 12% VAT");
         MmsPriceRules.PriceFor(Bag(1180m), 1000m, 1000m).Should().Be(52.864m, "a kilogram of it, not to the centavo");
         MmsPriceRules.PriceFor(Bag(1180m), 1000m, 1m).Should().Be(0.0529m, "a gram of it, to 4 places");
-        MmsPriceRules.PriceFor(Bag(1180m, vat: 0m), 1000m, 25000m).Should().Be(1180m, "the supplier isn't registered for VAT");
+        MmsPriceRules.PriceFor(Bag(1180m, vat: 0m), 1000m, 25000m).Should().Be(1180m, "the supplier is not registered for VAT");
         MmsPriceRules.PriceFor(new(1, "Ribbons", "roll", 100m, 50m, 12m, null), 1000m, 10m).Should().Be(0.0056m, "a centimetre of a 100 m roll: to the centavo it would be nearly twice as much");
         MmsPriceRules.PriceFor(new(1, "Farm", "tray", 1m, 235m, 0m, null), 1500m, 1500m).Should().Be(235m, "a tray MMS counts in trays holds 1,500 g here");
     }
@@ -77,7 +77,7 @@ public class MmsPriceRulesTests
         var inch = new UnitOfMeasure { Name = "inch", Abbreviation = "in" };
         var millimeter = new UnitOfMeasure { Name = "millimeter", Abbreviation = "mm" };
         var piece = new UnitOfMeasure { Name = "piece", Abbreviation = "pc" };
-        var roll = new MmsMatch(1, 2, "Tape · Shop", "roll", 50000m, true);
+        var roll = new MmsMatch(1, 2, "Tape · Business", "roll", 50000m, true);
 
         MmsPriceRules.UnitSizeOf(One("roll", length: new(50000m, "mm")), RawMaterialType.Packaging, foot)!.Value.Size.Should().Be(164.042m, "as 50 m is");
         MmsPriceRules.Rebased(roll, millimeter, RawMaterialType.Packaging, inch).Should().Be(1968.5039m);

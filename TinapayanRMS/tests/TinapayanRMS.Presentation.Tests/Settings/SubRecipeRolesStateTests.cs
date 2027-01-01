@@ -97,7 +97,7 @@ public class SubRecipeRolesStateTests(DatabaseFixture fixture) : PersistenceTest
         state.ErrorMessage.Should().BeNull();
         asked.Should().ContainSingle().Which.Should().StartWith("Make Filling product-owned?")
             .And.Contain("Stop making Topping product-owned?")
-            .And.EndWith("Delete the 'Glaze' role? This can't be undone.");
+            .And.EndWith("Delete the 'Glaze' role? This cannot be undone.");
         (await new SubRecipeRoleRepository(CreateDbContextFactory()).GetAllAsync(Cancellation)).Select(r => (r.Name, r.IsProductOwned))
             .Should().Equal(("Filling", true), ("Topping", false));
     });

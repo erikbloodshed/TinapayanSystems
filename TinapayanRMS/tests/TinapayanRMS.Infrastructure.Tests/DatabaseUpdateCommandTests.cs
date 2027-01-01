@@ -93,7 +93,7 @@ public sealed class DatabaseUpdateCommandTests(DatabaseFixture fixture) : IAsync
     {
         var database = await CreateDatabaseAsync();
         var migrations = await MigrationsAsync(database);
-        Skip.When(migrations.Length < 2, "There's only one migration so far, so no earlier version of the database.");
+        Skip.When(migrations.Length < 2, "There is only one migration so far, so no earlier version of the database.");
         await using (var dbContext = database.CreateDbContext())
         {
             await dbContext.GetService<IMigrator>().MigrateAsync(migrations[^2], cancellationToken: Cancellation);

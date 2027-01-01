@@ -371,7 +371,7 @@ public static class ProductVersionRules
     }
 
     /// <summary>
-    /// What changed from <paramref name="older"/> to <paramref name="newer"/> in what the shop prices every product with
+    /// What changed from <paramref name="older"/> to <paramref name="newer"/> in what the business prices every product with
     /// rather than in the product, so the price a version shows moves with nothing in <see cref="Changes"/> to say why: the
     /// VAT, and the wastage (Settings', or its category's). Shown with its changes, never counted as one: a Save records no
     /// version for these alone.

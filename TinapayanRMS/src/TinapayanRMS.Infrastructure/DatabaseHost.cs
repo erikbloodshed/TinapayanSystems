@@ -103,7 +103,7 @@ public static class DatabaseHost
     /// The app's --update-database (docs/adr/0023, <see cref="DatabaseUpdateCommand"/>) on <paramref name="configuration"/>'s
     /// database: the installed one, never a Windows user's choice in Settings → Databases.
     /// </summary>
-    /// <param name="backupsFolder">Where the Before update backup goes: the shop's backups folder, or a test's.</param>
+    /// <param name="backupsFolder">Where the Before update backup goes: the business's backups folder, or a test's.</param>
     public static async Task<int> UpdateDatabaseAsync(
         IConfiguration configuration, string backupsFolder, TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {

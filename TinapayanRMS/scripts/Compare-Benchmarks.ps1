@@ -4,14 +4,14 @@
     slower: the screens' reads, the costing, the cost cascade, the screen states, and the start.
 
 .DESCRIPTION
-    Both builds are timed on the same data, the golden master's anonymized copy of the shop's, in processes that alternate
+    Both builds are timed on the same data, the golden master's anonymized copy of the business's, in processes that alternate
     between the two (base, head, then head, base), so whatever the PC is doing meanwhile falls on both alike: timings
     taken minutes apart on this laptop aren't comparable (docs/adr/0008).
 
       Benchmarks  tests/TinapayanRMS.Benchmarks' scenarios, warm, timed by BenchmarkDotNet: -Rounds processes a side.
       Startup     the app's start without its window, cold, one sample a process (startup sample): -StartupRuns pairs.
                   Each stage's time, and what the start took in SQL commands, methods compiled, assemblies and memory.
-      Window      with -Window: the published app's own start, as the shop starts it: -WindowRuns pairs. When its window
+      Window      with -Window: the published app's own start, as the business starts it: -WindowRuns pairs. When its window
                   showed, when its page began, when the sign-in panel could be typed into, how long the first screen
                   took to show once signed in, and the page's JS heap. A window opens on the mouse's monitor at each
                   start for a moment before it's moved off the desktop, and can take the keyboard: run it while you
@@ -349,7 +349,7 @@ else {
             & git -C $repo worktree add --detach --quiet $tree $sha
         }
         if ($LASTEXITCODE -ne 0) { throw "Couldn't check $Spec out in $tree." }
-        # The worktree holds the whole repository, the shop's other systems too: the app is its folder in it.
+        # The worktree holds the whole repository, the business's other systems too: the app is its folder in it.
         $folder = (& git -C $repo rev-parse --show-prefix).Trim().TrimEnd('/')
         $appTree = if ($folder) { Join-Path $tree $folder } else { $tree }
         [pscustomobject]@{ Key = $Key; Tree = $appTree; Name = "$Spec ($(& git -C $repo log -1 --format='%h %s' $sha))" }

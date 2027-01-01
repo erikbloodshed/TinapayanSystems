@@ -4,7 +4,7 @@ namespace TinapayanRMS.Setup;
 
 /// <summary>
 /// TinapayanRMS as its setup installs it (docs/adr/0023, the repository's docs/adr/0003): everything TinapayanRMS-Setup.exe
-/// knows of its app. The names are the shop's installs' for good: a new one would leave the old behind on its PCs.
+/// knows of its app. The names are the business's installs' for good: a new one would leave the old behind on its PCs.
 /// </summary>
 public static class TinapayanRMSApp
 {

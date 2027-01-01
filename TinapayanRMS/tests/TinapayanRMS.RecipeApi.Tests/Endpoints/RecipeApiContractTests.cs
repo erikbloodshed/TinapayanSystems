@@ -86,7 +86,7 @@ public class RecipeApiContractTests(DatabaseFixture fixture) : PersistenceTestBa
             var body = await client.GetStringAsync(route.Replace("{id}", mixId.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal), Cancellation);
             using var json = JsonDocument.Parse(body);
 
-            FieldsOf(json.RootElement).Should().BeEquivalentTo(fields, $"{route} is what the other apps were written against");
+            FieldsOf(json.RootElement).Should().BeEquivalentTo(fields, $"{route} is what the other applications were written against");
         }
     }
 

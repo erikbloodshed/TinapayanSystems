@@ -1,13 +1,13 @@
 @inherits ScreenBase<StartOverState>
 
-@* Settings → Start Over: the database emptied, after it asks and the database's name and the app's password are typed, in
+@* Settings → Reset Database: the database emptied, after it asks and the database's name and the app's password are typed, in
    the Prompts dialog. On a page of its own, so nothing used every day is beside it. *@
 <div class="card-wrap">
     <section class="card fixed-card clears-data-card">
         <h2 class="section-header">Empty the Database</h2>
         <p class="caption">Deletes all data and the password. A backup is taken first.</p>
         <div class="button-row form-extra">
-            <CommandButton Command="State!.StartOverCommand" Icon="AppIcon.Delete" Label="Start Over…" />
+            <CommandButton Command="State!.StartOverCommand" Icon="AppIcon.Delete" Label="Reset Database…" />
             @if (State!.BusyText is { } busy)
             {
                 <span class="busy-text"><span class="busy-spinner" aria-hidden="true"></span>@busy</span>

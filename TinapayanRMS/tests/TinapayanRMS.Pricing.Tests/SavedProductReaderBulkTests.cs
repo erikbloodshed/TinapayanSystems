@@ -43,7 +43,7 @@ public class SavedProductReaderBulkTests(DatabaseFixture fixture) : PersistenceT
             forTen = counter.Commands;
         }
 
-        forThree.Should().BeGreaterThan(5, "it counted the reads it's comparing");
+        forThree.Should().BeGreaterThan(5, "it counted the reads it is comparing");
         forTen.Should().Be(forThree, "the products are read together, one query a kind of thing rather than a product");
         forTen.Should().BeLessThan(15);
     }
@@ -160,7 +160,7 @@ public class SavedProductReaderBulkTests(DatabaseFixture fixture) : PersistenceT
         details[aId].Components.Select(c => (c.Component.ComponentProductId, c.RecipeCostAt(CostBasis.Buffered)))
             .Should().Equal((breadIds[0], 2.5m), (breadIds[1], 2.5m), (bId, 5m));
         details[bId].Components.Select(c => (c.Component.ComponentProductId, c.RecipeCostAt(CostBasis.Buffered)))
-            .Should().Equal([(breadIds[0], 2.5m), (breadIds[1], 2.5m), (aId, 0m)], "Box A, read first, is the one that comes round again");
+            .Should().Equal([(breadIds[0], 2.5m), (breadIds[1], 2.5m), (aId, 0m)], "Box A, read first, is the one that repeats");
         (details[aId].HoldsItself, details[bId].HoldsItself, details[breadIds[0]].HoldsItself).Should().Be((true, true, false));
 
         var all = await CreateReader().ReadAllAsync(await products.GetAllAsync(Cancellation), CostBasis.Buffered, Cancellation);
@@ -207,7 +207,7 @@ public class SavedProductReaderBulkTests(DatabaseFixture fixture) : PersistenceT
         var details = await CreateReader().ReadDetailsAsync(productIds, Cancellation);
 
         details[productIds[0]].WastagePercent.Should().Be(10m);
-        details[productIds[1]].WastagePercent.Should().Be(CostingDefaults.DefaultWastagePercent, "no category: Settings' shop-wide one");
+        details[productIds[1]].WastagePercent.Should().Be(CostingDefaults.DefaultWastagePercent, "no category: Settings' business-wide one");
     }
 
     [Test]

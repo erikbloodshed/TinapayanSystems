@@ -298,7 +298,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         var act = () => SaveAsync(Linked("Egg White", categoryId, meringueId, weightShare: 70m, costShare: 30m, id: whiteId));
 
         await act.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("Egg White can't be costed from Meringue Base: Meringue Base is already costed from Egg White*");
+            .WithMessage("Egg White cannot be costed from Meringue Base: Meringue Base is already costed from Egg White*");
     }
 
     [Test]
@@ -312,7 +312,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
         var act = () => SetRecipeLinesAsync(eggMixId, [(mixWhiteId, 100m)]);
 
         await act.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("Egg Mix can't be costed from Egg Mix White: Egg Mix White is already costed from Egg Mix*");
+            .WithMessage("Egg Mix cannot be costed from Egg Mix White: Egg Mix White is already costed from Egg Mix*");
     }
 
     [Test]
@@ -338,7 +338,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
 
         // Refused before the foreign key would, naming the part: the key's own refusal says only "in use elsewhere".
         (await act.Should().ThrowAsync<BusinessRuleException>()).Which.Message
-            .Should().Be("Egg can't be deleted while it's used: Egg White (linked to it). Take it out of them first.");
+            .Should().Be("Egg cannot be deleted while it is used: Egg White (linked to it). Remove it from them first.");
     }
 
     private async Task<int> TrayUnitOfMeasureIdAsync()

@@ -158,7 +158,7 @@ public class ProductTreeTests
 
         tree.Refresh(AllFolders, [ProductOf(1, "Bibingka", Holiday)], isFiltered: false);
         Folder(tree, Holiday.Id).IsExpanded.Should().BeTrue("a folder stays as it was left");
-        Folder(tree, Cakes.Id).IsExpanded.Should().BeFalse("the filter didn't show it");
+        Folder(tree, Cakes.Id).IsExpanded.Should().BeFalse("the filter did not show it");
     }
 
     [Test]
@@ -214,7 +214,7 @@ public class ProductTreeTests
 
         tree.Top.Children.Should().Contain(cakes);
         cakes.IsExpanded.Should().BeTrue();
-        told.Should().Contain(nameof(ProductFolderNode.IsExpanded), "the tree doesn't read it for a folder shown again unless told");
+        told.Should().Contain(nameof(ProductFolderNode.IsExpanded), "the tree does not read it for a folder shown again unless told");
     }
 
     [Test]
@@ -232,7 +232,7 @@ public class ProductTreeTests
 
         tree.Refresh(AllFolders, [ProductOf(1, "Mamon", Cakes), ProductOf(2, "Pandesal", Breads)], isFiltered: false);
 
-        told.Should().Contain(nameof(ProductFolderNode.IsExpanded), "the tree can't open a folder with nothing in it, and doesn't look again when rows arrive");
+        told.Should().Contain(nameof(ProductFolderNode.IsExpanded), "the tree cannot open a folder with nothing in it, and does not look again when rows arrive");
         breadsTold.Should().NotContain(nameof(ProductFolderNode.IsExpanded), "a closed one has nothing to tell");
     }
 
@@ -480,7 +480,7 @@ public class ProductTreeTests
 
         var openKept = new ProductTree(new FolderMemory(openKeys: ["Production", $"Folder/{Breads.Id}"]));
         openKept.Refresh([], [], isFiltered: false);
-        openKept.ClosedFolderKeys().Should().BeEmpty("which folders are closed isn't known until the folders come");
+        openKept.ClosedFolderKeys().Should().BeEmpty("which folders are closed is not known until the folders come");
 
         openKept.Refresh(AllFolders, [], isFiltered: false);
         openKept.ClosedFolderKeys().Should().Contain($"Folder/{Cakes.Id}").And.NotContain($"Folder/{Breads.Id}");
@@ -535,13 +535,13 @@ public class ProductTreeTests
         tree.FolderMoveTo(tree.Find(2), holiday).Should().Be(new ProductFolderMove(Holiday.Id, Cakes.Id), "beside the product, in its folder");
         tree.FolderMoveTo(tree.Find(3), holiday).Should().Be(new ProductFolderMove(Holiday.Id, null));
 
-        tree.FolderMoveTo(breads, holiday).Should().BeNull("it's in Breads already");
+        tree.FolderMoveTo(breads, holiday).Should().BeNull("it is in Breads already");
         tree.FolderMoveTo(holiday, holiday).Should().BeNull();
-        tree.FolderMoveTo(holiday, breads).Should().BeNull("a folder can't go inside a folder of its own");
+        tree.FolderMoveTo(holiday, breads).Should().BeNull("a folder cannot go inside a folder of its own");
         tree.FolderMoveTo(tree.Find(1), breads).Should().BeNull("nor beside a product inside it");
         tree.FolderMoveTo(tree.DeletedFolder, holiday).Should().BeNull();
-        tree.FolderMoveTo(tree.Top, breads).Should().BeNull("it's at the top already");
-        tree.FolderMoveTo(breads, tree.DeletedFolder).Should().BeNull("Deleted isn't moved");
+        tree.FolderMoveTo(tree.Top, breads).Should().BeNull("it is at the top already");
+        tree.FolderMoveTo(breads, tree.DeletedFolder).Should().BeNull("Deleted is not moved");
     }
 
     [Test]
@@ -560,7 +560,7 @@ public class ProductTreeTests
         Drop([holiday], cakes).Should().Be("Holiday>Cakes");
         Drop([holiday, tree.Find(2)!, tree.Find(3)!], cakes).Should().Be("3>Cakes Holiday>Cakes", "Mamon is there already");
         Drop([breads, holiday, tree.Find(1)!, tree.Find(3)!], cakes).Should().Be("3>Cakes Breads>Cakes", "the rest goes with Breads");
-        Drop([breads, tree.Find(3)!], holiday).Should().BeNull("Breads can't go inside a folder of its own, and nothing goes without it");
+        Drop([breads, tree.Find(3)!], holiday).Should().BeNull("Breads cannot go inside a folder of its own, and nothing goes without it");
         Drop([breads, tree.Find(3)!], tree.Find(1)).Should().BeNull("nor beside a product there");
         Drop([breads, tree.Find(3)!], breads).Should().BeNull();
         Drop([holiday, tree.Find(3)!], tree.DeletedFolder).Should().BeNull();
@@ -600,15 +600,15 @@ public class ProductTreeTests
         folder.ParentFolderId.Should().Be(Breads.Id);
         folder.Key.Should().Be("Folder/New");
         TitlesIn(breads).Should().Equal("Holiday", "New folder", "Pandesal");
-        breads.IsExpanded.Should().BeTrue("the folders it's in open to show it");
+        breads.IsExpanded.Should().BeTrue("the folders it is in open to show it");
 
         tree.Refresh(AllFolders, products, isFiltered: false);
         TitlesIn(breads).Should().Equal("Holiday", "New folder", "Pandesal");
 
-        ProductTree.MoveTo(folder, products[0]).Should().BeNull("nothing is dropped on a folder that isn't saved yet");
+        ProductTree.MoveTo(folder, products[0]).Should().BeNull("nothing is dropped on a folder that is not saved yet");
 
         tree.BeginNewFolder(null);
-        TitlesIn(breads).Should().NotContain("New folder", "there's one at a time");
+        TitlesIn(breads).Should().NotContain("New folder", "there is one at a time");
         TitlesIn(tree.Top).Should().Equal(["Breads", "Cakes", "Trials", "New folder", "Pan de Coco", "Deleted"], "after the folders there, and never below Deleted");
 
         tree.EndNewFolder();
@@ -636,11 +636,11 @@ public class ProductTreeTests
 
         tree.Refresh(AllFolders, [pandesal], isFiltered: false);
         TitlesIn(breads).Should().Equal("Holiday", "Pandesal", "New composite product");
-        breads.Count.Should().Be(1, "it isn't a product until it's saved");
+        breads.Count.Should().Be(1, "it is not a product until it is saved");
         tree.Top.Count.Should().Be(1);
         tree.Find(0).Should().BeNull();
         ProductTree.MoveTo(row, ProductOf(2, "Mamon")).Should().BeNull("nothing is dropped on it");
-        ProductTree.MoveTo(breads, row.Product).Should().BeNull("and it isn't moved");
+        ProductTree.MoveTo(breads, row.Product).Should().BeNull("and it is not moved");
 
         tree.EndNewProduct();
         tree.PendingProduct.Should().BeNull();

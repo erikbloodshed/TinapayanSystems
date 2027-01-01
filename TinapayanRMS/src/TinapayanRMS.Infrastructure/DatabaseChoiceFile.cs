@@ -19,7 +19,7 @@ public sealed class DatabaseChoiceFile(string? path, string installed, string op
     {
         if (path is null)
         {
-            throw new InvalidOperationException("This copy of the app keeps no choice of database.");
+            throw new InvalidOperationException("This copy of the application keeps no choice of database.");
         }
 
         if (string.Equals(name, installed, StringComparison.Ordinal))

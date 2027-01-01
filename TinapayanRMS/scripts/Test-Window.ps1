@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
 Checks the app's window before an install: the smoke run, a soak run for anything left alive, the close question, and
-the log, on a scratch copy of the shop's data.
+the log, on a scratch copy of the business's data.
 
 .DESCRIPTION
 The window's checks no test makes (the suite never opens the app's window), run by hand before an install:
 
-1. The golden master's anonymized copy of the shop's data restored into a scratch database, tinapayanrms_bench_window,
+1. The golden master's anonymized copy of the business's data restored into a scratch database, tinapayanrms_bench_window,
    by the benchmarks' own build (`startup prepare`: Copy In, then Restore, which brings it to this build's migrations, so
    a start races no update), never the dev database.
 2. The Debug app started on it signed in (TINAPAYANRMS_SIGNED_IN), its window kept past the desktop's right edge and its
@@ -176,7 +176,7 @@ $logEnds = @{}
 $started = Get-Date
 
 try {
-    Write-Output "Restoring the golden master's copy of the shop's data into $database..."
+    Write-Output "Restoring the golden master's copy of the business's data into $database..."
     $prepare = Invoke-Tool $benchExe @('startup', 'prepare', '--database', $database) -Quiet
     $prepared = $true
     # Its connection string, by the database it names: a start on no connection string at all would open the dev database.

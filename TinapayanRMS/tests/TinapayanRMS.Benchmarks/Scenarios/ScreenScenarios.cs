@@ -34,7 +34,7 @@ public sealed class OpenViewScenario<TView, TForm>(
 
     public override bool NeedsBeforeRun => true;
 
-    private UiThread Ui => _ui ?? throw new InvalidOperationException($"{Name} isn't set up.");
+    private UiThread Ui => _ui ?? throw new InvalidOperationException($"{Name} is not set up.");
 
     public override Task BeforeRunAsync() => Ui.RunAsync(LeavePageAsync);
 
@@ -110,7 +110,7 @@ public sealed class PickProductScenario : Scenario
 
     public override string Name => "Screens.PickProduct";
 
-    private UiThread Ui => _ui ?? throw new InvalidOperationException($"{Name} isn't set up.");
+    private UiThread Ui => _ui ?? throw new InvalidOperationException($"{Name} is not set up.");
 
     public override Task RunAsync() => Ui.RunAsync(async () =>
     {
@@ -126,7 +126,7 @@ public sealed class PickProductScenario : Scenario
         Screens.EnsureNoFailure(_view.Form);
         Screens.Ensure(
             _view.Form is { AreDetailsReady: true } form && form.SelectedProduct?.Id == _picked,
-            $"{Name}: the form doesn't show product {_picked}.");
+            $"{Name}: the form does not show product {_picked}.");
         return Task.CompletedTask;
     });
 
@@ -176,7 +176,7 @@ public static class ScreenScenarios
         "Screens.OpenProduct",
         async services => (await FixtureRecords.ProductsByWeightAsync(services))[0].Id,
         (view, id) => view.Products.Count == 0 ? "the list is empty"
-            : view.Form is not { AreDetailsReady: true } form || form.SelectedProduct?.Id != id ? $"the form doesn't show product {id}"
+            : view.Form is not { AreDetailsReady: true } form || form.SelectedProduct?.Id != id ? $"the form does not show product {id}"
             : null);
 
     /// <summary>Raw Materials, opened on its list: the screen the app opens on.</summary>

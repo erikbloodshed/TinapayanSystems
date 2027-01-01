@@ -107,10 +107,10 @@ public sealed class ProductVersionHistory : ObservableState
     private CostBasis _basis;
     private ProductVersionContent? _current;
 
-    /// <summary>The shop-wide wastage as it is now, which the product as it's saved now was read with: what today's figures add.</summary>
+    /// <summary>The business-wide wastage as it is now, which the product as it's saved now was read with: what today's figures add.</summary>
     private decimal WastageNow => _current?.WastagePercent ?? 0m;
 
-    /// <summary>The shop's VAT as it is now, which the product as it's saved now was read with: what today's figures add.</summary>
+    /// <summary>The business's VAT as it is now, which the product as it's saved now was read with: what today's figures add.</summary>
     private decimal VatNow => _current?.VatThen ?? 0m;
     private IReadOnlyDictionary<int, RawMaterial> _materialsNow = new Dictionary<int, RawMaterial>();
     private IReadOnlyDictionary<int, ComponentCosts> _componentCostsNow = new Dictionary<int, ComponentCosts>();
@@ -198,7 +198,7 @@ public sealed class ProductVersionHistory : ObservableState
 
     private IReadOnlyList<string> _changes = [];
     /// <summary>
-    /// What changed, one line each: the product's changes (ProductVersionRules.Changes), then the shop's figures it was priced
+    /// What changed, one line each: the product's changes (ProductVersionRules.Changes), then the business's figures it was priced
     /// with that changed between them (ProductVersionRules.ShopChanges), which move its price too.
     /// </summary>
     public IReadOnlyList<string> Changes
@@ -402,7 +402,7 @@ public sealed class ProductVersionHistory : ObservableState
             if (other == row)
             {
                 Changes = [];
-                ChangesCaption = $"{row.Title} is the one picked.";
+                ChangesCaption = $"{row.Title} is the version selected.";
                 return;
             }
 
@@ -454,7 +454,7 @@ public sealed class ProductVersionHistory : ObservableState
         var content = row.Content;
         if (content.IsComposite != product.IsComposite)
         {
-            throw new BusinessRuleException($"{row.Title} is of another kind of product, so it can't be restored here.");
+            throw new BusinessRuleException($"{row.Title} is of another kind of product, so it cannot be restored here.");
         }
 
         // What it linked, as it is now: its linked sections' sub-recipes and its packaging set, and their lines.
@@ -495,7 +495,7 @@ public sealed class ProductVersionHistory : ObservableState
             content.CurrentPrice,
             content.IncludesComponentPackaging));
 
-        List<string> notes = [$"{row.Title} is in the form. Save to keep it, or Undo to put the form back."];
+        List<string> notes = [$"{row.Title} is in the form. Save to keep it, or Undo to restore the form."];
         if (restored.ChangedSinceLinks is { Count: > 0 } changedSinceLinks)
         {
             notes.Add($"{string.Join(", ", changedSinceLinks)} {(changedSinceLinks.Count == 1 ? "has" : "have")} changed on Sub-Recipes since, and {(changedSinceLinks.Count == 1 ? "is" : "are")} linked as {(changedSinceLinks.Count == 1 ? "it is" : "they are")} now.");
@@ -508,7 +508,7 @@ public sealed class ProductVersionHistory : ObservableState
 
         if (content.PackagingLink is { } wasLinked && link is null)
         {
-            notes.Add($"{wasLinked.Name} is gone, so the packaging it showed comes back as the product's own.");
+            notes.Add($"{wasLinked.Name} no longer exists, so the packaging it showed comes back as the product's own.");
         }
 
         _host.ShowSuccess(string.Join(" ", notes));
@@ -568,7 +568,7 @@ public sealed class ProductVersionHistory : ObservableState
         if (missing.Distinct().ToList() is { Count: > 0 } gone)
         {
             throw new BusinessRuleException(
-                $"{row.Title} can't be restored: it needs {string.Join(", ", gone)}, which {(gone.Count == 1 ? "is" : "are")} no longer there.");
+                $"{row.Title} cannot be restored: it needs {string.Join(", ", gone)}, which no longer {(gone.Count == 1 ? "exists" : "exist")}.");
         }
     }
 
@@ -601,7 +601,7 @@ public sealed class ProductVersionHistory : ObservableState
 
     /// <summary>
     /// A version's packaging line as the product's own: in the unit of measure it comes to (VersionPackagingLine.InUnitOfMeasure)
-    /// while the shop's list still has that unit and it holds as much for the material now, else in base units: a row in a
+    /// while the business's list still has that unit and it holds as much for the material now, else in base units: a row in a
     /// unit it doesn't offer would read the quantity in its base unit.
     /// </summary>
     private PackagingLineSnapshot OwnPackagingLineOf(VersionPackagingLine line, ProductVersionContent content, Dictionary<int, RawMaterial> packagingById)

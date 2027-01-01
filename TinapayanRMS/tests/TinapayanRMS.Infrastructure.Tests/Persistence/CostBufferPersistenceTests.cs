@@ -224,7 +224,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
 
         var sugar = await GetMaterialAsync(sugarId);
         sugar.CostPerBaseUnit.Should().Be(0.12m);
-        sugar.BufferedCostPerBaseUnit.Should().Be(0.099m, "a fixed amount, which prices don't move, even above it");
+        sugar.BufferedCostPerBaseUnit.Should().Be(0.099m, "a fixed amount, which prices do not move, even above it");
         (await GetSubRecipeTotalCostAsync(custardId)).Should().Be(99m);
 
         await RecalculateBufferAsync(sugarId);
@@ -275,7 +275,7 @@ public class CostBufferPersistenceTests(DatabaseFixture fixture) : PersistenceTe
 
         var act = () => CreateRepository().SaveAsync(sugar, brandPrices: null, addIns: null, Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Buffered cost can't be negative.");
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Buffered cost cannot be negative.");
     }
 
     [Test]

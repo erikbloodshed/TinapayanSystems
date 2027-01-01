@@ -19,9 +19,9 @@ public static class SettingsPages
 
     public static SettingsPage Printing { get; } = new(
         "Printing", SettingsGroup.Business, typeof(Printing),
-        "The paper, the shop's heading, and what's on each printout.", SettingsReach.Everyone)
+        "The paper, the business's heading, and what is on each printout.", SettingsReach.Everyone)
     {
-        Holds = ["Paper", "Orientation", "Margins", "Shop Name", "Address Line", "Logo", "Footer Note", "Type Size", "Export to PDF"],
+        Holds = ["Paper", "Orientation", "Margins", "Business Name", "Address Line", "Logo", "Footer Note", "Type Size", "Export to PDF"],
     };
 
     public static SettingsPage MaterialCategories { get; } = new(
@@ -44,45 +44,45 @@ public static class SettingsPages
         "Units of Measure", SettingsGroup.Lists, typeof(UnitsOfMeasure), "The units recipes and prices are measured in.", SettingsReach.Everyone);
 
     public static SettingsPage Keyboard { get; } = new(
-        "Keyboard", SettingsGroup.Personal, typeof(Keyboard), "Work the app from the keyboard, as the Vim editor is.", SettingsReach.YouOnThisPc)
+        "Keyboard", SettingsGroup.Personal, typeof(Keyboard), "Work the application from the keyboard, as the Vim editor is.", SettingsReach.YouOnThisPc)
     {
         Holds = ["Vim keys"],
     };
 
     public static SettingsPage Mms { get; } = new(
-        "TinapayanMMS", SettingsGroup.Connections, typeof(MmsServer), "Where this PC reads the warehouse's prices from.", SettingsReach.YouOnThisPc)
+        "TinapayanMMS", SettingsGroup.Connections, typeof(MmsServer), "Where this computer reads the warehouse's prices from.", SettingsReach.YouOnThisPc)
     {
         Holds = ["MMS Server", "Address", "Key", "Fingerprint"],
     };
 
     public static SettingsPage PasswordAndLock { get; } = new(
-        "Password and Lock", SettingsGroup.System, typeof(Security), "The app's password, and when the window locks itself.", SettingsReach.Everyone)
+        "Password and Lock", SettingsGroup.System, typeof(Security), "The application's password, and when the window locks itself.", SettingsReach.Everyone)
     {
         Holds = ["Security", "Change Password", "Auto-Lock"],
     };
 
     public static SettingsPage Backups { get; } = new(
-        "Backups", SettingsGroup.System, typeof(DatabaseBackups), "Copies of all of the app's data, taken each day and when you ask.", SettingsReach.ThisPc)
+        "Backups", SettingsGroup.System, typeof(DatabaseBackups), "Copies of all of the application's data, taken each day and when you ask.", SettingsReach.ThisPc)
     {
         Holds = ["Back Up Now", "Also Copy To", "Restore", "Restore from File", "Restore as New Database"],
     };
 
     public static SettingsPage Databases { get; } = new(
-        "Databases", SettingsGroup.System, typeof(Databases), "Which set of data the app works in: the shop's own, a practice copy, another branch's.",
+        "Databases", SettingsGroup.System, typeof(Databases), "Which set of data the application works in: the business's own, a practice copy, another branch's.",
         SettingsReach.YouOnThisPc)
     {
         Holds = ["Open Now", "New Empty Database"],
     };
 
     public static SettingsPage StartOver { get; } = new(
-        "Start Over", SettingsGroup.System, typeof(StartOver), "Empties the database, as a new one is.", SettingsReach.Everyone)
+        "Reset Database", SettingsGroup.System, typeof(StartOver), "Empties the database, as a new one is.", SettingsReach.Everyone)
     {
         Holds = ["Reset", "Delete everything"],
         ClearsData = true,
     };
 
     public static SettingsPage About { get; } = new(
-        "About", SettingsGroup.System, typeof(AboutApp), "The app's version, and the database and servers it uses.", SettingsReach.ThisPc)
+        "About", SettingsGroup.System, typeof(AboutApp), "The application's version, and the database and servers it uses.", SettingsReach.ThisPc)
     {
         Holds = ["Version", "PostgreSQL", "Server address"],
     };

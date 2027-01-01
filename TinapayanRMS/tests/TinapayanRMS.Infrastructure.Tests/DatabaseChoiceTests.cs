@@ -53,7 +53,7 @@ public class DatabaseChoiceTests
         Directory.GetFiles(Path.GetDirectoryName(path)!).Should().ContainSingle("the partial file it was written to has taken its name");
 
         choice.Choose("tinapayanrms");
-        File.Exists(path).Should().BeFalse("the app follows the installed database again");
+        File.Exists(path).Should().BeFalse("the application follows the installed database again");
         InstallationSettings.DatabaseOf(ReadWithChoice(folder.Path, path)).Should().Be("tinapayanrms");
     }
 

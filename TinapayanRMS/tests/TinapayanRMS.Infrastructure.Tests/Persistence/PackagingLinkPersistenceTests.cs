@@ -216,7 +216,7 @@ public class PackagingLinkPersistenceTests(DatabaseFixture fixture) : Persistenc
         var clone = (await CreateProductRepository().GetByIdAsync(cloneId, Cancellation))!;
         clone.Description.Should().Be("Soft bread with ube filling");
         clone.CurrentPrice.Should().Be(35m);
-        clone.UpdatedAt.Should().BeCloseTo(DateTime.Now, TimeSpan.FromMinutes(1), "a clone is saved when it's made");
+        clone.UpdatedAt.Should().BeCloseTo(DateTime.Now, TimeSpan.FromMinutes(1), "a clone is saved when it is made");
 
         // The clone links what the source's recipe does, at the same piece sizes: nothing new is kept on the Sub-Recipes screen.
         var sourceIds = (await CreateUsageRepository().GetForProductAsync(sourceId, Cancellation)).Select(u => u.SubRecipeId);

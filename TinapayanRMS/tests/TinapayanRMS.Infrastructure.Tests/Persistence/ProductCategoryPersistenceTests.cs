@@ -46,17 +46,17 @@ public class ProductCategoryPersistenceTests(DatabaseFixture fixture) : Persiste
 
         breads.WastagePercent.Should().Be(7.5m);
         (await products.GetCategoryFiguresForProductsAsync([inBreads, uncategorized], Cancellation))
-            .Should().BeEquivalentTo(new Dictionary<int, CategoryFigures> { [inBreads] = new(7.5m, null) }, "a product without its own category's figure isn't in it");
+            .Should().BeEquivalentTo(new Dictionary<int, CategoryFigures> { [inBreads] = new(7.5m, null) }, "a product without its own category's figure is not in it");
 
         await repository.UpdateAsync(new ProductCategory { Id = breads.Id, Name = "Breads", MarkupFloorPercent = 25m }, Cancellation);
         (await products.GetCategoryFiguresForProductsAsync([inBreads], Cancellation))
-            .Should().BeEquivalentTo(new Dictionary<int, CategoryFigures> { [inBreads] = new(null, 25m) }, "its wastage is the shop-wide one now, its warning its own");
+            .Should().BeEquivalentTo(new Dictionary<int, CategoryFigures> { [inBreads] = new(null, 25m) }, "its wastage is the business-wide one now, its warning its own");
 
         await repository.UpdateAsync(new ProductCategory { Id = breads.Id, Name = "Breads" }, Cancellation);
         (await products.GetCategoryFiguresForProductsAsync([inBreads], Cancellation)).Should().BeEmpty("blank is Settings' own");
 
         var negativeFloor = () => repository.UpdateAsync(new ProductCategory { Id = breads.Id, Name = "Breads", MarkupFloorPercent = -1m }, Cancellation);
-        await negativeFloor.Should().ThrowAsync<BusinessRuleException>().WithMessage("The Warn Below % can't be negative.");
+        await negativeFloor.Should().ThrowAsync<BusinessRuleException>().WithMessage("The Warn Below % cannot be negative.");
 
         var tooMuch = () => repository.UpdateAsync(new ProductCategory { Id = breads.Id, Name = "Breads", WastagePercent = 101m }, Cancellation);
         await tooMuch.Should().ThrowAsync<BusinessRuleException>();
@@ -77,7 +77,7 @@ public class ProductCategoryPersistenceTests(DatabaseFixture fixture) : Persiste
             .Should().Be(((decimal?)null, (decimal?)20m, (decimal?)0m, (decimal?)null));
 
         var negative = () => repository.UpdateAsync(new ProductCategory { Id = cakes.Id, Name = "Cakes", MarkupPercent = -5m }, Cancellation);
-        await negative.Should().ThrowAsync<BusinessRuleException>().WithMessage("The markup percentage can't be negative.");
+        await negative.Should().ThrowAsync<BusinessRuleException>().WithMessage("The markup percentage cannot be negative.");
 
         // The database refuses one the rule missed, as a backstop.
         await using var dbContext = CreateDbContext();

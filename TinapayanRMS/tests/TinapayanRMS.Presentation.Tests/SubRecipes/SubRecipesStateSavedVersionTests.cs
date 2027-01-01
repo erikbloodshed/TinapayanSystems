@@ -58,7 +58,7 @@ public class SubRecipesStateSavedVersionTests(DatabaseFixture fixture) : Persist
 
         (await state.OpenRecordAsync(otherId)).Should().BeTrue();
         await ShowingAsync(state, "Filling", 100m);
-        state.ErrorMessage.Should().BeNull("what was said was about the changes thrown away");
+        state.ErrorMessage.Should().BeNull("what was said was about the changes discarded");
         (await state.OpenRecordAsync(id)).Should().BeTrue();
         await ShowingAsync(state, "Sweet Dough", 200m);
 
@@ -82,7 +82,7 @@ public class SubRecipesStateSavedVersionTests(DatabaseFixture fixture) : Persist
         (await state.ResolveUnsavedChangesAsync(revert: true)).Should().BeTrue();
         await ShowingAsync(state, "Sweet Dough", 200m);
 
-        state.ErrorMessage.Should().BeNull("what was said was about the changes thrown away");
+        state.ErrorMessage.Should().BeNull("what was said was about the changes discarded");
         state.History.IsDirty.Should().BeFalse();
 
         TypeGrams(state, 300m);

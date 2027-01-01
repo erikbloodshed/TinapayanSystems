@@ -9,13 +9,13 @@
             <TextField ID="mms-address" @bind-Value="State!.Address" Placeholder="https://office-pc:5292" />
         </FormRow>
         <FormRow Label="Key" For="mms-key">
-            <TextField ID="mms-key" @bind-Value="State!.Key" Password="true" Tooltip="From TinapayanMMS → Settings → Connected Apps" />
+            <TextField ID="mms-key" @bind-Value="State!.Key" Password="true" Tooltip="From TinapayanMMS → Settings → Connected Applications" />
         </FormRow>
         @if (State!.Shown is { } shown)
         {
             <div class="section-divider"></div>
             <p class="@(shown.Changed ? "warning-text" : "caption")">
-                @(shown.Changed ? "The server's certificate has changed." : "This PC hasn't met this server before.")
+                @(shown.Changed ? "The server's certificate has changed." : "This computer has not connected to this server before.")
                 Accept it only if TinapayanMMS's Settings → Server Certificate shows the same fingerprint.
             </p>
             <p id="mms-fingerprint" class="fingerprint">@shown.Fingerprint</p>

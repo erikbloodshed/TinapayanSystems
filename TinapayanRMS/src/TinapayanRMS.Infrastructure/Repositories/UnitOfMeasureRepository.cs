@@ -68,7 +68,7 @@ public sealed class UnitOfMeasureRepository(IDbContextFactory<TinapayanRMSDbCont
         if (moved.Count > 0)
         {
             throw new BusinessRuleException(
-                $"'{before.Name}' can't be renamed '{after.Name}': {moved.Count} packaging {(moved.Count == 1 ? "line" : "lines")} of "
+                $"'{before.Name}' cannot be renamed '{after.Name}': {moved.Count} packaging {(moved.Count == 1 ? "line" : "lines")} of "
                 + $"{string.Join(", ", moved.Select(l => l.Name).Distinct().Order())} would no longer hold what {(moved.Count == 1 ? "it does" : "they do")}, "
                 + "since a unit's name says its size. Give it another name of the same unit, or change those lines first.");
         }

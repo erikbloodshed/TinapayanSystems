@@ -53,7 +53,7 @@ public class CostingDefaultsStateTests(DatabaseFixture fixture) : PersistenceTes
         reloaded.EditingWastagePercent.Should().Be(4.5m);
         reloaded.EditingCostBufferPercent.Should().Be(8m);
         reloaded.EditingPriceRounding.Should().Be(new PriceRoundingOption(0.25m, "Up to the next 0.25"));
-        reloaded.PriceRoundingOptions[0].Label.Should().Be("None", "rounding is off until it's chosen");
+        reloaded.PriceRoundingOptions[0].Label.Should().Be("None", "rounding is off until it is chosen");
     });
 
     [Test]
@@ -105,7 +105,7 @@ public class CostingDefaultsStateTests(DatabaseFixture fixture) : PersistenceTes
 
         await state.SaveCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be("The VAT percentage can't be negative.");
+        state.ErrorMessage.Should().Be("The VAT percentage cannot be negative.");
         (await new CostingDefaultsRepository(CreateDbContextFactory()).GetAsync(Cancellation)).VatPercent.Should().Be(0m);
     });
 

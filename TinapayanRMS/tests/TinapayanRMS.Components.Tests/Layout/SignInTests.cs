@@ -71,7 +71,7 @@ public class SignInTests
         panel.FindAll(".caption").Should().BeEmpty("the box and its button say what to do");
 
         await TypeAsync(panel, "sign-in-password", "pandesal 7am", enter: true);
-        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-error").TextContent.Should().Be("Wrong password."));
+        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-error").TextContent.Should().Be("Incorrect password."));
         panel.Find("#sign-in-password").GetAttribute("value").Should().BeEmpty("the box is drawn afresh after a try");
         appLock.IsLocked.Should().BeTrue();
 
@@ -97,7 +97,7 @@ public class SignInTests
         settings.Hold.SetResult();
         await enter;
 
-        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-error").TextContent.Should().Be("Wrong password."));
+        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-error").TextContent.Should().Be("Incorrect password."));
         signIn.Password.Should().BeEmpty();
         panel.Find("#sign-in-password").GetAttribute("value").Should().BeEmpty();
     }
@@ -217,7 +217,7 @@ public class SignInTests
         await context.Renderer.Dispatcher.InvokeAsync(appLock.Lock);
 
         await layout.WaitForAssertionAsync(() => confirmations.Question.Should().BeNull());
-        (await save).Should().Be(UnsavedChangesAnswer.Cancel, "neither saved nor thrown away: the form stays as it was");
+        (await save).Should().Be(UnsavedChangesAnswer.Cancel, "neither saved nor discarded: the form stays as it was");
     }
 
     [Test]
@@ -228,7 +228,7 @@ public class SignInTests
         var prompts = context.Services.GetRequiredService<Prompts>();
         appLock.Unlock();
         var layout = context.Render<MainLayout>();
-        var name = prompts.AskAsync(new TextPromptRequest("Start Over", "Password", string.Empty, "And the app's password.", Password: true));
+        var name = prompts.AskAsync(new TextPromptRequest("Reset Database", "Password", string.Empty, "And the application's password.", Password: true));
 
         await context.Renderer.Dispatcher.InvokeAsync(appLock.Lock);
 

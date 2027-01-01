@@ -49,7 +49,7 @@ public class ProductRulesTests
     {
         var act = () => ProductRules.EnsureValidUsages([(SubRecipeId: 1, AuthoredValue: -1m)]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("*can't be negative*");
+        act.Should().Throw<BusinessRuleException>().WithMessage("*cannot be negative*");
     }
 
     [Test]

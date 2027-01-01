@@ -23,7 +23,7 @@ public class HomeTests
         var home = await ShowAsync(context);
 
         home.FindAll(".home-below-target tbody a").Select(a => (a.TextContent, a.GetAttribute("href"))).Should().Equal(
-            [("Pandesal", "products/2"), ("Ensaymada", "products/1")], "one on its target, and one with no price aren't there");
+            [("Pandesal", "products/2"), ("Ensaymada", "products/1")], "one on its target, and one with no price are not there");
         RowsOf(home, ".home-below-target")[0].Should().Equal("Pandesal", "11.00", "10.00", "50.00", "40.00");
     }
 
@@ -35,7 +35,7 @@ public class HomeTests
         var home = await ShowAsync(context);
 
         home.FindAll(".home-price-changes tbody a").Select(a => (a.TextContent, a.GetAttribute("href"))).Should().Equal(
-            [("Gift Box", "raw-materials/1"), ("Paper Cup", "raw-materials/2")], "one changed before then, one entered at the same price and one with a first price aren't there");
+            [("Gift Box", "raw-materials/1"), ("Paper Cup", "raw-materials/2")], "one changed before then, one entered at the same price and one with a first price are not there");
         RowsOf(home, ".home-price-changes")[0][..4].Should().Equal("Gift Box", "20.00", "piece", "25.00");
     }
 

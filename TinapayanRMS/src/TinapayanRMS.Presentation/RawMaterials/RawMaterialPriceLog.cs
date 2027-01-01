@@ -29,7 +29,7 @@ public sealed class RawMaterialPriceLog : ObservableState
     public RawMaterialPriceLog(IRawMaterialPriceLogHost host, IRawMaterialQueries queries, IRawMaterialEditor editor)
     {
         DeleteCommand = new ScreenCommand(
-            () => host.RunWithConfirmationAsync("Delete this price history entry? The material's cost stays as it is. This can't be undone.", async () =>
+            () => host.RunWithConfirmationAsync("Delete this price history entry? The material's cost stays as it is. This cannot be undone.", async () =>
             {
                 await editor.DeletePriceHistoryAsync(SelectedEntry!.Entry.Id, CancellationToken.None);
 

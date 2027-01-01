@@ -415,7 +415,7 @@ public sealed class PrintDialogState : ScreenState
                 break;
 
             case PrintProblem(var problem):
-                Note = $"These pages are the product as it was: the open sub-recipe form on Products can't be applied yet. {problem}";
+                Note = $"These pages are the product as it was: the open sub-recipe form on Products cannot be applied yet. {problem}";
                 break;
 
             case null:
@@ -514,7 +514,7 @@ public sealed class PrintDialogState : ScreenState
         Note = _products.Tabs.All
             .Select(tab => tab.Form)
             .FirstOrDefault(form => form.HasUnsavedChanges && form.SelectedProduct is { } open && products.Any(p => p.Id == open.Id))?.SelectedProduct is { } edited
-            ? $"{edited.Name} has unsaved changes on Products; it's printed as saved."
+            ? $"{edited.Name} has unsaved changes on Products; it is printed as saved."
             : null;
         PrintSet = new ProductPrintSet(SetTitle(products.Count, folders), printouts, printedAt);
     }

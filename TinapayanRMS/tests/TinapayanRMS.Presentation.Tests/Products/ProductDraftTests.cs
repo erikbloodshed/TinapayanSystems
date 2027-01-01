@@ -75,11 +75,11 @@ public class ProductDraftTests
         (world.Draft.EditingName, world.Draft.EditingDescription, world.Draft.EditingCategory, world.Draft.EditingQuantityRequired, world.Draft.EditingCurrentPrice, world.Draft.EditingCloneName)
             .Should().Be(("Ube Loaf", string.Empty, loaves, 2, 95m, "Ube Loaf Copy"));
         world.Draft.EditingTagIds.Should().Equal([3, 5], "by id in order");
-        world.Draft.ChangedTagIds().Should().BeNull("they're the tags it was shown with");
+        world.Draft.ChangedTagIds().Should().BeNull("they are the tags it was shown with");
         world.Draft.EditingTagIds = [5, 3, 9, 3];
         world.Draft.ChangedTagIds().Should().Equal([3, 5, 9], "each once, in order");
         world.Draft.EditingTagIds = [3, 5];
-        world.Draft.ChangedTagIds().Should().BeNull("put back as shown, there's nothing to write");
+        world.Draft.ChangedTagIds().Should().BeNull("put back as shown, there is nothing to write");
         world.Draft.Costing.Costs.WastagePercent.Should().Be(5m, "the category's own wastage prices it at once");
 
         var freshLoaves = new ProductCategory { Id = 62, Name = "Loaves", WastagePercent = 4m };
@@ -108,15 +108,15 @@ public class ProductDraftTests
         world.Draft.Packaging.LoadLink(new PackagingLink { LinkedSubRecipeId = 81, LinkedSubRecipe = new SubRecipe { Id = 81, Name = "Standard Wrap" } });
         world.Draft.Packaging.LoadLines([Line(1m)]);
 
-        world.Draft.RebaseLinked(null, [], []).Should().BeNull("the linked packaging wasn't read again");
-        world.Draft.RebaseLinked((set, null, new PackagingNow([Line(1m)], [])), [], []).Should().BeNull("it's as it was");
+        world.Draft.RebaseLinked(null, [], []).Should().BeNull("the linked packaging was not read again");
+        world.Draft.RebaseLinked((set, null, new PackagingNow([Line(1m)], [])), [], []).Should().BeNull("it is as it was");
 
         var renamed = world.Draft.RebaseLinked((set with { Name = "Standard Wrap 10 x 14" }, null, new PackagingNow([Line(1m)], [])), [], []);
-        renamed.Should().NotBeNull("the set was renamed where it's kept");
+        renamed.Should().NotBeNull("the set was renamed where it is kept");
         world.Draft.Packaging.PackagingLinkedToText.Should().Contain("Standard Wrap 10 x 14");
 
         var moreLines = world.Draft.RebaseLinked((set with { Name = "Standard Wrap 10 x 14" }, null, new PackagingNow([Line(2m)], [])), [], []);
-        moreLines!.Lines.Should().ContainSingle().Which.QtyPerUnit.Should().Be(2m, "the set's lines changed where it's kept");
+        moreLines!.Lines.Should().ContainSingle().Which.QtyPerUnit.Should().Be(2m, "the set's lines changed where it is kept");
     }
 
     /// <summary>One thing a user does to the product, as one undo step; an undo, a redo or a Save; or a load between them.</summary>
@@ -172,7 +172,7 @@ public class ProductDraftTests
 
     /// <summary>
     /// A saved product's draft as its form holds it: the lists it reads (two packaging materials, three categories, one of
-    /// them with its own wastage), the shop's defaults, and an undo history over it recording only the user's steps.
+    /// them with its own wastage), the business's defaults, and an undo history over it recording only the user's steps.
     /// </summary>
     private sealed class World : IProductDraftHost
     {

@@ -37,7 +37,7 @@ public class TitleBarTests
         databases.OpenName = "practice";
         var bar = context.Render<TitleBar>();
         bar.Find(".titlebar-database").TextContent.Should().Be("practice");
-        bar.FindAll("button").Select(b => b.GetAttribute("aria-label")).Should().NotContain("Database: practice", "it's caption, which drags the window");
+        bar.FindAll("button").Select(b => b.GetAttribute("aria-label")).Should().NotContain("Database: practice", "it is caption, which drags the window");
 
         bar.Render(parameters => parameters.Add(b => b.Locked, true));
         bar.Find(".titlebar-database").TextContent.Should().Be("practice", "the sign-in panel says which database it signs in to");

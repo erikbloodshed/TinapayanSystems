@@ -399,7 +399,7 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
             ShowOpenScenario(scenario);
             if (leftOut.Count > 0)
             {
-                SuccessMessage = $"Opened {scenario.Name}, leaving out {string.Join(", ", leftOut)}: no longer bought, so no price to change.";
+                SuccessMessage = $"Opened {scenario.Name}, leaving out {string.Join(", ", leftOut)}: no longer purchased, so no price to change.";
             }
         });
     }

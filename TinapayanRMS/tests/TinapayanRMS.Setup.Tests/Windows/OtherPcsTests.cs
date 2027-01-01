@@ -11,7 +11,7 @@ using Tinapayan.Shared.Testing.Setup;
 namespace TinapayanRMS.Setup.Tests.Windows;
 
 /// <summary>
-/// This PC's PostgreSQL opened to the shop's other PCs, as setup does it (the repository's docs/adr/0005): an app's role let
+/// This PC's PostgreSQL opened to the business's other PCs, as setup does it (the repository's docs/adr/0005): an app's role let
 /// in, encrypted, and no other; closed again; and put back whatever point it stops at. On a server of the tests' own
 /// (<see cref="ScratchPostgres"/>), whose pg_hba.conf lets postgres alone in from the PC itself, so a role is let in by
 /// setup's line or not at all: the tests' connections come from this PC, whose loopback is one of its subnets.
@@ -254,7 +254,7 @@ public class OtherPcsTests(ScratchPostgres server) : IDisposable
             .Result.Should().Be(TransactionResult.RolledBack);
         (await File.ReadAllTextAsync(passFile, Cancellation)).Should().Be("localhost:5432:*:tinapayanrms:here\r\n");
 
-        // The step writes the port PostgreSQL has at the shop, so here only what it wrote is looked at.
+        // The step writes the port PostgreSQL has at the business, so here only what it wrote is looked at.
         AppRole.WriteLine(Role, passFile, server.Password, ThisPcAsAnother);
         AppRole.PasswordIn(Role, passFile, ThisPcAsAnother).Should().Be(server.Password);
         AppRole.PasswordIn(Role, passFile).Should().Be("here");

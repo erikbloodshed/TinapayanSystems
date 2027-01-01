@@ -129,7 +129,7 @@ public sealed class ProductUsageEdit : ObservableRow
         if (SectionLines.Count > 0)
         {
             throw new BusinessRuleException(
-                $"{SectionName} has another of this recipe's sections on its lines, which can't go with it to Sub-Recipes. Take it off its lines first.");
+                $"{SectionName} has another of this recipe's sections on its lines, which cannot go with it to Sub-Recipes. Remove it from its lines first.");
         }
     }
 

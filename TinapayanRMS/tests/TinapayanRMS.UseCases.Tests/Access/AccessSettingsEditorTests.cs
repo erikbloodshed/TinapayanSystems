@@ -35,7 +35,7 @@ public class AccessSettingsEditorTests(DatabaseFixture fixture) : PersistenceTes
         await editor.CreatePasswordAsync("pandesal-2026", Cancellation);
 
         await editor.Awaiting(e => e.ChangePasswordAsync("ensaymada-2026", "monay-2026", Cancellation))
-            .Should().ThrowAsync<BusinessRuleException>().WithMessage("That isn't the current password.");
+            .Should().ThrowAsync<BusinessRuleException>().WithMessage("That is not the current password.");
         (await editor.VerifyAsync("pandesal-2026", Cancellation)).Should().BeTrue();
 
         await editor.ChangePasswordAsync("pandesal-2026", "monay-2026", Cancellation);

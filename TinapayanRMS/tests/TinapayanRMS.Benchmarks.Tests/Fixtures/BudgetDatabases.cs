@@ -4,7 +4,7 @@ using TUnit.Core.Interfaces;
 namespace TinapayanRMS.Benchmarks.Tests.Fixtures;
 
 /// <summary>
-/// The benchmarks' databases (BenchDatabases: the golden master's copy of the shop's data, restored, and a copy of it to
+/// The benchmarks' databases (BenchDatabases: the golden master's copy of the business's data, restored, and a copy of it to
 /// write to), restored once for the budgets and dropped after them. Databases of their own (tinapayanrms_bench_), so they
 /// need no test database or reset.
 /// </summary>

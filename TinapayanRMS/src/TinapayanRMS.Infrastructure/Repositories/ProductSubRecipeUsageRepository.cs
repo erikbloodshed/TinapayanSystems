@@ -260,7 +260,7 @@ public sealed class ProductSubRecipeUsageRepository(IDbContextFactory<TinapayanR
         foreach (var section in recipe.New.Where(n => n.Id > 0 && !existingOwned.ContainsKey(n.Id)))
         {
             throw new BusinessRuleException(
-                $"Sub-recipe {section.Id} isn't one of this product's own any more. Revert the product to see its recipe as it's saved now.");
+                $"Sub-recipe {section.Id} is no longer one of this product's own. Revert the product to see its recipe as it is saved now.");
         }
 
         var linkedIds = recipe.Linked.Select(l => l.SubRecipeId).ToList();

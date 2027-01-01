@@ -63,8 +63,8 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
         load.TagLinks.Select(l => (l.ProductId, l.TagId)).Should().BeEquivalentTo([(saved.Id, holiday.Id), (saved.Id, gift.Id)]);
 
         await editor.SaveAsync(Request(saved.Product), DateTime.Now, Cancellation);
-        (await CreateQueries().ReadLoadAsync([], [], [], Cancellation)).TagLinks.Should().HaveCount(2, "a Save that didn't change them leaves them");
-        (await CreateQueries().ReadHistoryAsync(saved.Id, Cancellation))!.Versions.Should().HaveCount(1, "tags aren't in a product's versions");
+        (await CreateQueries().ReadLoadAsync([], [], [], Cancellation)).TagLinks.Should().HaveCount(2, "a Save that did not change them leaves them");
+        (await CreateQueries().ReadHistoryAsync(saved.Id, Cancellation))!.Versions.Should().HaveCount(1, "tags are not in a product's versions");
     }
 
     [Test]

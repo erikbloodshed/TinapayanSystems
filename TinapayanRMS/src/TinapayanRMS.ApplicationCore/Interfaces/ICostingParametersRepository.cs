@@ -4,7 +4,7 @@ namespace TinapayanRMS.ApplicationCore.Interfaces;
 
 public interface ICostingParametersRepository
 {
-    /// <summary>Null until the shop owner has entered costing parameters for this product.</summary>
+    /// <summary>Null until the business owner has entered costing parameters for this product.</summary>
     Task<CostingParameters?> GetForProductAsync(int productId, CancellationToken cancellationToken);
 
     /// <summary>GetForProductAsync for several products at once, in one query: the rows there are, one at most for each.</summary>

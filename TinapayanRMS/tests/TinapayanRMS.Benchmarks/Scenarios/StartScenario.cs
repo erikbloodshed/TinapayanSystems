@@ -18,7 +18,7 @@ public sealed class StartScenario : Scenario
 
     public override bool NeedsBeforeRun => true;
 
-    private UiThread Ui => _ui ?? throw new InvalidOperationException($"{Name} isn't set up.");
+    private UiThread Ui => _ui ?? throw new InvalidOperationException($"{Name} is not set up.");
 
     public override Task BeforeRunAsync() => Ui.RunAsync(LeaveAsync);
 

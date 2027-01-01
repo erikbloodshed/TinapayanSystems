@@ -64,8 +64,8 @@ public class UnitOfMeasurePersistenceTests(DatabaseFixture fixture) : Persistenc
         var theBaseUnitToAnotherKind = () => CreateRepository().UpdateAsync(new UnitOfMeasure { Id = millimetreId, Name = "tape", Abbreviation = "tp" }, Cancellation);
 
         await toAnotherSize.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("'inch' can't be renamed 'inch roll': 1 packaging line of Scotch Tape would no longer hold what it does*");
-        await theBaseUnitToAnotherKind.Should().ThrowAsync<BusinessRuleException>().WithMessage("'millimeter' can't be renamed 'tape'*");
+            .WithMessage("'inch' cannot be renamed 'inch roll': 1 packaging line of Scotch Tape would no longer hold what it does*");
+        await theBaseUnitToAnotherKind.Should().ThrowAsync<BusinessRuleException>().WithMessage("'millimeter' cannot be renamed 'tape'*");
 
         // A name of the same size is fine: "inches" isn't one StandardUnitRules knows, but "in" still is.
         await CreateRepository().UpdateAsync(new UnitOfMeasure { Id = inchId, Name = "inches", Abbreviation = "in" }, Cancellation);

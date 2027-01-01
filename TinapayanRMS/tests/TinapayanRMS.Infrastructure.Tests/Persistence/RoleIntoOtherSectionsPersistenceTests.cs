@@ -50,7 +50,7 @@ public class RoleIntoOtherSectionsPersistenceTests(DatabaseFixture fixture) : Pe
         var save = () => SaveRecipeAsync(productId, recipe);
 
         await save.Should().ThrowAsync<BusinessRuleException>().WithMessage(
-            "Sponge can't be on Dough's lines: Settings → Recipe Roles doesn't let a Sponge section go into another.*");
+            "Sponge cannot be on Dough's lines: Settings → Recipe Roles does not let a Sponge section go into another.*");
         await using var dbContext = CreateDbContext();
         (await dbContext.ProductSubRecipeUsages.AnyAsync(u => u.ProductId == productId, Cancellation)).Should().BeFalse();
     }
@@ -79,7 +79,7 @@ public class RoleIntoOtherSectionsPersistenceTests(DatabaseFixture fixture) : Pe
         var untick = () => CreateRoles().UpdateAsync(sponge, Cancellation);
 
         await untick.Should().ThrowAsync<BusinessRuleException>().WithMessage(
-            "Spanish Bread has a Sponge section on another section's lines. Take it off those lines first, then untick Into other sections.");
+            "Spanish Bread has a Sponge section on another section's lines. Remove it from those lines first, then clear Into other sections.");
         (await RoleAsync("Sponge")).CanGoIntoOtherSections.Should().BeTrue();
 
         // Off the dough's lines, nothing holds it.
@@ -121,7 +121,7 @@ public class RoleIntoOtherSectionsPersistenceTests(DatabaseFixture fixture) : Pe
         var toFilling = () => subRecipes.MoveAsync([new SubRecipeMove(spongeId, fillingRoleId)], Cancellation);
 
         await toFilling.Should().ThrowAsync<BusinessRuleException>().WithMessage(
-            "Ube Bun has Ube Sponge on another section's lines, and Settings → Recipe Roles doesn't let a Filling section go into another.*");
+            "Ube Bun has Ube Sponge on another section's lines, and Settings → Recipe Roles does not let a Filling section go into another.*");
 
         // The dough isn't on another's lines, and a role that can go into one takes the sponge.
         await subRecipes.MoveAsync([new SubRecipeMove(doughId, fillingRoleId), new SubRecipeMove(spongeId, starterRoleId)], Cancellation);

@@ -75,12 +75,12 @@ public class IngredientCostRulesTests
 
         var copies = IngredientCostRules.Reprice(materials, lines, new Dictionary<int, (decimal, decimal)> { [1] = (0.0154m, 0.01694m) });
 
-        copies.Keys.Should().BeEquivalentTo([1, 2, 4], "syrup and sugar don't depend on the egg");
+        copies.Keys.Should().BeEquivalentTo([1, 2, 4], "syrup and sugar do not depend on the egg");
         copies[2].CostPerBaseUnit.Should().Be(RawMaterialRules.StoredCost(0.0154m * 30m / 70m));
         copies[4].CostPerBaseUnit.Should().Be(RawMaterialRules.StoredCost((700m * copies[2].CostPerBaseUnit + 300m * 0.08m) / 1000m),
             "the custard is worked out from the egg white's new cost, not its old one");
         copies[4].Should().NotBeSameAs(custard);
-        custard.CostPerBaseUnit.Should().Be(custardBefore, "what's given is never changed");
+        custard.CostPerBaseUnit.Should().Be(custardBefore, "what is given is never changed");
         egg.CostPerBaseUnit.Should().Be(0.014m);
     }
 

@@ -121,7 +121,7 @@ public class ProductComponentsDraftTests
 
         var line = world.Draft.ComponentEdits[^1];
         world.Wanted.Should().Contain(103);
-        line.RecipeCost.Should().BeNull("Ube Roll's cost hasn't been read");
+        line.RecipeCost.Should().BeNull("Ube Roll's cost has not been read");
 
         world.Apply(new CostsArrive());
 
@@ -140,7 +140,7 @@ public class ProductComponentsDraftTests
         world.Apply(new CostsArrive());
 
         var pandesal = world.Draft.ComponentEdits.Single(r => r.ComponentProductId == 102);
-        pandesal.RecipeCost.Should().Be(world.CostsOf(102).RecipeBuffered, "the cost read before the load is gone with the line, and read again as it's picked");
+        pandesal.RecipeCost.Should().Be(world.CostsOf(102).RecipeBuffered, "the cost read before the load is gone with the line, and read again as it is picked");
     }
 
     [Test]
@@ -172,8 +172,8 @@ public class ProductComponentsDraftTests
         world.Apply(new Load(CostsChanged: true, Renamed: false));
         world.Draft.Reprice();
 
-        adding.RecipeCost.Should().Be(shown, "nothing it shows goes blank while it's typed");
-        world.Wanted.Should().Contain(103, "its cost went with the load, so it's read again");
+        adding.RecipeCost.Should().Be(shown, "nothing it shows goes blank while it is typed");
+        world.Wanted.Should().Contain(103, "its cost went with the load, so it is read again");
         world.Apply(new CostsArrive());
         adding.RecipeCost.Should().Be(world.CostsOf(103).RecipeBuffered);
     }
@@ -294,7 +294,7 @@ public class ProductComponentsDraftTests
                     Capture().ShowsSameAs(before).Should().BeTrue($"{load} re-points the lines, changing nothing they show");
                     foreach (var row in Draft.ComponentEdits.Where(r => r.Product is not null))
                     {
-                        row.Product!.Name.Should().Be(Products.Single(p => p.Id == row.ComponentProductId).Name, $"after {load}, a line shows its product as it's called now");
+                        row.Product!.Name.Should().Be(Products.Single(p => p.Id == row.ComponentProductId).Name, $"after {load}, a line shows its product as it is called now");
                     }
 
                     return false;

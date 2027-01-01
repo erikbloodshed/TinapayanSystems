@@ -17,7 +17,7 @@ public static class VersionRecorders
     {
         var productRepository = new ProductRepository(factory);
         var unitOfWork = factory as IUnitOfWork
-            ?? throw new ArgumentException("The app's factory is its unit of work too (SharedTransactionDbContextFactory).", nameof(factory));
+            ?? throw new ArgumentException("The application's factory is its unit of work too (SharedTransactionDbContextFactory).", nameof(factory));
         return new ProductVersionRecorder(Reader(factory, productRepository, unitOfWork), productRepository, new ProductVersionRepository(factory));
     }
 

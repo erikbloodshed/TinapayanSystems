@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- What's this app's of its setup (the repository's docs/adr/0003; Shared.Setup.Tests has the rest): what it says the app
-       is, against the app's own names, and the shop's database copied aside and put back, in Setup.Tests' own database.
+       is, against the app's own names, and the business's database copied aside and put back, in Setup.Tests' own database.
        ApplicationCore for the app's database name rules, which setup's copy is checked against, and Infrastructure for the
        app's own update, backups and restore, run in a database that setup's steps made. -->
   <ItemGroup>

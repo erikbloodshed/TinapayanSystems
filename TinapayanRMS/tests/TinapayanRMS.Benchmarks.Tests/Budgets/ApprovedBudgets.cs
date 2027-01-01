@@ -18,7 +18,7 @@ public sealed record Budget(string Scenario, int Commands, long Kilobytes)
             || !allocated.StartsWith("allocated = ", StringComparison.Ordinal)
             || !allocated.EndsWith(" KB", StringComparison.Ordinal))
         {
-            throw new FormatException($"A budget reads \"<scenario> | sql = <commands> | allocated = <kilobytes> KB\", and \"{line}\" doesn't.");
+            throw new FormatException($"A budget reads \"<scenario> | sql = <commands> | allocated = <kilobytes> KB\", and \"{line}\" does not.");
         }
 
         return new Budget(

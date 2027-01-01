@@ -41,7 +41,7 @@ public class QuantityCheckConstraintTests(DatabaseFixture fixture) : Persistence
 
         var save = () => dbContext.SaveChangesAsync(Cancellation);
 
-        await save.Should().NotThrowAsync("1 / 30,000 is 0.0000 to 4 places, and it's the typed figure that's read");
+        await save.Should().NotThrowAsync("1 / 30,000 is 0.0000 to 4 places, and it is the typed figure that is read");
     }
 
     [Test]

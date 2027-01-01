@@ -44,7 +44,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         menu.Single(i => i.Header == "Delete").Gesture.Should().Be("Del");
         var moveTo = menu.Single(i => i.Header == "Move to").Items;
         moveTo.Select(i => i.Header).Should().Equal(["Dough", "Filling"], "only the recipe roles, in their order");
-        moveTo.Single(i => i.Header == "Dough").IsEnabled.Should().BeFalse("it's in that folder already");
+        moveTo.Single(i => i.Header == "Dough").IsEnabled.Should().BeFalse("it is in that folder already");
     });
 
     [Test]
@@ -77,8 +77,8 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         var filling = state.View.List.SubRecipeTree.Folder(fillingRoleId)!;
 
         screen.CanDrag(halaya).Should().BeTrue();
-        screen.CanDrag(filling).Should().BeFalse("a folder isn't dragged");
-        screen.CanDrop([halaya], state.View.List.SubRecipeTree.Folder(doughRoleId)).Should().BeFalse("it's there already");
+        screen.CanDrag(filling).Should().BeFalse("a folder is not dragged");
+        screen.CanDrop([halaya], state.View.List.SubRecipeTree.Folder(doughRoleId)).Should().BeFalse("it is there already");
 
         (await screen.DropAsync([halaya], filling)).Should().BeSameAs(halaya);
 
@@ -179,7 +179,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         state.TryUndo().Should().BeTrue();
 
         state.Batch.Lines[0].Grams.Should().Be(100m);
-        state.EditingRole!.Id.Should().Be(fillingRoleId, "no undo takes back a move that's saved");
+        state.EditingRole!.Id.Should().Be(fillingRoleId, "no undo takes back a move that is saved");
         state.History.IsDirty.Should().BeFalse();
     });
 
@@ -242,7 +242,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
 
         state.TryUndo().Should().BeTrue();
 
-        state.EditingName.Should().Be("Ube Spread", "no undo takes back a rename that's saved");
+        state.EditingName.Should().Be("Ube Spread", "no undo takes back a rename that is saved");
         state.History.IsDirty.Should().BeFalse();
     });
 
@@ -291,7 +291,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         state.View.List.SearchText.Should().BeEmpty("the search is cleared, so the new row shows");
         var row = state.View.List.SubRecipeTree.PendingSubRecipe!;
         filling.Children.Should().Equal(row);
-        filling.Count.Should().Be(0, "it isn't a sub-recipe until it's saved");
+        filling.Count.Should().Be(0, "it is not a sub-recipe until it is saved");
         state.View.List.SelectedTreeNode.Should().BeSameAs(row);
         state.View.List.TreeNameEdit.Should().Be(new TreeNameEdit(row, "New sub-recipe"));
         state.View.List.TreeMenuFor(row).Should().BeEmpty();
@@ -314,7 +314,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        state.FormVersion.Should().Be(version, "its boxes and tables keep their place as it's saved");
+        state.FormVersion.Should().Be(version, "its boxes and tables keep their place as it is saved");
         state.View.List.SubRecipeTree.PendingSubRecipe.Should().BeNull();
         filling.SubRecipes.Select(l => l.Title).Should().Equal("Ube Halaya");
         state.View.List.SelectedTreeNode.Should().BeSameAs(state.View.List.SubRecipeTree.Find(state.SelectedRow!.Id));
@@ -377,7 +377,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
 
         dough.Children.Select(c => c.Title).Should().Equal("Sweet Dough");
 
-        (await state.ResolveUnsavedChangesAsync(revert: true)).Should().BeTrue("Don't Save puts the form back blank");
+        (await state.ResolveUnsavedChangesAsync(revert: true)).Should().BeTrue("Do not Save puts the form back blank");
 
         state.View.List.SubRecipeTree.PendingSubRecipe.Should().BeNull("put back blank, it has no row");
         dough.Children.Should().BeEmpty();
@@ -461,7 +461,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         await RunAsync(state.View.List.TreeMenuFor(null).Single(i => i.Header == "New Folder"));
         await state.View.List.CommitTreeNameAsync("dough");
 
-        state.Roles.Should().HaveCount(2, "a name that's a role already adds none");
+        state.Roles.Should().HaveCount(2, "a name that is a role already adds none");
         state.View.List.SelectedTreeNode.Should().BeSameAs(state.View.List.SubRecipeTree.Roots[0]);
 
         // Esc and an empty name add nothing.
@@ -526,7 +526,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.SubRecipeTree.Folder(glazeRoleId)).Single(i => i.Header == "Delete Role"));
 
         state.ErrorMessage.Should().BeNull();
-        question.Should().Be("Delete the 'Glaze' role? It holds no sub-recipes here. This can't be undone.");
+        question.Should().Be("Delete the 'Glaze' role? It holds no sub-recipes here. This cannot be undone.");
         state.Roles.Select(r => r.Name).Should().Equal("Dough");
         state.View.List.SubRecipeTree.Roots.Select(f => f.Title).Should().Equal("Dough");
     });
@@ -547,9 +547,9 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
 
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.SubRecipeTree.Find(ensaymadaId)).Single(i => i.Header == "Delete"));
 
-        question.Should().Be("Delete 'Ensaymada Dough'? This can't be undone.");
+        question.Should().Be("Delete 'Ensaymada Dough'? This cannot be undone.");
         state.View.List.Rows.Select(r => r.Name).Should().Equal("Pandesal Dough");
-        state.SelectedRow!.Id.Should().Be(pandesalId, "the one showing wasn't the one deleted");
+        state.SelectedRow!.Id.Should().Be(pandesalId, "the one showing was not the one deleted");
 
         state.View.Tabs.All.Should().ContainSingle("no tab held the one deleted");
 
@@ -582,7 +582,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         asked.Choices[asked.InitialChoice].Should().Be("In-House");
         asked.Number.Should().Be(new ChoicePromptNumber("Weight Loss %", 3m, 0m, 99.99m), "it starts where a new made ingredient on Raw Materials does");
         asked.Message.Should().Contain("Made from Custard, which stays in Sub-Recipes");
-        state.View.List.Rows.Should().ContainSingle(r => r.Id == custardId, "the recipe stays where it's written");
+        state.View.List.Rows.Should().ContainSingle(r => r.Id == custardId, "the recipe stays where it is written");
         state.SuccessMessage.Should().Be("Custard Filling was added to In-House, made from Custard, with 5% weight loss.");
         var made = state.Ingredients.Should().ContainSingle(m => m.Name == "Custard Filling").Subject;
         made.Should().BeEquivalentTo(new { Source = RawMaterialSource.Made, CategoryId = inHouseId, WeightLossPercent = 5m, SubRecipeId = (int?)custardId });
@@ -623,7 +623,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         state.Batch.BatchCost.Should().Be(70m, "₱60 of ube and ₱10 of milk, as before");
         state.Dependents.Products.Select(p => p.Name).Should().Equal("Ube Bun");
         state.Dependents.MadeIngredients.Select(m => m.Name).Should().Equal("Ube Filling");
-        state.History.IsDirty.Should().BeFalse("the form shows it as it's saved");
+        state.History.IsDirty.Should().BeFalse("the form shows it as it is saved");
         await using var dbContext = CreateDbContext();
         (await dbContext.ProductVersions.AnyAsync(v => v.ProductId == productId, Cancellation)).Should().BeFalse("nothing about Ube Bun changed");
     });
@@ -645,7 +645,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
 
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.SubRecipeTree.Find(custardId)).Single(i => i.Header == "Make In-House Ingredient…"));
 
-        state.ErrorMessage.Should().Be("Save Custard first, or undo its changes: the made ingredient is made from it as it's saved.");
+        state.ErrorMessage.Should().Be("Save Custard first, or undo its changes: the made ingredient is made from it as it is saved.");
 
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.SubRecipeTree.Find(flanId)).Single(i => i.Header == "Make In-House Ingredient…"));
 
@@ -672,7 +672,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         state.MakeInHouseIngredientCommand.CanExecute().Should().BeTrue("a recipe is showing");
         await state.MakeInHouseIngredientCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be("Save Custard first, or undo its changes: the made ingredient is made from it as it's saved.");
+        state.ErrorMessage.Should().Be("Save Custard first, or undo its changes: the made ingredient is made from it as it is saved.");
         asked.Should().Be(0);
 
         await state.UndoCommand.ExecuteAsync();
@@ -686,7 +686,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         state.Dependents.MadeIngredients.Select(m => m.Name).Should().Equal("Custard Filling");
 
         await state.NewCommand.ExecuteAsync();
-        state.View.Form!.MakeInHouseIngredientCommand.CanExecute().Should().BeFalse("a new sub-recipe isn't saved yet");
+        state.View.Form!.MakeInHouseIngredientCommand.CanExecute().Should().BeFalse("a new sub-recipe is not saved yet");
     });
 
     [Test]
@@ -722,7 +722,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         form.ErrorMessage.Should().BeNull();
         var asked = prompts.Should().ContainSingle().Subject;
         asked.InitialValue.Should().Be("Syrup Base", "the name starts as the recipe's");
-        asked.Choices[asked.InitialChoice].Should().Be("Syrups", "the Made folder New Made Ingredient was picked in, not In-House");
+        asked.Choices[asked.InitialChoice].Should().Be("Syrups", "the Made folder New Made Ingredient was selected in, not In-House");
         var made = form.Ingredients.Should().ContainSingle(m => m.Name == "Simple Syrup").Subject;
         made.Should().BeEquivalentTo(new { CategoryId = syrupsId, WeightLossPercent = 3m, SubRecipeId = (int?)form.EditingId });
         opened.Should().Equal([made.Id], "the made ingredient opens on Raw Materials");
@@ -765,7 +765,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
 
         Edit(form, () => form.EditingName = "Sugar Syrup Base");
         await form.SaveCommand.ExecuteAsync();
-        prompts.Should().Be(1, "it's asked once");
+        prompts.Should().Be(1, "it is asked once");
 
         // New before the load that would start one: New is the later word.
         state.View.StartNewForMadeIngredient(inHouseId);
@@ -976,7 +976,7 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         (await NameOfAsync(sweetId)).Should().Be(savedName);
         if (!closes)
         {
-            view.Tabs.Active.Should().BeSameAs(sweetTab, "it's shown, so the question is about the form in view");
+            view.Tabs.Active.Should().BeSameAs(sweetTab, "it is shown, so the question is about the form in view");
             state.EditingName.Should().Be("Sweeter Dough");
         }
     });

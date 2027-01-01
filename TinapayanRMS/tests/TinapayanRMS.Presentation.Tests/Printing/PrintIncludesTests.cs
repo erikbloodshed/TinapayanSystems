@@ -65,7 +65,7 @@ public class PrintIncludesTests
         includes.SubRecipeTotal = true;
 
         var next = new PrintIncludes(viewState);
-        (next.Recipe, next.Costing, next.SubRecipeTotal).Should().Be((true, false, true), "it's the recipe's, in place of the costing");
+        (next.Recipe, next.Costing, next.SubRecipeTotal).Should().Be((true, false, true), "it is the recipe's, in place of the costing");
         viewState.ReadList(PrintIncludes.Key).Should().Equal("recipe", "sub-assembly-total");
     }
 

@@ -9,7 +9,7 @@ namespace TinapayanRMS.UseCases.RawMaterials;
 /// <summary>
 /// What can be done to a raw material: checked, saved with its brand prices or add-ins (the cost cascade runs in the
 /// save, IngredientCostPropagator), deleted, renamed, moved to another category, and a price history entry deleted. A refusal
-/// is a <see cref="BusinessRuleException"/>, in words for the shop's staff.
+/// is a <see cref="BusinessRuleException"/>, in words for the business's staff.
 /// </summary>
 public interface IRawMaterialEditor
 {

@@ -126,10 +126,10 @@ public class CompositeProductPersistenceTests(DatabaseFixture fixture) : Persist
         var directly = () => SaveComponentsAsync(boxId, (ensaymadaId, 6), (partyId, 1));
         var throughAnother = () => SaveComponentsAsync(boxId, (ensaymadaId, 6), (trayId, 1));
 
-        await itself.Should().ThrowAsync<BusinessRuleException>().WithMessage("A composite product can't contain itself.");
+        await itself.Should().ThrowAsync<BusinessRuleException>().WithMessage("A composite product cannot contain itself.");
         await directly.Should().ThrowAsync<BusinessRuleException>().WithMessage(
-            "Party Package can't go into Pasalubong Box: it already contains Pasalubong Box, so Pasalubong Box would end up containing itself.");
-        await throughAnother.Should().ThrowAsync<BusinessRuleException>().WithMessage("Office Tray can't go into Pasalubong Box*");
+            "Party Package cannot go into Pasalubong Box: it already contains Pasalubong Box, so Pasalubong Box would end up containing itself.");
+        await throughAnother.Should().ThrowAsync<BusinessRuleException>().WithMessage("Office Tray cannot go into Pasalubong Box*");
         (await HeldAsync(boxId)).Should().Equal(("Ensaymada", 6), ("Cheese Roll", 4));
     }
 
@@ -157,7 +157,7 @@ public class CompositeProductPersistenceTests(DatabaseFixture fixture) : Persist
         var productsInSingle = () => SaveRecipeAsync(ensaymadaId, Holding((cheeseRollId, 1), (boxId, 1)));
 
         await sectionInComposite.Should().ThrowAsync<BusinessRuleException>().WithMessage(
-            "Pasalubong Box can only have sections in product-owned roles, such as a topping or filling. Dough isn't one: tick Product-owned for it in Settings ▸ Roles, or take that section out.");
+            "Pasalubong Box can only have sections in product-owned roles, such as a topping or filling. Dough is not one: select Product-owned for it in Settings ▸ Roles, or remove that section.");
         await productsInSingle.Should().ThrowAsync<BusinessRuleException>().WithMessage("Ensaymada is made of sub-recipes*");
         await using var dbContext = CreateDbContext();
         (await dbContext.ProductSubRecipeUsages.Where(u => u.ProductId == boxId).Select(u => u.SubRecipe!.RoleId).ToListAsync(Cancellation))
@@ -194,9 +194,9 @@ public class CompositeProductPersistenceTests(DatabaseFixture fixture) : Persist
         var toDough = () => subRecipes.SaveStandaloneAsync(new SubRecipe { Id = glazeId, Name = "House Glaze", RoleId = doughRoleId }, [(icingId, 500m)], Cancellation);
 
         await untick.Should().ThrowAsync<BusinessRuleException>().WithMessage(
-            "Party Box, Pasalubong Box have a Topping section, and a composite product can only have sections in product-owned roles. Take it out there first, then untick Product-owned.");
+            "Party Box, Pasalubong Box have a Topping section, and a composite product can only have sections in product-owned roles. Remove it there first, then clear Product-owned.");
         await toDough.Should().ThrowAsync<BusinessRuleException>().WithMessage(
-            "Party Box, Pasalubong Box have House Glaze as a section*which Dough isn't*");
+            "Party Box, Pasalubong Box have House Glaze as a section*which Dough is not*");
 
         // Another product-owned role is fine, and so is unticking one no composite uses.
         await subRecipes.SaveStandaloneAsync(new SubRecipe { Id = glazeId, Name = "House Glaze", RoleId = fillingRoleId }, [(icingId, 500m)], Cancellation);
@@ -216,8 +216,8 @@ public class CompositeProductPersistenceTests(DatabaseFixture fixture) : Persist
             new Product { Id = ensaymadaId, Name = "Ensaymada", IsComposite = true }, null, null, null, null, Cancellation);
         var leaving = () => CreateRepository().UpdateAsync(new Product { Id = boxId, Name = "Pasalubong Box" }, Cancellation);
 
-        await becoming.Should().ThrowAsync<BusinessRuleException>().WithMessage("A product can't become a composite product*");
-        await leaving.Should().ThrowAsync<BusinessRuleException>().WithMessage("A composite product can't become a single product*");
+        await becoming.Should().ThrowAsync<BusinessRuleException>().WithMessage("A product cannot become a composite product*");
+        await leaving.Should().ThrowAsync<BusinessRuleException>().WithMessage("A composite product cannot become a single product*");
         (await CreateRepository().GetByIdAsync(boxId, Cancellation))!.IsComposite.Should().BeTrue();
     }
 
@@ -282,15 +282,15 @@ public class CompositeProductPersistenceTests(DatabaseFixture fixture) : Persist
         var deleteHeld = () => CreateRepository().DeleteAsync(ensaymadaId, Cancellation);
 
         await deleteHeld.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("Merienda Set, Pasalubong Box hold this product. Take it out there first.");
+            .WithMessage("Merienda Set, Pasalubong Box hold this product. Remove it there first.");
 
         var deleteBox = () => CreateRepository().DeleteAsync(boxId, Cancellation);
-        await deleteBox.Should().ThrowAsync<BusinessRuleException>().WithMessage("Merienda Set holds this product. Take it out there first.");
+        await deleteBox.Should().ThrowAsync<BusinessRuleException>().WithMessage("Merienda Set holds this product. Remove it there first.");
 
         // A deleted composite still holds its products, so it can be restored whole, until it's deleted permanently.
         var setId = (await CreateRepository().GetAllAsync(Cancellation)).Single(p => p.Name == "Merienda Set").Id;
         await CreateRepository().DeleteAsync(setId, Cancellation);
-        await deleteBox.Should().ThrowAsync<BusinessRuleException>().WithMessage("Merienda Set (deleted) holds this product. Take it out there first.");
+        await deleteBox.Should().ThrowAsync<BusinessRuleException>().WithMessage("Merienda Set (deleted) holds this product. Remove it there first.");
         var deleteBoxPermanently = () => CreateRepository().DeletePermanentlyAsync(boxId, Cancellation);
         await deleteBoxPermanently.Should().ThrowAsync<BusinessRuleException>().WithMessage("Merienda Set (deleted) holds this product.*");
 

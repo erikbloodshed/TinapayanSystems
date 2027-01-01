@@ -200,7 +200,7 @@ public sealed class ProductComponentRow : ObservableRow
 
             if (lines.Any(l => l.Product.Id == product.Id))
             {
-                throw new BusinessRuleException($"{product.Name} is on two lines. Put its quantity on one line and delete the other.");
+                throw new BusinessRuleException($"{product.Name} is on two lines. Enter its quantity on one line and delete the other.");
             }
 
             lines.Add((product, row.Quantity.Value));

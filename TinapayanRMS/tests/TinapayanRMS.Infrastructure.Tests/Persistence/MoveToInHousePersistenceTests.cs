@@ -76,7 +76,7 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
         (await LinesAsync(toppingId)).Select(l => (l.IngredientId, l.Grams, l.IsFormulaBase, l.AuthoredBakersPercent))
             .Should().Equal((lines[0].IngredientId, 300m, true, (decimal?)null), (lines[1].IngredientId, 200m, false, 66.6667m));
         (await SubRecipeTotalsAsync(toppingId)).Should().Be(before, "its lines stay as they were");
-        topping.OwnerProductId.Should().BeNull("it's on the Sub-Recipes screen now, where a made ingredient can be made from it");
+        topping.OwnerProductId.Should().BeNull("it is on the Sub-Recipes screen now, where a made ingredient can be made from it");
         topping.Name.Should().Be("Cheese Roll Topping");
         var usage = await dbContext.ProductSubRecipeUsages.SingleAsync(Cancellation);
         (usage.SubRecipeId, usage.AuthoredValue).Should().Be((toppingId, 30m), "the product links it at the same piece size");
@@ -119,9 +119,9 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
             []));
 
         await taken.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("There's already a raw material named 'sugar'. Give the made ingredient its own name.");
+            .WithMessage("There is already a raw material named 'sugar'. Give the made ingredient its own name.");
         await twice.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("There's already a raw material named 'Butter Icing'. Give the made ingredient its own name.");
+            .WithMessage("There is already a raw material named 'Butter Icing'. Give the made ingredient its own name.");
         await ShouldBeAsSeededAsync(toppingId);
     }
 
@@ -263,7 +263,7 @@ public class MoveToInHousePersistenceTests(DatabaseFixture fixture) : Persistenc
         await own.Should().ThrowAsync<BusinessRuleException>()
             .WithMessage("Cheese Roll Topping is Cheese Roll's own. Move it to In-House from that product's recipe instead.");
         await taken.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("There's already a raw material named 'box'. Give the made ingredient its own name.");
+            .WithMessage("There is already a raw material named 'box'. Give the made ingredient its own name.");
         await intoIngredients.Should().ThrowAsync<BusinessRuleException>()
             .WithMessage("Ingredients is an ingredient category. Put this made ingredient in a Made category.");
         await ShouldBeAsSeededAsync(toppingId);

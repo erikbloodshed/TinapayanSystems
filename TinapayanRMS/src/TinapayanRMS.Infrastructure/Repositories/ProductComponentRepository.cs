@@ -71,7 +71,7 @@ public static class ProductComponentRepository
             if (components.Count > 0)
             {
                 throw new BusinessRuleException(
-                    $"{product.Name} is made of sub-recipes, so it can't hold other products. Make a composite product for that.");
+                    $"{product.Name} is made of sub-recipes, so it cannot hold other products. Make a composite product for that.");
             }
 
             return;

@@ -18,7 +18,7 @@ public class StartAtTopTests
         Scrolls().Should().ContainSingle().Which.Should().Equal("brand-prices", "price-history");
 
         start.Render(parameters => parameters.Add(p => p.Record, 3).Add(p => p.Panes, Panes));
-        Scrolls().Should().ContainSingle("it's the same record, drawn again");
+        Scrolls().Should().ContainSingle("it is the same record, drawn again");
 
         start.Render(parameters => parameters.Add(p => p.Record, 4).Add(p => p.Panes, Panes));
         Scrolls().Should().HaveCount(2);

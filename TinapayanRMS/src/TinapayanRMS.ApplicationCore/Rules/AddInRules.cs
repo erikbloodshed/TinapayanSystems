@@ -25,7 +25,7 @@ internal static class AddInRules
         if (duplicate is not null)
         {
             throw new BusinessRuleException(
-                $"{duplicate.First().IngredientName} is on two add-in lines. Put its total on one line and delete the other.");
+                $"{duplicate.First().IngredientName} is on two add-in lines. Enter its total on one line and delete the other.");
         }
 
         var alreadyThere = addIns.Where(a => baseIngredientIds.Contains(a.IngredientId)).Select(a => a.IngredientName).FirstOrDefault();

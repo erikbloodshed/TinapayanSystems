@@ -11,7 +11,7 @@ namespace TinapayanRMS.Presentation.Shared;
 /// One row of the Recipe Structure's Packaging table and of a packaging set's Lines table, both typed into directly.
 /// The grid's material cell sets <see cref="PackagingMaterialId"/>; the screen points <see cref="PackagingMaterial"/>
 /// at that material (<see cref="Resolve"/>), which prices the row and fills <see cref="UnitOptions"/>. The quantity is
-/// in <see cref="UnitKey"/>'s unit — the material's base unit, or a standard unit of its kind among the shop's Units of
+/// in <see cref="UnitKey"/>'s unit — the material's base unit, or a standard unit of its kind among the business's Units of
 /// Measure (StandardUnitRules: an inch of tape measured in millimetres) — and
 /// <see cref="BaseQty"/> is what that comes to in base units — never shown, but what the line's total cost is
 /// worked out from; <see cref="UnitCost"/> is what one of the *picked* unit costs, which follows <see cref="UnitKey"/>.
@@ -22,7 +22,7 @@ public sealed class PackagingLineRow : ObservableRow
     /// <summary>Looks up a packaging material by id as the screen has it; null for a row the screen resolves itself.</summary>
     private readonly Func<int, RawMaterial?>? _findMaterial;
 
-    /// <summary>The shop's Units of Measure as the screen last loaded them, whose standard units the row offers.</summary>
+    /// <summary>The business's Units of Measure as the screen last loaded them, whose standard units the row offers.</summary>
     private readonly IReadOnlyList<UnitOfMeasure> _unitsOfMeasure = [];
 
     /// <summary>
@@ -40,7 +40,7 @@ public sealed class PackagingLineRow : ObservableRow
     /// (LineGrid's NewItem): until it's committed it isn't in the screen's lines, so the screen
     /// can't resolve it.
     /// </summary>
-    /// <param name="unitsOfMeasure">The shop's Units of Measure, whose standard units the row offers.</param>
+    /// <param name="unitsOfMeasure">The business's Units of Measure, whose standard units the row offers.</param>
     public PackagingLineRow(Func<int, RawMaterial?> findMaterial, IReadOnlyList<UnitOfMeasure> unitsOfMeasure)
     {
         _findMaterial = findMaterial;
@@ -49,7 +49,7 @@ public sealed class PackagingLineRow : ObservableRow
 
     /// <param name="qtyPerUnit">How much of the material, in <paramref name="unit"/>, one piece — or one set — takes.</param>
     /// <param name="unit">A standard unit of the material's kind, or null for its base unit.</param>
-    /// <param name="unitsOfMeasure">The shop's Units of Measure, whose standard units the row offers besides <paramref name="unit"/>.</param>
+    /// <param name="unitsOfMeasure">The business's Units of Measure, whose standard units the row offers besides <paramref name="unit"/>.</param>
     public PackagingLineRow(RawMaterial packagingMaterial, decimal qtyPerUnit, UnitOfMeasure? unit = null, IReadOnlyList<UnitOfMeasure>? unitsOfMeasure = null)
     {
         _packagingMaterialId = packagingMaterial.Id;
@@ -280,7 +280,7 @@ public sealed class PackagingLineRow : ObservableRow
             if (lines.Any(l => l.PackagingMaterial.Id == material.Id))
             {
                 throw new BusinessRuleException(
-                    $"{material.Name} is on two of the same {unitNoun}'s packaging lines — put its quantity on one line and delete the other.");
+                    $"{material.Name} is on two of the same {unitNoun}'s packaging lines — enter its quantity on one line and delete the other.");
             }
 
             lines.Add((material, row.UnitOfMeasureId, row.QtyPerUnit.Value));

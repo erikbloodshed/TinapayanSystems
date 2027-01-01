@@ -29,7 +29,7 @@ public sealed record CostDriverRow(
 /// Works out Cost Drivers: for each purchased material, every product priced with it at no cost against as
 /// it is, at buffered costs, the way the Price Simulator prices a change (IngredientCostRules.Reprice, SavedProductReader.Build),
 /// so it counts however the material gets in. Only the products it reaches are priced again (IngredientCostRules.ReachedBy,
-/// PriceSimulatorReport.MaterialIdsOf), which keeps it to a few thousand pricings for a shop's worth of products.
+/// PriceSimulatorReport.MaterialIdsOf), which keeps it to a few thousand pricings for a business's worth of products.
 /// </summary>
 public static class CostDriverAnalysis
 {

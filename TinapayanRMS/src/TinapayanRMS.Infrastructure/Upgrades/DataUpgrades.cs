@@ -55,7 +55,7 @@ internal static class DataUpgrades
     /// database update doesn't: by then its migrations are committed, the drop of the retired upgrades' columns among them.
     /// </summary>
     internal const string MigratedPastRetiredText =
-        "This database is from before the data upgrades of 3 and 4 December 2026 (brand price packs, suppliers, packaging line units), which version 1.0.678 was the last to make. Its migrations have been applied, and with them the drop of the columns those upgrades read, so it can't be brought up to date: restore it from the backup it came from, and bring that through version 1.0.678 first.";
+        "This database is from before the data upgrades of 3 and 4 December 2026 (brand price packs, suppliers, packaging line units), which version 1.0.678 was the last to make. Its migrations have been applied, and with them the drop of the columns those upgrades read, so it cannot be brought up to date: restore it from the backup it came from, and bring that through version 1.0.678 first.";
 
     /// <summary>The migration that made data_upgrades, which no upgrade can be recorded without.</summary>
     private static readonly string TableMigration = MigrationId<_20261105040552_StoreSectionNames>();

@@ -6,7 +6,7 @@ namespace TinapayanRMS.UseCases.Settings;
 /// <summary>
 /// What one of Settings' tables does to its list (product categories): reads it, checks a Save's changes, and writes every
 /// row added, changed or removed at once, as one transaction. A refusal is a <see cref="BusinessRuleException"/>, in
-/// words for the shop's staff.
+/// words for the business's staff.
 /// </summary>
 /// <typeparam name="TItem">The kind of item the list holds.</typeparam>
 public interface ILookupTableEditor<TItem>
@@ -167,5 +167,5 @@ public abstract class LookupTableEditor<TItem>(IUnitOfWork unitOfWork, string no
     }
 
     private string TakenText(string described, string value, string given) =>
-        $"There's already a {noun} {described} '{given}'. Each {noun} needs {value} of its own.";
+        $"There is already a {noun} {described} '{given}'. Each {noun} needs {value} of its own.";
 }

@@ -44,7 +44,7 @@ public class CompositeProductRulesTests
         var act = () => CompositeProductRules.EnsureValidComponents(1, [(2, 6, "Ensaymada"), (3, 4, "Cheese Roll"), (2, 2, "Ensaymada")]);
 
         act.Should().Throw<BusinessRuleException>()
-            .WithMessage("Ensaymada is on two lines. Put its quantity on one line and delete the other.");
+            .WithMessage("Ensaymada is on two lines. Enter its quantity on one line and delete the other.");
     }
 
     [Test]
@@ -62,7 +62,7 @@ public class CompositeProductRulesTests
     {
         var act = () => CompositeProductRules.EnsureValidComponents(1, [(1, 1, "Pasalubong Box"), (3, 4, "Cheese Roll")]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("A composite product can't contain itself.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("A composite product cannot contain itself.");
     }
 
     [Test]
@@ -83,7 +83,7 @@ public class CompositeProductRulesTests
         var act = () => CompositeProductRules.EnsureNoCycle(1, [2, 4], held, NameOf);
 
         act.Should().Throw<BusinessRuleException>().WithMessage(
-            "Party Package can't go into Pasalubong Box: it already contains Pasalubong Box, so Pasalubong Box would end up containing itself.");
+            "Party Package cannot go into Pasalubong Box: it already contains Pasalubong Box, so Pasalubong Box would end up containing itself.");
     }
 
     [Test]
@@ -94,7 +94,7 @@ public class CompositeProductRulesTests
 
         var act = () => CompositeProductRules.EnsureNoCycle(1, [4], held, NameOf);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Party Package can't go into Pasalubong Box*");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Party Package cannot go into Pasalubong Box*");
     }
 
     [Test]
@@ -102,7 +102,7 @@ public class CompositeProductRulesTests
     {
         var act = () => CompositeProductRules.EnsureNoCycle(1, [1], new Dictionary<int, IReadOnlyList<int>>(), NameOf);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("A composite product can't contain itself.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("A composite product cannot contain itself.");
     }
 
     [Test]
@@ -162,7 +162,7 @@ public class CompositeProductRulesTests
         var act = () => CompositeProductRules.EnsureSectionRoles("Party Box", [("Topping", true), ("Dough", false)]);
 
         act.Should().Throw<BusinessRuleException>().WithMessage(
-            "Party Box can only have sections in product-owned roles, such as a topping or filling. Dough isn't one: tick Product-owned for it in Settings ▸ Roles, or take that section out.");
+            "Party Box can only have sections in product-owned roles, such as a topping or filling. Dough is not one: select Product-owned for it in Settings ▸ Roles, or remove that section.");
     }
 
     [Test]

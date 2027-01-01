@@ -142,7 +142,7 @@ public sealed class SignInState : ScreenState
             if (IsSettingUpServer)
             {
                 NeedsRolePassword |= _server.OtherPc is not null;
-                _log.Information(failure, "PostgreSQL doesn't let the app in as {Role}: asking for the password that sets it up", _server.Role);
+                _log.Information(failure, "PostgreSQL does not let the application in as {Role}: asking for the password that sets it up", _server.Role);
                 return;
             }
 
@@ -172,7 +172,7 @@ public sealed class SignInState : ScreenState
         }
         catch (Exception e)
         {
-            _log.Warning(e, "Couldn't tell why the database is out of reach");
+            _log.Warning(e, "Could not tell why the database is out of reach");
             return null;
         }
     }
@@ -184,7 +184,7 @@ public sealed class SignInState : ScreenState
         if (NeedsRolePassword)
         {
             await _server.KeepPasswordAsync(typed, CancellationToken.None);
-            _log.Information("Kept the password of {Role}, PostgreSQL's account for the app, for this Windows user", _server.Role);
+            _log.Information("Kept the password of {Role}, PostgreSQL's account for the application, for this Windows user", _server.Role);
         }
         else if (await _server.SetUpAsync(typed, CancellationToken.None) == AccountSetUp.AlreadyThere)
         {
@@ -193,7 +193,7 @@ public sealed class SignInState : ScreenState
         }
         else
         {
-            _log.Information("Made {Role}, PostgreSQL's account for the app, and kept its password for this Windows user", _server.Role);
+            _log.Information("Made {Role}, PostgreSQL's account for the application, and kept its password for this Windows user", _server.Role);
         }
 
         IsSettingUpServer = false;
@@ -233,8 +233,8 @@ public sealed class SignInState : ScreenState
 
         _appLock.NoteWrongTry();
         ErrorMessage = _appLock.WaitLeft is { } waitNow && waitNow > TimeSpan.Zero
-            ? $"Wrong password. {WaitText(waitNow)}"
-            : "Wrong password.";
+            ? $"Incorrect password. {WaitText(waitNow)}"
+            : "Incorrect password.";
     }
 
     private async Task SetPasswordAsync()

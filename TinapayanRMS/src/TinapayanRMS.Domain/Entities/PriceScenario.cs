@@ -11,7 +11,7 @@ public sealed class PriceScenario
     /// <summary>Unique, ignoring case.</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>When it was last saved, in the shop's local time.</summary>
+    /// <summary>When it was last saved, in the business's local time.</summary>
     public DateTime SavedAt { get; set; }
 
     /// <summary>Its price changes, in the order the table had them (SortOrder).</summary>

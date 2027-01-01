@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- TinapayanRMS-Setup.exe (docs/adr/0023): the terminal program that installs TinapayanRMS, the shop's one setup
+  <!-- TinapayanRMS-Setup.exe (docs/adr/0023): the terminal program that installs TinapayanRMS, the business's one setup
        (../../../docs/adr/0003-one-setup.md) given what this app is (TinapayanRMSApp). Compiled ahead of time (NativeAOT) into one exe that needs nothing installed to run; it asks for an
        administrator as it starts (app.manifest). Build-Installer publishes it, then has it append what it installs to
        itself (its pack command). -->

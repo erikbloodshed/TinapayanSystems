@@ -139,7 +139,7 @@ public class BulkPackagingPersistenceTests(DatabaseFixture fixture) : Persistenc
 
         await CreatePackagingLinkRepository().RemoveLinkAsync(productId, Cancellation);
         (await CreatePackagingLineRepository().GetForProductAsync(productId, Cancellation)).Select(l => l.PackagingMaterialId).Should().Equal(
-            [wrapperId], "the set's lines become its own; the box isn't one of them");
+            [wrapperId], "the set's lines become its own; the box is not one of them");
 
         await CreateProductRepository().SaveAsync(
             new Product { Id = productId, Name = "Ensaymada" },

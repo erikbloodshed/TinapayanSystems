@@ -495,8 +495,8 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
         ConfirmedAsync(
             Form,
             product.IsComposite
-                ? $"Delete '{product.Name}' permanently? The products it holds stay. This can't be undone."
-                : $"Delete '{product.Name}' permanently? Its own sub-recipes are deleted; linked ones stay. This can't be undone.",
+                ? $"Delete '{product.Name}' permanently? The products it holds stay. This cannot be undone."
+                : $"Delete '{product.Name}' permanently? Its own sub-recipes are deleted; linked ones stay. This cannot be undone.",
             async () =>
             {
                 await _editor.DeletePermanentlyAsync(product.Id, CancellationToken.None);

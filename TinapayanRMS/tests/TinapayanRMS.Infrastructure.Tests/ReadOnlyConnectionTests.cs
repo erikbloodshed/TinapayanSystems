@@ -27,7 +27,7 @@ public class ReadOnlyConnectionTests
 
         connection.Username.Should().Be("tinapayanrms_reader");
         connection.Options.Should().Be("-c default_transaction_read_only=on");
-        connection.Database.Should().Be("tinapayanrms", "the same database the app saves to");
+        connection.Database.Should().Be("tinapayanrms", "the same database the application saves to");
     }
 
     [Test]

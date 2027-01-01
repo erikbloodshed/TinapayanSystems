@@ -11,7 +11,7 @@ namespace TinapayanRMS.Components.Tests.Printing;
 
 /// <summary>
 /// The page a printout is laid out on: Settings → Printing's paper and margins in its @page rule, its sheets on the screen
-/// as wide as the paper, and the height app.js fills each page to; the shop's heading at the top of each part, the note at
+/// as wide as the paper, and the height app.js fills each page to; the business's heading at the top of each part, the note at
 /// each page's foot, and the type's size.
 /// </summary>
 public class PrintDocumentPageTests
@@ -28,7 +28,7 @@ public class PrintDocumentPageTests
         printout.GetAttribute("data-page-height").Should().Be("267");
         printout.GetAttribute("style").Should().Be(
             "--paper-width: 210mm; --paper-height: 297mm; --margin-top: 14mm; --margin-side: 14mm; --margin-bottom: 16mm; --type-scale: 1");
-        document.FindAll(".print-shop").Should().BeEmpty("there's no heading until Settings has one");
+        document.FindAll(".print-shop").Should().BeEmpty("there is no heading until Settings has one");
     }
 
     [Test]

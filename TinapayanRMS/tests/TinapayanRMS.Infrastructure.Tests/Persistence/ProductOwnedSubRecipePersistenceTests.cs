@@ -74,7 +74,7 @@ public class ProductOwnedSubRecipePersistenceTests(DatabaseFixture fixture) : Pe
         (await SubRecipesAsync()).Should().Equal(("Cheese Roll Dough", null), ("Cheese Roll Filling: Cheese", productId));
         (await CreateSubRecipeRepository().GetStandaloneAsync(Cancellation)).Select(s => s.Name).Should().Equal("Cheese Roll Dough");
         var filling = (await CreateSubRecipeRepository().GetLinkableAsync(Cancellation)).Single(s => s.RoleId == fillingRoleId);
-        filling.OwnerProduct!.Name.Should().Be("Cheese Roll", "it's offered to copy, with whose it is");
+        filling.OwnerProduct!.Name.Should().Be("Cheese Roll", "it is offered to copy, with whose it is");
         (await CreateUsageRepository().GetForProductAsync(productId, Cancellation)).Should().HaveCount(2);
     }
 
@@ -162,13 +162,13 @@ public class ProductOwnedSubRecipePersistenceTests(DatabaseFixture fixture) : Pe
         await SaveRecipeAsync(productId, new RecipeDraft([Own(doughRoleId, [(flourId, 1000m)], weightPerPiece: 50m, placement: new SectionPlacement.ProductsOwn())], []));
 
         (await SubRecipesAsync()).Should().Equal(("House Dough", null), ("Cheese Roll Dough", productId));
-        (await CreateSubRecipeRepository().GetStandaloneAsync(Cancellation)).Select(s => s.Name).Should().Equal(["House Dough"], "the copy isn't on the Sub-Recipes screen");
-        (await CreateSubRecipeRepository().GetStandaloneLinkedByAsync(Cancellation)).Should().NotContainKey(houseDoughId, "the product doesn't link it any more");
+        (await CreateSubRecipeRepository().GetStandaloneAsync(Cancellation)).Select(s => s.Name).Should().Equal(["House Dough"], "the copy is not on the Sub-Recipes screen");
+        (await CreateSubRecipeRepository().GetStandaloneLinkedByAsync(Cancellation)).Should().NotContainKey(houseDoughId, "the product does not link it any more");
         var ownId = await SubRecipeIdAsync(productId, doughRoleId);
 
         var otherId = await AddProductAsync("Cheese Bun");
         var link = () => SaveRecipeAsync(otherId, new RecipeDraft([], [new LinkedUsageDraft(ownId, UsageAuthoredField.WeightPerPiece, 10m)]));
-        await link.Should().ThrowAsync<BusinessRuleException>().WithMessage("*is Cheese Roll's own, so it can't be linked*");
+        await link.Should().ThrowAsync<BusinessRuleException>().WithMessage("*is Cheese Roll's own, so it cannot be linked*");
 
         // Saved again with its id, as the Products form does, and in another role that isn't product-owned: still its own.
         await SaveRecipeAsync(productId, new RecipeDraft([Own(doughRoleId, [(flourId, 900m)], id: ownId, placement: new SectionPlacement.ProductsOwn())], []));
@@ -176,7 +176,7 @@ public class ProductOwnedSubRecipePersistenceTests(DatabaseFixture fixture) : Pe
 
         await SaveRecipeAsync(productId, new RecipeDraft([Own(toppingRoleId, [(flourId, 900m)], id: ownId, placement: new SectionPlacement.ProductsOwn())], []));
         var moved = (await FindAsync(ownId))!;
-        moved.OwnerProductId.Should().Be(productId, "it was never the role's, so moving it doesn't release it");
+        moved.OwnerProductId.Should().Be(productId, "it was never the role's, so moving it does not release it");
         moved.Name.Should().Be("Cheese Roll Topping");
     }
 
@@ -195,7 +195,7 @@ public class ProductOwnedSubRecipePersistenceTests(DatabaseFixture fixture) : Pe
             [Own(fillingRoleId, [(cheeseId, 100m), (milkId, 50m)], id: fillingId, sectionName: "Cheese", weightPerPiece: 12m, placement: new SectionPlacement.MoveToSubRecipes())], []));
 
         var moved = (await FindAsync(fillingId))!;
-        moved.OwnerProductId.Should().BeNull("it's on the Sub-Recipes screen now, even in a product-owned role");
+        moved.OwnerProductId.Should().BeNull("it is on the Sub-Recipes screen now, even in a product-owned role");
         moved.Name.Should().Be("Cheese Roll Filling: Cheese");
         (await SubRecipeTotalsAsync(fillingId)).TotalWeight.Should().Be(150m);
         (await CreateSubRecipeRepository().GetStandaloneAsync(Cancellation)).Select(s => s.Id).Should().Equal(fillingId);
@@ -286,8 +286,8 @@ public class ProductOwnedSubRecipePersistenceTests(DatabaseFixture fixture) : Pe
         var link = () => SaveRecipeAsync(otherId, new RecipeDraft([], [new LinkedUsageDraft(fillingId, UsageAuthoredField.WeightPerPiece, 10m)]));
         var claim = () => SaveRecipeAsync(otherId, new RecipeDraft([Own(fillingRoleId, [(cheeseId, 100m)], id: fillingId)], []));
 
-        await link.Should().ThrowAsync<BusinessRuleException>().WithMessage("Cheese Roll Filling: Cheese is Cheese Roll's own, so it can't be linked*");
-        await claim.Should().ThrowAsync<BusinessRuleException>().WithMessage("*isn't one of this product's own*");
+        await link.Should().ThrowAsync<BusinessRuleException>().WithMessage("Cheese Roll Filling: Cheese is Cheese Roll's own, so it cannot be linked*");
+        await claim.Should().ThrowAsync<BusinessRuleException>().WithMessage("*is no longer one of this product's own*");
 
         // A copy is Cheese Bun's own.
         await SaveRecipeAsync(otherId, new RecipeDraft([Own(fillingRoleId, [(cheeseId, 100m)])], []));
@@ -489,8 +489,8 @@ public class ProductOwnedSubRecipePersistenceTests(DatabaseFixture fixture) : Pe
         var update = () => CreateRoleRepository().UpdateAsync(role, Cancellation);
         var add = () => CreateRoleRepository().AddAsync(new SubRecipeRole { Name = "Boxes", IsPackaging = true, IsProductOwned = true }, Cancellation);
 
-        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage("*can't be product-owned*");
-        await add.Should().ThrowAsync<BusinessRuleException>().WithMessage("*can't be product-owned*");
+        await update.Should().ThrowAsync<BusinessRuleException>().WithMessage("*cannot be product-owned*");
+        await add.Should().ThrowAsync<BusinessRuleException>().WithMessage("*cannot be product-owned*");
         (await RoleAsync(packagingRoleId)).IsProductOwned.Should().BeFalse();
     }
 
@@ -514,7 +514,7 @@ public class ProductOwnedSubRecipePersistenceTests(DatabaseFixture fixture) : Pe
         var newId = await new ProductCloner(CreateDbContextFactory()).CloneAsync(sourceId, "Cheese Roll Mini", Cancellation);
 
         var usages = await CreateUsageRepository().GetForProductAsync(newId, Cancellation);
-        usages.Single(u => u.SubRecipe!.RoleId == doughRoleId).SubRecipeId.Should().Be(doughId, "the dough is on the Sub-Recipes screen, so it's linked");
+        usages.Single(u => u.SubRecipe!.RoleId == doughRoleId).SubRecipeId.Should().Be(doughId, "the dough is on the Sub-Recipes screen, so it is linked");
         var filling = usages.Single(u => u.SubRecipe!.RoleId == fillingRoleId);
         filling.SubRecipeId.Should().NotBe(sourceFillingId);
         filling.SubRecipe!.Name.Should().Be("Cheese Roll Mini Filling: Cheese");

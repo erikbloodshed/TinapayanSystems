@@ -9,7 +9,7 @@ namespace TinapayanRMS.UseCases.Tests.Database;
 
 /// <summary>
 /// The backups folder as the screens see it: Back Up Now takes a manual backup, which the Backups page shows as Manual, and
-/// Start Over empties the database only with its name and the app's password typed.
+/// Reset Database empties the database only with its name and the app's password typed.
 /// </summary>
 public class BackupLibraryTests
 {
@@ -36,10 +36,10 @@ public class BackupLibraryTests
     }
 
     [Test]
-    [Arguments("tinapayan", "open sesame", "That isn't tinapayanrms, so nothing was changed.")]
-    [Arguments("TinapayanRMS", "open sesame", "That isn't tinapayanrms, so nothing was changed.")]
-    [Arguments("tinapayanrms", "open says me", "That isn't the app's password, so nothing was changed.")]
-    [Arguments("tinapayanrms", null, "That isn't the app's password, so nothing was changed.")]
+    [Arguments("tinapayan", "open sesame", "That is not tinapayanrms, so nothing was changed.")]
+    [Arguments("TinapayanRMS", "open sesame", "That is not tinapayanrms, so nothing was changed.")]
+    [Arguments("tinapayanrms", "open says me", "That is not the application's password, so nothing was changed.")]
+    [Arguments("tinapayanrms", null, "That is not the application's password, so nothing was changed.")]
     public async Task Start_Over_is_refused_with_anything_else_typed_and_nothing_is_emptied(string typedName, string? password, string refusal)
     {
         var backups = new RecordingBackups();

@@ -37,7 +37,7 @@ public class LeavingWhileSavingTests(DatabaseFixture fixture) : PersistenceTestB
 
         var (waited, mayLeave) = await LeaveWhileSavingAsync(factory, state, () => state.SaveCommand.ExecuteAsync());
 
-        mayLeave.Should().BeTrue("the Save went through, so there's nothing left to ask about");
+        mayLeave.Should().BeTrue("the Save went through, so there is nothing left to ask about");
         asked().Should().Be(0, "the Save was waited for and left nothing unsaved (error: {0})", state.ErrorMessage);
         state.History.IsDirty.Should().BeFalse();
         state.ErrorMessage.Should().BeNull();
@@ -60,7 +60,7 @@ public class LeavingWhileSavingTests(DatabaseFixture fixture) : PersistenceTestB
 
         var (waited, mayLeave) = await LeaveWhileSavingAsync(factory, state, () => state.SaveCommand.ExecuteAsync());
 
-        mayLeave.Should().BeTrue("the Save went through, so there's nothing left to ask about");
+        mayLeave.Should().BeTrue("the Save went through, so there is nothing left to ask about");
         asked().Should().Be(0, "the Save was waited for and left nothing unsaved (error: {0})", state.ErrorMessage);
         waited.Should().BeTrue("it waited for the Save rather than ask while it ran");
         state.ErrorMessage.Should().BeNull("a second Save would have been refused as a name already in use");
@@ -81,7 +81,7 @@ public class LeavingWhileSavingTests(DatabaseFixture fixture) : PersistenceTestB
 
         var (waited, mayLeave) = await LeaveWhileSavingAsync(factory, state, () => state.SaveCommand.ExecuteAsync());
 
-        mayLeave.Should().BeTrue("the Save went through, so there's nothing left to ask about");
+        mayLeave.Should().BeTrue("the Save went through, so there is nothing left to ask about");
         asked().Should().Be(0, "the Save was waited for and left nothing unsaved (error: {0})", state.ErrorMessage);
         waited.Should().BeTrue("it waited for the Save rather than ask while it ran");
         state.ErrorMessage.Should().BeNull();
@@ -103,7 +103,7 @@ public class LeavingWhileSavingTests(DatabaseFixture fixture) : PersistenceTestB
 
         var (waited, mayLeave) = await LeaveWhileSavingAsync(factory, state, () => state.SaveCommand.ExecuteAsync());
 
-        mayLeave.Should().BeTrue("the Save went through, so there's nothing left to ask about");
+        mayLeave.Should().BeTrue("the Save went through, so there is nothing left to ask about");
         asked().Should().Be(0, "the Save was waited for and left nothing unsaved (error: {0})", state.ErrorMessage);
         waited.Should().BeTrue("it waited for the Save rather than ask while it ran");
         state.ErrorMessage.Should().BeNull();

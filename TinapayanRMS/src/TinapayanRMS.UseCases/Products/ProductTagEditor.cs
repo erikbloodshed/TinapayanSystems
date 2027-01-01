@@ -10,7 +10,7 @@ namespace TinapayanRMS.UseCases.Products;
 /// <summary>
 /// Settings' Product Tags table (<see cref="ILookupTableEditor{TItem}"/>), whose Save writes every changed row at once, and
 /// a tag typed into a product's Tags box, added at once (<see cref="AddAsync"/>). Deleting a tag takes it off its products.
-/// A refusal is a <see cref="BusinessRuleException"/>, in words for the shop's staff.
+/// A refusal is a <see cref="BusinessRuleException"/>, in words for the business's staff.
 /// </summary>
 public interface IProductTagEditor : ILookupTableEditor<ProductTag>
 {

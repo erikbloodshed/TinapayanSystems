@@ -19,17 +19,17 @@ public static class DatabaseNameRules
 
     private static readonly string[] Reserved = ["postgres", "template0", "template1"];
 
-    public const string RuleText = "A database's name is letters, digits and _ only, and doesn't start with a digit.";
+    public const string RuleText = "A database's name is letters, digits and _ only, and does not start with a digit.";
 
     /// <summary>
-    /// Whether <paramref name="name"/> is one of the backups' scratch databases, or the copy of the shop's database setup
+    /// Whether <paramref name="name"/> is one of the backups' scratch databases, or the copy of the business's database setup
     /// keeps while it updates, which no list shows.
     /// </summary>
     public static bool IsScratch(string name) =>
         ScratchSuffixes.Any(suffix => name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) || IsSetupCopy(name);
 
     /// <summary>
-    /// Whether <paramref name="name"/> is the copy of the shop's database setup keeps while it updates
+    /// Whether <paramref name="name"/> is the copy of the business's database setup keeps while it updates
     /// (&lt;database&gt;_setup_&lt;date&gt;_&lt;time&gt;, dropped once the update is kept): as setup's own rule has it, which
     /// Setup.Tests checks against this.
     /// </summary>
@@ -86,12 +86,12 @@ public static class DatabaseNameRules
         // A database made under one of these would be left out of the lists, as the tests' are.
         if (IsTests(name))
         {
-            throw new BusinessRuleException($"{name} starts as the app's tests' databases do, which the app keeps out of its lists: choose another.");
+            throw new BusinessRuleException($"{name} starts as the application's tests' databases do, which the application keeps out of its lists: choose another.");
         }
 
         if (existing.Any(other => string.Equals(other, name, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new BusinessRuleException($"There's a database named {name} already: choose another name, or open that one.");
+            throw new BusinessRuleException($"There is a database named {name} already: choose another name, or open that one.");
         }
 
         return name;

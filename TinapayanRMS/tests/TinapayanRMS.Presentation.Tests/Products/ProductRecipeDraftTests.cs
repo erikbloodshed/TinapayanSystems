@@ -51,7 +51,7 @@ public class ProductRecipeDraftTests
             {
                 // Unless the load made a linked section the product's own, which Save then writes as such, or a Save moved
                 // what's measured against from what was loaded.
-                world.Draft.IsAsSaved(world.Draft.CurrentDraft()).Should().BeTrue("undone back to how it was loaded, Save needn't write it");
+                world.Draft.IsAsSaved(world.Draft.CurrentDraft()).Should().BeTrue("undone back to how it was loaded, Save need not write it");
             }
 
             while (world.Apply(new Redo()))
@@ -187,7 +187,7 @@ public class ProductRecipeDraftTests
         var copy = ProductRecipeDraft.CopyOfLinked(linked, isOwn: true);
 
         copy.IsNew.Should().BeTrue();
-        copy.IsOwned.Should().BeTrue("unlinked, it's the product's own whatever its role");
+        copy.IsOwned.Should().BeTrue("unlinked, it is the product's own whatever its role");
         copy.Lines.Select(l => (l.Ingredient.Id, l.Grams)).Should().Equal(linked.Lines.Concat(linked.AddIns).Select(l => (l.Ingredient.Id, l.Grams)));
         (copy.AuthoredField, copy.AuthoredValue).Should().Be((linked.AuthoredField, linked.AuthoredValue));
     }

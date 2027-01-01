@@ -43,7 +43,7 @@ public class ProductsStateTagsTests(DatabaseFixture fixture) : PersistenceTestBa
         state.ErrorMessage.Should().BeNull();
         (await TagsOfAsync(pandesalId)).Should().BeEquivalentTo([holidayId, giftId]);
         state.Draft.EditingTagIds.Should().BeEquivalentTo([holidayId, giftId], "the form shows what was saved");
-        state.SaveCommand.CanExecute().Should().BeFalse("what's saved is the new starting point");
+        state.SaveCommand.CanExecute().Should().BeFalse("what is saved is the new starting point");
 
         PickTags(state, []);
         state.ConfirmDelete.RegisterHandler(context => context.SetOutput(true));
@@ -138,15 +138,15 @@ public class ProductsStateTagsTests(DatabaseFixture fixture) : PersistenceTestBa
         state.ErrorMessage.Should().BeNull();
         asked.Should().Equal(new TagsRequest("Add Tags to 2 Products", "The tags to add to Pandesal, Bibingka, beside the ones each carries.", "Add", null));
         state.SuccessMessage.Should().Be("Added Holiday to 2 products.", "the view says so on the form showing");
-        (await TagsOfAsync(pandesalId)).Should().Equal([holidayId], "the form's own pick isn't saved by it");
+        (await TagsOfAsync(pandesalId)).Should().Equal([holidayId], "the form's own pick is not saved by it");
         (await TagsOfAsync(bibingkaId)).Should().BeEquivalentTo([giftId, holidayId], "added beside the tag it carried");
-        (await TagsOfAsync(ensaymadaId)).Should().BeEmpty("it wasn't picked");
+        (await TagsOfAsync(ensaymadaId)).Should().BeEmpty("it was not picked");
 
         // The open form carries the tag added beside its own pick, which is still an edit to save; undone, the added stays.
         state.Draft.EditingTagIds.Should().BeEquivalentTo([giftId, holidayId]);
         state.SaveCommand.CanExecute().Should().BeTrue();
         await state.UndoCommand.ExecuteAsync();
-        state.Draft.EditingTagIds.Should().Equal([holidayId], "the tag added in the list isn't an edit to undo");
+        state.Draft.EditingTagIds.Should().Equal([holidayId], "the tag added in the list is not an edit to undo");
         state.SaveCommand.CanExecute().Should().BeFalse("undone back to as saved, the added tag included");
 
         // The list's tag search finds both now.
@@ -188,7 +188,7 @@ public class ProductsStateTagsTests(DatabaseFixture fixture) : PersistenceTestBa
         state.SuccessMessage.Should().Be("Removed Holiday from 2 products.");
         (await TagsOfAsync(pandesalId)).Should().Equal([giftId], "the other tag stays");
         (await TagsOfAsync(bibingkaId)).Should().BeEmpty();
-        (await TagsOfAsync(ensaymadaId)).Should().Equal([holidayId], "it wasn't picked");
+        (await TagsOfAsync(ensaymadaId)).Should().Equal([holidayId], "it was not picked");
 
         // The open form shows it gone, with nothing to save.
         state.Draft.EditingTagIds.Should().Equal(giftId);

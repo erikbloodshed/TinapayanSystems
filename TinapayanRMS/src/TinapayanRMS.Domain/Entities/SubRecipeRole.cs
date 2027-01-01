@@ -2,7 +2,7 @@ namespace TinapayanRMS.Domain.Entities;
 
 /// <summary>
 /// An editable lookup, like UnitOfMeasure and RawMaterialCategory — new roles (e.g. Glaze)
-/// can be added by the shop owner. Unlike them, it's seeded with five starting roles.
+/// can be added by the business owner. Unlike them, it's seeded with five starting roles.
 /// </summary>
 public sealed class SubRecipeRole
 {

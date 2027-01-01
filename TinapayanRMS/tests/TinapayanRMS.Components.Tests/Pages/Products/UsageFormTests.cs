@@ -21,7 +21,7 @@ public class UsageFormTests
 
         form.UsageForm.EditingUsageName = "Topping";
         section.Render();
-        Scrolls().Should().ContainSingle("it's the same section, typed into");
+        Scrolls().Should().ContainSingle("it is the same section, typed into");
 
         List<object?[]> Scrolls() => [.. context.JSInterop.Invocations["tinapayan.scrollToTop"].Select(i => i.Arguments.ToArray())];
     }

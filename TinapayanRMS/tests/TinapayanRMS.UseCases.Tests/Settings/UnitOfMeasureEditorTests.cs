@@ -54,9 +54,9 @@ public class UnitOfMeasureEditorTests(DatabaseFixture fixture) : PersistenceTest
         await editor.SaveAsync(Added(new UnitOfMeasure { Name = "kilogram", Abbreviation = "kg" }), Cancellation);
 
         await editor.Awaiting(e => e.SaveAsync(Added(new UnitOfMeasure { Name = "Kilogram", Abbreviation = "kilo" }), Cancellation))
-            .Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a unit named 'Kilogram'. Each unit needs a name of its own.");
+            .Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a unit named 'Kilogram'. Each unit needs a name of its own.");
         await editor.Awaiting(e => e.SaveAsync(Added(new UnitOfMeasure { Name = "kilo", Abbreviation = "KG" }), Cancellation))
-            .Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a unit abbreviated 'KG'. Each unit needs an abbreviation of its own.");
+            .Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a unit abbreviated 'KG'. Each unit needs an abbreviation of its own.");
 
         (await editor.GetAllAsync(Cancellation)).Should().ContainSingle();
     }

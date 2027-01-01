@@ -41,7 +41,7 @@ public sealed class AppStart : IAsyncDisposable
         await signIn.LoadCommand.ExecuteAsync();
         await Screens.SettleAsync(signIn);
         Screens.EnsureNoFailure(signIn);
-        Screens.Ensure(signIn.IsLoaded, "The sign-in panel didn't load.");
+        Screens.Ensure(signIn.IsLoaded, "The sign-in panel did not load.");
 
         var appLock = _services.GetRequiredService<AppLock>();
         appLock.SetAutoLockMinutes(0);
@@ -59,7 +59,7 @@ public sealed class AppStart : IAsyncDisposable
     /// <summary>Throws unless the first screen shows its tables, and no failure.</summary>
     public void EnsureOpened()
     {
-        Screens.Ensure(_firstScreen is not null, "The first screen wasn't opened.");
+        Screens.Ensure(_firstScreen is not null, "The first screen was not opened.");
         Screens.EnsureNoFailure(_firstScreen);
         Screens.Ensure(_firstScreen!.BelowTargetMarkup.Count > 0, "The first screen's tables are empty.");
     }

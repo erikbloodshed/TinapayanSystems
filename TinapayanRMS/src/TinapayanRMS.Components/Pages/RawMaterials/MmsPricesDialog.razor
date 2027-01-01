@@ -27,7 +27,7 @@
                 <div class="find-results">
                     <table class="line-grid mms-prices">
                         <thead>
-                            <tr><th class="col-tick"></th><th>Material</th><th>Brand</th><th class="col-pack">Pack</th><th class="col-number col-figure">Price Now</th><th class="col-number col-figure">New Price</th><th class="col-number col-figure">Change</th><th class="col-figure">Since</th></tr>
+                            <tr><th class="col-tick"></th><th>Material</th><th>Brand</th><th class="col-pack">Pack</th><th class="col-number col-figure">Current Price</th><th class="col-number col-figure">New Price</th><th class="col-number col-figure">Change</th><th class="col-figure">Since</th></tr>
                         </thead>
                         <tbody>
                             @foreach (var row in Prices.Rows)
@@ -73,7 +73,7 @@
             }
             <div class="dialog-buttons">
                 <CommandButton Command="Prices.AcceptCommand" Primary="true" Label="Accept"
-                               Tooltip="With VAT; buffered costs unchanged" />
+                               Tooltip="VAT-inclusive; buffered costs unchanged" />
                 <ActionButton Label="Close" OnClick="Prices.Close" />
             </div>
         </Content>

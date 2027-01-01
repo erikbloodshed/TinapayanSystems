@@ -112,7 +112,7 @@ public class ProductsStateCategoryCostingTests(DatabaseFixture fixture) : Persis
         state.Costing.Percentages.Should().Be((45m, 25m, 15m, 30m), "it still showed Cakes' costing, so it takes Cakes' new one");
         await state.UndoCommand.ExecuteAsync();
         state.EditingCategory.Should().BeNull("the undo takes the pick back");
-        state.Costing.Percentages.Should().Be(Settings, "uncategorized, it's on Settings' own again");
+        state.Costing.Percentages.Should().Be(Settings, "uncategorized, it is on Settings' own again");
         await state.RedoCommand.ExecuteAsync();
         state.Costing.Percentages.Should().Be((45m, 25m, 15m, 30m), "a redo of the pick lands on Cakes' new costing, not its old one");
     });

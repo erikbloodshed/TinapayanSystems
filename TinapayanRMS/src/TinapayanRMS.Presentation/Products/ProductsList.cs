@@ -34,7 +34,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     public const string OpenFoldersKey = "Products.OpenFolders";
 
     /// <summary>What the name box on a folder says when pointed at.</summary>
-    private const string FolderHint = "Folder name (isn't a category)";
+    private const string FolderHint = "Folder name (is not a category)";
 
     private readonly IProductsListHost _host;
     private readonly SourceCache<Product, int> _productCache;
@@ -911,7 +911,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         var into = ProductFolderRules.PathTitle(_host.Folders, parentId);
         var holds = (products, folders) switch
         {
-            (0, 0) => "It's empty.",
+            (0, 0) => "It is empty.",
             _ => $"Its {string.Join(" and ", new[] { Counted(products, "product"), Counted(folders, "folder") }.Where(c => c.Length > 0))} "
                 + $"{(products + folders == 1 ? "moves" : "move")} up to {into}.",
         };

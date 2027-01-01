@@ -15,7 +15,7 @@ public sealed record SubRecipesCatalog(
     IReadOnlyDictionary<int, IReadOnlyList<LinkingProduct>> LinkedBy,
     IReadOnlyDictionary<int, IReadOnlyList<MadeIngredientUse>> MadeFrom)
 {
-    /// <summary>The shop's Units of Measure, whose standard units a packaging set's line can be typed in (PricedPackagingLine.UnitChoices).</summary>
+    /// <summary>The business's Units of Measure, whose standard units a packaging set's line can be typed in (PricedPackagingLine.UnitChoices).</summary>
     public IReadOnlyList<UnitOfMeasure> UnitsOfMeasure { get; init; } = [];
 }
 

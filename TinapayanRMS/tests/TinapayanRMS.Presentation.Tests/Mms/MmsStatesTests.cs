@@ -60,7 +60,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         await match.OpenAsync(view.Form.PurchaseCost, row);
         match.Search = "swan mill";
         match.Picked = match.Choices.Single();
-        (match.IsUnitSizeKnown, match.UnitSize, match.PriceText).Should().Be((true, 1000m, "0.0493 a g, with VAT"));
+        (match.IsUnitSizeKnown, match.UnitSize, match.PriceText).Should().Be((true, 1000m, "0.0493 a g, VAT-inclusive"));
         await match.MatchCommand.ExecuteAsync();
 
         (match.IsOpen, row.Mms, row.Price).Should().Be((false, Swan, 1232m));
@@ -99,7 +99,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         var rows = view.Form.PurchaseCost.BrandPriceRows;
         rows.Select(r => (r.Brand, r.Quantity, r.Price)).Should().Equal(
-            [("Flour, Swan", 25000m, 1232m), ("Flour, Family", 1000m, null)], "the second doesn't take its price, so it's typed");
+            [("Flour, Swan", 25000m, 1232m), ("Flour, Family", 1000m, null)], "the second does not take its price, so it is typed");
     });
 
     [Test]
@@ -130,7 +130,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         await match.OpenAsync(view.Form!.PurchaseCost, null);
         match.Picked = match.Choices.Single(c => c.Item.Id == 9);
-        (match.IsUnitSizeKnown, match.UnitSize, match.UnitSizeText, match.PriceText).Should().Be((false, null, "TinapayanMMS doesn't say how much one tin is: type it.", ""), "it has a price, just not by weight yet");
+        (match.IsUnitSizeKnown, match.UnitSize, match.UnitSizeText, match.PriceText).Should().Be((false, null, "TinapayanMMS does not say how much one tin is: type it.", ""), "it has a price, just not by weight yet");
         match.Picked = match.Choices.Single(c => c.Item.Id == 8);
         (match.IsUnitSizeKnown, match.UnitSize, match.UnitSizeText).Should().Be((true, 360m, "Its net weight in TinapayanMMS."));
         await match.MatchCommand.ExecuteAsync();
@@ -194,7 +194,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         await match.OpenAsync(view.Form!.PurchaseCost, view.Form.PurchaseCost.BrandPriceRows.Single());
         match.Picked = match.Choices.Single(c => c.Item.Id == 8);
-        match.UnitSizeText.Should().Be("Its net weight in TinapayanMMS. But this price's tin holds 360 g here, not 400: if that's out of date, close this and change its Contents first.");
+        match.UnitSizeText.Should().Be("Its net weight in TinapayanMMS. But this price's tin holds 360 g here, not 400: if that is out of date, close this and change its Contents first.");
         match.Picked = match.Choices.Single(c => c.Item.Id == 9);
         match.UnitSizeText.Should().Be("Its net weight in TinapayanMMS.");
     });
@@ -231,7 +231,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         await prices.OpenCommand.ExecuteAsync();
         prices.Rows.Select(r => (r.Change.Brand, r.Change.Pack, r.Change.Before, r.Change.After, r.ChangeText, r.SinceText)).Should().Equal(
             ("Family", "bag of 25 kg", 1000m, 1120m, "+12.0%", "12 Dec 2026"), ("Swan", "bag of 25 kg", 1232m, 1344m, "+9.1%", "12 Dec 2026"));
-        prices.Unpriced.Should().Equal("Flour: Flour, Old · Mill isn't in use in TinapayanMMS any more.");
+        prices.Unpriced.Should().Equal("Flour: Flour, Old · Mill is no longer in use in TinapayanMMS.");
         prices.Rows[0].IsTicked = false;
         await prices.AcceptCommand.ExecuteAsync();
 
@@ -316,7 +316,7 @@ public class MmsStatesTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         draft.ChangeBaseUnit(view.UnitsOfMeasure.Single(u => u.Abbreviation == "cm"));
         view.Form.PurchaseCost.BrandPriceRows.Single().Mms!.UnitSize.Should().Be(100m);
         draft.ChangeBaseUnit(view.UnitsOfMeasure.Single(u => u.Abbreviation == "pc"));
-        view.Form.PurchaseCost.BrandPriceRows.Single().Mms.Should().BeNull("a metre isn't so many pieces");
+        view.Form.PurchaseCost.BrandPriceRows.Single().Mms.Should().BeNull("a metre is not so many pieces");
     });
 
     [Test]

@@ -66,7 +66,7 @@ public class SharedTransactionDbContextFactoryTests(DatabaseFixture fixture) : P
         {
             await products.RenameAsync(productId, "Pandesal Classic", Cancellation);
             await versions.AddAsync(productId, Recipe("Pandesal Classic"), DateTime.Now, null, Cancellation);
-            throw new BusinessRuleException("The version that follows couldn't be recorded.");
+            throw new BusinessRuleException("The version that follows could not be recorded.");
         }, Cancellation);
 
         await run.Should().ThrowAsync<BusinessRuleException>();

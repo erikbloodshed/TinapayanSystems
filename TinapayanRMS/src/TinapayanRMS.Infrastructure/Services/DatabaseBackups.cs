@@ -60,7 +60,7 @@ public sealed class DatabaseBackups(
     }
 
     /// <summary>
-    /// Start Over: a restore with no backup to restore. After the safety backup, a section made empty beside the app's and
+    /// Reset Database: a restore with no backup to restore. After the safety backup, a section made empty beside the app's and
     /// given every migration, with what a new database starts with (the seeded roles), is swapped in as a restored one is
     /// (SwapInAsync): until then the data is as it was, and one cut short changes nothing.
     /// </summary>
@@ -232,7 +232,7 @@ public sealed class DatabaseBackups(
 
     /// <summary>
     /// Whether a section has an EF Core migration history this account may read, asked of the catalogue so that neither
-    /// answer is an error, nor is a schema closed to it, as the public one of the database the shop's apps share is.
+    /// answer is an error, nor is a schema closed to it, as the public one of the database the business's apps share is.
     /// </summary>
     private const string ReadableHistorySql = """
         SELECT EXISTS (
@@ -244,7 +244,7 @@ public sealed class DatabaseBackups(
         """;
 
     /// <summary>
-    /// A new database named <paramref name="name"/>, given every update of the app, as Start Over's empty one is; refused
+    /// A new database named <paramref name="name"/>, given every update of the app, as Reset Database's empty one is; refused
     /// when one has that name already. One that fails part-way is dropped again.
     /// </summary>
     public async Task CreateEmptyAsync(string name, CancellationToken cancellationToken)
@@ -323,5 +323,5 @@ public sealed class DatabaseBackups(
         }
     }
 
-    private static string NameTakenText(string name) => $"There's a database named {name} already: choose another name, or open that one.";
+    private static string NameTakenText(string name) => $"There is a database named {name} already: choose another name, or open that one.";
 }

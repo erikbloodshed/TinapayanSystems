@@ -48,12 +48,12 @@ public static class ProductRules
     {
         if (usages.Any(u => u.AuthoredValue < 0))
         {
-            throw new BusinessRuleException("A sub-recipe's weight per piece or yield can't be negative.");
+            throw new BusinessRuleException("A sub-recipe's weight per piece or yield cannot be negative.");
         }
 
         if (usages.Select(u => u.SubRecipeId).Distinct().Count() != usages.Count)
         {
-            throw new BusinessRuleException("A product can't use the same sub-recipe more than once.");
+            throw new BusinessRuleException("A product cannot use the same sub-recipe more than once.");
         }
     }
 
@@ -76,24 +76,24 @@ public static class ProductRules
             {
                 if (!byId.TryGetValue(usedId, out var usedSection))
                 {
-                    throw new BusinessRuleException($"{section.Name} uses a section that isn't in this recipe any more. Delete its line.");
+                    throw new BusinessRuleException($"{section.Name} uses a section that is no longer in this recipe. Delete its line.");
                 }
 
                 if (usedId == section.SectionId)
                 {
-                    throw new BusinessRuleException($"{section.Name} can't be on its own lines.");
+                    throw new BusinessRuleException($"{section.Name} cannot be on its own lines.");
                 }
 
                 if (!usedSection.CanGoIntoOtherSections)
                 {
                     throw new BusinessRuleException(
-                        $"{usedSection.Name} can't be on {section.Name}'s lines: Settings → Recipe Roles doesn't let a {usedSection.RoleName} section go into "
-                        + $"another. Tick Into other sections on the {usedSection.RoleName} role, or delete its line.");
+                        $"{usedSection.Name} cannot be on {section.Name}'s lines: Settings → Recipe Roles does not let a {usedSection.RoleName} section go into "
+                        + $"another. Select Into other sections on the {usedSection.RoleName} role, or delete its line.");
                 }
 
                 if (!used.Add(usedId))
                 {
-                    throw new BusinessRuleException($"{usedSection.Name} is on two lines of {section.Name}. Put its total on one line and delete the other.");
+                    throw new BusinessRuleException($"{usedSection.Name} is on two lines of {section.Name}. Enter its total on one line and delete the other.");
                 }
 
                 if (grams <= 0)
@@ -104,7 +104,7 @@ public static class ProductRules
                 if (Reaches(usedId, section.SectionId, UsesOf))
                 {
                     throw new BusinessRuleException(
-                        $"{section.Name} uses {usedSection.Name}, which uses {section.Name}. A section can't be on its own lines, even through others.");
+                        $"{section.Name} uses {usedSection.Name}, which uses {section.Name}. A section cannot be on its own lines, even through others.");
                 }
             }
         }
@@ -153,7 +153,7 @@ public static class ProductRules
         AddInRules.EnsureValid(
             addIns,
             baseIngredientIds,
-            alreadyThere => $"{alreadyThere} is already in {subRecipeName}. Add-ins are only for what its recipe doesn't have — "
+            alreadyThere => $"{alreadyThere} is already in {subRecipeName}. Add-ins are only for what its recipe does not have — "
                 + $"change how much it uses where {subRecipeName} is kept, or make this product a copy of it.");
 
     /// <summary>
@@ -229,7 +229,7 @@ public static class ProductRules
         if (lines.GroupBy(l => l.PackagingMaterialId).Any(g => g.Count() > 1))
         {
             throw new BusinessRuleException(
-                "A product can't use the same packaging material more than once — combine it into a single line instead.");
+                "A product cannot use the same packaging material more than once — combine it into a single line instead.");
         }
     }
 

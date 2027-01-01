@@ -75,7 +75,7 @@ public sealed class SubRecipesState : RecordViewState<SubRecipeForm>, ISubRecipe
     /// <summary>The packaging materials, for a packaging set's lines.</summary>
     public ObservableCollection<RawMaterial> PackagingMaterials { get; } = [];
 
-    /// <summary>The shop's Units of Measure, whose standard units a packaging set's line can be typed in.</summary>
+    /// <summary>The business's Units of Measure, whose standard units a packaging set's line can be typed in.</summary>
     public ObservableCollection<UnitOfMeasure> UnitsOfMeasure { get; } = [];
 
     /// <summary>Reads the roles, the materials and the sub-recipes again, and merges them into the list and every open form.</summary>
@@ -201,7 +201,7 @@ public sealed class SubRecipesState : RecordViewState<SubRecipeForm>, ISubRecipe
         DeleteRecordAsync(
             row.Id,
             asker,
-            $"Delete '{row.Name}'? This can't be undone.",
+            $"Delete '{row.Name}'? This cannot be undone.",
             () => _editor.DeleteAsync(row.Id, CancellationToken.None));
 
     protected override void Dispose(bool disposing)

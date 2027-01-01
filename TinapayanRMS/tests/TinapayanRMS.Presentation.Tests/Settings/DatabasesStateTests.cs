@@ -59,7 +59,7 @@ public sealed class DatabasesStateTests(DatabaseFixture fixture) : IAsyncDisposa
         row.Note.Should().Be("Installed · Open now");
         row.SizeMegabytes.Should().BeGreaterThan(0);
         state.SelectedDatabase = row;
-        state.OpenCommand.CanExecute().Should().BeFalse("it's open already");
+        state.OpenCommand.CanExecute().Should().BeFalse("it is open already");
     });
 
     [Test]
@@ -73,7 +73,7 @@ public sealed class DatabasesStateTests(DatabaseFixture fixture) : IAsyncDisposa
         await state.LoadOtherNamesCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        state.OtherNames.Should().Contain(other.Name).And.NotContain(_database.Name, "it's the one open");
+        state.OtherNames.Should().Contain(other.Name).And.NotContain(_database.Name, "it is the one open");
         state.Databases.Should().Equal(rows, "a lock over the screen lists its names apart");
     });
 
@@ -130,7 +130,7 @@ public sealed class DatabasesStateTests(DatabaseFixture fixture) : IAsyncDisposa
 
         await state.NewEmptyCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().StartWith($"There's a database named {_database.Name} already");
+        state.ErrorMessage.Should().StartWith($"There is a database named {_database.Name} already");
         _opened.Should().BeEmpty();
     });
 

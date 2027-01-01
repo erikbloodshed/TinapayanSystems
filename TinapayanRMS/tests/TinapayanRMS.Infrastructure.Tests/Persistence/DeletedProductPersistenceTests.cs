@@ -42,7 +42,7 @@ public class DeletedProductPersistenceTests(DatabaseFixture fixture) : Persisten
         (await repository.GetDeletedAsync(Cancellation)).Should().ContainSingle()
             .Which.Should().Match<Product>(p => p.Name == "Ensaymada" && p.IsDeleted);
         var deleted = (await repository.GetByIdAsync(productId, Cancellation))!;
-        deleted.DeletedAt.Should().NotBeNull("it's still read by its id");
+        deleted.DeletedAt.Should().NotBeNull("it is still read by its id");
         (await new ProductSubRecipeUsageRepository(CreateDbContextFactory()).GetForProductAsync(productId, Cancellation))
             .Should().ContainSingle(u => u.SubRecipeId == doughId, "nothing of it goes");
         (await new CostingParametersRepository(CreateDbContextFactory()).GetForProductAsync(productId, Cancellation)).Should().NotBeNull();
@@ -53,7 +53,7 @@ public class DeletedProductPersistenceTests(DatabaseFixture fixture) : Persisten
         (await repository.GetDeletedAsync(Cancellation)).Should().BeEmpty();
         var restored = (await repository.GetByIdAsync(productId, Cancellation))!;
         restored.DeletedAt.Should().BeNull();
-        restored.UpdatedAt.Should().Be(updatedAt, "a delete and a restore aren't edits");
+        restored.UpdatedAt.Should().Be(updatedAt, "a delete and a restore are not edits");
     }
 
     [Test]

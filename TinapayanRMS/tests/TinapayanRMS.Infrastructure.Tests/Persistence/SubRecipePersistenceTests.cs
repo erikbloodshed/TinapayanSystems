@@ -63,7 +63,7 @@ public class SubRecipePersistenceTests(DatabaseFixture fixture) : PersistenceTes
         usage.AuthoredValue.Should().Be(50m, "the piece size is the product's, on its usage");
 
         usage.SubRecipe!.Role!.Name.Should().Be("Dough");
-        (await CreateSubRecipeRepository().GetStandaloneAsync(Cancellation)).Should().ContainSingle(s => s.Id == subRecipe.Id, "it's on the Sub-Recipes screen");
+        (await CreateSubRecipeRepository().GetStandaloneAsync(Cancellation)).Should().ContainSingle(s => s.Id == subRecipe.Id, "it is on the Sub-Recipes screen");
         (await CreateSubRecipeRepository().GetStandaloneLinkedByAsync(Cancellation))[subRecipe.Id]
             .Select(p => p.Name).Should().Equal("Pandesal");
     }
@@ -285,7 +285,7 @@ public class SubRecipePersistenceTests(DatabaseFixture fixture) : PersistenceTes
             new CostingParameters { LaborPercent = -1m },
             Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*can't be negative*");
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("*cannot be negative*");
         (await SubRecipeNamesAsync()).Should().BeEmpty();
     }
 

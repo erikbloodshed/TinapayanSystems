@@ -111,7 +111,7 @@ public class ProductVersionRulesTests
     [Test]
     public void The_shop_wide_wastage_isnt_part_of_a_versions_recipe()
     {
-        // It's the shop's, set in Settings, like a material's price: a change of it alone records no version.
+        // It's the business's, set in Settings, like a material's price: a change of it alone records no version.
         ProductVersionRules.IsSameRecipe(Base with { WastagePercent = 3m }, Base with { WastagePercent = 5m }).Should().BeTrue();
     }
 
@@ -162,7 +162,7 @@ public class ProductVersionRulesTests
 
         ProductVersionRules.Changes(before, after).Should().BeEmpty("2 inches is 2 inches, and 0.02 of a 100-piece pack is 2 pieces");
         before.PackagingLines[0].InUnitOfMeasure(Materials.Single(m => m.Id == Tape)).Should().Be((Inch, 2m), "an inch is a standard unit of millimetres");
-        before.PackagingLines[1].InUnitOfMeasure(Materials.Single(m => m.Id == Bag)).Should().Be(((VersionUnitOfMeasure?)null, 2m), "a pack isn't");
+        before.PackagingLines[1].InUnitOfMeasure(Materials.Single(m => m.Id == Bag)).Should().Be(((VersionUnitOfMeasure?)null, 2m), "a pack is not");
         ProductVersionRules.Changes(after, after with { PackagingLines = [new VersionPackagingLine(Tape, null, 3m, Unit: Inch), after.PackagingLines[1]] })
             .Should().Equal("Packaging: Scotch Tape 2 in → 3 in");
 
@@ -205,7 +205,7 @@ public class ProductVersionRulesTests
     [Test]
     public void The_shops_vat_and_wastage_are_shop_changes_not_the_products()
     {
-        // Base is a snapshot from before VAT was the shop's: its costing kept the product's own 12%.
+        // Base is a snapshot from before VAT was the business's: its costing kept the product's own 12%.
         var later = Base with
         {
             Schema = ProductVersionContent.CurrentSchema,

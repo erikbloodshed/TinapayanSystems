@@ -11,7 +11,7 @@ namespace TinapayanRMS.Presentation.Settings;
 /// <summary>
 /// Settings' Costing page: the labor, overhead, administrative, markup and VAT percentages a new
 /// product's costing starts with, the Cost Buffer % a new raw material starts with
-/// (RawMaterialsState), the shop-wide Wastage % every product is priced with, and the Warn Below % every product's
+/// (RawMaterialsState), the business-wide Wastage % every product is priced with, and the Warn Below % every product's
 /// short-of-target flag waits for. Saving the defaults changes no saved product or material, but the wastage reprices every
 /// product. Its second card works every stored cost out again
 /// (RecalculateCostsCommand).
@@ -57,7 +57,7 @@ public sealed class CostingDefaultsState : SettingsFormState
     }
 
     private decimal _editingWastagePercent = CostingDefaults.DefaultWastagePercent;
-    /// <summary>The shop-wide Wastage %, 0 to 100: a share of every product's ingredient cost, added to its costing.</summary>
+    /// <summary>The business-wide Wastage %, 0 to 100: a share of every product's ingredient cost, added to its costing.</summary>
     public decimal EditingWastagePercent
     {
         get => _editingWastagePercent;

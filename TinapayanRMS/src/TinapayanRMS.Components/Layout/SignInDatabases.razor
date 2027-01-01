@@ -9,7 +9,7 @@
    the title bar's caption buttons are. The list is drawn inside the page (AppendTo), not in the page's body: the locked
    page takes keys only inside itself (tinapayan.lockKeys). *@
 @{
-    // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
+    // This drawing has everything asked for so far; what is asked for while it is drawn is drawn again (RedrawGate.Drawn).
     _redraws.Drawn();
 }
 @if (_others.Count > 0)
@@ -29,7 +29,7 @@
                 @foreach (var other in _others)
                 {
                     <ActionButton @key="other.Name" Label="@other.Name" Flat="true" Disabled="_opening" OnClick="other.Open"
-                                  Tooltip="Restarts the app" />
+                                  Tooltip="Restarts the application" />
                 }
             </ChildContent>
         </MenuButton>

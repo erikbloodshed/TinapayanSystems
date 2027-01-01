@@ -6,7 +6,7 @@ namespace TinapayanRMS.ApplicationCore.Rules;
 
 /// <summary>
 /// Units whose size is fixed by definition, so a material's multiplier for one is never typed: a kilogram is 1,000 g, an
-/// inch 25.4 mm. Units of Measure are the shop owner's own rows, with no seeded ids, so a standard unit is recognised by
+/// inch 25.4 mm. Units of Measure are the business owner's own rows, with no seeded ids, so a standard unit is recognised by
 /// its name or abbreviation, whatever the case. A multiplier is fixed only between two units of the same kind, the unit
 /// and the material's base unit: a kilogram of an ingredient is 1,000 g, but a kilogram of wrappers counted in pieces is
 /// however many pieces it holds, which stays typed.
@@ -70,7 +70,7 @@ public static class StandardUnitRules
     }
 
     /// <summary>
-    /// The units among <paramref name="units"/> (the shop's Units of Measure) that are standard units of the material's
+    /// The units among <paramref name="units"/> (the business's Units of Measure) that are standard units of the material's
     /// base unit's kind, each with the base units one holds, largest first: what a packaging line can be typed in besides
     /// the base unit (centimetres, metres and inches of tape measured in millimetres). The base unit itself, and a unit of
     /// its size, are left out; a material counted in pieces, or with no base unit yet, has none.

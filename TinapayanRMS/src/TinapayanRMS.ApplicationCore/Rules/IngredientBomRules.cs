@@ -20,7 +20,7 @@ public static class IngredientBomRules
         AddInRules.EnsureValid(
             addIns,
             baseIngredientIds,
-            alreadyThere => $"{alreadyThere} is already in {subRecipeName}. Add-ins are only for what its recipe doesn't have — "
+            alreadyThere => $"{alreadyThere} is already in {subRecipeName}. Add-ins are only for what its recipe does not have — "
                 + $"change how much it uses on the Sub-Recipes screen instead.");
 
     /// <summary>
@@ -32,7 +32,7 @@ public static class IngredientBomRules
         if (lineIngredientIds.Contains(madeIngredientId))
         {
             throw new BusinessRuleException(
-                $"{madeIngredientName} is made from {subRecipeName}, so it can't be one of {subRecipeName}'s ingredients.");
+                $"{madeIngredientName} is made from {subRecipeName}, so it cannot be one of {subRecipeName}'s ingredients.");
         }
     }
 
@@ -54,14 +54,14 @@ public static class IngredientBomRules
         {
             if (componentId == ingredientId)
             {
-                throw new BusinessRuleException("An ingredient can't be a component of itself.");
+                throw new BusinessRuleException("An ingredient cannot be a component of itself.");
             }
 
             if (IsReachable(componentId, ingredientId, componentIdsByIngredientId))
             {
                 var (ingredient, component) = (nameOf(ingredientId), nameOf(componentId));
                 throw new BusinessRuleException(
-                    $"{ingredient} can't be costed from {component}: {component} is already costed from {ingredient}, through a recipe or a link, so {ingredient} would end up costed from itself.");
+                    $"{ingredient} cannot be costed from {component}: {component} is already costed from {ingredient}, through a recipe or a link, so {ingredient} would end up costed from itself.");
             }
         }
     }

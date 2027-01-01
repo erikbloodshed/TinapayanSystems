@@ -34,6 +34,6 @@ public class SubRecipeRoleValidatorTests
         var result = _validator.Validate(new SubRecipeRole { Name = "Boxes", IsPackaging = true, IsProductOwned = true });
 
         result.Errors.Should().ContainSingle().Which.ErrorMessage
-            .Should().Be("The Boxes role holds packaging sets from the Sub-Recipes screen, so it can't be product-owned.");
+            .Should().Be("The Boxes role holds packaging sets from the Sub-Recipes screen, so it cannot be product-owned.");
     }
 }

@@ -149,7 +149,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
 
         history.CompareWith = VersionComparison.With(third);
         history.Changes.Should().BeEmpty();
-        history.ChangesCaption.Should().Be("Version 3 is the one picked.");
+        history.ChangesCaption.Should().Be("Version 3 is the version selected.");
 
         // A read again (a Save) keeps the choice; another product's versions go back to the version before it.
         await state.LoadCommand.ExecuteAsync();
@@ -180,7 +180,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         state.UsageForm.IsUsageFormOpen.Should().BeTrue("the section's tab shows its form, as it does when a product opens");
         state.UsageForm.FormLines.Single().Grams.Should().Be(100m, "the form shows the restored lines, not an empty batch");
         state.EditingCurrentPrice.Should().BeNull();
-        state.History.IsDirty.Should().BeTrue("it's unsaved until Save");
+        state.History.IsDirty.Should().BeTrue("it is unsaved until Save");
 
         state.TryUndo().Should().BeTrue();
         state.Recipe.UsageEdits.Single().Lines.Single().Grams.Should().Be(50m);
@@ -461,7 +461,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         await Settle.UntilAsync(state,
             () => state.AreDetailsReady && state.VersionHistory.ProductId == otherId,
             () => $"ready={state.AreDetailsReady}, showing={state.VersionHistory.ProductId}, error={state.ErrorMessage}");
-        state.VersionHistory.IsEmpty.Should().BeTrue("Pan de Sal hasn't been saved since versions began to be kept");
+        state.VersionHistory.IsEmpty.Should().BeTrue("Pan de Sal has not been saved since versions began to be kept");
 
         state.Pick(state.Products.Single(p => p.Id == seeded.ProductId));
         await Settle.UntilAsync(state,
@@ -483,7 +483,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         await state.VersionHistory.RestoreCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        state.History.IsDirty.Should().BeFalse("closing the section's form on the way isn't a change to save");
+        state.History.IsDirty.Should().BeFalse("closing the section's form on the way is not a change to save");
     });
 
     [Test]
@@ -551,7 +551,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         state.VersionHistory.SelectedRow = state.VersionHistory.Rows[1];
         await state.VersionHistory.RestoreCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be("Version 2 can't be restored: it needs Butter, which is no longer there.");
+        state.ErrorMessage.Should().Be("Version 2 cannot be restored: it needs Butter, which no longer exists.");
         state.Recipe.UsageEdits.Single().Lines.Should().ContainSingle("nothing changed");
         state.History.CanUndo.Should().BeFalse();
         _ = seeded;
@@ -589,7 +589,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         var shared = await CommandsSavingPriceAsync(pandesalId);
         var alone = await CommandsSavingPriceAsync(ensaymadaId);
 
-        shared.Should().Be(alone, "a new price changes no other product, so the three sharing Pandesal's dough aren't read");
+        shared.Should().Be(alone, "a new price changes no other product, so the three sharing Pandesal's dough are not read");
     });
 
     /// <summary>

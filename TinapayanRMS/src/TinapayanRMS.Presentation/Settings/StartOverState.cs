@@ -6,9 +6,9 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Start Over page: empties the database, the password with it, after a safety backup, once the database's name
+/// Settings' Reset Database page: empties the database, the password with it, after a safety backup, once the database's name
 /// and the app's password are typed, and restarts the app, which then asks for a new password. A trial's data gone before
-/// the shop's real recipes go in.
+/// the business's real recipes go in.
 /// </summary>
 public sealed class StartOverState : ScreenState, IBusyWork
 {
@@ -37,7 +37,7 @@ public sealed class StartOverState : ScreenState, IBusyWork
 
     /// <inheritdoc/>
     public string? KeepsWindowOpen => BusyText is null ? null
-        : "Start Over in progress. TinapayanRMS restarts when done.";
+        : "Reset Database in progress. TinapayanRMS restarts when done.";
 
     /// <summary>Empties the database, after asking, the database's name and the app's password typed, and a safety backup.</summary>
     public ScreenCommand StartOverCommand { get; }
@@ -57,7 +57,7 @@ public sealed class StartOverState : ScreenState, IBusyWork
             return;
         }
 
-        var typed = await PromptForText.Handle(new TextPromptRequest(Title, "Database name", string.Empty, $"To start over, type the database's name: {database}."));
+        var typed = await PromptForText.Handle(new TextPromptRequest(Title, "Database name", string.Empty, $"To reset the database, enter the database's name: {database}."));
         if (typed is null)
         {
             return;
@@ -66,14 +66,14 @@ public sealed class StartOverState : ScreenState, IBusyWork
         string? password = null;
         if (await Task.Run(() => _backups.HasPasswordAsync(CancellationToken.None)))
         {
-            password = await PromptForText.Handle(new TextPromptRequest(Title, "Password", string.Empty, "And the app's password.", Password: true));
+            password = await PromptForText.Handle(new TextPromptRequest(Title, "Password", string.Empty, "And the application's password.", Password: true));
             if (password is null)
             {
                 return;
             }
         }
 
-        BusyText = "Starting over… TinapayanRMS restarts when done.";
+        BusyText = "Resetting the database… TinapayanRMS restarts when done.";
         try
         {
             var safety = await Task.Run(() => _backups.StartOverAsync(typed, password, CancellationToken.None));
@@ -85,10 +85,10 @@ public sealed class StartOverState : ScreenState, IBusyWork
         }
     }
 
-    public const string Title = "Start Over";
+    public const string Title = "Reset Database";
 
     public static string ConfirmText(string database) =>
-        $"Start over with an empty database in place of {database}?"
+        $"Reset to an empty database in place of {database}?"
         + Environment.NewLine + Environment.NewLine
         + "All data, settings and the password are deleted. Unsaved changes are lost. "
         + "A safety backup is taken first."

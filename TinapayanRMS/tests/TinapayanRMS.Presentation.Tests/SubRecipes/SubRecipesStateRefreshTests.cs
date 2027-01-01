@@ -287,7 +287,7 @@ public class SubRecipesStateRefreshTests(DatabaseFixture fixture) : PersistenceT
 
         await state.CopyCommand.ExecuteAsync();
 
-        state.SelectedRow.Should().BeNull("the copy isn't in the list until it's saved");
+        state.SelectedRow.Should().BeNull("the copy is not in the list until it is saved");
         state.HeaderTitle.Should().Be("Copy of House Glaze");
         state.EditingName.Should().Be("House Glaze Copy");
         state.EditingRole!.Name.Should().Be("Glaze", "the copy keeps the original's role, not a new form's first one");
@@ -394,8 +394,8 @@ public class SubRecipesStateRefreshTests(DatabaseFixture fixture) : PersistenceT
         state.EditingName = "Sugar Glaze";
         await state.NewProductCommand.ExecuteAsync();
 
-        requested.Should().BeEmpty("the product would link the glaze as it's saved, not as the form shows it");
-        state.ErrorMessage.Should().Be("Save Glaze first, or undo its changes: the new product links it as it's saved.");
+        requested.Should().BeEmpty("the product would link the glaze as it is saved, not as the form shows it");
+        state.ErrorMessage.Should().Be("Save Glaze first, or undo its changes: the new product links it as it is saved.");
 
         state.EditingName = "Glaze";
         await state.NewProductCommand.ExecuteAsync();
@@ -433,7 +433,7 @@ public class SubRecipesStateRefreshTests(DatabaseFixture fixture) : PersistenceT
 
         state.Pick(state.View.List.Rows.Single());
 
-        state.NewProductCommand.CanExecute().Should().BeFalse("a packaging set isn't a recipe");
+        state.NewProductCommand.CanExecute().Should().BeFalse("a packaging set is not a recipe");
     });
 
     private SubRecipeForm CreateState()
@@ -489,7 +489,7 @@ public class SubRecipesStateRefreshTests(DatabaseFixture fixture) : PersistenceT
         state.Batch.Lines.Single(l => l.Ingredient!.Id == flourId).IsFormulaBase = false;
 
         state.Batch.PercentHeader.Should().Be("Absolute %");
-        state.Batch.FormulaBaseCaption.Should().BeEmpty("no line is ticked as the base");
+        state.Batch.FormulaBaseCaption.Should().BeEmpty("no line is selected as the base");
         state.Batch.Lines.Single(l => l.Ingredient!.Id == flourId).Percent.Should().Be(75m, "1,500 g of the 2,000 g batch");
         state.Batch.Lines.Single(l => l.Ingredient!.Id == waterId).Percent.Should().Be(25m);
     });

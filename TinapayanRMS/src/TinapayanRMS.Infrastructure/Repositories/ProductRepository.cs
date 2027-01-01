@@ -386,7 +386,7 @@ public sealed class ProductRepository(IDbContextFactory<TinapayanRMSDbContext> d
         {
             throw new BusinessRuleException(
                 $"{ListedNames(heldBy.Select(p => (p.Name, p.DeletedAt)))} "
-                + $"{(heldBy.Count == 1 ? "holds" : "hold")} this product. Take it out there first.");
+                + $"{(heldBy.Count == 1 ? "holds" : "hold")} this product. Remove it there first.");
         }
 
         // Its own sub-recipes go with it for good (Cascade), so none can be left linked by a variant.

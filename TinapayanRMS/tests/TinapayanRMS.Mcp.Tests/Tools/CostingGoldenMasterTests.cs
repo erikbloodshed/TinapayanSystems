@@ -15,7 +15,7 @@ using TinapayanRMS.Tests.Common.Fixtures;
 namespace TinapayanRMS.Mcp.Tests.Tools;
 
 /// <summary>
-/// The golden master of the costing: every product of a copy of the shop's data, its names replaced by ids, priced by the
+/// The golden master of the costing: every product of a copy of the business's data, its names replaced by ids, priced by the
 /// app's own code and compared figure by figure with what was approved (Golden/costing.approved.txt). The copy comes in as
 /// a backup does, through Copy In and Restore, so an older copy is brought up to date by every migration since it was
 /// taken. A costing change that's meant to move a figure approves the new ones: see <see cref="ApproveVariable"/>.
@@ -62,7 +62,7 @@ public sealed class CostingGoldenMasterTests(DatabaseFixture fixture)
             var figures = await FiguresOfAsync(CreateTools(database.ConnectionString));
             if (Environment.GetEnvironmentVariable(ApproveVariable) == "1")
             {
-                Environment.GetEnvironmentVariable("CI").Should().BeNullOrEmpty("figures are approved on a developer's PC, where the change can be read");
+                Environment.GetEnvironmentVariable("CI").Should().BeNullOrEmpty("figures are approved on a developer's computer, where the change can be read");
                 await File.WriteAllTextAsync(SourceFile(), string.Join('\n', figures) + "\n", new UTF8Encoding(false), Cancellation);
                 return;
             }

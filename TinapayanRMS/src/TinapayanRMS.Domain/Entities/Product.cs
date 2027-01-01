@@ -53,7 +53,7 @@ public sealed class Product
     public int QuantityRequired { get; set; } = 1;
 
     /// <summary>
-    /// What the shop charges for one sellable unit now, with VAT, as entered: set beside the computed selling
+    /// What the business charges for one sellable unit now, with VAT, as entered: set beside the computed selling
     /// price to see the markup it actually earns. Optional: null when not entered.
     /// </summary>
     public decimal? CurrentPrice { get; set; }

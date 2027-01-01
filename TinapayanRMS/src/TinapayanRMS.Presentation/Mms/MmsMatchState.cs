@@ -114,7 +114,7 @@ public sealed class MmsMatchState : ScreenState
         MmsSizeSource.Unit => "The two units convert by themselves.",
         MmsSizeSource.NetWeight => "Its net weight in TinapayanMMS.",
         MmsSizeSource.Length => "Its length in TinapayanMMS.",
-        _ => $"TinapayanMMS doesn't say how much one {picked.Item.Unit} is: type it.",
+        _ => $"TinapayanMMS does not say how much one {picked.Item.Unit} is: type it.",
     };
 
     private decimal? _unitSize;
@@ -144,7 +144,7 @@ public sealed class MmsMatchState : ScreenState
     /// <summary>What the price comes to per base unit, with VAT: "0.0529 a g". Nothing while how much one is is still to be typed.</summary>
     public string PriceText => Picked is not { Supplier: var supplier } ? string.Empty
         : supplier.Price is not > 0m ? "No price in TinapayanMMS yet"
-        : UnitSize is { } size && MmsPriceRules.PriceFor(supplier, size, 1m) is { } price ? $"{price.ToString("N4", CultureInfo.CurrentCulture)} a {BaseUnit}, with VAT"
+        : UnitSize is { } size && MmsPriceRules.PriceFor(supplier, size, 1m) is { } price ? $"{price.ToString("N4", CultureInfo.CurrentCulture)} a {BaseUnit}, VAT-inclusive"
         : string.Empty;
 
     /// <summary>Opens for <paramref name="row"/> of the form's table, or for a new row with none, and reads MMS's items.</summary>
@@ -278,7 +278,7 @@ public sealed class MmsMatchState : ScreenState
     private string HeldOtherwise(MmsChoice choice) =>
         UnitSize is { } size && _row is { Quantity: { } held, PackKey: { } key } && _form!.PurchaseUnitOptions.FirstOrDefault(o => o.Key == key) is { } pack
         && MmsPriceRules.OwnPackSize(pack.Name, pack.Abbreviation, choice.Item.Unit, choice.Supplier, size) is { } own && own != held
-            ? string.Create(CultureInfo.CurrentCulture, $" But this price's {pack.Name} holds {held:#,0.####} {BaseUnit} here, not {own:#,0.####}: if that's out of date, close this and change its Contents first.")
+            ? string.Create(CultureInfo.CurrentCulture, $" But this price's {pack.Name} holds {held:#,0.####} {BaseUnit} here, not {own:#,0.####}: if that is out of date, close this and change its Contents first.")
             : string.Empty;
 
     private decimal? SizeAsMatched(MmsChoice choice) => _row?.Mms is { } match && match.ItemId == choice.Item.Id ? match.UnitSize : null;

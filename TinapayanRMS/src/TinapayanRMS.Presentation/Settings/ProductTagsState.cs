@@ -17,6 +17,6 @@ public sealed class ProductTagsState(IProductTagEditor editor, ILogger logger)
     protected override ProductTagRow CreateRow() => new();
 
     protected override string DeleteQuestion(IReadOnlyList<string> names) => names.Count == 1
-        ? $"Delete the {names[0]} tag? Its products lose the tag. This can't be undone."
-        : $"Delete the {Listed(names)} tags? Their products lose them. This can't be undone.";
+        ? $"Delete the {names[0]} tag? Its products lose the tag. This cannot be undone."
+        : $"Delete the {Listed(names)} tags? Their products lose them. This cannot be undone.";
 }

@@ -65,9 +65,9 @@ public class RawMaterialDeletePersistenceTests(DatabaseFixture fixture) : Persis
         var deleteVanilla = () => rawMaterials.DeleteAsync(vanillaId, Cancellation);
 
         (await deleteFlour.Should().ThrowAsync<BusinessRuleException>()).Which.Message
-            .Should().Be("Flour can't be deleted while it's used: Pandesal Dough (recipe), Syrup Base (recipe). Take it out of them first.");
+            .Should().Be("Flour cannot be deleted while it is used: Pandesal Dough (recipe), Syrup Base (recipe). Remove it from them first.");
         (await deleteVanilla.Should().ThrowAsync<BusinessRuleException>()).Which.Message
-            .Should().Be("Vanilla can't be deleted while it's used: Syrup (add-in), Vanilla Loaf (add-in). Take it out of them first.");
+            .Should().Be("Vanilla cannot be deleted while it is used: Syrup (add-in), Vanilla Loaf (add-in). Remove it from them first.");
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterials.CountAsync(m => m.Id == flourId || m.Id == vanillaId, Cancellation)).Should().Be(2);
     }
@@ -97,10 +97,10 @@ public class RawMaterialDeletePersistenceTests(DatabaseFixture fixture) : Persis
 
         var repository = CreateRepository();
         (await ((Func<Task>)(() => repository.DeleteAsync(boxId, Cancellation))).Should().ThrowAsync<BusinessRuleException>()).Which.Message
-            .Should().Be("Box can't be deleted while it's used: Cake (packaging). Take it out of them first.");
+            .Should().Be("Box cannot be deleted while it is used: Cake (packaging). Remove it from them first.");
         (await ((Func<Task>)(() => repository.DeleteAsync(ribbonId, Cancellation))).Should().ThrowAsync<BusinessRuleException>()).Which.Message
-            .Should().Be("Ribbon can't be deleted while it's used: Gift Set (packaging set). Take it out of them first.");
+            .Should().Be("Ribbon cannot be deleted while it is used: Gift Set (packaging set). Remove it from them first.");
         (await ((Func<Task>)(() => repository.DeleteAsync(eggId, Cancellation))).Should().ThrowAsync<BusinessRuleException>()).Which.Message
-            .Should().Be("Egg can't be deleted while it's used: Egg White (linked to it). Take it out of them first.");
+            .Should().Be("Egg cannot be deleted while it is used: Egg White (linked to it). Remove it from them first.");
     }
 }

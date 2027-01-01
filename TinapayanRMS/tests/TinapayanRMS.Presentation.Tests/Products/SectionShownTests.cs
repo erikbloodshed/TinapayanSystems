@@ -58,7 +58,7 @@ public class SectionShownTests(DatabaseFixture fixture) : PersistenceTestBase(fi
 
         state.ErrorMessage.Should().BeNull();
         state.UsageForm.EditingUsage!.Key.Should().BePositive("it has its saved id");
-        shown.IsAnother(state).Should().BeFalse("it's the one being typed into");
+        shown.IsAnother(state).Should().BeFalse("it is the one being typed into");
         state.Recipe.PickRecipeTab(state.Recipe.RecipeTabs.OfType<SubRecipeRecipeTab>().First(t => t.Usage.Key != state.UsageForm.EditingUsage!.Key));
         shown.IsAnother(state).Should().BeTrue();
     });
@@ -85,7 +85,7 @@ public class SectionShownTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         state.ErrorMessage.Should().BeNull();
         state.EditingId.Should().BePositive();
         state.UsageForm.EditingUsage!.Key.Should().BePositive();
-        shown.IsAnother(state).Should().BeFalse("it's the one being typed into");
+        shown.IsAnother(state).Should().BeFalse("it is the one being typed into");
     });
 
     [Test]

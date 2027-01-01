@@ -39,7 +39,7 @@ public static class BenchServer
     {
         if (!name.StartsWith(Prefix, StringComparison.Ordinal) || name.Length > 63 || !name.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '_'))
         {
-            throw new ArgumentException($"{name} isn't a benchmark database: their names start {Prefix}, in lower case letters, digits and underscores.");
+            throw new ArgumentException($"{name} is not a benchmark database: their names start {Prefix}, in lower case letters, digits and underscores.");
         }
     }
 }

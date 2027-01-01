@@ -188,7 +188,7 @@ public static class ProductFolderRules
     {
         if (newParentId is { } parentId && IsInside(folders, parentId, folderId))
         {
-            throw new BusinessRuleException("A folder can't go inside itself.");
+            throw new BusinessRuleException("A folder cannot go inside itself.");
         }
     }
 

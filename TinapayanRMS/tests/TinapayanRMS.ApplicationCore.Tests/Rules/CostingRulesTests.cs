@@ -285,14 +285,14 @@ public class CostingRulesTests
         (none.LaborPercent, none.OverheadPercent, none.AdministrativePercent, none.MarkupPercent).Should().Be((35m, 25m, 15m, 30m));
 
         CostingRules.SetsOwnCosting(cakes).Should().BeTrue();
-        CostingRules.SetsOwnCosting(new ProductCategory { Name = "Breads", WastagePercent = 5m }).Should().BeFalse("its wastage isn't costing");
+        CostingRules.SetsOwnCosting(new ProductCategory { Name = "Breads", WastagePercent = 5m }).Should().BeFalse("its wastage is not costing");
     }
 
     [Test]
     public void A_categorys_costing_is_refused_negative_as_a_products_is_and_blank_is_fine()
     {
         var negative = () => CostingRules.EnsureValidCategoryCosting(new ProductCategory { Name = "Cakes", OverheadPercent = -1m });
-        negative.Should().Throw<BusinessRuleException>().WithMessage("Labor, overhead and administrative percentages can't be negative.");
+        negative.Should().Throw<BusinessRuleException>().WithMessage("Labor, overhead and administrative percentages cannot be negative.");
 
         var blank = () => CostingRules.EnsureValidCategoryCosting(new ProductCategory { Name = "Cakes" });
         blank.Should().NotThrow();
@@ -303,7 +303,7 @@ public class CostingRulesTests
     {
         var act = () => CostingRules.EnsureValidMarkupFloor(-0.5m);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("The Warn Below % can't be negative.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("The Warn Below % cannot be negative.");
         CostingRules.EnsureValidMarkupFloor(0m);
         CostingRules.EnsureValidMarkupFloor(null);
     }

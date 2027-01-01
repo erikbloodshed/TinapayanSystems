@@ -70,7 +70,7 @@ public class ReportsTests
 
         Headings(page, "product-costs").Should().Equal(
             "Product", "Folder", "Category", "Pieces", "Ingredients Cost", "Wastage Cost", "Packaging Cost", "Labor Cost", "Overhead Cost", "Admin Cost", "Base Cost",
-            "Suggested Price", "Rounded Price", "Current Price", "Markup %", "Target Markup %", "Short By", "No Piece Size");
+            "Suggested Price", "Rounded Price", "Current Price", "Markup %", "Target Markup %", "Shortfall", "No Piece Size");
         RowsOf(page, "product-costs")[1].Should().Equal(
             "Ensaymada", "Breads", "Breads", "1", "0.00", "0.00", "21.00", "0.00", "0.00", "0.00", "21.00", "21.00", "21.00", "28.00", "33.33", "0.00", "", "");
     }
@@ -86,7 +86,7 @@ public class ReportsTests
         RowsOf(page, "raw-material-prices")[0].Should().Equal("Gift Box", "Packaging", "Boxes", "piece", "20.00", "25.00", "Dec 1, 2026");
 
         await ShowReportAsync(page, "cost-buffers");
-        Headings(page, "cost-buffers").Should().Equal("Raw Material", "Type", "Category", "Per", "Brand Cost", "Buffered Cost", "Buffer %", "Target %", "Short By");
+        Headings(page, "cost-buffers").Should().Equal("Raw Material", "Type", "Category", "Per", "Brand Cost", "Buffered Cost", "Buffer %", "Target %", "Shortfall");
         RowsOf(page, "cost-buffers").Select(row => row[0]).Should().Equal(["Gift Box", "Glassine"], "only those below target, to start with");
         RowsOf(page, "cost-buffers")[0].Should().Equal("Gift Box", "Packaging", "Boxes", "pc", "20.0000", "21.0000", "5.00", "10.00", "5.00");
 
@@ -96,7 +96,7 @@ public class ReportsTests
 
         await ShowReportAsync(page, "margin-erosion");
         Headings(page, "margin-erosion").Should().Equal(
-            "Product", "Folder", "Category", "Version", "Saved", "Base Cost Then", "Base Cost Now", "Price Then", "Price Now", "Markup % Then", "Markup % Now", "Change");
+            "Product", "Folder", "Category", "Version", "Saved", "Previous Base Cost", "Current Base Cost", "Previous Price", "Current Price", "Previous Markup %", "Current Markup %", "Change");
         RowsOf(page, "margin-erosion").Should().ContainSingle().Which.Should().Equal(
             "Ensaymada", "Breads", "Breads", "2", "Nov 20, 2026", "16.00", "21.00", "28.00", "28.00", "75.00", "33.33", "-41.67");
     }
@@ -127,7 +127,7 @@ public class ReportsTests
         State(context).SelectedCostBuffers.Should().ContainSingle();
 
         page.Render(parameters => parameters.Add(p => p.Name, "cost-drivers"));
-        State(context).SelectedCostBuffers.Should().BeEmpty("they're for the visit they're made on");
+        State(context).SelectedCostBuffers.Should().BeEmpty("they are for the visit they are made on");
     }
 
     [Test]
@@ -140,7 +140,7 @@ public class ReportsTests
         // As one left while it loaded is, once its load ends.
         left.Render(parameters => parameters.Add(p => p.Name, "product-costs"));
 
-        State(context).SelectedCostBuffers.Should().ContainSingle("they're another page's");
+        State(context).SelectedCostBuffers.Should().ContainSingle("they are another page's");
     }
 
     [Test]
@@ -220,7 +220,7 @@ public class ReportsTests
         await page.WaitForAssertionAsync(() => page.FindAll(".report-cost-buffers tr.selected").Should().HaveCount(2));
 
         await ShowReportAsync(page, "cost-drivers");
-        State(context).SelectedCostBuffers.Should().BeEmpty("they're for the visit they're made on");
+        State(context).SelectedCostBuffers.Should().BeEmpty("they are for the visit they are made on");
 
         await ShowReportAsync(page, "cost-buffers");
         page.FindAll(".report-cost-buffers tr.selected").Should().BeEmpty();

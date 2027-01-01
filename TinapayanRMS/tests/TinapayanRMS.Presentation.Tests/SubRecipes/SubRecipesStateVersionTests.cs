@@ -65,7 +65,7 @@ public class SubRecipesStateVersionTests(DatabaseFixture fixture) : PersistenceT
         var (_, doughId) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [new RecipeLine(flourId, 500m)]);
 
         // Pandesal takes 10 g a piece, which costs the same from a smaller batch; Pandesal x 8 takes a tenth of the batch,
-        // 25.00 of flour, so 2.50 and the shop's 3% wastage, 2.575, which 450 g makes 2.3175.
+        // 25.00 of flour, so 2.50 and the business's 3% wastage, 2.575, which 450 g makes 2.3175.
         var packId = await AddProductAsync("Pandesal x 8");
         await SaveRecipeAsync(packId, new RecipeDraft([], [new LinkedUsageDraft(doughId, UsageAuthoredField.Yield, 10m)]));
 
@@ -97,7 +97,7 @@ public class SubRecipesStateVersionTests(DatabaseFixture fixture) : PersistenceT
         state.ErrorMessage.Should().BeNull();
         state.SuccessMessage.Should().Be("House Dough was saved.");
         (await new ProductVersionRepository(CreateDbContextFactory()).GetForProductAsync(pandesalId, Cancellation))
-            .Should().BeEmpty("a sub-recipe's name isn't part of a product's recipe");
+            .Should().BeEmpty("a sub-recipe's name is not part of a product's recipe");
     });
 
     [Test]

@@ -188,8 +188,8 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         // pages again (for their title), so the test waits for that: a read left running would hold up the next test's reset.
         tab.ChosenCategoryIds = [];
         await Settle.UntilAsync(tab, () => tab.ProductChoices.Count == 5 && tab.ChosenProductIds.Length == 4,
-            () => $"offered: {tab.ProductChoices.Count}, ticked: {tab.ChosenProductIds.Length}");
-        tab.PrintSet!.Title.Should().Be("Selected Products", "four of the five products are ticked");
+            () => $"offered: {tab.ProductChoices.Count}, selected: {tab.ChosenProductIds.Length}");
+        tab.PrintSet!.Title.Should().Be("Selected Products", "four of the five products are selected");
     });
 
     [Test]
@@ -208,12 +208,12 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var tab = CreatePrintTab(products);
         await tab.LoadCommand.ExecuteAsync();
 
-        tab.TagChoices.Select(t => t.Name).Should().Equal(["Gift", "Holiday", "No tag"], "a tag no product carries isn't offered");
+        tab.TagChoices.Select(t => t.Name).Should().Equal(["Gift", "Holiday", "No tag"], "a tag no product carries is not offered");
 
         tab.ChosenTagIds = [holiday.Id];
         tab.ProductChoices.Select(c => c.Name).Should().Equal("Pan de Coco", "Mocha Roll");
         tab.ChosenCategoryIds = [tab.CategoryChoices.Single(c => c.Name == "Baked").Id];
-        tab.ProductChoices.Select(c => c.Name).Should().Equal(["Pan de Coco"], "with categories ticked too, a product has to be in one and carry one");
+        tab.ProductChoices.Select(c => c.Name).Should().Equal(["Pan de Coco"], "with categories selected too, a product has to be in one and carry one");
         tab.ChosenCategoryIds = [];
 
         // Select All ticks the tag's every product: the set is titled by it, and each page lists its tags.
@@ -225,7 +225,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         // No tag offers the products carrying none.
         tab.ChosenTagIds = [PrintableTag.None];
         await Settle.UntilAsync(tab, () => tab.ChosenProductIds.Length == 0 && tab.PrintSet?.Products.Count == 1,
-            () => $"ticked: {tab.ChosenProductIds.Length}");
+            () => $"selected: {tab.ChosenProductIds.Length}");
         tab.ProductChoices.Select(c => c.Name).Should().Equal("Cheese Roll", "Test Bread", "Loaf");
     });
 
@@ -349,8 +349,8 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         tab.Pick(new PrintScope.AllProducts());
         await tab.LoadCommand.ExecuteAsync();
 
-        tab.PrintSet!.Products.Single(p => p.ProductName == "Cheese Roll").Costs.CurrentPrice.Should().BeNull("it isn't saved");
-        tab.Note.Should().Be("Cheese Roll has unsaved changes on Products; it's printed as saved.");
+        tab.PrintSet!.Products.Single(p => p.ProductName == "Cheese Roll").Costs.CurrentPrice.Should().BeNull("it is not saved");
+        tab.Note.Should().Be("Cheese Roll has unsaved changes on Products; it is printed as saved.");
 
         tab.Pick(new PrintScope.ThisProduct());
         await tab.LoadCommand.ExecuteAsync();
@@ -409,7 +409,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         saved.CostBasis.Should().Be(CostBasis.Unbuffered);
         (saved.Costs.SubRecipes, saved.Costs.Packaging).Should().Be((2.00m, 25m));
         saved.Should().BeEquivalentTo(screen, o => o.Excluding(p => p.PrintedAt));
-        tab.Note.Should().BeNull("the open product has no edits: the switch isn't one");
+        tab.Note.Should().BeNull("the open product has no edits: the switch is not one");
     });
 
     [Test]

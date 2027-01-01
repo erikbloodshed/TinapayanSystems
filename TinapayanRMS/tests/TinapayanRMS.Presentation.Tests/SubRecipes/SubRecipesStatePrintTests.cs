@@ -34,7 +34,7 @@ public class SubRecipesStatePrintTests(DatabaseFixture fixture) : PersistenceTes
 
         shown!.Title.Should().Be("Sweet Dough");
         shown.Lines[0].Should().Be("Dough · Sub-Recipes");
-        shown.SaveNote.Should().BeNull("it's as saved");
+        shown.SaveNote.Should().BeNull("it is as saved");
         var table = shown.Tables.Should().ContainSingle().Subject;
         table.Columns.Select(c => c.Header).Should().Equal("Ingredient", "Grams", "Absolute %", "Cost/g", "Cost");
         table.Rows.Select(r => (r[0], r[1], r[4])).Should().Equal(("Flour", "1,000.0", "50.00"), ("Sugar", "200.0", "18.00"));

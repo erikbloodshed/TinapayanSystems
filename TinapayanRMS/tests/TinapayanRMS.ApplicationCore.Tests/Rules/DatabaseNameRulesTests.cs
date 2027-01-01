@@ -28,7 +28,7 @@ public class DatabaseNameRulesTests
 
     [Test]
     [Arguments("2nd_branch")]
-    [Arguments("my shop")]
+    [Arguments("my business")]
     [Arguments("shop-2")]
     [Arguments("shop;drop")]
     [Arguments("tinapay\"an")]
@@ -69,7 +69,7 @@ public class DatabaseNameRulesTests
     {
         var take = () => DatabaseNameRules.NewName("practice", ["tinapayanrms", "Practice"]);
 
-        take.Should().Throw<BusinessRuleException>().WithMessage("There's a database named practice already*");
+        take.Should().Throw<BusinessRuleException>().WithMessage("There is a database named practice already*");
     }
 
     [Test]

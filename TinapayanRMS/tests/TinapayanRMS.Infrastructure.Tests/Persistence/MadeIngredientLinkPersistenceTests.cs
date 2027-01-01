@@ -183,7 +183,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
 
         var act = () => SetRecipeLinesAsync(bId, [(aId, 100m)]); // B made from A would close the loop
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("B can't be costed from A: A is already costed from B*");
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("B cannot be costed from A: A is already costed from B*");
         await using var dbContext = CreateDbContext();
         var recipeId = await RecipeIdOfAsync(bId);
         (await dbContext.SubRecipeLines.Where(l => l.SubRecipeId == recipeId).Select(l => l.IngredientId).ToListAsync(Cancellation))
@@ -215,7 +215,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
         var act = () => SetRecipeLinesAsync(thinId, [(sugarId, 100m), (glazeId, 10m)]);
 
         await act.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("Thick Syrup can't be costed from Glaze: Glaze is already costed from Thick Syrup*");
+            .WithMessage("Thick Syrup cannot be costed from Glaze: Glaze is already costed from Thick Syrup*");
         await using var dbContext = CreateDbContext();
         var recipeId = await RecipeIdOfAsync(thinId);
         (await dbContext.SubRecipeLines.Where(l => l.SubRecipeId == recipeId).Select(l => l.IngredientId).ToListAsync(Cancellation))
@@ -231,7 +231,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
         var act = () => SetRecipeLinesAsync(syrupId, [(sugarId, 100m), (syrupId, 10m)]);
 
         await act.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("Simple Syrup is made from Simple Syrup Base, so it can't be one of Simple Syrup Base's ingredients.");
+            .WithMessage("Simple Syrup is made from Simple Syrup Base, so it cannot be one of Simple Syrup Base's ingredients.");
     }
 
     [Test]
@@ -255,7 +255,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
         var act = () => SetAddInsAsync(syrupId, [(caramelId, 10m)]);
 
         await act.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("Simple Syrup can't be costed from Caramel: Caramel is already costed from Simple Syrup*");
+            .WithMessage("Simple Syrup cannot be costed from Caramel: Caramel is already costed from Simple Syrup*");
         (await CreateBomRepository().GetForIngredientAsync(syrupId, Cancellation)).Should().NotContain(l => l.IsAddIn);
     }
 
@@ -272,7 +272,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
 
         var act = () => CreateRepository().SaveAsync(made, brandPrices: null, addIns: null, Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Select the sub-recipe it's made from.");
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Select the sub-recipe it is made from.");
     }
 
     [Test]
@@ -301,7 +301,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
         var own = () => CreateRepository().SaveAsync(MadeFrom(ownId), brandPrices: null, addIns: null, Cancellation);
         var set = () => CreateRepository().SaveAsync(MadeFrom(setId), brandPrices: null, addIns: null, Cancellation);
 
-        await own.Should().ThrowAsync<BusinessRuleException>().WithMessage("*is Cheese Roll's own, so a made ingredient can't be made from it*");
+        await own.Should().ThrowAsync<BusinessRuleException>().WithMessage("*is Cheese Roll's own, so a made ingredient cannot be made from it*");
         await set.Should().ThrowAsync<BusinessRuleException>().WithMessage("Gift Set is a packaging set*");
         await using var check = CreateDbContext();
         (await check.RawMaterials.AnyAsync(m => m.Name == "Simple Syrup", Cancellation)).Should().BeFalse();
@@ -317,7 +317,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
 
         var act = () => CreateSubRecipeRepository().DeleteStandaloneAsync(recipeId, Cancellation);
 
-        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Simple Syrup is made from Simple Syrup Base, so it can't be deleted*");
+        await act.Should().ThrowAsync<BusinessRuleException>().WithMessage("Simple Syrup is made from Simple Syrup Base, so it cannot be deleted*");
     }
 
     [Test]

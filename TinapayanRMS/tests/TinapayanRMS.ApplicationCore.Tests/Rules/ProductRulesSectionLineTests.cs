@@ -24,7 +24,7 @@ public class ProductRulesSectionLineTests
         ]);
 
         act.Should().Throw<BusinessRuleException>().WithMessage(
-            "Filling: Ube can't be on Dough's lines: Settings → Recipe Roles doesn't let a Filling section go into another. Tick Into other sections on the Filling role, or delete its line.");
+            "Filling: Ube cannot be on Dough's lines: Settings → Recipe Roles does not let a Filling section go into another. Select Into other sections on the Filling role, or delete its line.");
     }
 
     [Test]
@@ -67,7 +67,7 @@ public class ProductRulesSectionLineTests
     {
         var act = () => ProductRules.EnsureValidSectionLines([Section(1, "Dough", (9, 400m))]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Dough uses a section that isn't in this recipe any more. Delete its line.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Dough uses a section that is no longer in this recipe. Delete its line.");
     }
 
     [Test]
@@ -75,7 +75,7 @@ public class ProductRulesSectionLineTests
     {
         var act = () => ProductRules.EnsureValidSectionLines([Section(1, "Dough", (1, 400m))]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Dough can't be on its own lines.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Dough cannot be on its own lines.");
     }
 
     [Test]
@@ -88,7 +88,7 @@ public class ProductRulesSectionLineTests
             Section(3, "Starter", (1, 10m)),
         ]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Dough uses Sponge, which uses Dough. A section can't be on its own lines, even through others.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Dough uses Sponge, which uses Dough. A section cannot be on its own lines, even through others.");
     }
 
     [Test]
@@ -96,7 +96,7 @@ public class ProductRulesSectionLineTests
     {
         var act = () => ProductRules.EnsureValidSectionLines([Section(1, "Dough", (2, 400m), (2, 100m)), Section(2, "Sponge")]);
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Sponge is on two lines of Dough. Put its total on one line and delete the other.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Sponge is on two lines of Dough. Enter its total on one line and delete the other.");
     }
 
     [Test]

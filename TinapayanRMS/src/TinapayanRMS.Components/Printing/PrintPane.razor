@@ -21,7 +21,7 @@
                 <SfCheckBox Label="Recipe" @bind-Checked="Includes.Recipe" Disabled="!Includes.Costing || Includes.ProductionCopy" />
                 <span class="tip-host" data-title="With current price and markup"><SfCheckBox Label="Costing" @bind-Checked="Includes.Costing" Disabled="!Includes.Recipe || Includes.ProductionCopy" /></span>
                 <span class="tip-host" data-title="Replaces Costing"><SfCheckBox Label="Sub-recipe total" @bind-Checked="Includes.SubRecipeTotal" Disabled="Includes.ProductionCopy" /></span>
-                <span class="tip-host" data-title="Large type, tick boxes, sign-off"><SfCheckBox Label="Production copy" @bind-Checked="Includes.ProductionCopy" /></span>
+                <span class="tip-host" data-title="Large type, check boxes, sign-off"><SfCheckBox Label="Production copy" @bind-Checked="Includes.ProductionCopy" /></span>
             </span>
         }
         <span class="print-bar-space"></span>
@@ -100,7 +100,7 @@
         catch (Exception exception)
         {
             Logger.Warning(exception, "The print preview's Export to PDF failed");
-            Notices.ShowError($"The PDF wasn't saved: {exception.Message}");
+            Notices.ShowError($"The PDF was not saved: {exception.Message}");
         }
         finally
         {

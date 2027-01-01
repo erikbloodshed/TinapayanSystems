@@ -135,7 +135,7 @@ public class ProductSectionLinePersistenceTests(DatabaseFixture fixture) : Persi
             ],
             []));
 
-        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("Dough uses a section that isn't in this recipe any more*");
+        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("Dough uses a section that is no longer in this recipe*");
     }
 
     [Test]

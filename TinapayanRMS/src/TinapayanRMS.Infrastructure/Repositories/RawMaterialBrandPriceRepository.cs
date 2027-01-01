@@ -76,7 +76,7 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
         var rows = await dbContext.RawMaterialBrandPrices.Where(p => byId.Keys.Contains(p.Id)).ToListAsync(cancellationToken);
         if (rows.Count < byId.Count || rows.Any(r => r.Price != byId[r.Id].Before))
         {
-            throw new BusinessRuleException("A price was changed since these were read from TinapayanMMS, on this screen or another PC. They've been read again: look them over, then accept.");
+            throw new BusinessRuleException("A price was changed since these were read from TinapayanMMS, on this screen or another computer. They have been read again: review them, then accept.");
         }
 
         var materialIds = rows.Select(r => r.RawMaterialId).Distinct().ToList();
@@ -140,7 +140,7 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
         UnitOfMeasure? Find(int? id) =>
             id is not { } key ? null
             : unitsOfMeasure.TryGetValue(key, out var unit) ? unit
-            : throw new BusinessRuleException("A price's unit isn't one of the units of measure.");
+            : throw new BusinessRuleException("A price's unit is not one of the units of measure.");
 
         return
         [

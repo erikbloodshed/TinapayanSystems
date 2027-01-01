@@ -9,7 +9,7 @@ using TinapayanRMS.Tests.Common.Fixtures;
 namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// The stage and costing a new product and the cost buffer a new raw material start with, and the shop-wide wastage, set
+/// The stage and costing a new product and the cost buffer a new raw material start with, and the business-wide wastage, set
 /// in Settings: one row, reading as new products in Production, the costing at zero, the wastage at 3% and the buffer at
 /// 10% until first saved.
 /// </summary>
@@ -40,7 +40,7 @@ public class CostingDefaultsPersistenceTests(DatabaseFixture fixture) : Persiste
     {
         await CreateRepository().SetAsync(new CostingDefaults { CostBufferPercent = buffer }, Cancellation);
 
-        (await CreateRepository().GetAsync(Cancellation)).CostBufferPercent.Should().Be(buffer, "a buffer of 0 isn't left for the store default to make 10%");
+        (await CreateRepository().GetAsync(Cancellation)).CostBufferPercent.Should().Be(buffer, "a buffer of 0 is not left for the store default to make 10%");
     }
 
     [Test]
@@ -62,7 +62,7 @@ public class CostingDefaultsPersistenceTests(DatabaseFixture fixture) : Persiste
         (await CreateRepository().GetAsync(Cancellation)).MarkupFloorPercent.Should().Be(28m);
 
         var negative = () => CreateRepository().SetAsync(new CostingDefaults { MarkupFloorPercent = -1m }, Cancellation);
-        await negative.Should().ThrowAsync<BusinessRuleException>().WithMessage("The Warn Below % can't be negative.");
+        await negative.Should().ThrowAsync<BusinessRuleException>().WithMessage("The Warn Below % cannot be negative.");
         (await CreateRepository().GetAsync(Cancellation)).MarkupFloorPercent.Should().Be(28m);
 
         await CreateRepository().SetAsync(new CostingDefaults { MarkupFloorPercent = null }, Cancellation);
@@ -73,7 +73,7 @@ public class CostingDefaultsPersistenceTests(DatabaseFixture fixture) : Persiste
     public async Task SetAsync_keeps_the_wastage_typed_even_a_first_save_of_none()
     {
         await CreateRepository().SetAsync(Defaults(0m, 0m, 0m, 0m, 0m, wastage: 0m), Cancellation);
-        (await CreateRepository().GetAsync(Cancellation)).WastagePercent.Should().Be(0m, "a wastage of 0 isn't left for the store default to make 3%");
+        (await CreateRepository().GetAsync(Cancellation)).WastagePercent.Should().Be(0m, "a wastage of 0 is not left for the store default to make 3%");
 
         await CreateRepository().SetAsync(Defaults(0m, 0m, 0m, 0m, 0m, wastage: 5.5m), Cancellation);
         (await CreateRepository().GetAsync(Cancellation)).WastagePercent.Should().Be(5.5m);

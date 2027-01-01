@@ -70,7 +70,7 @@ public class IngredientLineRowTests
         row.PropertyChanged += (_, e) => changed.Add(e.PropertyName!);
 
         row.IngredientId = Sugar.Id;
-        row.Ingredient.Should().BeSameAs(Sugar, "the add row isn't in the screen's lines yet, so it finds its own ingredient");
+        row.Ingredient.Should().BeSameAs(Sugar, "the add row is not in the screen's lines yet, so it finds its own ingredient");
         row.Grams = 200m;
 
         row.Cost.Should().Be(18m);
@@ -139,7 +139,7 @@ public class IngredientLineRowTests
     {
         var act = () => IngredientLineRow.CompleteLines([new IngredientLineRow(Sugar, 100m), new IngredientLineRow(Sugar, 50m)], "Bread Dough");
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("Sugar is on two lines of Bread Dough. Put its total on one line and delete the other.");
+        act.Should().Throw<BusinessRuleException>().WithMessage("Sugar is on two lines of Bread Dough. Enter its total on one line and delete the other.");
     }
 
     /// <summary>A 1,000 g flour base, then water given as 65% and eggs given as 100 g, the base worked out across them.</summary>
@@ -211,7 +211,7 @@ public class IngredientLineRowTests
 
         var loose = new IngredientLineRow(Sugar, 200m);
         IngredientLineRow.ApplyFormulaBase([loose]);
-        loose.CanTypeBakersPercent.Should().BeFalse("nothing is ticked, so there's no base to take a share of");
+        loose.CanTypeBakersPercent.Should().BeFalse("nothing is selected, so there is no base to take a share of");
 
         loose.Percent = 50m;
         loose.Grams.Should().Be(200m, "without a base the absolute percentage is only a reading of the grams");
@@ -243,9 +243,9 @@ public class IngredientLineRowTests
         IngredientLineRow.ApplyFormulaBase(rows);
         water.Grams.Should().Be(650m, "with no base, it keeps its last grams");
         water.Percent.Should().Be(650m / 1750m * 100m, "with no base it reads as its share of the 1,750 g batch");
-        water.IsPercentTyped.Should().BeFalse("the absolute percentage showing wasn't typed");
+        water.IsPercentTyped.Should().BeFalse("the absolute percentage showing was not typed");
         water.Percent = null;
-        water.AuthoredBakersPercent.Should().Be(65m, "nothing can be typed without a base, so the typed 65% isn't cleared either");
+        water.AuthoredBakersPercent.Should().Be(65m, "nothing can be typed without a base, so the typed 65% is not cleared either");
 
         flour.IsFormulaBase = true;
         flour.Grams = 2000m;
@@ -264,7 +264,7 @@ public class IngredientLineRowTests
             ingredientId: Sugar.Id, grams: 650m, isFormulaBase: false, authoredBakersPercent: 65m);
 
         row.AuthoredBakersPercent.Should().Be(65m);
-        row.CanTypeBakersPercent.Should().BeFalse("there's no base to read a percentage against");
+        row.CanTypeBakersPercent.Should().BeFalse("there is no base to read a percentage against");
         row.Grams.Should().Be(650m);
 
         // With a base back, the percentage it was holding is what works out its grams again.
@@ -283,7 +283,7 @@ public class IngredientLineRowTests
             ingredientId: Flour.Id, grams: null, isFormulaBase: false, authoredBakersPercent: null);
 
         row.IngredientId.Should().Be(Flour.Id);
-        row.Ingredient.Should().BeSameAs(Flour, "it resolves its ingredient as it's rebuilt");
+        row.Ingredient.Should().BeSameAs(Flour, "it resolves its ingredient as it is rebuilt");
         row.Grams.Should().BeNull();
         row.Cost.Should().Be(0m);
     }

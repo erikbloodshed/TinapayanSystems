@@ -55,7 +55,7 @@ public class ProductFilingPersistenceTests(DatabaseFixture fixture) : Persistenc
 
         var moved = (await repository.GetByIdAsync(id, Cancellation))!;
         moved.FolderId.Should().Be(cakesFolderId);
-        moved.CategoryId.Should().Be(breads.Id, "a folder isn't a category");
+        moved.CategoryId.Should().Be(breads.Id, "a folder is not a category");
         moved.Category!.Name.Should().Be("Breads");
         moved.Name.Should().Be("Mamon");
         moved.Description.Should().Be("Soft chiffon cake");
@@ -134,7 +134,7 @@ public class ProductFilingPersistenceTests(DatabaseFixture fixture) : Persistenc
         var products = (await CreateRepository().GetAllAsync(Cancellation)).ToDictionary(p => p.Id);
         products[mamonId].FolderId.Should().Be(cakesId);
         products[pandesalId].FolderId.Should().BeNull();
-        products[ensaymadaId].FolderId.Should().Be(breadsFolderId, "it wasn't moved");
+        products[ensaymadaId].FolderId.Should().Be(breadsFolderId, "it was not moved");
         products.Values.Should().OnlyContain(p => p.CategoryId == breads.Id);
     }
 

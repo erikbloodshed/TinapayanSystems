@@ -121,7 +121,7 @@ public class ProductCategoryEditorTests(DatabaseFixture fixture) : PersistenceTe
         await editor.AddAsync("Breads", Cancellation);
 
         await editor.Awaiting(e => e.AddAsync("breads", Cancellation))
-            .Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a category named 'breads'. Each category needs a name of its own.");
+            .Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a category named 'breads'. Each category needs a name of its own.");
 
         (await editor.GetAllAsync(Cancellation)).Should().ContainSingle();
     }
