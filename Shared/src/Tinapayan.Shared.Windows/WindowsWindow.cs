@@ -84,7 +84,7 @@ public static partial class WindowsWindow
         {
             if (!SetWindowSubclass(hwnd, &OnSessionEnding, SessionEndingSubclass, 0))
             {
-                Log.Warning("Couldn't watch for Windows closing the app: a sign-out or an install would close it without asking");
+                Log.Warning("Could not watch for Windows closing the application: a sign-out or an install would close it without asking");
             }
         }
     }
@@ -109,7 +109,7 @@ public static partial class WindowsWindow
                 case WmQueryEndSession:
                     if (IPlatformApplication.Current?.Services.GetService<AppStatus>()?.KeepsWindowOpen is { } why)
                     {
-                        Log.Information("Windows asked to close the app for {Ending}, and it stays open: {Why}", EndingFor(lParam), why);
+                        Log.Information("Windows asked to close the application for {Ending}, and it stays open: {Why}", EndingFor(lParam), why);
                         _ = ShutdownBlockReasonCreate(hwnd, why);
                         AskAsCloseDoes(hwnd);
                         return 0;
@@ -122,7 +122,7 @@ public static partial class WindowsWindow
                     _ = ShutdownBlockReasonDestroy(hwnd);
                     if (wParam != 0 && IPlatformApplication.Current?.Services is { } services)
                     {
-                        Log.Information("Windows is ending the app, for {Ending}", EndingFor(lParam));
+                        Log.Information("Windows is ending the application, for {Ending}", EndingFor(lParam));
                         AppStartAndEnd.End(services);
                     }
 
@@ -136,7 +136,7 @@ public static partial class WindowsWindow
         catch (Exception ex)
         {
             // Never keep Windows from closing the app over an answer that couldn't be worked out.
-            Log.Warning(ex, "Couldn't answer Windows asking to close the app");
+            Log.Warning(ex, "Could not answer Windows asking to close the application");
         }
 
         return DefSubclassProc(hwnd, message, wParam, lParam);
@@ -210,7 +210,7 @@ public static partial class WindowsWindow
         catch (Exception ex)
         {
             // Never keep the window from closing over a question that couldn't be asked.
-            Log.Warning(ex, "Couldn't ask about unsaved changes as the window closed");
+            Log.Warning(ex, "Could not ask about unsaved changes as the window closed");
             return true;
         }
     }

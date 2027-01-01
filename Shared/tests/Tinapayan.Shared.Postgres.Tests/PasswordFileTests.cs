@@ -14,7 +14,7 @@ public class PasswordFileTests
     {
         string[] lines =
         [
-            "# the shop's server",
+            "# the business's server",
             "",
             "localhost:5432:bakery:bakeshop:bakery only",
             "otherhost:*:*:bakeshop:elsewhere",

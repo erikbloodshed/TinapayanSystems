@@ -59,12 +59,12 @@ public static class BackupRules
     /// there since): the weekly proof won't restore it, as restoring a file runs whatever it holds.
     /// </summary>
     public const string NotAsTakenText =
-        "It isn't the file the app wrote when it took that backup: it was changed or put in the backups folder since, so it wasn't checked.";
+        "It is not the file the application wrote when it took that backup: it was changed or put in the backups folder since, so it was not checked.";
 
-    public const string NotADatabaseBackupText = "That file isn't a backup of a whole database, so it can't be restored.";
+    public const string NotADatabaseBackupText = "That file is not a backup of a whole database, so it cannot be restored.";
 
     public const string NewerPostgresText =
-        "That backup was made by a newer version of PostgreSQL than this computer has, so it can't be restored here. Nothing has changed.";
+        "That backup was made by a newer version of PostgreSQL than this computer has, so it cannot be restored here. Nothing has changed.";
 
     /// <summary>To the second, so a file name sorts by when it was taken.</summary>
     private const string TimeFormat = "yyyyMMdd_HHmmss";

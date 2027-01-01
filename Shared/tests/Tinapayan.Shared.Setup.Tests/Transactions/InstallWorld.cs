@@ -14,10 +14,10 @@ internal sealed class InstallWorld : IDisposable
 
     public InstallWorld()
     {
-        Write(Pc, @"Program Files\TinapayanCafe\TinapayanCafe.Maui.exe", "old app");
+        Write(Pc, @"Program Files\TinapayanCafe\TinapayanCafe.Maui.exe", "old application");
         Write(Pc, @"Program Files\TinapayanCafe\PriceApi\TinapayanCafe.PriceApi.exe", "old price api");
         Write(Pc, @"Program Files\TinapayanCafe\installation.ini", "[Database]\nName=tinapayancafe\n");
-        Write(Source, "TinapayanCafe.Maui.exe", "new app");
+        Write(Source, "TinapayanCafe.Maui.exe", "new application");
         Write(Source, @"PriceApi\TinapayanCafe.PriceApi.exe", "new price api");
         Write(Source, @"PriceApi\appsettings.json", "{}");
         Write(Source, @"Scripts\Undo-Update.ps1", "# new script");

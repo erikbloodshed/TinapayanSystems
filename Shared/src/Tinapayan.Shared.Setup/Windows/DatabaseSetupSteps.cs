@@ -5,13 +5,13 @@ namespace Tinapayan.Shared.Setup.Windows;
 
 /// <summary>
 /// The postgres password kept on the PC for its administrators alone (the repository's docs/adr/0003): its own pgpass.conf in
-/// %ProgramData%\Tinapayan\Postgres, and PostgresPasswordKept in HKLM, one place for the shop's apps, so no setup on the PC
+/// %ProgramData%\Tinapayan\Postgres, and PostgresPasswordKept in HKLM, one place for the business's apps, so no setup on the PC
 /// asks for it again. Setups from before this one kept it in a place of their app's own, which is read where this one
 /// hasn't it, and left there.
 /// </summary>
 public static class KeptPassword
 {
-    /// <summary>The folder in ProgramData and the key in HKLM\Software, the shop's and no one app's.</summary>
+    /// <summary>The folder in ProgramData and the key in HKLM\Software, the business's and no one app's.</summary>
     public const string Place = "Tinapayan";
 
     public static string Folder => FolderOf(Place);
@@ -42,9 +42,9 @@ public static class KeptPassword
 
     public static void Write(string password)
     {
-        var shops = Path.GetDirectoryName(Folder)!;
-        Folders.TakeOver(shops);
-        Folders.Protect(shops, usersMayOpen: true);
+        var common = Path.GetDirectoryName(Folder)!;
+        Folders.TakeOver(common);
+        Folders.Protect(common, usersMayOpen: true);
         Folders.TakeOver(Folder);
         Folders.Protect(Folder);
         File.Delete(NewFile);
@@ -162,7 +162,7 @@ public sealed class SetUpDatabaseStep(string role, PostgresTarget superuser, str
         }
         else if (!AppRole.IsKnownIn(role, userPassFile))
         {
-            detail?.Report($"{role} is there already, with another Windows user's password: the app asks for it as it opens");
+            detail?.Report($"{role} is there already, with another Windows user's password: the application asks for it as it opens");
             return;
         }
 
@@ -217,7 +217,7 @@ public sealed class AsAppRoleStep(ITransactionStep step, string role, string use
     {
         if (skipped)
         {
-            detail?.Report($"left to the app as it opens: this Windows user has no password for {role}");
+            detail?.Report($"left to the application as it opens: this Windows user has no password for {role}");
             return Task.CompletedTask;
         }
 
@@ -226,7 +226,7 @@ public sealed class AsAppRoleStep(ITransactionStep step, string role, string use
 }
 
 /// <summary>
-/// The shop's database brought up to the new version by the new app (the app --update-database,
+/// The business's database brought up to the new version by the new app (the app --update-database,
 /// the repository's docs/adr/0003), before the app's API starts: a restore cut short put back, a Before update backup, then the updates,
 /// each said as it's done; a database that isn't there made. It runs as the Windows user installing, with the role's
 /// password from their own pgpass.conf, on the database the install names (ConnectionStrings__Default, over the staged
@@ -269,9 +269,9 @@ public sealed class UpdateDatabaseStep(AppDescription app, string staged, Postgr
                 LeftToApp = true;
                 return;
             case Refused:
-                throw new InvalidOperationException($"The new version won't update {database}: {update.Said}");
+                throw new InvalidOperationException($"The new version will not update {database}: {update.Said}");
             default:
-                throw new InvalidOperationException(update.Said.Length > 0 ? update.Said : $"The app's update ended with {update.ExitCode}.");
+                throw new InvalidOperationException(update.Said.Length > 0 ? update.Said : $"The application's update ended with {update.ExitCode}.");
         }
     }
 }

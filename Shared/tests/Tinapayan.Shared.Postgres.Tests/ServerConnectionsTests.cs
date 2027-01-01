@@ -3,7 +3,7 @@ using Npgsql;
 
 namespace Tinapayan.Shared.Postgres.Tests;
 
-/// <summary>An app's connection to the PC that holds the shop's database (docs/adr/0005), and PostgreSQL's tools' the same.</summary>
+/// <summary>An app's connection to the PC that holds the business's database (docs/adr/0005), and PostgreSQL's tools' the same.</summary>
 public sealed class ServerConnectionsTests
 {
     private const string Installed = "Host=localhost;Database=tinapayan;Username=bakeshop";

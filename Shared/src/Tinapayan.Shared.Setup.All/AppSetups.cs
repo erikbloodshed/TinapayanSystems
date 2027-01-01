@@ -5,11 +5,11 @@ using Tinapayan.Shared.Setup.Transactions;
 
 namespace Tinapayan.Shared.Setup.All;
 
-/// <summary>An app as installer/apps.json says it: its name, and what its own setup is told of where the shop's data is.</summary>
+/// <summary>An app as installer/apps.json says it: its name, and what its own setup is told of where the business's data is.</summary>
 /// <param name="About">What it's for, beside its name: "recipes and costing".</param>
 /// <param name="MsiUpgradeCode">The upgrade code of the MSI that may have installed it, before its setup did.</param>
 /// <param name="Here">The data on this PC, for it alone.</param>
-/// <param name="HereForOthers">The data on this PC, for the shop's other PCs too.</param>
+/// <param name="HereForOthers">The data on this PC, for the business's other PCs too.</param>
 /// <param name="OtherPc">The data on another PC, whose name takes the place of <c>{pc}</c>.</param>
 internal sealed record AppListed(string Name, string About, string MsiUpgradeCode, IReadOnlyList<string> Here, IReadOnlyList<string> HereForOthers, IReadOnlyList<string> OtherPc)
 {
@@ -27,10 +27,10 @@ internal sealed record AppList(IReadOnlyList<AppListed> Apps)
 {
     public const string FileName = "apps.json";
 
-    public static AppList Read(Stream json) => JsonSerializer.Deserialize(json, AppListJson.Default.AppList) ?? throw new JsonException("No apps.");
+    public static AppList Read(Stream json) => JsonSerializer.Deserialize(json, AppListJson.Default.AppList) ?? throw new JsonException("No applications.");
 }
 
-/// <summary>Where the shop's data is: on this PC, or on another, by its name.</summary>
+/// <summary>Where the business's data is: on this PC, or on another, by its name.</summary>
 internal sealed record DataPlace(DatabasePlace Place, string? Pc = null);
 
 /// <summary>An app's setup as this one carries it: the app, the setup's version, and the file.</summary>
@@ -46,7 +46,7 @@ internal sealed record AppSetup(AppListed App, string Version, PayloadFile File)
         {
             var (before, after) = ($"{app.Name}-Setup-", ".exe");
             var file = manifest.Files.SingleOrDefault(file => file.Part == Part && file.Path.StartsWith(before, StringComparison.Ordinal) && file.Path.EndsWith(after, StringComparison.Ordinal))
-                ?? throw new DamagedSetupException($"This setup carries none of {app.Name}'s: it wasn't built as Build-AllSetup makes it.");
+                ?? throw new DamagedSetupException($"This setup carries none of {app.Name}'s: it was not built as Build-AllSetup makes it.");
             return new AppSetup(app, file.Path[before.Length..^after.Length], file);
         }),
     ];

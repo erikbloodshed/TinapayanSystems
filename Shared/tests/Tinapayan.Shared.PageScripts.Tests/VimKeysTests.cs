@@ -67,7 +67,7 @@ public sealed class VimKeysTests(EdgeBrowser edge)
 
         await page.Keyboard.PressAsync("j");
         (await page.FocusedIdAsync()).Should().Be("second");
-        (await ModeAsync(page)).Should().Be("NORMAL", "a move the keys made doesn't start typing");
+        (await ModeAsync(page)).Should().Be("NORMAL", "a move the keys made does not start typing");
 
         await page.Keyboard.PressAsync("j");
         (await page.FocusedIdAsync()).Should().Be("save");
@@ -175,7 +175,7 @@ public sealed class VimKeysTests(EdgeBrowser edge)
                 .list { display: flex; flex-direction: column; height: 75px; overflow-y: auto; }
                 .bar #in-window { position: fixed; left: 600px; top: 200px; }
                 .bar #on-page { position: absolute; left: 800px; top: 200px; }
-                #ticked { display: block; width: 100px; height: 1px; min-height: 0; padding: 0; border: 0; }
+                #selected { display: block; width: 100px; height: 1px; min-height: 0; padding: 0; border: 0; }
             </style>
             <div class="bar">
                 <button id="menu">Menu</button>
@@ -192,7 +192,7 @@ public sealed class VimKeysTests(EdgeBrowser edge)
                 </div>
             </div>
             <button id="save">Save</button>
-            <input id="ticked" type="text">
+            <input id="selected" type="text">
             """);
         await page.AddStylesAsync();
         await page.EnableVimKeysAsync();
@@ -215,7 +215,7 @@ public sealed class VimKeysTests(EdgeBrowser edge)
                 const box = tag.getBoundingClientRect();
                 return document.elementFromPoint(box.left + 0.5, box.top + 0.5).id;
             })
-            """)).Should().Equal("menu", "tab-2", "tab-3", "tab-4", "tab-5", "in-window", "on-page", "add", "row-2", "row-3", "row-4", "save", "ticked");
+            """)).Should().Equal("menu", "tab-2", "tab-3", "tab-4", "tab-5", "in-window", "on-page", "add", "row-2", "row-3", "row-4", "save", "selected");
     }
 
     /// <summary>Find (a dialog marked closes-on-first-esc) closes on the first Esc while typing, as with the keys off (2026-11-17).</summary>
@@ -287,7 +287,7 @@ public sealed class VimKeysTests(EdgeBrowser edge)
         await page.Keyboard.PressAsync("Escape");
 
         (await page.EvaluateAsync<string[]>("window.heard")).Should().Equal("ArrowDown", "Escape");
-        (await page.EvaluateAsync<int>("window.changes")).Should().Be(0, "the Esc was the list's, so what's typed isn't landed by it");
+        (await page.EvaluateAsync<int>("window.changes")).Should().Be(0, "the Esc was the list's, so what is typed is not landed by it");
         (await ModeAsync(page)).Should().Be("NORMAL");
     }
 

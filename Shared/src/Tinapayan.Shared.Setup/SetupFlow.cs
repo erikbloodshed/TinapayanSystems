@@ -22,7 +22,7 @@ public enum SetupStart
 /// <summary>What setup asks next.</summary>
 public enum SetupQuestion
 {
-    /// <summary>Where the shop's database is, on a first install: this PC, for it alone or the shop's others too, or another.</summary>
+    /// <summary>Where the business's database is, on a first install: this PC, for it alone or the business's others too, or another.</summary>
     Place,
 
     /// <summary>The name of the PC that holds it, where that's another one.</summary>
@@ -85,7 +85,7 @@ public sealed record UnattendedRequest(bool Uninstall, bool Repair, string? Data
     /// <summary>The app's role's password on <see cref="Server"/>.</summary>
     public string? RolePassword { get; init; }
 
-    /// <summary>The shop's other PCs let in to this PC's database (true), let in no more (false), or neither (null).</summary>
+    /// <summary>The business's other PCs let in to this PC's database (true), let in no more (false), or neither (null).</summary>
     public bool? LetsOtherPcsIn { get; init; }
 }
 
@@ -129,10 +129,10 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         : answers is { Place: DatabasePlace.OtherPc, Server: { } typed } ? OtherPcRules.Clean(typed)
         : null;
 
-    /// <summary>Whether this PC's database is opened to the shop's other PCs by this run: by an update too, where the app's script did it before setup.</summary>
+    /// <summary>Whether this PC's database is opened to the business's other PCs by this run: by an update too, where the app's script did it before setup.</summary>
     private bool LetsOtherPcsIn(SetupAnswers answers) =>
         Action(answers) == SetupAction.LetOtherPcsIn || (Start == SetupStart.FirstInstall && answers.Place == DatabasePlace.ThisPcForOthers)
-        || (Start == SetupStart.Update && Identity.IsShop && Machine is { DatabaseServer: null, LetsOtherPcsInByScript: true });
+        || (Start == SetupStart.Update && Identity.IsLive && Machine is { DatabaseServer: null, LetsOtherPcsInByScript: true });
 
     /// <summary>Whether the other PCs, let in before, are kept out by this run: on a first install too, as the app was uninstalled, and may open another PC's database now.</summary>
     private bool KeepsOtherPcsOut(SetupAnswers answers) =>
@@ -154,8 +154,8 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         : answers.Database is { } typed ? SetupPlanRules.CleanDatabaseName(typed)
         : DefaultDatabase;
 
-    // The database the app had to itself is left for the one the shop's apps share, its data moved in; any other name is
-    // one the shop chose, and stays.
+    // The database the app had to itself is left for the one the business's apps share, its data moved in; any other name is
+    // one the business chose, and stays.
     private string SharedInPlaceOfEarlier(string database) => database == Identity.EarlierDatabase ? Identity.Database : database;
 
     // Whether the database, or the app's section in it, is to be made.
@@ -167,7 +167,7 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
 
     private string? DatabaseProblem(string database) =>
         database == Identity.EarlierDatabase
-            ? $"{database} is the database {Identity.AppName} had to itself: setup moves what's in it into {Identity.Database}, which the shop's apps share. Choose {Identity.Database}, or another name."
+            ? $"{database} is the database {Identity.AppName} had to itself: setup moves what is in it into {Identity.Database}, which the business's applications share. Choose {Identity.Database}, or another name."
             : SetupPlanRules.DatabaseNameProblem(Identity.App, database);
 
     /// <summary>Why the postgres password typed can't be taken, or null (none typed yet included): it's asked again.</summary>
@@ -191,11 +191,11 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         SetupAction.Uninstall,
     ];
 
-    // Only the PC that holds the database opens it, and only the shop's install: a test copy's role is the shop's own.
-    private bool CanLetOtherPcsIn => Identity.IsShop && Machine is { DatabaseServer: null, PostgresInstalled: true, LetsOtherPcsIn: false };
+    // Only the PC that holds the database opens it, and only the business's install: a test copy's role is the business's own.
+    private bool CanLetOtherPcsIn => Identity.IsLive && Machine is { DatabaseServer: null, PostgresInstalled: true, LetsOtherPcsIn: false };
 
     // A PC that let them in closes it whatever its app opens now: the data it had before would still be theirs to save in.
-    private bool CanKeepOtherPcsOut => Identity.IsShop && Machine is { PostgresInstalled: true, LetsOtherPcsIn: true };
+    private bool CanKeepOtherPcsOut => Identity.IsLive && Machine is { PostgresInstalled: true, LetsOtherPcsIn: true };
 
     /// <summary>Setup asks for the postgres password: someone else installed PostgreSQL here, and there's a role to make (the repository's docs/adr/0003).</summary>
     public bool AsksPostgresPassword(SetupAnswers answers) => Needs(answers).AsksPassword;
@@ -242,48 +242,48 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
     private string InstalledDatabaseText => Machine.DatabaseServer is { } server ? $"{InstalledDatabase} on {server}" : InstalledDatabase;
 
     public string UpdateText => Machine.InstalledComparedWithSetup() == 0
-        ? $"{Identity.AppName} {Machine.SetupVersion} is installed on this PC. Setup puts it back as this setup has it, keeping its settings." + MoveText
-        : $"{Identity.AppName} {Machine.InstalledVersion} is installed on this PC. Setup updates it to {Machine.SetupVersion}, keeping its settings, "
+        ? $"{Identity.AppName} {Machine.SetupVersion} is installed on this computer. Setup restores it to this setup's version, keeping its settings." + MoveText
+        : $"{Identity.AppName} {Machine.InstalledVersion} is installed on this computer. Setup updates it to {Machine.SetupVersion}, keeping its settings, "
           + $"its database ({InstalledDatabaseText})" + (Machine.HasApi ? $" and the {Identity.ApiTitle}." : ".") + MoveText + CloseText;
 
     // Said only where the app may be open on another PC, on the data setup is about to change.
     private string CloseText => Machine is { LetsOtherPcsIn: true, DatabaseServer: null }
-        ? $" Close {Identity.AppName} on the shop's other PCs first: what's saved there meanwhile could be lost."
+        ? $" Close {Identity.AppName} on the business's other computers first: what is saved there meanwhile could be lost."
         : "";
 
     // Said only where an update moves the data.
     private string MoveText => InstalledDatabase != Identity.EarlierDatabase ? ""
         : Machine.DatabaseServer is { } server
-            ? $" The app opens {Identity.Database} there from now on, the one database the shop's apps share, which {server}'s own setup moved the data into."
-        : $" The data moves into {Identity.Database}, the one database the shop's apps share, each in its own section; {InstalledDatabase} is kept as it is, read-only.";
+            ? $" The application opens {Identity.Database} there from now on, the one database the business's applications share, which {server}'s own setup moved the data into."
+        : $" The data moves into {Identity.Database}, the one database the business's applications share, each in its own section; {InstalledDatabase} is kept as it is, read-only.";
 
     /// <summary>Why setup leaves what's installed alone, or null where it has something to do.</summary>
     public string? Refusal => Start switch
     {
-        SetupStart.Newer => $"{Identity.AppName} {Machine.InstalledVersion} is installed on this PC, newer than this setup's {Machine.SetupVersion}. Run version {Machine.InstalledVersion}'s setup to change it, or uninstall it first from Settings > Apps.",
-        SetupStart.ApiAwayFromDatabase => $"This PC runs the {Identity.ApiTitle} on {Machine.DatabaseServer}'s database. It now runs only on the PC that holds the data: run this setup on {Machine.DatabaseServer} and add the {Identity.ApiTitle} there, "
-            + $"then uninstall {Identity.AppName} here in Settings > Apps and run this setup again, answering that another PC holds the data. The shop's other apps then read the {Identity.App.Api?.Serves} from {Machine.DatabaseServer}, with the key its setup shows.",
+        SetupStart.Newer => $"{Identity.AppName} {Machine.InstalledVersion} is installed on this computer, newer than this setup's {Machine.SetupVersion}. Run version {Machine.InstalledVersion}'s setup to change it, or uninstall it first from Settings > Apps.",
+        SetupStart.ApiAwayFromDatabase => $"This computer runs the {Identity.ApiTitle} on {Machine.DatabaseServer}'s database. It now runs only on the computer that holds the data: run this setup on {Machine.DatabaseServer} and add the {Identity.ApiTitle} there, "
+            + $"then uninstall {Identity.AppName} here in Settings > Apps and run this setup again, answering that another computer holds the data. The business's other applications then read the {Identity.App.Api?.Serves} from {Machine.DatabaseServer}, with the key its setup shows.",
         _ => null,
     };
 
-    public string NowText => $"This PC runs the app on the database {InstalledDatabaseText}"
-        + (!Machine.LetsOtherPcsIn ? "" : Machine.DatabaseServer is null ? ", which the shop's other PCs open too" : ", and still lets the shop's other PCs open the one here")
-        + (Machine.HasApi ? $", and the {Identity.ApiTitle} for the shop's other apps." : ".");
+    public string NowText => $"This computer runs the application on the database {InstalledDatabaseText}"
+        + (!Machine.LetsOtherPcsIn ? "" : Machine.DatabaseServer is null ? ", which the business's other computers open too" : ", and still lets the business's other computers open the one here")
+        + (Machine.HasApi ? $", and the {Identity.ApiTitle} for the business's other applications." : ".");
 
     /// <summary>What a choice of setup run again is called, and what it does.</summary>
     public (string Title, string Detail) Describe(SetupAction action) => action switch
     {
-        SetupAction.AddApi => ($"Add the {Identity.ApiTitle}", $"The shop's other apps on its other PCs read the {Identity.App.Api?.Serves} from this PC."),
-        SetupAction.RemoveApi => ($"Remove the {Identity.ApiTitle}", $"The shop's other apps stop reading the {Identity.App.Api?.Serves} from this PC; the app and its data stay."),
-        SetupAction.LetOtherPcsIn => ("Let the shop's other PCs use its database", $"{Identity.AppName} on them opens the data on this PC, over the shop's network, encrypted."),
-        SetupAction.KeepOtherPcsOut => ("Stop the shop's other PCs using this PC's database", $"{Identity.AppName} on them can't open the data until they're let in again."),
-        SetupAction.Repair => ("Repair", $"Every file of {Identity.AppName} put back as installed, its settings kept."),
-        SetupAction.Uninstall => ("Uninstall", $"{Identity.AppName} goes. PostgreSQL, .NET, the database and the backups stay."),
+        SetupAction.AddApi => ($"Add the {Identity.ApiTitle}", $"The business's other applications on its other computers read the {Identity.App.Api?.Serves} from this computer."),
+        SetupAction.RemoveApi => ($"Remove the {Identity.ApiTitle}", $"The business's other applications stop reading the {Identity.App.Api?.Serves} from this computer; the application and its data stay."),
+        SetupAction.LetOtherPcsIn => ("Allow the business's other computers to use its database", $"{Identity.AppName} on them opens the data on this computer, over the business's network, encrypted."),
+        SetupAction.KeepOtherPcsOut => ("Stop the business's other computers using this computer's database", $"{Identity.AppName} on them cannot open the data until they are given access again."),
+        SetupAction.Repair => ("Repair", $"Every file of {Identity.AppName} restored as installed, its settings kept."),
+        SetupAction.Uninstall => ("Uninstall", $"{Identity.AppName} is removed. PostgreSQL, .NET, the database and the backups stay."),
         _ => (action.ToString(), ""),
     };
 
     /// <summary>
-    /// What's answered already where the setup of all the shop's apps runs this one (the repository's docs/adr/0012): on a first install
+    /// What's answered already where the setup of all the business's apps runs this one (the repository's docs/adr/0012): on a first install
     /// where the data is, in the database the apps share unless one was named; an update, gone ahead with there.
     /// </summary>
     public SetupAnswers Told(UnattendedRequest request)
@@ -295,7 +295,7 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
 
         DatabasePlace? place = request.Server is { Length: > 0 } ? DatabasePlace.OtherPc
             : request.LetsOtherPcsIn is not { } letsIn ? null
-            : letsIn && Identity.IsShop ? DatabasePlace.ThisPcForOthers
+            : letsIn && Identity.IsLive ? DatabasePlace.ThisPcForOthers
             : DatabasePlace.ThisPc;
         return place is null ? new SetupAnswers() : new SetupAnswers { Place = place, Server = request.Server, Database = request.Database ?? DefaultDatabase };
     }
@@ -354,7 +354,7 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         {
             if (request.PostgresPassword is not { Length: > 0 } password)
             {
-                return "PostgreSQL 19 was installed on this PC by someone else: give its postgres account's password, --postgres-password.";
+                return "PostgreSQL 19 was installed on this computer by another person: give its postgres account's password, --postgres-password.";
             }
 
             if (PostgresInstallRules.PasswordProblem(password) is { } problem)
@@ -375,27 +375,27 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         if (request.RolePassword is { Length: > 0 } && (Start != SetupStart.FirstInstall || request.Server is not { Length: > 0 }))
         {
             return Start == SetupStart.FirstInstall
-                ? "--database-password is for a database on another PC: give that PC's name with it, --server, or leave it out."
+                ? "--database-password is for a database on another computer: give that computer's name with it, --server, or leave it out."
                 : $"{Identity.AppName} keeps the password it has, and asks for another as it opens where it needs one: leave out --database-password.";
         }
 
         if (Start != SetupStart.FirstInstall)
         {
             return request.Server is { Length: > 0 } given && OtherPcRules.Clean(given) != OtherPcRules.Clean(Machine.DatabaseServer ?? Machine.Name)
-                ? $"{Identity.AppName} is installed on the database {InstalledDatabaseText}, which setup keeps: leave out --server. To open another PC's, uninstall it first."
+                ? $"{Identity.AppName} is installed on the database {InstalledDatabaseText}, which setup keeps: leave out --server. To open another computer's, uninstall it first."
                 : null;
         }
 
         if (request.Server is not { Length: > 0 } server)
         {
-            answers = answers with { Place = request.LetsOtherPcsIn ?? (Identity.IsShop && Machine.LetsOtherPcsIn) ? DatabasePlace.ThisPcForOthers : DatabasePlace.ThisPc };
+            answers = answers with { Place = request.LetsOtherPcsIn ?? (Identity.IsLive && Machine.LetsOtherPcsIn) ? DatabasePlace.ThisPcForOthers : DatabasePlace.ThisPc };
             return null;
         }
 
         answers = answers with { Place = DatabasePlace.OtherPc, Server = server, RolePassword = request.RolePassword };
         return OtherPcProblem(answers) is { } problem ? $"--server {server}: {problem}"
-            : request.Api == true ? $"The {Identity.ApiTitle} runs on the PC that holds the database, {server}: leave out --{Identity.App.Api?.Switch}."
-            : request.LetsOtherPcsIn == true ? $"{server} holds the database, so only its own setup lets the shop's other PCs in: leave out --other-pcs."
+            : request.Api == true ? $"The {Identity.ApiTitle} runs on the computer that holds the database, {server}: leave out --{Identity.App.Api?.Switch}."
+            : request.LetsOtherPcsIn == true ? $"{server} holds the database, so only its own setup gives the business's other computers access: leave out --other-pcs."
             : request.RolePassword is not { Length: > 0 } ? $"Give {Identity.AppName}'s password for the database on {server}, --database-password: its setup shows it there."
             : null;
     }
@@ -412,19 +412,19 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         {
             SetupStart.Uninstall when request.Repair => "--repair and --uninstall: give one of them.",
             SetupStart.Update when request.Repair =>
-                $"{Identity.AppName} {Machine.InstalledVersion} is installed on this PC, older than this setup's {Machine.SetupVersion}: setup updates it. Leave out --repair.",
-            SetupStart.FirstInstall when request.LetsOtherPcsIn == true && !Identity.IsShop =>
-                $"A test copy signs in as the shop's own role, so it lets no other PC in: leave out {othersText}.",
-            SetupStart.FirstInstall when request.Repair => $"{Identity.AppName} isn't installed on this PC, so there's nothing to repair: leave out --repair.",
+                $"{Identity.AppName} {Machine.InstalledVersion} is installed on this computer, older than this setup's {Machine.SetupVersion}: setup updates it. Leave out --repair.",
+            SetupStart.FirstInstall when request.LetsOtherPcsIn == true && !Identity.IsLive =>
+                $"A test copy signs in as the business's own role, so it gives no other computer access: leave out {othersText}.",
+            SetupStart.FirstInstall when request.Repair => $"{Identity.AppName} is not installed on this computer, so there is nothing to repair: leave out --repair.",
             SetupStart.Change when request.Repair && changesApi =>
                 $"--repair puts {Identity.AppName} back as it is, {(Machine.HasApi ? "with" : "without")} the {Identity.ApiTitle}: give --repair or {switchText}, not both.",
             SetupStart.Update when changesApi =>
-                $"An update keeps the {Identity.ApiTitle} as it is on this PC ({(Machine.HasApi ? "there" : "not there")}): leave out {switchText}, and run setup again with it once the update is done.",
+                $"An update keeps the {Identity.ApiTitle} as it is on this computer ({(Machine.HasApi ? "there" : "not there")}): leave out {switchText}, and run setup again with it once the update is done.",
             SetupStart.Change or SetupStart.Update when Machine.DatabaseServer is { } server && (request.Api == true || (changesOthers && request.LetsOtherPcsIn == true)) =>
                 $"The database is on {server}, whose own setup does that: leave out {(request.Api == true ? switchText : othersText)}.",
             SetupStart.Change when changesOthers && (request.Repair || changesApi) =>
                 $"Setup changes one thing at a time: give {othersText} on its own.",
-            SetupStart.Change when changesOthers && !(CanLetOtherPcsIn || CanKeepOtherPcsOut) => $"PostgreSQL 19 isn't this install's to open to the shop's other PCs: leave out {othersText}.",
+            SetupStart.Change when changesOthers && !(CanLetOtherPcsIn || CanKeepOtherPcsOut) => $"PostgreSQL 19 is not this install's to open to the business's other computers: leave out {othersText}.",
             SetupStart.Update when changesOthers =>
                 $"An update leaves who opens the database as it is: leave out {othersText}, and run setup again with it once the update is done.",
             _ => null,

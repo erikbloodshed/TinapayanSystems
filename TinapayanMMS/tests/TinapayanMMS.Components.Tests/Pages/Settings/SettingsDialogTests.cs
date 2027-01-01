@@ -16,7 +16,7 @@ public class SettingsDialogTests
         await using var context = AppServices.NewContext().RenderingAsTheWebView();
 
         (await ListedAsync(context)).Should().Equal(
-            "Shop", "Stock and Purchasing", "Printing",
+            "Business", "Stock and Purchasing", "Printing",
             "Lists", "Categories", "Departments", "Locations", "Taxing Schemes", "Units of Measure",
             "Personal", "My Account", "Keyboard",
             "Connections", "Connected Apps", "Server Certificate",
@@ -30,7 +30,7 @@ public class SettingsDialogTests
         context.SignedInAs(new SignedInUser(2, "ana", "Ana (test)", false, []));
 
         (await ListedAsync(context)).Should().Equal(
-            "Shop", "Stock and Purchasing", "Printing",
+            "Business", "Stock and Purchasing", "Printing",
             "Lists", "Categories", "Departments", "Locations", "Taxing Schemes", "Units of Measure",
             "Personal", "My Account", "Keyboard",
             "System", "About");

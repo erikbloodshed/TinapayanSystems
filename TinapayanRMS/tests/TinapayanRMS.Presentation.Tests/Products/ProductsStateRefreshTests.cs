@@ -622,7 +622,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
 
         state.Costing.Costs.Wastage.Should().Be(0.3m, "10% of the ₱3 a piece takes");
         state.Costing.Costs.BaseCost.Should().Be(3.3m);
-        state.History.IsDirty.Should().BeFalse("the shop's wastage isn't an edit of the product");
+        state.History.IsDirty.Should().BeFalse("the business's wastage is not an edit of the product");
     });
 
     [Test]
@@ -2432,7 +2432,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
 
         (state.Costing.EditingLaborPercent, state.Costing.EditingOverheadPercent, state.Costing.EditingAdministrativePercent, state.Costing.EditingMarkupPercent)
             .Should().Be((25m, 10m, 5m, 40m), "the screen opens on a new product");
-        state.Costing.Costs.VatPercent.Should().Be(12m, "every product is priced with the shop's VAT");
+        state.Costing.Costs.VatPercent.Should().Be(12m, "every product is priced with the business's VAT");
         state.Costing.Costs.PriceRoundingStep.Should().Be(0.25m, "and its price rounded up as the shop rounds");
 
         state.EditingName = "Pandesal";

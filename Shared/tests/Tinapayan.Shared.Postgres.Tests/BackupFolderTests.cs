@@ -43,7 +43,7 @@ public sealed class BackupFolderTests
         open.SetOwner(me);
         open.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null), FileSystemRights.Modify,
             InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-        BackupFolder.IsAnotherUsers(open, me).Should().BeFalse("its owner closes it to themselves, as the app does");
+        BackupFolder.IsAnotherUsers(open, me).Should().BeFalse("its owner closes it to themselves, as the application does");
         open.SetOwner(someoneElse);
         BackupFolder.IsAnotherUsers(open, me).Should().BeTrue();
     }
@@ -72,7 +72,7 @@ public sealed class BackupFolderTests
             file.GetAccessControl().GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
                 .OfType<FileSystemAccessRule>().Should().NotContain(rule => rule.IdentityReference.Equals(users));
             File.ReadAllText(file.FullName).Should().Be("the data");
-            file.LastWriteTimeUtc.Should().Be(written, "a file the app didn't name is listed by its date");
+            file.LastWriteTimeUtc.Should().Be(written, "a file the application did not name is listed by its date");
         }
         finally
         {

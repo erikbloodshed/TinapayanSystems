@@ -42,7 +42,7 @@ public static class Settle
         {
             if (DateTime.UtcNow > deadline)
             {
-                throw new TimeoutException($"It didn't happen within {Limit.TotalSeconds:0} s: {describe?.Invoke()}");
+                throw new TimeoutException($"It did not happen within {Limit.TotalSeconds:0} s: {describe?.Invoke()}");
             }
 
             await Task.Delay(25);

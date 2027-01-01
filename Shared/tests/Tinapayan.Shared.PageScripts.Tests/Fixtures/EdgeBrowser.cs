@@ -24,7 +24,7 @@ public sealed class EdgeBrowser : IAsyncInitializer, IAsyncDisposable
         catch (PlaywrightException ex)
         {
             throw new InvalidOperationException(
-                "The page scripts' tests run in the Edge installed on this PC (ADR 0020), and Playwright couldn't start it.", ex);
+                "The page scripts' tests run in the Edge installed on this computer (ADR 0020), and Playwright could not start it.", ex);
         }
     }
 

@@ -70,7 +70,7 @@ public sealed class VimCommandLine(IReadOnlyList<VimCommandDefinition> commands)
 
         if (definition.TakesText && argument.Length == 0)
         {
-            error = $"Say which one: {definition.Usage}";
+            error = $"Specify which one: {definition.Usage}";
             return null;
         }
 

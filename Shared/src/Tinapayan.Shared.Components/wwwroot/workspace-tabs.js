@@ -62,7 +62,7 @@ export function watchTabKeys(dotNet) {
     const pressInTurn = (method, ...args) => {
         waiting++;
         last = last.then(() => press(method, ...args))
-            .catch(error => console.error("The tabs weren't told.", error))
+            .catch(error => console.error("The tabs were not told.", error))
             .finally(() => { waiting--; });
     };
 

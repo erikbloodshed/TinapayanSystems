@@ -138,7 +138,7 @@ public class FolderTreeFlatListTests
         _selected.Add(_rows[20]);
         var tree = Render(context);
         IReadOnlyList<JSRuntimeInvocation> Scrolls() => context.JSInterop.Invocations["tinapayan.scrollRowIntoView"];
-        Scrolls().Should().ContainSingle("it's scrolled to as the list shows");
+        Scrolls().Should().ContainSingle("it is scrolled to as the list shows");
 
         _rows.Reverse();
         tree.Render();

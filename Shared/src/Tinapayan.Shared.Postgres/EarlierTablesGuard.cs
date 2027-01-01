@@ -13,7 +13,7 @@ namespace Tinapayan.Shared.Postgres;
 public sealed class EarlierTablesGuard : DbConnectionInterceptor
 {
     public const string NotTakenInText =
-        "This database is from before the app's tables had a section of their own. Open it with the app once, which backs it up and moves them, then run this again.";
+        "This database is from before the application's tables had a section of their own. Open it with the application once, which backs it up and moves them, then run this again.";
 
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {

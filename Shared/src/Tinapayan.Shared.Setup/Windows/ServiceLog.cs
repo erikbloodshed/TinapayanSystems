@@ -22,7 +22,7 @@ public static class ServiceLog
     public static string Explain(string what, string dataFolder, TransactionContext context) =>
         Why(FolderIn(dataFolder), context.ServiceStartedAt) is { } why
             ? $"{what} Its log says: {why}"
-            : $"{what} Its log, in {FolderIn(dataFolder)}, doesn't say why; Windows' may (Event Viewer > Windows Logs > Application).";
+            : $"{what} Its log, in {FolderIn(dataFolder)}, does not say why; Windows' may (Event Viewer > Windows Logs > Application).";
 
     /// <summary>
     /// The last error logged since <paramref name="since"/>, or else the last warning (a service still waiting for

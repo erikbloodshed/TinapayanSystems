@@ -159,7 +159,7 @@ public class WorkspaceRecordTests
         await window.DoAsync(() => workspace.OpenAsync("items/5"), "items/5", ["*Note 5"]);
         await window.DoAsync(notes.NewAsync, "items/new/1", ["*New note"]);
         await window.DoAsync(() => workspace.StepHistoryAsync(-1), "items/5", ["*Note 5"]);
-        workspace.CanGoForward.Should().BeFalse("the new one is no longer there");
+        workspace.CanGoForward.Should().BeFalse("the new one no longer exists");
         await window.DoAsync(notes.NewAsync, "items/new/1", ["*New note"]);
         await window.DoAsync(() => notes.OpenRecord(6), "items/6", ["*Note 6"]);
 

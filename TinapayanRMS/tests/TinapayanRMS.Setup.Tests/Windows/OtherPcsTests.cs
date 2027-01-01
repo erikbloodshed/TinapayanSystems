@@ -32,10 +32,10 @@ public class OtherPcsTests(ScratchPostgres server) : IDisposable
     /// <summary>The PC's loopback by an address that isn't one of those an app takes for its own PC's.</summary>
     private const string LoopbackAsAnother = "127.0.0.2";
 
-    private static readonly FirewallRule Firewall = new("Tinapayan PostgreSQL", "TCP", 5432, "The shop's other PCs");
+    private static readonly FirewallRule Firewall = new("Tinapayan PostgreSQL", "TCP", 5432, "The business's other computers");
 
     /// <summary>The app's own rule, as its script made it before setup opened the database.</summary>
-    private static readonly FirewallRule ScriptsFirewall = new("TinapayanRMS database (PostgreSQL)", "TCP", 5432, "The app's other PCs");
+    private static readonly FirewallRule ScriptsFirewall = new("TinapayanRMS database (PostgreSQL)", "TCP", 5432, "The application's other computers");
 
     private readonly string root = Path.Combine(Path.GetTempPath(), "tinapayanrms-other-pcs-tests", Guid.NewGuid().ToString("N"));
     private readonly FakeWindows windows = new();
@@ -139,7 +139,7 @@ public class OtherPcsTests(ScratchPostgres server) : IDisposable
     [Test]
     public async Task An_app_let_in_signs_in_encrypted_alone_and_no_other_role_does()
     {
-        (await FromAnotherPcAsync()).Problem.Should().Contain("choose to let the shop's other PCs use its database");
+        (await FromAnotherPcAsync()).Problem.Should().Contain("choose to allow the business's other computers to use its database");
 
         await DoneAsync(new LetOtherPcsInStep(Access(), "Letting the others in"));
 
@@ -149,10 +149,10 @@ public class OtherPcsTests(ScratchPostgres server) : IDisposable
         (await RunAsync(Role, Database, "SELECT 1", "disable")).Said.Should().Contain("no pg_hba.conf entry", "nothing of it goes unencrypted");
         foreach (var kept in new[] { OtherRole, Mms })
         {
-            (await FromAnotherPcAsync(kept)).Problem.Should().Contain("doesn't let", kept);
+            (await FromAnotherPcAsync(kept)).Problem.Should().Contain("does not let", kept);
         }
 
-        (await PostgresCheck.OpenOnAsync(server.As(Role), server.Password, Cancellation)).Should().BeEmpty("every session here is this PC's");
+        (await PostgresCheck.OpenOnAsync(server.As(Role), server.Password, Cancellation)).Should().BeEmpty("every session here is this computer's");
         (await AskAsync("SELECT string_agg(address, ' ' ORDER BY address) FROM pg_hba_file_rules WHERE type = 'hostssl' AND error IS NULL")).Should().Be("fe80:: samenet");
 
         (await AskAsync("SELECT setting FROM pg_file_settings WHERE name = 'listen_addresses' AND sourcefile LIKE '%auto.conf'")).Should().Be("*");

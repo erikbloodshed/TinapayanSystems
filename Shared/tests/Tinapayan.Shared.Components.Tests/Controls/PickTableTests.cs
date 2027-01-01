@@ -114,7 +114,7 @@ public class PickTableTests
         await field.InvokeAsync(() => field.FindComponent<ComboBoxEvents<int?, PickField<Item>.Choice>>().Instance.Blur.InvokeAsync(new object()));
 
         added.Should().Equal("Salt");
-        picked.Should().BeEmpty("Sea Salt was the best match, and it isn't what was asked for");
+        picked.Should().BeEmpty("Sea Salt was the best match, and it is not what was asked for");
     }
 
     [Test]
@@ -145,7 +145,7 @@ public class PickTableTests
 
         await TypeAsync(field, "Yeast");
 
-        field.FindAll(".pick-info b").Should().BeEmpty("Cheese isn't what's typed");
+        field.FindAll(".pick-info b").Should().BeEmpty("Cheese is not what is typed");
     }
 
     [Test]

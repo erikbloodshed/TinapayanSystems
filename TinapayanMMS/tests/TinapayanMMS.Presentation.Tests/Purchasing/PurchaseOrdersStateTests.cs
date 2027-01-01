@@ -839,7 +839,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await form.AutoFillCommand.ExecuteAsync();
 
         var row = form.ReceiveLines.Single();
-        (row.Location!.Id, row.Sublocation).Should().Be((Location.WarehouseId, string.Empty), "the shop's default place, with no shelf of the other's");
+        (row.Location!.Id, row.Sublocation).Should().Be((Location.WarehouseId, string.Empty), "the business's default place, with no shelf of the other's");
     });
 
     [Test]

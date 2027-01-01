@@ -68,11 +68,11 @@ public abstract class VimKeysBase(Func<bool> isSavedOn, VimCommandLine commands)
             VimCommandKind.Print => Print(shown),
             VimCommandKind.Sync => Sync(),
             VimCommandKind.Help => new VimCommandResult(Help: true),
-            VimCommandKind.Revert => Execute((shown as IRevertScreen)?.RevertCommand, "Revert isn't on this screen.", "There's nothing to revert."),
-            VimCommandKind.Save => Execute(screen?.SaveCommand, "There's nothing to save on this screen.", "There's nothing to save."),
-            VimCommandKind.New => Execute(screen?.NewCommand, "There's nothing to start here.", "A new one can't be started now."),
-            VimCommandKind.Delete => Execute(screen?.DeleteCommand, "There's nothing to delete on this screen.", "There's nothing to delete."),
-            VimCommandKind.Open when screen is null => new VimCommandResult("There's no list to open from on this screen."),
+            VimCommandKind.Revert => Execute((shown as IRevertScreen)?.RevertCommand, "Revert is not on this screen.", "There is nothing to revert."),
+            VimCommandKind.Save => Execute(screen?.SaveCommand, "There is nothing to save on this screen.", "There is nothing to save."),
+            VimCommandKind.New => Execute(screen?.NewCommand, "There is nothing to start here.", "A new one cannot be started now."),
+            VimCommandKind.Delete => Execute(screen?.DeleteCommand, "There is nothing to delete on this screen.", "There is nothing to delete."),
+            VimCommandKind.Open when screen is null => new VimCommandResult("There is no list to open from on this screen."),
             VimCommandKind.Open => screen.OpenByName(command.Text) ? new VimCommandResult() : new VimCommandResult($"Nothing on this screen is named “{command.Text}”."),
             _ => new VimCommandResult(),
         };
@@ -86,10 +86,10 @@ public abstract class VimKeysBase(Func<bool> isSavedOn, VimCommandLine commands)
 
     /// <summary><c>:print</c>, for the screen the commands run on: its own Print, where the app has nothing more to it.</summary>
     protected virtual VimCommandResult Print(object? screen) =>
-        Execute((screen as IPrintScreen)?.PrintCommand, "There's nothing to print on this screen.", "There's nothing to print yet.");
+        Execute((screen as IPrintScreen)?.PrintCommand, "There is nothing to print on this screen.", "There is nothing to print yet.");
 
     /// <summary><c>:sync</c>, in an app that lists it.</summary>
-    protected virtual VimCommandResult Sync() => new("Sync isn't here.");
+    protected virtual VimCommandResult Sync() => new("Sync is not available here.");
 
     /// <summary>Runs <paramref name="command"/> as its button does, errors and all going where they always go.</summary>
     protected static VimCommandResult Execute(ICommand? command, string missing, string unavailable)

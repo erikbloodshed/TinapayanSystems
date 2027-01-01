@@ -44,7 +44,7 @@ public sealed partial class MsiInstaller(IProgramRunner programs) : IWindowsInst
         var result = await programs.RunAsync(MsiExec, ["/x", productCode, "/qn", "/norestart"], null, null, ct).ConfigureAwait(false);
         if (result.ExitCode is not (0 or 3010))
         {
-            throw new InvalidOperationException($"Windows Installer couldn't remove the app's MSI ({productCode}): msiexec ended with {result.ExitCode}.");
+            throw new InvalidOperationException($"Windows Installer could not remove the application's MSI ({productCode}): msiexec ended with {result.ExitCode}.");
         }
     }
 
@@ -55,7 +55,7 @@ public sealed partial class MsiInstaller(IProgramRunner programs) : IWindowsInst
         var result = await programs.RunAsync(MsiExec, arguments, null, null, ct).ConfigureAwait(false);
         if (result.ExitCode is not (0 or 3010))
         {
-            throw new InvalidOperationException($"Windows Installer couldn't put back {package}: msiexec ended with {result.ExitCode}.");
+            throw new InvalidOperationException($"Windows Installer could not restore {package}: msiexec ended with {result.ExitCode}.");
         }
     }
 

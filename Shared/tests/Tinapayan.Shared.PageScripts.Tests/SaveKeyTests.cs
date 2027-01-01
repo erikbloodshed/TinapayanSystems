@@ -107,7 +107,7 @@ public sealed class SaveKeyTests(EdgeBrowser edge)
         await page.Page.WaitForTimeoutAsync(200);
 
         (await page.CallsAsync()).Should().BeEmpty();
-        (await page.FocusedIdAsync()).Should().Be("name", "the cursor isn't taken for nothing");
+        (await page.FocusedIdAsync()).Should().Be("name", "the cursor is not taken for nothing");
         (await page.EvaluateAsync<bool>("window.prevented")).Should().BeTrue();
     }
 
@@ -120,7 +120,7 @@ public sealed class SaveKeyTests(EdgeBrowser edge)
         await page.Page.ClickAsync("#rate");
         await page.Keyboard.PressAsync("Control+s");
         await page.Page.WaitForTimeoutAsync(200);
-        (await page.CallsAsync()).Should().BeEmpty("the record under Settings can't be seen");
+        (await page.CallsAsync()).Should().BeEmpty("the record under Settings cannot be seen");
 
         await page.EvaluateAsync(
             """() => document.querySelector(".e-dialog").insertAdjacentHTML("beforeend", '<button class="save-key save-settings">Save</button>')""");
@@ -145,7 +145,7 @@ public sealed class SaveKeyTests(EdgeBrowser edge)
         await page.Page.WaitForTimeoutAsync(300);
 
         (await page.CallsAsync()).Should().BeEmpty();
-        (await page.FocusedIdAsync()).Should().BeEmpty("the cursor isn't put back under the question");
+        (await page.FocusedIdAsync()).Should().BeEmpty("the cursor is not put back under the question");
     }
 
     [Test]
@@ -287,7 +287,7 @@ public sealed class SaveKeyTests(EdgeBrowser edge)
         await page.EvaluateAsync("window.saved()");
         await page.Page.WaitForFunctionAsync("() => document.activeElement?.id === 'name'");
         await page.Keyboard.TypeAsync("Ube");
-        (await page.ValueOfAsync("#name")).Should().Be("Ube", "it's typed into again, as it was");
+        (await page.ValueOfAsync("#name")).Should().Be("Ube", "it is typed into again, as it was");
     }
 
     [Test]

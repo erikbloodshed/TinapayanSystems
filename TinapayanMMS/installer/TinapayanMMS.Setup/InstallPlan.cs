@@ -13,7 +13,7 @@ public sealed record InstallChoices
     public string? ServerFingerprint { get; init; }
 
     /// <summary>The database MMS Server keeps the shop's data in.</summary>
-    public string Database { get; init; } = TinapayanMMSApp.Shop.Database;
+    public string Database { get; init; } = TinapayanMMSApp.Live.Database;
 
     /// <summary>The database MMS had to itself, which the data is moved from where it's still there, when <see cref="Database"/> is the one the apps share.</summary>
     public string? MoveFrom { get; init; }

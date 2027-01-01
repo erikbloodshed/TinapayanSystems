@@ -213,7 +213,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
                 Lines = [new() { ProductId = Pandesal, ProductName = "Pandesal", Units = 300m }],
             },
             Cancellation);
-        _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS.");
+        _rms.Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS.");
         var viewModel = CreateViewModel();
 
         await viewModel.LoadCommand.ExecuteAsync();
@@ -359,7 +359,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     public Task A_product_is_planned_here_its_mixes_and_made_ingredients_making_the_worksheet_with_RMS_off() => UiThread.RunAsync(async () =>
     {
         await AddShopAsync();
-        _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS.");
+        _rms.Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS.");
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.ExecuteAsync();
         viewModel.SelectedSource = viewModel.Sources.Single(s => s.Source == PrepSource.Product);

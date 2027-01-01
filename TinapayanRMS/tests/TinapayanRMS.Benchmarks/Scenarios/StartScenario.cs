@@ -33,7 +33,7 @@ public sealed class StartScenario : Scenario
 
     public override Task CheckAsync() => Ui.RunAsync(() =>
     {
-        Screens.Ensure(_start is not null, $"{Name} wasn't run.");
+        Screens.Ensure(_start is not null, $"{Name} was not run.");
         _start!.EnsureOpened();
         return Task.CompletedTask;
     });

@@ -204,7 +204,7 @@ public class SubRecipeRolesStateTests(DatabaseFixture fixture) : PersistenceTest
         state.Rows.Move(2, 0);
         state.HasUnsavedChanges.Should().BeTrue("the order is the roles' own");
         state.Rows.Move(0, 2);
-        state.HasUnsavedChanges.Should().BeFalse("it's back as it was");
+        state.HasUnsavedChanges.Should().BeFalse("it is as it was before");
 
         state.Rows.Move(1, 0);
         await state.SaveCommand.ExecuteAsync();

@@ -197,7 +197,7 @@ public sealed partial class Win32Services : IServiceManager
         {
             if (DateTime.UtcNow > giveUpAt)
             {
-                throw new TimeoutException($"The service {name} stopped, but its program didn't end within {WaitFor.TotalMinutes:0} minutes.");
+                throw new TimeoutException($"The service {name} stopped, but its program did not end within {WaitFor.TotalMinutes:0} minutes.");
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(250), ct).ConfigureAwait(false);
@@ -223,7 +223,7 @@ public sealed partial class Win32Services : IServiceManager
 
             if (DateTime.UtcNow > giveUpAt)
             {
-                throw new TimeoutException($"The service {name} didn't {(wanted == ServiceState.Running ? "start" : "stop")} within {WaitFor.TotalMinutes:0} minutes.");
+                throw new TimeoutException($"The service {name} did not {(wanted == ServiceState.Running ? "start" : "stop")} within {WaitFor.TotalMinutes:0} minutes.");
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(250), ct).ConfigureAwait(false);
@@ -325,7 +325,7 @@ public sealed partial class Win32Services : IServiceManager
     private static Win32Exception Failed(string what, int? code = null)
     {
         var error = new Win32Exception(code ?? Marshal.GetLastWin32Error());
-        return new Win32Exception(error.NativeErrorCode, $"Couldn't {what}: {error.Message}");
+        return new Win32Exception(error.NativeErrorCode, $"Could not {what}: {error.Message}");
     }
 
     private sealed class Handle(IntPtr value) : IDisposable

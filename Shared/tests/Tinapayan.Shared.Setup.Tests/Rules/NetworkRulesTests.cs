@@ -21,11 +21,11 @@ public class NetworkRulesTests
     }
 
     [Test]
-    [Arguments("", "Type the PC's name")]
-    [Arguments("localhost", "That's this PC")]
-    [Arguments("front-pc", "That's this PC")]
-    [Arguments("127.0.0.1", "That's this PC")]
-    [Arguments("::1", "That's this PC")]
+    [Arguments("", "Type the computer's name")]
+    [Arguments("localhost", "That is this computer")]
+    [Arguments("front-pc", "That is this computer")]
+    [Arguments("127.0.0.1", "That is this computer")]
+    [Arguments("::1", "That is this computer")]
     [Arguments("office pc", "letters, digits and -")]
     [Arguments("office-pc;Password=x", "letters, digits and -")]
     public void This_PC_or_what_cant_be_a_PCs_name_is_asked_again(string typed, string said)
@@ -40,17 +40,17 @@ public class NetworkRulesTests
     [Arguments("fe80::1c2d%7")]
     public void This_PC_is_known_by_its_full_name_and_its_addresses(string typed)
     {
-        OtherPcRules.Problem(OtherPcRules.Clean(typed), "FRONT-PC", "FRONT-PC.shop.local", "192.168.1.10", "fe80::1c2d%12").Should().Be("That's this PC.");
+        OtherPcRules.Problem(OtherPcRules.Clean(typed), "FRONT-PC", "FRONT-PC.shop.local", "192.168.1.10", "fe80::1c2d%12").Should().Be("That is this computer.");
         OtherPcRules.IsThisPc("192.168.1.11", "FRONT-PC", "192.168.1.10").Should().BeFalse();
     }
 
     [Test]
     [Arguments("FATAL:  password authentication failed for user \"tinapayancafe\"", "refused that password", true)]
-    [Arguments("could not translate host name \"office-pc\" to address: Unknown host", "No PC called office-pc", false)]
-    [Arguments("FATAL:  no pg_hba.conf entry for host \"192.168.1.5\", user \"tinapayancafe\", database \"tinapayan\", SSL encryption", "choose to let the shop's other PCs", false)]
-    [Arguments("server does not support SSL, but SSL was required", "choose to let the shop's other PCs", false)]
+    [Arguments("could not translate host name \"office-pc\" to address: Unknown host", "No computer called office-pc", false)]
+    [Arguments("FATAL:  no pg_hba.conf entry for host \"192.168.1.5\", user \"tinapayancafe\", database \"tinapayan\", SSL encryption", "choose to allow the business's other computers", false)]
+    [Arguments("server does not support SSL, but SSL was required", "choose to allow the business's other computers", false)]
     [Arguments("FATAL:  database \"tinapayan\" does not exist", "Install TinapayanCafe there first", false)]
-    [Arguments("connection to server at \"office-pc\" failed: timeout expired", "Check the PC is on", false)]
+    [Arguments("connection to server at \"office-pc\" failed: timeout expired", "Check the computer is on", false)]
     [Arguments("something new", "something new", false)]
     public void Where_the_other_PC_doesnt_let_the_app_in_its_said_what_to_do(string errors, string said, bool refused)
     {
@@ -67,29 +67,33 @@ public class NetworkRulesTests
         var both = NetworkAccessRules.With(NetworkAccessRules.With(Hba, "tinapayancafe"), "tinapayantill");
 
         both.Should().StartWith(Hba).And.Contain("\r\nhostssl all tinapayancafe samenet scram-sha-256 #")
-            .And.Contain("\r\nhostssl all tinapayancafe fe80::/10 scram-sha-256 #", "samenet is IPv4's alone on Windows, and a PC's name is often found by IPv6 first");
+            .And.Contain("\r\nhostssl all tinapayancafe fe80::/10 scram-sha-256 #", "samenet is IPv4's alone on Windows, and a computer's name is often found by IPv6 first");
         NetworkAccessRules.With(Hba + NetworkAccessRules.Lines("tinapayancafe")[0] + "\r\n", "tinapayancafe").Split('\n')
-            .Should().HaveCount(5, "only the line that's missing is added");
-        NetworkAccessRules.With(both, "tinapayancafe").Should().Be(both, "it's there already");
+            .Should().HaveCount(5, "only the line that is missing is added");
+        NetworkAccessRules.With(both, "tinapayancafe").Should().Be(both, "it is there already");
         (NetworkAccessRules.LetsIn(both, "tinapayancafe"), NetworkAccessRules.LetsIn(both, "tinapayan")).Should().Be((true, false));
         NetworkAccessRules.LetsIn(null, "tinapayancafe").Should().BeFalse();
 
         var one = NetworkAccessRules.Without(both, "tinapayantill");
         (NetworkAccessRules.LetsIn(one, "tinapayancafe"), NetworkAccessRules.LetsAnyIn(one)).Should().Be((true, true));
         NetworkAccessRules.Without(one, "tinapayancafe").Should().Be(Hba);
-        NetworkAccessRules.LetsAnyIn(Hba).Should().BeFalse("a line written by hand isn't setup's");
+        NetworkAccessRules.LetsAnyIn(Hba).Should().BeFalse("a line written by hand is not setup's");
     }
+
+    [Test]
+    public void The_lines_keep_the_ending_earlier_setups_find_them_by() =>
+        NetworkAccessRules.Lines("tinapayancafe").Should().AllSatisfy(line => line.Should().EndWith(" scram-sha-256 # The shop's other PCs, by its setup"));
 
     [Test]
     public void The_line_the_apps_script_wrote_gives_way_to_setups()
     {
-        const string Script = "\r\n# TinapayanCafe: its role, to its database, from the shop's network (scripts/Setup-Network.ps1).\r\nhost    tinapayancafe    tinapayancafe    samenet    scram-sha-256\r\n";
-        const string Tills = "\r\n# TinapayanTill: its role, to its database, from the shop's network (scripts/Setup-Network.ps1).\r\nhost    tinapayantill    tinapayantill    samenet    scram-sha-256\r\n";
+        const string Script = "\r\n# TinapayanCafe: its role, to its database, from the business's network (scripts/Setup-Network.ps1).\r\nhost    tinapayancafe    tinapayancafe    samenet    scram-sha-256\r\n";
+        const string Tills = "\r\n# TinapayanTill: its role, to its database, from the business's network (scripts/Setup-Network.ps1).\r\nhost    tinapayantill    tinapayantill    samenet    scram-sha-256\r\n";
 
         (NetworkAccessRules.LetsIn(Hba + Script, "tinapayancafe"), NetworkAccessRules.LetsInByScript(Hba + Script, "tinapayancafe"), NetworkAccessRules.LetsIn(Hba + Script, "tinapayantill"))
             .Should().Be((true, true, false));
         var updated = NetworkAccessRules.With(Hba + Script + Tills, "tinapayancafe");
-        updated.Should().Be(NetworkAccessRules.With(Hba + "\r\n" + Tills, "tinapayancafe"), "the other app's is its own setup's to replace");
+        updated.Should().Be(NetworkAccessRules.With(Hba + "\r\n" + Tills, "tinapayancafe"), "the other application's is its own setup's to replace");
         NetworkAccessRules.LetsInByScript(updated, "tinapayancafe").Should().BeFalse();
         NetworkAccessRules.Without(Hba + Script, "tinapayancafe").Should().Be(Hba + "\r\n");
     }

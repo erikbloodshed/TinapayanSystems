@@ -92,7 +92,7 @@ public class WorkspaceTabsTests
 
         await ChooseAsync(context, strip, "Home");
         await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Home"));
-        strip.FindAll(".record-tab-close").Should().BeEmpty("there'd be nothing to show");
+        strip.FindAll(".record-tab-close").Should().BeEmpty("there would be nothing to show");
     }
 
     [Test]
@@ -223,7 +223,7 @@ public class WorkspaceTabsTests
         await StepAsync(-1);
         At(context).Should().Be("home/2", "the other tab is at home");
         await PickAsync(context, strip, "reorder-stock");
-        workspace.CanGoForward.Should().BeFalse("what's picked is the end of it");
+        workspace.CanGoForward.Should().BeFalse("what is picked is the end of it");
         Titles(strip).Should().Equal("Reorder Stock", "Home");
 
         Task StepAsync(int by) => strip.InvokeAsync(() => workspace.StepHistoryAsync(by));
@@ -249,7 +249,7 @@ public class WorkspaceTabsTests
         At(context).Should().Be("reports/low-stock");
         await strip.WaitForAssertionAsync(() => Titles(strip).Should().Equal("Low Stock", "Suppliers"));
         await strip.InvokeAsync(() => workspace.StepHistoryAsync(1));
-        ShownItem(context).Name.Should().BeNull("what wasn't saved is gone");
+        ShownItem(context).Name.Should().BeNull("what was not saved is gone");
     }
 
     [Test]
@@ -292,7 +292,7 @@ public class WorkspaceTabsTests
         await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab.dirty").Should().ContainSingle());
 
         await AnsweringAsync(context, strip, UnsavedChangesAnswer.Cancel, () => CloseAsync(strip, "Items"));
-        At(context).Should().Be("items/new/1", "it's asked of the form in view");
+        At(context).Should().Be("items/new/1", "it is asked of the form in view");
         strip.FindAll(".record-tab.dirty").Should().ContainSingle("Cancel keeps it");
 
         await AnsweringAsync(context, strip, UnsavedChangesAnswer.DontSave, () => CloseAsync(strip, "Items"));
@@ -318,7 +318,7 @@ public class WorkspaceTabsTests
         strip.FindAll(".record-tab").Should().HaveCount(2);
 
         await strip.InvokeAsync(strip.Instance.CloseFromKeyAsync);
-        (await strip.InvokeAsync(() => strip.Instance.StepFromKeyAsync(1))).Should().BeFalse("it's the only one");
+        (await strip.InvokeAsync(() => strip.Instance.StepFromKeyAsync(1))).Should().BeFalse("it is the only one");
         (await strip.InvokeAsync(() => strip.Instance.StepHistoryFromKeyAsync(-1))).Should().BeFalse("it has been nowhere else");
     }
 
@@ -694,7 +694,7 @@ public class WorkspaceTabsTests
 
         await strip.FindAll(".record-tab-close")[1].ClickAsync(new MouseEventArgs());
         await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab").Should().HaveCount(WorkspaceState.MostTabs - 1));
-        error().Should().BeNull("there's room again");
+        error().Should().BeNull("there is room again");
         (await strip.InvokeAsync(() => Workspace(context).OpenBeside("items/5"))).Should().BeTrue();
         await strip.WaitForAssertionAsync(() => strip.FindAll(".record-tab").Should().HaveCount(WorkspaceState.MostTabs));
     }

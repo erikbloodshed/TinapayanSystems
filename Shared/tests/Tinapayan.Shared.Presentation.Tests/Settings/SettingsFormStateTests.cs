@@ -13,7 +13,7 @@ public class SettingsFormStateTests
     {
         var form = new Form();
         form.Rate = 3m;
-        (form.HasUnsavedChanges, form.SaveCommand.CanExecute()).Should().Be((false, false), "nothing can be saved over what hasn't been read");
+        (form.HasUnsavedChanges, form.SaveCommand.CanExecute()).Should().Be((false, false), "nothing can be saved over what has not been read");
 
         await form.LoadCommand.ExecuteAsync();
         (form.Rate, form.HasUnsavedChanges).Should().Be((12m, false));
@@ -22,7 +22,7 @@ public class SettingsFormStateTests
         (form.SaveCommand.CanExecute(), form.DiscardCommand.CanExecute()).Should().Be((true, true));
 
         form.Rate = 12m;
-        form.SaveCommand.CanExecute().Should().BeFalse("typed back as it was, there's nothing to save");
+        form.SaveCommand.CanExecute().Should().BeFalse("retyped as it was, there is nothing to save");
     }
 
     [Test]
@@ -49,7 +49,7 @@ public class SettingsFormStateTests
 
         await form.SaveCommand.ExecuteAsync();
 
-        (form.Saved, form.Rate, form.HasUnsavedChanges, form.ErrorMessage).Should().Be((12m, -1m, true, "A rate can't be negative."));
+        (form.Saved, form.Rate, form.HasUnsavedChanges, form.ErrorMessage).Should().Be((12m, -1m, true, "A rate cannot be negative."));
     }
 
     [Test]
@@ -104,7 +104,7 @@ public class SettingsFormStateTests
 
         form.Rate.Should().Be(15m);
         await form.DiscardCommand.ExecuteAsync();
-        form.Rate.Should().Be(14m, "Discard shows what's saved now");
+        form.Rate.Should().Be(14m, "Discard shows what is saved now");
     }
 
     private sealed class Form() : SettingsFormState(new LoggerConfiguration().CreateLogger())
@@ -129,7 +129,7 @@ public class SettingsFormStateTests
         {
             if (IsOut)
             {
-                throw new BusinessRuleException("The database can't be reached.");
+                throw new BusinessRuleException("The database cannot be reached.");
             }
 
             Rate = Saved;
@@ -138,7 +138,7 @@ public class SettingsFormStateTests
 
         protected override async Task WriteAsync()
         {
-            Saved = Rate >= 0m ? Rate : throw new BusinessRuleException("A rate can't be negative.");
+            Saved = Rate >= 0m ? Rate : throw new BusinessRuleException("A rate cannot be negative.");
             await (Writing?.Task ?? Task.CompletedTask);
         }
     }

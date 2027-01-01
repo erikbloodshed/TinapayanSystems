@@ -94,7 +94,7 @@ public sealed class UndoAndLockKeysTests(EdgeBrowser edge)
         // A key outside the panel is stopped before any handler of the page's (the screens under it are inert, so the
         // cursor isn't there in the window: it's put there here only to press a key outside the panel).
         (await page.ValueOfAsync("#password")).Should().Be("6am", "Ctrl+A still selects in the panel's box");
-        (await page.CallsAsync()).Should().NotContain("OpenFromKeyAsync", "Find doesn't open over the panel");
+        (await page.CallsAsync()).Should().NotContain("OpenFromKeyAsync", "Find does not open over the panel");
         (await page.EvaluateAsync<string>("window.heard.join('')")).Should().Be("pandesal6am",
             "the document's key watches hear only the panel's own typing, which Enter signs in with: no key outside it, and no Ctrl key");
     }

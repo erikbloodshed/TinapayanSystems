@@ -81,7 +81,7 @@ public sealed class ScriptPage : IAsyncDisposable
             // whatever its absence makes a test fail on.
             if (!await page.EvaluateAsync<bool>("typeof window.tinapayan === 'object' && typeof window.tinapayanVim === 'object'"))
             {
-                throw new InvalidOperationException($"app.js or vim.js didn't load: {string.Join(" | ", errors)}");
+                throw new InvalidOperationException($"app.js or vim.js did not load: {string.Join(" | ", errors)}");
             }
 
             return new ScriptPage(context, page, errors);
@@ -129,7 +129,7 @@ public sealed class ScriptPage : IAsyncDisposable
 
     public async Task<(float X, float Y)> MiddleOfAsync(string selector)
     {
-        var box = await Page.Locator(selector).BoundingBoxAsync() ?? throw new InvalidOperationException($"{selector} isn't laid out.");
+        var box = await Page.Locator(selector).BoundingBoxAsync() ?? throw new InvalidOperationException($"{selector} is not laid out.");
         return (box.X + box.Width / 2, box.Y + box.Height / 2);
     }
 

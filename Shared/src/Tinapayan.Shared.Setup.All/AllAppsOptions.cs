@@ -23,16 +23,16 @@ internal sealed record AllAppsOptions
     public bool Packing => Pack.Count > 0;
 
     public static string Usage => """
-        TinapayanSystems-Setup.exe                     Install or update the shop's apps on this PC, asking as it goes.
+        TinapayanSystems-Setup.exe                     Install or update the business's applications on this computer, asking each question in turn.
         TinapayanSystems-Setup.exe --yes [--apps <app>,<app>] [--this-pc | --other-pcs]
-                                                       The same, asking nothing: the apps named, or else those to update
-                                                       (all of them on a PC with none).
-          --this-pc                                    The shop's data is on this PC, for it alone.
-          --other-pcs                                  It's on this PC, and the shop's other PCs open it too.
-          --postgres-password <password>               Where someone else installed PostgreSQL 19 and no setup kept its password.
-        Each app's own setup (<app>-Setup.exe) installs it alone, and Settings > Apps changes or uninstalls it.
-        Exit codes: 0 done, 3010 done and Windows wants a restart, 1602 cancelled, 1603 failed (that app put back as it was).
-        The logs are in %ProgramData%\TinapayanSetup\Logs, and each app's in %ProgramData%\<app>\Setup\Logs.
+                                                       The same, without questions: the applications named, or else those to update
+                                                       (all of them on a computer with none).
+          --this-pc                                    The business's data is on this computer, for it alone.
+          --other-pcs                                  It is on this computer, and the business's other computers open it too.
+          --postgres-password <password>               Where another person installed PostgreSQL 19 and no setup kept its password.
+        Each application's own setup (<app>-Setup.exe) installs it alone, and Settings > Apps changes or uninstalls it.
+        Exit codes: 0 done, 3010 done and Windows requires a restart, 1602 cancelled, 1603 failed (that application restored to its previous state).
+        The logs are in %ProgramData%\TinapayanSetup\Logs, and each application's in %ProgramData%\<app>\Setup\Logs.
         """;
 
     private static readonly string[] Valued = ["--apps", "--postgres-password", "--test-instance"];
@@ -70,7 +70,7 @@ internal sealed record AllAppsOptions
             }
             else
             {
-                problem = $"\"{given}\" isn't something this setup takes.";
+                problem = $"\"{given}\" is not something this setup takes.";
                 return read;
             }
         }
@@ -95,6 +95,6 @@ internal sealed record AllAppsOptions
         options.Packing && PackOptions.Any(needed => !options.Pack.ContainsKey(needed)) ? $"Packing takes {string.Join(", ", PackOptions)}."
         : options.Apps is { Count: 0 } ? "--apps names none of them: --apps <app>,<app>, or leave it out."
         : options.TestInstance is { } name && (name.Length > 20 || !name.All(char.IsAsciiLetterOrDigit)) ? "A test copy's name is letters and digits: --test-instance Test."
-        : options is { TestInstance: not null, Place: DatabasePlace.ThisPcForOthers } ? "A test copy lets no other PC in: give --this-pc."
+        : options is { TestInstance: not null, Place: DatabasePlace.ThisPcForOthers } ? "A test copy gives no other computer access: give --this-pc."
         : null;
 }

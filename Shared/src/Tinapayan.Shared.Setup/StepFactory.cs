@@ -13,7 +13,7 @@ public sealed record StepInputs(InstallPlan Plan, Machine Machine, InstallIdenti
 
 /// <summary>
 /// The transaction's steps for a plan (the repository's docs/adr/0003): each planned step made into the steps that do it, with the paths,
-/// names and settings of the install's <see cref="InstallIdentity"/>, so a test copy never touches the shop's.
+/// names and settings of the install's <see cref="InstallIdentity"/>, so a test copy never touches the business's.
 /// </summary>
 public static class StepFactory
 {
@@ -105,14 +105,14 @@ public static class StepFactory
                 yield return new RegistryKeyStep(RegistryRoot.LocalMachine, identity.RegistryKey,
                     new Dictionary<string, RegistryValueData?> { [MachineReader.DatabaseNameValue] = null, [MachineReader.DatabaseServerValue] = null, [DataMovedByValue] = null }, removeKey: false, step.Title);
                 break;
-            case StepKind.Shortcuts when identity.IsShop:
+            case StepKind.Shortcuts when identity.IsLive:
                 foreach (var shortcut in Shortcuts(identity))
                 {
                     yield return new ShortcutStep(shortcut, identity.AppExe, identity.InstallFolder, identity.App.About, step.Title);
                 }
 
                 break;
-            case StepKind.RemoveShortcuts when identity.IsShop:
+            case StepKind.RemoveShortcuts when identity.IsLive:
                 foreach (var shortcut in Shortcuts(identity))
                 {
                     yield return new RemoveFileStep(shortcut, step.Title);
@@ -128,7 +128,7 @@ public static class StepFactory
         }
     }
 
-    // PostgreSQL set up for the app and the app's API, and the shop's database copied aside and brought up to the new
+    // PostgreSQL set up for the app and the app's API, and the business's database copied aside and brought up to the new
     // version, each as the app's role only where the user installing has its password.
     private static IEnumerable<ITransactionStep> Database(StepInputs inputs, PlannedStep step)
     {
@@ -177,8 +177,8 @@ public static class StepFactory
     {
         var (plan, machine, identity, _, _, userPassFile) = inputs;
         var access = new NetworkAccess(Superuser(inputs), identity.App.Role, MachineReader.PostgresService,
-            new FirewallRule(identity.DatabaseFirewallRule, "TCP", PostgresPortRules.Default, "Lets the shop's apps on its other PCs open their data in this PC's PostgreSQL, encrypted."),
-            new FirewallRule(identity.EarlierDatabaseFirewallRule, "TCP", PostgresPortRules.Default, $"Lets {identity.AppName} on the shop's other PCs open its data in this PC's PostgreSQL."));
+            new FirewallRule(identity.DatabaseFirewallRule, "TCP", PostgresPortRules.Default, "Lets the business's applications on its other computers open their data in this computer's PostgreSQL, encrypted."),
+            new FirewallRule(identity.EarlierDatabaseFirewallRule, "TCP", PostgresPortRules.Default, $"Lets {identity.AppName} on the business's other computers open its data in this computer's PostgreSQL."));
         ITransactionStep? made = step.Kind switch
         {
             StepKind.KeepOtherPcsPassword when plan.Choices is { Server: { } server, RolePassword: { } password } => new KeepOtherPcsPasswordStep(
@@ -212,15 +212,15 @@ public static class StepFactory
     public static ServiceConfig Service(InstallIdentity identity) => new(
         identity.ServiceName,
         $"{identity.DisplayName} {identity.ApiTitle}",
-        $"Serves {identity.AppName}'s {identity.App.Api!.Serves}, read-only, to the shop's other apps on port {identity.Port.ToString(CultureInfo.InvariantCulture)}.",
-        $"\"{identity.ServiceExe}\"" + (identity.IsShop ? "" : $" --data-folder \"{identity.ServiceDataFolder}\""),
+        $"Serves {identity.AppName}'s {identity.App.Api!.Serves}, read-only, to the business's other applications on port {identity.Port.ToString(CultureInfo.InvariantCulture)}.",
+        $"\"{identity.ServiceExe}\"" + (identity.IsLive ? "" : $" --data-folder \"{identity.ServiceDataFolder}\""),
         $@"NT SERVICE\{identity.ServiceName}",
         StartsWithWindows: true);
 
     /// <summary>Its rule, as the MSI made it: TCP on its port, from the local subnet, on private networks.</summary>
     public static IReadOnlyList<FirewallRule> FirewallRules(InstallIdentity identity) =>
     [
-        new(identity.FirewallRule, "TCP", identity.Port, $"Lets the shop's other apps, on its other PCs, read the {identity.App.Api!.Serves} from the {identity.AppName} {identity.ApiTitle}."),
+        new(identity.FirewallRule, "TCP", identity.Port, $"Lets the business's other applications, on its other computers, read the {identity.App.Api!.Serves} from the {identity.AppName} {identity.ApiTitle}."),
     ];
 
     /// <summary>The settings beside the app and the app's API, which they read over their own appsettings.json (InstallationSettings).</summary>
@@ -257,7 +257,7 @@ public static class StepFactory
     public static Dictionary<string, RegistryValueData?> UninstallEntry(InstallIdentity identity, string version, PayloadReader payload)
     {
         var cached = CacheSetupStep.CachedExe(identity, version);
-        var instance = identity.IsShop ? "" : $" --test-instance {identity.Test}";
+        var instance = identity.IsLive ? "" : $" --test-instance {identity.Test}";
         var kilobytes = (int)Math.Min(int.MaxValue, payload.Manifest.Files.Where(file => file.Part != Payload.Prerequisites).Sum(file => file.Length) / 1024);
         return new Dictionary<string, RegistryValueData?>
         {

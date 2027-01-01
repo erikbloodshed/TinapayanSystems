@@ -6,7 +6,7 @@ using Tinapayan.Shared.Setup.Transactions;
 
 namespace Tinapayan.Shared.Setup.Windows;
 
-/// <summary>What opening this PC's PostgreSQL to the shop's other PCs works on.</summary>
+/// <summary>What opening this PC's PostgreSQL to the business's other PCs works on.</summary>
 /// <param name="Superuser">postgres, on this PC.</param>
 /// <param name="Role">The app's role, the one let in.</param>
 /// <param name="Service">PostgreSQL's Windows service, started again where it listens to this PC alone.</param>
@@ -41,7 +41,7 @@ public sealed record NetworkAccess(PostgresTarget Superuser, string Role, string
             {
                 var wrong = await Psql.RunAsync(context, Superuser,
                     "SELECT coalesce((SELECT string_agg('pg_hba.conf line ' || line_number || ': ' || error, '; ') FROM pg_hba_file_rules WHERE error IS NOT NULL), 'its log says why')", ct).ConfigureAwait(false);
-                throw new InvalidOperationException($"PostgreSQL didn't take its new settings: {wrong}.");
+                throw new InvalidOperationException($"PostgreSQL did not take its new settings: {wrong}.");
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(250), ct).ConfigureAwait(false);
@@ -50,7 +50,7 @@ public sealed record NetworkAccess(PostgresTarget Superuser, string Role, string
 }
 
 /// <summary>
-/// The shop's other PCs let open the app's data in this PC's PostgreSQL (the repository's docs/adr/0005): encryption turned
+/// The business's other PCs let open the app's data in this PC's PostgreSQL (the repository's docs/adr/0005): encryption turned
 /// on, with a certificate setup makes where PostgreSQL has none; lines of pg_hba.conf for the app's role alone, from the
 /// PC's own subnets, encrypted, with its password; PostgreSQL listening to the network; and Windows Firewall's rule for its
 /// port, from the local subnet, on private networks. Undone by putting PostgreSQL's files back, and having it read them.
@@ -114,7 +114,7 @@ public sealed class LetOtherPcsInStep(NetworkAccess access, string title) : ITra
             .ConfigureAwait(false) == "t", ct).ConfigureAwait(false);
         if (restarts)
         {
-            detail?.Report("starting PostgreSQL again, as it listened to this PC alone");
+            detail?.Report("starting PostgreSQL again, as it listened to this computer alone");
             await context.Windows.Services.StopAsync(access.Service, ct).ConfigureAwait(false);
             await context.Windows.Services.StartAsync(access.Service, ct).ConfigureAwait(false);
         }
@@ -140,7 +140,7 @@ public sealed class LetOtherPcsInStep(NetworkAccess access, string title) : ITra
 }
 
 /// <summary>
-/// The shop's other PCs let in no more: the role's lines taken out of pg_hba.conf, its connections from them ended, and,
+/// The business's other PCs let in no more: the role's lines taken out of pg_hba.conf, its connections from them ended, and,
 /// once no app's is left, Windows Firewall's rule removed. Encryption stays on. Undone by putting the file and the rule back.
 /// </summary>
 public sealed class KeepOtherPcsOutStep(NetworkAccess access, string title) : ITransactionStep

@@ -27,7 +27,7 @@ public class PrerequisitesTests : IDisposable
     private PayloadReader Payload()
     {
         var app = Directory.CreateDirectory(Path.Combine(root, "app")).FullName;
-        File.WriteAllText(Path.Combine(app, "TinapayanCafe.Maui.exe"), "the app");
+        File.WriteAllText(Path.Combine(app, "TinapayanCafe.Maui.exe"), "the application");
         File.WriteAllBytes(Path.Combine(root, "stub.exe"), [0x4D, 0x5A]);
         var setup = Path.Combine(root, "setup.exe");
         Setup.Payloads.Payload.Write(Path.Combine(root, "stub.exe"), [(Setup.Payloads.Payload.App, app)], "1.0.200", setup);
@@ -52,8 +52,8 @@ public class PrerequisitesTests : IDisposable
 
         File.WriteAllText(Path.Combine(Beside, "dotnet-runtime-11.0.1-win-x64.exe"), "something else under its name");
         var changed = () => Prerequisites.FetchAsync([DotNet(content)], SetupPackages.DotNetRuntime, payload, Work, Beside, null, Cancellation);
-        (await changed.Should().ThrowAsync<DamagedSetupException>()).WithMessage("*isn't the file setup's list names*");
-        File.Exists(fetched).Should().BeFalse("a file that isn't the one listed is never left to run");
+        (await changed.Should().ThrowAsync<DamagedSetupException>()).WithMessage("*is not the file setup's list names*");
+        File.Exists(fetched).Should().BeFalse("a file that is not the one listed is never left to run");
     }
 
     [Test]

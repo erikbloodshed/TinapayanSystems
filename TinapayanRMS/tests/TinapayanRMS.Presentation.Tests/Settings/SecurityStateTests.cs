@@ -60,7 +60,7 @@ public class SecurityStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
         state.NewPassword = "ensaymada";
         state.Confirmation = "ensaymadas";
         await state.ChangePasswordCommand.ExecuteAsync();
-        state.ErrorMessage.Should().StartWith("The two passwords aren't the same");
+        state.ErrorMessage.Should().StartWith("The two passwords are not the same");
 
         (await Repository().VerifyAsync("pandesal 6am", Cancellation)).Should().BeTrue();
     });

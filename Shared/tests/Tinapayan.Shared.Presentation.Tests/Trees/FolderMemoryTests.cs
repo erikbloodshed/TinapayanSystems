@@ -29,7 +29,7 @@ public class FolderMemoryTests
         memory.Track(new Folder("b")).IsExpanded.Should().BeFalse("it was left closed");
         memory.Track(new Folder("new")).IsExpanded.Should().BeTrue("a folder new since opens");
         memory.Track(new Folder("Deleted"), startsOpen: false).IsExpanded.Should().BeTrue(
-            "what was kept decides: it wasn't closed when the list was left");
+            "what was kept decides: it was not closed when the list was left");
     }
 
     [Test]
@@ -38,7 +38,7 @@ public class FolderMemoryTests
         using var memory = new FolderMemory(openKeys: ["a"]);
 
         memory.Track(new Folder("a")).IsExpanded.Should().BeTrue();
-        memory.Track(new Folder("b")).IsExpanded.Should().BeFalse("it wasn't left open");
+        memory.Track(new Folder("b")).IsExpanded.Should().BeFalse("it was not left open");
     }
 
     [Test]
@@ -61,7 +61,7 @@ public class FolderMemoryTests
         using var memory = new FolderMemory(openKeys: ["a"]);
         Folder[] folders = [memory.Track(new Folder("a")), memory.Track(new Folder("b"))];
 
-        memory.ClosedKeys(folders, isFilled: false).Should().BeEmpty("which folders it has isn't known yet");
+        memory.ClosedKeys(folders, isFilled: false).Should().BeEmpty("which folders it has is not known yet");
         memory.ClosedKeys(folders, isFilled: true).Should().Equal("b");
     }
 

@@ -59,7 +59,7 @@ public abstract record CommitAction
 /// <summary>A folder the step makes, taken away again (a new version staged beside the installed one).</summary>
 public sealed record DeleteFolderUndo(string Path) : UndoAction
 {
-    public override string Describe() => $"Took away {Path}";
+    public override string Describe() => $"Removed {Path}";
 
     public override Task UndoAsync(TransactionContext context, CancellationToken ct)
     {
@@ -75,7 +75,7 @@ public sealed record DeleteFolderUndo(string Path) : UndoAction
 /// <param name="TargetExisted">There was a folder in its place before: none on a first install.</param>
 public sealed record SwapBackUndo(string Target, string Aside, bool TargetExisted) : UndoAction
 {
-    public override string Describe() => TargetExisted ? $"Put {Target} back as it was" : $"Took away {Target}";
+    public override string Describe() => TargetExisted ? $"Restored {Target} to its previous state" : $"Removed {Target}";
 
     public override Task UndoAsync(TransactionContext context, CancellationToken ct)
     {
@@ -96,7 +96,7 @@ public sealed record SwapBackUndo(string Target, string Aside, bool TargetExiste
 /// <summary>A file the step overwrites, put back from the copy taken before it did (in the rollback folder).</summary>
 public sealed record RestoreFileUndo(string Path, string Copy) : UndoAction
 {
-    public override string Describe() => $"Put {Path} back as it was";
+    public override string Describe() => $"Restored {Path} to its previous state";
 
     public override Task UndoAsync(TransactionContext context, CancellationToken ct)
     {
@@ -113,7 +113,7 @@ public sealed record RestoreFileUndo(string Path, string Copy) : UndoAction
 /// <summary>A file the step makes where there was none, taken away again.</summary>
 public sealed record DeleteFileUndo(string Path) : UndoAction
 {
-    public override string Describe() => $"Took away {Path}";
+    public override string Describe() => $"Removed {Path}";
 
     public override Task UndoAsync(TransactionContext context, CancellationToken ct)
     {
@@ -133,7 +133,7 @@ public sealed record DeleteFileUndo(string Path) : UndoAction
 /// </summary>
 public sealed record DeleteEmptyFolderUndo(string Path) : UndoAction
 {
-    public override string Describe() => $"Took away {Path}";
+    public override string Describe() => $"Removed {Path}";
 
     public override Task UndoAsync(TransactionContext context, CancellationToken ct)
     {
@@ -149,7 +149,7 @@ public sealed record DeleteEmptyFolderUndo(string Path) : UndoAction
 /// <summary>A folder dropped once the install is done: the version set aside.</summary>
 public sealed record DeleteFolderCommit(string Path) : CommitAction
 {
-    public override string Describe() => $"Took away {Path}";
+    public override string Describe() => $"Removed {Path}";
 
     public override Task CommitAsync(TransactionContext context, CancellationToken ct)
     {

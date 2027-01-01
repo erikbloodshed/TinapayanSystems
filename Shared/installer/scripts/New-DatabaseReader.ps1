@@ -48,7 +48,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# What the app and its API are, for this script, which is every app's of the shop's that runs one as a Windows service
+# What the app and its API are, for this script, which is every app's of the business's that runs one as a Windows service
 # (the repository's docs/adr/0003).
 # Not a default in param(): Windows PowerShell hasn't worked $PSScriptRoot out there when it's run with -File.
 if (-not $AppFile) { $AppFile = Join-Path $PSScriptRoot 'app.psd1' }
@@ -64,13 +64,13 @@ if (-not $Role) { $Role = $api.Reader }
 if (-not $AppRole) { $AppRole = $about.Role }
 
 if ($Role -cnotmatch '^[a-z_][a-z0-9_]*$') {
-    throw "A role name here is lower-case letters, digits and underscores, and $Role isn't."
+    throw "A role name here is lower-case letters, digits and underscores, and $Role is not."
 }
 if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $AppRole -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
     throw 'A database or role name here is letters, digits and underscores.'
 }
 if (-not (Test-Path -LiteralPath $Psql)) {
-    throw "psql wasn't found at $Psql. Pass -Psql with where it is."
+    throw "psql was not found at $Psql. Pass -Psql with where it is."
 }
 
 # Hex, so pgpass.conf needs no escaping (it reserves : and \) and SQL no quoting.
@@ -117,7 +117,7 @@ if ($output) {
     Write-Host $output
 }
 if ($exitCode -ne 0) {
-    throw "psql couldn't make the role (exit code $exitCode). postgres's password has to be in pgpass.conf, and the database $Database there (open $appName once first)."
+    throw "psql could not make the role (exit code $exitCode). postgres's password has to be in pgpass.conf, and the database $Database there (open $appName once first)."
 }
 
 # This user's pgpass.conf: the role's line in place of any it had, the rest as they were.
@@ -139,7 +139,7 @@ $check = (& $Psql --host $Server --port $Port --username $Role --dbname $Databas
     Out-String).Trim()
 $ErrorActionPreference = 'Stop'
 if ($check -ne 't') {
-    throw "$Role was made but couldn't sign in as it, or isn't a reader alone: $check"
+    throw "$Role was made but could not sign in as it, or is not a reader alone: $check"
 }
 
 Write-Host "Made $Role, which reads $appName's data in $Database and writes none. Its password is in $pgpass."

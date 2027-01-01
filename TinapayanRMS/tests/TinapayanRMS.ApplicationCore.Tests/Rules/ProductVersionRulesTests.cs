@@ -215,7 +215,7 @@ public class ProductVersionRulesTests
         };
 
         ProductVersionRules.Changes(Base, later).Should().BeEmpty("neither is the product's");
-        ProductVersionRules.IsSameRecipe(Base, later).Should().BeTrue("a Save records no version for the shop's figures alone");
+        ProductVersionRules.IsSameRecipe(Base, later).Should().BeTrue("a Save records no version for the business's figures alone");
         ProductVersionRules.ShopChanges(Base, later).Should().Equal("VAT % (Settings): 12 → 10", "Wastage % (Settings or its category): 0 → 5");
         ProductVersionRules.ShopChanges(later, later).Should().BeEmpty();
     }

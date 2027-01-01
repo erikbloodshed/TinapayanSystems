@@ -33,7 +33,7 @@ public sealed class PrintPagesTests(EdgeBrowser edge)
         await PrintAsync(page);
 
         var running = await page.EvaluateAsync<string[]>("[...document.querySelectorAll('.print-running-row td')].map(cell => cell.textContent + '|' + cell.dataset.page)");
-        running.Should().NotBeEmpty("20 rows of 30 px don't fit a page 100 mm high");
+        running.Should().NotBeEmpty("20 rows of 30 px do not fit a page 100 mm high");
         running[0].Should().Be("Asado Roll 60g · Filling (continued)|Page 2");
         (await page.EvaluateAsync<string[]>("[...document.querySelectorAll('.print-continued')].map(row => row.textContent)"))
             .Should().StartWith("Continued on page 2");

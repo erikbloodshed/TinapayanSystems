@@ -9,7 +9,7 @@ public enum SetupAction
     /// <summary>A newer the app over the one installed, its database and API kept.</summary>
     Update,
 
-    /// <summary>The PC runs the app's API too, for the shop's other apps.</summary>
+    /// <summary>The PC runs the app's API too, for the business's other apps.</summary>
     AddApi,
 
     /// <summary>The app's API is taken off the PC; the app and its database stay.</summary>
@@ -20,7 +20,7 @@ public enum SetupAction
 
     Uninstall,
 
-    /// <summary>The shop's other PCs let open the app's data in this PC's database, over the shop's network.</summary>
+    /// <summary>The business's other PCs let open the app's data in this PC's database, over the business's network.</summary>
     LetOtherPcsIn,
 
     /// <summary>They're let in no more.</summary>
@@ -31,7 +31,7 @@ public enum SetupAction
 /// <param name="Api">This PC runs the app's API.</param>
 /// <param name="MakesSection"><see cref="SetupPlanRules.MakesSection"/>: the database, or the app's section of it, is to be made.</param>
 /// <param name="OtherPc">The database is another PC's.</param>
-/// <param name="ChangesOtherPcs">This PC's is to be opened to the shop's other PCs, or closed to them.</param>
+/// <param name="ChangesOtherPcs">This PC's is to be opened to the business's other PCs, or closed to them.</param>
 public sealed record SetupWants(bool Api, bool MakesSection, bool OtherPc = false, bool ChangesOtherPcs = false);
 
 /// <summary>Where the postgres account's password comes from (the repository's docs/adr/0003).</summary>
@@ -89,7 +89,7 @@ public static class SetupPlanRules
 {
     /// <summary>
     /// What the PC lacks to run the app as <paramref name="wants"/> has it, and where postgres's password comes from for
-    /// <paramref name="action"/>: nowhere on a PC that opens another's database, which makes nothing in it, unless its own is closed to the shop's other PCs.
+    /// <paramref name="action"/>: nowhere on a PC that opens another's database, which makes nothing in it, unless its own is closed to the business's other PCs.
     /// </summary>
     public static SetupNeeds Needs(Machine machine, SetupAction action, SetupWants wants) => new(
         WebView2: !machine.WebView2,
@@ -103,7 +103,7 @@ public static class SetupPlanRules
 
     /// <summary>
     /// The database and the app's section in it are to be made, as postgres (the repository's docs/adr/0004): on a first
-    /// install, on an update that moves the app into the database the shop's apps share, or with PostgreSQL installed again.
+    /// install, on an update that moves the app into the database the business's apps share, or with PostgreSQL installed again.
     /// An app that still has a database of its own makes that itself, as it opens.
     /// </summary>
     public static bool MakesSection(Machine machine, SetupAction action, InstallIdentity identity, string database) =>
@@ -174,7 +174,7 @@ public static class SetupPlanRules
     public static IReadOnlyList<string> TestPrefixes(AppDescription app) => [$"{app.Role}_test_", $"{app.Role}_bench_"];
 
     /// <summary>
-    /// Whether a name is the one setup gives the copy of the shop's database it keeps while it updates
+    /// Whether a name is the one setup gives the copy of the business's database it keeps while it updates
     /// (&lt;database&gt;_setup_&lt;date&gt;_&lt;time&gt;, CopyDatabaseStep's), which the app's lists leave out as
     /// DatabaseNameRules.IsSetupCopy has it: Setup.Tests checks the two agree.
     /// </summary>
@@ -200,12 +200,12 @@ public static class SetupPlanRules
         name.Length == 0 ? "Type the database's name."
         : name.Length > 49 ? "A database's name is at most 49 letters long."
         : !name.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_') || char.IsAsciiDigit(name[0])
-            ? "A database's name is lower-case letters, digits and _ only, and doesn't start with a digit."
+            ? "A database's name is lower-case letters, digits and _ only, and does not start with a digit."
         : name is "postgres" or "template0" or "template1" ? $"{name} is PostgreSQL's own database."
         : ScratchSuffixes.Any(suffix => name.EndsWith(suffix, StringComparison.Ordinal))
-            ? $"{name} is a name the app's backups keep for their own copies: choose another."
+            ? $"{name} is a name the application's backups keep for their own copies: choose another."
         : IsSetupCopy(name) ? $"{name} is a name setup keeps for the copy it makes while it updates: choose another."
         : TestPrefixes(app).Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal))
-            ? $"{name} starts as the app's tests' databases do, which the app keeps out of its lists: choose another."
+            ? $"{name} starts as the application's tests' databases do, which the application keeps out of its lists: choose another."
         : null;
 }

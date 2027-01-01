@@ -84,7 +84,7 @@ public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore view
 
     /// <summary>What to say over every screen while the newest backup won't restore; null while the last proof went through.</summary>
     public string? ProofWarning => LastProofProblem is { } problem
-        ? problem + " A backup that won't restore can't bring the data back. Ask whoever set up the app to look into it: the app tries again tomorrow."
+        ? problem + " A backup that will not restore cannot bring the data back. Contact your system administrator: the application tries again tomorrow."
         : null;
 
     private DateTime? ProvedAt
@@ -127,8 +127,8 @@ public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore view
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LastBackupProblem = $"The automatic backup of {words.Moment(now)} wasn't taken. {Failure.Of(ex).Text}";
-            log.Warning("Couldn't take the day's automatic backup", ex);
+            LastBackupProblem = $"The automatic backup of {words.Moment(now)} was not taken. {Failure.Of(ex).Text}";
+            log.Warning("Could not take the day's automatic backup", ex);
             return null;
         }
 
@@ -158,7 +158,7 @@ public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore view
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            log.Warning("Couldn't bring the database's statistics up to date", ex);
+            log.Warning("Could not bring the database's statistics up to date", ex);
         }
     }
 
@@ -190,8 +190,8 @@ public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore view
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            LastProofProblem = $"The backup of {words.DayAndTime(newest.TakenAt)} couldn't be restored when it was checked on {words.ShortDay(now)}. {Failure.Of(ex).Text}";
-            log.Warning($"Couldn't prove the backup {newest.Path}", ex);
+            LastProofProblem = $"The backup of {words.DayAndTime(newest.TakenAt)} could not be restored when it was checked on {words.ShortDay(now)}. {Failure.Of(ex).Text}";
+            log.Warning($"Could not prove the backup {newest.Path}", ex);
             return null;
         }
     }
@@ -217,7 +217,7 @@ public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore view
         catch (BusinessRuleException)
         {
             // Another Windows user's folder: how old its newest backup is can't be told, and this user has none.
-            since = "The app can't look in its backups folder.";
+            since = "The application cannot look in its backups folder.";
         }
 
         if (!BackupRules.IsOverdue(newest, now))
@@ -226,12 +226,12 @@ public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore view
         }
 
         _hasWarned = true;
-        since ??= newest is null ? "There's no backup of the app's data yet." : $"The newest backup of the app's data is from {words.Day(newest.TakenAt)}.";
-        return since + " Automatic backups aren't working, so what's saved now isn't backed up."
+        since ??= newest is null ? "There is no backup of the application's data yet." : $"The newest backup of the application's data is from {words.Day(newest.TakenAt)}.";
+        return since + " Automatic backups are not working, so what is saved now is not backed up."
             + Environment.NewLine + Environment.NewLine
             + problem
             + Environment.NewLine + Environment.NewLine
-            + $"Ask whoever set up the app to look into it. {words.Place} lists the backups, and its Back Up Now tries again.";
+            + $"Contact your system administrator. {words.Place} lists the backups, and its Back Up Now tries again.";
     }
 
     /// <summary>
@@ -247,8 +247,8 @@ public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore view
 
         if (!Directory.Exists(folder))
         {
-            LastCopyProblem = $"The folder {folder} wasn't there, so the backup of {words.Moment(backup.TakenAt)} wasn't copied to it.";
-            log.Warning($"Couldn't copy the automatic backup to {folder}: it isn't there");
+            LastCopyProblem = $"The folder {folder} was not there, so the backup of {words.Moment(backup.TakenAt)} was not copied to it.";
+            log.Warning($"Could not copy the automatic backup to {folder}: it is not there");
             return;
         }
 
@@ -264,8 +264,8 @@ public sealed class AutomaticBackups(IDailyBackups backups, IViewStateStore view
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            LastCopyProblem = $"The backup of {words.Moment(backup.TakenAt)} couldn't be copied to {folder}: {ex.Message}";
-            log.Warning($"Couldn't copy the automatic backup to {folder}", ex);
+            LastCopyProblem = $"The backup of {words.Moment(backup.TakenAt)} could not be copied to {folder}: {ex.Message}";
+            log.Warning($"Could not copy the automatic backup to {folder}", ex);
         }
     }
 

@@ -95,7 +95,7 @@ public class LineGridColumnsTests
 
         await SortByAsync(grid, 2);
         Column(grid, 3).Should().Equal(["9", "10", "11", "21"], "days by the day");
-        _lines.Select(l => l.Name).Should().Equal(["flour", "Eggs", "Water", "Sugar"], "only what's drawn is sorted");
+        _lines.Select(l => l.Name).Should().Equal(["flour", "Eggs", "Water", "Sugar"], "only what is drawn is sorted");
     }
 
     /// <summary>The Price Simulator's two Change %: each after another figure.</summary>
@@ -149,7 +149,7 @@ public class LineGridColumnsTests
         await SortByAsync(grid, 2);
 
         grid.FindAll("tr.add-row").Should().HaveCount(2);
-        Column(grid, 3).Should().Equal(["9", "10", "11", "21", "", ""], "a draft's own day isn't one to read, and the empty rows stay at the foot");
+        Column(grid, 3).Should().Equal(["9", "10", "11", "21", "", ""], "a draft's own day is not one to read, and the empty rows stay at the foot");
     }
 
     [Test]
@@ -167,7 +167,7 @@ public class LineGridColumnsTests
         Enumerable.Range(1, 3).Select(c => sheet.Range[1, c].Text).Should().Equal("Name", "Cost", "Date");
         Enumerable.Range(2, 4).Select(r => sheet.Range[r, 1].Text).Should().Equal("Eggs", "flour", "Sugar", "Water");
 // Under the lines, column 1 has the notice XlsIO leaves where no licence is registered, as in the tests.
-        Enumerable.Range(6, 3).Select(r => sheet.Range[r, 3].IsBlank).Should().Equal([true, true, true], "the empty rows aren't lines");
+        Enumerable.Range(6, 3).Select(r => sheet.Range[r, 3].IsBlank).Should().Equal([true, true, true], "the empty rows are not lines");
         (sheet.Range[2, 2].IsBlank, sheet.Range[3, 2].Number, sheet.Range[3, 2].NumberFormat).Should().Be((true, 10d, ExcelWorkbook.Money));
         sheet.Range[2, 3].DateTime.Should().Be(new DateTime(2026, 12, 21));
     }

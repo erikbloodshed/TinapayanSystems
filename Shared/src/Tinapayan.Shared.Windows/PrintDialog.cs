@@ -47,7 +47,7 @@ internal static class PrintDialog
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Couldn't close the print dialog as the window locked");
+            Log.Error(ex, "Could not close the print dialog as the window locked");
         }
     }
 

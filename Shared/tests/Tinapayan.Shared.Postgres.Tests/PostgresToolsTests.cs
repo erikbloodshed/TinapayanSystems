@@ -79,7 +79,7 @@ public sealed class PostgresToolsTests
         {
             var list = () => new PostgresTools("Bakeshop backups", empty).RunAsync("pg_restore", Connection, ["--list", notABackup], Cancellation);
 
-            (await list.Should().ThrowAsync<PostgresToolException>("it ran the installed pg_restore, on a file that isn't a backup"))
+            (await list.Should().ThrowAsync<PostgresToolException>("it ran the installed pg_restore, on a file that is not a backup"))
                 .Which.Error.Should().Contain("does not appear to be a valid archive");
         }
         finally

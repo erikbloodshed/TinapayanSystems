@@ -46,7 +46,7 @@ public class BackupBannerTests
 
         // The page loaded afresh, as after a restore: the old layout goes before the new one is drawn.
         await context.DisposeComponentsAsync();
-        context.Render<MainLayout>().FindAll("#copy-folder-banner").Should().BeEmpty("it stays closed until the app starts again");
+        context.Render<MainLayout>().FindAll("#copy-folder-banner").Should().BeEmpty("it stays closed until the application starts again");
     }
 
     [Test]
@@ -87,8 +87,8 @@ public class BackupBannerTests
         var layout = context.Render<MainLayout>();
         layout.FindAll("#backup-proof-banner").Should().BeEmpty();
 
-        status.WarnOfBackupProof("The backup of November 25 at 9:00 AM couldn't be restored when it was checked on November 25.");
-        await layout.WaitForAssertionAsync(() => layout.Find("#backup-proof-banner").TextContent.Should().Contain("couldn't be restored"));
+        status.WarnOfBackupProof("The backup of November 25 at 9:00 AM could not be restored when it was checked on November 25.");
+        await layout.WaitForAssertionAsync(() => layout.Find("#backup-proof-banner").TextContent.Should().Contain("could not be restored"));
 
         status.WarnOfBackupProof(null);
         await layout.WaitForAssertionAsync(() => layout.FindAll("#backup-proof-banner").Should().BeEmpty());
@@ -98,10 +98,10 @@ public class BackupBannerTests
     public async Task Locked_the_window_shows_neither_banner()
     {
         await using var context = NewContext();
-        context.Services.GetRequiredService<AppStatus>().WarnOfBackupProof("It couldn't be restored.");
+        context.Services.GetRequiredService<AppStatus>().WarnOfBackupProof("It could not be restored.");
 
         var layout = context.Render<MainLayout>();
 
-        layout.FindAll("#copy-folder-banner, #backup-proof-banner").Should().BeEmpty("the sign-in panel shows nothing of the app's data");
+        layout.FindAll("#copy-folder-banner, #backup-proof-banner").Should().BeEmpty("the sign-in panel shows nothing of the application's data");
     }
 }

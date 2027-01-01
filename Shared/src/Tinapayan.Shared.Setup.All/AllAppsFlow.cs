@@ -74,7 +74,7 @@ internal sealed class AllAppsFlow(IReadOnlyList<AppHere> apps)
 
     /// <summary>
     /// Chosen to begin with: on a PC with none of the apps, all of them; on one with some, those to update, as each of the
-    /// shop's PCs has the apps of its own department.
+    /// business's PCs has the apps of its own department.
     /// </summary>
     public IReadOnlyList<AppHere> ChosenFirst { get; } =
         apps.All(app => app.State == AppState.NotInstalled) ? apps : [.. apps.Where(app => app.State == AppState.Older)];
@@ -84,9 +84,9 @@ internal sealed class AllAppsFlow(IReadOnlyList<AppHere> apps)
     {
         chosen = [.. Apps.Where(app => names.Contains(app.Name, StringComparer.OrdinalIgnoreCase))];
         return names.FirstOrDefault(name => !Apps.Any(app => string.Equals(app.Name, name, StringComparison.OrdinalIgnoreCase))) is { } unknown
-                ? $"\"{unknown}\" isn't one of the apps: {string.Join(", ", Apps.Select(app => app.Name))}."
+                ? $"\"{unknown}\" is not one of the applications: {string.Join(", ", Apps.Select(app => app.Name))}."
             : chosen.FirstOrDefault(app => app.State == AppState.Newer) is { } newer
-                ? $"{newer.Name} {newer.Installed} is installed on this PC, newer than this setup's {newer.Setup.Version}: leave it out."
+                ? $"{newer.Name} {newer.Installed} is installed on this computer, newer than this setup's {newer.Setup.Version}: leave it out."
             : null;
     }
 

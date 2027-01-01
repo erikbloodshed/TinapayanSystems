@@ -48,7 +48,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# What the app and its API are, for this script, which is every app's of the shop's that runs one as a Windows service
+# What the app and its API are, for this script, which is every app's of the business's that runs one as a Windows service
 # (the repository's docs/adr/0003).
 # Not a default in param(): Windows PowerShell hasn't worked $PSScriptRoot out there when it's run with -File.
 if (-not $AppFile) { $AppFile = Join-Path $PSScriptRoot 'app.psd1' }
@@ -73,7 +73,7 @@ function Read-Json([string]$Path, [string]$What) {
         Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
     }
     catch {
-        throw "Couldn't read $Path, $What`: $($_.Exception.Message)"
+        throw "Could not read $Path, $What`: $($_.Exception.Message)"
     }
 }
 
@@ -122,7 +122,7 @@ if (-not $isAdmin) {
 
 $service = Get-CimInstance Win32_Service -Filter "Name = '$serviceName'"
 if (-not $service) {
-    throw "The $title isn't installed on this PC. Run $appName-Setup.exe and add the $title (it sets it up itself), or for a version from before setup, msiexec /i <the msi> ADDLOCAL=ALL. Then run this again."
+    throw "The $title is not installed on this computer. Run $appName-Setup.exe and add the $title (it sets it up itself), or for a version from before setup, msiexec /i <the msi> ADDLOCAL=ALL. Then run this again."
 }
 $installFolder = Split-Path -Parent ($service.PathName.Trim('"'))
 
@@ -151,7 +151,7 @@ if (-not $signsInAs) {
         $signsInAs = $Matches[1].Trim()
     }
     else {
-        throw "Couldn't find the role the app signs in as in $installFolder\appsettings.json."
+        throw "Could not find the role the application signs in as in $installFolder\appsettings.json."
     }
 }
 
@@ -226,21 +226,21 @@ for ($attempt = 0; $attempt -lt 20 -and $answer -ne 200; $attempt++) {
 
 if ($answer -ne 200) {
     $why = if ($holder -and $holder -ne $servicePid) {
-        "Another program has port ${port}: $((Get-Process -Id $holder -ErrorAction SilentlyContinue).Path) (process $holder). If it's a $title installed for another Windows user, remove it there with Uninstall-$folder.ps1 from an older checkout, or stop it, then run this again."
+        "Another program has port ${port}: $((Get-Process -Id $holder -ErrorAction SilentlyContinue).Path) (process $holder). If it is a $title installed for another Windows user, remove it there with Uninstall-$folder.ps1 from an older checkout, or stop it, then run this again."
     }
     elseif ($answer) {
         "It answered $answer. Its log in $logs says why."
     }
     else {
-        "It didn't answer on port $port. Its log in $logs, or Windows' Event Viewer, says why."
+        "It did not answer on port $port. Its log in $logs, or Windows' Event Viewer, says why."
     }
 
     if ($legacyRunning) {
-        Write-Host "Stopping the service and starting the $title this user had again, so the PC keeps one that works..."
+        Write-Host "Stopping the service and starting the $title this user had again, so the computer keeps one that works..."
         Stop-Service -Name $serviceName -ErrorAction SilentlyContinue
         Start-Process -FilePath $legacyExe -WorkingDirectory $legacyFolder -WindowStyle Hidden
     }
-    throw "The $title's service isn't working yet. $why The settings are written: run this again once it's put right."
+    throw "The $title's service is not working yet. $why The settings are written: run this again once it is corrected."
 }
 
 # The service answers: the per-user copy goes, the shortcut that started it, its firewall rule (only the one for its
@@ -260,13 +260,13 @@ if (Test-Path -LiteralPath $legacyFolder) {
 Write-Host ''
 Write-Host "The $title is running as a Windows service, reading the database as $signsInAs."
 if (-not $readsAs) {
-    Write-Warning "It reads the database as the app's own role, in read-only transactions. To make it a role that can only read, run New-DatabaseReader.ps1, then this again with -ReadOnlyUser $($api.Reader)."
+    Write-Warning "It reads the database as the application's own role, in read-only transactions. To make it a role that can only read, run New-DatabaseReader.ps1, then this again with -ReadOnlyUser $($api.Reader)."
 }
 if ($isNewKey) {
-    Write-Host "The $title has a new key. Paste it under Key in the Settings of each app that reads from this PC:"
+    Write-Host "The $title has a new key. Paste it under Key in the Settings of each application that reads from this computer:"
     Write-Host "  $key"
 }
 else {
-    Write-Host "The $title kept its key, so the apps reading it need no change. To copy the key, in an administrator PowerShell:"
+    Write-Host "The $title kept its key, so the applications reading it need no change. To copy the key, in an administrator PowerShell:"
     Write-Host "  (Get-Content '$settingsFile' -Raw | ConvertFrom-Json).$folder.Key | Set-Clipboard"
 }

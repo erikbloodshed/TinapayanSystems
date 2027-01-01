@@ -1,7 +1,7 @@
 namespace Tinapayan.Shared.Setup;
 
 /// <summary>
-/// PostgreSQL 19's port on a PC of the shop's: its own, 5432, which the app's settings (appsettings.json, built into it) and
+/// PostgreSQL 19's port on a PC of the business's: its own, 5432, which the app's settings (appsettings.json, built into it) and
 /// the app's API's reach it on, so setup installs it there and checks it there. Something else listening there already
 /// stops setup before it installs anything (the repository's docs/adr/0003).
 /// </summary>
@@ -12,7 +12,7 @@ public static class PostgresPortRules
     /// <summary>Why an installed PostgreSQL 19 can't be used as it is, or null: it listens on another port.</summary>
     public static string? PortProblem(int? listening) =>
         listening is { } port && port != Default
-            ? $"PostgreSQL 19 on this PC listens on port {port}, but the app reaches it on {Default}. Set its port back to {Default} (postgresql.conf), then run setup again."
+            ? $"PostgreSQL 19 on this computer listens on port {port}, but the application reaches it on {Default}. Set its port back to {Default} (postgresql.conf), then run setup again."
             : null;
 
     /// <summary>
@@ -58,5 +58,5 @@ public static class PostgresPortRules
 
     /// <summary>What stops setup installing PostgreSQL: something else listens on its port.</summary>
     public const string PortTakenText =
-        "Something else on this PC listens on port 5432, PostgreSQL's own, where the app reaches it: another PostgreSQL, often. Stop or uninstall it, then run setup again.";
+        "Something else on this computer listens on port 5432, PostgreSQL's own, where the application reaches it: another PostgreSQL, often. Stop or uninstall it, then run setup again.";
 }

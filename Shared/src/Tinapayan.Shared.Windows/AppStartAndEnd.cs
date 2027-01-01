@@ -39,7 +39,7 @@ public static class AppStartAndEnd
     public static void LogWhatEndsIt(Microsoft.UI.Xaml.Application application) =>
         application.UnhandledException += (_, e) =>
         {
-            Log.Fatal(e.Exception, "An exception nothing caught on the window's thread, and the app is ending: {Message}", e.Message);
+            Log.Fatal(e.Exception, "An exception nothing caught on the window's thread, and the application is ending: {Message}", e.Message);
             Log.CloseAndFlush();
         };
 
@@ -80,7 +80,7 @@ public static class AppStartAndEnd
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             // The choice is kept, so the next start by hand opens the database chosen.
-            Log.Error(ex, "Couldn't start the app again");
+            Log.Error(ex, "Could not start the application again");
         }
     }
 

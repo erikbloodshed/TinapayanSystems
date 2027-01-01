@@ -6,7 +6,7 @@ using Tinapayan.Shared.Presentation.Screens;
 
 namespace Tinapayan.Shared.Components.Tests.Controls;
 
-/// <summary>The Prompts dialog's box: a name shows what's typed, and a password, as Start Over asks one, hides it.</summary>
+/// <summary>The Prompts dialog's box: a name shows what's typed, and a password, as Reset Database asks one, hides it.</summary>
 public class PromptHostTests
 {
     [Test]
@@ -18,7 +18,7 @@ public class PromptHostTests
         var host = context.Render<PromptHost>();
         var prompts = context.Services.GetRequiredService<Prompts>();
 
-        var answer = prompts.AskAsync(new TextPromptRequest("Start Over", "Password", string.Empty, "And the app's password.", Password: password));
+        var answer = prompts.AskAsync(new TextPromptRequest("Reset Database", "Password", string.Empty, "And the application's password.", Password: password));
 
         await host.WaitForAssertionAsync(() => host.Find("#prompt-text").GetAttribute("type").Should().Be(type));
         prompts.Answer(null);

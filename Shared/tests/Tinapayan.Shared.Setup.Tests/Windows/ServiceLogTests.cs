@@ -40,9 +40,9 @@ public class ServiceLogTests : IDisposable
     public void A_warning_is_said_only_where_there_is_no_error()
     {
         var now = DateTimeOffset.Now;
-        Write(Line(now, "WRN", "PostgreSQL isn't ready yet"), Line(now, "INF", "Waiting"));
+        Write(Line(now, "WRN", "PostgreSQL is not ready yet"), Line(now, "INF", "Waiting"));
 
-        ServiceLog.Why(ServiceLog.FolderIn(Data), now.AddMinutes(-1)).Should().Be("PostgreSQL isn't ready yet");
+        ServiceLog.Why(ServiceLog.FolderIn(Data), now.AddMinutes(-1)).Should().Be("PostgreSQL is not ready yet");
     }
 
     [Test]
@@ -67,11 +67,11 @@ public class ServiceLogTests : IDisposable
     public void A_log_still_open_in_the_service_is_read_though_Windows_lists_an_old_time_for_it()
     {
         var now = DateTimeOffset.Now;
-        Write(Line(now, "WRN", "PostgreSQL isn't ready yet"));
+        Write(Line(now, "WRN", "PostgreSQL is not ready yet"));
         File.SetLastWriteTimeUtc(LogFile, now.AddHours(-9).UtcDateTime);
         using var service = new FileStream(LogFile, FileMode.Append, FileAccess.Write, FileShare.Read);
 
-        ServiceLog.Why(ServiceLog.FolderIn(Data), now.AddMinutes(-1)).Should().Be("PostgreSQL isn't ready yet");
+        ServiceLog.Why(ServiceLog.FolderIn(Data), now.AddMinutes(-1)).Should().Be("PostgreSQL is not ready yet");
     }
 
     [Test]
@@ -92,13 +92,13 @@ public class ServiceLogTests : IDisposable
         var before = Line(erred, "ERR", "GET /api/v1/menu failed");
         windows.Services.FailsToStart = _ =>
         {
-            Write(before, Line(DateTimeOffset.Now.AddSeconds(1), "WRN", "PostgreSQL isn't ready yet"));
-            throw new TimeoutException("The service didn't start within 2 minutes.");
+            Write(before, Line(DateTimeOffset.Now.AddSeconds(1), "WRN", "PostgreSQL is not ready yet"));
+            throw new TimeoutException("The service did not start within 2 minutes.");
         };
 
         var start = () => new StartServiceStep(service.Name, Data, "Starting it").RunAsync(context, null, Cancellation);
 
-        (await start.Should().ThrowAsync<InvalidOperationException>()).WithMessage("The service didn't start within 2 minutes. Its log says: PostgreSQL isn't ready yet");
+        (await start.Should().ThrowAsync<InvalidOperationException>()).WithMessage("The service did not start within 2 minutes. Its log says: PostgreSQL is not ready yet");
     }
 
     [Test]

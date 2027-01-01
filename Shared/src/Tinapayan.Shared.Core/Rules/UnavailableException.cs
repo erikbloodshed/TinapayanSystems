@@ -1,7 +1,7 @@
 namespace Tinapayan.Shared.Core.Rules;
 
 /// <summary>
-/// Another program the app asks (another of the shop's apps' API, the app's own server) couldn't be reached, or wouldn't
+/// Another program the app asks (another of the business's apps' API, the app's own server) couldn't be reached, or wouldn't
 /// answer. The message says which, and what to check, for the screen to show as it is (<see cref="Failure"/>). Each app
 /// derives one for each program it asks, so what catches it knows which.
 /// </summary>

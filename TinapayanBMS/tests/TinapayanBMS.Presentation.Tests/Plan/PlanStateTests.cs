@@ -52,7 +52,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     public Task The_view_opens_on_a_new_plan_whose_sheet_is_worked_out_as_products_are_added_and_typed_over() => UiThread.RunAsync(async () =>
     {
         await AddShopAsync();
-        _rms.Unavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS.");
+        _rms.Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS.");
         var view = await LoadedViewAsync();
         var form = view.Form!;
 

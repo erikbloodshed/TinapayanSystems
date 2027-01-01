@@ -32,7 +32,7 @@ public static class MachineReader
 
         var names = NamesOfThisPc();
         var setupInstalled = uninstall?.GetValue(identity.SetupMarker) is not null;
-        var msi = identity.IsShop && !setupInstalled ? ports.Installer.Installed(identity.App.MsiUpgradeCode) : null;
+        var msi = identity.IsLive && !setupInstalled ? ports.Installer.Installed(identity.App.MsiUpgradeCode) : null;
         var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
 
         // PostgreSQL's installer records its folder for its command-line tools alone too: the server is there where its program is.
@@ -65,7 +65,7 @@ public static class MachineReader
         };
     }
 
-    // What the shop's other PCs, and whoever installs, may call this one: its name, alone and in full, and its addresses.
+    // What the business's other PCs, and whoever installs, may call this one: its name, alone and in full, and its addresses.
     private static List<string> NamesOfThisPc()
     {
         var name = Environment.MachineName;

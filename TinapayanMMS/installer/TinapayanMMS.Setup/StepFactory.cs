@@ -84,14 +84,14 @@ public static class StepFactory
                 yield return new RegistryKeyStep(RegistryRoot.LocalMachine, identity.RegistryKey,
                     new Dictionary<string, RegistryValueData?> { ["ServerAddress"] = null, ["ServerFingerprint"] = null, [DataMovedByValue] = null }, removeKey: false, step.Title);
                 break;
-            case StepKind.Shortcuts when identity.IsShop:
+            case StepKind.Shortcuts when identity.IsLive:
                 foreach (var shortcut in Tinapayan.Shared.Setup.StepFactory.Shortcuts(identity))
                 {
                     yield return new ShortcutStep(shortcut, identity.AppExe, identity.InstallFolder, identity.App.About, step.Title);
                 }
 
                 break;
-            case StepKind.RemoveShortcuts when identity.IsShop:
+            case StepKind.RemoveShortcuts when identity.IsLive:
                 foreach (var shortcut in Tinapayan.Shared.Setup.StepFactory.Shortcuts(identity))
                 {
                     yield return new RemoveFileStep(shortcut, step.Title);
@@ -168,7 +168,7 @@ public static class StepFactory
         identity.ServiceName,
         $"{identity.DisplayName} Server",
         $"MMS Server: the TinapayanMMS app on every PC reaches its database through it, on port {identity.Port}.",
-        $"\"{identity.ServiceExe}\"" + (identity.IsShop ? "" : $" \"--Server:DataFolder={identity.ServiceDataFolder}\""),
+        $"\"{identity.ServiceExe}\"" + (identity.IsLive ? "" : $" \"--Server:DataFolder={identity.ServiceDataFolder}\""),
         $@"NT SERVICE\{identity.ServiceName}",
         StartsWithWindows: true);
 

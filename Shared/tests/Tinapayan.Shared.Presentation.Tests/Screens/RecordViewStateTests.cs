@@ -203,7 +203,7 @@ public class RecordViewStateTests
         notes.OpenRecord(9);
         (preview.IsPreview, preview.RecordId, notes.Tabs.All.Count).Should().Be((false, 8, 2));
         notes.OpenRecord(8);
-        notes.Tabs.Active.Should().BeSameAs(preview, "it's open already");
+        notes.Tabs.Active.Should().BeSameAs(preview, "it is open already");
     }
 
     [Test]

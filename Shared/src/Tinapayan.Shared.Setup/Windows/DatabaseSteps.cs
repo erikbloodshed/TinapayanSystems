@@ -7,7 +7,7 @@ namespace Tinapayan.Shared.Setup.Windows;
 /// How setup reaches PostgreSQL 19: its psql, on its port, as the app's role, the role's password in a pgpass.conf (the
 /// Windows user installing's own, the repository's docs/adr/0003), so no password is ever on a command line.
 /// </summary>
-/// <param name="Host">The PC it's on: this one, or another of the shop's, reached encrypted.</param>
+/// <param name="Host">The PC it's on: this one, or another of the business's, reached encrypted.</param>
 public sealed record PostgresTarget(string Bin, int Port, string Role, string PassFile, string Host = PostgresTarget.ThisPc)
 {
     public const string ThisPc = "localhost";
@@ -130,11 +130,11 @@ public static class Psql
     public static string Name(string database) =>
         database.Length > 0 && database.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')
             ? database
-            : throw new ArgumentException($"\"{database}\" isn't a database name setup uses.", nameof(database));
+            : throw new ArgumentException($"\"{database}\" is not a database name setup uses.", nameof(database));
 }
 
 /// <summary>
-/// The shop's database copied aside before the new app's --update-database updates it (the repository's docs/adr/0003): CREATE DATABASE …
+/// The business's database copied aside before the new app's --update-database updates it (the repository's docs/adr/0003): CREATE DATABASE …
 /// TEMPLATE, everyone out of it first. Undone by dropping the updated one and renaming the copy back; dropped once the
 /// install is kept. Where there's no database yet, nothing to copy: undone by dropping the one the update makes.
 /// </summary>
@@ -185,10 +185,10 @@ public sealed class CopyDatabaseStep(PostgresTarget target, string database, str
     }
 }
 
-/// <summary>The shop's database put back from its copy: the updated one dropped, the copy renamed back.</summary>
+/// <summary>The business's database put back from its copy: the updated one dropped, the copy renamed back.</summary>
 public sealed record RestoreDatabaseCopyUndo(PostgresTarget Target, string Database, string Copy) : UndoAction
 {
-    public override string Describe() => $"Put the database {Database} back as it was before the update";
+    public override string Describe() => $"Restored the database {Database} to its previous state before the update";
 
     public override async Task UndoAsync(TransactionContext context, CancellationToken ct)
     {
@@ -227,7 +227,7 @@ public sealed record DropDatabaseUndo(PostgresTarget Target, string Database, bo
 
 /// <summary>
 /// The database's copy dropped once the install is kept, everyone out of it first, as the undo's drop is: a session in it
-/// (pgAdmin, a psql window) would have it left whole beside the shop's.
+/// (pgAdmin, a psql window) would have it left whole beside the business's.
 /// </summary>
 public sealed record DropDatabaseCommit(PostgresTarget Target, string Copy) : CommitAction
 {

@@ -7,7 +7,7 @@ namespace TinapayanRMS.Components.Pages.Settings;
 public static class SettingsPages
 {
     public static SettingsPage Costing { get; } = new(
-        "Costing", SettingsGroup.Shop, typeof(CostingDefaults),
+        "Costing", SettingsGroup.Business, typeof(CostingDefaults),
         "What a new product's costing starts with, and the rates every product is priced with.", SettingsReach.Everyone)
     {
         Holds =
@@ -18,7 +18,7 @@ public static class SettingsPages
     };
 
     public static SettingsPage Printing { get; } = new(
-        "Printing", SettingsGroup.Shop, typeof(Printing),
+        "Printing", SettingsGroup.Business, typeof(Printing),
         "The paper, the shop's heading, and what's on each printout.", SettingsReach.Everyone)
     {
         Holds = ["Paper", "Orientation", "Margins", "Shop Name", "Address Line", "Logo", "Footer Note", "Type Size", "Export to PDF"],

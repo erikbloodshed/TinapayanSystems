@@ -19,7 +19,7 @@ public static class VimExpression
         error = string.Empty;
         if (string.IsNullOrWhiteSpace(text))
         {
-            error = "Type a sum, such as 5*(2+3), then Enter.";
+            error = "Enter a calculation, such as 5*(2+3), then Enter.";
             return null;
         }
 
@@ -31,8 +31,8 @@ public static class VimExpression
             if (!parser.AtEnd)
             {
                 error = parser.Current == ')'
-                    ? $"Can't work out {text.Trim()}: a ( is missing."
-                    : $"Can't work out {text.Trim()}: {parser.Current} isn't part of a sum.";
+                    ? $"Cannot calculate {text.Trim()}: a ( is missing."
+                    : $"Cannot calculate {text.Trim()}: {parser.Current} is not part of a calculation.";
                 return null;
             }
 
@@ -40,15 +40,15 @@ public static class VimExpression
         }
         catch (FormatException e)
         {
-            error = $"Can't work out {text.Trim()}: {e.Message}";
+            error = $"Cannot calculate {text.Trim()}: {e.Message}";
         }
         catch (DivideByZeroException)
         {
-            error = $"Can't work out {text.Trim()}: it divides by zero.";
+            error = $"Cannot calculate {text.Trim()}: it divides by zero.";
         }
         catch (OverflowException)
         {
-            error = $"Can't work out {text.Trim()}: the answer is too big.";
+            error = $"Cannot calculate {text.Trim()}: the result is too large.";
         }
 
         return null;
@@ -178,13 +178,13 @@ public static class VimExpression
 
             if (_position == start)
             {
-                throw new FormatException($"{Current} isn't part of a sum.");
+                throw new FormatException($"{Current} is not part of a calculation.");
             }
 
             var number = text[start.._position].Replace(",", string.Empty, StringComparison.Ordinal);
             if (!decimal.TryParse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value))
             {
-                throw new FormatException($"{number} isn't a number.");
+                throw new FormatException($"{number} is not a number.");
             }
 
             return value;

@@ -2,16 +2,16 @@ using System.Net;
 
 namespace Tinapayan.Shared.Setup;
 
-/// <summary>Where the shop's database is, for an app being installed (the repository's docs/adr/0005).</summary>
+/// <summary>Where the business's database is, for an app being installed (the repository's docs/adr/0005).</summary>
 public enum DatabasePlace
 {
     /// <summary>On this PC, which alone opens it.</summary>
     ThisPc,
 
-    /// <summary>On this PC, and the shop's other PCs open it over the shop's network.</summary>
+    /// <summary>On this PC, and the business's other PCs open it over the business's network.</summary>
     ThisPcForOthers,
 
-    /// <summary>On another of the shop's PCs, where the app's setup was run first.</summary>
+    /// <summary>On another of the business's PCs, where the app's setup was run first.</summary>
     OtherPc,
 }
 
@@ -42,11 +42,11 @@ public static class OtherPcRules
 
     /// <summary>Why a typed name (<see cref="Clean"/>) can't be another PC's, or null when it can.</summary>
     public static string? Problem(string server, params IEnumerable<string> thisPc) =>
-        server.Length == 0 ? "Type the PC's name, as Windows has it there (Settings > System > About), or its address."
-        : IsThisPc(server, thisPc) ? "That's this PC."
+        server.Length == 0 ? "Type the computer's name, as Windows has it there (Settings > System > About), or its address."
+        : IsThisPc(server, thisPc) ? "That is this computer."
         : IPAddress.TryParse(server, out _) ? null
         : server.Length > 253 || !server.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_')
-            ? "A PC's name is letters, digits and - only."
+            ? "A computer's name is letters, digits and - only."
         : null;
 
     /// <summary>
@@ -56,15 +56,15 @@ public static class OtherPcRules
     public static PostgresCheckResult Refusal(string errors, AppDescription app, string server, string database)
     {
         bool Says(string words) => errors.Contains(words, StringComparison.OrdinalIgnoreCase);
-        var letIn = $"On {server}, run {app.Name}'s setup and choose to let the shop's other PCs use its database.";
+        var letIn = $"On {server}, run {app.Name}'s setup and choose to allow the business's other computers to use its database.";
         return Says("password authentication failed") || Says("channel binding")
-                ? new PostgresCheckResult($"PostgreSQL on {server} refused that password. It's {app.Name}'s own, which its setup shows on {server}.", Refused: true)
-            : Says("could not translate host name") ? new PostgresCheckResult($"No PC called {server} answers on this network. Check its name and that it's on, or type its address.")
-            : Says("pg_hba.conf") || Says("does not support SSL") ? new PostgresCheckResult($"PostgreSQL on {server} doesn't let {app.Name} in from other PCs. {letIn}")
+                ? new PostgresCheckResult($"PostgreSQL on {server} refused that password. It is {app.Name}'s own, which its setup shows on {server}.", Refused: true)
+            : Says("could not translate host name") ? new PostgresCheckResult($"No computer called {server} answers on this network. Check its name and that it is on, or type its address.")
+            : Says("pg_hba.conf") || Says("does not support SSL") ? new PostgresCheckResult($"PostgreSQL on {server} does not let {app.Name} in from other computers. {letIn}")
             : Says($"database \"{database}\" does not exist")
-                ? new PostgresCheckResult($"There's no database {database} on {server}. Install {app.Name} there first, or update it there.")
-            : Says("Connection refused") || Says("timeout") || Says("timed out") ? new PostgresCheckResult($"PostgreSQL didn't answer on {server}. Check the PC is on. {letIn}")
-            : new PostgresCheckResult($"{app.Name} couldn't sign in to PostgreSQL on {server}: {errors.Trim()}");
+                ? new PostgresCheckResult($"There is no database {database} on {server}. Install {app.Name} there first, or update it there.")
+            : Says("Connection refused") || Says("timeout") || Says("timed out") ? new PostgresCheckResult($"PostgreSQL did not answer on {server}. Check the computer is on. {letIn}")
+            : new PostgresCheckResult($"{app.Name} could not sign in to PostgreSQL on {server}: {errors.Trim()}");
     }
 
     /// <summary>What's said where the role got in, and the database holds nothing of the app's.</summary>

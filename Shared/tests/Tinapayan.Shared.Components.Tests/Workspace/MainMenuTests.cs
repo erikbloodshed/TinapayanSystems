@@ -144,7 +144,7 @@ public class MainMenuTests
 
         var menu = await OpenAsync(context);
 
-        Modules(menu).Should().Contain("Administration", "another user hasn't got the module, whose only entry is an administrator's");
+        Modules(menu).Should().Contain("Administration", "another user has not got the module, whose only entry is an administrator's");
         await ShowAsync(menu, "Administration");
         Entries(menu).Should().Equal("Users");
     }

@@ -56,7 +56,7 @@ public class RmsSyncTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
         await SyncAsync(rms, new DateTime(2026, 10, 31, 6, 0, 0));
 
         rms.Mixes[SweetDough] = new(new(SweetDough, "Sweet Dough", 1, "Dough", 1, 900m, null), [new(Flour, "Bread Flour", 900m, false)]);
-        rms.RecipesUnavailable = new RmsUnavailableException("Couldn't reach TinapayanRMS.");
+        rms.RecipesUnavailable = new RmsUnavailableException("Could not reach TinapayanRMS.");
         var sync = () => SyncAsync(rms, new DateTime(2026, 10, 31, 7, 0, 0));
 
         await sync.Should().ThrowAsync<RmsUnavailableException>();

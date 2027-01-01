@@ -188,7 +188,7 @@ public static class SyncfusionTheme
 
         if (depth != 0 || css.Substring(Math.Min(start, css.Length)).Trim().Length != 0)
         {
-            throw new InvalidDataException("The theme couldn't be read to its end: a rule in it isn't closed, or one is closed twice.");
+            throw new InvalidDataException("The theme could not be read to its end: a rule in it is not closed, or one is closed twice.");
         }
     }
 

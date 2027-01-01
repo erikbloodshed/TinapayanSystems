@@ -88,7 +88,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         {
             if (rolePassword != RolePassword)
             {
-                throw new BusinessRuleException("That isn't the password of TinapayanBMS's PostgreSQL account, tinapayanbms.");
+                throw new BusinessRuleException("That is not the password of TinapayanBMS's PostgreSQL account, tinapayanbms.");
             }
 
             Access = ServerAccess.Ready;
@@ -154,7 +154,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         state.Password = "pandesal 6am";
         state.Confirmation = "pandesal 7am";
         await state.SetPasswordCommand.ExecuteAsync();
-        state.ErrorMessage.Should().StartWith("The two passwords aren't the same");
+        state.ErrorMessage.Should().StartWith("The two passwords are not the same");
 
         state.Password = "123";
         state.Confirmation = "123";
@@ -353,7 +353,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         state.ServerPassword = "made here";
         await state.SetUpServerCommand.ExecuteAsync();
-        state.ErrorMessage.Should().StartWith("That isn't the password");
+        state.ErrorMessage.Should().StartWith("That is not the password");
         state.NeedsRolePassword.Should().BeTrue();
 
         state.ServerPassword = TestServer.RolePassword;
@@ -377,7 +377,7 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         state.IsSettingUpServer.Should().BeFalse();
         state.IsLoaded.Should().BeFalse();
-        state.ErrorMessage.Should().StartWith("PostgreSQL isn't answering on this PC (localhost, port 5432).");
+        state.ErrorMessage.Should().StartWith("PostgreSQL is not answering on this computer (localhost, port 5432).");
     });
 
     [Test]
@@ -388,11 +388,11 @@ public class SignInStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         await state.LoadCommand.ExecuteAsync();
         (state.IsSettingUpServer, state.IsLoaded).Should().Be((false, false), "no password would help");
-        state.ErrorMessage.Should().StartWith("The database is on office-pc, which doesn't let the shop's other PCs in.");
+        state.ErrorMessage.Should().StartWith("The database is on office-pc, which does not give the business's other computers access.");
 
         server.Access = ServerAccess.NotAnswering;
         await state.LoadCommand.ExecuteAsync();
-        state.ErrorMessage.Should().StartWith("The database is on office-pc, which isn't answering (office-pc, port 5432).");
+        state.ErrorMessage.Should().StartWith("The database is on office-pc, which is not answering (office-pc, port 5432).");
 
         server.Access = ServerAccess.NoAccount;
         await state.LoadCommand.ExecuteAsync();

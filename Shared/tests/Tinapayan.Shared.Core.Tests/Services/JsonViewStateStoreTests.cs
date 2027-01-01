@@ -42,7 +42,7 @@ public sealed class JsonViewStateStoreTests : IDisposable
     [Test]
     public void Nothing_written_or_a_file_that_cant_be_read_reads_as_nothing()
     {
-        new JsonViewStateStore(FilePath).ReadList("Products.OpenFolders").Should().BeNull("there's no file yet");
+        new JsonViewStateStore(FilePath).ReadList("Products.OpenFolders").Should().BeNull("there is no file yet");
 
         Directory.CreateDirectory(_folder);
         File.WriteAllText(FilePath, "{ not json");

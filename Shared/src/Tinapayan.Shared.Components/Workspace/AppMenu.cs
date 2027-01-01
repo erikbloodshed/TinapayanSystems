@@ -71,7 +71,7 @@ public sealed record MenuEntry(string Label, AppIcon Icon)
     }
 }
 
-/// <summary>A module of the Menu: what the shop calls a part of the work, with its entries in groups, a line between two.</summary>
+/// <summary>A module of the Menu: what the business calls a part of the work, with its entries in groups, a line between two.</summary>
 /// <param name="Label">Its name.</param>
 /// <param name="Icon">Its icon.</param>
 /// <param name="Groups">Its entries.</param>

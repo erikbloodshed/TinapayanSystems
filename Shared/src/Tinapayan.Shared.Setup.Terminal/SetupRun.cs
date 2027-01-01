@@ -69,13 +69,13 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
     {
         if (!AppClosed())
         {
-            Terminal.End($"{Identity.AppName} is open on this PC. Close it, then run setup again. Nothing was changed.", failed: true);
+            Terminal.End($"{Identity.AppName} is open on this computer. Close it, then run setup again. Nothing was changed.", failed: true);
             return ExitCodes.Cancelled;
         }
 
         if (await OpenOnOtherPcsAsync(plan, machine) is { Count: > 0 } others)
         {
-            Terminal.End($"{Identity.AppName} is open on the shop's other PCs ({string.Join(", ", others)}), and what's saved there while setup works on the data could be lost. Close it there, then run setup again. Nothing was changed.", failed: true);
+            Terminal.End($"{Identity.AppName} is open on the business's other computers ({string.Join(", ", others)}), and what is saved there while setup works on the data could be lost. Close it there, then run setup again. Nothing was changed.", failed: true);
             return ExitCodes.Cancelled;
         }
 
@@ -108,7 +108,7 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
         });
     }
 
-    // Where setup copies the data aside, to put back if an update fails, and the shop's other PCs may be saving in it.
+    // Where setup copies the data aside, to put back if an update fails, and the business's other PCs may be saving in it.
     private async Task<IReadOnlyList<string>> OpenOnOtherPcsAsync(InstallPlan plan, Machine machine) =>
         machine is { LetsOtherPcsIn: true, PostgresFolder: { } postgres } && plan.Steps.Any(step => step.Kind == StepKind.CopyDatabase)
         && AppRole.PasswordIn(Identity.App.Role, AppRole.UserPassFile) is { } password
@@ -129,14 +129,14 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
         var result = await new LocalPostgres().CheckOtherPcAsync(tools, server, Identity.App, plan.Choices.Database, password, CancellationToken.None);
         if (result.Refused && plan.Action == SetupAction.Update)
         {
-            Terminal.Note($"PostgreSQL on {server} has another password for {Identity.AppName} now: the app asks for it as it next opens. {Identity.AppName}'s setup shows it on {server}.");
+            Terminal.Note($"PostgreSQL on {server} has another password for {Identity.AppName} now: the application asks for it as it next opens. {Identity.AppName}'s setup shows it on {server}.");
             return true;
         }
 
         if (!result.Right)
         {
             Terminal.Problem(result.Problem ?? $"PostgreSQL on {server} refused it.");
-            Terminal.End($"{Identity.AppName} can't open the database on {server} yet. Nothing of {Identity.AppName}'s was changed on this PC.", failed: true);
+            Terminal.End($"{Identity.AppName} cannot open the database on {server} yet. Nothing of {Identity.AppName}'s was changed on this computer.", failed: true);
         }
 
         return result.Right;
@@ -144,10 +144,10 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
 
     private void Describe(Machine machine)
     {
-        Describe(machine, machine.HasApi ? (Identity.ApiTitle, machine.ApiConfigured ? "this PC's" : "this PC's, not set up yet") : null);
+        Describe(machine, machine.HasApi ? (Identity.ApiTitle, machine.ApiConfigured ? "this computer's" : "this computer's, not set up yet") : null);
         if (SignedInUser.OtherThanSetups is { } signedIn)
         {
-            Terminal.Note($"Setup runs as the administrator whose password Windows took, but {signedIn} is signed in: PostgreSQL is set up for them, who'll open the app.");
+            Terminal.Note($"Setup runs as the administrator whose password Windows took, but {signedIn} is signed in: PostgreSQL is set up for them, who'll open the application.");
         }
     }
 
@@ -173,15 +173,15 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
         return answers;
     }
 
-    // What each of the shop's other PCs is asked as the app is installed there.
+    // What each of the business's other PCs is asked as the app is installed there.
     private void SayHowOtherPcsOpenIt(string database)
     {
-        Terminal.Note($"On each of the shop's other PCs, run {Identity.SetupExe} and say the database is on another PC: {Environment.MachineName.ToLowerInvariant()}, the database {database}.");
+        Terminal.Note($"On each of the business's other computers, run {Identity.SetupExe} and say the database is on another computer: {Environment.MachineName.ToLowerInvariant()}, the database {database}.");
         if (AppRole.PasswordIn(Identity.App.Role, AppRole.UserPassFile) is not { } password)
         {
             Terminal.Note($"It asks for {Identity.AppName}'s password, which the Windows user who set PostgreSQL up here has in their %APPDATA%\\postgresql\\pgpass.conf.");
         }
-        else if (!options.Unattended && AnsiConsole.Confirm($"   Show {Identity.AppName}'s password now, which they're asked for?", defaultValue: true))
+        else if (!options.Unattended && AnsiConsole.Confirm($"   Show {Identity.AppName}'s password now, which they are asked for?", defaultValue: true))
         {
             Terminal.Secret($"{Identity.AppName}'s password for the database:", password);
         }
@@ -199,9 +199,9 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
             SetupAction.Update => $"{Identity.AppName} was updated to {version}.",
             SetupAction.Repair => $"{Identity.AppName} was repaired.",
             SetupAction.AddApi => $"The {Identity.ApiTitle} is installed, and running.",
-            SetupAction.LetOtherPcsIn => $"The shop's other PCs can open {Identity.AppName}'s data on this one.",
-            SetupAction.KeepOtherPcsOut => $"The shop's other PCs can't open {Identity.AppName}'s data on this one any more.",
-            SetupAction.RemoveApi => $"The {Identity.ApiTitle} was taken off this PC. The app and its data stay.",
+            SetupAction.LetOtherPcsIn => $"The business's other computers can open {Identity.AppName}'s data on this one.",
+            SetupAction.KeepOtherPcsOut => $"The business's other computers cannot open {Identity.AppName}'s data on this one.",
+            SetupAction.RemoveApi => $"The {Identity.ApiTitle} was removed from this computer. The application and its data stay.",
             _ => plan.Choices.Api ? $"{Identity.AppName} {version} and the {Identity.ApiTitle} are installed, and the {Identity.ApiTitle} is running." : $"{Identity.AppName} {version} is installed.",
         });
         if (plan.Action == SetupAction.Uninstall)
@@ -212,18 +212,18 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
         var asAppRole = steps.OfType<AsAppRoleStep>().ToList();
         if (asAppRole.Any(step => step.Skipped) || asAppRole.Select(step => step.Step).OfType<UpdateDatabaseStep>().Any(update => update.LeftToApp))
         {
-            Terminal.Note($"The app brings {plan.Choices.Database} up to this version itself, after a backup, as it next opens for the Windows user");
-            Terminal.Note("whose PostgreSQL password and backups folder it is: this Windows user's setup doesn't take them over.");
+            Terminal.Note($"The application brings {plan.Choices.Database} up to this version itself, after a backup, as it next opens for the Windows user");
+            Terminal.Note("whose PostgreSQL password and backups folder it is: this Windows user's setup does not take them over.");
         }
 
         if (steps.OfType<SetUpApiStep>().FirstOrDefault()?.NewKey is { } key)
         {
-            if (!options.Unattended && AnsiConsole.Confirm($"   Show the {Identity.ApiTitle}'s key now, for the shop's other apps ({Identity.App.Api!.ReadBy}'s settings)?", defaultValue: true))
+            if (!options.Unattended && AnsiConsole.Confirm($"   Show the {Identity.ApiTitle}'s key now, for the business's other applications ({Identity.App.Api!.ReadBy}'s settings)?", defaultValue: true))
             {
                 Terminal.Secret($"The {Identity.ApiTitle}'s key:", key);
             }
 
-            Terminal.Note($"It's kept in {ApiSettings.FileOf(Identity.App.Api!, Identity.ServiceDataFolder)}, which only this PC's administrators can open.");
+            Terminal.Note($"It is kept in {ApiSettings.FileOf(Identity.App.Api!, Identity.ServiceDataFolder)}, which only this computer's administrators can open.");
         }
 
         if (plan.Choices.LetsOtherPcsIn)

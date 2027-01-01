@@ -96,7 +96,7 @@ public class RecordRulesTests
     public void A_new_customers_code_is_the_next_C_number_after_the_highest()
     {
         CustomerRules.NextCode([]).Should().Be("C-0001");
-        CustomerRules.NextCode(["C-0001", "c-0009", "JOLLY-MKT", "C-0002"]).Should().Be("C-0010", "a code of the shop's own counts for nothing");
+        CustomerRules.NextCode(["C-0001", "c-0009", "JOLLY-MKT", "C-0002"]).Should().Be("C-0010", "a code of the business's own counts for nothing");
     }
 
     [Test]

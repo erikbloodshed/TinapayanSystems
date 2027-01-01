@@ -72,8 +72,8 @@ public static class BackupFolder
 
     /// <summary>What's said of a folder this Windows user can't use, as another's is.</summary>
     public static string AnotherUsersText(string folder) =>
-        $"The backups folder ({folder}) belongs to another Windows user, so this one can't keep backups in it. "
-        + "Ask an administrator to make you its owner, or to delete it so the app makes it again for you.";
+        $"The backups folder ({folder}) belongs to another Windows user, so this one cannot keep backups in it. "
+        + "Ask an administrator to make you its owner, or to delete it so the application makes it again for you.";
 
     /// <summary>
     /// Whether the folder <paramref name="security"/> is of is another Windows user's: neither <paramref name="user"/>'s, nor

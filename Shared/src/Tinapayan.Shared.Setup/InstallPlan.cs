@@ -12,14 +12,14 @@ public sealed record InstallChoices
     /// <summary>The app's role's password on <see cref="Server"/>, typed; null when it's this PC's database, or known already.</summary>
     public string? RolePassword { get; init; }
 
-    /// <summary>The shop's other PCs are let open the app's data in this PC's database.</summary>
+    /// <summary>The business's other PCs are let open the app's data in this PC's database.</summary>
     public bool LetsOtherPcsIn { get; init; }
 
-    /// <summary>The shop's other PCs, let in before, are kept out of the app's data in this PC's database.</summary>
+    /// <summary>The business's other PCs, let in before, are kept out of the app's data in this PC's database.</summary>
     public bool KeepsOtherPcsOut { get; init; }
 
     /// <summary>
-    /// The database the app had to itself, when <see cref="Database"/> is the one the shop's apps share: where its section
+    /// The database the app had to itself, when <see cref="Database"/> is the one the business's apps share: where its section
     /// there holds nothing yet, its data is moved in from this one, by setup or by the app as it opens.
     /// </summary>
     public string? MoveFrom { get; init; }
@@ -27,7 +27,7 @@ public sealed record InstallChoices
     /// <summary>The database, where it isn't there, and the app's section in it are to be made, as postgres.</summary>
     public bool MakesSection { get; init; }
 
-    /// <summary>This PC runs the app's API, for the shop's other apps.</summary>
+    /// <summary>This PC runs the app's API, for the business's other apps.</summary>
     public bool Api { get; init; }
 
     public PasswordSource PasswordSource { get; init; }
@@ -72,7 +72,7 @@ public enum StepKind
     /// <summary>The app's role's password on the PC whose database it opens, kept in the installing user's pgpass.conf, and tried.</summary>
     KeepOtherPcsPassword,
 
-    /// <summary>PostgreSQL here opened to the shop's other PCs, encrypted, for the app's role; and its port in Windows Firewall.</summary>
+    /// <summary>PostgreSQL here opened to the business's other PCs, encrypted, for the app's role; and its port in Windows Firewall.</summary>
     LetOtherPcsIn,
 
     /// <summary>It closed to them again, for the app's role.</summary>
@@ -235,7 +235,7 @@ public static class InstallPlanRules
 
         if (api)
         {
-            yield return Step(StepKind.FirewallRules, $"Windows Firewall: port {identity.Port} for the shop's other PCs");
+            yield return Step(StepKind.FirewallRules, $"Windows Firewall: port {identity.Port} for the business's other computers");
             yield return Step(StepKind.StartService, $"Starting the {identity.ApiTitle}");
             yield return Step(StepKind.CheckApi, $"Checking the {identity.ApiTitle} answers as {version}");
         }
@@ -274,7 +274,7 @@ public static class InstallPlanRules
 
         if (SetupPlanRules.SetsUpDatabase(machine, action))
         {
-            yield return Step(StepKind.SetUpDatabase, "Setting PostgreSQL up for the app, as this Windows user");
+            yield return Step(StepKind.SetUpDatabase, "Setting PostgreSQL up for the application, as this Windows user");
         }
 
         if (choices.MakesSection)
@@ -296,19 +296,19 @@ public static class InstallPlanRules
             ? $"Copying {identity.AppName}'s section of {choices.Database} aside, in case the update fails"
             : $"Copying {choices.Database} aside, in case the update fails");
         yield return Step(StepKind.UpdateDatabase, choices is { MoveFrom: { } from, MakesSection: true }
-            ? $"Bringing {choices.Database} up to this version, with {identity.AppName}'s data from {from} where it's still there (a backup first)"
+            ? $"Bringing {choices.Database} up to this version, with {identity.AppName}'s data from {from} where it is still there (a backup first)"
             : $"Bringing {choices.Database} up to this version (a backup first)");
     }
 
     private static IEnumerable<PlannedStep> KeepsTypedPassword(InstallChoices choices) =>
         choices.PasswordSource is PasswordSource.Ask or PasswordSource.AskUnchecked && choices.PostgresPassword is not null
-            ? [Step(StepKind.KeepPostgresPassword, "Keeping the postgres password for this PC's administrators")]
+            ? [Step(StepKind.KeepPostgresPassword, "Keeping the postgres password for this computer's administrators")]
             : [];
 
     // Let in, kept out, or neither: an update and a repair leave it as it is, but for one that lets in again those the app's script did.
     private static IEnumerable<PlannedStep> OtherPcs(InstallChoices choices, InstallIdentity identity) =>
-        choices.LetsOtherPcsIn ? [Step(StepKind.LetOtherPcsIn, $"Opening {identity.AppName}'s data to the shop's other PCs, encrypted (PostgreSQL's port {PostgresPortRules.Default})")]
-        : choices.KeepsOtherPcsOut ? [Step(StepKind.KeepOtherPcsOut, $"Closing {identity.AppName}'s data to the shop's other PCs")]
+        choices.LetsOtherPcsIn ? [Step(StepKind.LetOtherPcsIn, $"Opening {identity.AppName}'s data to the business's other computers, encrypted (PostgreSQL's port {PostgresPortRules.Default})")]
+        : choices.KeepsOtherPcsOut ? [Step(StepKind.KeepOtherPcsOut, $"Closing {identity.AppName}'s data to the business's other computers")]
         : [];
 
     /// <summary>What the transaction is called as it runs, after "::": what it does to the app.</summary>
@@ -318,10 +318,10 @@ public static class InstallPlanRules
         SetupAction.Update =>$"Updating {identity.AppName} {machine.InstalledVersion} to {machine.SetupVersion}",
         SetupAction.Repair => $"Repairing {identity.AppName} {machine.InstalledVersion}",
         SetupAction.Uninstall => $"Removing {identity.AppName} {machine.InstalledVersion}",
-        SetupAction.AddApi => $"Making this PC the {identity.ApiTitle}'s",
-        SetupAction.LetOtherPcsIn => $"Letting the shop's other PCs open {identity.AppName}'s data",
-        SetupAction.KeepOtherPcsOut => $"Closing {identity.AppName}'s data to the shop's other PCs",
-        SetupAction.RemoveApi => $"Taking the {identity.ApiTitle} off this PC",
+        SetupAction.AddApi => $"Making this computer the {identity.ApiTitle}'s",
+        SetupAction.LetOtherPcsIn => $"Letting the business's other computers open {identity.AppName}'s data",
+        SetupAction.KeepOtherPcsOut => $"Closing {identity.AppName}'s data to the business's other computers",
+        SetupAction.RemoveApi => $"Removing the {identity.ApiTitle} from this computer",
         _ => $"Installing {identity.AppName} {machine.SetupVersion}",
     };
 

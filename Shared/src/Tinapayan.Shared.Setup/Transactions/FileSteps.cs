@@ -68,7 +68,7 @@ public sealed class StageFilesStep(IFileSource source, string staged, string tit
 
             if (!string.Equals(Convert.ToHexString(hash.GetHashAndReset()), file.Sha256, StringComparison.OrdinalIgnoreCase))
             {
-                throw new DamagedSetupException($"{file.RelativePath} didn't come out of setup as it went in: the setup file is damaged. Download it again.");
+                throw new DamagedSetupException($"{file.RelativePath} did not come out of setup as it went in: the setup file is damaged. Download it again.");
             }
 
             if ((i + 1) % 50 == 0 || i + 1 == files.Count)

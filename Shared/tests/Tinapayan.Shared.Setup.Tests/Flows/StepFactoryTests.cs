@@ -7,7 +7,7 @@ using Tinapayan.Shared.Setup.Windows;
 namespace Tinapayan.Shared.Setup.Tests.Flows;
 
 /// <summary>
-/// StepFactory: a plan's steps made with the install's names (docs/adr/0003), so a test copy never touches the shop's; the
+/// StepFactory: a plan's steps made with the install's names (docs/adr/0003), so a test copy never touches the business's; the
 /// steps on the database run as the app's role only where the user installing has its password.
 /// </summary>
 public class StepFactoryTests : IDisposable
@@ -20,7 +20,7 @@ public class StepFactoryTests : IDisposable
     {
         var app = Path.Combine(root, "app");
         Directory.CreateDirectory(app);
-        File.WriteAllText(Path.Combine(app, "TinapayanCafe.Maui.exe"), "the app");
+        File.WriteAllText(Path.Combine(app, "TinapayanCafe.Maui.exe"), "the application");
         File.WriteAllBytes(Path.Combine(root, "stub.exe"), [0x4D, 0x5A]);
         var setup = Path.Combine(root, "setup.exe");
         Setup.Payloads.Payload.Write(Path.Combine(root, "stub.exe"), [(Setup.Payloads.Payload.App, app)], "1.0.200", setup);
@@ -41,9 +41,9 @@ public class StepFactoryTests : IDisposable
     {
         using var payload = Payload();
         var machine = Machines.WithPostgres with { SetupVersion = "1.0.200" };
-        var plan = Plan(machine, new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "tinapayan", Api = true, PostgresPassword = "typed", PostgresPasswordChecked = true }, InstallIdentity.Shop(TestApps.WithApi));
+        var plan = Plan(machine, new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "tinapayan", Api = true, PostgresPassword = "typed", PostgresPasswordChecked = true }, InstallIdentity.Live(TestApps.WithApi));
 
-        var steps = Build(plan, machine, InstallIdentity.Shop(TestApps.WithApi), payload);
+        var steps = Build(plan, machine, InstallIdentity.Live(TestApps.WithApi), payload);
 
         steps.Select(step => step.GetType().Name).Should().Equal(
             nameof(CacheSetupStep), nameof(StageFilesStep), nameof(ServiceStep), nameof(KeepPostgresPasswordStep), nameof(SetUpDatabaseStep),
@@ -59,7 +59,7 @@ public class StepFactoryTests : IDisposable
         using var payload = Payload();
         var machine = Machines.Installed with { SetupVersion = "1.0.200" };
 
-        var steps = Build(Plan(machine, new SetupAnswers(), InstallIdentity.Shop(TestApps.WithApi)), machine, InstallIdentity.Shop(TestApps.WithApi), payload);
+        var steps = Build(Plan(machine, new SetupAnswers(), InstallIdentity.Live(TestApps.WithApi)), machine, InstallIdentity.Live(TestApps.WithApi), payload);
 
         steps.OfType<AsAppRoleStep>().Select(step => step.Step.GetType().Name).Should().Equal(nameof(CopyDatabaseStep), nameof(UpdateDatabaseStep));
     }
@@ -69,9 +69,9 @@ public class StepFactoryTests : IDisposable
     {
         using var payload = Payload();
         var machine = Machines.Installed with { SetupVersion = "1.0.200", MsiProductCode = "{6B88DB2A-D877-4F5E-86BE-23616934330F}" };
-        var plan = Plan(machine, new SetupAnswers(), InstallIdentity.Shop(TestApps.WithApi));
+        var plan = Plan(machine, new SetupAnswers(), InstallIdentity.Live(TestApps.WithApi));
 
-        var steps = Build(plan, machine, InstallIdentity.Shop(TestApps.WithApi), payload);
+        var steps = Build(plan, machine, InstallIdentity.Live(TestApps.WithApi), payload);
 
         steps.Select(step => step.GetType().Name).Should().Equal(
             nameof(CacheSetupStep), nameof(StageFilesStep), nameof(RemoveMsiStep), nameof(AsAppRoleStep), nameof(AsAppRoleStep), nameof(SwapFolderStep),
@@ -90,15 +90,15 @@ public class StepFactoryTests : IDisposable
 
         steps.Should().NotContain(step => step is ShortcutStep);
         StepFactory.Service(test).Should().Be(new ServiceConfig("TinapayanCafePriceApiTest", "TinapayanCafe (Test) Price API",
-            "Serves TinapayanCafe's menu and prices, read-only, to the shop's other apps on port 5297.",
+            "Serves TinapayanCafe's menu and prices, read-only, to the business's other applications on port 5297.",
             $"\"{test.ServiceExe}\" --data-folder \"{test.ServiceDataFolder}\"", @"NT SERVICE\TinapayanCafePriceApiTest", true));
-        StepFactory.Service(InstallIdentity.Shop(TestApps.WithApi)).CommandLine.Should().Be($"\"{InstallIdentity.Shop(TestApps.WithApi).ServiceExe}\"", "the shop's reads the shop's data folder");
+        StepFactory.Service(InstallIdentity.Live(TestApps.WithApi)).CommandLine.Should().Be($"\"{InstallIdentity.Live(TestApps.WithApi).ServiceExe}\"", "the business's reads the business's data folder");
         StepFactory.FirewallRules(test).Should().Equal(new FirewallRule("TinapayanCafe (Test) Price API", "TCP", 5297,
-            "Lets the shop's other apps, on its other PCs, read the menu and prices from the TinapayanCafe Price API."));
-        StepFactory.FirewallRules(InstallIdentity.Shop(TestApps.WithApi)).Single().Name.Should().Be("TinapayanCafe Price API", "as the MSI named it");
+            "Lets the business's other applications, on its other computers, read the menu and prices from the TinapayanCafe Price API."));
+        StepFactory.FirewallRules(InstallIdentity.Live(TestApps.WithApi)).Single().Name.Should().Be("TinapayanCafe Price API", "as the MSI named it");
         test.InstallFolder.Should().EndWith(@"\TinapayanCafe-Test");
         test.Database.Should().Be("tinapayan_setuptest");
-        test.EarlierDatabase.Should().Be("tinapayancafe_setuptest", "a test of the move never reads the shop's");
+        test.EarlierDatabase.Should().Be("tinapayancafe_setuptest", "a test of the move never reads the business's");
     }
 
     [Test]
@@ -106,9 +106,9 @@ public class StepFactoryTests : IDisposable
     {
         using var payload = Payload();
         var machine = Machines.SetUpWithApi with { SetupVersion = "1.0.200", InstalledVersion = "1.0.200" };
-        var plan = Plan(machine, new SetupAnswers(), InstallIdentity.Shop(TestApps.WithApi), uninstall: true);
+        var plan = Plan(machine, new SetupAnswers(), InstallIdentity.Live(TestApps.WithApi), uninstall: true);
 
-        var steps = Build(plan, machine, InstallIdentity.Shop(TestApps.WithApi), payload);
+        var steps = Build(plan, machine, InstallIdentity.Live(TestApps.WithApi), payload);
 
         steps.Select(step => step.GetType().Name).Should().Equal(
             nameof(StopServiceStep), nameof(RemoveServiceStep), nameof(RemoveFirewallRulesStep), nameof(RemoveFolderStep),
@@ -121,7 +121,7 @@ public class StepFactoryTests : IDisposable
         Encoding.UTF8.GetString(StepFactory.InstallationIni("tinapayancafe_shop")).Should().Be("[Database]\r\nName=tinapayancafe_shop\r\n");
         Encoding.UTF8.GetString(StepFactory.InstallationIni("tinapayan", server: "office-pc")).Should().Be("[Database]\r\nName=tinapayan\r\nServer=office-pc\r\n");
         Encoding.UTF8.GetString(StepFactory.InstallationIni("tinapayan", "tinapayancafe"))
-            .Should().Be("[Database]\r\nName=tinapayan\r\nMoveFrom=tinapayancafe\r\n", "the app moves its data where setup left that to it");
+            .Should().Be("[Database]\r\nName=tinapayan\r\nMoveFrom=tinapayancafe\r\n", "the application moves its data where setup left that to it");
     }
 
     public void Dispose()

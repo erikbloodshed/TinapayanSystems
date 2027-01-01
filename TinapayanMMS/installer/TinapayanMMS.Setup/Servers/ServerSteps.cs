@@ -185,7 +185,7 @@ public static class ServerSettings
 
             json.WriteStartObject("Server");
             json.WriteString("DataFolder", identity.ServiceDataFolder);
-            if (!identity.IsShop)
+            if (!identity.IsLive)
             {
                 json.WriteStartObject("Discovery");
                 json.WriteNumber("Port", identity.Port);
@@ -193,7 +193,7 @@ public static class ServerSettings
             }
 
             json.WriteEndObject();
-            if (!identity.IsShop)
+            if (!identity.IsLive)
             {
                 json.WriteStartObject("Kestrel");
                 json.WriteStartObject("Endpoints");

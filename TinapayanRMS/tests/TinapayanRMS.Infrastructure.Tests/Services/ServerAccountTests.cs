@@ -142,10 +142,10 @@ public sealed class ServerAccountTests : IDisposable
         var account = new ServerAccount(Connection(), "TinapayanRMS", superuser: App.Username!);
 
         (await account.SetUpAsync(RolePassword(), Cancellation)).Should().Be(AccountSetUp.AlreadyThere);
-        File.Exists(PassFile).Should().BeFalse("nothing changes for an account that's there already");
+        File.Exists(PassFile).Should().BeFalse("nothing changes for an account that is there already");
 
         var wrong = () => account.KeepPasswordAsync("not the password", Cancellation);
-        await wrong.Should().ThrowAsync<BusinessRuleException>().WithMessage($"That isn't the password of TinapayanRMS's PostgreSQL account, {App.Username}.");
+        await wrong.Should().ThrowAsync<BusinessRuleException>().WithMessage($"That is not the password of TinapayanRMS's PostgreSQL account, {App.Username}.");
         File.Exists(PassFile).Should().BeFalse();
 
         await account.KeepPasswordAsync(RolePassword(), Cancellation);

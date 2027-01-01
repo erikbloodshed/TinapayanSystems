@@ -56,7 +56,7 @@ public sealed class AutomaticBackupsTests : IDisposable
         var backup = await automatic.RunAsync(new DateTime(2026, 10, 29, 9, 0, 0), TestContext.Current!.Execution.CancellationToken);
 
         backup.Should().NotBeNull("the backup itself is still taken");
-        automatic.LastCopyProblem.Should().Contain("wasn't there");
+        automatic.LastCopyProblem.Should().Contain("was not there");
     }
 
     [Test]
@@ -79,7 +79,7 @@ public sealed class AutomaticBackupsTests : IDisposable
         await automatic.RunAsync(Today, Cancellation);
 
         var restarted = On(new FileBackups(BackupsFolder()), viewState);
-        restarted.LastCopyProblem.Should().Contain("wasn't there");
+        restarted.LastCopyProblem.Should().Contain("was not there");
 
         restarted.CopyFolder = null;
         restarted.LastCopyProblem.Should().BeNull("Stop Copying leaves no folder to have a problem with");
@@ -95,9 +95,9 @@ public sealed class AutomaticBackupsTests : IDisposable
         var taken = await automatic.RunAsync(Today, Cancellation);
 
         taken.Should().BeNull();
-        automatic.LastBackupProblem.Should().Contain("wasn't taken").And.Contain("no password supplied");
+        automatic.LastBackupProblem.Should().Contain("was not taken").And.Contain("no password supplied");
         On(backups, viewState).LastBackupProblem
-            .Should().Be(automatic.LastBackupProblem, "a restart mustn't make it look as if backups are fine");
+            .Should().Be(automatic.LastBackupProblem, "a restart must not make it look as if backups are fine");
     }
 
     [Test]
@@ -133,7 +133,7 @@ public sealed class AutomaticBackupsTests : IDisposable
 
         var warning = await automatic.OverdueWarningAsync(Today, Cancellation);
 
-        warning.Should().Contain("October 20, 2026").And.Contain("isn't backed up").And.Contain("no password supplied");
+        warning.Should().Contain("October 20, 2026").And.Contain("is not backed up").And.Contain("no password supplied");
     }
 
     [Test]
@@ -192,7 +192,7 @@ public sealed class AutomaticBackupsTests : IDisposable
         automatic.LastProof.Should().BeNull();
 
         (await automatic.ProveIfDueAsync(Today, Cancellation)).Should().NotBeNull();
-        (await automatic.ProveIfDueAsync(Today.AddDays(6), Cancellation)).Should().BeNull("a week hasn't gone");
+        (await automatic.ProveIfDueAsync(Today.AddDays(6), Cancellation)).Should().BeNull("a week has not gone");
         (await automatic.ProveIfDueAsync(Today.AddDays(7), Cancellation)).Should().NotBeNull();
 
         backups.Proved.Should().Equal(newest, newest);
@@ -221,7 +221,7 @@ public sealed class AutomaticBackupsTests : IDisposable
         (await automatic.ProveIfDueAsync(Today, Cancellation)).Should().BeNull();
 
         backups.Proved.Should().BeEmpty();
-        automatic.ProofWarning.Should().BeNull("there's nothing wrong to say: the next backup the app takes is proved");
+        automatic.ProofWarning.Should().BeNull("there is nothing wrong to say: the next backup the application takes is proved");
     }
 
     [Test]
@@ -233,12 +233,12 @@ public sealed class AutomaticBackupsTests : IDisposable
 
         (await automatic.ProveIfDueAsync(Today, Cancellation)).Should().BeNull();
 
-        automatic.ProofWarning.Should().Contain("couldn't be restored").And.Contain("could not read input file").And.Contain("tries again tomorrow");
+        automatic.ProofWarning.Should().Contain("could not be restored").And.Contain("could not read input file").And.Contain("tries again tomorrow");
         On(backups, viewState).ProofWarning
-            .Should().Be(automatic.ProofWarning, "a restart mustn't make it look as if the backups would restore");
+            .Should().Be(automatic.ProofWarning, "a restart must not make it look as if the backups would restore");
 
         await automatic.ProveIfDueAsync(Today.AddHours(1), Cancellation);
-        backups.Proved.Should().HaveCount(1, "the hourly checks don't try again the same day");
+        backups.Proved.Should().HaveCount(1, "the hourly checks do not try again the same day");
 
         backups.ProofRefusal = null;
         (await automatic.ProveIfDueAsync(Today.AddDays(1), Cancellation)).Should().NotBeNull();
@@ -267,7 +267,7 @@ public sealed class AutomaticBackupsTests : IDisposable
         var automatic = On(backups, new InMemoryViewStateStore());
         await automatic.RunAsync(Today, Cancellation);
 
-        (await automatic.OverdueWarningAsync(Today, Cancellation)).Should().Contain("can't look in its backups folder").And.Contain("another Windows user");
+        (await automatic.OverdueWarningAsync(Today, Cancellation)).Should().Contain("cannot look in its backups folder").And.Contain("another Windows user");
     }
 
     [Test]
@@ -318,7 +318,7 @@ public sealed class AutomaticBackupsTests : IDisposable
         changes.Should().Be(2);
     }
 
-    // What an app that words its dates its own way says: TinapayanSMS, in the style the shop picked.
+    // What an app that words its dates its own way says: TinapayanSMS, in the style the business picked.
     [Test]
     public async Task An_apps_own_dates_and_the_place_its_backups_are_go_into_what_is_said()
     {
@@ -328,7 +328,7 @@ public sealed class AutomaticBackupsTests : IDisposable
         await automatic.RunAsync(Today, Cancellation);
 
         (await automatic.OverdueWarningAsync(Today, Cancellation)).Should()
-            .Contain("from 20/10/2026").And.Contain("backup of 29/10 wasn't taken").And.Contain("The Server tab lists the backups");
+            .Contain("from 20/10/2026").And.Contain("backup of 29/10 was not taken").And.Contain("The Server tab lists the backups");
     }
 
     [Test]
@@ -341,7 +341,7 @@ public sealed class AutomaticBackupsTests : IDisposable
 
         backups.Refusal = new PostgresFailure("no password supplied");
         await automatic.RunAsync(Today.AddDays(1), Cancellation);
-        _log.Lines[^1].Should().Contain("Couldn't take the day's automatic backup").And.Contain("no password supplied");
+        _log.Lines[^1].Should().Contain("Could not take the day's automatic backup").And.Contain("no password supplied");
     }
 
     private readonly LogLines _log = new();

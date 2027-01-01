@@ -51,11 +51,11 @@ public class VimKeysStateTests
     }
 
     [Test]
-    [Arguments("w", "There's nothing to save on this screen.")]
-    [Arguments("new", "There's nothing to start here.")]
-    [Arguments("delete", "There's nothing to delete on this screen.")]
-    [Arguments("e pandesal", "There's no list to open from on this screen.")]
-    [Arguments("print", "There's nothing to print on this screen.")]
+    [Arguments("w", "There is nothing to save on this screen.")]
+    [Arguments("new", "There is nothing to start here.")]
+    [Arguments("delete", "There is nothing to delete on this screen.")]
+    [Arguments("e pandesal", "There is no list to open from on this screen.")]
+    [Arguments("print", "There is nothing to print on this screen.")]
     public async Task A_record_command_needs_a_screen_of_records(string line, string message)
     {
         await using var context = AppServices.NewContext();
@@ -76,8 +76,8 @@ public class VimKeysStateTests
         keys.Show(screen);
 
         // Nothing is open and nothing has been typed: Save and Delete have nothing to act on, and no name matches.
-        keys.Run("w").Message.Should().Be("There's nothing to save.");
-        keys.Run("delete").Message.Should().Be("There's nothing to delete.");
+        keys.Run("w").Message.Should().Be("There is nothing to save.");
+        keys.Run("delete").Message.Should().Be("There is nothing to delete.");
         keys.Run("e pandesal").Message.Should().Be("Nothing on this screen is named “pandesal”.");
 
         screen.CanSave = true;
@@ -96,7 +96,7 @@ public class VimKeysStateTests
         var screen = new TestRecordScreen();
         keys.Show(screen);
 
-        keys.Run("print").Message.Should().Be("There's nothing to print yet.");
+        keys.Run("print").Message.Should().Be("There is nothing to print yet.");
 
         screen.CanPrint = true;
         keys.Run("print").Should().Be(new VimCommandResult());

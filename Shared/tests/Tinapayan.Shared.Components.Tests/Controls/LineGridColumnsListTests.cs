@@ -95,8 +95,8 @@ public class LineGridColumnsListTests
         _kept.Should().Equal("hide\tCost");
 
         Headings(Render(context, _kept)).Should().Equal("Item", "Category");
-        Headings(Render(context, ["hide\tItem", "hide\tGone", "hide", "hide\tCost"])).Should().Equal(["Item", "Category"], "one that can't be hidden shows, whatever was kept");
-        Headings(Render(context, _kept, list: null)).Should().Equal(["Item", "Category", "Cost"], "with no list there'd be no way to bring it back");
+        Headings(Render(context, ["hide\tItem", "hide\tGone", "hide", "hide\tCost"])).Should().Equal(["Item", "Category"], "one that cannot be hidden shows, whatever was kept");
+        Headings(Render(context, _kept, list: null)).Should().Equal(["Item", "Category", "Cost"], "with no list there would be no way to bring it back");
     }
 
     [Test]

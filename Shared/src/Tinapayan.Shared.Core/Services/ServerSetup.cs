@@ -48,25 +48,25 @@ public sealed class ServerSetup(IServerAccount account, string app) : IServerSet
     public string? WhatToDo(ServerAccess? access) => access switch
     {
         ServerAccess.NotAnswering when OtherPc is { } off =>
-            $"The database is on {off}, which isn't answering ({Server}). Check that {off} is on and on the "
-            + "shop's network, and that its PostgreSQL service (postgresql-x64-19) is running. Then press Try Again.",
+            $"The database is on {off}, which is not answering ({Server}). Check that {off} is on and on the "
+            + "business's network, and that its PostgreSQL service (postgresql-x64-19) is running. Then press Try Again.",
         ServerAccess.NotAnswering =>
-            $"PostgreSQL isn't answering on this PC ({Server}). If it isn't installed yet, install "
+            $"PostgreSQL is not answering on this computer ({Server}). If it is not installed yet, install "
             + "PostgreSQL 19. If it is, start its service (postgresql-x64-19) in Windows' Services. Then press Try Again.",
         ServerAccess.NotLetIn =>
-            $"The database is on {OtherPc}, which doesn't let the shop's other PCs in. On {OtherPc}, run "
-            + $"{app}'s setup and choose to let the other PCs use its database. Then press Try Again here.",
+            $"The database is on {OtherPc}, which does not give the business's other computers access. On {OtherPc}, run "
+            + $"{app}'s setup and choose to allow the other computers to use its database. Then press Try Again here.",
         _ => null,
     };
 
     public string WhatIsAsked(bool needsRolePassword) => (OtherPc, needsRolePassword) switch
     {
-        ({ } pc, _) => $"{app}'s database is on {pc}. Type the password of the app's account there, {Role}, to keep it for this Windows user: "
-            + $"it's in the pgpass.conf (in %APPDATA%\\postgresql) of the Windows user who set {app} up on {pc}.",
-        (_, true) => $"{app}'s account on PostgreSQL, {Role}, is there already: another Windows user of this PC set it up. "
+        ({ } pc, _) => $"{app}'s database is on {pc}. Type the password of the application's account there, {Role}, to keep it for this Windows user: "
+            + $"it is in the pgpass.conf (in %APPDATA%\\postgresql) of the Windows user who set {app} up on {pc}.",
+        (_, true) => $"{app}'s account on PostgreSQL, {Role}, is there already: another Windows user of this computer set it up. "
             + "Type its password, which is in that user's pgpass.conf (in %APPDATA%\\postgresql), to keep it for you too.",
-        _ => $"{app} can't sign in to PostgreSQL on this PC yet. Type the password of PostgreSQL's postgres account, chosen when PostgreSQL was installed: "
-            + $"the app then makes its own account there ({Role}) and keeps its password for this Windows user.",
+        _ => $"{app} cannot sign in to PostgreSQL on this computer yet. Type the password of PostgreSQL's postgres account, chosen when PostgreSQL was installed: "
+            + $"the application then makes its own account there ({Role}) and keeps its password for this Windows user.",
     };
 
     public Task<ServerAccess> CheckAsync(CancellationToken cancellationToken) => account.CheckAsync(cancellationToken);

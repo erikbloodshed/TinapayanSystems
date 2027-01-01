@@ -49,7 +49,7 @@ public sealed class FileDialogs : IFileDialogs
     private static void OverWindow(object picker)
     {
         var window = (Application.Current?.Windows is [var first, ..] ? first.Handler?.PlatformView : null) as Microsoft.UI.Xaml.Window
-            ?? throw new InvalidOperationException("The app has no window to show the dialog over.");
+            ?? throw new InvalidOperationException("The application has no window to show the dialog over.");
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(window));
     }
 }

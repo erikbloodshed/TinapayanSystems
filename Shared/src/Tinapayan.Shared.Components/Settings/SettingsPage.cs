@@ -3,8 +3,8 @@ namespace Tinapayan.Shared.Components.Settings;
 /// <summary>The groups every app's Settings lists its pages in, in this order (docs/adr/0013-settings-in-groups.md).</summary>
 public enum SettingsGroup
 {
-    /// <summary>How the shop works: its rates, its printouts.</summary>
-    Shop,
+    /// <summary>How the business works: its rates, its printouts.</summary>
+    Business,
 
     /// <summary>The lists the screens pick from.</summary>
     Lists,
@@ -12,7 +12,7 @@ public enum SettingsGroup
     /// <summary>What's one person's own.</summary>
     Personal,
 
-    /// <summary>The shop's other apps.</summary>
+    /// <summary>The business's other apps.</summary>
     Connections,
 
     /// <summary>Who gets in, the data's safety, and the app itself.</summary>

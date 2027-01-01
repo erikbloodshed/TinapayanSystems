@@ -56,7 +56,7 @@ public class AppLockTests
         clock.Advance(TimeSpan.FromMinutes(1));
         appLock.CheckIdle().Should().BeTrue();
         appLock.IsLocked.Should().BeTrue();
-        appLock.CheckIdle().Should().BeFalse("it's locked already");
+        appLock.CheckIdle().Should().BeFalse("it is locked already");
     }
 
     [Test]

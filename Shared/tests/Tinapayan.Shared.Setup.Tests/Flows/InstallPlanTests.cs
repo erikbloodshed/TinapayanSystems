@@ -11,8 +11,8 @@ public class InstallPlanTests
 {
     private static InstallPlan Plan(Machine machine, SetupAnswers answers, bool uninstall = false)
     {
-        var flow = new SetupFlow(machine, uninstall, InstallIdentity.Shop(TestApps.WithApi));
-        return InstallPlanRules.For(machine, flow.Action(answers), flow.Choose(answers, new FakeHost()), InstallIdentity.Shop(TestApps.WithApi));
+        var flow = new SetupFlow(machine, uninstall, InstallIdentity.Live(TestApps.WithApi));
+        return InstallPlanRules.For(machine, flow.Action(answers), flow.Choose(answers, new FakeHost()), InstallIdentity.Live(TestApps.WithApi));
     }
 
     private static IEnumerable<StepKind> Kinds(InstallPlan plan) => plan.Steps.Select(step => step.Kind);
@@ -20,14 +20,14 @@ public class InstallPlanTests
     [Test]
     public void Each_run_is_headed_by_what_it_does_to_TinapayanCafe()
     {
-        InstallPlanRules.Heading(SetupAction.Install, Machines.Bare, InstallIdentity.Shop(TestApps.WithApi)).Should().Be("Installing TinapayanCafe 1.0.40");
-        InstallPlanRules.Heading(SetupAction.Update, Machines.Installed, InstallIdentity.Shop(TestApps.WithApi)).Should().Be("Updating TinapayanCafe 1.0.33 to 1.0.40");
-        InstallPlanRules.Heading(SetupAction.Update, Machines.Installed with { InstalledVersion = "1.0.40" }, InstallIdentity.Shop(TestApps.WithApi))
-            .Should().Be("Taking over TinapayanCafe 1.0.40 from its MSI", "the MSI's own version isn't updated to itself");
-        InstallPlanRules.Heading(SetupAction.Repair, Machines.SetUp, InstallIdentity.Shop(TestApps.WithApi)).Should().Be("Repairing TinapayanCafe 1.0.40");
-        InstallPlanRules.Heading(SetupAction.Uninstall, Machines.SetUp, InstallIdentity.Shop(TestApps.WithApi)).Should().Be("Removing TinapayanCafe 1.0.40",
+        InstallPlanRules.Heading(SetupAction.Install, Machines.Bare, InstallIdentity.Live(TestApps.WithApi)).Should().Be("Installing TinapayanCafe 1.0.40");
+        InstallPlanRules.Heading(SetupAction.Update, Machines.Installed, InstallIdentity.Live(TestApps.WithApi)).Should().Be("Updating TinapayanCafe 1.0.33 to 1.0.40");
+        InstallPlanRules.Heading(SetupAction.Update, Machines.Installed with { InstalledVersion = "1.0.40" }, InstallIdentity.Live(TestApps.WithApi))
+            .Should().Be("Taking over TinapayanCafe 1.0.40 from its MSI", "the MSI's own version is not updated to itself");
+        InstallPlanRules.Heading(SetupAction.Repair, Machines.SetUp, InstallIdentity.Live(TestApps.WithApi)).Should().Be("Repairing TinapayanCafe 1.0.40");
+        InstallPlanRules.Heading(SetupAction.Uninstall, Machines.SetUp, InstallIdentity.Live(TestApps.WithApi)).Should().Be("Removing TinapayanCafe 1.0.40",
             "an uninstall headed \"Installing\" reads as the wrong thing happening");
-        InstallPlanRules.Heading(SetupAction.RemoveApi, Machines.SetUpWithApi, InstallIdentity.Shop(TestApps.WithApi)).Should().Be("Taking the Price API off this PC");
+        InstallPlanRules.Heading(SetupAction.RemoveApi, Machines.SetUpWithApi, InstallIdentity.Live(TestApps.WithApi)).Should().Be("Removing the Price API from this computer");
     }
 
     [Test]
@@ -88,7 +88,7 @@ public class InstallPlanTests
         Kinds(plan).Should().NotContain([StepKind.SetUpDatabase, StepKind.SetUpApi], "the roles keep their passwords, and the API its key");
         plan.Steps.Single(step => step.Kind == StepKind.CopyDatabase).Title.Should().Be("Copying TinapayanCafe's section of tinapayan aside, in case the update fails");
         plan.Steps.Single(step => step.Kind == StepKind.UpdateDatabase).Title
-            .Should().Be("Bringing tinapayan up to this version, with TinapayanCafe's data from tinapayancafe where it's still there (a backup first)");
+            .Should().Be("Bringing tinapayan up to this version, with TinapayanCafe's data from tinapayancafe where it is still there (a backup first)");
     }
 
     [Test]
@@ -118,7 +118,7 @@ public class InstallPlanTests
         plan.Prerequisites.Select(step => step.Package).Should().Contain(SetupPackages.PostgreSql);
         Kinds(plan).Should().Contain([StepKind.SetUpDatabase, StepKind.MakeSection, StepKind.SetUpApi, StepKind.ReaderAccess]);
         plan.Choices.PasswordSource.Should().Be(PasswordSource.Kept);
-        plan.Choices.PostgresPassword.Should().BeNull("the kept one is read where it's kept, never passed on");
+        plan.Choices.PostgresPassword.Should().BeNull("the kept one is read where it is kept, never passed on");
     }
 
     [Test]
@@ -149,7 +149,7 @@ public class InstallPlanTests
         var plan = Plan(machine, new SetupAnswers { Change = SetupAction.AddApi, PostgresPassword = "typed", PostgresPasswordChecked = true });
 
         Kinds(plan).Should().Contain(StepKind.ReaderAccess).And.NotContain(StepKind.SetUpApi);
-        plan.Choices.PasswordSource.Should().Be(PasswordSource.Ask, "it's postgres that lets it");
+        plan.Choices.PasswordSource.Should().Be(PasswordSource.Ask, "it is postgres that lets it");
     }
 
     [Test]
@@ -197,7 +197,7 @@ public class InstallPlanTests
                 StepKind.Shortcuts, StepKind.UninstallEntry, StepKind.KeepOtherPcsOut], "the data it held before is closed to the others");
 
         Kinds(Plan(Machines.Installed with { DatabaseServer = "office-pc" }, new SetupAnswers())).Should()
-            .NotContain([StepKind.CopyDatabase, StepKind.UpdateDatabase, StepKind.MakeSection, StepKind.KeepOtherPcsPassword], "the app updates it as it opens");
+            .NotContain([StepKind.CopyDatabase, StepKind.UpdateDatabase, StepKind.MakeSection, StepKind.KeepOtherPcsPassword], "the application updates it as it opens");
     }
 
     [Test]
@@ -223,10 +223,10 @@ public class InstallPlanTests
         Kinds(Plan(Machines.SetUp with { InstalledVersion = "1.0.39", LetsOtherPcsIn = true }, new SetupAnswers())).Should()
             .NotContain([StepKind.LetOtherPcsIn, StepKind.KeepOtherPcsOut], "an update leaves it as it is");
         Kinds(Plan(Machines.Installed with { LetsOtherPcsIn = true, LetsOtherPcsInByScript = true }, new SetupAnswers { PostgresPassword = "typed" })).Should()
-            .Contain(StepKind.LetOtherPcsIn, "the script let them into the database the app has no more");
+            .Contain(StepKind.LetOtherPcsIn, "the script let them into the database the application has no more");
 
-        new SetupFlow(before, uninstall: false, InstallIdentity.Shop(TestApps.WithApi))
+        new SetupFlow(before, uninstall: false, InstallIdentity.Live(TestApps.WithApi))
             .Unattended(new UnattendedRequest(false, false, null, null, null), out var unsaid).Should().BeNull();
-        unsaid.Place.Should().Be(DatabasePlace.ThisPcForOthers, "IT's run that doesn't say leaves them in");
+        unsaid.Place.Should().Be(DatabasePlace.ThisPcForOthers, "IT's run that does not say leaves them in");
     }
 }

@@ -49,7 +49,7 @@ public static class SetupProgram
         {
             Terminal.Problem($"Setup stopped: {unexpected.Message}");
             Terminal.Log(unexpected.ToString());
-            Terminal.End($"What it did is in {Terminal.LogFile}. Run setup again: it finishes or puts back what this one left.", failed: true);
+            Terminal.End($"What it did is in {Terminal.LogFile}. Run setup again: it completes or reverses what this run left.", failed: true);
             code = ExitCodes.Failed;
         }
         finally

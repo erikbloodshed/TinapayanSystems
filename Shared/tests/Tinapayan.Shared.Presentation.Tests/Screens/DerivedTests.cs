@@ -42,7 +42,7 @@ public class DerivedTests
     public void The_screen_is_told_once_a_figure_it_read_goes_stale_not_on_every_change()
     {
         _figure.Invalidate();
-        _told.Should().Be(0, "nothing showed it, so there's nothing to draw again");
+        _told.Should().Be(0, "nothing showed it, so there is nothing to draw again");
 
         _ = _figure.Value;
         _figure.Invalidate();

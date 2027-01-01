@@ -149,7 +149,7 @@ public static class VimKeymap
         new("K", VimAction.PreviousControl, Controls, "Previous control"),
 
         // Anywhere.
-        new("Esc", VimAction.None, VimContexts.Anywhere, "Stop typing, keeping what's typed; or drop a half-typed key"),
+        new("Esc", VimAction.None, VimContexts.Anywhere, "Stop typing, keeping what is typed; or drop a half-typed key"),
         new("Ctrl+[", VimAction.None, VimContexts.Anywhere, "Esc, as in Vim"),
         new("Ctrl+J", VimAction.None, Controls | VimContexts.Table, "Down an open dropdown or suggestion list"),
         new("Ctrl+K", VimAction.None, Controls | VimContexts.Table, "Up an open dropdown or suggestion list (Ctrl+P too, as in Vim)"),
@@ -161,7 +161,7 @@ public static class VimKeymap
         new("L", VimAction.Forward, VimContexts.Anywhere, "Forward, as the browser's Forward"),
         new("u", VimAction.Undo, VimContexts.Anywhere, "Undo, as Ctrl+Z"),
         new("Ctrl+R", VimAction.Redo, VimContexts.Anywhere, "Redo, as Ctrl+Y"),
-        new("Ctrl+R =", VimAction.None, VimContexts.Field | VimContexts.Table, "While typing: work out a sum such as 5*(2+3), Enter types the answer"),
+        new("Ctrl+R =", VimAction.None, VimContexts.Field | VimContexts.Table, "While typing: calculate an expression such as 5*(2+3), Enter types the answer"),
         new(":", VimAction.CommandLine, VimContexts.Anywhere, "Type a command (Save, open by name…)"),
         new("?", VimAction.CheatSheet, VimContexts.Anywhere, "These keys"),
     ];

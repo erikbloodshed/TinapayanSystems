@@ -12,8 +12,8 @@ public class InstallPlanTests
 {
     private static InstallPlan Plan(Machine machine, SetupAnswers answers, bool uninstall = false)
     {
-        var flow = new SetupFlow(machine, uninstall, TinapayanMMSApp.Shop);
-        return InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, new FakeHost()), TinapayanMMSApp.Shop);
+        var flow = new SetupFlow(machine, uninstall, TinapayanMMSApp.Live);
+        return InstallPlanRules.For(machine, flow.Action(answers), flow.RoleAfter(answers), flow.Choose(answers, new FakeHost()), TinapayanMMSApp.Live);
     }
 
     private static IEnumerable<StepKind> Kinds(InstallPlan plan) => plan.Steps.Select(step => step.Kind);

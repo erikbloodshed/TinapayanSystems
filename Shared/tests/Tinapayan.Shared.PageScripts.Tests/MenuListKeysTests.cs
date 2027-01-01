@@ -20,7 +20,7 @@ public sealed class MenuListKeysTests(EdgeBrowser edge)
                 <button id="branch">branch_2</button>
                 <button id="old" disabled>old</button>
                 <button id="practice">practice</button>
-                <button id="shop">shop</button>
+                <button id="business">business</button>
             </div>
         </div>
         <button id="outside">outside</button>
@@ -28,11 +28,11 @@ public sealed class MenuListKeysTests(EdgeBrowser edge)
 
     [Test]
     [Arguments(new[] { "ArrowDown" }, "branch")]
-    [Arguments(new[] { "ArrowUp" }, "shop")]
+    [Arguments(new[] { "ArrowUp" }, "business")]
     [Arguments(new[] { "ArrowDown", "ArrowDown" }, "practice")]
     [Arguments(new[] { "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown" }, "branch")]
-    [Arguments(new[] { "ArrowDown", "ArrowUp" }, "shop")]
-    [Arguments(new[] { "End" }, "shop")]
+    [Arguments(new[] { "ArrowDown", "ArrowUp" }, "business")]
+    [Arguments(new[] { "End" }, "business")]
     [Arguments(new[] { "End", "Home" }, "branch")]
     public async Task The_arrows_Home_and_End_move_among_the_lists_buttons_going_round_past_a_disabled_one(string[] keys, string lands)
     {

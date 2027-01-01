@@ -18,7 +18,7 @@ public static class PasswordRules
 
     public const int MaxLength = 128;
 
-    /// <summary>PBKDF2 iterations for a new hash: OWASP's figure for HMAC-SHA256, a third of a second on the shop's PC.</summary>
+    /// <summary>PBKDF2 iterations for a new hash: OWASP's figure for HMAC-SHA256, a third of a second on the business's PC.</summary>
     public const int Iterations = 600_000;
 
     public const int SaltBytes = 16;
@@ -50,7 +50,7 @@ public static class PasswordRules
     {
         if (!string.Equals(password, confirmation, StringComparison.Ordinal))
         {
-            throw new BusinessRuleException("The two passwords aren't the same: type the new one again in both boxes.");
+            throw new BusinessRuleException("The two passwords are not the same: type the new one again in both boxes.");
         }
     }
 

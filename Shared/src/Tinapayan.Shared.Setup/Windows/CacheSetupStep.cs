@@ -52,7 +52,7 @@ public sealed class CacheSetupStep(InstallIdentity identity, string version, str
 /// <param name="Copy">The copy in the rollback folder; null when there was no copy of setup there.</param>
 public sealed record PutBackCachedSetupUndo(string Path, string? Copy) : UndoAction
 {
-    public override string Describe() => Copy is null ? $"Took away {Path}" : $"Put {Path} back as it was";
+    public override string Describe() => Copy is null ? $"Removed {Path}" : $"Restored {Path} to its previous state";
 
     public override Task UndoAsync(TransactionContext context, CancellationToken ct)
     {
@@ -82,7 +82,7 @@ public sealed record PutBackCachedSetupUndo(string Path, string? Copy) : UndoAct
 /// <summary>Once the install is kept, the copies of setup's other versions go: only the one installed rolls it back.</summary>
 public sealed record DeleteOtherCachedSetupsCommit(string SetupFolder, string Version) : CommitAction
 {
-    public override string Describe() => "Took away setup's copies of other versions";
+    public override string Describe() => "Removed setup's copies of other versions";
 
     public override Task CommitAsync(TransactionContext context, CancellationToken ct)
     {
@@ -127,7 +127,7 @@ public sealed partial record RemoveCachedSetupCommit(string Folder) : CommitActi
 
     private const uint DelayUntilReboot = 0x4;
 
-    public override string Describe() => $"Took away {Folder}, setup's copy of itself";
+    public override string Describe() => $"Removed {Folder}, setup's copy of itself";
 
     public override Task CommitAsync(TransactionContext context, CancellationToken ct)
     {
@@ -159,7 +159,7 @@ public sealed partial record RemoveCachedSetupCommit(string Folder) : CommitActi
         {
             if (!MoveFileExW(path, null, DelayUntilReboot))
             {
-                throw new IOException($"Couldn't have Windows take away {path} as it next starts (error {Marshal.GetLastPInvokeError()}).");
+                throw new IOException($"Could not have Windows remove {path} as it next starts (error {Marshal.GetLastPInvokeError()}).");
             }
         }
 

@@ -64,6 +64,6 @@ public sealed class ShortcutTests(EdgeBrowser edge)
         (await page.EvaluateAsync<bool>(LeaveIsQuestioned)).Should().BeTrue();
 
         await page.EvaluateAsync("tinapayan.setLeaveWarning(false)");
-        (await page.EvaluateAsync<bool>(LeaveIsQuestioned)).Should().BeFalse("turning it on twice registered it once, so once off it's gone");
+        (await page.EvaluateAsync<bool>(LeaveIsQuestioned)).Should().BeFalse("turning it on twice registered it once, so once off it has gone");
     }
 }

@@ -52,7 +52,7 @@ public sealed class InstallationSettingsTests
             .Build();
 
         new NpgsqlConnectionStringBuilder(settings.GetConnectionString("Default")).Database
-            .Should().Be("a_copy", "the app's ConnectionStrings__Default, as a check on a copy of the data sets it, comes after");
+            .Should().Be("a_copy", "the application's ConnectionStrings__Default, as a check on a copy of the data sets it, comes after");
     }
 
     [Test]

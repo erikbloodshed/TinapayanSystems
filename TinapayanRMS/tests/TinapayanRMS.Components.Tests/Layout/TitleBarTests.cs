@@ -32,7 +32,7 @@ public class TitleBarTests
         await using var context = AppServices.NewContext().RenderingAsTheWebView();
         var databases = context.Services.GetRequiredService<InMemoryDatabases>();
 
-        context.Render<TitleBar>().FindAll(".titlebar-database").Should().BeEmpty("the installed database is the shop's own");
+        context.Render<TitleBar>().FindAll(".titlebar-database").Should().BeEmpty("the installed database is the business's own");
 
         databases.OpenName = "practice";
         var bar = context.Render<TitleBar>();

@@ -29,8 +29,8 @@ public class BackupBannersTests
         await using var context = NewContext(Fine, out var server);
         var banners = context.Render<BackupBanners>();
 
-        server.Tell(Fine with { Warning = "Automatic backups aren't working." });
-        await banners.WaitForAssertionAsync(() => banners.Find("#backup-banner").TextContent.Should().Contain("aren't working"));
+        server.Tell(Fine with { Warning = "Automatic backups are not working." });
+        await banners.WaitForAssertionAsync(() => banners.Find("#backup-banner").TextContent.Should().Contain("are not working"));
 
         server.Tell(Fine);
         await banners.WaitForAssertionAsync(() => banners.FindAll("#backup-banner").Should().BeEmpty());
@@ -60,7 +60,7 @@ public class BackupBannersTests
     [Test]
     public async Task Only_an_administrator_is_told_and_the_server_isnt_asked_for_anyone_else()
     {
-        await using var context = NewContext(Fine with { CopyFolder = null, Warning = "Automatic backups aren't working." }, out var server);
+        await using var context = NewContext(Fine with { CopyFolder = null, Warning = "Automatic backups are not working." }, out var server);
         context.SignedInAs(new SignedInUser(2, "ben", "Ben", false, []));
         var asked = server.Asked;
 

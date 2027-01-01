@@ -75,7 +75,7 @@ public static class UnhandledFailures
         }
         catch (Exception ex)
         {
-            logger.Warning(ex, "Couldn't show a failure nothing on the screen caught");
+            logger.Warning(ex, "Could not show a failure nothing on the screen caught");
         }
     }
 
@@ -83,7 +83,7 @@ public static class UnhandledFailures
     public static void LogUnhandled(ILogger logger, object? exception, bool terminating) =>
         logger.Fatal(
             exception as Exception,
-            "An exception nothing caught (the app is ending: {Ending}): {Thrown}",
+            "An exception nothing caught (the application is ending: {Ending}): {Thrown}",
             terminating,
             exception?.GetType().Name);
 

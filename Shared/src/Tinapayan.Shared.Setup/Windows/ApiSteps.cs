@@ -37,7 +37,7 @@ public static class ApiSettings
 
     /// <summary>
     /// The settings with the key (the one there, or <paramref name="newKey"/>) and the install's reader role set,
-    /// everything else in them kept; a test copy's own port (the shop's is the one beside the app's API, 5290).
+    /// everything else in them kept; a test copy's own port (the business's is the one beside the app's API, 5290).
     /// </summary>
     public static byte[] Json(string dataFolder, InstallIdentity identity, string newKey, out bool keyMade)
     {
@@ -46,7 +46,7 @@ public static class ApiSettings
         keyMade = KeyOf(api, dataFolder) is null;
         Section(settings, api.SettingsSection)["Key"] = keyMade ? newKey : KeyOf(api, dataFolder);
         Section(settings, "Database")["ReadOnlyUser"] = identity.ReaderRole;
-        if (!identity.IsShop)
+        if (!identity.IsLive)
         {
             var endpoints = Section(Section(settings, "Kestrel"), "Endpoints");
             Section(endpoints, "Http")["Url"] = $"http://*:{identity.Port.ToString(CultureInfo.InvariantCulture)}";
@@ -87,7 +87,7 @@ public static class ApiSettings
         }
         catch (JsonException)
         {
-            throw new InvalidOperationException($"{file} isn't JSON setup can read: put it right or delete it, then run setup again.");
+            throw new InvalidOperationException($"{file} is not JSON setup can read: correct it or delete it, then run setup again.");
         }
     }
 }
@@ -96,7 +96,7 @@ public static class ApiSettings
 /// The app's API set up (the repository's docs/adr/0003), as New-DatabaseReader.ps1 and the app's own script do it by hand: its
 /// reader role (the install's own, made as postgres where it isn't there, given a new password and no right to write; what
 /// it may read is <see cref="ReaderAccessStep"/>'s), its data folder kept for administrators and its service (the logs its service writes, everyone may read),
-/// its settings with its key (a new one where it had none, shown once at the end, for the shop's other apps) and the
+/// its settings with its key (a new one where it had none, shown once at the end, for the business's other apps) and the
 /// role's password in its own pgpass.conf. Undone by dropping the role it made (or giving it back its old password) and
 /// putting the folder back as it was.
 /// </summary>
@@ -104,7 +104,7 @@ public sealed class SetUpApiStep(InstallIdentity identity, PostgresTarget superu
 {
     public string Title => title;
 
-    /// <summary>The key made, where the app's API had none: shown once, for the shop's other apps.</summary>
+    /// <summary>The key made, where the app's API had none: shown once, for the business's other apps.</summary>
     public string? NewKey { get; private set; }
 
     public async Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct)
@@ -197,7 +197,7 @@ public sealed class CheckApiStep(InstallIdentity identity, string version, Func<
             {
                 throw new TimeoutException(answered is not null
                     ? $"The {identity.ApiTitle} answers as {answered}, not {version}."
-                    : ServiceLog.Explain($"The {identity.ApiTitle} didn't answer at {address} within {WaitFor.TotalMinutes:0} minutes: {said}", identity.ServiceDataFolder, context));
+                    : ServiceLog.Explain($"The {identity.ApiTitle} did not answer at {address} within {WaitFor.TotalMinutes:0} minutes: {said}", identity.ServiceDataFolder, context));
             }
 
             detail?.Report(answered is null ? "waiting for it to answer" : $"it answers as {answered}");
@@ -221,7 +221,7 @@ public sealed class CheckApiStep(InstallIdentity identity, string version, Func<
 
             return json.RootElement.TryGetProperty(versionField, out var version) && version.ValueKind == JsonValueKind.String
                 ? (status, version.GetString(), "")
-                : (status, "an earlier version (it doesn't say which)", "");
+                : (status, "an earlier version (it does not say which)", "");
         }
         catch (Exception failed) when (failed is HttpRequestException or TaskCanceledException or JsonException && !ct.IsCancellationRequested)
         {

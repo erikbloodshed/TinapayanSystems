@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The window of the shop's apps (docs/adr/0007-shared-components.md): a .NET MAUI window with the page's own title bar over a
+  <!-- The window of the business's apps (docs/adr/0007-shared-components.md): a .NET MAUI window with the page's own title bar over a
        WebView2, one copy of the app at a time, its file dialogs, printing and PDFs, and how it starts and ends. Windows only,
        and nothing of an app's. -->
   <PropertyGroup>

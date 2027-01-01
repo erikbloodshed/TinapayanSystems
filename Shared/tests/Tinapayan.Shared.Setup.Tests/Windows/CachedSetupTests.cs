@@ -53,7 +53,7 @@ public class CachedSetupTests : IDisposable
             await new PutBackCachedSetupUndo(Cached, copy).UndoAsync(Context(), Cancellation);
         }
 
-        File.ReadAllText(Cached).Should().Be("setup 1.0.200, rebuilt", "Apps & features ran it, and it can't be written while it runs");
+        File.ReadAllText(Cached).Should().Be("setup 1.0.200, rebuilt", "Apps & features ran it, and it cannot be written while it runs");
         await new PutBackCachedSetupUndo(Cached, copy).UndoAsync(Context(), Cancellation);
         File.ReadAllText(Cached).Should().Be("setup 1.0.200, as it was");
     }

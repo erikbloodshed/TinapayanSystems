@@ -30,7 +30,7 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
     public void Another_drivers_error_with_no_fields_is_read_by_its_code_alone()
     {
         Failure.Of(new OtherDriverException("23505", "duplicate key"))
-            .Should().Be(new Failure("That's already there, and it can only be there once.", IsRejection: true), "no index name to say which");
+            .Should().Be(new Failure("That is already there, and it can only be there once.", IsRejection: true), "no index name to say which");
         Failure.Of(new OtherDriverException("XX000", "XX000: boom"))
             .Should().Be(new Failure("The database reported a problem: XX000: boom", IsRejection: false), "no server text, so its message as it is");
         Failure.Of(new OtherDriverException(sqlState: null, "connection lost"))
@@ -98,7 +98,7 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
 
         var failure = await FailureOfAsync(() => AddPartAsync(dry.Id, grams: -1m));
 
-        failure.Text.Should().Be("One of the values isn't allowed, so the change wasn't saved.");
+        failure.Text.Should().Be("One of the values is not allowed, so the change was not saved.");
     }
 
     [Test]
@@ -242,7 +242,7 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
     {
         var failure = Failure.Of(new IOException("There is not enough space on the disk." + Environment.NewLine + "   at Somewhere()"));
 
-        failure.Should().Be(new Failure("Couldn't read or write the file: There is not enough space on the disk.", IsRejection: true));
+        failure.Should().Be(new Failure("Could not read or write the file: There is not enough space on the disk.", IsRejection: true));
     }
 
     [Test]
@@ -267,7 +267,7 @@ public class FailureTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
     {
         var failure = Failure.Of(new InvalidOperationException("Sequence contains no elements" + Environment.NewLine + "   at Somewhere()"));
 
-        failure.Text.Should().Be("Something went wrong, and the details went to the log: Sequence contains no elements");
+        failure.Text.Should().Be("An error occurred. The details are in the log: Sequence contains no elements");
         failure.IsRejection.Should().BeFalse("it's logged as an error, with its stack");
     }
 

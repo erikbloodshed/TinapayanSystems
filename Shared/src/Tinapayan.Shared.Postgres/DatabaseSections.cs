@@ -6,7 +6,7 @@ namespace Tinapayan.Shared.Postgres;
 
 /// <summary>
 /// An app's section of a database: the PostgreSQL schema holding its tables, its collation and EF Core's record of its
-/// updates, so the shop's apps can share one database and each be updated, backed up and restored on its own
+/// updates, so the business's apps can share one database and each be updated, backed up and restored on its own
 /// (the repository's docs/adr/0002). A connection names its section as its Search Path, so nothing else does: no migration,
 /// model or query names a schema. A database from before there were sections has an app's tables in PostgreSQL's own
 /// schema, <see cref="Earlier"/>, which becomes the app's section as it's first opened (<see cref="TakeInAsync"/>).
@@ -16,7 +16,7 @@ public static class DatabaseSections
     /// <summary>The schema every PostgreSQL database has, where each app kept its tables before it had a section.</summary>
     public const string Earlier = "public";
 
-    /// <summary>The database the shop's apps share, each in its section, as their setup makes it (docs/adr/0004).</summary>
+    /// <summary>The database the business's apps share, each in its section, as their setup makes it (docs/adr/0004).</summary>
     public const string Shared = "tinapayan";
 
     /// <summary>EF Core's record of an app's updates, in its section: a section with one is an app's.</summary>

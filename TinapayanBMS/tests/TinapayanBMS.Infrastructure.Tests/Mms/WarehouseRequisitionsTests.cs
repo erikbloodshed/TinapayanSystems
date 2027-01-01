@@ -15,7 +15,7 @@ namespace TinapayanBMS.Infrastructure.Tests.Mms;
 public class WarehouseRequisitionsTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     private static readonly DateTime Now = new(2026, 12, 1, 8, 0, 0);
-    private static readonly MmsUnavailableException Off = new("Couldn't reach MMS Server.");
+    private static readonly MmsUnavailableException Off = new("Could not reach MMS Server.");
     private readonly FakeWarehouse _warehouse = new();
 
     private WarehouseRequisitions Service => new(new RequisitionRepository(CreateDbContextFactory()), _warehouse, new TestClock(Now));

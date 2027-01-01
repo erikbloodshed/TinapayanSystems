@@ -16,7 +16,7 @@ public class TreeNameBoxTests
     private IRenderedComponent<TreeNameBox> Render(BunitContext context) =>
         context.Render<TreeNameBox>(parameters => parameters
             .Add(box => box.InitialText, "Mamon")
-            .Add(box => box.Hint, "What it's called")
+            .Add(box => box.Hint, "What it is called")
             .Add(box => box.SettleTime, TimeSpan.Zero)
             .Add(box => box.OnCommit, (string text) => _committed.Add(text))
             .Add(box => box.OnCancel, () => _cancelled++));
@@ -29,7 +29,7 @@ public class TreeNameBoxTests
         var box = Render(context);
 
         box.Find("input").GetAttribute("value").Should().Be("Mamon");
-        box.Find(".tree-name-box").GetAttribute("data-title").Should().Be("What it's called");
+        box.Find(".tree-name-box").GetAttribute("data-title").Should().Be("What it is called");
         context.JSInterop.VerifyInvoke("tinapayan.showNameBox");
     }
 
@@ -119,7 +119,7 @@ public class TreeNameBoxTests
         await input.FocusAsync(new());
         await input.BlurAsync(new());
 
-        _committed.Should().BeEmpty("a new product isn't saved as \"New product\" by a click on the form or another row");
+        _committed.Should().BeEmpty("a new product is not saved as \"New product\" by a click on the form or another row");
         _cancelled.Should().Be(1);
         context.JSInterop.VerifyNotInvoke("tinapayan.focusClosest");
     }

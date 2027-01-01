@@ -3,10 +3,10 @@ using Tinapayan.Shared.Setup.Terminal;
 
 namespace Tinapayan.Shared.Setup.Tests.Flows;
 
-/// <summary>An app with no API for the shop's others: nothing asks about one, offers one or takes a switch for one.</summary>
+/// <summary>An app with no API for the business's others: nothing asks about one, offers one or takes a switch for one.</summary>
 public class PlainAppTests
 {
-    private static readonly InstallIdentity Plain = InstallIdentity.Shop(TestApps.Plain);
+    private static readonly InstallIdentity Plain = InstallIdentity.Live(TestApps.Plain);
 
     [Test]
     public void A_first_install_asks_the_database_then_to_go_ahead()

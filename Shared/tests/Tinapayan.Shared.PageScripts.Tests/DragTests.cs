@@ -127,7 +127,7 @@ public sealed class DragTests(EdgeBrowser edge)
 
         await page.Page.Mouse.MoveAsync(last.X + 500, last.Y + 40);
         await page.Page.WaitForFunctionAsync("() => document.querySelector('.tree-drag-ghost-caption').hidden");
-        (await page.CallsOfAsync("Over"))[^1].Should().Be("[\"\"]", "beside the list isn't its empty space");
+        (await page.CallsOfAsync("Over"))[^1].Should().Be("[\"\"]", "beside the list is not its empty space");
 
         await page.Page.Mouse.MoveAsync(last.X, last.Y + 40);
         await page.Page.Mouse.UpAsync();
@@ -198,7 +198,7 @@ public sealed class DragTests(EdgeBrowser edge)
         await page.EvaluateAsync("() => { window.clicks = 0; document.addEventListener('click', () => window.clicks++); }");
 
         await page.DragAsync("#tree-product-1", await page.MiddleOfAsync("#tree-product-2"));
-        (await page.EvaluateAsync<int>("window.clicks")).Should().Be(0, "a drop doesn't pick or open the row too");
+        (await page.EvaluateAsync<int>("window.clicks")).Should().Be(0, "a drop does not pick or open the row too");
 
         await page.Page.WaitForTimeoutAsync(450);
         await page.Page.ClickAsync("#tree-product-2");

@@ -68,7 +68,7 @@ public sealed class VimCommandTests(EdgeBrowser edge)
         await page.EvaluateAsync(
             """
             () => {
-                // The page's address as the window's is: the app's addresses are taken from it.
+                // The page's address as the window's is: the application's addresses are taken from it.
                 document.head.prepend(Object.assign(document.createElement("base"), { href: "https://0.0.0.1/" }));
                 window.wentTo = [];
                 window.Blazor = { navigateTo: url => window.wentTo.push(new URL(url).pathname) };
@@ -120,7 +120,7 @@ public sealed class VimCommandTests(EdgeBrowser edge)
     public async Task A_sum_that_cant_be_worked_out_says_why_and_stays_open()
     {
         await using var page = await OpenAsync();
-        await page.EvaluateAsync("""window.dotNetAnswers.EvaluateSum = () => ({ error: "A bracket isn't closed." })""");
+        await page.EvaluateAsync("""window.dotNetAnswers.EvaluateSum = () => ({ error: "A bracket is not closed." })""");
         await page.Page.ClickAsync("#quantity");
 
         await page.Keyboard.PressAsync("Control+r");
@@ -128,7 +128,7 @@ public sealed class VimCommandTests(EdgeBrowser edge)
         await page.Keyboard.TypeAsync("5*(2");
         await page.Keyboard.PressAsync("Enter");
 
-        await page.Page.WaitForFunctionAsync("() => document.querySelector('.vim-sum-error')?.textContent === \"A bracket isn't closed.\"");
+        await page.Page.WaitForFunctionAsync("() => document.querySelector('.vim-sum-error')?.textContent === \"A bracket is not closed.\"");
         (await page.ValueOfAsync("#quantity")).Should().BeEmpty();
         await page.Keyboard.PressAsync("Escape");
         (await page.FocusedIdAsync()).Should().Be("quantity");

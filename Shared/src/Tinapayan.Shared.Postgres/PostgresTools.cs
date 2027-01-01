@@ -29,7 +29,7 @@ public sealed class PostgresTools(string program, string? configuredFolder, Time
     public TimeSpan Timeout { get; set; } = timeout ?? DefaultTimeout;
 
     public string NotFoundText { get; } =
-        "Backups need PostgreSQL's pg_dump and pg_restore, and they weren't found on this computer. Install PostgreSQL's "
+        "Backups need PostgreSQL's pg_dump and pg_restore, and they were not found on this computer. Install PostgreSQL's "
         + $"command-line tools, or set Backups:ToolsFolder in {settingsFile} to the folder that has them.";
 
     private readonly Lazy<string?> _folder = new(() => Find(configuredFolder));

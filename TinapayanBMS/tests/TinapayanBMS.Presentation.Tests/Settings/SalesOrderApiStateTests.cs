@@ -68,7 +68,7 @@ public class SalesOrderApiStateTests(DatabaseFixture fixture) : PersistenceTestB
     public Task An_empty_address_turns_the_link_off_and_asks_nothing() => UiThread.RunAsync(async () =>
     {
         new SmsSettings("http://sales-pc:5291", null).WriteTo(_viewState);
-        _sms.Unavailable = new SmsUnavailableException("Couldn't reach TinapayanSMS.");
+        _sms.Unavailable = new SmsUnavailableException("Could not reach TinapayanSMS.");
         var state = CreateState();
         state.Address = " ";
 

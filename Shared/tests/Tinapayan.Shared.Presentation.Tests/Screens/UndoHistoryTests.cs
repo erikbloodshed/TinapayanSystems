@@ -228,7 +228,7 @@ public class UndoHistoryTests
         form.History.Begin();
         form.Value = "a:y";
         form.History.End(Rebase);
-        form.History.CanUndo.Should().BeFalse("only the part that isn't the user's moved");
+        form.History.CanUndo.Should().BeFalse("only the part that is not the user's moved");
 
         form.History.Begin();
         form.Value = "b:z";
@@ -254,7 +254,7 @@ public class UndoHistoryTests
         form.Value = InCakes(form.Value);
         form.History.RewriteAll(InCakes);
 
-        form.History.IsDirty.Should().BeTrue("the name still isn't what was saved");
+        form.History.IsDirty.Should().BeTrue("the name still is not what was saved");
         form.Undo().Should().BeTrue();
         form.Value.Should().Be("a:cakes");
         form.History.IsDirty.Should().BeFalse("the settled form took the new category too");
@@ -291,7 +291,7 @@ public class UndoHistoryTests
 
         form.Change("one");
 
-        form.History.CanUndo.Should().BeFalse("a load or a restore writing to the form isn't the user's change");
+        form.History.CanUndo.Should().BeFalse("a load or a restore writing to the form is not the user's change");
     }
 
     [Test]
@@ -360,7 +360,7 @@ public class UndoHistoryTests
         form.Change("two");
 
         form.Undo();
-        form.History.IsDirty.Should().BeTrue("it's back at 'one', which was never saved");
+        form.History.IsDirty.Should().BeTrue("it is back at 'one', which was never saved");
 
         form.Undo();
         form.History.IsDirty.Should().BeFalse();

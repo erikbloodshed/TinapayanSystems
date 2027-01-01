@@ -101,14 +101,14 @@ public sealed class ColumnsListTests(EdgeBrowser edge)
             await page.Keyboard.PressAsync(down);
         }
 
-        (await page.FocusedIdAsync()).Should().Be("price", "it's the last");
+        (await page.FocusedIdAsync()).Should().Be("price", "it is the last");
         await page.Keyboard.PressAsync(up);
         (await page.FocusedIdAsync()).Should().Be("stage");
 
         await page.Keyboard.PressAsync("Escape");
         (await IsOpenAsync(page)).Should().BeFalse();
         (await page.FocusedIdAsync()).Should().Be("columns");
-        (await page.EvaluateAsync<string[]>("window.heard")).Should().BeEmpty("the keys are the list's, not for what's around it");
+        (await page.EvaluateAsync<string[]>("window.heard")).Should().BeEmpty("the keys are the list's, not for what is around it");
     }
 
     /// <summary>Closed, it's on the page still: taken for open, it'd have the Vim keys give a field's Ctrl+J to a list there isn't.</summary>

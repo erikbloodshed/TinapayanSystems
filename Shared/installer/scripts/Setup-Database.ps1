@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Sets PostgreSQL up for the app on a new PC: the app's role, this Windows user's password file, and, from a backup,
-    the shop's data.
+    the business's data.
 
 .DESCRIPTION
     Run it on the PC that will hold the app's database, once PostgreSQL 19 is installed (EDB's installer), as the
@@ -13,7 +13,7 @@
       1. As PostgreSQL's postgres superuser (from pgpass.conf, or psql asks for the password chosen when PostgreSQL was
          installed), it creates the app's login role, with a new random password and the right to create
          databases (CREATEDB: a restore and the weekly check of a backup make databases of their own), unless it's there.
-         In tinapayan, the database the shop's apps share, it makes the app's section, which that role alone
+         In tinapayan, the database the business's apps share, it makes the app's section, which that role alone
          opens, and the database too where no app's setup has (the repository's docs/adr/0004).
       2. It puts the role's password in this Windows user's %APPDATA%\postgresql\pgpass.conf, which the app, psql,
          pg_dump and pg_restore read, so no setting holds it. A role made by an earlier run, or for another Windows user,
@@ -65,7 +65,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# What the app is, for this script, which is every app's of the shop's that setup installs (the repository's docs/adr/0003).
+# What the app is, for this script, which is every app's of the business's that setup installs (the repository's docs/adr/0003).
 # Not a default in param(): Windows PowerShell hasn't worked $PSScriptRoot out there when it's run with -File.
 if (-not $AppFile) { $AppFile = Join-Path $PSScriptRoot 'app.psd1' }
 $about = Import-PowerShellDataFile -LiteralPath $AppFile
@@ -81,7 +81,7 @@ $holder = (Get-ItemProperty -LiteralPath "HKLM:\Software\$appName" -Name Databas
 # The installer from before setup wrote this PC here too, by name or as localhost.
 if ($holder -in 'localhost', '127.0.0.1', '::1', '.', $env:COMPUTERNAME) { $holder = $null }
 if ($holder -and $Server -eq 'localhost') {
-    throw "$appName's database is on $holder, where setup made it. For another Windows user of this PC, open ${appName}: it asks for its account's password there."
+    throw "$appName's database is on $holder, where setup made it. For another Windows user of this computer, open ${appName}: it asks for its account's password there."
 }
 
 if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $Role -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
@@ -90,7 +90,7 @@ if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $Role -cnotmatch '^[A-Za
 $psql = Join-Path $PostgresBin 'psql.exe'
 $pgRestore = Join-Path $PostgresBin 'pg_restore.exe'
 foreach ($tool in $psql, $pgRestore) {
-    if (-not (Test-Path -LiteralPath $tool)) { throw "$tool isn't there. Install PostgreSQL 19, or pass -PostgresBin with its bin folder." }
+    if (-not (Test-Path -LiteralPath $tool)) { throw "$tool is not there. Install PostgreSQL 19, or pass -PostgresBin with its bin folder." }
 }
 if ($Backup) { $Backup = (Resolve-Path -LiteralPath $Backup).Path }
 $PgPassFile = [IO.Path]::GetFullPath($PgPassFile)
@@ -146,7 +146,7 @@ function Test-PasswordLine {
 if ((Invoke-AsPostgres "SELECT count(*) FROM pg_roles WHERE rolname = '$Role'") -eq '1') {
     Write-Host "The role $Role is there already: its password stays as it is."
     if (-not (Test-PasswordLine)) {
-        $secure = Read-Host "Type $Role's password (it's in pgpass.conf of the Windows user who first ran this)" -AsSecureString
+        $secure = Read-Host "Type $Role's password (it is in pgpass.conf of the Windows user who first ran this)" -AsSecureString
         $typed = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
         if ($typed -match '[:\\]') { throw 'A password with : or \ in it needs escaping in pgpass.conf: add its line by hand.' }
         Set-PasswordLine $typed
@@ -168,7 +168,7 @@ else {
     Write-Host "Created the role $Role, and put its password in $PgPassFile."
 }
 
-# The database the shop's apps share, and this app's section of it, as setup makes them: postgres's, as whichever app's role
+# The database the business's apps share, and this app's section of it, as setup makes them: postgres's, as whichever app's role
 # made it would own the others' place. A database of the app's own it makes itself, as it opens.
 $shared = $Database -eq 'tinapayan'
 $earlier = $about.EarlierDatabase
@@ -176,7 +176,7 @@ if ($shared) {
     if ((Invoke-AsPostgres "SELECT count(*) FROM pg_database WHERE datname = '$Database'") -ne '1') {
         Invoke-AsPostgres "CREATE DATABASE `"$Database`" TEMPLATE template0 ENCODING 'UTF8'" | Out-Null
         Invoke-AsPostgres "REVOKE ALL ON DATABASE `"$Database`" FROM PUBLIC; REVOKE ALL ON SCHEMA public FROM PUBLIC;" -In $Database | Out-Null
-        Write-Host "Made the database $Database, for the shop's apps."
+        Write-Host "Made the database $Database, for the business's applications."
     }
     Invoke-AsPostgres "SET client_min_messages = warning; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE `"$Database`" TO `"$Role`"; CREATE SCHEMA IF NOT EXISTS $section AUTHORIZATION `"$Role`";" -In $Database | Out-Null
 }
@@ -186,7 +186,7 @@ try {
     Invoke-AsRole 'SELECT 1' | Out-Null
 }
 catch {
-    throw "$Role couldn't sign in to PostgreSQL with the password in $PgPassFile. Put the right one in its line, then run this again. ($($_.Exception.Message))"
+    throw "$Role could not sign in to PostgreSQL with the password in $PgPassFile. Put the right one in its line, then run this again. ($($_.Exception.Message))"
 }
 Write-Host "$Role signs in to PostgreSQL with the password in $PgPassFile."
 
@@ -197,7 +197,7 @@ if ($Backup) {
     # A file pg_restore can't read is refused before anything is made, as the app refuses it.
     $listing = Invoke-Tool $pgRestore @('--list', $Backup)
     if ($listing.ExitCode -ne 0 -or -not ($listing.Output -match 'dbname:')) {
-        throw "$Backup isn't a backup of a whole database, so nothing was restored."
+        throw "$Backup is not a backup of a whole database, so nothing was restored."
     }
 
     # Into the shared database goes a backup of the app's section. One from before it had one goes back as the database it's
@@ -206,7 +206,7 @@ if ($Backup) {
     $into = if ($shared -and -not $isSection) { $earlier } else { $Database }
     $held = if ($shared) { Invoke-AsRole "SELECT count(*) FROM pg_tables WHERE schemaname = '$section'" -In $Database } else { '0' }
     if ($held -ne '0' -or ($into -ne 'tinapayan' -and (Invoke-AsRole "SELECT count(*) FROM pg_database WHERE datname = '$into'") -eq '1')) {
-        throw "$appName's data is in the database $(if ($held -ne '0') { $Database } else { $into }) already, so the backup wasn't restored. To replace it, open $appName and use Restore from File... in Settings > Database, which takes a safety backup first."
+        throw "$appName's data is in the database $(if ($held -ne '0') { $Database } else { $into }) already, so the backup was not restored. To replace it, open $appName and use Restore from File... in Settings > Database, which takes a safety backup first."
     }
 
     Write-Host "Restoring $Backup as $into..."
@@ -219,14 +219,14 @@ if ($Backup) {
     if ($restore.ExitCode -ne 0) {
         if ($into -eq 'tinapayan') { Invoke-AsRole "CREATE SCHEMA IF NOT EXISTS $section" -In $into | Out-Null }
         else { Invoke-AsRole "DROP DATABASE IF EXISTS `"$into`"" | Out-Null }
-        throw "The backup couldn't be restored, so nothing of it was left: $($restore.Output -join ' ')"
+        throw "The backup could not be restored, so nothing of it was left: $($restore.Output -join ' ')"
     }
     if ($into -ne $Database) { Write-Host "Restored. $appName moves it into $Database the first time it opens, after a backup of its own." }
     else { Write-Host "Restored. The first time $appName opens, it brings the data up to its version if the backup is from an earlier one." }
 }
 
 Write-Host ''
-Write-Host "PostgreSQL is ready for $appName's database $Database. Open the app (running its setup first if it isn't installed, with the database $Database)."
+Write-Host "PostgreSQL is ready for $appName's database $Database. Open the application (running its setup first if it is not installed, with the database $Database)."
 if (-not $Backup) {
     Write-Host 'It makes its database, empty, the first time it opens, and asks for a password to set.'
 }

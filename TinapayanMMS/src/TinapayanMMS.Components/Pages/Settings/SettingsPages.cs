@@ -13,7 +13,7 @@ public static class SettingsPages
     private static readonly Func<IServiceProvider, bool> Administrators = services => services.GetRequiredService<CurrentUserState>().IsAdministrator;
 
     public static SettingsPage StockAndPurchasing { get; } = new(
-        "Stock and Purchasing", SettingsGroup.Shop, typeof(Stores),
+        "Stock and Purchasing", SettingsGroup.Business, typeof(Stores),
         "What receiving asks for, and whether stock may go below 0.",
         SettingsReach.Everyone)
     {
@@ -21,7 +21,7 @@ public static class SettingsPages
     };
 
     public static SettingsPage Printing { get; } = new(
-        "Printing", SettingsGroup.Shop, typeof(Printing), "The paper, the shop's heading, and what's on each printout.", SettingsReach.Everyone)
+        "Printing", SettingsGroup.Business, typeof(Printing), "The paper, the shop's heading, and what's on each printout.", SettingsReach.Everyone)
     {
         Holds = ["Paper", "Orientation", "Margins", "Shop Name", "Address Line", "Logo", "Footer Note", "Type Size"],
     };

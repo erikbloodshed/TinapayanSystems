@@ -98,7 +98,7 @@ public class LineGridPicksTests
         Picked(grid).Should().Equal("Butter", "Sugar");
 
         await ClickAsync(grid, "Butter");
-        Picked(grid).Should().Equal(["Butter"], "without Ctrl it's the only one");
+        Picked(grid).Should().Equal(["Butter"], "without Ctrl it is the only one");
     }
 
     [Test]
@@ -113,7 +113,7 @@ public class LineGridPicksTests
         Picked(grid).Should().Equal("Cream", "Eggs", "Flour");
 
         await ClickAsync(grid, "Butter", shift: true);
-        Picked(grid).Should().Equal(["Butter", "Cream"], "it's from the cream still, up this time");
+        Picked(grid).Should().Equal(["Butter", "Cream"], "it is from the cream still, up this time");
 
         await ClickAsync(grid, "Sugar", ctrl: true);
         await ClickAsync(grid, "Eggs", shift: true);
@@ -181,7 +181,7 @@ public class LineGridPicksTests
         await grid.Find("button[aria-label='Filter Category']").ClickAsync(new());
         await grid.FindAll(".line-filter .e-checkbox-wrapper").Single(tick => tick.TextContent.Trim() == "Dairy").QuerySelector("input")!.ChangeAsync(new() { Value = true });
         DrawAgain(grid);
-        _picked.Select(line => line.Item).Should().Equal(["Butter"], "what's done to the lines picked isn't done to one that doesn't show");
+        _picked.Select(line => line.Item).Should().Equal(["Butter"], "what is done to the lines picked is not done to one that does not show");
 
         await grid.FindAll(".line-filter .e-checkbox-wrapper")[0].QuerySelector("input")!.ChangeAsync(new() { Value = true });
         DrawAgain(grid);
@@ -210,7 +210,7 @@ public class LineGridPicksTests
         var grid = context.Render<LineGrid<Line>>(parameters => parameters
             .Add(g => g.Items, _lines).Add(g => g.Columns, _columns).Add(g => g.ReadOnly, true).Add(g => g.RowHeaders, false).Add(g => g.Fills, true)
             .Add(g => g.SelectedItem, null).Add(g => g.SelectedItemChanged, line => picked = line));
-        grid.Find("table").ClassList.Should().Contain("picks-one", "it's how the arrow keys and f know it (app.js, vim.js)");
+        grid.Find("table").ClassList.Should().Contain("picks-one", "it is how the arrow keys and f know it (app.js, vim.js)");
         Stops().Should().Equal("Flour");
 
         await RowOf(grid, "Butter").FocusInAsync(new());
@@ -231,7 +231,7 @@ public class LineGridPicksTests
     {
         await using var context = AppServices.NewContext();
         var grid = Render(context);
-        grid.Find("table").ClassList.Should().Contain("picks-several", "it's how they know to click it (vim.js)");
+        grid.Find("table").ClassList.Should().Contain("picks-several", "it is how they know to click it (vim.js)");
 
         await ClickAsync(grid, "Eggs", times: 0);
         await ClickAsync(grid, "Eggs", times: 0);

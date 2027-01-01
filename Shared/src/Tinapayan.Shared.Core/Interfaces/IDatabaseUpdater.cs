@@ -6,7 +6,7 @@ namespace Tinapayan.Shared.Core.Interfaces;
 /// middle of is put back first (IDatabaseBackups.RecoverInterruptedRestoreAsync), or an update would make a new, empty
 /// database where it should be. Then a database that isn't there yet is made; one behind gets a backup first (BackupKind.BeforeUpdate), then the updates (migrations) it lacks; one a newer
 /// copy has updated, or that isn't the app's, is refused with nothing changed. Where the app's data is still in the database
-/// it had to itself before the shop's apps shared one, it's moved in first (IDatabaseBackups.MoveInAsync).
+/// it had to itself before the business's apps shared one, it's moved in first (IDatabaseBackups.MoveInAsync).
 /// </summary>
 public interface IDatabaseUpdater
 {

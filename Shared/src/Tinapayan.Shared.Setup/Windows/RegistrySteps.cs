@@ -104,7 +104,7 @@ public static class RegistryPlaces
 /// </summary>
 public sealed record RestoreRegistryKeyUndo(RegistryRoot Root, string Path, RegistryKeyData? Key) : UndoAction
 {
-    public override string Describe() => Key is null ? $"Took away the registry key {Path}" : $"Put the registry key {Path} back as it was";
+    public override string Describe() => Key is null ? $"Removed the registry key {Path}" : $"Restored the registry key {Path} to its previous state";
 
     public override Task UndoAsync(TransactionContext context, CancellationToken ct)
     {

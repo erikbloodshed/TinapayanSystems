@@ -84,7 +84,7 @@ public class BackupRulesTests
         var manualToday = Backup(BackupKind.Manual, Morning);
 
         BackupRules.IsDailyBackupDue([], "Bakeshop", Morning).Should().BeTrue();
-        BackupRules.IsDailyBackupDue([lastNight, manualToday], "Bakeshop", Morning).Should().BeTrue("a manual backup isn't the day's automatic one");
+        BackupRules.IsDailyBackupDue([lastNight, manualToday], "Bakeshop", Morning).Should().BeTrue("a manual backup is not the day's automatic one");
         BackupRules.IsDailyBackupDue([Backup(BackupKind.Automatic, new DateTime(2026, 10, 3, 0, 0, 1))], "Bakeshop", Morning).Should().BeFalse();
         BackupRules.IsDailyBackupDue([lastNight], "Bakeshop", new DateTime(2026, 10, 2, 23, 59, 30)).Should().BeFalse();
     }
@@ -143,7 +143,7 @@ public class BackupRulesTests
     [Test]
     public void A_time_zone_after_the_time_is_left_out()
     {
-        BackupRules.TryReadArchiveListing("; Archive created at 2026-10-03 08:15:12 PST\n;     dbname: shop", out var header).Should().BeTrue();
+        BackupRules.TryReadArchiveListing("; Archive created at 2026-10-03 08:15:12 PST\n;     dbname: business", out var header).Should().BeTrue();
 
         header!.TakenAt.Should().Be(new DateTime(2026, 10, 3, 8, 15, 12));
     }

@@ -3,7 +3,7 @@ using Tinapayan.Shared.Setup.Transactions;
 namespace Tinapayan.Shared.Setup.Windows;
 
 /// <summary>
-/// The database the shop's apps share made, where no app's setup has yet, and this app's section in it (the repository's
+/// The database the business's apps share made, where no app's setup has yet, and this app's section in it (the repository's
 /// docs/adr/0002 and 0004), as postgres, whose the database stays: the app's role owns its section and may make the ones a
 /// restore works in, and nobody else is let in, so one app's role can't open another's section. A database of another name is
 /// the app's own (<paramref name="isShared"/> false), so it's its role's, which an update copies whole. Undone by dropping
@@ -69,8 +69,8 @@ public sealed record DropSectionUndo(PostgresTarget Superuser, string Database, 
     }
 
     public override string Describe() => SectionExisted
-        ? $"Left {Section}, the app's section of the database {Database}, as it was"
-        : $"Dropped {Section}, the app's section of the database {Database}";
+        ? $"Left {Section}, the application's section of the database {Database}, as it was"
+        : $"Dropped {Section}, the application's section of the database {Database}";
 
     public override async Task UndoAsync(TransactionContext context, CancellationToken ct)
     {
@@ -108,7 +108,7 @@ public sealed class ReaderAccessStep(PostgresTarget superuser, string database, 
     {
         if (!await Psql.DatabaseExistsAsync(context, superuser, database, ct).ConfigureAwait(false))
         {
-            throw new InvalidOperationException($"The database {database} isn't there yet: open the app once, which makes it, then run setup again.");
+            throw new InvalidOperationException($"The database {database} is not there yet: open the application once, which makes it, then run setup again.");
         }
 
         var readAll = await Psql.RunAsync(context, superuser,
@@ -176,7 +176,7 @@ public sealed record ReaderAccessUndo(PostgresTarget Superuser, string Database,
 }
 
 /// <summary>
-/// The app's section of a database the shop's apps share copied to setup's rollback folder before the new app's
+/// The app's section of a database the business's apps share copied to setup's rollback folder before the new app's
 /// --update-database updates it: pg_dump writes it out, so no other app is put out of the database, as a copy of the whole
 /// would. Undone by putting the copy in the section's place; the copy goes with the folder.
 /// </summary>
@@ -222,7 +222,7 @@ public sealed class CopySectionStep(PostgresTarget target, string database, stri
 /// </summary>
 public sealed record RestoreSectionUndo(PostgresTarget Target, string Database, string Section, string? Copy) : UndoAction
 {
-    public override string Describe() => $"Put {Section}, the app's section of the database {Database}, back as it was before the update";
+    public override string Describe() => $"Restored {Section}, the application's section of the database {Database}, to its previous state before the update";
 
     public override async Task UndoAsync(TransactionContext context, CancellationToken ct)
     {

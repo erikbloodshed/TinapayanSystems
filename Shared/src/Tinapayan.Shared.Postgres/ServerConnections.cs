@@ -24,7 +24,7 @@ public static class ServerConnections
     }
 
     /// <summary>
-    /// <paramref name="connectionString"/> to the server on <paramref name="server"/>, the PC that holds the shop's database
+    /// <paramref name="connectionString"/> to the server on <paramref name="server"/>, the PC that holds the business's database
     /// (the repository's docs/adr/0005). To another PC's, always encrypted, and with the password's own check that it's
     /// PostgreSQL that has it and nothing between (channel binding): its certificate is its own, which nobody vouches for.
     /// </summary>

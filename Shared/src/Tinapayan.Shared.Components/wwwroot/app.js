@@ -279,7 +279,7 @@ document.addEventListener("keydown", e => {
             return;
         }
         dotNet.invokeMethodAsync("SaveFromKeyAsync")
-            .catch(error => console.error("Save didn't go through.", error))
+            .catch(error => console.error("Save did not go through.", error))
             .finally(() => {
                 // Unless the user, or what the save opened, has put the cursor somewhere meanwhile.
                 const putBack = () => {
@@ -425,7 +425,7 @@ const printBoxes = sheet => {
 const printPageStarts = (boxes, height) => {
     const limit = height - printPage.slack;
     const starts = [0];
-    // The first page from the top of the part, the shop's heading (not a box) included.
+    // The first page from the top of the part, the business's heading (not a box) included.
     let first = 0, top = 0, header = 0;
     const fits = bottom => bottom - top + header <= limit;
     const startPage = at => {
@@ -573,7 +573,7 @@ window.addEventListener("beforeprint", () => {
     try {
         layOutPrintoutPages();
     } catch (error) {
-        console.warn("The printout's pages weren't worked out, so the browser breaks them.", error);
+        console.warn("The printout's pages were not worked out, so the browser breaks them.", error);
     }
 });
 
@@ -768,7 +768,7 @@ window.tinapayan = {
             if (shortcut && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
                 e.preventDefault();
                 e.stopPropagation();
-                dotNet.invokeMethodAsync("OpenFromKeyAsync").catch(error => console.error("Find didn't open.", error));
+                dotNet.invokeMethodAsync("OpenFromKeyAsync").catch(error => console.error("Find did not open.", error));
             }
         };
         document.addEventListener("keydown", handler, true);
@@ -1452,7 +1452,7 @@ window.tinapayan = {
             }
             // The cursor goes back whatever the step did: a step that failed left it in no field at all.
             setTimeout(() => dotNet.invokeMethodAsync("Undo", redo)
-                .catch(error => console.error("Undo didn't go through.", error))
+                .catch(error => console.error("Undo did not go through.", error))
                 .finally(restore), 0);
         };
         document.addEventListener("keydown", handler);
@@ -1506,7 +1506,7 @@ window.tinapayan = {
             if (now - last >= everyMs) {
                 last = now;
                 dotNet.invokeMethodAsync("NoteActivity")
-                    .catch(error => console.error("The auto-lock wasn't told of a key or click.", error));
+                    .catch(error => console.error("The auto-lock was not told of a key or click.", error));
             }
         };
         const kinds = ["keydown", "pointerdown", "pointermove", "wheel"];
@@ -1524,7 +1524,7 @@ window.tinapayan = {
         try {
             layOutPrintoutPages();
         } catch (error) {
-            console.warn("The printout's pages weren't worked out for the preview.", error);
+            console.warn("The printout's pages were not worked out for the preview.", error);
         }
     },
 
@@ -1559,7 +1559,7 @@ window.tinapayan = {
             if (told !== sent) {
                 sent = told;
                 dotNet.invokeMethodAsync("SetTitleBar", titleBar, buttons)
-                    .catch(error => console.error("The window wasn't told where its title bar is.", error));
+                    .catch(error => console.error("The window was not told where its title bar is.", error));
             }
         };
         const queue = () => {
@@ -1585,7 +1585,7 @@ window.tinapayan = {
 
         const history = () => dotNet.invokeMethodAsync(
             "HistoryChanged", window.navigation?.canGoBack ?? true, window.navigation?.canGoForward ?? true)
-            .catch(error => console.error("Back and Forward weren't updated.", error));
+            .catch(error => console.error("Back and Forward were not updated.", error));
         if (followsHistory) {
             window.navigation?.addEventListener("currententrychange", history);
             history();

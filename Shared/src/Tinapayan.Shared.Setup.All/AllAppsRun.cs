@@ -34,7 +34,7 @@ internal sealed class AllAppsRun(AllAppsOptions options)
         using var turn = Lifeline.TakeTurn(@"Global\TinapayanSystems-Setup", TimeSpan.FromSeconds(3));
         if (turn is null)
         {
-            Screen.End("Another setup of the shop's apps is running on this PC. Let it finish, then run this one again.", failed: true);
+            Screen.End("Another setup of the business's applications is running on this computer. Let it finish, then run this one again.", failed: true);
             return 1618;
         }
 
@@ -59,7 +59,7 @@ internal sealed class AllAppsRun(AllAppsOptions options)
     {
         Screen.Title($"Tinapayan Systems Setup {payload.Manifest.Version}{(options.TestInstance is { } test ? $", test copies \"{test}\"" : "")}");
         var flow = new AllAppsFlow([.. (await SetupsAsync(payload)).Select(setup => new AppHere(setup, InstalledVersion(setup.App)))]);
-        Screen.Part("Looking at this PC");
+        Screen.Part("Checking this computer");
         foreach (var app in flow.Apps)
         {
             Screen.Line(app.Name, app.Said);
@@ -74,14 +74,14 @@ internal sealed class AllAppsRun(AllAppsOptions options)
 
         if (chosen.Count == 0)
         {
-            Screen.End(options.Yes ? "Every app on this PC is up to date. Nothing was changed." : "Nothing was changed.");
+            Screen.End(options.Yes ? "Every application on this computer is up to date. Nothing was changed." : "Nothing was changed.");
             return options.Yes ? ExitCodes.Success : ExitCodes.Cancelled;
         }
 
         var place = AllAppsFlow.AsksPlace(chosen) ? Place() : null;
         if (place is null && AllAppsFlow.AsksPlace(chosen))
         {
-            Screen.End("Say where the shop's data is: --this-pc or --other-pcs. Where it's on another PC, run this setup without --yes, as it asks each app's password. Nothing was changed.", failed: true);
+            Screen.End("Specify where the business's data is: --this-pc or --other-pcs. Where it is on another computer, run this setup without --yes, as it asks each application's password. Nothing was changed.", failed: true);
             return ExitCodes.Failed;
         }
 
@@ -99,7 +99,7 @@ internal sealed class AllAppsRun(AllAppsOptions options)
     private static async Task<IReadOnlyList<AppSetup>> SetupsAsync(PayloadReader payload)
     {
         var listed = payload.Manifest.Files.SingleOrDefault(file => file is { Part: AppSetup.Part, Path: AppList.FileName })
-            ?? throw new DamagedSetupException("This setup carries no list of its apps: it wasn't built as Build-AllSetup makes it.");
+            ?? throw new DamagedSetupException("This setup carries no list of its applications: it was not built as Build-AllSetup makes it.");
         var path = Path.Combine(RunFolder, AppList.FileName);
         await payload.ExtractAsync(listed, path, CancellationToken.None);
         await using var json = File.OpenRead(path);
@@ -128,10 +128,10 @@ internal sealed class AllAppsRun(AllAppsOptions options)
 
     private static IReadOnlyList<AppHere> AskWhich(AllAppsFlow flow)
     {
-        Screen.Part("Which apps?");
+        Screen.Part("Which applications?");
         if (flow.ChosenFirst.Count == 0)
         {
-            Screen.Note("The apps on this PC are up to date. Choose one to add it, or to change or repair it.");
+            Screen.Note("The applications on this computer are up to date. Choose one to add it, or to change or repair it.");
         }
 
         var prompt = new MultiSelectionPrompt<string>().NotRequired()
@@ -167,15 +167,15 @@ internal sealed class AllAppsRun(AllAppsOptions options)
             return null;
         }
 
-        Screen.Part("Where the shop's data is");
-        Screen.Note("One PC holds it, for all the apps. The shop's other PCs reach it over the shop's network.");
-        var choices = new Dictionary<string, DatabasePlace> { ["On this PC, which alone uses it"] = DatabasePlace.ThisPc };
+        Screen.Part("Where the business's data is");
+        Screen.Note("One computer holds it, for all the applications. The business's other computers reach it over the business's network.");
+        var choices = new Dictionary<string, DatabasePlace> { ["On this computer, which alone uses it"] = DatabasePlace.ThisPc };
         if (options.TestInstance is null)
         {
-            choices["On this PC, and the shop's other PCs use it too"] = DatabasePlace.ThisPcForOthers;
+            choices["On this computer, and the business's other computers use it too"] = DatabasePlace.ThisPcForOthers;
         }
 
-        choices["On another PC, where the apps are set up already"] = DatabasePlace.OtherPc;
+        choices["On another computer, where the applications are set up already"] = DatabasePlace.OtherPc;
         var choice = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("   Where is it?").AddChoices(choices.Keys));
         Screen.Log($"   chose: {choice}");
         if (choices[choice] != DatabasePlace.OtherPc)
@@ -183,7 +183,7 @@ internal sealed class AllAppsRun(AllAppsOptions options)
             return new DataPlace(choices[choice]);
         }
 
-        var pc = OtherPcRules.Clean(AnsiConsole.Prompt(new TextPrompt<string>("   That PC's name, or its address:")
+        var pc = OtherPcRules.Clean(AnsiConsole.Prompt(new TextPrompt<string>("   That computer's name, or its address:")
             .Validate(text => OtherPcRules.Problem(OtherPcRules.Clean(text), Environment.MachineName) is { } problem ? ValidationResult.Error(problem) : ValidationResult.Success())));
         Screen.Log($"   chose: {pc}");
         return new DataPlace(DatabasePlace.OtherPc, pc);
@@ -199,10 +199,10 @@ internal sealed class AllAppsRun(AllAppsOptions options)
 
         if (chosen.Any(app => app.State != AppState.NotInstalled))
         {
-            Screen.Note("Close those installed already first, here and on the shop's other PCs.");
+            Screen.Note("Close those installed already first, here and on the business's other computers.");
         }
 
-        Screen.Note("They're done one after another. If one fails, it's put back as it was, and those done before it stay.");
+        Screen.Note("They are done one after another. If one fails, it is restored to its previous state, and those done before it stay.");
         return AnsiConsole.Confirm("\n   Go ahead?", defaultValue: true);
     }
 
@@ -216,7 +216,7 @@ internal sealed class AllAppsRun(AllAppsOptions options)
             outcomes.Add(outcome);
             Screen.Log($"{app.Name}'s setup ended with {outcome.Code}.");
             if (!outcome.Done && outcomes.Count < chosen.Count
-                && (options.Yes || !AnsiConsole.Confirm($"\n   {app.Name} wasn't done. Go on with the others?", defaultValue: false)))
+                && (options.Yes || !AnsiConsole.Confirm($"\n   {app.Name} was not done. Go on with the others?", defaultValue: false)))
             {
                 break;
             }
@@ -254,7 +254,7 @@ internal sealed class AllAppsRun(AllAppsOptions options)
 
     private static void Say(IReadOnlyList<AppHere> chosen, IReadOnlyList<AppOutcome> outcomes)
     {
-        Screen.Part("The apps");
+        Screen.Part("The applications");
         foreach (var app in chosen)
         {
             var outcome = outcomes.FirstOrDefault(outcome => outcome.App == app);
@@ -262,8 +262,8 @@ internal sealed class AllAppsRun(AllAppsOptions options)
         }
 
         var allDone = outcomes.Count == chosen.Count && outcomes.All(outcome => outcome.Done);
-        Screen.End(!allDone ? "Not every app was done. Why is above, and in its own log: run this setup again for the rest."
-            : outcomes.Any(outcome => outcome.Code == ExitCodes.RestartNeeded) ? "Done. Windows wants a restart to finish."
+        Screen.End(!allDone ? "Not every application was done. Why is above, and in its own log: run this setup again for the rest."
+            : outcomes.Any(outcome => outcome.Code == ExitCodes.RestartNeeded) ? "Done. Windows requires a restart to finish."
             : "Done.", failed: !allDone);
     }
 
@@ -284,7 +284,7 @@ internal sealed class AllAppsRun(AllAppsOptions options)
         }
         catch (Exception kept) when (kept is IOException or UnauthorizedAccessException)
         {
-            Screen.Log($"Left for the next run to take away: {kept.Message}");
+            Screen.Log($"Left for the next run to remove: {kept.Message}");
         }
     }
 }

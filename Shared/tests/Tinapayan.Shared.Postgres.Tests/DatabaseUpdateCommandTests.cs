@@ -20,7 +20,7 @@ public sealed class DatabaseUpdateCommandTests
         }
 
         DatabaseUpdateCommand.ExitCodeFor(new BusinessRuleException(new PostgresTools("Bakeshop backups", null).NotFoundText), refusals).Should().Be(DatabaseUpdateCommand.Failed,
-            "pg_dump not found is a PC to put right, not a database to leave alone");
+            "pg_dump not found is a computer to put right, not a database to leave alone");
         DatabaseUpdateCommand.ExitCodeFor(new TimeoutException(), refusals).Should().Be(DatabaseUpdateCommand.Failed);
         DatabaseUpdateCommand.ExitCodeFor(new DatabaseUpdateCommand.LeftToTheAppException(), refusals).Should().Be(DatabaseUpdateCommand.LeftToTheApp);
     }

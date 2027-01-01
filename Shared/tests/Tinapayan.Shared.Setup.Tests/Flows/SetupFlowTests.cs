@@ -10,7 +10,7 @@ namespace Tinapayan.Shared.Setup.Tests.Flows;
 /// </summary>
 public class SetupFlowTests
 {
-    private static SetupFlow Flow(Machine machine, bool uninstall = false) => new(machine, uninstall, InstallIdentity.Shop(TestApps.WithApi));
+    private static SetupFlow Flow(Machine machine, bool uninstall = false) => new(machine, uninstall, InstallIdentity.Live(TestApps.WithApi));
 
     [Test]
     public void A_first_install_asks_where_the_database_is_its_name_then_the_Price_API_then_to_go_ahead()
@@ -44,7 +44,7 @@ public class SetupFlowTests
         Flow(Machines.Bare).Next(here).Should().Be(SetupQuestion.Api);
         Flow(Machines.Bare).Told(request with { LetsOtherPcsIn = false }).Place.Should().Be(DatabasePlace.ThisPc);
         var away = Flow(Machines.Bare).Told(request with { Server = "office-pc" });
-        Flow(Machines.Bare).Next(away).Should().Be(SetupQuestion.RolePassword, "each app has its own");
+        Flow(Machines.Bare).Next(away).Should().Be(SetupQuestion.RolePassword, "each application has its own");
         Flow(Machines.Bare).Told(request).Should().Be(new SetupAnswers(), "told nothing, it asks it all");
 
         Flow(Machines.InstalledWithApi).Next(Flow(Machines.InstalledWithApi).Told(request)).Should().BeNull("an update was gone ahead with there");
@@ -73,7 +73,7 @@ public class SetupFlowTests
         var answers = new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "tinapayan", Api = false };
 
         flow.Next(answers).Should().Be(SetupQuestion.PostgresPassword);
-        flow.Next(answers with { PostgresPassword = "typed" }).Should().Be(SetupQuestion.PostgresPassword, "it's checked before it's taken");
+        flow.Next(answers with { PostgresPassword = "typed" }).Should().Be(SetupQuestion.PostgresPassword, "it is checked before it is taken");
         flow.Next(answers with { PostgresPassword = "typed", PostgresPasswordChecked = true }).Should().Be(SetupQuestion.Confirm);
         var choices = flow.Choose(answers with { PostgresPassword = "typed", PostgresPasswordChecked = true }, new FakeHost());
         choices.PasswordSource.Should().Be(PasswordSource.Ask);
@@ -87,7 +87,7 @@ public class SetupFlowTests
         var answers = new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "tinapayan", Api = false };
 
         flow.Next(answers).Should().Be(SetupQuestion.PostgresPassword);
-        flow.Next(answers with { PostgresPassword = "old" }).Should().Be(SetupQuestion.Confirm, "there's no PostgreSQL to check it against until it's installed again");
+        flow.Next(answers with { PostgresPassword = "old" }).Should().Be(SetupQuestion.Confirm, "there is no PostgreSQL to check it against until it is installed again");
     }
 
     [Test]
@@ -104,14 +104,14 @@ public class SetupFlowTests
         var machine = Machines.InstalledWithApi with { DatabaseName = "tinapayancafe" };
         var flow = Flow(machine);
 
-        flow.UpdateText.Should().Contain("The data moves into tinapayan, the one database the shop's apps share")
+        flow.UpdateText.Should().Contain("The data moves into tinapayan, the one database the business's applications share")
             .And.Contain("tinapayancafe is kept as it is, read-only");
         flow.Next(new SetupAnswers()).Should().Be(SetupQuestion.PostgresPassword, "the section is made as postgres");
         Flow(machine with { PostgresPasswordKept = true }).Next(new SetupAnswers()).Should().Be(SetupQuestion.Confirm);
         var choices = flow.Choose(new SetupAnswers(), new FakeHost());
         choices.Should().Match<InstallChoices>(chosen => chosen.Database == "tinapayan" && chosen.MoveFrom == "tinapayancafe" && chosen.MakesSection);
         Flow(machine with { DatabaseName = null }).Choose(new SetupAnswers(), new FakeHost()).MoveFrom
-            .Should().Be("tinapayancafe", "an install nothing recorded the database of had the app's own");
+            .Should().Be("tinapayancafe", "an install nothing recorded the database of had the application's own");
 
         flow.Unattended(new UnattendedRequest(false, false, null, null, null), out _).Should().Contain("--postgres-password");
         foreach (var named in new[] { "tinapayancafe", "tinapayan" })
@@ -129,7 +129,7 @@ public class SetupFlowTests
         flow.UpdateText.Should().Contain("its database (tinapayan)").And.NotContain("moves");
         flow.Next(new SetupAnswers()).Should().Be(SetupQuestion.Confirm);
         flow.Choose(new SetupAnswers(), new FakeHost()).Should().Match<InstallChoices>(chosen => !chosen.MakesSection && chosen.MoveFrom == "tinapayancafe",
-            "the app moves the data itself where another Windows user's update left it to it");
+            "the application moves the data itself where another Windows user's update left it to it");
     }
 
     [Test]
@@ -138,10 +138,10 @@ public class SetupFlowTests
         var flow = Flow(Machines.Bare with { DatabaseName = "tinapayancafe" });
 
         flow.DefaultDatabase.Should().Be("tinapayan");
-        flow.DatabaseProblem(new SetupAnswers { Database = " TinapayanCafe " }).Should().Contain("setup moves what's in it into tinapayan");
-        flow.Unattended(new UnattendedRequest(false, false, "tinapayancafe", null, null), out _).Should().Contain("setup moves what's in it into tinapayan");
+        flow.DatabaseProblem(new SetupAnswers { Database = " TinapayanCafe " }).Should().Contain("setup moves what is in it into tinapayan");
+        flow.Unattended(new UnattendedRequest(false, false, "tinapayancafe", null, null), out _).Should().Contain("setup moves what is in it into tinapayan");
         flow.Choose(new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "bakeshop", Api = false }, new FakeHost()).MoveFrom
-            .Should().BeNull("only the shared database takes the app's data in");
+            .Should().BeNull("only the shared database takes the application's data in");
     }
 
     [Test]
@@ -162,7 +162,7 @@ public class SetupFlowTests
     public void An_update_by_a_user_with_no_password_for_the_role_asks_no_postgres_password()
     {
         Flow(Machines.InstalledWithApi with { RolePasswordKnown = false }).Next(new SetupAnswers())
-            .Should().Be(SetupQuestion.Confirm, "the role is there, its password another user's: the app updates the database as it opens");
+            .Should().Be(SetupQuestion.Confirm, "the role is there, its password another user's: the application updates the database as it opens");
     }
 
     [Test]
@@ -172,7 +172,7 @@ public class SetupFlowTests
 
         flow.Start.Should().Be(SetupStart.Newer);
         flow.Next(new SetupAnswers()).Should().BeNull();
-        flow.Refusal.Should().Contain("1.0.52 is installed on this PC, newer than this setup's 1.0.40");
+        flow.Refusal.Should().Contain("1.0.52 is installed on this computer, newer than this setup's 1.0.40");
     }
 
     [Test]
@@ -279,7 +279,7 @@ public class SetupFlowTests
 
         flow.Unattended(new UnattendedRequest(false, false, " Bakeshop ", true, null), out var answers).Should().BeNull();
         answers.Should().Match<SetupAnswers>(given => given.Database == "bakeshop" && given.Api == true);
-        flow.Unattended(new UnattendedRequest(false, false, "1st", null, null), out _).Should().Contain("doesn't start with a digit");
+        flow.Unattended(new UnattendedRequest(false, false, "1st", null, null), out _).Should().Contain("does not start with a digit");
         flow.Unattended(new UnattendedRequest(false, false, "postgres", null, null), out _).Should().Contain("PostgreSQL's own");
     }
 
@@ -319,7 +319,7 @@ public class SetupFlowTests
         Flow(Machines.Bare).Unattended(Given(repair: true), out _).Should().Contain("nothing to repair");
         Flow(Machines.SetUpWithApi, uninstall: true).Unattended(Given(repair: true, uninstall: true), out _).Should().Contain("give one of them");
         Flow(Machines.SetUpWithApi).Unattended(Given(repair: true, api: false), out _).Should().Contain("give --repair or --no-price-api, not both");
-        Flow(Machines.Installed).Unattended(Given(api: true), out _).Should().Contain("An update keeps the Price API as it is on this PC (not there)");
+        Flow(Machines.Installed).Unattended(Given(api: true), out _).Should().Contain("An update keeps the Price API as it is on this computer (not there)");
         Flow(Machines.InstalledWithApi).Unattended(Given(api: false), out _).Should().Contain("leave out --no-price-api");
 
         Flow(Machines.InstalledWithApi).Unattended(Given(api: true), out _).Should().BeNull("an update keeps the Price API, as asked");
@@ -334,14 +334,14 @@ public class SetupFlowTests
         var answers = new SetupAnswers { Place = DatabasePlace.OtherPc };
 
         flow.Next(answers).Should().Be(SetupQuestion.OtherPc);
-        flow.Next(answers with { Server = "front-pc" }).Should().Be(SetupQuestion.OtherPc, "that's this PC");
+        flow.Next(answers with { Server = "front-pc" }).Should().Be(SetupQuestion.OtherPc, "that is this computer");
         answers = answers with { Server = " Office-PC " };
         flow.Next(answers).Should().Be(SetupQuestion.Database);
         answers = answers with { Database = "tinapayan" };
         flow.Next(answers).Should().Be(SetupQuestion.RolePassword);
-        flow.Next(answers with { RolePassword = "typed" }).Should().Be(SetupQuestion.RolePassword, "it's tried before it's taken");
+        flow.Next(answers with { RolePassword = "typed" }).Should().Be(SetupQuestion.RolePassword, "it is tried before it is taken");
         answers = answers with { RolePassword = "typed", RolePasswordChecked = true };
-        flow.Next(answers).Should().Be(SetupQuestion.Confirm, "the Price API and the postgres password are the other PC's");
+        flow.Next(answers).Should().Be(SetupQuestion.Confirm, "the Price API and the postgres password are the other computer's");
 
         flow.Choose(answers, new FakeHost()).Should().Match<InstallChoices>(chosen => chosen.Server == "office-pc" && chosen.Database == "tinapayan"
             && chosen.RolePassword == "typed" && chosen.MoveFrom == null && !chosen.MakesSection && !chosen.Api && !chosen.LetsOtherPcsIn
@@ -370,7 +370,7 @@ public class SetupFlowTests
 
         var setUp = Flow(machine with { SetupInstalled = true, InstalledVersion = "1.0.40", DatabaseName = "tinapayan" });
         setUp.ChangeOptions.Should().Equal(SetupAction.Repair, SetupAction.Uninstall);
-        setUp.NowText.Should().Be("This PC runs the app on the database tinapayan on Office-PC.");
+        setUp.NowText.Should().Be("This computer runs the application on the database tinapayan on Office-PC.");
     }
 
     [Test]
@@ -383,7 +383,7 @@ public class SetupFlowTests
 
         var setUp = Flow(before with { SetupInstalled = true, InstalledVersion = "1.0.40", DatabaseName = "tinapayan", DatabaseServer = "new-pc" });
         setUp.ChangeOptions.Should().Equal(SetupAction.KeepOtherPcsOut, SetupAction.Repair, SetupAction.Uninstall);
-        setUp.NowText.Should().Contain("tinapayan on new-pc, and still lets the shop's other PCs open the one here");
+        setUp.NowText.Should().Contain("tinapayan on new-pc, and still lets the business's other computers open the one here");
         setUp.Unattended(new UnattendedRequest(false, false, null, null, null) { LetsOtherPcsIn = false }, out var closed).Should().BeNull();
         closed.Change.Should().Be(SetupAction.KeepOtherPcsOut);
     }
@@ -391,8 +391,8 @@ public class SetupFlowTests
     [Test]
     public void An_update_where_the_others_open_the_data_asks_for_the_app_to_be_closed_there()
     {
-        Flow(Machines.Installed with { LetsOtherPcsIn = true }).UpdateText.Should().EndWith("what's saved there meanwhile could be lost.");
-        Flow(Machines.Installed).UpdateText.Should().NotContain("other PCs");
+        Flow(Machines.Installed with { LetsOtherPcsIn = true }).UpdateText.Should().EndWith("what is saved there meanwhile could be lost.");
+        Flow(Machines.Installed).UpdateText.Should().NotContain("other computers");
     }
 
     [Test]
@@ -428,9 +428,9 @@ public class SetupFlowTests
         flow.Unattended(Given("Office-PC", "secret"), out var other).Should().BeNull();
         flow.Choose(other, new FakeHost()).Should().Match<InstallChoices>(chosen => chosen.Server == "office-pc" && chosen.RolePassword == "secret");
         flow.Unattended(Given("Office-PC"), out _).Should().Contain("--database-password");
-        flow.Unattended(Given(password: "secret"), out _).Should().Contain("--server", "or a database of this PC's own would be made, and nobody told");
+        flow.Unattended(Given(password: "secret"), out _).Should().Contain("--server", "or a database of this computer's own would be made, and nobody told");
         Flow(Machines.Installed with { DatabaseServer = "office-pc" }).Unattended(Given(password: "secret"), out _).Should().Contain("leave out --database-password");
-        flow.Unattended(Given("localhost", "secret"), out _).Should().Contain("That's this PC");
+        flow.Unattended(Given("localhost", "secret"), out _).Should().Contain("That is this computer");
         flow.Unattended(Given("office-pc", "secret", api: true), out _).Should().Contain("leave out --price-api");
         flow.Unattended(Given("office-pc", "secret", others: true), out _).Should().Contain("leave out --other-pcs");
         flow.Unattended(Given(others: true), out var shared).Should().BeNull();
@@ -444,7 +444,7 @@ public class SetupFlowTests
         Flow(kept).Unattended(Given(others: true, repair: true), out _).Should().Contain("one thing at a time");
         Flow(kept).Unattended(Given("office-pc"), out _).Should().Contain("leave out --server");
         Flow(Machines.Installed).Unattended(Given(others: true), out _).Should().Contain("once the update is done");
-        Flow(kept with { DatabaseServer = "office-pc" }).Unattended(Given("OFFICE-PC"), out _).Should().BeNull("it's the one installed");
+        Flow(kept with { DatabaseServer = "office-pc" }).Unattended(Given("OFFICE-PC"), out _).Should().BeNull("it is the one installed");
         Flow(kept with { DatabaseServer = "office-pc" }).Unattended(Given(others: true), out _).Should().Contain("The database is on office-pc");
     }
 

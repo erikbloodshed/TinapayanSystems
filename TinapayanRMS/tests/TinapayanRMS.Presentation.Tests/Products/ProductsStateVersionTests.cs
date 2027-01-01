@@ -119,7 +119,7 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
         first.BaseCostToday.Should().Be(11m, "the same 100 g, and today's 10%");
         latest.BaseCostThen.Should().Be(5.15m);
         latest.BaseCostToday.Should().Be(5.5m);
-        state.VersionHistory.Changes.Should().Equal(["Topping: Sugar 100 g → 50 g"], "the wastage is the shop's, not a change of the product");
+        state.VersionHistory.Changes.Should().Equal(["Topping: Sugar 100 g → 50 g"], "the wastage is the business's, not a change of the product");
     });
 
     [Test]

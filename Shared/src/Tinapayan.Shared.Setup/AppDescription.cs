@@ -2,7 +2,7 @@ namespace Tinapayan.Shared.Setup;
 
 /// <summary>
 /// An app as its setup installs it (the repository's docs/adr/0003): its names, its exes, its role in PostgreSQL and what
-/// it runs as a Windows service on one of the shop's PCs, if anything. Each app's setup fills this in and hands it
+/// it runs as a Windows service on one of the business's PCs, if anything. Each app's setup fills this in and hands it
 /// over; nothing else here knows which app it's installing.
 /// </summary>
 public sealed record AppDescription
@@ -22,14 +22,14 @@ public sealed record AppDescription
     /// <summary>The role it reaches PostgreSQL as, on every PC: its appsettings.json's, and Setup-Database.ps1's.</summary>
     public required string Role { get; init; }
 
-    /// <summary>The database a first install offers: the one the shop's apps share, each in its section.</summary>
+    /// <summary>The database a first install offers: the one the business's apps share, each in its section.</summary>
     public required string Database { get; init; }
 
     /// <summary>Its section of the database: the PostgreSQL schema its tables are in (the repository's docs/adr/0002).</summary>
     public required string Section { get; init; }
 
     /// <summary>
-    /// The database it had to itself before the shop's apps shared one, whose data an install moves into the shared one
+    /// The database it had to itself before the business's apps shared one, whose data an install moves into the shared one
     /// (the repository's docs/adr/0004); null for an app that still has its own.
     /// </summary>
     public string? EarlierDatabase { get; init; }
@@ -42,7 +42,7 @@ public sealed record AppDescription
 
     /// <summary>
     /// The folders in ProgramData (and keys in HKLM\Software) where setups from before this one kept the postgres password,
-    /// each app's its own: read where the shop's one place hasn't it (<see cref="Windows.KeptPassword"/>).
+    /// each app's its own: read where the business's one place hasn't it (<see cref="Windows.KeptPassword"/>).
     /// </summary>
     public IReadOnlyList<string> EarlierPasswordPlaces { get; init; } = [];
 
@@ -53,7 +53,7 @@ public sealed record AppDescription
     public ApiDescription? Api => Service as ApiDescription;
 }
 
-/// <summary>What an app runs as a Windows service on one of the shop's PCs.</summary>
+/// <summary>What an app runs as a Windows service on one of the business's PCs.</summary>
 public record ServiceDescription
 {
     /// <summary>What it's called, after the app's name: "Recipe API", said as "the Recipe API".</summary>
@@ -74,10 +74,10 @@ public record ServiceDescription
     public required string Exe { get; init; }
 }
 
-/// <summary>An app's read-only API for the shop's other apps, a Windows service on the PC that holds the database.</summary>
+/// <summary>An app's read-only API for the business's other apps, a Windows service on the PC that holds the database.</summary>
 public sealed record ApiDescription : ServiceDescription
 {
-    /// <summary>What it lets the shop's other apps read: "the recipes, prices and costs".</summary>
+    /// <summary>What it lets the business's other apps read: "the recipes, prices and costs".</summary>
     public required string Serves { get; init; }
 
     /// <summary>The app whose settings take its key.</summary>

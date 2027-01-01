@@ -7,13 +7,13 @@ namespace TinapayanSMS.Components.Pages.Settings;
 public static class SettingsPages
 {
     public static SettingsPage SalesAndDates { get; } = new(
-        "Sales and Dates", SettingsGroup.Shop, typeof(Sales), "The rates a new sales order starts with, and how dates are written.", SettingsReach.Everyone)
+        "Sales and Dates", SettingsGroup.Business, typeof(Sales), "The rates a new sales order starts with, and how dates are written.", SettingsReach.Everyone)
     {
         Holds = ["VAT Rate %", "SC/PWD Discount %", "Senior Citizen discount", "Date Format"],
     };
 
     public static SettingsPage Printing { get; } = new(
-        "Printing", SettingsGroup.Shop, typeof(Printing), "The paper, the shop's heading, and what's on each printout.", SettingsReach.Everyone)
+        "Printing", SettingsGroup.Business, typeof(Printing), "The paper, the shop's heading, and what's on each printout.", SettingsReach.Everyone)
     {
         Holds = ["Paper", "Orientation", "Margins", "Shop Name", "Address Line", "Logo", "Footer Note", "Type Size", "Export to PDF"],
     };

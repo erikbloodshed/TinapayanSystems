@@ -113,7 +113,7 @@ public static class Folders
 /// <param name="Copy">The copy in the rollback folder; null when there was no folder.</param>
 public sealed record RestoreFolderUndo(string Path, string? Copy, string? Sddl) : UndoAction
 {
-    public override string Describe() => Copy is null ? $"Took away {Path}" : $"Put {Path} back as it was";
+    public override string Describe() => Copy is null ? $"Removed {Path}" : $"Restored {Path} to its previous state";
 
     public override Task UndoAsync(TransactionContext context, CancellationToken ct)
     {
@@ -150,7 +150,7 @@ public sealed record RestoreFolderUndo(string Path, string? Copy, string? Sddl) 
 /// <param name="Sddl">Its protection before; null when there was no folder, which is taken away again if it's empty.</param>
 public sealed record RestoreFolderProtectionUndo(string Path, string? Sddl) : UndoAction
 {
-    public override string Describe() => $"Put back who may reach {Path}";
+    public override string Describe() => $"Restored who may reach {Path}";
 
     public override Task UndoAsync(TransactionContext context, CancellationToken ct)
     {

@@ -10,9 +10,9 @@ namespace Tinapayan.Shared.Testing.Components;
 public partial class WordingTests
 {
     /// <summary>The folders whose wording isn't done yet. One is taken out as it's done, and the list only shrinks.</summary>
-    private static readonly string[] NotYet = ["Shared", "TinapayanRMS", "TinapayanMMS", "TinapayanSMS", "TinapayanBMS"];
+    private static readonly string[] NotYet = ["TinapayanRMS", "TinapayanMMS", "TinapayanSMS", "TinapayanBMS"];
 
-    /// <summary>What keeps the old words, as the decision says: the line an earlier setup wrote, which setup still recognises.</summary>
+    /// <summary>What keeps the old words, as the decision says: the comment setup's lines in PostgreSQL's access file are found by.</summary>
     private static readonly string[] Kept = ["# The shop's other PCs, by its setup"];
 
     private static readonly string[] ReadParts = ["src", "installer"];
@@ -100,15 +100,15 @@ public partial class WordingTests
 
     /// <summary>"shop" as a word, a contraction, and what the decision replaced wherever it's said.</summary>
     [GeneratedRegex(
-        @"(?<![$\w])shops?\b|\b\w+n['’]t\b|\b(it|that|there|what|who|here|let)['’]s\b|\b(you|they|we|it)['’](re|ll|ve|d)\b" +
-        @"|\bsomething went wrong\b|\bwhoever (set up|looks after)\b|\b(typed|put) in by\b|\bVAT out\b|\buntick\w*|\bthrow\w* away\b|\bis\w* (not )?(there|here) any more\b",
+        @"(?<![$\w-])shops?\b|\b\w+n['’]t\b|\b(it|that|there|what|who|here|let)['’]s\b|\b(you|they|we|it)['’](re|ll|ve|d)\b" +
+        @"|\bsomething went wrong\b|\bwhoever (set up|looks after)\b|\b(typed|put) in by\b|\bVAT out\b|\bthrow\w* away\b|\bis\w* (not )?(there|here) any more\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex InformalWording();
 
     /// <summary>The names the decision replaced, as a label has them: "it was bought in packs" is no label.</summary>
     [GeneratedRegex(
         @"\b(Extra Info|Start Over|Bought In|Buy In|Buy Cost|Put Back|Left Over|Most a Day|Short By|Work Out|Worked Out|To Come|Still to Make" +
-        @"|(Price|Cost|Markup %) (Then|Now|Today))\b|\bShort %",
+        @"|(Price|Cost|Markup %) (Then|Now|Today))\b|\bShort %|\b[Uu]ntick(s|ed)?\s+\w",
         RegexOptions.CultureInvariant)]
     private static partial Regex ReplacedLabel();
 

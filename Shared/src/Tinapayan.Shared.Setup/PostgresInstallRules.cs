@@ -50,6 +50,6 @@ public static class PostgresInstallRules
     /// </summary>
     public static string? PasswordProblem(string password) =>
         password.Contains('"', StringComparison.Ordinal)
-            ? "A password here can't hold a double quote (\"). Change it in PostgreSQL first (pgAdmin), then run setup again."
+            ? "A password here cannot hold a double quote (\"). Change it in PostgreSQL first (pgAdmin), then run setup again."
             : null;
 }

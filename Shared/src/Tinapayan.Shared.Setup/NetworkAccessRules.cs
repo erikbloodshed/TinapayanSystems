@@ -3,13 +3,16 @@ using System.Text.RegularExpressions;
 namespace Tinapayan.Shared.Setup;
 
 /// <summary>
-/// The lines of PostgreSQL's pg_hba.conf that let an app's role in from the shop's other PCs (the repository's docs/adr/0005):
+/// The lines of PostgreSQL's pg_hba.conf that let an app's role in from the business's other PCs (the repository's docs/adr/0005):
 /// from the PC's own subnets, encrypted, with its password. Two for each app that's let in, so one app's are taken away
 /// without the others', and any other role, postgres among them, is still let in from the PC itself alone.
 /// </summary>
 public static partial class NetworkAccessRules
 {
-    /// <summary>The end of a line setup wrote, which says what it's for and whose it is.</summary>
+    /// <summary>
+    /// The end of a line setup wrote, which says what it's for and whose it is. It keeps its first wording (docs/adr/0021):
+    /// another app's setup of an earlier version finds the lines by it, and would close the port to them all without them.
+    /// </summary>
     private const string Mark = "# The shop's other PCs, by its setup";
 
     // The PC's own subnets, which PostgreSQL on Windows takes for its IPv4 ones alone, and IPv6's addresses of one network

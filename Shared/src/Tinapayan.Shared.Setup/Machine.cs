@@ -39,7 +39,7 @@ public record Machine
     /// </summary>
     public string? DatabaseServer { get; init; }
 
-    /// <summary>PostgreSQL on this PC lets the app in from the shop's other PCs (<see cref="NetworkAccessRules"/>).</summary>
+    /// <summary>PostgreSQL on this PC lets the app in from the business's other PCs (<see cref="NetworkAccessRules"/>).</summary>
     public bool LetsOtherPcsIn { get; init; }
 
     /// <summary>
@@ -48,7 +48,7 @@ public record Machine
     /// </summary>
     public bool LetsOtherPcsInByScript { get; init; }
 
-    /// <summary>This PC's name, as the shop's other PCs reach it.</summary>
+    /// <summary>This PC's name, as the business's other PCs reach it.</summary>
     public string Name { get; init; } = Environment.MachineName;
 
     /// <summary>What else it's reached by: its full name on the network, and its addresses.</summary>

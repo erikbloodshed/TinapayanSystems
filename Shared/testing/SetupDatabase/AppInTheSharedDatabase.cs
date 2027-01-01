@@ -11,7 +11,7 @@ using Tinapayan.Shared.Setup.Windows;
 namespace Tinapayan.Shared.Testing.Setup;
 
 /// <summary>
-/// An app itself in the database the shop's apps share as setup makes it (the repository's docs/adr/0004), on the tests' own
+/// An app itself in the database the business's apps share as setup makes it (the repository's docs/adr/0004), on the tests' own
 /// server: postgres's database, the app's role owning its section and let into nothing else. What the app does in a
 /// database of its own, where its role may do anything, it has to do here too. Each app's Setup.Tests runs these on its
 /// own context, updates and backups.
@@ -109,8 +109,8 @@ public abstract class AppInTheSharedDatabase<TContext>(ScratchPostgres server, A
         using var backups = Backups(there, BackupsFolder);
         var opening = () => Updater(there, backups, null).UpdateAsync(null, Cancellation);
 
-        (await opening.Should().ThrowAsync<BusinessRuleException>()).Which.Message.Should().Contain("Install or update the app on 127.0.0.2 first");
-        (await ReadAsync(As("postgres", Database), $"SELECT count(*) FROM pg_tables WHERE schemaname = '{app.Section}'")).Should().Be(0L, "the next update there would take it for the app's data");
+        (await opening.Should().ThrowAsync<BusinessRuleException>()).Which.Message.Should().Contain("Install or update the application on 127.0.0.2 first");
+        (await ReadAsync(As("postgres", Database), $"SELECT count(*) FROM pg_tables WHERE schemaname = '{app.Section}'")).Should().Be(0L, "the next update there would take it for the application's data");
 
         // Once it's there, it opens from here too.
         using var here = Backups(App, BackupsFolder);
@@ -142,8 +142,8 @@ public abstract class AppInTheSharedDatabase<TContext>(ScratchPostgres server, A
 
         List<ITransactionStep> steps =
         [
-            new MakeSectionStep(superuser, Database, isShared: true, "other", OtherRole, "Another app's section"),
-            new MakeSectionStep(superuser, Database, isShared: true, app.Section, app.Role, "The app's section"),
+            new MakeSectionStep(superuser, Database, isShared: true, "other", OtherRole, "Another application's section"),
+            new MakeSectionStep(superuser, Database, isShared: true, app.Section, app.Role, "The application's section"),
         ];
         if (app.Api is { } api)
         {

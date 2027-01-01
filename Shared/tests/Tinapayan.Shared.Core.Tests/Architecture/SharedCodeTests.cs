@@ -32,7 +32,7 @@ public sealed partial class SharedCodeTests
             var name = Path.GetFileNameWithoutExtension(file);
             if (!MayReference.TryGetValue(name, out var allowed))
             {
-                problems.Add($"{name} isn't in MayReference");
+                problems.Add($"{name} is not in MayReference");
                 continue;
             }
 
@@ -53,7 +53,7 @@ public sealed partial class SharedCodeTests
             .Where(file => AppName().IsMatch(File.ReadAllText(file)))
             .Select(file => Path.GetRelativePath(Source(), file));
 
-        naming.Should().BeEmpty("what differs between the apps is passed in");
+        naming.Should().BeEmpty("what differs between the applications is passed in");
     }
 
     [GeneratedRegex("Tinapayan(RMS|BMS|SMS|MMS)", RegexOptions.IgnoreCase)]

@@ -11,9 +11,9 @@ public sealed class ServerSetupTests
     private static ServerSetup Setup(string? otherPc = null) => new(new Account { OtherPc = otherPc }, "Bakeshop");
 
     [Test]
-    [Arguments(null, ServerAccess.NotAnswering, "PostgreSQL isn't answering on this PC (localhost, port 5432).")]
-    [Arguments("office-pc", ServerAccess.NotAnswering, "The database is on office-pc, which isn't answering (office-pc, port 5432).")]
-    [Arguments("office-pc", ServerAccess.NotLetIn, "The database is on office-pc, which doesn't let the shop's other PCs in. On office-pc, run Bakeshop's setup")]
+    [Arguments(null, ServerAccess.NotAnswering, "PostgreSQL is not answering on this computer (localhost, port 5432).")]
+    [Arguments("office-pc", ServerAccess.NotAnswering, "The database is on office-pc, which is not answering (office-pc, port 5432).")]
+    [Arguments("office-pc", ServerAccess.NotLetIn, "The database is on office-pc, which does not give the business's other computers access. On office-pc, run Bakeshop's setup")]
     public void A_server_no_password_would_help_with_says_what_to_do(string? otherPc, ServerAccess access, string says) =>
         Setup(otherPc).WhatToDo(access).Should().StartWith(says).And.Contain("Then press Try Again");
 
@@ -26,9 +26,9 @@ public sealed class ServerSetupTests
     [Test]
     public void It_asks_for_postgress_password_then_the_accounts_own_and_for_that_alone_where_the_database_is_on_another_PC()
     {
-        Setup().WhatIsAsked(needsRolePassword: false).Should().StartWith("Bakeshop can't sign in to PostgreSQL on this PC yet. Type the password of PostgreSQL's postgres account");
+        Setup().WhatIsAsked(needsRolePassword: false).Should().StartWith("Bakeshop cannot sign in to PostgreSQL on this computer yet. Type the password of PostgreSQL's postgres account");
         Setup().WhatIsAsked(needsRolePassword: true).Should().StartWith("Bakeshop's account on PostgreSQL, bakeshop, is there already");
-        Setup("office-pc").WhatIsAsked(needsRolePassword: true).Should().StartWith("Bakeshop's database is on office-pc. Type the password of the app's account there, bakeshop");
+        Setup("office-pc").WhatIsAsked(needsRolePassword: true).Should().StartWith("Bakeshop's database is on office-pc. Type the password of the application's account there, bakeshop");
     }
 
     [Test]

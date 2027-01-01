@@ -20,7 +20,7 @@ public class FailureTests
         var failure = Failure.Of(new InvalidOperationException("Sequence contains no elements\nat somewhere"));
 
         failure.IsRejection.Should().BeFalse();
-        failure.Text.Should().Be("Something went wrong, and the details went to the log: Sequence contains no elements");
+        failure.Text.Should().Be("An error occurred. The details are in the log: Sequence contains no elements");
     }
 
     [Test]

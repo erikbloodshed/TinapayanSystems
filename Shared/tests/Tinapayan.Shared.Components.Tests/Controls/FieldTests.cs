@@ -46,7 +46,7 @@ public class FieldTests
 
         field.Find("input").Focus();
         field.Find("input").Input("13.3");
-        typed.Should().BeEmpty("it lands only once it's left");
+        typed.Should().BeEmpty("it lands only once it is left");
         field.Find("input").Change("13.3");
 
         typed.Should().Equal([13.3m]);
@@ -128,7 +128,7 @@ public class FieldTests
         field.Find("input").Input("Pandesal x");
         field.Render(parameters => parameters.Add(f => f.Value, "Pandesal x 8"));
 
-        field.Find("input").GetAttribute("value").Should().Be("Pandesal", "the box already shows what's being typed");
+        field.Find("input").GetAttribute("value").Should().Be("Pandesal", "the box already shows what is being typed");
 
         field.Find("input").Blur();
 
@@ -152,7 +152,7 @@ public class FieldTests
 
         field.Find("input").Input("BRD-00021");
         field.Render(parameters => parameters.Add(f => f.Value, "BRD-0003"));
-        context.JSInterop.Invocations["tinapayan.showUntyped"].Should().ContainSingle("what's typed is kept");
+        context.JSInterop.Invocations["tinapayan.showUntyped"].Should().ContainSingle("what is typed is kept");
 
         field.Find("input").Blur();
         field.Find("input").GetAttribute("value").Should().Be("BRD-0003");
@@ -222,7 +222,7 @@ public class FieldTests
         field.Find("input").Focus();
         form.IsEditPending.Should().BeFalse("nothing is typed yet");
         field.Find("input").Input("4");
-        form.IsEditPending.Should().BeTrue("what's typed lands only once the box is left");
+        form.IsEditPending.Should().BeTrue("what is typed lands only once the box is left");
 
         form.FormVersion++;
         field.Find("input").Input("45");
@@ -687,7 +687,7 @@ public class FieldTests
         picked.Should().Equal("Bread Flour");
 
         await field.InvokeAsync(() => events.Instance.Blur.InvokeAsync(new object()));
-        picked.Should().Equal(["Bread Flour"], "it's picked once");
+        picked.Should().Equal(["Bread Flour"], "it is picked once");
     }
 
     [Test]
@@ -728,7 +728,7 @@ public class FieldTests
         // The combo box, settling on the list it was given, hands back the place it was given with it: nobody picked.
         await field.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync(0));
 
-        picked.Should().BeEmpty("the box didn't have the cursor");
+        picked.Should().BeEmpty("the box did not have the cursor");
         box.Instance.Value.Should().Be(1, "the box shows the screen state's pick");
     }
 
@@ -792,7 +792,7 @@ public class FieldTests
         field.Find(".deferred-pick input").Focus();
         await field.WaitForAssertionAsync(() => field.FindAll(".deferred-pick").Should().BeEmpty());
         var handOver = context.JSInterop.Invocations.Single(i => i.Identifier == "tinapayan.handOverPick");
-        handOver.Arguments[1].Should().Be(false, "the arrow wasn't pressed");
+        handOver.Arguments[1].Should().Be(false, "the arrow was not pressed");
         form.Begun.Should().Be(0, "the look-alike's cursor is no visit to the picker yet");
 
         // The combo box, given the cursor, is the picker as ever: a pick passes on.

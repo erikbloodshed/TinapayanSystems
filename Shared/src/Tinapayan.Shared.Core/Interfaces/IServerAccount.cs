@@ -1,7 +1,7 @@
 namespace Tinapayan.Shared.Core.Interfaces;
 
 /// <summary>
-/// The app's account on PostgreSQL, this PC's or the one of the shop's that holds the database (the connection string's
+/// The app's account on PostgreSQL, this PC's or the one of the business's that holds the database (the connection string's
 /// role), and this Windows user's password for it, kept in the password file Npgsql and PostgreSQL's tools read
 /// (pgpass.conf), so no setting holds it. A new PC has neither until it's set up: the sign-in panel does that the first time
 /// the app opens, with the password of the server's postgres account, as scripts/Setup-Database.ps1 does. On another PC's
@@ -52,7 +52,7 @@ public enum ServerAccess
     NoAccount,
 
     /// <summary>
-    /// The server is on another PC, which answers but takes no sign-in from this one: setup there hasn't let the shop's
+    /// The server is on another PC, which answers but takes no sign-in from this one: setup there hasn't let the business's
     /// other PCs in, so no password would help.
     /// </summary>
     NotLetIn,

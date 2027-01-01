@@ -21,7 +21,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# What the app and its API are, for this script, which is every app's of the shop's that runs one as a Windows service
+# What the app and its API are, for this script, which is every app's of the business's that runs one as a Windows service
 # (the repository's docs/adr/0003).
 # Not a default in param(): Windows PowerShell hasn't worked $PSScriptRoot out there when it's run with -File.
 if (-not $AppFile) { $AppFile = Join-Path $PSScriptRoot 'app.psd1' }
@@ -68,7 +68,7 @@ elseif (Get-Service -Name $serviceName -ErrorAction SilentlyContinue) {
     Write-Host "Removed the $title service and its firewall rule."
 }
 else {
-    Write-Host "The $title service isn't installed."
+    Write-Host "The $title service is not installed."
 }
 
 if (Test-Path -LiteralPath $dataFolder) {

@@ -444,7 +444,7 @@ public class FolderTreeTests
 
         (await drags.Over("tree-Breads")).Should().BeFalse();
         ClassOf("tree-Breads").Should().NotContain("drop-target", "nothing can drop there");
-        (await drags.Over("tree-Cakes")).Should().BeTrue("the page's ghost says where they'd go");
+        (await drags.Over("tree-Cakes")).Should().BeTrue("the page's ghost says where they would go");
         ClassOf("tree-Cakes").Should().Contain("drop-target");
         await drags.Over(null);
         ClassOf("tree-Cakes").Should().NotContain("drop-target", "the list's empty space is no row to mark");
@@ -469,7 +469,7 @@ public class FolderTreeTests
         tree.FindAll(".tree-row.dragging, .tree-row.drop-target").Should().BeEmpty();
 
         // A folder can't be dragged here, and a row gone since drops nothing.
-        (await drags.Start("tree-Breads")).Should().Be(0, "nothing follows the pointer from a row that can't be dragged");
+        (await drags.Start("tree-Breads")).Should().Be(0, "nothing follows the pointer from a row that cannot be dragged");
         await drags.Drop("tree-Cakes");
         await drags.Start("tree-Gone");
         await drags.Drop("tree-Cakes");
@@ -642,11 +642,11 @@ public class FolderTreeTests
         var tree = Render(context);
 
         await ClickSpaceAsync(tree);
-        _selected.Should().BeEmpty("this list doesn't say");
+        _selected.Should().BeEmpty("this list does not say");
 
         tree.Render(parameters => parameters.Add(t => t.SpaceNode, top));
         await tree.FindAll(".tree-row")[1].ClickAsync(new MouseEventArgs());
-        _selected.Should().Equal([_breads.Children![0]], "a row's click isn't the empty space's too");
+        _selected.Should().Equal([_breads.Children![0]], "a row's click is not the empty space's too");
         await ClickSpaceAsync(tree);
         _selected.Should().Equal(top);
 

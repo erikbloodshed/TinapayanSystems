@@ -39,7 +39,7 @@ public interface IDatabaseBackups : IDailyBackups
     void Delete(DatabaseBackup backup);
 
     /// <summary>
-    /// Moves the app's data in from <paramref name="from"/>, the database it had to itself before the shop's apps shared one,
+    /// Moves the app's data in from <paramref name="from"/>, the database it had to itself before the business's apps shared one,
     /// into its section of this one, which holds none of it yet: backed up, restored and brought up to date beside the
     /// section, every table's rows counted as it was and as it arrived, and only then put in place. The database it came
     /// from is kept as it was, read-only, so nothing more is saved where the app no longer looks. Whatever goes wrong,

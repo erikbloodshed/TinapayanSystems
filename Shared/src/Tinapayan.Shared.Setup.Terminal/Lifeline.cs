@@ -42,7 +42,7 @@ public static partial class Lifeline
         var command = $"\"{setupExe}\" --recover --yes{string.Concat(instance.Select(arg => " " + arg))}";
         var result = await ports.Programs.RunAsync(Schtasks,
             ["/Create", "/TN", identity.RecoveryTask, "/SC", "ONSTART", "/RU", "SYSTEM", "/RL", "HIGHEST", "/F", "/TR", command], null, null, CancellationToken.None);
-        Terminal.Log(result.ExitCode == 0 ? $"Registered the recovery task: {command}" : $"Couldn't register the recovery task ({result.ExitCode}): {result.Said}");
+        Terminal.Log(result.ExitCode == 0 ? $"Registered the recovery task: {command}" : $"Could not register the recovery task ({result.ExitCode}): {result.Said}");
     }
 
     public static async Task RemoveRecoveryAsync(InstallIdentity identity, WindowsPorts ports)

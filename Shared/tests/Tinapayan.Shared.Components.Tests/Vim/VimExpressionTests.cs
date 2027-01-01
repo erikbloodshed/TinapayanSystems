@@ -28,17 +28,17 @@ public class VimExpressionTests
     }
 
     [Test]
-    [Arguments("", "Type a sum")]
-    [Arguments("   ", "Type a sum")]
+    [Arguments("", "Enter a calculation")]
+    [Arguments("   ", "Enter a calculation")]
     [Arguments("5*", "a number is missing")]
     [Arguments("(2+3", "a ) is missing")]
     [Arguments("2+3)", "a ( is missing")]
     [Arguments("1/0", "divides by zero")]
     [Arguments("5%0", "divides by zero")]
-    [Arguments("abc", "a isn't part of a sum")]
-    [Arguments("2x3", "x isn't part of a sum")]
-    [Arguments("1.2.3", "1.2.3 isn't a number")]
-    [Arguments("79228162514264337593543950335*2", "too big")]
+    [Arguments("abc", "a is not part of a calculation")]
+    [Arguments("2x3", "x is not part of a calculation")]
+    [Arguments("1.2.3", "1.2.3 is not a number")]
+    [Arguments("79228162514264337593543950335*2", "too large")]
     public void Says_why_a_sum_cant_be_worked_out(string sum, string reason)
     {
         VimExpression.Evaluate(sum, out var error).Should().BeNull();

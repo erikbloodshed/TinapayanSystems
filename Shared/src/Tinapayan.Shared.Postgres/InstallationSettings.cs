@@ -22,7 +22,7 @@ public static class InstallationSettings
     public const string ServerKey = "Database:Server";
 
     /// <summary>
-    /// The database the app had to itself before the shop's apps shared one: [Database] MoveFrom= in the file, whose data
+    /// The database the app had to itself before the business's apps shared one: [Database] MoveFrom= in the file, whose data
     /// is moved into the app's section of the installed one where that holds none (docs/adr/0004). Setup
     /// gives it to --update-database in the environment too.
     /// </summary>

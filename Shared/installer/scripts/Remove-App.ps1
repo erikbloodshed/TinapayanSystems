@@ -5,7 +5,7 @@
     be brought back afterwards but from a backup kept somewhere else.
 
 .DESCRIPTION
-    For a trial install that's done with, or a PC that's leaving the shop. An uninstall alone keeps all of the data, so
+    For a trial install that's done with, or a PC that's leaving the business. An uninstall alone keeps all of the data, so
     nothing is lost by updating or reinstalling; this is the one way that deletes it. After it lists what it would delete
     and you type the database's name to agree (or -Force), it:
 
@@ -14,7 +14,7 @@
       Program Files\<App>\Scripts: PowerShell has read it already, so it carries on;
     - drops the database, and the copies a restore, a backup's weekly proof, Undo-Update.ps1 or setup can leave beside
       it (<name>_<section>_restoring, <name>_replaced, <name>_<section>_proving, <name>_before_undo_<date>_<time>,
-      <name>_setup_<date>_<time>), after closing it as a restore does. Of tinapayan, the database the shop's apps share
+      <name>_setup_<date>_<time>), after closing it as a restore does. Of tinapayan, the database the business's apps share
       (the repository's docs/adr/0004), it drops the app's section alone, and what's beside it
       (<section>_before_undo_<date>_<time>), and the database the app had to itself before, if its data was
       moved from there and it was kept read-only: the other apps' data, and the shared database itself, stay;
@@ -56,7 +56,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# What the app is, for this script, which is every app's of the shop's that setup installs (the repository's docs/adr/0003).
+# What the app is, for this script, which is every app's of the business's that setup installs (the repository's docs/adr/0003).
 # Not a default in param(): Windows PowerShell hasn't worked $PSScriptRoot out there when it's run with -File.
 if (-not $AppFile) { $AppFile = Join-Path $PSScriptRoot 'app.psd1' }
 $about = Import-PowerShellDataFile -LiteralPath $AppFile
@@ -75,12 +75,12 @@ $holder = (Get-ItemProperty -LiteralPath "HKLM:\Software\$appName" -Name Databas
 # The installer from before setup wrote this PC here too, by name or as localhost.
 if ($holder -in 'localhost', '127.0.0.1', '::1', '.', $env:COMPUTERNAME) { $holder = $null }
 if ($holder -and $Server -eq 'localhost') {
-    throw "$appName's database is on ${holder}: to delete the data, run this there. To take the app off this PC, uninstall it in Settings > Apps."
+    throw "$appName's database is on ${holder}: to delete the data, run this there. To take the application off this computer, uninstall it in Settings > Apps."
 }
 
 $installedName = (Get-ItemProperty -LiteralPath $registryKey -Name DatabaseName -ErrorAction SilentlyContinue).DatabaseName
 if (-not $Database) {
-    $hint = if ($installedName) { " This PC's $appName was installed with the database $installedName." } else { '' }
+    $hint = if ($installedName) { " This computer's $appName was installed with the database $installedName." } else { '' }
     throw "Name the database to delete with -Database.$hint"
 }
 if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $User -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
@@ -89,7 +89,7 @@ if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $User -cnotmatch '^[A-Za
 # The app installed here uses another database: uninstalling it and deleting its API's settings would take what
 # goes with that one, so this stops. With the app uninstalled, there's no name to compare, and any database can go.
 if ($installedName -and $installedName -cne $Database) {
-    throw "This PC's $appName uses the database $installedName, not $Database. To remove it, run this with -Database $installedName; to delete $Database by itself, uninstall $appName first."
+    throw "This computer's $appName uses the database $installedName, not $Database. To remove it, run this with -Database $installedName; to delete $Database by itself, uninstall $appName first."
 }
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
@@ -99,7 +99,7 @@ if (-not $isAdmin) {
 }
 
 $psql = Join-Path $PostgresBin 'psql.exe'
-if (-not (Test-Path -LiteralPath $psql)) { throw "$psql isn't there. Pass -PostgresBin with PostgreSQL 19's bin folder." }
+if (-not (Test-Path -LiteralPath $psql)) { throw "$psql is not there. Pass -PostgresBin with PostgreSQL 19's bin folder." }
 
 # A command line tool run with what it writes kept: Windows PowerShell turns a native tool's error output into errors.
 function Invoke-Tool([string]$File, [string[]]$Arguments) {
@@ -134,7 +134,7 @@ function Close-Database([string]$Name) {
         if ($left -eq '0') { return }
         if ((Get-Date) -gt $giveUpAt) {
             Invoke-Sql "ALTER DATABASE `"$Name`" WITH ALLOW_CONNECTIONS true" | Out-Null
-            throw "Something else kept using $Name, so it wasn't dropped. Close it ($(if ($api) { "the $($api.Title), " })pgAdmin, $appName on another PC), then run this again."
+            throw "Something else kept using $Name, so it was not dropped. Close it ($(if ($api) { "the $($api.Title), " })pgAdmin, $appName on another computer), then run this again."
         }
         Start-Sleep -Milliseconds 500
     }
@@ -149,7 +149,7 @@ $products = @($installer.RelatedProducts($about.MsiUpgradeCode))
 $setupEntry = Get-ItemProperty -LiteralPath $setupEntryKey -ErrorAction SilentlyContinue
 if (-not ($setupEntry -and $setupEntry.PSObject.Properties["${appName}Setup"])) { $setupEntry = $null }
 
-# In the database the shop's apps share, what goes is this app's section of it, and the database its data was moved from.
+# In the database the business's apps share, what goes is this app's section of it, and the database its data was moved from.
 $shared = $Database -eq 'tinapayan'
 $sections = @()
 $left = @()
@@ -171,7 +171,7 @@ else {
     # Another app's section of the database (the repository's docs/adr/0002) would go with it.
     if ($databases -contains $Database) {
         $others = @(Invoke-Sql "SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname NOT IN ('information_schema', 'public', '$section', '${section}_restoring') ORDER BY nspname" -In $Database | Where-Object { $_ })
-        if ($others) { throw "$Database holds other apps' data too ($($others -join ', ')), so nothing was deleted." }
+        if ($others) { throw "$Database holds other applications' data too ($($others -join ', ')), so nothing was deleted." }
     }
 }
 
@@ -190,7 +190,7 @@ $viewStates = @($profiles | ForEach-Object { Join-Path $_ "AppData\Local\$appNam
 Write-Host 'This deletes, for good:'
 if ($setupEntry) { Write-Host "  $appName $($setupEntry.DisplayVersion), installed by setup$(if ($api) { ", and its $($api.Title) service if it has one" })" }
 if ($products) { Write-Host "  $appName, installed by its MSI ($($products.Count) product)$(if ($api) { ", and its $($api.Title) service if it has one" })" }
-$sections | ForEach-Object { Write-Host "  $appName's section $_ of the database $Database, and not the other apps'" }
+$sections | ForEach-Object { Write-Host "  $appName's section $_ of the database $Database, and not the other applications'" }
 if ($databases) { $databases | ForEach-Object { Write-Host "  the database $_" } } elseif (-not $sections) { Write-Host "  (no database named $Database, or beside it, on $Server)" }
 Write-Host "  $($backups.Count) backup(s) of $($named -join ' and ') in $BackupsFolder"
 if ($apiData -and (Test-Path -LiteralPath $apiData)) { Write-Host "  the $($api.Title)'s key, settings and log, $apiData" }
@@ -215,7 +215,7 @@ if ($setupEntry) {
     $cached = ($setupEntry.QuietUninstallString -split '"')[1]
     $remove = Start-Process -FilePath $cached -ArgumentList '--uninstall', '--yes' -Wait -PassThru
     if ($remove.ExitCode -ne 0) {
-        throw "Uninstalling $appName failed (setup's exit code $($remove.ExitCode)), so nothing else was deleted. Close the app, then run this again."
+        throw "Uninstalling $appName failed (setup's exit code $($remove.ExitCode)), so nothing else was deleted. Close the application, then run this again."
     }
 }
 
@@ -223,7 +223,7 @@ foreach ($product in $products) {
     Write-Host "Uninstalling $appName ($product)..."
     $remove = Start-Process msiexec.exe -ArgumentList '/x', $product, '/passive', '/norestart' -Wait -PassThru
     if ($remove.ExitCode -notin 0, 3010) {
-        throw "Uninstalling $appName failed (msiexec exit code $($remove.ExitCode)), so nothing else was deleted. Close the app, then run this again."
+        throw "Uninstalling $appName failed (msiexec exit code $($remove.ExitCode)), so nothing else was deleted. Close the application, then run this again."
     }
 }
 
@@ -258,7 +258,7 @@ $shared = Join-Path $env:ProgramData $appName
 if ((Test-Path -LiteralPath $shared) -and -not (Get-ChildItem -LiteralPath $shared -Force)) {
     Remove-Item -LiteralPath $shared -Force
 }
-# The postgres password setup keeps stays with PostgreSQL: in %ProgramData%\Tinapayan\Postgres, the shop's apps' one place,
+# The postgres password setup keeps stays with PostgreSQL: in %ProgramData%\Tinapayan\Postgres, the business's apps' one place,
 # or, from a setup before 2026-12-12, in %ProgramData%\the app\Postgres, and then so does the value in this key
 # that says it's kept: the next setup on this PC asks for it no more than this one did.
 if (Test-Path -LiteralPath $registryKey) {
@@ -279,4 +279,4 @@ foreach ($folder in $viewStates) {
 }
 
 Write-Host ''
-Write-Host "$appName and its data are gone from this PC$(if ($left) { ", but for $($left -join ', ')" })."
+Write-Host "$appName and its data are gone from this computer$(if ($left) { ", but for $($left -join ', ')" })."

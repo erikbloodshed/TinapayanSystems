@@ -122,7 +122,7 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
         await page.Page.WaitForFunctionAsync(IsOnItInView, landsOn);
         (await page.EvaluateAsync<int>("document.querySelectorAll('tbody tr').length")).Should().BeLessThan(80);
         await page.Page.WaitForTimeoutAsync(300);
-        (await page.EvaluateAsync<bool>(IsOnItInView, landsOn)).Should().BeTrue("nothing moves it after the last key, and it's clear of the heading");
+        (await page.EvaluateAsync<bool>(IsOnItInView, landsOn)).Should().BeTrue("nothing moves it after the last key, and it is clear of the heading");
     }
 
     /// <summary>
@@ -180,7 +180,7 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
         await page.EvaluateAsync("window.readAgain(0)");
         await page.Page.WaitForTimeoutAsync(200);
 
-        (await page.EvaluateAsync<bool>("document.activeElement === document.body")).Should().BeTrue("they weren't for the page's controls");
+        (await page.EvaluateAsync<bool>("document.activeElement === document.body")).Should().BeTrue("they were not for the page's controls");
     }
 
     [Test]
@@ -220,7 +220,7 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
 
         await page.Keyboard.TypeAsync("j");
 
-        (await page.FocusedIdAsync()).Should().Be("after", "it's the page's first control now");
+        (await page.FocusedIdAsync()).Should().Be("after", "it is the page's first control now");
     }
 
     [Test]

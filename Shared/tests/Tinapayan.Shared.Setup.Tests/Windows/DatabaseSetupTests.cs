@@ -31,7 +31,7 @@ public class DatabaseSetupTests : IDisposable
     [Test]
     public void The_roles_line_takes_the_place_of_its_old_one_first_and_the_users_other_lines_stay()
     {
-        AppRole.IsKnownIn(TestApps.WithApi.Role, PassFile).Should().BeFalse("there's no file");
+        AppRole.IsKnownIn(TestApps.WithApi.Role, PassFile).Should().BeFalse("there is no file");
         Directory.CreateDirectory(Path.GetDirectoryName(PassFile)!);
         File.WriteAllText(PassFile, "*:*:*:tinapayancafe:stale\r\nlocalhost:5432:*:tinapayancafe:old\r\nlocalhost:5432:*:postgres:theirs\r\nlocalhost:5433:*:tinapayancafe:another\r\n");
 
@@ -40,7 +40,7 @@ public class DatabaseSetupTests : IDisposable
         File.ReadAllLines(PassFile).Should().Equal(
             "localhost:5432:*:tinapayancafe:new", "*:*:*:tinapayancafe:stale", "localhost:5432:*:postgres:theirs", "localhost:5433:*:tinapayancafe:another");
         PgPassRules.PasswordOf(File.ReadAllLines(PassFile), "localhost", 5432, "tinapayancafe_shop", "tinapayancafe")
-            .Should().Be("new", "libpq takes the first line that matches, and an older one for any host mustn't win");
+            .Should().Be("new", "libpq takes the first line that matches, and an older one for any host must not win");
         AppRole.IsKnownIn(TestApps.WithApi.Role, PassFile).Should().BeTrue();
     }
 
@@ -55,7 +55,7 @@ public class DatabaseSetupTests : IDisposable
         SignedInUser.PassFileFor(clerk, admin, own, Profiles).Should().Be(@"C:\Users\clerk\AppData\Roaming\postgresql\pgpass.conf");
         SignedInUser.PassFileFor(admin, admin, own, Profiles).Should().Be(own, "setup runs as the user signed in");
         SignedInUser.PassFileFor(null, admin, own, Profiles).Should().Be(own, "nobody's signed in: the recovery task, a remote tool");
-        SignedInUser.PassFileFor(new("S-1-5-21-1-2-3-1002"), admin, own, Profiles).Should().Be(own, "a user whose profile Windows doesn't list");
+        SignedInUser.PassFileFor(new("S-1-5-21-1-2-3-1002"), admin, own, Profiles).Should().Be(own, "a user whose profile Windows does not list");
     }
 
     [Test]
@@ -75,7 +75,7 @@ public class DatabaseSetupTests : IDisposable
                 {
                     var call = await listener.GetContextAsync();
                     call.Response.StatusCode = 503;
-                    await call.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes("""{"error":"TinapayanCafe's database is out of date: open the app"}"""));
+                    await call.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes("""{"error":"TinapayanCafe's database is out of date: open the application"}"""));
                     call.Response.Close();
                 }
             }
@@ -104,7 +104,7 @@ public class DatabaseSetupTests : IDisposable
 
         step.Skipped.Should().BeTrue();
         copy.Ran.Should().BeFalse();
-        said.Should().ContainSingle().Which.Should().Contain("left to the app");
+        said.Should().ContainSingle().Which.Should().Contain("left to the application");
 
         AppRole.WriteLine(TestApps.WithApi.Role, PassFile, "known");
         await step.CaptureAsync(Context(), Cancellation);
@@ -134,15 +134,15 @@ public class DatabaseSetupTests : IDisposable
         programs.Result = new ProgramResult(3, "tinapayancafe_shop is behind, but the backups folder is kept for another Windows user", "");
         var leftToApp = new UpdateDatabaseStep(TestApps.WithApi, staged, target, "tinapayancafe_shop", null, "Updating");
         await leftToApp.RunAsync(Context(programs), null, Cancellation);
-        leftToApp.LeftToApp.Should().BeTrue("nothing changed, and the app updates it as it next opens");
+        leftToApp.LeftToApp.Should().BeTrue("nothing changed, and the application updates it as it next opens");
 
         programs.Result = new ProgramResult(1, "", "This database was updated by a newer version of TinapayanCafe.");
         var refused = () => new UpdateDatabaseStep(TestApps.WithApi, staged, target, "tinapayancafe_shop", null, "Updating").RunAsync(Context(programs), null, Cancellation);
-        (await refused.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*won't update tinapayancafe_shop: This database was updated by a newer version*");
+        (await refused.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*will not update tinapayancafe_shop: This database was updated by a newer version*");
 
-        programs.Result = new ProgramResult(2, "", "tinapayancafe_shop couldn't be brought up to this version: pg_dump wasn't found");
+        programs.Result = new ProgramResult(2, "", "tinapayancafe_shop could not be brought up to this version: pg_dump was not found");
         var failed = () => new UpdateDatabaseStep(TestApps.WithApi, staged, target, "tinapayancafe_shop", null, "Updating").RunAsync(Context(programs), null, Cancellation);
-        (await failed.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*pg_dump wasn't found");
+        (await failed.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*pg_dump was not found");
     }
 
     [Test]
@@ -152,21 +152,21 @@ public class DatabaseSetupTests : IDisposable
         Directory.CreateDirectory(folder);
         ApiSettings.IsConfigured(Api, folder).Should().BeFalse();
 
-        var made = JsonDocument.Parse(ApiSettings.Json(folder, InstallIdentity.Shop(TestApps.WithApi), "newkey", out var keyMade)).RootElement;
+        var made = JsonDocument.Parse(ApiSettings.Json(folder, InstallIdentity.Live(TestApps.WithApi), "newkey", out var keyMade)).RootElement;
         keyMade.Should().BeTrue();
         made.GetProperty("PriceApi").GetProperty("Key").GetString().Should().Be("newkey");
         made.GetProperty("Database").GetProperty("ReadOnlyUser").GetString().Should().Be("tinapayancafe_reader");
-        made.TryGetProperty("Kestrel", out _).Should().BeFalse("the shop's port is the one beside the Price API");
+        made.TryGetProperty("Kestrel", out _).Should().BeFalse("the business's port is the one beside the Price API");
 
         File.WriteAllText(Path.Combine(folder, "priceapi.json"), """{ "PriceApi": { "Key": "kept" }, "Serilog": { "Level": "Debug" } }""");
         var kept = JsonDocument.Parse(ApiSettings.Json(folder, InstallIdentity.ForTest(TestApps.WithApi, "Test"), "newkey", out keyMade)).RootElement;
-        keyMade.Should().BeFalse("the shop's other apps have the key it had");
+        keyMade.Should().BeFalse("the business's other applications have the key it had");
         kept.GetProperty("PriceApi").GetProperty("Key").GetString().Should().Be("kept");
         kept.GetProperty("Serilog").GetProperty("Level").GetString().Should().Be("Debug");
         kept.GetProperty("Kestrel").GetProperty("Endpoints").GetProperty("Http").GetProperty("Url").GetString().Should().Be("http://*:5297");
-        kept.GetProperty("Database").GetProperty("ReadOnlyUser").GetString().Should().Be("tinapayancafe_reader_test", "a test copy's own, so the shop's Price API keeps its password");
+        kept.GetProperty("Database").GetProperty("ReadOnlyUser").GetString().Should().Be("tinapayancafe_reader_test", "a test copy's own, so the business's Price API keeps its password");
 
-        File.WriteAllBytes(Path.Combine(folder, "priceapi.json"), ApiSettings.Json(folder, InstallIdentity.Shop(TestApps.WithApi), "newkey", out _));
+        File.WriteAllBytes(Path.Combine(folder, "priceapi.json"), ApiSettings.Json(folder, InstallIdentity.Live(TestApps.WithApi), "newkey", out _));
         ApiSettings.IsConfigured(Api, folder).Should().BeFalse("its pgpass.conf has no password for its role");
         File.WriteAllText(Path.Combine(folder, "pgpass.conf"), "localhost:5432:*:tinapayancafe_reader:secret\n");
         ApiSettings.IsConfigured(Api, folder).Should().BeTrue();

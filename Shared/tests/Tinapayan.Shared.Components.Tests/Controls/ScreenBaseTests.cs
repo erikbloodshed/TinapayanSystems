@@ -170,7 +170,7 @@ public class ScreenBaseTests
 
         await context.DisposeComponentsAsync();
 
-        shown.Should().BeEmpty("what's showing may be the next screen's");
+        shown.Should().BeEmpty("what is showing may be the next screen's");
     }
 
     private static async Task<(IRenderedComponent<LinesScreen> Screen, Lines State)> RenderAsync(BunitContext context)

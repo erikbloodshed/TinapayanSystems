@@ -112,18 +112,18 @@
 
     private static string ReachText(SettingsReach reach) => reach switch
     {
-        SettingsReach.Everyone => "Everyone in the shop",
-        SettingsReach.You => "Only you, on every PC",
-        SettingsReach.YouOnThisPc => "Only you, on this PC",
-        _ => "This PC",
+        SettingsReach.Everyone => "Everyone in the business",
+        SettingsReach.You => "Only you, on every computer",
+        SettingsReach.YouOnThisPc => "Only you, on this computer",
+        _ => "This computer",
     };
 
     private static string ReachTooltip(SettingsReach reach) => reach switch
     {
-        SettingsReach.Everyone => "Applies to every PC",
+        SettingsReach.Everyone => "Applies to every computer",
         SettingsReach.You => "Follows your account",
         SettingsReach.YouOnThisPc => "Your Windows account only",
-        _ => "Applies to this PC only",
+        _ => "Applies to this computer only",
     };
 
     // Its ✕. The dialog raises it too as it follows Showing closed, when there's nothing left to close. Kept open here, and

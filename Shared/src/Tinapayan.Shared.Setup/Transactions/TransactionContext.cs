@@ -35,7 +35,7 @@ public sealed class TransactionContext(string rollbackFolder, IFaults? faults = 
     /// </summary>
     public WindowsPorts Windows
     {
-        get => windows ?? throw new InvalidOperationException("This setup was given no Windows ports: it can't change services, the firewall or Windows Installer.");
+        get => windows ?? throw new InvalidOperationException("This setup was given no Windows ports: it cannot change services, the firewall or Windows Installer.");
         init => windows = value;
     }
 
@@ -65,7 +65,7 @@ public interface IFaults
     string? NotReached { get; }
 }
 
-/// <summary>No faults: setup as it runs on the shop's PCs.</summary>
+/// <summary>No faults: setup as it runs on the business's PCs.</summary>
 public sealed class NoFaults : IFaults
 {
     public static readonly NoFaults Instance = new();
@@ -85,7 +85,7 @@ public sealed class InjectedFailureException(string point) : Exception($"Setup w
 
 /// <summary>A test's point that the steps never reached: setup rolls back, the test having tested nothing.</summary>
 public sealed class FaultNotReachedException(string point)
-    : Exception($"Setup was made to fail at \"{point}\", which this run never reaches, so it tested nothing: it was put back.")
+    : Exception($"Setup was made to fail at \"{point}\", which this run never reaches, so it tested nothing: it was restored.")
 {
     public string Point { get; } = point;
 }

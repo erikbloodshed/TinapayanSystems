@@ -36,7 +36,7 @@ public static class TinapayanMMSApp
     };
 
     /// <summary>The shop's TinapayanMMS: Program Files\TinapayanMMS, the service TinapayanMMSServer on port 5292.</summary>
-    public static InstallIdentity Shop { get; } = InstallIdentity.Shop(Description);
+    public static InstallIdentity Live { get; } = InstallIdentity.Live(Description);
 
     /// <summary>
     /// A test copy of the server, named <paramref name="name"/> (letters and digits): Program Files\TinapayanMMS-Test, the
@@ -52,7 +52,7 @@ public static class TinapayanMMSApp
         /// database it had to itself before the apps shared one, so nothing setup does to a test copy's role (made, given a
         /// new password, dropped) reaches the shop's.
         /// </summary>
-        public string ServerRole => identity.IsShop ? identity.App.Role : identity.EarlierDatabase!;
+        public string ServerRole => identity.IsLive ? identity.App.Role : identity.EarlierDatabase!;
 
         /// <summary>MMS Server's backups, each the whole of its data.</summary>
         public string BackupsFolder => Path.Combine(identity.DataRoot, "Backups");

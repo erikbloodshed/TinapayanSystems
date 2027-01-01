@@ -1,4 +1,4 @@
-/* The look the shop's apps share: Syncfusion's Tailwind 3.4, light, its text in Catppuccin Latte's colours on white cards and a light
+/* The look the business's apps share: Syncfusion's Tailwind 3.4, light, its text in Catppuccin Latte's colours on white cards and a light
    grey page (docs/adr/0019-white-cards-on-a-light-grey-page.md), and the parts every app's screens are made of. Each app's page links this before its own app.css, which has its accent's colours and its own screens'
    styles (docs/adr/0008-one-stylesheet.md). */
 
@@ -1369,7 +1369,7 @@ input.e-input {
     padding-bottom: 0;
 }
 
-/* A box of tags (SfMultiSelect in Box mode: Extra Info's Tags, the Products list's Add Tags and Remove Tags): at least
+/* A box of tags (SfMultiSelect in Box mode: Additional Information's Tags, the Products list's Add Tags and Remove Tags): at least
    three lines of chips tall, and taller as more wrap, where every box is held to --control-height and the theme's 28px
    lines cropped the second. Its chips sit 4px apart and 4px in from its border (2px each side, and 2px of the box's
    own), each line 26px, the box at least 3 × 26 + 4 inside its 1px border; the text typed sits on a chip's line. */
@@ -1384,7 +1384,7 @@ input.e-input {
     padding: 2px;
 }
 
-/* Its label in a form row (Add Tags) level with its first line of chips, as Extra Info's is, not halfway down it. */
+/* Its label in a form row (Add Tags) level with its first line of chips, as Additional Information's is, not halfway down it. */
 .form-row:has(.tags-box) {
     align-items: start;
 }
@@ -2541,7 +2541,7 @@ input.e-input {
     flex: 0 0 90px;
 }
 
-/* A product's Extra Info tab: each field's label beside it, the fields as wide as the tab allows. */
+/* A product's Additional Information tab: each field's label beside it, the fields as wide as the tab allows. */
 .extra-info {
     padding: 4px 8px;
 }

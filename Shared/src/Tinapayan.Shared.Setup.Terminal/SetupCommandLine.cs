@@ -33,7 +33,7 @@ public abstract record SetupCommandLine
     public bool Crash { get; init; }
 
     /// <summary>
-    /// Run by the setup of all the shop's apps (the repository's docs/adr/0012), which has asked what to install and where
+    /// Run by the setup of all the business's apps (the repository's docs/adr/0012), which has asked what to install and where
     /// the data is: an update asks nothing it was told there, a first install only what's left, and the app isn't offered to be opened.
     /// </summary>
     public bool OneOfSeveral { get; init; }
@@ -48,7 +48,7 @@ public abstract record SetupCommandLine
     /// <summary>Nobody's asked anything: IT's runs, the recovery task's.</summary>
     public bool Unattended => Yes || Recover;
 
-    public InstallIdentity Identity => TestInstance is null ? InstallIdentity.Shop(App) : InstallIdentity.ForTest(App, TestInstance);
+    public InstallIdentity Identity => TestInstance is null ? InstallIdentity.Live(App) : InstallIdentity.ForTest(App, TestInstance);
 
     /// <summary>The arguments a copy of setup (the recovery task, an uninstall's copy) is given to work on this same install.</summary>
     public IReadOnlyList<string> InstanceArguments => TestInstance is null ? [] : ["--test-instance", TestInstance];
@@ -132,7 +132,7 @@ public abstract record SetupCommandLine
             }
             else
             {
-                problem = $"\"{arg}\" isn't something setup takes.";
+                problem = $"\"{arg}\" is not something setup takes.";
                 return (T)read;
             }
         }

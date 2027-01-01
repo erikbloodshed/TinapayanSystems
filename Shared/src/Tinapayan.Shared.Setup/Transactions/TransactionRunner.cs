@@ -185,7 +185,7 @@ public sealed class TransactionRunner(TransactionContext context, string journal
         catch (Exception failure) when (failure is not SimulatedCrashException)
         {
             // Every step is put back: a journal left says so, and the next setup only takes it away.
-            return (null, [$"Setup's journal or rollback folder ({context.RollbackFolder}) couldn't be taken away: {failure.Message}"]);
+            return (null, [$"Setup's journal or rollback folder ({context.RollbackFolder}) could not be removed: {failure.Message}"]);
         }
     }
 
@@ -223,7 +223,7 @@ public sealed class TransactionRunner(TransactionContext context, string journal
         catch (Exception failure) when (failure is not SimulatedCrashException)
         {
             // The install is kept whatever fails here: the next setup finds the journal and finishes the cleanup.
-            warnings.Add($"Setup's journal or rollback folder ({context.RollbackFolder}) couldn't be taken away: {failure.Message}");
+            warnings.Add($"Setup's journal or rollback folder ({context.RollbackFolder}) could not be removed: {failure.Message}");
         }
 
         return warnings;

@@ -7,7 +7,7 @@
    by a double-click on it or an edit. A tab with unsaved changes has a dot where its ✕ is, the ✕ coming back under the
    pointer: closing it asks about the changes first. *@
 @{
-    // This drawing has everything asked for so far; what's asked for while it's drawn is drawn again (RedrawGate.Drawn).
+    // This drawing has everything asked for so far; what is asked for while it is drawn is drawn again (RedrawGate.Drawn).
     _redraws?.Drawn();
 }
 <nav class="record-tabs" aria-label="@Label">
@@ -77,7 +77,7 @@
 
     private static string TooltipOf(RecordTab<TForm> tab, bool dirty) =>
         dirty ? $"{tab.Form.TabTitle}: unsaved changes"
-        : tab.IsPreview ? $"{tab.Form.TabTitle}: the next one picked in the list takes this tab's place; double-click to keep it open"
+        : tab.IsPreview ? $"{tab.Form.TabTitle}: the next one selected in the list takes this tab's place; double-click to keep it open"
         : tab.Form.TabTitle;
 
     // Drawn once for however many changes come together; a closed tab's handlers go with it.

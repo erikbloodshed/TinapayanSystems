@@ -126,7 +126,7 @@ public class LineGridTests
         grid.FindAll("td.name").Select(cell => cell.TextContent).Should().Equal("Flour", "Water", "");
         var done = grid.Find("tr.line-fixed");
         (done.GetAttribute("blazor:onclick"), done.GetAttribute("blazor:onfocusin"))
-            .Should().Be(((string?)null, (string?)null), "a click on a row above the lines doesn't pick a line");
+            .Should().Be(((string?)null, (string?)null), "a click on a row above the lines does not select a line");
         picked.Should().BeNull();
     }
 
@@ -234,7 +234,7 @@ public class LineGridTests
         var waiting = _lines[2];
 
         grid.FindAll("tr.add-row").Select(row => row.HasAttribute("inert")).Should().Equal(true, true);
-        grid.FindAll("tr.add-row td.row-header").Select(cell => cell.ChildElementCount > 0).Should().Equal([false, false], "no + while it can't be typed into");
+        grid.FindAll("tr.add-row td.row-header").Select(cell => cell.ChildElementCount > 0).Should().Equal([false, false], "no + while it cannot be typed into");
         grid.FindAll("tbody tr")[2].ClassList.Should().Contain("next-input", "typing goes to the line still without its name");
 
         await grid.InvokeAsync(() => waiting.Name = "Yeast");

@@ -44,7 +44,7 @@ public sealed class AboutState : ScreenState
         // Cleared first: the same words again wouldn't be a change, and so wouldn't show.
         (SuccessMessage, ErrorMessage) = (null, null);
         SuccessMessage = copied ? "Copied." : null;
-        ErrorMessage = copied ? null : "Windows didn't let the app copy it. Try again.";
+        ErrorMessage = copied ? null : "Windows did not let the application copy it. Try again.";
     }
 
     private async Task LoadAsync()
@@ -61,7 +61,7 @@ public sealed class AboutState : ScreenState
         }
         catch (Exception ex)
         {
-            _logger.Warning(ex, "About couldn't read all of {Part}", part.Title);
+            _logger.Warning(ex, "About could not read all of {Part}", part.Title);
             return new AboutCard(part.Title, part.Known, Failure.Of(ex).Text);
         }
     }

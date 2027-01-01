@@ -21,7 +21,7 @@ public class WindowsStepsTests
 
     private static readonly string[] Lines = ["a", "b"];
 
-    private static readonly FirewallRule PriceApi = new("TinapayanCafe Tests Price API", "TCP", 5290, "Lets the shop's other apps read the recipes.");
+    private static readonly FirewallRule PriceApi = new("TinapayanCafe Tests Price API", "TCP", 5290, "Lets the business's other applications read the recipes.");
 
     /// <summary>
     /// A PC with the MSI's TinapayanCafe 1.0.33 and its Price API running, the API's firewall rule gone with the MSI as
@@ -223,7 +223,7 @@ public class WindowsStepsTests
         outcome.Result.Should().Be(TransactionResult.RolledBack);
         world.State().Should().Be(before);
         (await world.Runner().RunAsync([new FirewallRulesStep([PriceApi], "Windows Firewall")], "tests", null, Cancellation)).Result.Should().Be(TransactionResult.Committed);
-        world.State().Should().Be(before, "a rule there already isn't made again");
+        world.State().Should().Be(before, "a rule there already is not made again");
     }
 
     [Test]

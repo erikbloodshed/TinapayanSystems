@@ -37,15 +37,15 @@ internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres,
     private SetupAnswers Place(SetupAnswers answers)
     {
         var app = flow.Identity.AppName;
-        Terminal.Part("Where the shop's database is");
-        Terminal.Note($"One PC holds it, in PostgreSQL. {app} on the shop's other PCs opens it over the shop's network, encrypted.");
+        Terminal.Part("Where the business's database is");
+        Terminal.Note($"One computer holds it, in PostgreSQL. {app} on the business's other computers opens it over the business's network, encrypted.");
         var choices = new Dictionary<string, DatabasePlace>
         {
-            ["On this PC, which alone opens it"] = DatabasePlace.ThisPc,
-            [$"On this PC, and {app} on the shop's other PCs opens it too"] = DatabasePlace.ThisPcForOthers,
-            [$"On another PC, where {app} is set up already"] = DatabasePlace.OtherPc,
+            ["On this computer, which alone opens it"] = DatabasePlace.ThisPc,
+            [$"On this computer, and {app} on the business's other computers opens it too"] = DatabasePlace.ThisPcForOthers,
+            [$"On another computer, where {app} is set up already"] = DatabasePlace.OtherPc,
         };
-        if (!flow.Identity.IsShop)
+        if (!flow.Identity.IsLive)
         {
             choices.Remove(choices.Single(choice => choice.Value == DatabasePlace.ThisPcForOthers).Key);
         }
@@ -57,7 +57,7 @@ internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres,
 
     private SetupAnswers OtherPc(SetupAnswers answers)
     {
-        var typed = AnsiConsole.Prompt(new TextPrompt<string>("   That PC's name, or its address:")
+        var typed = AnsiConsole.Prompt(new TextPrompt<string>("   That computer's name, or its address:")
             .Validate(text => flow.OtherPcProblem(new SetupAnswers { Server = text }) is { } problem ? ValidationResult.Error(problem) : ValidationResult.Success()));
         Terminal.Log($"   chose: {OtherPcRules.Clean(typed)}");
         return answers with { Server = typed };
@@ -67,11 +67,11 @@ internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres,
     {
         var (app, server) = (flow.Identity.AppName, flow.ServerAfter(answers)!);
         Terminal.Part($"{app}'s password for the database on {server}");
-        Terminal.Note($"{app}'s setup on {server} shows it, as it lets the shop's other PCs in. It's kept for this Windows user.");
+        Terminal.Note($"{app}'s setup on {server} shows it, as it gives the business's other computers access. It is kept for this Windows user.");
         var typed = AnsiConsole.Prompt(new TextPrompt<string>("   The password:").Secret()).Trim();
         if (flow.Machine.PostgresToolsFolder is not { } tools)
         {
-            Terminal.Note("Setup tries it once PostgreSQL's command-line tools are installed here, before anything of the app's changes.");
+            Terminal.Note("Setup tries it once PostgreSQL's command-line tools are installed here, before anything of the application's changes.");
             return answers with { RolePassword = typed };
         }
 
@@ -91,7 +91,7 @@ internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres,
     private SetupAnswers Database(SetupAnswers answers)
     {
         Terminal.Part("The database");
-        Terminal.Note($"The app{(flow.Identity.OffersApi ? $" and the {flow.Identity.ApiTitle}" : "")} keep{(flow.Identity.OffersApi ? "" : "s")} the shop's {flow.Identity.App.Keeps} in a PostgreSQL database of this name.");
+        Terminal.Note($"The application{(flow.Identity.OffersApi ? $" and the {flow.Identity.ApiTitle}" : "")} keep{(flow.Identity.OffersApi ? "" : "s")} the business's {flow.Identity.App.Keeps} in a PostgreSQL database of this name.");
         if (flow.ServerAfter(answers) is { } server)
         {
             Terminal.Note($"Here, the name it has on {server}.");
@@ -106,19 +106,19 @@ internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres,
     private SetupAnswers Api(SetupAnswers answers)
     {
         Terminal.Part($"The {flow.Identity.ApiTitle}");
-        Terminal.Note($"Only on the PC that holds the database: it serves the {flow.Identity.App.Api!.Serves} to the shop's other apps,");
-        Terminal.Note("on its other PCs, as a Windows service.");
-        var chosen = AnsiConsole.Confirm($"   Does this PC run the {flow.Identity.ApiTitle}?", defaultValue: false);
+        Terminal.Note($"Only on the computer that holds the database: it serves the {flow.Identity.App.Api!.Serves} to the business's other applications,");
+        Terminal.Note("on its other computers, as a Windows service.");
+        var chosen = AnsiConsole.Confirm($"   Does this computer run the {flow.Identity.ApiTitle}?", defaultValue: false);
         Terminal.Log($"   chose: {(chosen ? $"the {flow.Identity.ApiTitle}" : $"no {flow.Identity.ApiTitle}")}");
         return answers with { Api = chosen };
     }
 
     private SetupAnswers Change(SetupAnswers answers)
     {
-        Terminal.Part($"{flow.Identity.AppName} is installed on this PC");
+        Terminal.Part($"{flow.Identity.AppName} is installed on this computer");
         Terminal.Note(flow.NowText);
         var choices = flow.ChangeOptions.ToDictionary(action => $"{flow.Describe(action).Title}: {flow.Describe(action).Detail}");
-        var choice = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("   What's to change?").AddChoices(choices.Keys));
+        var choice = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("   What is to change?").AddChoices(choices.Keys));
         Terminal.Log($"   chose: {choice}");
         return answers with { Change = choices[choice] };
     }
@@ -126,8 +126,8 @@ internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres,
     private async Task<SetupAnswers> PostgresPasswordAsync(SetupAnswers answers, CancellationToken ct)
     {
         Terminal.Part("PostgreSQL's postgres password");
-        Terminal.Note("PostgreSQL 19 was installed on this PC before. Setup needs its postgres account's password, chosen when it was");
-        Terminal.Note("installed, once: it's kept for this PC's administrators alone, so no setup asks for it again.");
+        Terminal.Note("PostgreSQL 19 was installed on this computer before. Setup needs its postgres account's password, chosen when it was");
+        Terminal.Note("installed, once: it is kept for this computer's administrators alone, so no setup asks for it again.");
         var typed = AnsiConsole.Prompt(new TextPrompt<string>("   The postgres account's password:").Secret()
             .Validate(text => PostgresInstallRules.PasswordProblem(text) is { } problem ? ValidationResult.Error(problem) : ValidationResult.Success()));
         if (flow.Needs(answers).Password == PasswordSource.AskUnchecked)
@@ -142,7 +142,7 @@ internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres,
             return answers;
         }
 
-        Terminal.Line("PostgreSQL took it", "right");
+        Terminal.Line("Password accepted", "right");
         return answers with { PostgresPassword = typed, PostgresPasswordChecked = true };
     }
 
@@ -162,10 +162,10 @@ internal sealed class Questions(SetupFlow flow, IPostgresPasswordCheck postgres,
 
         if (plan.Choices.PasswordSource == PasswordSource.Generate && plan.Prerequisites.Any(step => step.Package == SetupPackages.PostgreSql))
         {
-            Terminal.Note("Setup makes PostgreSQL's postgres password, keeps it for this PC's administrators, and shows it at the end.");
+            Terminal.Note("Setup makes PostgreSQL's postgres password, keeps it for this computer's administrators, and shows it at the end.");
         }
 
-        Terminal.Note($"If anything fails, setup puts {flow.Identity.AppName} and the shop's data back as they were.");
+        Terminal.Note($"If anything fails, setup restores {flow.Identity.AppName} and the business's data to their previous state.");
         return AnsiConsole.Confirm("\n   Go ahead?", defaultValue: true);
     }
 }

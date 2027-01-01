@@ -40,9 +40,9 @@ public static class Payload
     {
         bool Has(string part, string exe) => parts.Any(p => p.Part == part && File.Exists(System.IO.Path.Combine(p.Folder, exe)));
 
-        return !Has(App, app.Exe) ? $"{app.Name}'s {app.Exe} isn't in what was given to pack (--app)."
+        return !Has(App, app.Exe) ? $"{app.Name}'s {app.Exe} is not in what was given to pack (--app)."
             : app.Service is { } service && !Has(Service, service.Exe)
-                ? $"The {service.Title}'s {service.Exe} isn't in what was given to pack (--service-files), and {app.Name}'s setup installs it: build it with {app.Name}'s scripts\\Build-Installer.ps1."
+                ? $"The {service.Title}'s {service.Exe} is not in what was given to pack (--service-files), and {app.Name}'s setup installs it: build it with {app.Name}'s scripts\\Build-Installer.ps1."
             : null;
     }
 
@@ -121,7 +121,7 @@ public static class Payload
 
             if (file.Length < TrailerLength || !trailer[48..].SequenceEqual(Mark))
             {
-                throw new DamagedSetupException($"{exe} carries nothing to install: it isn't a setup as Build-Installer makes it.");
+                throw new DamagedSetupException($"{exe} carries nothing to install: it is not a setup as Build-Installer makes it.");
             }
 
             var offset = BinaryPrimitives.ReadInt64LittleEndian(trailer);
@@ -156,7 +156,7 @@ public static class Payload
     }
 
     private static DamagedSetupException Damaged(string exe) =>
-        new($"{exe} is damaged: what it carries isn't what was put in it. Download it, or copy it, again.");
+        new($"{exe} is damaged: what it carries is not what was put in it. Download it, or copy it, again.");
 }
 
 /// <summary>What a setup carries, open: its manifest, and its files as an install's (<see cref="Source"/>).</summary>
@@ -189,7 +189,7 @@ public sealed class PayloadReader(ZipArchive zip, PayloadManifest manifest) : ID
         await using var written = File.OpenRead(path);
         if (!string.Equals(Convert.ToHexString(await SHA256.HashDataAsync(written, ct).ConfigureAwait(false)), file.Sha256, StringComparison.OrdinalIgnoreCase))
         {
-            throw new DamagedSetupException($"{file.Path} didn't come out of setup as it went in: the setup file is damaged.");
+            throw new DamagedSetupException($"{file.Path} did not come out of setup as it went in: the setup file is damaged.");
         }
     }
 

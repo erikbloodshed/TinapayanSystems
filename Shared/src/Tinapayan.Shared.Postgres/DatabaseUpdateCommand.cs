@@ -74,7 +74,7 @@ public static class DatabaseUpdateCommand
     /// <param name="refusals">What the app says of a database it refuses (<see cref="RefusalsOf"/>): any other rule that stops the update is a failure.</param>
     /// <param name="database">The database, as it's named to whoever runs setup.</param>
     /// <param name="backupsFolder">
-    /// Where the Before update backup goes, when it's one Windows user's: the shop's backups folder, or a test's. Null for a
+    /// Where the Before update backup goes, when it's one Windows user's: the business's backups folder, or a test's. Null for a
     /// server's, which is kept for its service's account, not for whoever runs setup.
     /// </param>
     public static async Task<int> RunAsync(
@@ -111,13 +111,13 @@ public static class DatabaseUpdateCommand
             if (code == LeftToTheApp)
             {
                 await output.WriteLineAsync(
-                    $"{database} is behind, but the backups folder ({backupsFolder}) is kept for another Windows user: the app brings it up to date as it opens for them, after a backup of its own".AsMemory(),
+                    $"{database} is behind, but the backups folder ({backupsFolder}) is kept for another Windows user: the application brings it up to date as it opens for them, after a backup of its own".AsMemory(),
                     CancellationToken.None);
             }
             else
             {
                 await error.WriteLineAsync(
-                    (code == Refused ? stopped.Message : $"{database} couldn't be brought up to this version: {FirstLine(stopped.Message)}").AsMemory(),
+                    (code == Refused ? stopped.Message : $"{database} could not be brought up to this version: {FirstLine(stopped.Message)}").AsMemory(),
                     CancellationToken.None);
             }
 
@@ -142,7 +142,7 @@ public static class DatabaseUpdateCommand
     {
         if (update.RecoveredRestore)
         {
-            yield return $"Put back the restore of {database} that was cut short";
+            yield return $"Reversed the interrupted restore of {database}";
         }
 
         if (update.Moved is { } moved)

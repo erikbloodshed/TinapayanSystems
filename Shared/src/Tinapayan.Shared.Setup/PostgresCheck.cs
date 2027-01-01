@@ -27,7 +27,7 @@ public static class PostgresCheck
         var psql = Path.Combine(postgresFolder, "bin", "psql.exe");
         if (!File.Exists(psql))
         {
-            return new PostgresCheckResult($"PostgreSQL 19's psql isn't at {psql}. Repair PostgreSQL 19, then run setup again.");
+            return new PostgresCheckResult($"PostgreSQL 19's psql is not at {psql}. Repair PostgreSQL 19, then run setup again.");
         }
 
         var (exitCode, output, errors) = await RunAsync(new PostgresTarget(Path.GetDirectoryName(psql)!, PostgresPortRules.Default, "postgres", ""), "postgres",
@@ -36,13 +36,13 @@ public static class PostgresCheck
         {
             return version is >= Version19 and < Version20
                 ? new PostgresCheckResult(null)
-                : new PostgresCheckResult($"The PostgreSQL on port {PostgresPortRules.Default} isn't PostgreSQL 19, which the app needs there.");
+                : new PostgresCheckResult($"The PostgreSQL on port {PostgresPortRules.Default} is not PostgreSQL 19, which the application needs there.");
         }
 
         // PostgreSQL answered and refused: in English, or in the words of the language it was installed in.
         return errors.Contains("password authentication failed", StringComparison.OrdinalIgnoreCase) || errors.Contains("FATAL", StringComparison.Ordinal)
-            ? new PostgresCheckResult("PostgreSQL refused that password. It's the one chosen for the postgres account when PostgreSQL was installed.", Refused: true)
-            : new PostgresCheckResult("PostgreSQL 19 didn't answer on this PC. Check its service, postgresql-x64-19, is running (Windows' Services), then try again.");
+            ? new PostgresCheckResult("PostgreSQL refused that password. It is the one chosen for the postgres account when PostgreSQL was installed.", Refused: true)
+            : new PostgresCheckResult("PostgreSQL 19 did not answer on this computer. Check its service, postgresql-x64-19, is running (Windows' Services), then try again.");
     }
 
     /// <summary>
@@ -70,7 +70,7 @@ public static class PostgresCheck
     internal const string FromAnotherPc = "NOT client_addr <<= '127.0.0.0/8' AND client_addr <> '::1'";
 
     /// <summary>
-    /// The shop's other PCs the app is open on, by their addresses, as this PC's PostgreSQL sees them: what they save while
+    /// The business's other PCs the app is open on, by their addresses, as this PC's PostgreSQL sees them: what they save while
     /// setup works on the data could be lost. None where it can't be asked, or where the app there has nothing to ask just then.
     /// </summary>
     /// <param name="appRole">The app's role here, which sees its own sessions.</param>

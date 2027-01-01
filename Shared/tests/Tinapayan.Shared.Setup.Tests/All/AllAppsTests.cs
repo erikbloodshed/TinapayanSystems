@@ -7,7 +7,7 @@ using Tinapayan.Shared.Setup.Transactions;
 namespace Tinapayan.Shared.Setup.Tests.All;
 
 /// <summary>
-/// The setup of all the shop's apps (docs/adr/0012): which it has chosen to begin with, what each app's own setup is told,
+/// The setup of all the business's apps (docs/adr/0012): which it has chosen to begin with, what each app's own setup is told,
 /// its command line, one exit code for them all, and the list it's built from (installer/apps.json) against the apps' own setups.
 /// </summary>
 public class AllAppsTests
@@ -95,7 +95,7 @@ public class AllAppsTests
         AllAppsOptions.Parse(["--apps", "--yes"], out problem);
         problem.Should().Contain("takes a value");
         AllAppsOptions.Parse(["--yes", "--apps", ""], out problem);
-        problem.Should().Contain("names none", "an empty one isn't all of them");
+        problem.Should().Contain("names none", "an empty one is not all of them");
         AllAppsOptions.Parse(["--test-instance", "Test", "--other-pcs"], out problem);
         problem.Should().Contain("--this-pc");
         AllAppsOptions.Parse(["--out", "a.exe"], out problem);
@@ -122,7 +122,7 @@ public class AllAppsTests
         var apps = AppList.Read(json).Apps;
 
         apps.Select(app => app.Name).Should().BeEquivalentTo(
-            Directory.EnumerateDirectories(root).Select(folder => Path.GetFileName(folder)).Where(name => Directory.Exists(Path.Combine(root, name, "installer", $"{name}.Setup"))), "every app with a setup is in it");
+            Directory.EnumerateDirectories(root).Select(folder => Path.GetFileName(folder)).Where(name => Directory.Exists(Path.Combine(root, name, "installer", $"{name}.Setup"))), "every application with a setup is in it");
         foreach (var app in apps)
         {
             var setup = Path.Combine(root, app.Name, "installer", $"{app.Name}.Setup");

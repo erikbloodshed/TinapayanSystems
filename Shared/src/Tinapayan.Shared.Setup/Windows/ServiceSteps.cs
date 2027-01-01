@@ -44,7 +44,7 @@ public sealed class RemoveServiceStep(string name, string title) : ITransactionS
 /// <summary>A service put back as it was set, or taken away (stopped first) where there was none.</summary>
 public sealed record RestoreServiceUndo(string Name, ServiceConfig? Before) : UndoAction
 {
-    public override string Describe() => Before is null ? $"Took away the service {Name}" : $"Put the service {Name} back as it was";
+    public override string Describe() => Before is null ? $"Removed the service {Name}" : $"Restored the service {Name} to its previous state";
 
     public override async Task UndoAsync(TransactionContext context, CancellationToken ct)
     {
@@ -222,7 +222,7 @@ public sealed class RemoveMsiStep(string upgradeCode, IReadOnlyDictionary<string
         if (product.CachedPackage is not { } cached || !File.Exists(cached))
         {
             throw new InvalidOperationException(
-                $"Windows' copy of version {product.Version}'s MSI is gone, so setup couldn't put it back if anything failed. Uninstall it from Settings > Apps first, then run setup again.");
+                $"Windows' copy of version {product.Version}'s MSI no longer exists, so setup could not restore it if anything failed. Uninstall it from Settings > Apps first, then run setup again.");
         }
 
         var copy = context.NewCopyPath("app.msi");
@@ -242,7 +242,7 @@ public sealed class RemoveMsiStep(string upgradeCode, IReadOnlyDictionary<string
 /// <summary>The MSI put back from the copy of it, with the features and properties it had.</summary>
 public sealed record ReinstallMsiUndo(string UpgradeCode, string Package, IReadOnlyList<string> Features, IReadOnlyDictionary<string, string> Properties) : UndoAction
 {
-    public override string Describe() => "Put the app back as its MSI installed it";
+    public override string Describe() => "Restored the application as its MSI installed it";
 
     public override async Task UndoAsync(TransactionContext context, CancellationToken ct)
     {

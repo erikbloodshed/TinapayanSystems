@@ -15,7 +15,7 @@ public class ScreenCommandTests
 
         command.CanExecute().Should().BeFalse();
         picked = true;
-        command.CanExecute().Should().BeTrue("it's asked when it's wanted, not remembered");
+        command.CanExecute().Should().BeTrue("it is asked when it is wanted, not remembered");
         ((ICommand)command).CanExecute(null).Should().BeTrue();
     }
 

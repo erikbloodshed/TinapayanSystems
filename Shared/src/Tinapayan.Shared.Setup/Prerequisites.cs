@@ -33,7 +33,7 @@ public static partial class Prerequisites
     public static async Task<IReadOnlyList<Prerequisite>> ReadAsync(PayloadReader payload, string workFolder, CancellationToken ct)
     {
         var listed = payload.Manifest.Files.FirstOrDefault(file => file.Part == Payload.Prerequisites && file.Path == ListName)
-                     ?? throw new DamagedSetupException("Setup carries no list of its prerequisites: it isn't one Build-Installer made.");
+                     ?? throw new DamagedSetupException("Setup carries no list of its prerequisites: it is not one Build-Installer made.");
         var path = Path.Combine(workFolder, ListName);
         await payload.ExtractAsync(listed, path, ct).ConfigureAwait(false);
         await using var file = File.OpenRead(path);
@@ -80,7 +80,7 @@ public static partial class Prerequisites
         if (!await IsAsListedAsync(prerequisite, path, ct).ConfigureAwait(false))
         {
             File.Delete(path);
-            throw new DamagedSetupException($"{prerequisite.File}, from {prerequisite.Url}, isn't the file setup's list names (its hash or signature): it wasn't run.");
+            throw new DamagedSetupException($"{prerequisite.File}, from {prerequisite.Url}, is not the file setup's list names (its hash or signature): it was not run.");
         }
 
         return path;
@@ -105,8 +105,8 @@ public static partial class Prerequisites
             0 or 1638 => false,
             3010 or 1641 => true,
             _ => throw new InvalidOperationException(id == SetupPackages.PostgreSql
-                ? $"PostgreSQL 19 couldn't be installed (its installer ended with {result.ExitCode}). Its log is in %TEMP% (install-postgresql.log)."
-                : $"The {SetupPackages.NameOf(id)} couldn't be installed (its installer ended with {result.ExitCode})."),
+                ? $"PostgreSQL 19 could not be installed (its installer ended with {result.ExitCode}). Its log is in %TEMP% (install-postgresql.log)."
+                : $"The {SetupPackages.NameOf(id)} could not be installed (its installer ended with {result.ExitCode})."),
         };
     }
 
@@ -129,7 +129,7 @@ public static partial class Prerequisites
         }
 
         return PgPassRules.PasswordOf(File.ReadAllLines(postgres.KeptFile), "localhost", PostgresPortRules.Default, "postgres", "postgres")
-               ?? throw new InvalidOperationException($"The postgres password isn't in {postgres.KeptFile}, where setup keeps it.");
+               ?? throw new InvalidOperationException($"The postgres password is not in {postgres.KeptFile}, where setup keeps it.");
     }
 
     private static PayloadFile? Carried(PayloadReader payload, string file) =>
@@ -157,7 +157,7 @@ public static partial class Prerequisites
         }
         catch (HttpRequestException failed)
         {
-            throw new InvalidOperationException($"{prerequisite.Name} couldn't be downloaded from {prerequisite.Url}: {failed.Message} Check this PC's internet, or use the offline setup.", failed);
+            throw new InvalidOperationException($"{prerequisite.Name} could not be downloaded from {prerequisite.Url}: {failed.Message} Check this computer's internet, or use the offline setup.", failed);
         }
     }
 

@@ -25,28 +25,28 @@ public readonly record struct Failure(string Text, bool IsRejection)
 {
     public const string DuplicateNameText = "That name is already in use.";
 
-    public const string InUseText = "This item is currently in use elsewhere and can't be deleted.";
+    public const string InUseText = "This item is currently in use elsewhere and cannot be deleted.";
 
-    public const string UnreachableText = "Couldn't reach the database. Check that PostgreSQL is running, then try again.";
+    public const string UnreachableText = "Could not reach the database. Check that PostgreSQL is running, then try again.";
 
-    public const string TimedOutText = "The database didn't answer in time. Try again.";
+    public const string TimedOutText = "The database did not answer in time. Try again.";
 
-    public const string OutOfDateText = "The database is out of date for this version of the app: its latest update hasn't been applied.";
+    public const string OutOfDateText = "The database is out of date for this version of the application: its latest update has not been applied.";
 
-    /// <summary>A database whose data was moved into the one the shop's apps share, opened still.</summary>
+    /// <summary>A database whose data was moved into the one the business's apps share, opened still.</summary>
     public const string ReadOnlyText =
-        "This database is only kept to be read, so nothing can be saved in it. If its data was moved into the database the shop's apps share, the app has to open that one (in Settings > Databases, where the app has it).";
+        "This database is only kept to be read, so nothing can be saved in it. If its data was moved into the database the business's applications share, the application has to open that one (in Settings > Databases, where the application has it).";
 
-    /// <summary>The shop's apps run on several PCs, so the other change is as likely another PC's as another tab's.</summary>
-    public const string ChangedElsewhereText = "It was changed or deleted on another PC or screen in the meantime. Open it again, then make the change.";
+    /// <summary>The business's apps run on several PCs, so the other change is as likely another PC's as another tab's.</summary>
+    public const string ChangedElsewhereText = "It was changed or deleted on another computer or screen in the meantime. Open it again, then make the change.";
 
     public const string TooLargeText = "A number is too large to save.";
 
-    public const string FileInUseText = "Couldn't write the file. If it's open in another program, such as Excel, close it there and try again.";
+    public const string FileInUseText = "Could not write the file. If it is open in another program, such as Excel, close it there and try again.";
 
-    public const string NoAccessText = "Windows didn't allow the app to use that file or folder. Select another one.";
+    public const string NoAccessText = "Windows did not allow the application to use that file or folder. Select another one.";
 
-    public const string FileMissingText = "That file or folder isn't there any more. It may have been moved or deleted.";
+    public const string FileMissingText = "That file or folder no longer exists. It may have been moved or deleted.";
 
     /// <summary>What Windows reports for a file another program has open (ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION).</summary>
     private const int SharingViolation = unchecked((int)0x80070020);
@@ -77,12 +77,12 @@ public readonly record struct Failure(string Text, bool IsRejection)
         // Only one another program has open is said to be that: a missing file, or a full disk, has its own words.
         FileNotFoundException or DirectoryNotFoundException => new(FileMissingText, IsRejection: true),
         IOException { HResult: SharingViolation or LockViolation } => new(FileInUseText, IsRejection: true),
-        IOException io => new($"Couldn't read or write the file: {FirstLine(io.Message)}", IsRejection: true),
+        IOException io => new($"Could not read or write the file: {FirstLine(io.Message)}", IsRejection: true),
         UnauthorizedAccessException => new(NoAccessText, IsRejection: true),
 
         // pg_dump or pg_restore said why it stopped, in words whoever looks into it needs.
         PostgresToolException tool => new($"PostgreSQL's {tool.Tool} reported a problem: {FirstLine(tool.Error)}", IsRejection: false),
-        _ => new($"Something went wrong, and the details went to the log: {FirstLine(exception.Message)}", IsRejection: false),
+        _ => new($"An error occurred. The details are in the log: {FirstLine(exception.Message)}", IsRejection: false),
     };
 
     /// <summary>
@@ -111,8 +111,8 @@ public readonly record struct Failure(string Text, bool IsRejection)
         "23001" => new(InUseText, IsRejection: true),
         "23503" when MessageText(server).StartsWith("update or delete", StringComparison.OrdinalIgnoreCase) => new(InUseText, IsRejection: true),
         "23503" => new("Something this refers to no longer exists. It may have been deleted on another screen.", IsRejection: true),
-        "23514" => new("One of the values isn't allowed, so the change wasn't saved.", IsRejection: true),
-        "23502" => new("A required value is missing, so the change wasn't saved.", IsRejection: true),
+        "23514" => new("One of the values is not allowed, so the change was not saved.", IsRejection: true),
+        "23502" => new("A required value is missing, so the change was not saved.", IsRejection: true),
         "22003" => new(TooLargeText, IsRejection: true),
         "22001" => new("Some text is too long to save.", IsRejection: true),
         "40P01" or "40001" => new("The database was busy with another change. Try again.", IsRejection: false),
@@ -129,7 +129,7 @@ public readonly record struct Failure(string Text, bool IsRejection)
     private static string DuplicateText(string? index) =>
         index?.EndsWith("_name", StringComparison.OrdinalIgnoreCase) == true ? DuplicateNameText
         : index?.EndsWith("_abbreviation", StringComparison.OrdinalIgnoreCase) == true ? "That abbreviation is already in use."
-        : "That's already there, and it can only be there once.";
+        : "That is already there, and it can only be there once.";
 
     /// <summary>The server's own message, without the code the driver puts before it; the exception's message without one.</summary>
     private static string MessageText(DbException server) => Field(server, "MessageText") ?? server.Message;

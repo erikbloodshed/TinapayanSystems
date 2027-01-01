@@ -3,7 +3,7 @@
 export function watchMenu(dotNet) {
     const stopping = new AbortController();
     const listen = (kind, handler) => window.addEventListener(kind, handler, { capture: true, signal: stopping.signal });
-    const tell = method => dotNet.invokeMethodAsync(method).catch(error => console.error("The Menu wasn't told.", error));
+    const tell = method => dotNet.invokeMethodAsync(method).catch(error => console.error("The Menu was not told.", error));
     const open = () => document.querySelector(".main-menu");
     const isButton = target => target instanceof Element && target.closest(".menu-button") !== null;
 

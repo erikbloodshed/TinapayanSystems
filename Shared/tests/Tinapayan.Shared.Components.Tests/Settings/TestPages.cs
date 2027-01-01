@@ -9,7 +9,7 @@ namespace Tinapayan.Shared.Components.Tests.Settings;
 /// <summary>An app's pages: one with a rate to save, a list, one only an administrator is shown, and one that clears data.</summary>
 internal static class TestPages
 {
-    public static SettingsPage Rates { get; } = new("Rates", SettingsGroup.Shop, typeof(RatesPage), "What everything is priced with.", SettingsReach.Everyone)
+    public static SettingsPage Rates { get; } = new("Rates", SettingsGroup.Business, typeof(RatesPage), "What everything is priced with.", SettingsReach.Everyone)
     {
         Holds = ["VAT %", "Wastage %"],
     };

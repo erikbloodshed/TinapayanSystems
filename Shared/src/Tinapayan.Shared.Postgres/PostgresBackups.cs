@@ -11,12 +11,12 @@ namespace Tinapayan.Shared.Postgres;
 /// file in <see cref="Folder"/> in its custom format, and pg_restore reads one back. A restore goes into a scratch database
 /// first, where it's checked and brought up to date; that's brought across as a second section beside the app's, and the two
 /// change names in one transaction. So a backup that's refused, or a restore that fails or is cut short at any point, leaves
-/// the data as it was, and whatever else the database holds, the shop's other apps' sections and their connections, is
+/// the data as it was, and whatever else the database holds, the business's other apps' sections and their connections, is
 /// never touched. Every statement runs on its own unpooled connection to the database it's about, or to the server's
 /// maintenance database (postgres), never the app's pooled ones.
 /// </summary>
 /// <param name="app">The app's DbContext, words and names.</param>
-/// <param name="folder">Where the backups go: the shop's backups folder, or a test's own.</param>
+/// <param name="folder">Where the backups go: the business's backups folder, or a test's own.</param>
 /// <param name="toolsFolder">The folder holding pg_dump and pg_restore (Backups:ToolsFolder), or null to look for them.</param>
 /// <param name="toolTimeout">How long pg_dump or pg_restore may run before it's stopped; half an hour unless a test says otherwise.</param>
 /// <param name="takenRecord">
@@ -433,7 +433,7 @@ public class PostgresBackups<TContext>(
         if (before.Keys.Union(after.Keys, StringComparer.Ordinal).FirstOrDefault(name => before.GetValueOrDefault(name, -1) != after.GetValueOrDefault(name, -1)) is { } table)
         {
             throw new BusinessRuleException(
-                $"The data didn't arrive whole, so nothing was moved: the table {table} has {Text(before, table)} where it was and {Text(after, table)} where it's going.");
+                $"The data did not arrive whole, so nothing was moved: the table {table} has {Text(before, table)} where it was and {Text(after, table)} where it is going.");
         }
 
         static string Text(SortedDictionary<string, long> rows, string table) => rows.TryGetValue(table, out var count) ? $"{count:N0} rows" : "no such table";
@@ -955,7 +955,7 @@ public class PostgresBackups<TContext>(
                 var waited = DateTime.UtcNow - started;
                 if (waited > DisconnectTimeout)
                 {
-                    throw new BusinessRuleException("Another program kept using the database, so it couldn't be restored. Close it, then try again.", ex);
+                    throw new BusinessRuleException("Another program kept using the database, so it could not be restored. Close it, then try again.", ex);
                 }
 
                 if (waited > SwapPatience)
@@ -1031,7 +1031,7 @@ public class PostgresBackups<TContext>(
 
             if (DateTime.UtcNow > giveUpAt)
             {
-                throw new BusinessRuleException("Another program kept using the database, so it couldn't be restored. Close it, then try again.");
+                throw new BusinessRuleException("Another program kept using the database, so it could not be restored. Close it, then try again.");
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
@@ -1133,14 +1133,14 @@ public class PostgresBackups<TContext>(
         public string Database => Connection.Database!;
 
         /// <summary>
-        /// What the backups of it are named after: the database, with the app's section where it's the one the shop's apps
+        /// What the backups of it are named after: the database, with the app's section where it's the one the business's apps
         /// share, so two apps' backups copied to one folder never take each other's name ("tinapayan_rms_20261212_…").
         /// </summary>
         public string BackupsName => Database == DatabaseSections.Shared ? $"{Database}_{Section}" : Database;
 
         /// <summary>The app's section of it, which every connection of the app's names (DatabaseSections.In).</summary>
         public string Section => DatabaseSections.Of(Connection.ConnectionString)
-            ?? throw new InvalidOperationException("The app's connection string names no section (DatabaseSections.In).");
+            ?? throw new InvalidOperationException("The application's connection string names no section (DatabaseSections.In).");
 
         /// <summary>
         /// A scratch database for this one's section: "bakeshop_orders_restoring". The section is in its name, as the apps

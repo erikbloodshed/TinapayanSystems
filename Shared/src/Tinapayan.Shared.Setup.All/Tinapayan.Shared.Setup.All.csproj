@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The setup of all the shop's apps in one file (docs/adr/0012-one-file-for-all-the-apps.md): it carries each app's own
-       setup as it was built, asks once which to install and where the shop's data is, and runs them one after another. It
+  <!-- The setup of all the business's apps in one file (docs/adr/0012-one-file-for-all-the-apps.md): it carries each app's own
+       setup as it was built, asks once which to install and where the business's data is, and runs them one after another. It
        knows no app: installer/apps.json, at the repository's root, says what they are. Compiled ahead of time (NativeAOT),
        as theirs are; scripts/Build-AllSetup.ps1 publishes it, then has it append the setups to itself (its pack command). -->
   <PropertyGroup>

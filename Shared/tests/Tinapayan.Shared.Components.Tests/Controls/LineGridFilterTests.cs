@@ -72,13 +72,13 @@ public class LineGridFilterTests
 
         await TickAsync(grid, "Dairy");
         await TickAsync(grid, "(Blanks)");
-        Items(grid).Should().Equal(["Flour", "Eggs", "Butter", "Sugar", "Twine"], "with none ticked, every line shows");
+        Items(grid).Should().Equal(["Flour", "Eggs", "Butter", "Sugar", "Twine"], "with none selected, every line shows");
         Ticks(grid)[0].Should().Be("+All");
 
         await TickAsync(grid, "Dairy");
         await TickAsync(grid, "All");
         Items(grid).Should().HaveCount(5);
-        _lines.Should().HaveCount(5, "only what's drawn is filtered");
+        _lines.Should().HaveCount(5, "only what is drawn is filtered");
     }
 
     [Test]
@@ -139,7 +139,7 @@ public class LineGridFilterTests
         await TickAsync(grid, "Butter");
         await SearchAsync(grid, "gg");
         await EnterAsync(grid);
-        Items(grid).Should().Equal(["Eggs"], "Enter shows what's found, and only that");
+        Items(grid).Should().Equal(["Eggs"], "Enter shows what is found, and only that");
 
         await SearchAsync(grid, "nothing");
         Ticks(grid).Should().BeEmpty();
@@ -168,7 +168,7 @@ public class LineGridFilterTests
         var again = Render(context, _kept);
         Items(again).Should().Equal("Flour", "Butter", "Sugar", "Nutmeg");
         await OpenAsync(again, "Item");
-        again.Find(".line-filter .e-input").GetAttribute("value").Should().Be("u", "the list says what it's filtered by");
+        again.Find(".line-filter .e-input").GetAttribute("value").Should().Be("u", "the list says what it is filtered by");
         Ticks(again).Should().Equal("+All found", "+Butter", "+Flour", "+Nutmeg", "+Sugar");
 
         await SearchAsync(again, "");
@@ -204,7 +204,7 @@ public class LineGridFilterTests
         Items(grid).Should().Equal(["Flour", "Butter"], "the butter's tick was never taken off");
         _lines.Add(new("Sprinkles", "Dry Goods", 2m));
         grid.Render();
-        Items(grid).Should().Equal(["Flour", "Butter", "Sprinkles"], "it's still by the text");
+        Items(grid).Should().Equal(["Flour", "Butter", "Sprinkles"], "it is still by the text");
         Items(Render(context, _kept)).Should().Equal("Flour", "Butter", "Sprinkles");
 
         // Opened only to look, and closed by Enter.
@@ -247,7 +247,7 @@ public class LineGridFilterTests
 
         await OpenAsync(grid, "Category");
         await TickAsync(grid, "All");
-        Items(grid).Should().Equal(["Flour", "Eggs"], "the list hadn't the flour as the eggs were added");
+        Items(grid).Should().Equal(["Flour", "Eggs"], "the list had not the flour as the eggs were added");
 
         await OpenAsync(grid, "Item");
         await SearchAsync(grid, "egg");
@@ -334,7 +334,7 @@ public class LineGridFilterTests
 
         await OpenAsync(grid, "Item");
         var funnel = grid.Find(".filter-heading.open");
-        funnel.GetAttribute("popovertarget").Should().Be(grid.Find(".line-filter").Id, "the press that closes the list isn't one beside it");
+        funnel.GetAttribute("popovertarget").Should().Be(grid.Find(".line-filter").Id, "the press that closes the list is not one beside it");
         await OpenAsync(grid, "Item");
         grid.FindAll(".line-filter").Should().BeEmpty();
         grid.FindAll("[popovertarget]").Should().BeEmpty();

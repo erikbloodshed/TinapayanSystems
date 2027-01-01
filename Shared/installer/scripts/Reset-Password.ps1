@@ -40,7 +40,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# What the app is, for this script, which is every app's of the shop's that setup installs (the repository's docs/adr/0003).
+# What the app is, for this script, which is every app's of the business's that setup installs (the repository's docs/adr/0003).
 # Not a default in param(): Windows PowerShell hasn't worked $PSScriptRoot out there when it's run with -File.
 if (-not $AppFile) { $AppFile = Join-Path $PSScriptRoot 'app.psd1' }
 $about = Import-PowerShellDataFile -LiteralPath $AppFile
@@ -59,14 +59,14 @@ if (-not $Server) {
 }
 
 if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
-    throw "A database name here is letters, digits and underscores, and $Database isn't."
+    throw "A database name here is letters, digits and underscores, and $Database is not."
 }
 if (-not (Test-Path -LiteralPath $Psql)) {
-    throw "psql wasn't found at $Psql. Pass -Psql with where it is."
+    throw "psql was not found at $Psql. Pass -Psql with where it is."
 }
 
 if (-not $Force) {
-    $answer = Read-Host "Clear the $appName password in the $Database database? The app will ask for a new one. (y/N)"
+    $answer = Read-Host "Clear the $appName password in the $Database database? The application will ask for a new one. (y/N)"
     if ($answer -notmatch '^(y|yes)$') {
         Write-Host 'Nothing was changed.'
         return
@@ -88,12 +88,12 @@ $exitCode = $LASTEXITCODE
 $ErrorActionPreference = 'Stop'
 if ($exitCode -ne 0) {
     Write-Host $output.Trim()
-    throw "psql couldn't clear the password (exit code $exitCode). $User's password has to be in pgpass.conf, and the database up to date (dotnet ef database update)."
+    throw "psql could not clear the password (exit code $exitCode). $User's password has to be in pgpass.conf, and the database up to date (dotnet ef database update)."
 }
 
 if ($output.Trim() -eq 'UPDATE 0') {
-    Write-Host 'There was no password to clear: the app already asks for a new one.'
+    Write-Host 'There was no password to clear: the application already asks for a new one.'
 }
 else {
-    Write-Host 'The password was cleared: the app asks for a new one as it opens, or when its window is next locked.'
+    Write-Host 'The password was cleared: the application asks for a new one as it opens, or when its window is next locked.'
 }

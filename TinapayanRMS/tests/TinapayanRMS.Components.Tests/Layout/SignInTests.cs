@@ -113,7 +113,7 @@ public class SignInTests
         var panel = context.Render<SignInScreen>();
 
         await panel.WaitForAssertionAsync(() => panel.Find(".caption").TextContent.Should().StartWith("Bringing the data up to this version"));
-        panel.FindAll("input[type=password]").Should().BeEmpty("nothing is read from the database until it's ready");
+        panel.FindAll("input[type=password]").Should().BeEmpty("nothing is read from the database until it is ready");
 
         database.Release.SetResult();
 
@@ -128,15 +128,15 @@ public class SignInTests
         await using var context = NewContext(new InMemoryAccessSettings(), database, server);
 
         var panel = context.Render<SignInScreen>();
-        await panel.WaitForAssertionAsync(() => panel.Find(".caption").TextContent.Should().StartWith("TinapayanRMS can't sign in to PostgreSQL on this PC yet."));
+        await panel.WaitForAssertionAsync(() => panel.Find(".caption").TextContent.Should().StartWith("TinapayanRMS cannot sign in to PostgreSQL on this computer yet."));
         panel.Find("label").TextContent.Should().Be("postgres's Password");
 
         await TypeAsync(panel, "sign-in-password", "postgres 17", enter: true);
-        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-error").TextContent.Should().StartWith("That isn't the password of PostgreSQL's postgres account."));
+        await panel.WaitForAssertionAsync(() => panel.Find(".sign-in-error").TextContent.Should().StartWith("That is not the password of PostgreSQL's postgres account."));
         panel.Find("#sign-in-password").GetAttribute("value").Should().BeEmpty("the box is drawn afresh after a try");
 
         await TypeAsync(panel, "sign-in-password", StubServerAccount.SuperuserPassword, enter: true);
-        await panel.WaitForAssertionAsync(() => panel.FindAll("input[type=password]").Should().HaveCount(2, "the new database asks for the app's own password, twice"));
+        await panel.WaitForAssertionAsync(() => panel.FindAll("input[type=password]").Should().HaveCount(2, "the new database asks for the application's own password, twice"));
     }
 
     [Test]
@@ -340,7 +340,7 @@ public class SignInTests
 
         await layout.WaitForAssertionAsync(() => layout.FindComponents<SignInScreen>().Should().ContainSingle());
         appLock.IsLocked.Should().BeTrue();
-        layout.FindComponent<Probe>().Instance.Should().BeSameAs(screen, "the screen isn't built again, so its unsaved edits stay");
+        layout.FindComponent<Probe>().Instance.Should().BeSameAs(screen, "the screen is not built again, so its unsaved edits stay");
         layout.Find(".app-screen").HasAttribute("inert").Should().BeTrue();
         layout.FindAll(".app-titlebar button").Select(b => b.GetAttribute("aria-label")).Should().Equal("Minimize", "Maximize", "Close");
 

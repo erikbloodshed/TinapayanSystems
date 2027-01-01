@@ -68,7 +68,7 @@ public class SaveButtonTests
         var button = context.Render<SaveButton>(parameters => parameters.Add(b => b.Command, new ScreenCommand(() => saving.Task)));
 
         var pressed = button.InvokeAsync(button.Instance.SaveFromKeyAsync);
-        pressed.IsCompleted.Should().BeFalse("the page puts the cursor back once it's done");
+        pressed.IsCompleted.Should().BeFalse("the page puts the cursor back once it is done");
 
         saving.SetResult();
         await pressed;

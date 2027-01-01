@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Tries setup for real on this PC, on a test copy of the app beside the shop's: a first install
+    Tries setup for real on this PC, on a test copy of the app beside the business's: a first install
     with its API (where it has one), an update, a repair and an uninstall, each failing and cut short by a power cut at points across
     it, then done, checking each time what the test copy has.
 
@@ -9,7 +9,7 @@
     after scripts\Build-Installer.ps1: it uses the newest artifacts\installer\<App>-Setup-*.exe, or -Setup. The
     test copy is setup's --test-instance: Program Files\<App>-<Name>, its API's service
     on a port of its own (app.psd1's TestPort), reading as <role>_reader_<name>, the database tinapayan_setup<name>,
-    its own registry key, Apps & features entry, firewall rule, data folder and recovery task. It shares the shop's
+    its own registry key, Apps & features entry, firewall rule, data folder and recovery task. It shares the business's
     role, whose password setup never changes where the role is there.
 
     After each run it reads what the test copy has (its service, folders, registry key, entry and the version it shows,
@@ -28,7 +28,7 @@
     taken from this Windows user's own pgpass.conf and given to setup (setup keeps it out of its log). What an earlier run
     left of the test copy (not a service or an entry: uninstall those first) is taken away first. At the end the test
     copy is uninstalled, and its database, reader role, registry key and data folder, which an uninstall leaves, taken
-    away, and checked gone; setup's logs stay, in %ProgramData%\<App>-<Name>\Setup\Logs. The shop's API
+    away, and checked gone; setup's logs stay, in %ProgramData%\<App>-<Name>\Setup\Logs. The business's API
     (its service and the version /status answers with) is read before and after: it must be as it was. Neither key is
     ever printed.
 
@@ -52,7 +52,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# What the app is, for this script, which is every app's of the shop's that setup installs (the repository's docs/adr/0003).
+# What the app is, for this script, which is every app's of the business's that setup installs (the repository's docs/adr/0003).
 # Not a default in param(): Windows PowerShell hasn't worked $PSScriptRoot out there when it's run with -File.
 if (-not $AppFile) { $AppFile = Join-Path $PSScriptRoot 'app.psd1' }
 $about = Import-PowerShellDataFile -LiteralPath $AppFile
@@ -117,8 +117,8 @@ function Wait-Answer([string]$Expected) {
     $answer
 }
 
-# The shop's API, which no run may touch.
-function Get-Shop {
+# The business's API, which no run may touch.
+function Get-LiveApi {
     if (-not $api) { return 'it has none' }
     "service $((Get-Service $api.Service -ErrorAction SilentlyContinue).Status), answers $(Get-Answer $api.Port (Join-Path $env:ProgramData "$appName\$($api.Folder)"))"
 }
@@ -187,7 +187,7 @@ function Get-LastLog {
     $log = Get-ChildItem -LiteralPath (Join-Path $data 'Setup\Logs') -Filter 'setup-*.log' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
     $text = if ($log) { Get-Content -LiteralPath $log.FullName -Raw -Encoding UTF8 } else { '' }
     if ($text.Contains('Nothing was changed')) {
-        throw "Setup refused this PC before it changed anything, so nothing could be tried. Its log: $($log.FullName)"
+        throw "Setup refused this computer before it changed anything, so nothing could be tried. Its log: $($log.FullName)"
     }
     $text
 }
@@ -241,7 +241,7 @@ function Test-PowerCut([string]$What, [scriptblock]$Run, [string[]]$Points, [str
         Test-That "a power cut in $What at '$point' stops it there and leaves a recovery task" ($cutThere -and $cut -match 'task:True') "stopped there: $cutThere, $cut"
         $code = Invoke-Setup @('--recover')
         $left = Get-TestCopy
-        Test-That "... whose recovery puts the test copy back as it was" ($code -eq 0 -and $left -eq $Before) "$code $left"
+        Test-That "... whose recovery restores the test copy to its previous state" ($code -eq 0 -and $left -eq $Before) "$code $left"
         if ($Answers) {
             $answer = Wait-Answer $Answers
             Test-That "... answering as $Answers" ($answer -eq $Answers) $answer
@@ -260,13 +260,13 @@ if (-not (Test-Path -LiteralPath $keptPass)) {
 
 # What an earlier run left, taken away: never a test copy that's installed, or whose setup didn't finish.
 if (($api -and (Get-Service $service -ErrorAction SilentlyContinue)) -or (Test-Path -LiteralPath $entry) -or (Test-Path -LiteralPath (Join-Path $data 'Setup\journal.jsonl'))) {
-    throw "The test copy $appName-$Name is installed, or its setup didn't finish: run `"$Setup`" --recover --test-instance $Name, then uninstall it (Settings > Apps), and run this again."
+    throw "The test copy $appName-$Name is installed, or its setup did not finish: run `"$Setup`" --recover --test-instance $Name, then uninstall it (Settings > Apps), and run this again."
 }
-foreach ($problem in Remove-Leftovers) { Write-Warning "An earlier run's leftover couldn't be taken away: $problem" }
+foreach ($problem in Remove-Leftovers) { Write-Warning "An earlier run's leftover could not be removed: $problem" }
 
-$shop = Get-Shop
+$live = Get-LiveApi
 $start = Get-TestCopy
-Write-Host "Trying $Setup as the test copy $appName-$Name. The shop's API: $shop."
+Write-Host "Trying $Setup as the test copy $appName-$Name. The business's API: $live."
 Test-That 'the test copy isn''t there to begin with' ($start -eq $nothing) $start
 
 # 1. A first install, with its API where it has one: failing, and cut short, at points across it, each put back.
@@ -288,7 +288,7 @@ Test-That "... and the test copy's API, where it has one, answers as $version" (
 
 # Without the install, there's nothing to update, repair or uninstall: what a run left is taken away below.
 if (-not (Test-Path -LiteralPath $entry)) {
-    Write-Host "The install failed, so the update, the repair and the uninstall weren't tried. Why is in setup's last log, in $data\Setup\Logs." -ForegroundColor Red
+    Write-Host "The install failed, so the update, the repair and the uninstall were not tried. Why is in setup's last log, in $data\Setup\Logs." -ForegroundColor Red
     $results.Add('FAIL  the update, the repair and the uninstall, not tried')
 }
 else {
@@ -356,11 +356,11 @@ else {
     Test-That '... its copies in the Run folder gone a moment after, and setup''s own copy gone' ($runLeft -eq 0 -and -not $cachedLeft) "Run folder copies left: $runLeft, own copy left: $cachedLeft"
 }
 
-# The shop's API, as it was.
-$after = Get-Shop
-Test-That 'the shop''s API is as it was' ($after -eq $shop) $after
+# The business's API, as it was.
+$after = Get-LiveApi
+Test-That 'the business''s API is as it was' ($after -eq $live) $after
 
-# What the uninstall leaves, as it leaves the shop's data, taken away for a test copy, and checked gone.
+# What the uninstall leaves, as it leaves the business's data, taken away for a test copy, and checked gone.
 $problems = @(Remove-Leftovers)
 $left = Get-TestCopy
 $files = @(Get-ChildItem -LiteralPath $data -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notlike (Join-Path $data 'Setup\Logs*') -and $_.FullName -ne (Join-Path $data 'Setup') })

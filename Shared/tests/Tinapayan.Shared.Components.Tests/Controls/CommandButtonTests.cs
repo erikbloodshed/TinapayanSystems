@@ -60,7 +60,7 @@ public class CommandButtonTests
         button.Find("button").HasAttribute("disabled").Should().BeFalse();
         button.Find("button").Click();
 
-        runs.Should().Be(1, "it runs as it's clicked, with no scheduler between");
+        runs.Should().Be(1, "it runs as it is clicked, with no scheduler between");
     }
 
     [Test]

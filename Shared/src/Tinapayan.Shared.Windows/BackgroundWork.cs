@@ -41,7 +41,7 @@ public static class BackgroundWork
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "The background work didn't stop cleanly");
+            Log.Warning(ex, "The background work did not stop cleanly");
         }
 
         Log.CloseAndFlush();
@@ -55,7 +55,7 @@ public static class BackgroundWork
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "{Service} couldn't start", service.GetType().Name);
+            Log.Error(ex, "{Service} could not start", service.GetType().Name);
         }
     }
 }

@@ -33,7 +33,7 @@ public class SyncfusionThemeTests
     [Arguments(".e-grid:not(.e-schedule) { }", "it matches without the class")]
     [Arguments(".e-grid:is(.e-schedule, .e-row) { }", "another class would do")]
     [Arguments(".e-grid[class*='.e-schedule'] { }", "an attribute's value is no class")]
-    [Arguments(@".e-grid.\31 0 { }", "a class written with an escape isn't checked")]
+    [Arguments(@".e-grid.\31 0 { }", "a class written with an escape is not checked")]
     [Arguments(".e-grid /* .e-schedule */ .e-row { }", "a comment asks for nothing")]
     public void A_rule_that_could_still_match_stays_whole(string rule, string why) =>
         SyncfusionTheme.Of(rule, ["e-grid e-row"]).Should().Be(rule, why);

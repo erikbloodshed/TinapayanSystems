@@ -49,7 +49,7 @@ public sealed class BackupRoundsTests : IDisposable
         _clock.Advance(TimeSpan.FromHours(1));
         await rounds.RunAsync(Cancellation);
 
-        rounds.Warning.Should().Contain("isn't backed up").And.Contain("Settings → Backups lists the backups");
+        rounds.Warning.Should().Contain("is not backed up").And.Contain("Settings → Backups lists the backups");
         _backups.Refusal = null;
         _clock.Advance(TimeSpan.FromHours(1));
         await rounds.RunAsync(Cancellation);
@@ -65,7 +65,7 @@ public sealed class BackupRoundsTests : IDisposable
 
         await rounds.RunAsync(Cancellation);
 
-        rounds.Status.BackupProblem.Should().Contain("wasn't taken");
+        rounds.Status.BackupProblem.Should().Contain("was not taken");
         rounds.Warning.Should().BeNull("the next hour may well put it right");
     }
 
@@ -77,7 +77,7 @@ public sealed class BackupRoundsTests : IDisposable
 
         await rounds.RunAsync(Cancellation);
 
-        rounds.Warning.Should().Contain("couldn't be restored");
+        rounds.Warning.Should().Contain("could not be restored");
         _backups.ProofRefusal = null;
         _clock.Advance(TimeSpan.FromDays(1));
         await rounds.RunAsync(Cancellation);
@@ -93,7 +93,7 @@ public sealed class BackupRoundsTests : IDisposable
         var round = () => rounds.RunAsync(Cancellation);
         await round.Should().ThrowAsync<BusinessRuleException>("the proof looks in the folder too, and the server logs it");
 
-        rounds.Warning.Should().Contain("can't look in its backups folder");
+        rounds.Warning.Should().Contain("cannot look in its backups folder");
         _changes.Published.Should().Equal((ChangeArea.ServerSettings, 0));
     }
 

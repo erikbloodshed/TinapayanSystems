@@ -7,7 +7,7 @@ using Tinapayan.Shared.Setup;
 namespace Tinapayan.Shared.Testing.Setup;
 
 /// <summary>
-/// An app's installer/app.psd1, which the administrator's scripts the shop's apps share (Shared/installer/scripts) read what
+/// An app's installer/app.psd1, which the administrator's scripts the business's apps share (Shared/installer/scripts) read what
 /// the app is from, against what its setup says it is (AppDescription): two copies, as a script can't read the setup's.
 /// </summary>
 public static class AppFile
@@ -39,7 +39,7 @@ public static class AppFile
                 ["Switch"] = api.Switch,
             },
         }));
-        app.Database.Should().Be("tinapayan", "the scripts take it for the shop's shared one");
+        app.Database.Should().Be("tinapayan", "the scripts take it for the business's shared one");
         if (app.Api is { } service)
         {
             (service.SettingsSection, service.Exe).Should().Be((service.Folder, $"{app.Name}.{service.Folder}.exe"), "the scripts make both from the folder");

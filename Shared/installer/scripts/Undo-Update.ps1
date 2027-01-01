@@ -16,7 +16,7 @@
 
       - The data as it is now (updated) is renamed aside, to <database>_before_undo_<date>_<time>, and kept. Nothing in it
         is deleted: what was saved since the update is there, to copy back by hand if it's needed. In tinapayan, the
-        database the shop's apps share (the repository's docs/adr/0004), it's the app's section alone that goes aside,
+        database the business's apps share (the repository's docs/adr/0004), it's the app's section alone that goes aside,
         to <section>_before_undo_<date>_<time>, and the other apps stay open.
       - The newest Before update backup of the database in the backups folder (or -Backup) is restored as the app's
         database, all or nothing, as the app's own restore does. If it fails, the updated data gets its name back.
@@ -88,7 +88,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# What the app is, for this script, which is every app's of the shop's that setup installs (the repository's docs/adr/0003).
+# What the app is, for this script, which is every app's of the business's that setup installs (the repository's docs/adr/0003).
 # Not a default in param(): Windows PowerShell hasn't worked $PSScriptRoot out there when it's run with -File.
 if (-not $AppFile) { $AppFile = Join-Path $PSScriptRoot 'app.psd1' }
 $about = Import-PowerShellDataFile -LiteralPath $AppFile
@@ -106,7 +106,7 @@ $holder = (Get-ItemProperty -LiteralPath "HKLM:\Software\$appName" -Name Databas
 # The installer from before setup wrote this PC here too, by name or as localhost.
 if ($holder -in 'localhost', '127.0.0.1', '::1', '.', $env:COMPUTERNAME) { $holder = $null }
 if ($holder -and $Server -eq 'localhost') {
-    throw "$appName's database is on ${holder}: run this there. Here, once that's done, uninstall $appName in Settings > Apps and run the older setup, with --server $holder if it asks nothing."
+    throw "$appName's database is on ${holder}: run this there. Here, once that is done, uninstall $appName in Settings > Apps and run the older setup, with --server $holder if it asks nothing."
 }
 
 if ($Setup -and $Msi) {
@@ -119,7 +119,7 @@ if ($Database -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $User -cnotmatch '^[A-Za
 $psql = Join-Path $PostgresBin 'psql.exe'
 $pgRestore = Join-Path $PostgresBin 'pg_restore.exe'
 foreach ($tool in $psql, $pgRestore) {
-    if (-not (Test-Path -LiteralPath $tool)) { throw "$tool isn't there. Pass -PostgresBin with PostgreSQL 19's bin folder." }
+    if (-not (Test-Path -LiteralPath $tool)) { throw "$tool is not there. Pass -PostgresBin with PostgreSQL 19's bin folder." }
 }
 
 if ($Setup -or $Msi) {
@@ -133,7 +133,7 @@ if ($Setup -or $Msi) {
 
 $open = @(Get-Process "$appName.Maui" -ErrorAction SilentlyContinue)
 if ($open) {
-    throw "$appName is open on this PC (process $($open[0].Id)). Close it, and on every other PC that uses this data, then run this again."
+    throw "$appName is open on this computer (process $($open[0].Id)). Close it, and on every other computer that uses this data, then run this again."
 }
 
 # A command line tool run with what it writes kept: Windows PowerShell turns a native tool's error output into errors.
@@ -172,7 +172,7 @@ function Close-Database([string]$Name) {
         if ($left -eq '0') { return }
         if ((Get-Date) -gt $giveUpAt) {
             Invoke-Sql "ALTER DATABASE `"$Name`" WITH ALLOW_CONNECTIONS true" | Out-Null
-            throw "Something else kept using $Name, so nothing was changed. Close it ($(if ($api) { "the $($api.Title), " })pgAdmin, $appName on another PC), then run this again."
+            throw "Something else kept using $Name, so nothing was changed. Close it ($(if ($api) { "the $($api.Title), " })pgAdmin, $appName on another computer), then run this again."
         }
         Start-Sleep -Milliseconds 500
     }
@@ -181,7 +181,7 @@ function Close-Database([string]$Name) {
 # ---------------------------------------------------------------------------------------------------------------------
 # The backup to put back.
 
-# In the database the shop's apps share (the repository's docs/adr/0004), only this app's section of it is put back, and its
+# In the database the business's apps share (the repository's docs/adr/0004), only this app's section of it is put back, and its
 # backups are named after both.
 $shared = $Database -eq 'tinapayan'
 $earlier = $about.EarlierDatabase
@@ -207,7 +207,7 @@ else {
         $installed = (Get-ItemProperty -LiteralPath "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$appName" -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion
         $backToEarlier = $isKept -eq '1' -and ($BeforeTheMove -or ($movedBy -and $movedBy -eq $installed))
         if ($isKept -eq '1' -and -not $backToEarlier -and -not $found) {
-            throw ("The update to the version installed now$(if ($installed) { " ($installed)" }) changed nothing in the data, so there's none to put back, and nothing was changed: " +
+            throw ("The update to the version installed now$(if ($installed) { " ($installed)" }) changed nothing in the data, so there is none to put back, and nothing was changed: " +
                 "uninstall $appName in Settings > Apps, then run the older setup. To go back to before the data was moved into $Database$(if ($movedBy) { " (by $movedBy)" }), losing what was saved since, run this with -BeforeTheMove.")
         }
         if ($backToEarlier -or $BeforeTheMove) {
@@ -217,7 +217,7 @@ else {
         }
     }
     if (-not $found) {
-        throw "There's no Before update backup of $Database in $BackupsFolder, so there's nothing to go back to. Pass -Backup with the backup to put back."
+        throw "There is no Before update backup of $Database in $BackupsFolder, so there is nothing to go back to. Pass -Backup with the backup to put back."
     }
     $Backup = $found.FullName
 }
@@ -228,17 +228,17 @@ $takenAt = if ([IO.Path]::GetFileName($Backup) -match '_(\d{8}_\d{6})_') {
 # A file pg_restore can't read is refused before anything changes, as the app refuses it.
 $listing = Invoke-Tool $pgRestore @('--list', $Backup)
 if ($listing.ExitCode -ne 0 -or -not ($listing.Output -match 'dbname:')) {
-    throw "$Backup isn't a backup of a whole database, so nothing was changed."
+    throw "$Backup is not a backup of a whole database, so nothing was changed."
 }
 
 if (-not (Test-Database $Database)) {
-    throw "There's no database $Database on this server, so there's nothing to go back from. To put a backup on a new PC, use Setup-Database.ps1 -Backup."
+    throw "There is no database $Database on this server, so there is nothing to go back from. To put a backup on a new computer, use Setup-Database.ps1 -Backup."
 }
 
 if ($shared) {
     # A backup of the app's section alone, which is all that goes back into the shared database.
     if (-not $backToEarlier -and -not ($listing.Output -match "\sSCHEMA - $section ")) {
-        throw "$Backup is of a database $appName had to itself, not of its section of $Database, so nothing was changed. Restore it in the app, in Settings, Backups."
+        throw "$Backup is of a database $appName had to itself, not of its section of $Database, so nothing was changed. Restore it in the application, in Settings, Backups."
     }
     $aside = "${section}_before_undo_{0}" -f (Get-Date -Format 'yyyyMMdd_HHmmss')
 }
@@ -247,14 +247,14 @@ else {
     # doesn't hold it.
     $others = Invoke-Sql "SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname NOT IN ('information_schema', 'public', '$section', '${section}_restoring') ORDER BY nspname" -In $Database
     if ($others) {
-        throw "$Database holds other apps' data too ($($others -join ', ')), which this would set aside with $appName's, so nothing was changed. Restore the Before update backup in Settings, Backups instead."
+        throw "$Database holds other applications' data too ($($others -join ', ')), which this would set aside with $appName's, so nothing was changed. Restore the Before update backup in Settings, Backups instead."
     }
     $aside = '{0}_before_undo_{1}' -f $Database, (Get-Date -Format 'yyyyMMdd_HHmmss')
 }
 
 Write-Host "This puts back $appName's data as it was on $($takenAt.ToString('MMMM d, yyyy \a\t h:mm tt')), from:"
 Write-Host "  $(if ($backToEarlier) { "the database $earlier, which it was moved from and which was kept read-only" } else { $Backup })"
-Write-Host "Anything saved since then isn't in it. The data as it is now is kept aside, as $(if ($shared) { "the section $aside of the database $Database" } else { "the database $aside" })."
+Write-Host "Anything saved since then is not in it. The data as it is now is kept aside, as $(if ($shared) { "the section $aside of the database $Database" } else { "the database $aside" })."
 if ($Setup -or $Msi) { Write-Host "Then $appName is uninstalled, and $($Setup + $Msi) installed." }
 if (-not $Force) {
     $answer = Read-Host 'Go ahead? (y/n)'
@@ -343,14 +343,14 @@ Write-Host "Restored. $appName's data is as it was on $($takenAt.ToString('MMMM 
 $updated = $Database
 if ($backToEarlier) {
     $Database = $earlier
-    if ($api) { Write-Host "A restore in the older version makes the database again: if its $($api.Title) can't read it after one, run that version's New-DatabaseReader.ps1." }
+    if ($api) { Write-Host "A restore in the older version makes the database again: if its $($api.Title) cannot read it after one, run that version's New-DatabaseReader.ps1." }
 }
 
 # The app's API isn't installed unless asked for, and an uninstall then an install doesn't carry it over as an update
 # does: asked for again where its service was. Its settings in ProgramData outlive both, its key with them.
 $hasApi = $api -and [bool](Get-Service -Name $api.Service -ErrorAction SilentlyContinue)
 $apiSwitch = if (-not $api) { $null } elseif ($hasApi) { "--$($api.Switch)" } else { "--no-$($api.Switch)" }
-$apiGone = "The older version has no $(if ($api) { $api.Title }) service, so the shop's other apps can't read from this PC until a newer version is installed again."
+$apiGone = "The older version has no $(if ($api) { $api.Title }) service, so the business's other applications cannot read from this computer until a newer version is installed again."
 
 if ($Setup -or $Msi) {
     # Setup's install, uninstalled by setup's own copy (its entry in Apps & features), which takes the app's service with it.
@@ -403,10 +403,10 @@ else {
 
 Write-Host ''
 if ($shared) {
-    Write-Host "The updated data is kept as the section $aside of the database $updated. Once it's no longer needed, drop it:"
+    Write-Host "The updated data is kept as the section $aside of the database $updated. Once it is no longer needed, drop it:"
     Write-Host "  & `"$psql`" -h $Server -U $User -d $updated -c 'DROP SCHEMA `"$aside`" CASCADE'"
 }
 else {
-    Write-Host "The updated data is kept as the database $aside. Once it's no longer needed, drop it:"
+    Write-Host "The updated data is kept as the database $aside. Once it is no longer needed, drop it:"
     Write-Host "  & `"$psql`" -h $Server -U $User -d postgres -c 'DROP DATABASE `"$aside`"'"
 }

@@ -46,10 +46,10 @@ public class VimKeysStateTests
 
     // The record under Settings can't be seen: a :w or :delete there would act on it unseen.
     [Test]
-    [Arguments("w", "There's nothing to save on this screen.")]
-    [Arguments("delete", "There's nothing to delete on this screen.")]
-    [Arguments("e pandesal", "There's no list to open from on this screen.")]
-    [Arguments("revert", "Revert isn't on this screen.")]
+    [Arguments("w", "There is nothing to save on this screen.")]
+    [Arguments("delete", "There is nothing to delete on this screen.")]
+    [Arguments("e pandesal", "There is no list to open from on this screen.")]
+    [Arguments("revert", "Revert is not on this screen.")]
     public async Task While_Settings_is_open_a_record_command_doesnt_reach_the_screen_under_it(string line, string message)
     {
         await using var context = AppServices.NewContext();
@@ -100,11 +100,11 @@ public class VimKeysStateTests
     }
 
     [Test]
-    [Arguments("w", "There's nothing to save on this screen.")]
-    [Arguments("new", "There's nothing to start here.")]
-    [Arguments("delete", "There's nothing to delete on this screen.")]
-    [Arguments("e pandesal", "There's no list to open from on this screen.")]
-    [Arguments("revert", "Revert isn't on this screen.")]
+    [Arguments("w", "There is nothing to save on this screen.")]
+    [Arguments("new", "There is nothing to start here.")]
+    [Arguments("delete", "There is nothing to delete on this screen.")]
+    [Arguments("e pandesal", "There is no list to open from on this screen.")]
+    [Arguments("revert", "Revert is not on this screen.")]
     public async Task A_record_command_needs_a_screen_of_records(string line, string message)
     {
         await using var context = AppServices.NewContext();
@@ -125,8 +125,8 @@ public class VimKeysStateTests
         keys.Show(products);
 
         // Nothing is open and nothing has been typed: Save and Delete have nothing to act on, and no name matches.
-        keys.Run("w").Message.Should().Be("There's nothing to save.");
-        keys.Run("delete").Message.Should().Be("There's nothing to delete.");
+        keys.Run("w").Message.Should().Be("There is nothing to save.");
+        keys.Run("delete").Message.Should().Be("There is nothing to delete.");
         keys.Run("e pandesal").Message.Should().Be("Nothing on this screen is named “pandesal”.");
     }
 

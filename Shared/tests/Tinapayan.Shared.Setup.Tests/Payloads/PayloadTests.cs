@@ -21,7 +21,7 @@ public class PayloadTests : IDisposable
 
     public PayloadTests()
     {
-        Write(@"app\TinapayanCafe.Maui.exe", "the app");
+        Write(@"app\TinapayanCafe.Maui.exe", "the application");
         Write(@"app\runtimes\win-x64\native\WebView2Loader.dll", "a native library");
         Write(@"priceapi\TinapayanCafe.PriceApi.exe", "the price api");
         Write(@"scripts\Undo-Update.ps1", "# a script");
@@ -70,7 +70,7 @@ public class PayloadTests : IDisposable
         Payload.Missing(TestApps.WithApi, [app, service]).Should().BeNull();
         Payload.Missing(TestApps.Plain, [app]).Should().BeNull("it runs no service");
         Payload.Missing(TestApps.WithApi, [app]).Should().Contain("TinapayanCafe.PriceApi.exe").And.Contain("Build-Installer.ps1");
-        Payload.Missing(TestApps.WithApi, [app, (Payload.Service, Path.Combine(root, "scripts"))]).Should().Contain("TinapayanCafe.PriceApi.exe", "the folder hasn't it");
+        Payload.Missing(TestApps.WithApi, [app, (Payload.Service, Path.Combine(root, "scripts"))]).Should().Contain("TinapayanCafe.PriceApi.exe", "the folder has not it");
         Payload.Missing(TestApps.Plain, [service]).Should().Contain("TinapayanCafe.Maui.exe");
     }
 

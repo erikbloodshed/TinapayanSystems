@@ -1,6 +1,6 @@
 namespace Tinapayan.Shared.Setup.Tests;
 
-/// <summary>The apps the setup is tried on, made up: one with an API for the shop's others, one with none.</summary>
+/// <summary>The apps the setup is tried on, made up: one with an API for the business's others, one with none.</summary>
 internal static class TestApps
 {
     public static AppDescription WithApi { get; } = new()

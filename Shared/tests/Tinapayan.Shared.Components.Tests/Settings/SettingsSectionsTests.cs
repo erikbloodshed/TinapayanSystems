@@ -40,7 +40,7 @@ public class SettingsSectionsTests
         await sections.OpenAsync(TestPages.Units);
         sections.Open();
 
-        sections.Showing.Should().Be(TestPages.Units, "the gear or :settings again doesn't take it back to the first page");
+        sections.Showing.Should().Be(TestPages.Units, "the gear or :settings again does not take it back to the first page");
         changes.Should().Be(2);
     }
 
@@ -82,7 +82,7 @@ public class SettingsSectionsTests
         sections.Close();
         await sections.TellClosedAsync();
 
-        arrived.Should().Be(1, "the next closing is one it hasn't loaded since");
+        arrived.Should().Be(1, "the next closing is one it has not loaded since");
     }
 
     [Test]

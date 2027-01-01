@@ -229,7 +229,7 @@ public class ProductDraftTests
             var costs = Draft.Costing.Costs;
             costs.QuantityRequired.Should().Be(Draft.EditingQuantityRequired, when);
             costs.CurrentPrice.Should().Be(Draft.EditingCurrentPrice, when);
-            costs.WastagePercent.Should().Be(Draft.EditingCategory?.WastagePercent ?? 3m, $"{when}, the category's own wastage, else the shop's");
+            costs.WastagePercent.Should().Be(Draft.EditingCategory?.WastagePercent ?? 3m, $"{when}, the category's own wastage, else the business's");
             costs.LaborPercent.Should().Be(Draft.Costing.EditingLaborPercent, when);
             costs.Packaging.Should().Be(Draft.Packaging.LineEdits.Sum(l => l.CostPerUnit), $"{when}, the packaging lines as they stand");
         }

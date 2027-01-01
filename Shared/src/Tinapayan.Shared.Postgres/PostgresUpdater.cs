@@ -17,7 +17,7 @@ namespace Tinapayan.Shared.Postgres;
 /// <param name="app">The app's DbContext, words and names.</param>
 /// <param name="backups">Takes the backup before an update. A backup that can't be taken stops the update: none goes ahead without a way back.</param>
 /// <param name="moveFrom">
-/// The database the app had to itself before the shop's apps shared one, when this is the shared one: where the app's section
+/// The database the app had to itself before the business's apps shared one, when this is the shared one: where the app's section
 /// holds nothing yet, its data is moved in from there (<see cref="IDatabaseBackups.MoveInAsync"/>). Null anywhere else.
 /// </param>
 public class PostgresUpdater<TContext>(IDbContextFactory<TContext> dbContextFactory, AppDatabase<TContext> app, IDatabaseBackups backups, string? moveFrom = null) : IDatabaseUpdater
@@ -28,7 +28,7 @@ public class PostgresUpdater<TContext>(IDbContextFactory<TContext> dbContextFact
     /// app filled the section beside the data, and the app would open on the one that isn't it.
     /// </summary>
     public const string InTwoPlacesText =
-        "This database holds the app's tables in two places, its own section and where an earlier version kept them, so it wasn't opened. Ask whoever looks after the database to remove the one that's empty.";
+        "This database holds the application's tables in two places, its own section and where an earlier version kept them, so it was not opened. Ask your system administrator to remove the one that is empty.";
 
     public async Task<DatabaseUpdate> UpdateAsync(Action<int>? applying, CancellationToken cancellationToken) =>
         await UpdateAsync(await backups.RecoverInterruptedRestoreAsync(cancellationToken), applying, cancellationToken);
@@ -105,7 +105,7 @@ public class PostgresUpdater<TContext>(IDbContextFactory<TContext> dbContextFact
                 || !(await dbContext.Database.GetAppliedMigrationsAsync(cancellationToken)).Any()))
         {
             throw new BusinessRuleException(
-                $"The database is on {holder}, where {connection.Database} holds none of this app's data yet. Install or update the app on {holder} first, then open it here.");
+                $"The database is on {holder}, where {connection.Database} holds none of this application's data yet. Install or update the application on {holder} first, then open it here.");
         }
     }
 

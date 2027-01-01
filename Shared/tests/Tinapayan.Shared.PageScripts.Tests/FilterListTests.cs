@@ -99,7 +99,7 @@ public sealed class FilterListTests(EdgeBrowser edge)
         var list = await page.Page.Locator("#list").BoundingBoxAsync();
         var button = await page.Page.Locator("#" + funnel).BoundingBoxAsync();
         list!.Y.Should().BeApproximately(button!.Y + button.Height, 1);
-        (list.X <= button.X + 1 && list.X + list.Width >= button.X + button.Width - 1).Should().BeTrue("it's under the funnel");
+        (list.X <= button.X + 1 && list.X + list.Width >= button.X + button.Width - 1).Should().BeTrue("it is under the funnel");
         list.X.Should().BeGreaterThanOrEqualTo(0);
         (list.X + list.Width).Should().BeLessThanOrEqualTo(1200);
         list.Height.Should().Be(420, "its values scroll in it");
@@ -141,7 +141,7 @@ public sealed class FilterListTests(EdgeBrowser edge)
 
         await page.Keyboard.PressAsync("ArrowDown");
         await page.Keyboard.PressAsync("ArrowDown");
-        (await page.FocusedIdAsync()).Should().Be("sugar", "it's the last");
+        (await page.FocusedIdAsync()).Should().Be("sugar", "it is the last");
 
         for (var press = 0; press < 4; press++)
         {

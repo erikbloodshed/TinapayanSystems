@@ -53,7 +53,7 @@ public class SignInStateTests
         await state.CreateAdministratorCommand.ExecuteAsync();
 
         appLock.IsLocked.Should().BeTrue();
-        state.ErrorMessage.Should().StartWith("The two passwords aren't the same");
+        state.ErrorMessage.Should().StartWith("The two passwords are not the same");
         server.Made.Should().Be(0);
     });
 

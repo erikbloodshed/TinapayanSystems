@@ -109,7 +109,7 @@ public sealed partial class AppWindowChrome : IAppWindow
     /// </summary>
     public void Restart()
     {
-        Log.Information("The app is starting again, on another database");
+        Log.Information("The application is starting again, on another database");
         Restarting = true;
         Close();
     }
@@ -156,7 +156,7 @@ public sealed partial class AppWindowChrome : IAppWindow
 
         if (SetMauiTitleBarVisibility is null)
         {
-            Log.Warning("MAUI's NavigationRootManager.SetTitleBarVisibility(bool) wasn't found, so its title bar's row shows above the page's");
+            Log.Warning("MAUI's NavigationRootManager.SetTitleBarVisibility(bool) was not found, so its title bar's row shows above the page's");
             _titleBarRowFailed = true;
             return;
         }

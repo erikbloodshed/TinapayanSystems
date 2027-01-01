@@ -62,11 +62,11 @@ public class VimKeysStateTests
     }
 
     [Test]
-    [Arguments("w", "There's nothing to save on this screen.")]
-    [Arguments("new", "There's nothing to start here.")]
-    [Arguments("delete", "There's nothing to delete on this screen.")]
-    [Arguments("e flour", "There's no list to open from on this screen.")]
-    [Arguments("revert", "Revert isn't on this screen.")]
+    [Arguments("w", "There is nothing to save on this screen.")]
+    [Arguments("new", "There is nothing to start here.")]
+    [Arguments("delete", "There is nothing to delete on this screen.")]
+    [Arguments("e flour", "There is no list to open from on this screen.")]
+    [Arguments("revert", "Revert is not on this screen.")]
     [Arguments("print", "There's no form open to print here.")]
     public async Task A_record_command_needs_a_screen_of_records(string line, string message)
     {

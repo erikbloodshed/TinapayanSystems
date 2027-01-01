@@ -175,7 +175,7 @@ public sealed class DatabaseUpdateCommandTests(DatabaseFixture fixture) : IAsync
         var code = await RunAsync(nowhere.ConnectionString);
 
         code.Should().Be(DatabaseUpdateCommand.Failed);
-        _error.ToString().Should().StartWith($"{nowhere.Database} couldn't be brought up to this version: ");
+        _error.ToString().Should().StartWith($"{nowhere.Database} could not be brought up to this version: ");
         Said.Should().BeEmpty();
     }
 }

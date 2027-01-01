@@ -32,7 +32,7 @@ public class DatabaseCopyTests : IDisposable
 
     private static IReadOnlyList<ITransactionStep> Update() =>
     [
-        new CopyDatabaseStep(Target, Database, "Copying the shop's data aside"),
+        new CopyDatabaseStep(Target, Database, "Copying the business's data aside"),
         new SqlStep(Database, "CREATE TABLE added (id int); INSERT INTO stock (item, quantity) VALUES ('Butter', 3); UPDATE stock SET quantity = 0 WHERE item = 'Flour';"),
     ];
 
@@ -101,7 +101,7 @@ public class DatabaseCopyTests : IDisposable
         await DropAllAsync();
         IReadOnlyList<ITransactionStep> firstInstall =
         [
-            new CopyDatabaseStep(Target, Database, "Copying the shop's data aside"),
+            new CopyDatabaseStep(Target, Database, "Copying the business's data aside"),
             new SqlStep("postgres", $"CREATE DATABASE \"{Database}\" TEMPLATE template0 ENCODING 'UTF8'"),
         ];
         var faults = cut ? new FaultPlan().CrashAt("step 1 ran") : new FaultPlan().FailAt("step 1 ran");
@@ -204,7 +204,7 @@ public class DatabaseCopyTests : IDisposable
     /// <summary>A step changing the database, as the app's --update-database does.</summary>
     private sealed class SqlStep(string database, string sql) : ITransactionStep
     {
-        public string Title => "Updating the shop's data";
+        public string Title => "Updating the business's data";
 
         public Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct) => Task.FromResult(StepChanges.None);
 

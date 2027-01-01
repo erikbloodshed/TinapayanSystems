@@ -30,7 +30,7 @@ public abstract class SetupWork(SetupCommandLine options)
         using var turn = Lifeline.TakeTurn(identity, options.Recover ? TimeSpan.FromMinutes(5) : TimeSpan.FromSeconds(3));
         if (turn is null)
         {
-            Terminal.End($"Another {identity.AppName} setup is running on this PC. Let it finish, then run this one again.", failed: true);
+            Terminal.End($"Another {identity.AppName} setup is running on this computer. Let it finish, then run this one again.", failed: true);
             return 1618;
         }
 
@@ -51,7 +51,7 @@ public abstract class SetupWork(SetupCommandLine options)
         }
 
         var version = payload.Manifest.Version;
-        Terminal.Title($"{identity.AppName} Setup {version}{(identity.IsShop ? "" : $", test copy \"{identity.Name}\"")}");
+        Terminal.Title($"{identity.AppName} Setup {version}{(identity.IsLive ? "" : $", test copy \"{identity.Name}\"")}");
         if (options.Layout is { } layout)
         {
             return await LayoutAsync(payload, layout);
@@ -66,7 +66,7 @@ public abstract class SetupWork(SetupCommandLine options)
     /// <summary>What's installed on this PC, as far as every app's setup looks: <paramref name="service"/> is the app's service's line.</summary>
     protected void Describe(Machine machine, (string Name, string Said)? service)
     {
-        Terminal.Part("Looking at this PC");
+        Terminal.Part("Checking this computer");
         Terminal.Line(identity.AppName, machine.InstalledVersion is { } version ? $"{version}{(machine.MsiProductCode is null ? "" : ", by its MSI")}" : "not installed");
         if (service is { } there)
         {
@@ -104,7 +104,7 @@ public abstract class SetupWork(SetupCommandLine options)
         }
 
         Terminal.Problem(refused.Problem ?? "PostgreSQL refused the postgres password typed.");
-        Terminal.End($"PostgreSQL 19 is installed again, on the data it had, whose postgres password isn't the one typed. Run setup again, and type that one. Nothing of {identity.AppName}'s was changed.", failed: true);
+        Terminal.End($"PostgreSQL 19 is installed again, on the data it had, whose postgres password is not the one typed. Run setup again, and type that one. Nothing of {identity.AppName}'s was changed.", failed: true);
         return false;
     }
 
@@ -119,13 +119,13 @@ public abstract class SetupWork(SetupCommandLine options)
 
         if (postgres.Source != PasswordSource.None)
         {
-            Terminal.Note($"The postgres password is kept in {KeptPassword.FileFor(identity.App)}, which only this PC's administrators can open.");
+            Terminal.Note($"The postgres password is kept in {KeptPassword.FileFor(identity.App)}, which only this computer's administrators can open.");
         }
     }
 
     protected void OfferToOpen(bool confirmed)
     {
-        if (!options.Unattended && !options.OneOfSeveral && confirmed && File.Exists(identity.AppExe) && identity.IsShop
+        if (!options.Unattended && !options.OneOfSeveral && confirmed && File.Exists(identity.AppExe) && identity.IsLive
             && AnsiConsole.Confirm($"\n   Open {identity.AppName} now?", defaultValue: true))
         {
             Lifeline.OpenApp(identity.AppExe);
@@ -144,7 +144,7 @@ public abstract class SetupWork(SetupCommandLine options)
 
     private async Task<int> RecoverAsync(TransactionRunner runner)
     {
-        Terminal.Part("A setup before this one didn't finish");
+        Terminal.Part("A setup before this one did not finish");
         var progress = new Reporter();
         var (result, failure, warnings) = await runner.RecoverAsync(progress);
         foreach (var warning in warnings)
@@ -168,7 +168,7 @@ public abstract class SetupWork(SetupCommandLine options)
                 await Lifeline.RemoveRecoveryAsync(identity, ports);
                 return ExitCodes.Success;
             default:
-                Terminal.End($"Setup couldn't put everything back: {failure?.Message} Run setup again to finish it. What it did is in {Terminal.LogFile}.", failed: true);
+                Terminal.End($"Setup could not restore everything: {failure?.Message} Run setup again to finish it. What it did is in {Terminal.LogFile}.", failed: true);
                 return ExitCodes.Failed;
         }
     }
@@ -196,7 +196,7 @@ public abstract class SetupWork(SetupCommandLine options)
 
         while (FilesInUse.WhoHolds([identity.AppExe]) is { Count: > 0 } holders)
         {
-            Terminal.Problem($"Open on this PC: {string.Join(", ", holders)}. Setup can't change {identity.AppName}'s files while it's open.");
+            Terminal.Problem($"Open on this computer: {string.Join(", ", holders)}. Setup cannot change {identity.AppName}'s files while it is open.");
             if (options.Unattended || !AnsiConsole.Confirm("   Close it, then go on?", defaultValue: true))
             {
                 return false;
@@ -214,7 +214,7 @@ public abstract class SetupWork(SetupCommandLine options)
             return false;
         }
 
-        Terminal.Part("Installing what this PC lacks");
+        Terminal.Part("Installing what this computer lacks");
         var work = Path.Combine(identity.SetupFolder, "Work");
         Folders.Protect(work);
         var restart = false;
@@ -270,7 +270,7 @@ public abstract class SetupWork(SetupCommandLine options)
         {
             press.Cancel = true;
             cancel.Cancel();
-            Terminal.Problem("Stopping at the next safe point, and putting everything back…");
+            Terminal.Problem("Stopping at the next safe point, and restoring everything…");
         };
         Console.CancelKeyPress += stop;
         using var closing = Lifeline.OnWindowClosed(() =>
@@ -313,15 +313,15 @@ public abstract class SetupWork(SetupCommandLine options)
                 await done();
                 return restart ? ExitCodes.RestartNeeded : ExitCodes.Success;
             case TransactionResult.Cancelled:
-                Terminal.End($"Stopped, and {identity.AppName} put back as it was. What was installed before it (such as .NET) stays.");
+                Terminal.End($"Stopped, and {identity.AppName} restored to its previous state. What was installed before it (such as .NET) stays.");
                 return ExitCodes.Cancelled;
             case TransactionResult.RolledBack:
                 Terminal.Problem(outcome.Failure is FaultNotReachedException ? outcome.Failure.Message : $"{outcome.FailedStep}: {outcome.Failure?.Message}");
-                Terminal.End($"Setup didn't finish, and put {identity.AppName} and the shop's data back as they were. What it did is in {Terminal.LogFile}.", failed: true);
+                Terminal.End($"Setup did not finish, and restored {identity.AppName} and the business's data to their previous state. What it did is in {Terminal.LogFile}.", failed: true);
                 return outcome.Failure is FaultNotReachedException ? ExitCodes.FaultNotReached : ExitCodes.Failed;
             default:
                 Terminal.Problem($"{outcome.FailedStep}: {outcome.Failure?.Message}");
-                Terminal.Problem($"Putting it back failed too: {outcome.RollbackFailure?.Message}");
+                Terminal.Problem($"Restoring it failed too: {outcome.RollbackFailure?.Message}");
                 Terminal.End($"Run setup again: it finishes putting {identity.AppName} back first. What it did is in {Terminal.LogFile}.", failed: true);
                 return ExitCodes.Failed;
         }
@@ -346,7 +346,7 @@ public abstract class SetupWork(SetupCommandLine options)
             Terminal.Line(SetupPackages.NameOf(id), "copied");
         }
 
-        Terminal.End($"Run {Path.GetFileName(Environment.ProcessPath!)} from {folder} on a PC with no internet.");
+        Terminal.End($"Run {Path.GetFileName(Environment.ProcessPath!)} from {folder} on a computer with no internet.");
         return ExitCodes.Success;
     }
 
@@ -373,7 +373,7 @@ public abstract class SetupWork(SetupCommandLine options)
                     Terminal.Line(label, "done");
                     break;
                 case StepPhase.Undoing:
-                    Status?.Status(Markup.Escape($"Putting back: {value.Title}…"));
+                    Status?.Status(Markup.Escape($"Restoring: {value.Title}…"));
                     break;
                 case StepPhase.Undone:
                     Terminal.Line($"put back: {value.Title}", "done");

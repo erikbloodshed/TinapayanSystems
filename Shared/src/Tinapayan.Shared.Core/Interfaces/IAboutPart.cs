@@ -1,7 +1,7 @@
 namespace Tinapayan.Shared.Core.Interfaces;
 
 /// <summary>
-/// A card of Settings' About (docs/adr/0011-about.md): the app itself, its database, its server, the shop's other apps it asks.
+/// A card of Settings' About (docs/adr/0011-about.md): the app itself, its database, its server, the business's other apps it asks.
 /// An app registers its own, shown in the order they're registered.
 /// </summary>
 public interface IAboutPart

@@ -15,7 +15,7 @@ internal sealed record SetupOptions : SetupCommandLine
     /// <summary>--database-password: the app's role's password there.</summary>
     public string? RolePassword { get; init; }
 
-    /// <summary>--other-pcs: this PC's database opened to the shop's other PCs (true); --no-other-pcs, closed to them (false).</summary>
+    /// <summary>--other-pcs: this PC's database opened to the business's other PCs (true); --no-other-pcs, closed to them (false).</summary>
     public bool? LetsOtherPcsIn { get; init; }
 
     public UnattendedRequest Request =>
@@ -31,27 +31,27 @@ internal sealed record SetupOptions : SetupCommandLine
         var api = app.Api is { } described ? $" [--{described.Switch} | --no-{described.Switch}]" : "";
         var lines = new List<string>
         {
-            $"{exe,-46} Install, update, or change {app.Name} on this PC, asking as it goes.",
+            $"{exe,-46} Install, update, or change {app.Name} on this computer, asking each question in turn.",
             $"{exe} --yes [--database <name>]{api}",
-            $"{gap}Install or update, asking nothing: a first install's database",
-            $"{gap}({app.Database} if none is given){(app.Api is null ? "." : $", and whether this PC runs the {app.Api.Title}.")}",
-            $"{"  --postgres-password <password>",-46} Where someone else installed PostgreSQL 19 and no setup kept its password.",
-            $"{"  --other-pcs",-46} Let {app.Name} on the shop's other PCs open this PC's database.",
-            $"{"  --server <pc> --database-password <password>",-46} Open the database on another PC, where {app.Name} is set up already.",
+            $"{gap}Install or update, without questions: a first install's database",
+            $"{gap}({app.Database} if none is given){(app.Api is null ? "." : $", and whether this computer runs the {app.Api.Title}.")}",
+            $"{"  --postgres-password <password>",-46} Where another person installed PostgreSQL 19 and no setup kept its password.",
+            $"{"  --other-pcs",-46} Let {app.Name} on the business's other computers open this computer's database.",
+            $"{"  --server <pc> --database-password <password>",-46} Open the database on another computer, where {app.Name} is set up already.",
             $"{exe} --other-pcs | --no-other-pcs --yes",
-            $"{gap}Let the shop's other PCs in to this PC's database, or no more.",
+            $"{gap}Give the business's other computers access to this computer's database, or no more.",
         };
         if (app.Api is { } offered)
         {
             lines.Add($"{exe} --{offered.Switch} | --no-{offered.Switch} --yes");
-            lines.Add($"{gap}Add the {offered.Title} to this PC, or take it off.");
+            lines.Add($"{gap}Add the {offered.Title} to this computer, or remove it.");
         }
 
         lines.AddRange(
         [
             $"{exe} --repair | --uninstall [--yes]",
-            $"{exe + " --layout <folder>",-46} Copy setup and every prerequisite into a folder, for a PC with no internet.",
-            "Exit codes: 0 done, 3010 done and Windows wants a restart, 1602 cancelled, 1603 failed (and put back as it was).",
+            $"{exe + " --layout <folder>",-46} Copy setup and every prerequisite into a folder, for a computer with no internet.",
+            "Exit codes: 0 done, 3010 done and Windows requires a restart, 1602 cancelled, 1603 failed (and restored to its previous state).",
             $@"The log of each run is in %ProgramData%\{app.Name}\Setup\Logs.",
         ]);
         return string.Join('\n', lines);

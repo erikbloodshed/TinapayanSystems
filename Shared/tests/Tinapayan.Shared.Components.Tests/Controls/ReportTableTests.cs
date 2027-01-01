@@ -107,7 +107,7 @@ public class ReportTableTests
         IReportTable report = table.Instance;
         report.Columns.Select(c => c.Title).Should().Equal("Item", "On", "Cost");
         report.Cells()[1].Should().Equal("Eggs", Day.AddDays(1).ToString("MMM d, yyyy", CultureInfo.CurrentCulture), "");
-        ((IReportTable)Show(context).Instance).Columns.Should().HaveCount(3, "it's as it was left");
+        ((IReportTable)Show(context).Instance).Columns.Should().HaveCount(3, "it is as it was left");
     }
 
     [Test]

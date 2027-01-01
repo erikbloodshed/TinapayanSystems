@@ -277,7 +277,7 @@ public class SharedDatabaseTests(ScratchPostgres server) : IDisposable
     /// <summary>SQL as a step, for the app's own update.</summary>
     private sealed class SqlStep(PostgresTarget target, string sql, string database = Database, Func<TransactionContext, Task<StepChanges>>? changes = null) : ITransactionStep
     {
-        public string Title => "The app's update";
+        public string Title => "The application's update";
 
         public Task<StepChanges> CaptureAsync(TransactionContext context, CancellationToken ct) => changes?.Invoke(context) ?? Task.FromResult(StepChanges.None);
 

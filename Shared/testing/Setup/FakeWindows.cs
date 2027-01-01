@@ -53,7 +53,7 @@ internal sealed class FakeServices : IServiceManager
     {
         if (State(name) == ServiceState.Running)
         {
-            throw new InvalidOperationException($"The service {name} is running: it's stopped before it's removed.");
+            throw new InvalidOperationException($"The service {name} is running: it has stopped before it is removed.");
         }
 
         services.Remove(name);
@@ -62,7 +62,7 @@ internal sealed class FakeServices : IServiceManager
     public Task StartAsync(string name, CancellationToken ct)
     {
         FailsToStart?.Invoke(name);
-        services[name] = (Query(name) ?? throw new InvalidOperationException($"There's no service {name}."), ServiceState.Running);
+        services[name] = (Query(name) ?? throw new InvalidOperationException($"There is no service {name}."), ServiceState.Running);
         return Task.CompletedTask;
     }
 
@@ -119,7 +119,7 @@ internal sealed class FakeInstaller : IWindowsInstaller
     {
         if (!File.Exists(package))
         {
-            throw new FileNotFoundException("The package to put back isn't there.", package);
+            throw new FileNotFoundException("The package to put back is not there.", package);
         }
 
         Reinstalled = $"{File.ReadAllText(package)} [{string.Join(",", features)}] {string.Join(" ", properties.Select(p => $"{p.Key}={p.Value}"))}";

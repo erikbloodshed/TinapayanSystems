@@ -33,7 +33,7 @@ public class SettingsDialogTests
 
         await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab.active").TextContent.Should().Be("Sales and Dates"));
         dialog.FindAll(".settings-group, .settings-tab").Select(line => line.TextContent).Should().Equal(
-            "Shop", "Sales and Dates", "Printing", "Lists", "Product Categories", "Personal", "Keyboard", "System", "Password and Lock", "Backups", "About");
+            "Business", "Sales and Dates", "Printing", "Lists", "Product Categories", "Personal", "Keyboard", "System", "Password and Lock", "Backups", "About");
     }
 
     [Test]

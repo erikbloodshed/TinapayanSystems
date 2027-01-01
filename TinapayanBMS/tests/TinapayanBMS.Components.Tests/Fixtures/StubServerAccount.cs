@@ -25,7 +25,7 @@ public sealed class StubServerAccount(StubDatabaseUpdater database) : IServerAcc
     {
         if (superuserPassword != SuperuserPassword)
         {
-            throw new BusinessRuleException("That isn't the password of PostgreSQL's postgres account.");
+            throw new BusinessRuleException("That is not the password of PostgreSQL's postgres account.");
         }
 
         Access = ServerAccess.Ready;

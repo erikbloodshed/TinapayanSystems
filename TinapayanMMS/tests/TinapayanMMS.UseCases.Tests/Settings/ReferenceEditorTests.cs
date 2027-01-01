@@ -87,7 +87,7 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
         var stored = await locations.GetAllAsync(Cancellation);
         await locations.SaveAsync(Changes<LocationDetail>(deleted: [stored.Single(l => l.Name == "Chiller").Id]), Cancellation);
 
-        warehouse.IsDefault.Should().BeTrue("the Warehouse is seeded as the shop's default");
+        warehouse.IsDefault.Should().BeTrue("the Warehouse is seeded as the business's default");
         stored.Select(l => (l.Name, string.Join(",", l.Sublocations), l.Address)).Should().Equal(("Chiller", "B2,B1", "12 Rizal St"), ("Warehouse", "A1,A2", ""));
         (await locations.GetAllAsync(Cancellation)).Select(l => l.Name).Should().Equal("Warehouse");
         await using var dbContext = CreateDbContext();

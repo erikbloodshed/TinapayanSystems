@@ -74,7 +74,7 @@ public class VimCommandLineTests
     [Arguments("s", "Not a command: s")]
     [Arguments("re", "Not a command: re")]
     [Arguments("writer", "Not a command: writer")]
-    [Arguments("e", "Say which one: :e name")]
+    [Arguments("e", "Specify which one: :e name")]
     [Arguments("w now", ":w takes nothing after it")]
     public void What_isnt_a_command_says_why(string line, string reason)
     {

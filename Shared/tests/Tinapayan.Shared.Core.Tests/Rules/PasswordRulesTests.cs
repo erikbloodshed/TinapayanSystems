@@ -98,7 +98,7 @@ public class PasswordRulesTests
 
         var act = () => PasswordRules.EnsureMatches("pandesal", "Pandesal");
 
-        act.Should().Throw<BusinessRuleException>().WithMessage("The two passwords aren't the same*");
+        act.Should().Throw<BusinessRuleException>().WithMessage("The two passwords are not the same*");
     }
 
     [Test]

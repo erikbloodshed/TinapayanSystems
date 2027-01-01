@@ -45,7 +45,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         await _dialog.InvokeAsync(() => _sections.Open());
 
         await _dialog.WaitForAssertionAsync(() => _dialog.Find(".settings-tab.active").TextContent.Should().Be("Rates"));
-        _dialog.FindAll(".settings-group, .settings-tab").Select(line => line.TextContent).Should().Equal("Shop", "Rates", "Lists", "Units", "System", "Reset");
+        _dialog.FindAll(".settings-group, .settings-tab").Select(line => line.TextContent).Should().Equal("Business", "Rates", "Lists", "Units", "System", "Reset");
         _dialog.Find(".settings-tab.clears-data").TextContent.Should().Be("Reset");
 
         await PickAsync("Units");
@@ -53,7 +53,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
         await _dialog.WaitForAssertionAsync(() => _dialog.FindAll(".settings-tab-page .plain").Should().ContainSingle());
         _dialog.Find(".settings-page-name").TextContent.Should().Be("Units");
         _dialog.Find(".settings-page-header").TextContent.Should().NotContain("What things are measured in.", "a page's sentence is only for the search");
-        _dialog.Find(".settings-reach").TextContent.Should().Be("Everyone in the shop");
+        _dialog.Find(".settings-reach").TextContent.Should().Be("Everyone in the business");
     }
 
     [Test]
@@ -161,7 +161,7 @@ public sealed class SettingsDialogTests : IAsyncDisposable
 
         // NavigateTo is back before the answer is taken in: until then the question counts as open, and a move is refused unasked.
         var moves = ((BunitNavigationManager)navigation).History;
-        await _dialog.EventuallyAsync(() => moves.Count.Should().Be(1, "bUnit adds it on another thread, so it's only counted until it's there"));
+        await _dialog.EventuallyAsync(() => moves.Count.Should().Be(1, "bUnit adds it on another thread, so it is only counted until it is there"));
         moves.Single().State.Should().Be(NavigationState.Prevented);
         navigation.Uri.Should().NotEndWith("reports", "Cancel stays, on the page and at the address");
         _sections.Showing.Should().Be(TestPages.Rates);
@@ -204,11 +204,11 @@ public sealed class SettingsDialogTests : IAsyncDisposable
             return Task.CompletedTask;
         });
         await OpenRatesAsync();
-        vimKeys.Screen.Should().NotBeNull("the page is a screen, shown as it's drawn");
+        vimKeys.Screen.Should().NotBeNull("the page is a screen, shown as it is drawn");
 
         await _dialog.InvokeAsync(() => _context.Services.GetRequiredService<NavigationManager>().NavigateTo("reports"));
 
-        await _dialog.EventuallyAsync(() => onShowWhenTold.Should().BeNull("the page had gone by then, so its reads can't land in it"));
+        await _dialog.EventuallyAsync(() => onShowWhenTold.Should().BeNull("the page had gone by then, so its reads cannot land in it"));
     }
 
     // What a page at work asks next (Open it now?) needs its page there to answer it.

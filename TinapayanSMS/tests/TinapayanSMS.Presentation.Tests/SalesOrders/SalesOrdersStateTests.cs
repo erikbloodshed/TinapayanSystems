@@ -71,7 +71,7 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         (asked?.Title, asked?.InitialValue, asked?.Choices[0]).Should().Be(("New Customer", "lito's carinderia", "Business"));
         var added = form.EditingCustomer;
         (added?.Code, added?.Name, added?.Kind, added?.VatTreatment, added?.WithholdingTaxPercent).Should().Be(
-            ("C-0003", "Lito's Carinderia", CustomerKind.Business, VatTreatment.Regular, 0m), "the shop's customers are C-0001 and C-0002");
+            ("C-0003", "Lito's Carinderia", CustomerKind.Business, VatTreatment.Regular, 0m), "the business's customers are C-0001 and C-0002");
         (form.SuccessMessage, form.CustomerSearchText).Should().Be(("Lito's Carinderia was added.", "Lito's Carinderia"));
         view.Customers.Select(c => c.Name).Should().Contain("Lito's Carinderia");
         (await new CustomerRepository(CreateDbContextFactory()).GetAllAsync(Cancellation)).Should().HaveCount(3);

@@ -17,7 +17,7 @@ public static class AppServices
 {
     public const string AppName = "Test App";
 
-    public const string UnsavedChanges = "A record has changes you haven't saved.";
+    public const string UnsavedChanges = "A record has changes you have not saved.";
 
     public static BunitContext NewContext()
     {

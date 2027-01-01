@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
-  <!-- What the screens of the shop's apps are made of (docs/adr/0007-shared-components.md): the fields, tables, trees,
+  <!-- What the screens of the business's apps are made of (docs/adr/0007-shared-components.md): the fields, tables, trees,
        dialogs and Vim keys over Tinapayan.Shared.Presentation's states, with Syncfusion's components where one fits, and the
        page's own scripts (wwwroot), served at _content/Tinapayan.Shared.Components/. Nothing of an app's. -->
   <PropertyGroup>

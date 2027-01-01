@@ -39,7 +39,7 @@ public class TransactionTests
         outcome.Result.Should().Be(TransactionResult.Committed);
         outcome.Warnings.Should().BeEmpty();
         var after = world.Snapshot();
-        after.Should().Contain(@"Program Files\TinapayanCafe\TinapayanCafe.Maui.exe", "new app")
+        after.Should().Contain(@"Program Files\TinapayanCafe\TinapayanCafe.Maui.exe", "new application")
             .And.Contain(@"Program Files\TinapayanCafe\installation.ini", "[Database]\nName=bakeshop\n")
             .And.Contain(@"ProgramData\TinapayanCafe\PriceApi\priceapi.json", "{\"new\":true}")
             .And.NotContainKey(@"Program Files\TinapayanCafe.new")
@@ -77,7 +77,7 @@ public class TransactionTests
 
         var outcome = await world.Runner(faults).RunAsync(world.Update(), Writer, null, Cancellation);
 
-        outcome.Result.Should().Be(TransactionResult.RolledBack, "a test that tested nothing mustn't leave an install it didn't mean to");
+        outcome.Result.Should().Be(TransactionResult.RolledBack, "a test that tested nothing must not leave an install it did not mean to");
         outcome.Failure.Should().BeOfType<FaultNotReachedException>().Which.Message.Should().Contain("\"database copied\"");
         world.Snapshot().Should().Equal(before);
         world.SetupLeftNothing.Should().BeTrue();
@@ -96,7 +96,7 @@ public class TransactionTests
 
             outcome.Result.Should().Be(TransactionResult.Committed, point);
             outcome.Warnings.Should().NotBeEmpty(point);
-            world.Snapshot().Should().Contain(@"Program Files\TinapayanCafe\TinapayanCafe.Maui.exe", "new app");
+            world.Snapshot().Should().Contain(@"Program Files\TinapayanCafe\TinapayanCafe.Maui.exe", "new application");
         }
     }
 
@@ -178,7 +178,7 @@ public class TransactionTests
             foreach (var point in new[] { "step 1 begun", "swap aside", "swap in" })
             {
                 using var world = new InstallWorld();
-                world.LeaveVersionAside("older app");
+                world.LeaveVersionAside("older application");
                 var before = world.Snapshot().Where(entry => !entry.Key.StartsWith(@"Program Files\TinapayanCafe.rollback", StringComparison.Ordinal));
                 var faults = crash ? new FaultPlan().CrashAt(point) : new FaultPlan().FailAt(point);
 
@@ -209,7 +209,7 @@ public class TransactionTests
             .RunAsync(world.Update(), Writer, null, Cancellation);
 
         outcome.Result.Should().Be(TransactionResult.RolledBack);
-        outcome.Warnings.Should().ContainSingle().Which.Should().Contain("couldn't be taken away");
+        outcome.Warnings.Should().ContainSingle().Which.Should().Contain("could not be removed");
         world.Snapshot().Should().Equal(before);
         var recovered = await world.Runner().RecoverAsync(null);
         recovered.Result.Should().Be(RecoveryResult.RolledBack, "every step was put back already: only the journal goes");

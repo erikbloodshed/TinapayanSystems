@@ -69,11 +69,11 @@ public class MmsServerStateTests
     {
         var state = CreateState();
         state.Address = "https://office-pc:5292";
-        _warehouse.Trouble = new MmsUnavailableException("Couldn't reach MMS Server.");
+        _warehouse.Trouble = new MmsUnavailableException("Could not reach MMS Server.");
 
         await state.SaveAndTestCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().Be("Saved. Couldn't reach MMS Server.");
+        state.ErrorMessage.Should().Be("Saved. Could not reach MMS Server.");
         MmsSettings.ReadFrom(_viewState).Address.Should().Be("https://office-pc:5292");
     });
 }

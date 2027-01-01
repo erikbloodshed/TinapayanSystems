@@ -21,7 +21,7 @@ public sealed class NetshFirewall(IProgramRunner programs) : IFirewall
             null, null, ct).ConfigureAwait(false);
         if (result.ExitCode != 0)
         {
-            throw new InvalidOperationException($"Windows Firewall didn't take the rule \"{rule.Name}\": {result.Said}");
+            throw new InvalidOperationException($"Windows Firewall did not take the rule \"{rule.Name}\": {result.Said}");
         }
     }
 
@@ -32,7 +32,7 @@ public sealed class NetshFirewall(IProgramRunner programs) : IFirewall
             var result = await programs.RunAsync(Netsh, ["advfirewall", "firewall", "delete", "rule", $"name={name}"], null, null, ct).ConfigureAwait(false);
             if (result.ExitCode != 0)
             {
-                throw new InvalidOperationException($"Windows Firewall didn't remove the rule \"{name}\": {result.Said}");
+                throw new InvalidOperationException($"Windows Firewall did not remove the rule \"{name}\": {result.Said}");
             }
         }
     }

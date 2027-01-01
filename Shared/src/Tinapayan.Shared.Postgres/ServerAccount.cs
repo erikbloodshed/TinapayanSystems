@@ -18,7 +18,7 @@ namespace Tinapayan.Shared.Postgres;
 public sealed class ServerAccount(string connectionString, string app, string superuser = "postgres") : IServerAccount
 {
     public const string WrongSuperuserPasswordText =
-        "That isn't the password of PostgreSQL's postgres account. It's the one chosen when PostgreSQL was installed on this PC.";
+        "That is not the password of PostgreSQL's postgres account. It is the one chosen when PostgreSQL was installed on this computer.";
 
     private const string PasswordCharacters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 
@@ -115,7 +115,7 @@ public sealed class ServerAccount(string connectionString, string app, string su
         }
         catch (PostgresException e) when (IsSignInRefused(e))
         {
-            throw new BusinessRuleException($"That isn't the password of {app}'s PostgreSQL account, {Role}.");
+            throw new BusinessRuleException($"That is not the password of {app}'s PostgreSQL account, {Role}.");
         }
 
         Keep(rolePassword);

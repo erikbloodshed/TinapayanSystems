@@ -196,7 +196,7 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
         await Settle.UntilAsync(state, () => state.Recipe.Lines.Count == 1, () => $"recipe lines={state.Recipe.Lines.Count}");
         state.Recipe.SubRecipe!.Name.Should().Be("Syrup Base");
         state.Recipe.BomTotalWeight.Should().Be(970m);
-        state.History.IsDirty.Should().BeFalse("it's back as it was saved");
+        state.History.IsDirty.Should().BeFalse("it is as it was before saved");
     });
 
     [Test]
