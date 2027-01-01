@@ -60,7 +60,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     });
 
     [Test]
-    public Task A_drop_moves_products_or_one_folder_onto_a_folder_and_gives_the_first_back_to_bring_into_view() => UiThread.RunAsync(async () =>
+    public Task A_drop_moves_products_or_a_folder_onto_a_folder_and_gives_the_first_back_to_bring_into_view() => UiThread.RunAsync(async () =>
     {
         var breadsId = await AddFolderAsync("Breads");
         var cakesId = await AddFolderAsync("Cakes");
@@ -73,8 +73,8 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var top = state.View.List.ProductTree.Top;
 
         screen.CanDrag(mamon).Should().BeTrue();
-        screen.CanDrag(cakes).Should().BeTrue("one folder is dragged with all it holds");
-        screen.CanDrop([mamon, cakes], top).Should().BeFalse("not a folder and products together");
+        screen.CanDrag(cakes).Should().BeTrue("a folder is dragged with all it holds");
+        screen.CanDrop([mamon, cakes], top).Should().BeTrue("Cakes is there already, but Mamon isn't");
         screen.CanDrag(state.View.List.ProductTree.DeletedFolder).Should().BeFalse("Deleted is fixed");
         screen.CanDrop([mamon], breads).Should().BeFalse("it's there already");
         screen.CanDrop([mamon], state.View.List.ProductTree.DeletedFolder).Should().BeFalse("nothing is dropped into Deleted");
@@ -115,8 +115,8 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         // Breads into Pastries: it saves, then reads the list again. A drop meanwhile would be judged against the list as
         // it was, and the two would take each other's Undo.
-        var folderMove = state.View.List.MoveFolderCommand.ExecuteAsync(new ProductFolderMove(breadsId, pastriesId));
-        state.View.List.MoveProductsCommand.CanExecute([]).Should().BeFalse("the folder's move is under way, as a drop would find it");
+        var folderMove = state.View.List.MoveCommand.ExecuteAsync(new ProductListMove([], [new ProductFolderMove(breadsId, pastriesId)]));
+        state.View.List.MoveCommand.CanExecute(null!).Should().BeFalse("the folder's move is under way, as a drop would find it");
         (await screen.DropAsync([state.View.List.ProductTree.Find(mamonId)!], state.View.List.ProductTree.Folder(cakesId))).Should().BeNull("a move is still saving");
         await folderMove;
 
@@ -203,7 +203,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         Headers(menu).Should().Equal(
             "Move 3 Products to", "Cut 3 Products", "Paste",
-            "Apply Costing Defaults to 3 Products…", "Add Tags to 3 Products…", "Remove Tags from 3 Products…", "Print 3 Products");
+            "Apply Costing Defaults to 3 Products…", "Add Tags to 3 Products…", "Remove Tags from 3 Products…", "Print 3 Products", "Delete 3 Products");
         await RunAsync(menu[0].Items.Single(i => i.Header == "Cakes"));
 
         state.ErrorMessage.Should().BeNull();
@@ -317,24 +317,21 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var pastriesId = await AddFolderAsync("Pastries");
         var mamonId = await SaveProductAsync("Mamon", breadsId);
         var state = await LoadedStateAsync();
-        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(mamonId, cakesId)]);
+        await state.View.List.MoveCommand.ExecuteAsync(new ProductListMove([new ProductMove(mamonId, cakesId)], []));
         state.View.List.MoveNotice.Should().NotBeNull("there's a move to undo");
         static bool CanRun(ICommand command) => command.CanExecute(null);
 
         // Breads into Pastries: it saves, then reads the list again. Meanwhile a menu's Move to, a folder's own move,
         // and the notice's Undo are all off, as each would be judged against the list as it was.
-        var folderMove = state.View.List.MoveFolderCommand.ExecuteAsync(new ProductFolderMove(breadsId, pastriesId));
-        state.View.List.MoveFolderCommand.CanExecute(new ProductFolderMove(breadsId, pastriesId)).Should().BeFalse();
-        CanRun(state.View.List.MoveProductsCommand).Should().BeFalse();
-        CanRun(state.View.List.MoveFolderCommand).Should().BeFalse();
+        var folderMove = state.View.List.MoveCommand.ExecuteAsync(new ProductListMove([], [new ProductFolderMove(breadsId, pastriesId)]));
+        CanRun(state.View.List.MoveCommand).Should().BeFalse();
         CanRun(state.View.List.UndoMoveCommand).Should().BeFalse();
 
         await folderMove;
         state.ErrorMessage.Should().BeNull();
 
         // The moves are free again once the folder's move has ended.
-        CanRun(state.View.List.MoveProductsCommand).Should().BeTrue();
-        CanRun(state.View.List.MoveFolderCommand).Should().BeTrue();
+        CanRun(state.View.List.MoveCommand).Should().BeTrue();
         CanRun(state.View.List.UndoMoveCommand).Should().BeTrue("the folder's move has a notice to undo");
     });
 
@@ -1197,7 +1194,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.View.List.SelectedTreeNode = mamon;
         state.View.List.TreeShortcut("F2").Should().Match<TreeMenuItem>(i => i.Command == state.View.List.RenameProductCommand && i.Parameter == mamon);
-        state.View.List.TreeShortcut("Del").Should().Match<TreeMenuItem>(i => i.Command == state.View.List.DeleteProductCommand && i.Parameter == mamon);
+        state.View.List.TreeShortcut("Del").Should().Match<TreeMenuItem>(i => i.Command == state.View.List.DeleteProductsCommand);
 
         state.View.List.SelectedTreeNode = breads;
         state.View.List.TreeShortcut("F2")!.Command.Should().BeSameAs(state.View.List.RenameFolderCommand);
@@ -1209,7 +1206,247 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.View.List.SelectedTreeNode = mamon;
         state.View.List.SelectedTreeNodes.Add(state.View.List.ProductTree.Find(pandesalId)!);
-        state.View.List.TreeShortcut("Del").Should().BeNull("with several picked, a key could take the wrong one");
+        state.View.List.TreeShortcut("Del")!.Header.Should().Be("Delete 2 Products");
+        state.View.List.TreeShortcut("F2").Should().BeNull("one name is typed at a time");
+        state.View.List.SelectedTreeNodes.Add(breads);
+        state.View.List.TreeShortcut("Del").Should().BeNull("a folder's Delete asks about what it holds, so it's asked of one alone");
+        state.View.List.SelectedTreeNodes.Remove(breads);
+        state.View.List.SelectedTreeNodes.Add(state.View.List.ProductTree.DeletedFolder);
+        state.View.List.TreeShortcut("Del").Should().BeNull("Deleted can't be deleted");
+    });
+
+    [Test]
+    public Task Folders_and_products_picked_together_move_together_and_one_Undo_puts_them_all_back() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var holidayId = await AddFolderAsync("Holiday", breadsId);
+        var cakesId = await AddFolderAsync("Cakes");
+        var pastriesId = await AddFolderAsync("Pastries");
+        var mamonId = await SaveProductAsync("Mamon", cakesId);
+        var bibingkaId = await SaveProductAsync("Bibingka", holidayId);
+        var looseId = await SaveProductAsync("Ensaymada", null);
+        var state = await LoadedStateAsync();
+        var list = state.View.List;
+        IListTreeScreen screen = list;
+        var (holiday, cakes, pastries) = (list.ProductTree.Folder(holidayId)!, list.ProductTree.Folder(cakesId)!, list.ProductTree.Folder(pastriesId)!);
+        object[] picked = [holiday, cakes, list.ProductTree.Find(mamonId)!, list.ProductTree.Find(looseId)!];
+        list.SelectedTreeNode = picked[0];
+        foreach (var row in picked.Skip(1))
+        {
+            list.SelectedTreeNodes.Add(row);
+        }
+
+        // A folder's menu, and a product's, cover them all.
+        foreach (var on in new ProductTreeNode[] { holiday, list.ProductTree.Find(looseId)! })
+        {
+            Headers(list.TreeMenuFor(on)).Should().Equal("Move 4 Items to", "Cut 4 Items", "Paste");
+        }
+
+        Headers(list.TreeMenuFor(holiday)[0].Items).Should().Equal(["Products", "Breads", "Pastries"], "none goes in one of them");
+        screen.CanDrop(picked, cakes).Should().BeFalse("Cakes can't go in itself, so nothing goes there");
+
+        // Mamon goes with Cakes, which it's in.
+        (await DropAsync(state, [.. picked], pastries)).Should().BeSameAs(list.ProductTree.Find(looseId));
+
+        state.ErrorMessage.Should().BeNull();
+        list.MoveNotice.Should().Be("Moved 3 items to Pastries");
+        pastries.Folders.Should().Equal(cakes, holiday);
+        (await FolderOfAsync(looseId)).Should().Be(pastriesId);
+        (await FolderOfAsync(mamonId)).Should().Be(cakesId);
+        (await FolderOfAsync(bibingkaId)).Should().Be(holidayId);
+        list.SelectedTreeNodes.Should().BeEquivalentTo(picked, "the rows picked stay picked");
+
+        await list.UndoMoveCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().BeNull();
+        list.MoveNotice.Should().BeNull();
+        holiday.ParentFolderId.Should().Be(breadsId);
+        cakes.ParentFolderId.Should().BeNull();
+        (await FolderOfAsync(looseId)).Should().BeNull();
+
+        // Cut and pasted, the same.
+        await RunAsync(list.TreeShortcut("Ctrl+X")!);
+        list.CutNodes.Should().HaveCount(4);
+        list.SelectedTreeNode = pastries;
+        await RunAsync(list.TreeShortcut("Ctrl+V")!);
+        pastries.Folders.Should().Equal(cakes, holiday);
+        (await FolderOfAsync(looseId)).Should().Be(pastriesId);
+    });
+
+    [Test]
+    public Task Rows_a_search_hides_are_picked_no_more_beside_others() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var cakesId = await AddFolderAsync("Cakes");
+        var mamonId = await SaveProductAsync("Mamon", breadsId);
+        var pandesalId = await SaveProductAsync("Pandesal", breadsId);
+        var state = await OpenedStateAsync(mamonId);
+        var list = state.View.List;
+        var mamon = list.ProductTree.Find(mamonId)!;
+        list.SelectedTreeNodes.Add(list.ProductTree.Find(pandesalId)!);
+        list.SelectedTreeNodes.Add(list.ProductTree.Folder(cakesId)!);
+
+        list.SearchText = "mamon";
+
+        list.SelectedTreeNodes.Should().Equal(mamon);
+        list.TreeShortcut("Del")!.Header.Should().Be("Delete", "only the one that shows");
+
+        // A folder alone stays: the list is in it.
+        list.SelectedTreeNode = list.ProductTree.Folder(cakesId);
+        list.SearchText = "mam";
+        list.SelectedTreeNode.Should().BeSameAs(list.ProductTree.Folder(cakesId));
+    });
+
+    [Test]
+    public Task What_was_cut_is_pasted_though_a_search_hides_it() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var holidayId = await AddFolderAsync("Holiday", breadsId);
+        var cakesId = await AddFolderAsync("Cakes");
+        await SaveProductAsync("Mamon", cakesId);
+        var bibingkaId = await SaveProductAsync("Bibingka", holidayId);
+        var looseId = await SaveProductAsync("Ensaymada", null);
+        var state = await LoadedStateAsync();
+        var list = state.View.List;
+        var tree = list.ProductTree;
+        list.SelectedTreeNode = tree.Folder(breadsId);
+        list.SelectedTreeNodes.Add(tree.Find(bibingkaId)!);
+        list.SelectedTreeNodes.Add(tree.Find(looseId)!);
+        await RunAsync(list.TreeShortcut("Ctrl+X")!);
+
+        list.SearchText = "ensaymada";
+        list.SearchText = "mamon";
+        tree.Find(looseId).Should().BeNull();
+        list.SearchText = string.Empty;
+        list.IsCut(tree.Find(looseId)!).Should().BeTrue("its new row is faded too");
+        list.SearchText = "mamon";
+        list.SelectedTreeNode = tree.Folder(cakesId);
+        await RunAsync(list.TreeShortcut("Ctrl+V")!);
+
+        state.ErrorMessage.Should().BeNull();
+        list.MoveNotice.Should().Be("Moved 2 items to Cakes");
+        tree.Folder(breadsId)!.ParentFolderId.Should().Be(cakesId);
+        (await FolderOfAsync(looseId)).Should().Be(cakesId);
+        (await FolderOfAsync(bibingkaId)).Should().Be(holidayId, "it goes with Breads, whose folder Holiday the search hides");
+    });
+
+    [Test]
+    public Task A_pick_called_off_puts_the_list_back_where_the_new_product_was_started() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var cakesId = await AddFolderAsync("Cakes");
+        var mamonId = await SaveProductAsync("Mamon", cakesId);
+        var state = await LoadedStateAsync();
+        var view = state.View;
+        var list = view.List;
+        view.OpensInPlace = true;
+        var asked = 0;
+        state.ConfirmUnsavedChanges.RegisterHandler(question =>
+        {
+            asked++;
+            question.SetOutput(UnsavedChangesAnswer.Cancel);
+        });
+        list.SelectedTreeNode = list.ProductTree.Folder(breadsId);
+        TypeName(view.Form!, "Pan de Coco");
+
+        list.SelectedTreeNode = list.ProductTree.Find(mamonId);
+        await Settle.UntilAsync(state, () => asked == 1 && list.SelectedTreeNode is null);
+
+        view.Form!.NewProductTag.Should().Be("Goes in Breads");
+        list.CurrentFolder.FolderId.Should().Be(breadsId);
+    });
+
+    [Test]
+    public Task Opening_the_product_showing_takes_the_list_back_to_it() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var cakesId = await AddFolderAsync("Cakes");
+        var mamonId = await SaveProductAsync("Mamon", breadsId);
+        var state = await OpenedStateAsync(mamonId);
+        var list = state.View.List;
+        list.SelectedTreeNode = list.ProductTree.Folder(cakesId);
+
+        state.View.OpenRecord(mamonId);
+
+        list.SelectedTreeNode.Should().BeSameAs(list.ProductTree.Find(mamonId));
+        list.CurrentFolder.FolderId.Should().Be(breadsId);
+    });
+
+    [Test]
+    public Task Delete_says_which_product_out_of_sight_has_changes_not_saved() => UiThread.RunAsync(async () =>
+    {
+        var mamonId = await SaveProductAsync("Mamon", null);
+        var pandesalId = await SaveProductAsync("Pandesal", null);
+        var state = await OpenedStateAsync(mamonId);
+        var view = state.View;
+        var list = view.List;
+        TypeDescription(view.Form!, "Toasted");
+        view.OpenRecord(pandesalId);
+        await Settle.UntilAsync(state, () => view.Form!.SelectedProduct?.Id == pandesalId);
+        view.Tabs.All.Should().HaveCount(2);
+        string? asked = null;
+        view.ConfirmDelete.RegisterHandler(question =>
+        {
+            asked = question.Input;
+            question.SetOutput(false);
+        });
+        list.SelectedTreeNodes.Add(list.ProductTree.Find(mamonId)!);
+
+        await RunAsync(list.TreeShortcut("Del")!);
+
+        asked.Should().Be("Delete 2 products? They can be restored from the Deleted folder. Unsaved changes in another tab will be lost: Mamon.");
+    });
+
+    [Test]
+    public Task A_move_refused_for_one_of_them_moves_none() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var cakesId = await AddFolderAsync("Cakes");
+        var breadsHolidayId = await AddFolderAsync("Holiday", breadsId);
+        var cakesHolidayId = await AddFolderAsync("Holiday", cakesId);
+        var mamonId = await SaveProductAsync("Mamon", cakesId);
+        var state = await LoadedStateAsync();
+        var tree = state.View.List.ProductTree;
+
+        await DropAsync(state, [tree.Find(mamonId)!, tree.Folder(breadsHolidayId)!, tree.Folder(cakesHolidayId)!], tree.Top);
+
+        state.ErrorMessage.Should().Contain("Holiday", "two folders of one name can't be side by side");
+        (await FolderOfAsync(mamonId)).Should().Be(cakesId);
+        await state.LoadCommand.ExecuteAsync();
+        tree.Folder(breadsHolidayId)!.ParentFolderId.Should().Be(breadsId);
+        state.View.List.MoveNotice.Should().BeNull();
+    });
+
+    [Test]
+    public Task Delete_on_several_products_asks_once_and_deletes_them_all() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var mamonId = await SaveProductAsync("Mamon", breadsId);
+        var pandesalId = await SaveProductAsync("Pandesal", breadsId);
+        var keptId = await SaveProductAsync("Ensaymada", breadsId);
+        var state = await OpenedStateAsync(mamonId);
+        var list = state.View.List;
+        List<string> asked = [];
+        var answer = false;
+        state.ConfirmDelete.RegisterHandler(question =>
+        {
+            asked.Add(question.Input);
+            question.SetOutput(answer);
+        });
+        list.SelectedTreeNodes.Add(list.ProductTree.Find(pandesalId)!);
+
+        await RunAsync(list.TreeShortcut("Del")!);
+        state.Products.Should().HaveCount(3, "No deletes nothing");
+
+        answer = true;
+        await RunAsync(list.TreeShortcut("Del")!);
+
+        state.ErrorMessage.Should().BeNull();
+        asked.Should().Equal(Enumerable.Repeat("Delete 2 products? They can be restored from the Deleted folder.", 2));
+        state.Products.Select(p => p.Id).Should().Equal(keptId);
+        list.ProductTree.DeletedFolder.Products.Select(p => p.Title).Should().Equal("Mamon", "Pandesal");
+        state.View.Form!.SelectedProduct.Should().BeNull("the one showing is gone");
+        list.CurrentFolder.FolderId.Should().Be(breadsId, "the list stays where it was");
     });
 
     [Test]
@@ -1546,7 +1783,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     /// </summary>
     private static Task MovesOfferedAgainAsync(ProductForm state)
     {
-        ((System.Windows.Input.ICommand)state.View.List.MoveFolderCommand).CanExecute(null).Should().BeTrue("the move is done");
+        ((System.Windows.Input.ICommand)state.View.List.MoveCommand).CanExecute(null).Should().BeTrue("the move is done");
         return Task.CompletedTask;
     }
 
@@ -1555,11 +1792,8 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         switch (item.Command)
         {
-            case ScreenCommand<IReadOnlyList<ProductMove>> move:
-                await move.ExecuteAsync((IReadOnlyList<ProductMove>)item.Parameter!);
-                break;
-            case ScreenCommand<ProductFolderMove> moveFolder:
-                await moveFolder.ExecuteAsync((ProductFolderMove)item.Parameter!);
+            case ScreenCommand<ProductListMove> move:
+                await move.ExecuteAsync((ProductListMove)item.Parameter!);
                 break;
             case ScreenCommand<IReadOnlyList<ProductTreeNode>> onRows:
                 await onRows.ExecuteAsync((IReadOnlyList<ProductTreeNode>)item.Parameter!);

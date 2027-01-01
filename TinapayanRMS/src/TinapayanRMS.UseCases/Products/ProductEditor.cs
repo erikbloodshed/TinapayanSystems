@@ -28,10 +28,11 @@ public interface IProductEditor
     Task<ProductSaved> SaveAsync(ProductSaveRequest request, DateTime savedAt, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Moves a product to the Deleted folder, where it can be restored as it is. Refused while another product links its
-    /// packaging, or while a composite holds it.
+    /// Moves products to the Deleted folder, where each can be restored as it is: all of them, or none when one is refused,
+    /// which the message then names. Refused while another product links its packaging, or while a composite holds it, those
+    /// deleted with it included, as it can be restored without it.
     /// </summary>
-    Task DeleteAsync(int productId, CancellationToken cancellationToken);
+    Task DeleteAsync(IReadOnlyList<Product> products, CancellationToken cancellationToken);
 
     /// <summary>Takes a product out of the Deleted folder, back to its own.</summary>
     Task RestoreAsync(int productId, CancellationToken cancellationToken);
@@ -121,7 +122,22 @@ public sealed class ProductEditor(
             ?? await tagEditor.AddAsync(given, cancellationToken);
     }
 
-    public Task DeleteAsync(int productId, CancellationToken cancellationToken) => productRepository.DeleteAsync(productId, cancellationToken);
+    public Task DeleteAsync(IReadOnlyList<Product> products, CancellationToken cancellationToken) => unitOfWork.RunAsync(async () =>
+    {
+        foreach (var product in products)
+        {
+            try
+            {
+                await productRepository.DeleteAsync(product.Id, cancellationToken);
+            }
+            catch (BusinessRuleException refused) when (products.Count > 1)
+            {
+                throw new BusinessRuleException($"{product.Name}: {refused.Message}", refused);
+            }
+        }
+
+        return true;
+    }, cancellationToken);
 
     public Task RestoreAsync(int productId, CancellationToken cancellationToken) => productRepository.RestoreAsync(productId, cancellationToken);
 

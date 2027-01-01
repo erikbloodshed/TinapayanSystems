@@ -559,12 +559,21 @@ public abstract class RecordViewState<TForm, TCheck> : ScreenState, IOpenForms, 
     /// for any). The tab holding it closes, as it's gone, or starts a new one (<see cref="OpensInPlace"/>), and the view loads again.
     /// </summary>
     protected Task DeleteRecordAsync(int recordId, TForm? asker, string question, Func<Task> delete) =>
+        DeleteRecordsAsync([recordId], asker, question, delete);
+
+    /// <summary>Deletes several records at once, asked about once, as <see cref="DeleteRecordAsync"/> does one.</summary>
+    protected Task DeleteRecordsAsync(IReadOnlyList<int> recordIds, TForm? asker, string question, Func<Task> delete) =>
         ConfirmedAsync(asker, question, async () =>
         {
             await delete();
-            Tabs.MarkDeleted(recordId);
-            if (Tabs.Holding(recordId) is { } open)
+            foreach (var recordId in recordIds)
             {
+                Tabs.MarkDeleted(recordId);
+                if (Tabs.Holding(recordId) is not { } open)
+                {
+                    continue;
+                }
+
                 if (OpensInPlace && StartBlank is { } start)
                 {
                     open.Open(0, start);

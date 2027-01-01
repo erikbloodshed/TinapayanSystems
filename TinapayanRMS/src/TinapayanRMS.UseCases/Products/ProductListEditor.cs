@@ -1,3 +1,4 @@
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
@@ -12,8 +13,12 @@ namespace TinapayanRMS.UseCases.Products;
 /// </summary>
 public interface IProductListEditor
 {
-    /// <summary>Puts products in other folders.</summary>
-    Task MoveAsync(IReadOnlyCollection<ProductMove> moves, IReadOnlyCollection<SavedVersionCheck> checks, CancellationToken cancellationToken);
+    /// <summary>Puts products in other folders, and folders, with all they hold, somewhere else: all of them, or none when one is refused.</summary>
+    Task MoveAsync(
+        IReadOnlyCollection<ProductMove> products,
+        IReadOnlyCollection<ProductFolderMove> folders,
+        IReadOnlyCollection<SavedVersionCheck> checks,
+        CancellationToken cancellationToken);
 
     /// <summary>Renames a product.</summary>
     Task RenameAsync(int productId, string name, IReadOnlyCollection<SavedVersionCheck> checks, CancellationToken cancellationToken);
@@ -23,9 +28,6 @@ public interface IProductListEditor
 
     /// <summary>Renames a folder.</summary>
     Task RenameFolderAsync(int folderId, string name, CancellationToken cancellationToken);
-
-    /// <summary>Puts a folder, with all it holds, somewhere else.</summary>
-    Task MoveFolderAsync(ProductFolderMove move, CancellationToken cancellationToken);
 
     /// <summary>
     /// Deletes a folder and nothing in it: what it holds goes up into the folder it was in, or to the top of the list.
@@ -46,7 +48,11 @@ public interface IProductListEditor
 }
 
 /// <inheritdoc cref="IProductListEditor"/>
-public sealed class ProductListEditor(IProductRepository productRepository, IProductFolderRepository folderRepository, IProductTagRepository tagRepository)
+public sealed class ProductListEditor(
+    IProductRepository productRepository,
+    IProductFolderRepository folderRepository,
+    IProductTagRepository tagRepository,
+    IUnitOfWork unitOfWork)
     : IProductListEditor
 {
     public Task AddTagsAsync(IReadOnlyCollection<int> productIds, IReadOnlyCollection<int> tagIds, CancellationToken cancellationToken) =>
@@ -55,8 +61,20 @@ public sealed class ProductListEditor(IProductRepository productRepository, IPro
     public Task RemoveTagsAsync(IReadOnlyCollection<int> productIds, IReadOnlyCollection<int> tagIds, CancellationToken cancellationToken) =>
         tagRepository.RemoveLinksAsync(productIds, tagIds, cancellationToken);
 
-    public Task MoveAsync(IReadOnlyCollection<ProductMove> moves, IReadOnlyCollection<SavedVersionCheck> checks, CancellationToken cancellationToken) =>
-        productRepository.MoveAsync(moves, checks, cancellationToken);
+    public Task MoveAsync(
+        IReadOnlyCollection<ProductMove> products,
+        IReadOnlyCollection<ProductFolderMove> folders,
+        IReadOnlyCollection<SavedVersionCheck> checks,
+        CancellationToken cancellationToken) => unitOfWork.RunAsync(async () =>
+        {
+            await productRepository.MoveAsync(products, checks, cancellationToken);
+            foreach (var folder in folders)
+            {
+                await folderRepository.MoveAsync(folder, cancellationToken);
+            }
+
+            return true;
+        }, cancellationToken);
 
     public Task RenameAsync(int productId, string name, IReadOnlyCollection<SavedVersionCheck> checks, CancellationToken cancellationToken) =>
         productRepository.RenameAsync(productId, name, checks, cancellationToken);
@@ -65,8 +83,6 @@ public sealed class ProductListEditor(IProductRepository productRepository, IPro
 
     public Task RenameFolderAsync(int folderId, string name, CancellationToken cancellationToken) =>
         folderRepository.RenameAsync(folderId, name, cancellationToken);
-
-    public Task MoveFolderAsync(ProductFolderMove move, CancellationToken cancellationToken) => folderRepository.MoveAsync(move, cancellationToken);
 
     public Task DeleteFolderAsync(int folderId, CancellationToken cancellationToken) => folderRepository.DeleteAsync(folderId, cancellationToken);
 }

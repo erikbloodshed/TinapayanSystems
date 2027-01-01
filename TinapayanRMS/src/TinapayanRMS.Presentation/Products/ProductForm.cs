@@ -124,7 +124,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         TakeViewsLastLoad();
 
         // The commands. Making one runs nothing, so they can come in any order.
-        DeleteCommand = new ScreenCommand(() => _view.DeleteAsync(SelectedProduct!, this), () => SelectedProduct is not null);
+        DeleteCommand = new ScreenCommand(() => _view.DeleteAsync([SelectedProduct!], this), () => SelectedProduct is not null);
 
         // A clone copies the product as saved, and a variant links it as saved: unsaved edits stay with this one.
         bool CanMakeFromSelected() => SelectedProduct is not null && !string.IsNullOrWhiteSpace(EditingCloneName);

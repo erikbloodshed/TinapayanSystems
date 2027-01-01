@@ -95,13 +95,35 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     }
 
     [Test]
+    public async Task Several_products_are_deleted_together_or_none_when_one_is_refused_which_the_message_names()
+    {
+        var editor = CreateEditor();
+        var looseId = await AddProductAsync("Pandesal");
+        var heldId = await AddProductAsync("Ensaymada");
+        await using (var dbContext = CreateDbContext())
+        {
+            var box = new Product { Name = "Pasalubong Box", QuantityRequired = 1, IsComposite = true };
+            dbContext.ProductComponents.Add(new ProductComponent { Product = box, ComponentProductId = heldId, Quantity = 6 });
+            await dbContext.SaveChangesAsync(Cancellation);
+        }
+
+        var queries = CreateQueries();
+        Product[] both = [new() { Id = looseId, Name = "Pandesal" }, new() { Id = heldId, Name = "Ensaymada" }];
+
+        await FluentActions.Awaiting(() => editor.DeleteAsync(both, Cancellation))
+            .Should().ThrowAsync<BusinessRuleException>().WithMessage("Ensaymada: Pasalubong Box *");
+
+        (await queries.ReadLoadAsync([], [], [], Cancellation)).DeletedProducts.Should().BeEmpty("Pandesal stays too");
+    }
+
+    [Test]
     public async Task A_deleted_product_reads_as_deleted_and_comes_back_on_restore()
     {
         var editor = CreateEditor();
         var id = await AddProductAsync("Pandesal");
         var queries = CreateQueries();
 
-        await editor.DeleteAsync(id, Cancellation);
+        await editor.DeleteAsync([new Product { Id = id, Name = "Pandesal" }], Cancellation);
         (await queries.ReadLoadAsync([], [], [], Cancellation)).DeletedProducts.Select(p => p.Id).Should().Equal(id);
 
         await editor.RestoreAsync(id, Cancellation);
@@ -140,7 +162,7 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
         await listEditor.AddFolderAsync(rolls, Cancellation);
         breads.Id.Should().BePositive("the folder is given its saved id");
         await listEditor.RenameFolderAsync(breads.Id, "Bread", Cancellation);
-        await listEditor.MoveFolderAsync(new ProductFolderMove(rolls.Id, breads.Id), Cancellation);
+        await listEditor.MoveAsync([], [new ProductFolderMove(rolls.Id, breads.Id)], [], Cancellation);
         (await queries.ReadFoldersAsync(Cancellation)).Select(f => (f.Name, f.ParentId)).Should().BeEquivalentTo([("Bread", (int?)null), ("Rolls", breads.Id)]);
 
         // Deleting a folder deletes nothing in it: what it held goes up into the folder it was in.
@@ -157,7 +179,7 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
         var folder = new ProductFolder { Name = "Breads" };
         await listEditor.AddFolderAsync(folder, Cancellation);
 
-        await listEditor.MoveAsync([new ProductMove(id, folder.Id)], [], Cancellation);
+        await listEditor.MoveAsync([new ProductMove(id, folder.Id)], [], [], Cancellation);
 
         (await queries.ReadAsync(id, Cancellation))!.FolderId.Should().Be(folder.Id);
     }
@@ -204,7 +226,7 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     private ProductListEditor CreateListEditor()
     {
         var factory = CreateDbContextFactory();
-        return new ProductListEditor(new ProductRepository(factory), new ProductFolderRepository(factory), new ProductTagRepository(factory));
+        return new ProductListEditor(new ProductRepository(factory), new ProductFolderRepository(factory), new ProductTagRepository(factory), CreateUnitOfWork());
     }
 
     private ProductQueries CreateQueries()

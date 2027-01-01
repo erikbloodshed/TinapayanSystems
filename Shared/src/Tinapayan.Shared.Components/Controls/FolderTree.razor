@@ -632,11 +632,14 @@
     }
 
     // A click on the empty space: a row's, its arrow's and its name box's stop before they get here. But one pressed on a row
-    // and let go off it (text dragged over in the name box) is the list's too, as the browser has it, and picks nothing.
-    private void OnListClick()
+    // and let go off it (text dragged over in the name box, whose presses never get here) is the list's too, as the browser
+    // has it, and picks nothing. Nor does one with Ctrl or Shift, a row missed: the rows picked stay.
+    private void OnListClick(MouseEventArgs e)
     {
         CancelSecondClick();
-        if (_pressedSpace)
+        var pressedHere = _pressedSpace;
+        _pressedSpace = false;
+        if (pressedHere && !e.CtrlKey && !e.MetaKey && !e.ShiftKey)
         {
             PickSpace();
         }
@@ -658,6 +661,7 @@
         // The Menu key's and Shift+F10's come here too, as the list has the focus and no row does: they're for the row picked.
         var row = _menuByKey && Selected.Count > 0 ? Selected[0] as TNode : null;
         _menuByKey = false;
+        _pressedSpace = false; // A right press makes no click.
         if (row is null)
         {
             PickSpace();

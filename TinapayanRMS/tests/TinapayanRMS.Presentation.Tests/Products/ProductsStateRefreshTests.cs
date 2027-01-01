@@ -2319,7 +2319,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         TypeName(state, "Mamon Special");
 
         var move = ProductTree.MoveTo(state.View.List.ProductTree.Folder(cakesId), state.SelectedProduct!);
-        await state.View.List.MoveProductsCommand.ExecuteAsync([move!]);
+        await state.View.List.MoveCommand.ExecuteAsync(new ProductListMove([move!], []));
 
         state.ErrorMessage.Should().BeNull();
         await using (var dbContext = CreateDbContext())
@@ -2361,7 +2361,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         var ensaymada = state.Products.Single(p => p.Id == ensaymadaId);
         var tree = state.View.List.ProductTree;
         var move = ProductTree.MoveTo(tree.Top, ensaymada);
-        await state.View.List.MoveProductsCommand.ExecuteAsync([move!]);
+        await state.View.List.MoveCommand.ExecuteAsync(new ProductListMove([move!], []));
 
         state.ErrorMessage.Should().BeNull();
         tree.Top.Products.Should().Equal([tree.Find(ensaymadaId)!], "it goes to the top of the list");

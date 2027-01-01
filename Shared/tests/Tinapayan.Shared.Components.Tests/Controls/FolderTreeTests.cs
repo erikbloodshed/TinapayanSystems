@@ -665,6 +665,25 @@ public class FolderTreeTests
         await tree.FindAll(".tree-row")[1].MouseDownAsync(new MouseEventArgs());
         await tree.Find(".folder-tree").ClickAsync(new MouseEventArgs());
         _selected.Should().Equal(_breads.Children![1]);
+
+        // The box itself keeps its presses, so the one before counts for nothing: a click's, or the menu's.
+        await ClickSpaceAsync(tree);
+        await tree.FindAll(".tree-row")[2].ClickAsync(new MouseEventArgs());
+        await tree.Find(".folder-tree").ClickAsync(new MouseEventArgs());
+        _selected.Should().Equal(_breads.Children![1]);
+        await tree.Find(".folder-tree").MouseDownAsync(new MouseEventArgs { Button = 2 });
+        await tree.Find(".folder-tree").ContextMenuAsync(new MouseEventArgs { Button = 2 });
+        await tree.FindAll(".tree-row")[2].ClickAsync(new MouseEventArgs());
+        await tree.Find(".folder-tree").ClickAsync(new MouseEventArgs());
+        _selected.Should().Equal(_breads.Children![1]);
+
+        // A row missed with Ctrl or Shift held keeps the rows picked.
+        foreach (var held in new[] { new MouseEventArgs { CtrlKey = true }, new MouseEventArgs { ShiftKey = true } })
+        {
+            await tree.Find(".folder-tree").MouseDownAsync(held);
+            await tree.Find(".folder-tree").ClickAsync(held);
+            _selected.Should().Equal(_breads.Children![1]);
+        }
     }
 
     [Test]

@@ -4,17 +4,17 @@ using TinapayanRMS.Domain.Entities;
 
 namespace TinapayanRMS.Presentation.Products;
 
-/// <summary>The Products list's Move to menus, a product's and a folder's: every folder there is, as deep as they go.</summary>
+/// <summary>The Products list's Move to menus, a product's, a folder's and several rows': every folder there is, as deep as they go.</summary>
 internal static class MoveToMenu
 {
     /// <summary>
     /// The places in a Move to menu: the top of the list, then the folders there, each holding the folders in it in a submenu
     /// that starts with the folder itself. <paramref name="itemFor"/> makes what moving to a folder (null for the top) runs;
-    /// <paramref name="leaveOut"/> is a folder not offered, with every folder in it: the one being moved.
+    /// <paramref name="leaveOut"/> are the folders not offered, with every folder in them: the ones being moved.
     /// </summary>
-    public static List<TreeMenuItem> Items(IReadOnlyList<ProductFolder> folders, Func<int?, TreeMenuItem> itemFor, int? leaveOut = null)
+    public static List<TreeMenuItem> Items(IReadOnlyList<ProductFolder> folders, Func<int?, TreeMenuItem> itemFor, IReadOnlyCollection<int> leaveOut)
     {
-        var byParent = folders.Where(f => f.Id != leaveOut).ToLookup(f => f.ParentId);
+        var byParent = folders.Where(f => !leaveOut.Contains(f.Id)).ToLookup(f => f.ParentId);
         List<TreeMenuItem> items = [itemFor(null) with { Header = ProductFolderRules.TopTitle }];
         if (FolderItems(null) is { Count: > 0 } top)
         {

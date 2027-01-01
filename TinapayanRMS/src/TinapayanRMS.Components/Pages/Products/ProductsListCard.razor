@@ -98,7 +98,7 @@
         };
 
         // Cut (Ctrl+X) and waiting to be pasted: faded, as in File Explorer.
-        return List.CutNodes.Contains(node) ? (kind is null ? "cut" : kind + " cut") : kind;
+        return List.IsCut(node) ? (kind is null ? "cut" : kind + " cut") : kind;
     }
 
     private bool IsEditing(ProductTreeNode node) => ReferenceEquals(List.TreeNameEdit?.Node, node);

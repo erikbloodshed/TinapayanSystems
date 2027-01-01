@@ -6,22 +6,26 @@ namespace TinapayanRMS.Presentation.Products;
 /// The folder the Products list is in, as a file explorer is in one (through ProductsList.CurrentFolder; the path line
 /// under the list's toolbar shows it): where New Product, New Composite Product and New Folder put what they make. It
 /// follows the row picked first, whoever picked it: a folder is itself, a product the folder it's in, and the list's empty
-/// space the top. With no row picked (a search hid it, a new row given up) it stays where it was. It starts at the top.
+/// space the top. With no row picked (a search hid it, a new row given up) it stays where it was, but for a new product
+/// started on the form showing, which takes the list to its own. It starts at the top.
 /// </summary>
 public sealed class CurrentFolder
 {
     private readonly ProductTree _tree;
     private readonly ObservableCollection<object> _picked;
+    private readonly Func<NewProductPlace?> _startedIn;
     private readonly Action _changed;
     private bool _isRefreshing;
 
     /// <param name="tree">The list's rows.</param>
     /// <param name="picked">The rows picked, whose first it follows (RecordList.SelectedTreeNodes).</param>
+    /// <param name="startedIn">Where the new product on the form showing goes, once something is typed in it; null for any other form.</param>
     /// <param name="changed">What follows a change of it, or of what it's called.</param>
-    public CurrentFolder(ProductTree tree, ObservableCollection<object> picked, Action changed)
+    public CurrentFolder(ProductTree tree, ObservableCollection<object> picked, Func<NewProductPlace?> startedIn, Action changed)
     {
         _tree = tree;
         _picked = picked;
+        _startedIn = startedIn;
         _changed = changed;
         picked.CollectionChanged += (_, _) =>
         {
@@ -77,7 +81,8 @@ public sealed class CurrentFolder
         Follow();
     }
 
-    private void Follow()
+    /// <summary>Goes where the row picked is, or with none, the new product the form showing holds.</summary>
+    public void Follow()
     {
         (FolderId, IsDeleted) = (_picked.Count > 0 ? _picked[0] : null) switch
         {
@@ -86,7 +91,7 @@ public sealed class CurrentFolder
             ProductFolderNode { IsNewFolder: true } folder => (folder.ParentFolderId, false),
             ProductFolderNode folder => (folder.FolderId, false),
             ProductLeafNode leaf => (leaf.Product.FolderId, false),
-            _ => (FolderId, IsDeleted),
+            _ => _startedIn() is { } place ? (place.FolderId, false) : (FolderId, IsDeleted),
         };
 
         // A folder deleted since, here or on another PC, is no place to put anything.

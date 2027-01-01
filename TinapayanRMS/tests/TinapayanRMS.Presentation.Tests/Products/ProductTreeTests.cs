@@ -514,9 +514,9 @@ public class ProductTreeTests
         ProductTree.MovesTo(Folder(tree, Breads.Id), [mamon, pandesal, sansRival])
             .Should().Equal(new ProductMove(1, Breads.Id), new ProductMove(3, Breads.Id));
 
-        ProductTree.MovesTo((int?)null, [mamon, sansRival])
+        ProductTree.MovesTo(tree.Top, [mamon, sansRival])
             .Should().Equal([new ProductMove(1, null)], "Sans Rival is at the top already");
-        ProductTree.MovesTo(Breads.Id, [pandesal]).Should().BeEmpty();
+        ProductTree.MovesTo(Folder(tree, Breads.Id), [pandesal]).Should().BeEmpty();
     }
 
     [Test]
@@ -530,37 +530,48 @@ public class ProductTreeTests
         var breads = Folder(tree, Breads.Id);
         var holiday = Folder(tree, Holiday.Id);
 
-        ProductTree.FolderMoveTo(Folder(tree, Cakes.Id), holiday).Should().Be(new ProductFolderMove(Holiday.Id, Cakes.Id));
-        ProductTree.FolderMoveTo(tree.Top, holiday).Should().Be(new ProductFolderMove(Holiday.Id, null));
-        ProductTree.FolderMoveTo(tree.Find(2), holiday).Should().Be(new ProductFolderMove(Holiday.Id, Cakes.Id), "beside the product, in its folder");
-        ProductTree.FolderMoveTo(tree.Find(3), holiday).Should().Be(new ProductFolderMove(Holiday.Id, null));
+        tree.FolderMoveTo(Folder(tree, Cakes.Id), holiday).Should().Be(new ProductFolderMove(Holiday.Id, Cakes.Id));
+        tree.FolderMoveTo(tree.Top, holiday).Should().Be(new ProductFolderMove(Holiday.Id, null));
+        tree.FolderMoveTo(tree.Find(2), holiday).Should().Be(new ProductFolderMove(Holiday.Id, Cakes.Id), "beside the product, in its folder");
+        tree.FolderMoveTo(tree.Find(3), holiday).Should().Be(new ProductFolderMove(Holiday.Id, null));
 
-        ProductTree.FolderMoveTo(breads, holiday).Should().BeNull("it's in Breads already");
-        ProductTree.FolderMoveTo(holiday, holiday).Should().BeNull();
-        ProductTree.FolderMoveTo(holiday, breads).Should().BeNull("a folder can't go inside a folder of its own");
-        ProductTree.FolderMoveTo(tree.Find(1), breads).Should().BeNull("nor beside a product inside it");
-        ProductTree.FolderMoveTo(tree.DeletedFolder, holiday).Should().BeNull();
-        ProductTree.FolderMoveTo(tree.Top, breads).Should().BeNull("it's at the top already");
-        ProductTree.FolderMoveTo(breads, tree.DeletedFolder).Should().BeNull("Deleted isn't moved");
+        tree.FolderMoveTo(breads, holiday).Should().BeNull("it's in Breads already");
+        tree.FolderMoveTo(holiday, holiday).Should().BeNull();
+        tree.FolderMoveTo(holiday, breads).Should().BeNull("a folder can't go inside a folder of its own");
+        tree.FolderMoveTo(tree.Find(1), breads).Should().BeNull("nor beside a product inside it");
+        tree.FolderMoveTo(tree.DeletedFolder, holiday).Should().BeNull();
+        tree.FolderMoveTo(tree.Top, breads).Should().BeNull("it's at the top already");
+        tree.FolderMoveTo(breads, tree.DeletedFolder).Should().BeNull("Deleted isn't moved");
     }
 
     [Test]
-    public void DropFor_moves_products_or_one_folder_and_nothing_mixed()
+    public void DropFor_moves_products_and_folders_together_leaving_out_what_goes_with_a_folder_or_is_there()
     {
         var tree = new ProductTree();
         var bibingka = ProductOf(1, "Bibingka", Holiday);
         var mamon = ProductOf(2, "Mamon", Cakes);
-        tree.Refresh(AllFolders, [bibingka, mamon], isFiltered: false);
+        var loose = ProductOf(3, "Test");
+        tree.Refresh(AllFolders, [bibingka, mamon, loose], isFiltered: false);
         var cakes = Folder(tree, Cakes.Id);
         var holiday = Folder(tree, Holiday.Id);
+        var breads = Folder(tree, Breads.Id);
 
-        ProductTree.DropFor([tree.Find(1)!, tree.Find(2)!], cakes)
-            .Should().BeOfType<TreeDrop.Products>().Which.Moves.Should().Equal(new ProductMove(1, Cakes.Id));
-        ProductTree.DropFor([holiday], cakes).Should().Be(new TreeDrop.Folder(new ProductFolderMove(Holiday.Id, Cakes.Id)));
-        ProductTree.DropFor([holiday, tree.Find(2)!], cakes).Should().BeNull("products and a folder together go nowhere");
-        ProductTree.DropFor([holiday, Folder(tree, Breads.Id)], cakes).Should().BeNull("nor several folders");
-        ProductTree.DropFor([tree.Find(2)!], cakes).Should().BeNull("Mamon is there already");
-        ProductTree.DropFor([], cakes).Should().BeNull();
+        Drop([tree.Find(1)!, tree.Find(2)!], cakes).Should().Be("1>Cakes");
+        Drop([holiday], cakes).Should().Be("Holiday>Cakes");
+        Drop([holiday, tree.Find(2)!, tree.Find(3)!], cakes).Should().Be("3>Cakes Holiday>Cakes", "Mamon is there already");
+        Drop([breads, holiday, tree.Find(1)!, tree.Find(3)!], cakes).Should().Be("3>Cakes Breads>Cakes", "the rest goes with Breads");
+        Drop([breads, tree.Find(3)!], holiday).Should().BeNull("Breads can't go inside a folder of its own, and nothing goes without it");
+        Drop([breads, tree.Find(3)!], tree.Find(1)).Should().BeNull("nor beside a product there");
+        Drop([breads, tree.Find(3)!], breads).Should().BeNull();
+        Drop([holiday, tree.Find(3)!], tree.DeletedFolder).Should().BeNull();
+        Drop([tree.Find(2)!], cakes).Should().BeNull("Mamon is there already");
+        Drop([], cakes).Should().BeNull();
+
+        string? Drop(IReadOnlyList<ProductTreeNode> dragged, ProductTreeNode? target) => tree.DropFor(dragged, target) is not { } move
+            ? null
+            : string.Join(' ', move.Products.Select(m => $"{m.ProductId}>{NameOf(m.FolderId)}").Concat(move.Folders.Select(m => $"{NameOf(m.FolderId)}>{NameOf(m.ParentId)}")));
+
+        static string NameOf(int? id) => AllFolders.FirstOrDefault(f => f.Id == id)?.Name ?? "Top";
     }
 
     [Test]

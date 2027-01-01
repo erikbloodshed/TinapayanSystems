@@ -410,6 +410,12 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
         }
 
         OpenFromList(product);
+
+        // Showing already, which changes no tab: the list may be in another folder since.
+        if (Form?.SelectedProduct?.Id == id)
+        {
+            List.SyncTreeSelection();
+        }
     }
 
     /// <summary>The Vim command line's <c>:e name</c>: opens the product the name means best, as an address would.</summary>
@@ -459,15 +465,22 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     }
 
     /// <summary>
-    /// Moves <paramref name="product"/> to the Deleted folder once it's confirmed: a form's Delete, for its own, or the
-    /// list's, for any, asked as <paramref name="asker"/>'s question (the view's own with none). The tab holding it closes.
+    /// Moves <paramref name="products"/> to the Deleted folder, all or none, once it's confirmed: a form's Delete, for its
+    /// own, or the list's, for any, asked as <paramref name="asker"/>'s question (the view's own with none). A tab holding one
+    /// closes, and the question names those out of sight with changes not saved, which go with it.
     /// </summary>
-    internal Task DeleteAsync(Product product, ProductForm? asker) =>
-        DeleteRecordAsync(
-            product.Id,
+    internal Task DeleteAsync(IReadOnlyList<Product> products, ProductForm? asker)
+    {
+        var question = products is [var one]
+            ? $"Delete '{one.Name}'? It can be restored from the Deleted folder."
+            : $"Delete {products.Count} products? They can be restored from the Deleted folder.";
+        var unsaved = products.Where(p => Tabs.Holding(p.Id) is { Form.HasUnsavedChanges: true } tab && tab != Tabs.Active).Select(p => p.Name).ToList();
+        return DeleteRecordsAsync(
+            [.. products.Select(p => p.Id)],
             asker,
-            $"Delete '{product.Name}'? It can be restored from the Deleted folder.",
-            () => _editor.DeleteAsync(product.Id, CancellationToken.None));
+            unsaved.Count == 0 ? question : $"{question} Unsaved changes in another tab will be lost: {string.Join(", ", unsaved)}.",
+            () => _editor.DeleteAsync(products, CancellationToken.None));
+    }
 
     /// <summary>Takes <paramref name="product"/> out of the Deleted folder, back to its own, and opens it, as a click on it would.</summary>
     private Task RestoreAsync(Product product) => ((IScreenPartHost)this).RunSafelyAsync(async () =>
@@ -668,7 +681,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
     Task IProductsListHost.CreateVariantAsync(Product product, string name) => MakeFromAsync(product.Id, name, isVariant: true, Form);
 
-    Task IProductsListHost.DeleteAsync(Product product) => DeleteAsync(product, Form);
+    Task IProductsListHost.DeleteAsync(IReadOnlyList<Product> products) => DeleteAsync(products, Form);
 
     Task IProductsListHost.RestoreAsync(Product product) => RestoreAsync(product);
 

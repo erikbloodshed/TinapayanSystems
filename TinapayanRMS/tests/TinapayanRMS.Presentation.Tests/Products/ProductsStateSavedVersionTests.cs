@@ -564,9 +564,9 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         TypeDescription(state, "Toasted and sugared");
 
         // Into a folder, then back: neither loads the screen again.
-        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(id, breadsId)]);
+        await state.View.List.MoveCommand.ExecuteAsync(new ProductListMove([new ProductMove(id, breadsId)], []));
         (await StoredFolderAsync(id)).Should().Be(breadsId);
-        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(id, null)]);
+        await state.View.List.MoveCommand.ExecuteAsync(new ProductListMove([new ProductMove(id, null)], []));
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
@@ -581,7 +581,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         var breadsId = await AddFolderAsync("Breads");
         var state = await OpenedStateAsync(id);
 
-        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(id, breadsId)]);
+        await state.View.List.MoveCommand.ExecuteAsync(new ProductListMove([new ProductMove(id, breadsId)], []));
         await ShowingAsync(state, id);
         TypeDescription(state, "Toasted");
         await state.SaveCommand.ExecuteAsync();
@@ -620,7 +620,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         TypeDescription(state, "Toasted and sugared");
 
         await AnotherPcRenamesAsync(id, "Mamon Classic");
-        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(id, breadsId)]);
+        await state.View.List.MoveCommand.ExecuteAsync(new ProductListMove([new ProductMove(id, breadsId)], []));
 
         state.ErrorMessage.Should().Be(SavedVersionRules.SavedSinceText("Mamon Classic"));
         state.EditingDescription.Should().Be("Toasted and sugared");
@@ -640,7 +640,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         await AnotherPcRenamesAsync(id, "Mamon Classic");
 
         // Another product moved, and a folder deleted, which reads the screen's lists again.
-        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(otherId, breadsId)]);
+        await state.View.List.MoveCommand.ExecuteAsync(new ProductListMove([new ProductMove(otherId, breadsId)], []));
         state.ErrorMessage.Should().BeNull("the move is of another product, which nobody has saved");
         await state.View.List.DeleteFolderCommand.ExecuteAsync(state.View.List.ProductTree.Folder(breadsId)!);
         state.ErrorMessage.Should().BeNull();

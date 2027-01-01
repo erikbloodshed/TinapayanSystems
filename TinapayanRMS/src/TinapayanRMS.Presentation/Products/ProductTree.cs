@@ -228,16 +228,6 @@ public sealed class ProductLeafNode(Product product) : ProductTreeNode
     public bool IsNew => Product.Id == 0;
 }
 
-/// <summary>What dropping rows of the Products list on another does (ProductTree.DropFor).</summary>
-public closed record TreeDrop
-{
-    /// <summary>Products dragged: each one's move, those already there left out.</summary>
-    public sealed record Products(IReadOnlyList<ProductMove> Moves) : TreeDrop;
-
-    /// <summary>One folder dragged, with all it holds.</summary>
-    public sealed record Folder(ProductFolderMove Move) : TreeDrop;
-}
-
 /// <summary>
 /// The Products list as a tree, as a file explorer shows folders: the user's folders (ProductFolder), as deep as they go,
 /// then the products loose at the top; each of those folders its own folders first, by name, then its products, by name.
@@ -289,6 +279,14 @@ public sealed class ProductTree : IDisposable
 
     /// <summary>The product's row, or null while it isn't listed (a filter hides it, or it isn't loaded).</summary>
     public ProductLeafNode? Find(int productId) => _leaves.Find(productId);
+
+    /// <summary>Whether <paramref name="node"/>'s row is in the list, in a closed folder or not: a search leaves out those without a match.</summary>
+    public bool IsListed(ProductTreeNode node) => node switch
+    {
+        ProductLeafNode { IsNew: false } leaf => Find(leaf.Product.Id) == leaf,
+        ProductFolderNode { IsUserFolder: true } folder => folder.ParentFolder?.Children.Contains(folder) == true,
+        _ => true,
+    };
 
     /// <summary>The user's folder's row, shown or not; null for one the list hasn't been given.</summary>
     public ProductFolderNode? Folder(int folderId) => _folders.GetValueOrDefault(folderId);
@@ -473,20 +471,11 @@ public sealed class ProductTree : IDisposable
         [.. products.Select(p => MoveTo(target, p)).OfType<ProductMove>()];
 
     /// <summary>
-    /// Filing each of <paramref name="products"/> in the user's folder <paramref name="folderId"/>, or at the top of
-    /// the list for none, leaving out any that are there already: the list's Move to.
-    /// </summary>
-    public static IReadOnlyList<ProductMove> MovesTo(int? folderId, IEnumerable<Product> products) =>
-        [.. from product in products
-            where product.FolderId != folderId
-            select new ProductMove(product.Id, folderId)];
-
-    /// <summary>
     /// Where dropping the user's <paramref name="folder"/> on <paramref name="target"/> puts it: on another of the
     /// user's folders, inside it; on a product, beside it, in the folder it's in.
     /// Null for itself or a folder inside it, where it is already, the Deleted folder or a row being named.
     /// </summary>
-    public static ProductFolderMove? FolderMoveTo(ProductTreeNode? target, ProductFolderNode folder)
+    public ProductFolderMove? FolderMoveTo(ProductTreeNode? target, ProductFolderNode folder)
     {
         if (folder.FolderId is not { } folderId)
         {
@@ -498,30 +487,35 @@ public sealed class ProductTree : IDisposable
             ProductFolderNode { IsDeletedFolder: true } or ProductLeafNode { IsDeleted: true } => null,
             ProductFolderNode { IsNewFolder: true } or ProductLeafNode { IsNew: true } => null,
             ProductFolderNode other when !other.IsInside(folder) => new Place(other.FolderId),
-            ProductLeafNode leaf when leaf.Product.FolderId is not { } id || !Holds(folder, id) => new Place(leaf.Product.FolderId),
+            ProductLeafNode leaf when !Holds(folder, leaf.Product.FolderId) => new Place(leaf.Product.FolderId),
             ProductFolderNode or ProductLeafNode or null => null,
         };
 
         return into is { } place && place.FolderId != folder.ParentFolderId ? new ProductFolderMove(folderId, place.FolderId) : null;
-
-        // A folder dropped on a product inside it would go inside itself. A product shows only with every folder it's in,
-        // so the folders the dragged one shows are enough to look in.
-        static bool Holds(ProductFolderNode dragged, int id) => dragged.FolderId == id || dragged.Folders.Any(f => Holds(f, id));
     }
+
+    // Whether the folder is that one or has it in it, a search hiding it or not.
+    private bool Holds(ProductFolderNode folder, int? folderId) => folderId is { } id && Folder(id)?.IsInside(folder) == true;
 
     /// <summary>
     /// What dropping <paramref name="dragged"/> on <paramref name="target"/> (<see cref="Top"/> for the empty space) does:
-    /// products move into the folder (<see cref="MovesTo(ProductTreeNode?, IEnumerable{Product})"/>), and one folder of
-    /// the user's moves with all it holds (<see cref="FolderMoveTo"/>). Null when nothing would move, or what's dragged is
-    /// neither: products and folders together, or several folders.
+    /// products move into the folder (<see cref="MovesTo"/>), and folders of the user's with all they hold (<see
+    /// cref="FolderMoveTo"/>), leaving out any there already, and any inside a folder dragged too, which goes with it. Null
+    /// when nothing would move, or the place is inside a folder dragged.
     /// </summary>
-    public static TreeDrop? DropFor(IReadOnlyList<ProductTreeNode> dragged, ProductTreeNode? target) => dragged switch
+    public ProductListMove? DropFor(IReadOnlyList<ProductTreeNode> dragged, ProductTreeNode? target)
     {
-        [ProductFolderNode folder] => FolderMoveTo(target, folder) is { } move ? new TreeDrop.Folder(move) : null,
-        { Count: > 0 } when dragged.All(n => n is ProductLeafNode) =>
-            MovesTo(target, dragged.Cast<ProductLeafNode>().Select(l => l.Product)) is { Count: > 0 } moves ? new TreeDrop.Products(moves) : null,
-        _ => null,
-    };
+        List<ProductFolderNode> folders = [.. dragged.OfType<ProductFolderNode>()];
+        if (folders.Any(f => target is ProductFolderNode into ? into.IsInside(f) : target is ProductLeafNode beside && Holds(f, beside.Product.FolderId)))
+        {
+            return null;
+        }
+
+        var move = new ProductListMove(
+            MovesTo(target, dragged.OfType<ProductLeafNode>().Select(l => l.Product).Where(p => !folders.Any(f => Holds(f, p.FolderId)))),
+            [.. folders.Where(f => !folders.Any(other => other != f && f.IsInside(other))).Select(f => FolderMoveTo(target, f)).OfType<ProductFolderMove>()]);
+        return move is { Products: [], Folders: [] } ? null : move;
+    }
 
     /// <summary>
     /// Brings the tree in line with the user's <paramref name="folders"/>, the <paramref name="products"/> it shows and the

@@ -66,8 +66,8 @@ public interface IProductsListHost : IRecordListHost
     /// <summary>Makes a variant of <paramref name="product"/> named <paramref name="name"/>, as the Clone tab does, and opens it.</summary>
     Task CreateVariantAsync(Product product, string name);
 
-    /// <summary>Moves the product to the Deleted folder once it's confirmed, as the header's Delete does.</summary>
-    Task DeleteAsync(Product product);
+    /// <summary>Moves the products to the Deleted folder, all or none, once it's confirmed, as the header's Delete does its own.</summary>
+    Task DeleteAsync(IReadOnlyList<Product> products);
 
     /// <summary>Takes a product out of the Deleted folder and opens it.</summary>
     Task RestoreAsync(Product product);
