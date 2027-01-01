@@ -310,9 +310,11 @@ public class SubRecipesStateTreeTests(DatabaseFixture fixture) : PersistenceTest
         filling.Children.Should().Equal([row], "a load keeps it");
 
         Edit(state, () => state.Batch.Lines.Add(new IngredientLineRow(state.Ingredients.Single(i => i.Id == ubeId), 100m)));
+        var version = state.FormVersion;
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
+        state.FormVersion.Should().Be(version, "its boxes and tables keep their place as it's saved");
         state.View.List.SubRecipeTree.PendingSubRecipe.Should().BeNull();
         filling.SubRecipes.Select(l => l.Title).Should().Equal("Ube Halaya");
         state.View.List.SelectedTreeNode.Should().BeSameAs(state.View.List.SubRecipeTree.Find(state.SelectedRow!.Id));

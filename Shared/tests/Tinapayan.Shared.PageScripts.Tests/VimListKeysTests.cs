@@ -374,9 +374,11 @@ public sealed class VimListKeysTests(EdgeBrowser edge)
     }
 
     [Test]
-    public async Task A_label_on_a_row_that_can_be_picked_picks_it()
+    [Arguments("picks-several")]
+    [Arguments("picks-one")]
+    public async Task A_label_on_a_row_that_can_be_picked_picks_it(string picks)
     {
-        await using var page = await OpenAsync(PicksSeveral);
+        await using var page = await OpenAsync(PicksSeveral.Replace("picks-several", picks, StringComparison.Ordinal));
         await page.EvaluateAsync(KeepsTheClicks);
         await page.EvaluateAsync("""window.dotNetAnswers.HintLabelsFor = count => [..."asdfgh"].slice(0, count)""");
         await page.Page.FocusAsync("#print");

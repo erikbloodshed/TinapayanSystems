@@ -701,12 +701,13 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
         // The material first, then its tables as they're typed (a half-filled or repeated row refused, naming it).
         var material = Draft.ToMaterial(_editingId, SavedVersionToSend);
         _editor.EnsureValid(material);
+        var version = FormVersion;
         var id = await _editor.SaveAsync(Draft.ToSaveRequest(material), CancellationToken.None);
 
         // The list picks up any cost that cascaded to other materials; then the form reloads what
         // was saved, so the brand prices, price history and BOM show the new rows.
         await LoadCommand.ExecuteAsync();
-        await ReloadSavedRawMaterialAsync(id);
+        await ReloadSavedRawMaterialAsync(id, version);
         SuccessMessage = $"{EditingName} was saved.";
     }
 
@@ -922,17 +923,16 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
 
     /// <summary>
     /// Re-fetches the material just saved and pushes it into the view's list and the selection. A fresh copy is always a
-    /// new selection, so the form and its details reload from what was saved. A new material, saved for the first time, is
-    /// still the one whose details show, not another material: they stay until the reload replaces them, as an existing
-    /// one's do.
+    /// new selection, so the form and its details reload from what was saved. A new material's first Save, with the form still
+    /// its own (<paramref name="version"/>, the FormVersion it was saved at), leaves its details, boxes and tables in place.
     /// </summary>
-    private async Task ReloadSavedRawMaterialAsync(int id)
+    private async Task ReloadSavedRawMaterialAsync(int id, int? version = null)
     {
-        var saved = await _queries.ReadAsync(id, CancellationToken.None);
-        if (saved is not null)
+        if (await _queries.ReadAsync(id, CancellationToken.None) is { } saved)
         {
             _view.TakeSaved(saved);
             _detailMaterialId = id;
+            EditingId = version == FormVersion ? id : EditingId;
             Pick(saved);
         }
     }

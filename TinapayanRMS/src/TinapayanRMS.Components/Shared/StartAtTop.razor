@@ -1,0 +1,22 @@
+@inject IJSRuntime JS
+
+@* Scrolls a form's tables (Panes, by their ids) back to their first line as another record takes the form's place, and only then:
+   a count that goes up as one does (Record: a form's FormVersion) says when. Each table scrolls by itself (app.css's
+   form-lines), and would show the next record's lines from where the last one's were left. *@
+
+@code {
+    private int? _shown;
+
+    [Parameter, EditorRequired] public int Record { get; set; }
+
+    [Parameter, EditorRequired] public string[] Panes { get; set; } = null!;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_shown != Record)
+        {
+            _shown = Record;
+            await JS.InvokeVoidAsync("tinapayan.scrollToTop", [.. Panes]);
+        }
+    }
+}

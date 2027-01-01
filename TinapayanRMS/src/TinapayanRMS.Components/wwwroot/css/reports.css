@@ -200,26 +200,37 @@
     min-height: 0;
 }
 
-/* Both lists go on in empty rows to one foot, the longer one's: no taller than they need, as the products have the rest. */
+/* Both lists are ten rows (app.css's form-lines), and the products have the rest; in a window too low for both, four. */
 .simulator-top > .card {
     display: flex;
     flex-direction: column;
-}
-
-.simulator-top .table-card-lines {
-    flex: 1 0 auto;
-    min-height: calc(4 * var(--control-height));
-    max-height: 190px;
-    margin-bottom: 0;
 }
 
 .simulator-scenarios {
     flex: 0 0 360px;
 }
 
+/* As tall as the changes beside it, with their scrollbar. */
+.simulator-scenarios .table-card-lines {
+    flex: 1 0 auto;
+}
+
 .simulator-changes {
     flex: 1;
     min-width: 0;
+    container-type: inline-size;
+}
+
+@container (width < 603px) {
+    .simulator-changes .table-card-lines {
+        --scrollbar: 15px;
+    }
+}
+
+@media (height < 760px) {
+    .simulator-top .table-card-lines {
+        --rows: 4;
+    }
 }
 
 .simulator-products {

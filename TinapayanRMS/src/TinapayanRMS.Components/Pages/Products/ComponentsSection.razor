@@ -1,11 +1,12 @@
 @* A composite product's Products tab: the products it holds and how many of each, each
    bringing its recipe cost and, when ticked, its own packaging's too. *@
+<StartAtTop Record="State.UsageForm.RecipesShown" Panes="_panes" />
 <div class="section-view">
     <div class="section-heading">
         <span class="caption">@State.Costing.CostUnitCaption · @State.ComponentsTable.ComponentsCost.ToString("N2")</span>
     </div>
 
-    <div class="table-card-lines form-lines">
+    <div id="component-lines" class="table-card-lines form-lines">
         <LineGrid TRow="ProductComponentRow" Items="State.ComponentsTable.ComponentEdits" Columns="Columns" NewItem="State.ComponentsTable.NewComponentRow" IsBlank="r => r.IsBlank" Fills="true"
                   @bind-SelectedItem="State.ComponentsTable.SelectedComponentEdit" Reorderable="true" />
     </div>
@@ -17,6 +18,8 @@
 </div>
 
 @code {
+    private static readonly string[] _panes = ["recipe-form", "component-lines"];
+
     // Each row's cell handlers, made once and kept with the row (RowHandlers).
     private RowHandlers? _cells;
     private RowHandlers Cells => _cells ??= new(this);

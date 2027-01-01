@@ -23,4 +23,20 @@ public class DatabasesTests
         page.Find("#open-database").TextContent.Should().Be("practice");
         page.Find("#installed-database").TextContent.Should().Be("tinapayanrms");
     }
+
+    [Test]
+    public async Task A_row_clicked_is_the_one_picked_to_open()
+    {
+        await using var context = AppServices.NewContext().RenderingAsTheWebView();
+        context.Services.GetRequiredService<InMemoryDatabases>().Names.Add("practice");
+        var page = context.Render<Databases>();
+        var state = context.Services.GetRequiredService<DatabasesState>();
+        await page.WaitForAssertionAsync(() => page.FindAll(".form-lines tbody tr:not(.fill-row)").Should().HaveCount(2));
+        state.OpenCommand.CanExecute().Should().BeFalse("none is picked");
+
+        await page.FindAll(".form-lines tbody tr").Single(row => row.Children[0].TextContent.Trim() == "practice").Children[0].ClickAsync(new());
+
+        state.SelectedDatabase!.Name.Should().Be("practice");
+        state.OpenCommand.CanExecute().Should().BeTrue();
+    }
 }

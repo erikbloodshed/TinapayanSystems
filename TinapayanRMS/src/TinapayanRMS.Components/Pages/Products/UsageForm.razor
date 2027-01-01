@@ -131,7 +131,7 @@
                         <span class="group-heading">Add-Ins</span>
                         <button type="button" class="badge badge-link" @onclick="GoToTopAsync" data-title="Back to linked recipe">Go to top</button>
                     </div>
-                    <div id="usage-add-in-lines" class="table-card-lines form-lines">
+                    <div id="usage-add-in-lines" class="table-card-lines form-lines second">
                         <IngredientLinesGrid @key="TableOf(State.UsageForm.Sections.IsLocked)" @ref="_addIns" Items="State.UsageForm.FormAddIns" NewItem="@(State.UsageForm.Sections.IsLocked ? null : State.UsageForm.NewFormAddIn)" Ingredients="State.Ingredients"
                                              @bind-SelectedItem="State.UsageForm.SelectedFormAddIn" PercentHeader="@State.UsageForm.UsageFormPercentHeader"
                                              ShowBase="false" Picks="State.UsageForm.Sections.Picks" ReadOnly="State.UsageForm.Sections.IsLocked" />

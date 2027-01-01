@@ -7,6 +7,7 @@
    the one form Save writes. Price History only applies to a saved purchased material. Between picking a material and its
    details arriving, the tabs ignore the mouse (AreDetailsReady). Drawn afresh each time its tab shows (keyed by its form),
    which keeps everything typed. *@
+<StartAtTop Record="State!.FormVersion" Panes="_panes" />
 <CascadingValue Value="(IUndoRecorder)State!" IsFixed="true">
     <SummaryHeader State="State!" />
 
@@ -45,7 +46,7 @@
                 </TabItem>
                 <TabItem Visible="State!.ShowPriceHistory">
                     <ChildContent><TabHeader Text="Price History" /></ChildContent>
-                    <ContentTemplate><PriceHistory State="State!" IsShowing="State!.SelectedDetailsTab == RawMaterialForm.PriceHistoryTab" /></ContentTemplate>
+                    <ContentTemplate><PriceHistory State="State!" /></ContentTemplate>
                 </TabItem>
             </TabItems>
         </SfTab>
@@ -53,6 +54,9 @@
 </CascadingValue>
 
 @code {
+    // Cost Setup's, whichever kind of material it's for, and Price History's.
+    private static readonly string[] _panes = ["brand-prices", "made-lines", "made-add-in-lines", "price-history"];
+
     protected override void OnInitialized()
     {
         base.OnInitialized();

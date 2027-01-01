@@ -106,6 +106,57 @@ public sealed class LineFocusTests(EdgeBrowser edge)
         (await page.EvaluateAsync<int>("window.shifted")).Should().Be(1, "the table hears the click as any other");
     }
 
+    // A list to pick one record from (LineGrid's picks-one), in a box that shows two of its rows under the headings.
+    private const string PickingOne =
+        """
+        <div id="box" style="height: 72px; overflow: auto; scroll-padding-top: 24px">
+            <table class="line-grid picks-one"><thead style="position: sticky; top: 0"><tr style="height: 24px"><th>Taken</th></tr></thead><tbody>
+                <tr id="first" tabindex="0" style="height: 24px"><td>Jan 3</td></tr>
+                <tr id="second" tabindex="-1" style="height: 24px"><td>Jan 2</td></tr>
+                <tr id="third" tabindex="-1" style="height: 24px"><td>Jan 1</td></tr>
+                <tr class="fill-row" inert aria-hidden="true"><td></td></tr>
+            </tbody></table>
+        </div>
+        """;
+
+    [Test]
+    [Arguments("ArrowDown", "second")]
+    [Arguments("ArrowDown ArrowDown ArrowDown", "third")]
+    [Arguments("ArrowDown ArrowUp ArrowUp", "first")]
+    [Arguments("End", "third")]
+    [Arguments("End Home", "first")]
+    public async Task The_arrow_keys_go_from_row_to_row_of_a_list_to_pick_from(string keys, string landsOn)
+    {
+        await using var page = await ScriptPage.OpenAsync(edge, PickingOne);
+        await page.Page.Keyboard.PressAsync("Tab");
+        (await page.FocusedIdAsync()).Should().Be("first", "Tab comes to the list");
+
+        foreach (var key in keys.Split(' '))
+        {
+            await page.Page.Keyboard.PressAsync(key);
+        }
+
+        (await page.FocusedIdAsync()).Should().Be(landsOn);
+        (await page.EvaluateAsync<bool>(
+            """
+            () => {
+                const row = document.activeElement.getBoundingClientRect(), box = document.getElementById("box").getBoundingClientRect();
+                return row.top >= box.top + 23 && row.bottom <= box.bottom + 1;
+            }
+            """)).Should().BeTrue("the row is in view, clear of the headings");
+    }
+
+    [Test]
+    public async Task The_arrow_keys_are_left_alone_in_a_table_that_isnt_a_list_to_pick_from()
+    {
+        await using var page = await ScriptPage.OpenAsync(edge, Picking);
+        await page.Page.ClickAsync("#butter td");
+
+        await page.Page.Keyboard.PressAsync("ArrowDown");
+
+        (await page.FocusedIdAsync()).Should().Be("butter");
+    }
+
     [Test]
     [Arguments("#flour-qty")]
     [Arguments("#add-qty")]

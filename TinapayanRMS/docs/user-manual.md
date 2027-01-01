@@ -224,7 +224,9 @@ The **Raw Materials**, **Sub-Recipes** and **Products** lists are trees of folde
 ### Working in tables
 
 - Most tables are typed straight into. Click a cell and type. The first empty row, marked **+**, adds a new line; a click on any empty row under it puts the cursor there.
-- A table of lines you can only read, such as linked packaging, a locked section or the recipe a made ingredient is made from, is sorted by a click on a heading: again turns the order about, and once more puts the lines back. The recipe's own order isn't changed.
+- A form's table shows **ten rows**, and so do the tables in Settings; the second table on a tab, such as Add-Ins or Bulk Packaging, shows **four**. With fewer lines the rest are empty, and with more the table has a scrollbar of its own.
+- A table you can only read, such as linked packaging, a locked section, the recipe a made ingredient is made from, Price History or the list of backups, is sorted by a click on a heading: again turns the order about, and once more puts the lines back. The recipe's own order isn't changed.
+- In a list to pick one from (Price History, and Settings' Backups and Databases), click a row, or press **Tab** to reach the list and the **Up** and **Down** arrows, **Home** or **End** to pick another.
 - On that row, **Tab** from its last cell adds the line, as **Enter** does, and opens the first cell of the next empty row, so you can type one line after another without reaching for the mouse.
 - Pickers inside tables, such as the ingredient or material pickers, suggest names as you type.
 - To change a line's ingredient, material or product, type over it. The line keeps what it had until you pick another, so its cost and the totals don't change while you type. Text that names nothing in the list leaves the line as it was.

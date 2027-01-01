@@ -39,19 +39,32 @@
     --accent-chip: #c7e7ec;
 }
 
-/* A form's lines take what the fields around them leave, in empty rows (LineGrid's Fills): five rows at the least, and past what
-   there is they scroll by themselves. A window too low for those scrolls the tab. */
-.form-lines {
-    flex: 1 0 0px;
-    min-height: calc(6 * var(--control-height));
-    margin-bottom: 0;
+/* A table of lines, in a form or in Settings, is ten rows under its headings in every window, and a second one under it (a recipe's
+   add-ins, bulk packaging) four: fewer lines leave empty rows (LineGrid's Fills), and more scroll in the table itself. With less
+   room than that it's the tab that scrolls. The 2px are the line over the headings, the box's, and the one of the row that fills
+   it. Too narrow for the table, it's as much taller as the scrollbar under its rows. */
+:has(> .form-lines) {
+    container-type: inline-size;
 }
 
-/* Two tables in one tab: each as tall as its lines, and what's left shared between them. With more lines than the tab holds it's
-   the tab that scrolls, so neither is squeezed to a few rows for the other. */
-.form-lines.shared {
-    flex: 1 0 auto;
-    min-height: calc(3 * var(--control-height));
+.form-lines,
+.simulator-top .table-card-lines {
+    --rows: 10;
+    --scrollbar: 0px;
+    flex: none;
+    height: calc((var(--rows) + 1) * var(--control-height) + 2px + var(--scrollbar));
+    min-height: 0;
+    margin-bottom: 0;
+    box-sizing: border-box;
+}
+
+.form-lines.second {
+    --rows: 4;
+}
+
+/* As tall as what's in it, so a tab that scrolls ends at the card's own margin, not at its last button. */
+.tab-card-fill:has(> .form-lines) {
+    height: auto;
 }
 
 /* Never narrower than the figures with the name at 160px or so: a narrower card scrolls the table sideways rather than leave
@@ -66,6 +79,31 @@
 
 .form-lines:not(.brand-prices) .line-grid:has(.col-packaging-cost) {
     min-width: 734px;
+}
+
+/* Each table's least width, and the scrollbar beside it. */
+@container (width < 616px) {
+    .form-lines {
+        --scrollbar: 15px;
+    }
+}
+
+@container (width < 716px) {
+    .form-lines:is(.brand-prices, :has(.col-pack-unit)) {
+        --scrollbar: 15px;
+    }
+}
+
+@container (width < 750px) {
+    .form-lines:has(.col-packaging-cost) {
+        --scrollbar: 15px;
+    }
+}
+
+@container (width < 893px) {
+    .form-lines:has(.col-mms) {
+        --scrollbar: 15px;
+    }
 }
 
 /* A tick in a table's cell, drawn from its column: in the middle, as the cell's own (the shared base.css). */
@@ -139,6 +177,29 @@
 /* Settings → TinapayanMMS: a certificate's fingerprint has no spaces to wrap at. */
 .fingerprint {
     overflow-wrap: anywhere;
+}
+
+/* A Settings table's card is as tall as what's in it, its table's rows being a set number. */
+.settings-tab-page > .card:has(> .form-lines) {
+    flex: none;
+    min-height: 0;
+}
+
+/* The dialog's own line, 1.5 high, made a row of boxes a pixel higher than one of text. */
+.settings-tab-page .form-lines {
+    line-height: normal;
+}
+
+.settings-tab-page .form-lines:not(:last-child) {
+    margin-bottom: 12px;
+}
+
+.line-grid th.col-day {
+    width: 130px;
+}
+
+.line-grid th.col-taken {
+    width: 200px;
 }
 
 /* Settings → Product Categories: six percentages beside the Name, each as wide as its heading, so the Name can be read. */

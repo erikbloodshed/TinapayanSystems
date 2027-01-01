@@ -1,35 +1,24 @@
-@* A saved purchased material's prices over time, newest first, each worked out per base unit. The table is made the first
-   time its tab shows, then kept: a Syncfusion grid made while it's hidden waits to be shown, polling for it, and one that
-   never is crashes as it's let go and leaves that timer running for as long as the window is open. *@
+@* A saved purchased material's prices over time, newest first, each worked out per base unit. *@
 <div class="tab-card tab-card-fill">
     <h2 class="section-header">Price History</h2>
-    @if (_shown)
-    {
-        <PickGrid TItem="RawMaterialPriceRow" DataSource="State.PriceLog.Entries" @bind-SelectedItem="State.PriceLog.SelectedEntry">
-            <Columns>
-                <GridColumn Field="Entry.Id" IsPrimaryKey="true" Visible="false" />
-                <GridColumn Field="@nameof(RawMaterialPriceRow.Date)" HeaderText="Date" Width="130">
-                    <Template Context="cell">@(((RawMaterialPriceRow)cell).Date.ToString("MMM d, yyyy"))</Template>
-                </GridColumn>
-                <GridColumn Field="@nameof(RawMaterialPriceRow.Brand)" HeaderText="Brand" />
-                <GridColumn Field="@nameof(RawMaterialPriceRow.UnitName)" HeaderText="Pack" />
-                <GridColumn Field="@nameof(RawMaterialPriceRow.Price)" HeaderText="Price" Format="N2" TextAlign="TextAlign.Right" Width="120" />
-                <GridColumn Field="@nameof(RawMaterialPriceRow.CostPerBaseUnit)" HeaderText="Cost / Base Unit" Format="N4" TextAlign="TextAlign.Right" Width="150" />
-            </Columns>
-        </PickGrid>
-    }
+    <div id="price-history" class="table-card-lines form-lines">
+        <LineGrid TRow="RawMaterialPriceRow" Items="State.PriceLog.Entries" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true"
+                  @bind-SelectedItem="State.PriceLog.SelectedEntry" />
+    </div>
     <div class="button-row align-right form-extra">
         <CommandButton Command="State.PriceLog.DeleteCommand" Icon="AppIcon.Delete" Label="Delete Price" />
     </div>
 </div>
 
 @code {
-    private bool _shown;
+    private static readonly IReadOnlyList<LineColumn<RawMaterialPriceRow>> Columns =
+    [
+        new("Date", r => r.Date) { CssClass = "col-day", Format = "MMM d, yyyy" },
+        new("Brand", r => r.Brand),
+        new("Pack", r => r.UnitName),
+        new("Price", r => r.Price) { CssClass = "col-number", IsNumber = true, Format = "N2" },
+        new("Cost / Base Unit", r => r.CostPerBaseUnit) { CssClass = "col-number col-wide", IsNumber = true, Format = "N4" },
+    ];
 
     [Parameter, EditorRequired] public RawMaterialForm State { get; set; } = null!;
-
-    /// <summary>Whether the Price History tab is the one showing.</summary>
-    [Parameter] public bool IsShowing { get; set; }
-
-    protected override void OnParametersSet() => _shown |= IsShowing;
 }

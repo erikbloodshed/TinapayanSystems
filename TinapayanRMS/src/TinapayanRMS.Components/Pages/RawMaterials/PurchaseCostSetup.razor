@@ -10,9 +10,9 @@
 <div class="tab-card tab-card-fill">
     <h2 class="section-header">Purchase Cost Setup</h2>
 
-    @* Empty rows to the foot of what the fields under it leave. Brand takes what the figures leave; below the table's least
+    @* Ten rows (app.css's form-lines). Brand takes what the figures leave; below the table's least
        width it scrolls sideways (the shared base.css). *@
-    <div class="table-card-lines form-lines brand-prices">
+    <div id="brand-prices" class="table-card-lines form-lines brand-prices">
         <LineGrid TRow="BrandPriceRow" Items="State.PurchaseCost.BrandPriceRows" Columns="Columns" NewItem="State.PurchaseCost.NewBrandPriceRow" Fills="true"
                   @bind-SelectedItem="State.PurchaseCost.SelectedBrandPriceRow" />
     </div>

@@ -32,7 +32,8 @@ window.tinapayanVim = (() => {
     const TREE_KEYS = { Down: "ArrowDown", Up: "ArrowUp", Left: "ArrowLeft", Right: "ArrowRight", First: "Home", Last: "End", Open: "Enter", Delete: "Delete", Rename: "F2" };
     // The rows of a table where several can be picked (LineGrid's SelectedItems).
     const PICKED_ROWS = ".line-grid.picks-several > tbody > tr";
-    const HINT_TARGETS = `a[href], button, summary, input, select, textarea, [role=tab], [role=treeitem], .e-toolbar-item, .e-checkbox-wrapper, .e-grid tr.e-row, ${PICKED_ROWS}, .e-popup-open .e-list-item, .tree-menu li`;
+    const LISTED_ROWS = `${PICKED_ROWS}, .line-grid.picks-one > tbody > tr`;
+    const HINT_TARGETS = `a[href], button, summary, input, select, textarea, [role=tab], [role=treeitem], .e-toolbar-item, .e-checkbox-wrapper, .e-grid tr.e-row, ${LISTED_ROWS}, .e-popup-open .e-list-item, .tree-menu li`;
     const HINT_WRAPPERS = "a[href], button, [role=tab], .e-toolbar-item, .e-checkbox-wrapper";
     const CONTEXT_NAMES = { Field: "in a field", Table: "in a table", Tree: "in a list", Other: "on a button, a tab or a check box" };
 
@@ -694,7 +695,7 @@ window.tinapayanVim = (() => {
             (element.querySelector(".e-tab-wrap") || element).click();
         } else if (element.matches("tr.e-row")) {
             (element.querySelector("td.e-rowcell:not(.e-hide)") || element).click();
-        } else if (element.matches(PICKED_ROWS)) {
+        } else if (element.matches(LISTED_ROWS)) {
             focusQuietly(element);
             element.click();
         } else if (element.matches("[role=treeitem]")) {

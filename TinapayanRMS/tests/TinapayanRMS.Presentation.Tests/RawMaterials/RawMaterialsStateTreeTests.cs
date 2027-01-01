@@ -273,9 +273,11 @@ public class RawMaterialsStateTreeTests(DatabaseFixture fixture) : PersistenceTe
         flour.Children.Should().Equal([row], "a load keeps it");
         state.View.List.SelectedTreeNode.Should().BeSameAs(row);
 
+        var version = state.FormVersion;
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
+        state.FormVersion.Should().Be(version, "its boxes and tables keep their place as it's saved");
         state.View.List.RawMaterialTree.PendingMaterial.Should().BeNull();
         var saved = state.View.List.RawMaterialTree.Find(state.SelectedRawMaterial!.Id)!;
         flour.Children.Should().Equal(saved);

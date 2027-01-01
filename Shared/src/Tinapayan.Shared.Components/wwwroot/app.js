@@ -198,6 +198,24 @@ document.addEventListener("keydown", e => {
     e.stopPropagation();
 }, true);
 
+// A list to pick one record from (LineGrid's picks-one): Down, Up, Home and End move the cursor among its rows, and the one it
+// comes to is picked (LineGrid's focus). A list that draws only the rows in view hasn't its first and last to go to.
+document.addEventListener("keydown", e => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey
+        || !e.target.matches?.(".line-grid.picks-one > tbody > tr")) {
+        return;
+    }
+    const isFar = e.key === "Home" || e.key === "End";
+    if (isFar && e.target.closest(".rows-in-view")) {
+        return;
+    }
+    const rows = [...e.target.parentElement.children].filter(row => !row.inert);
+    const at = rows.indexOf(e.target);
+    const next = e.key === "Home" ? rows[0] : e.key === "End" ? rows.at(-1) : rows[at + (e.key === "ArrowDown" ? 1 : -1)];
+    next?.focus();
+    e.preventDefault();
+});
+
 // Ctrl+S (and a Mac's Cmd+S) presses the Save on show (SaveButton), wherever the cursor is. The browser's own, which saves
 // the page as a file, never comes up, Save or no Save. The Saves on the screen, by the class each is found by.
 const saveButtons = new Map();

@@ -484,10 +484,39 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         form.Dependents.Products.Select(p => p.Name).Should().Equal(["Ensaymada", "Pandesal"], "the tab's own read is newer than the load's");
     });
 
-    /// <summary>The real queries, the catalog's read held, once it has read, until <see cref="Hold"/> is let go.</summary>
+    // A Save ends on the material it saved. One picked while it was on its way has the boxes by then, the cursor in one: they're
+    // replaced, or what's typed for it would go on into the saved one's name.
+    [Test]
+    public Task A_Save_that_ends_over_another_material_picked_meanwhile_gives_up_its_boxes() => UiThread.RunAsync(async () =>
+    {
+        var flourId = await AddIngredientAsync("Flour");
+        var sugarId = await AddIngredientAsync("Sugar");
+        HeldCatalog held = null!;
+        var form = RawMaterialsViews.Create(CreateDbContextFactory(), queries: real => held = new HeldCatalog(real)).Form!;
+        await form.LoadCommand.ExecuteAsync();
+        await SelectAsync(form, form.RawMaterials.Single(m => m.Id == flourId));
+        form.EditingName = "Flour, first class";
+        held.HoldSaved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var saving = form.SaveCommand.ExecuteAsync();
+        await held.HasRead.Task.WaitAsync(TimeSpan.FromSeconds(15));
+
+        form.Pick(form.RawMaterials.Single(m => m.Id == sugarId));
+        await Settle.EventuallyAsync(() => form.AreDetailsReady && form.DetailMaterialId == sugarId, () => "Sugar's details never arrived");
+        var sugar = form.FormVersion;
+        held.HoldSaved.SetResult();
+        await saving;
+        await Settle.UntilAsync(form, () => form.AreDetailsReady, () => $"ready={form.AreDetailsReady}");
+
+        form.EditingName.Should().Be("Flour, first class");
+        form.FormVersion.Should().BeGreaterThan(sugar);
+    });
+
+    /// <summary>The real queries, the catalog's read held, once it has read, until <see cref="Hold"/> is let go, or a saved material's (<see cref="HoldSaved"/>).</summary>
     private sealed class HeldCatalog(UseCases.RawMaterials.IRawMaterialQueries real) : UseCases.RawMaterials.IRawMaterialQueries
     {
         public TaskCompletionSource? Hold { get; set; }
+
+        public TaskCompletionSource? HoldSaved { get; set; }
 
         /// <summary>Set once a held read has read.</summary>
         public TaskCompletionSource HasRead { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -507,7 +536,17 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         public Task<UseCases.RawMaterials.RawMaterialDetail> ReadDetailAsync(RawMaterial material, CancellationToken cancellationToken) =>
             real.ReadDetailAsync(material, cancellationToken);
 
-        public Task<RawMaterial?> ReadAsync(int rawMaterialId, CancellationToken cancellationToken) => real.ReadAsync(rawMaterialId, cancellationToken);
+        public async Task<RawMaterial?> ReadAsync(int rawMaterialId, CancellationToken cancellationToken)
+        {
+            var read = await real.ReadAsync(rawMaterialId, cancellationToken);
+            if (HoldSaved is { } hold)
+            {
+                HasRead.TrySetResult();
+                await hold.Task.WaitAsync(cancellationToken);
+            }
+
+            return read;
+        }
 
         public Task<IReadOnlyList<RawMaterialPriceHistory>> ReadPriceHistoryAsync(int rawMaterialId, CancellationToken cancellationToken) =>
             real.ReadPriceHistoryAsync(rawMaterialId, cancellationToken);

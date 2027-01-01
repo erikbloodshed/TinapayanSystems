@@ -456,11 +456,20 @@ public sealed class SubRecipeForm : RecordScreenState<SubRecipeFormSnapshot>, ID
         }
 
         // Written with a version of each product using it that this Save changes, both or neither (VersionedSaves).
+        var version = FormVersion;
         var saved = await Task.Run(() => _editor.SaveAsync(request, DateTime.Now, CancellationToken.None));
 
         // The list picks up the new totals; then the form reloads what was saved.
         await LoadCommand.ExecuteAsync();
         var row = _view.List.Rows.FirstOrDefault(r => r.Id == saved.Id);
+
+        // A new one's from here, so its first load isn't taken for another's: its boxes and its table keep their place. Not where
+        // another was picked meanwhile, whose boxes this one's load takes.
+        if (FormVersion == version)
+        {
+            EditingId = saved.Id;
+        }
+
         SelectedRow = row;
         await LoadIntoFormAsync(row);
         SuccessMessage = ProductVersionRecorder.RecordedMessage(saved.ProductsVersioned) is { } recorded

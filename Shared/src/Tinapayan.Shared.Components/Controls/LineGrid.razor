@@ -21,7 +21,9 @@
    an empty tick only on the row in use (base.css), where a table with only the lines' look (a list to tick) shows them all.
    A table that takes no typing (ReadOnly) has no add rows, unless it keeps them (ClosedRows): then they're all drawn
    closed, so a tab that can't be typed into yet keeps the look of the one beside it that can. A table only to read
-   (RowHeaders false: an item's Movement History) leaves the row header out: it has no line to pick, move or remove.
+   (RowHeaders false: an item's Movement History) leaves the row header out: it has no line to move or remove. One that
+   picks a line (SelectedItem: the backups) is a list to pick one record from: Tab comes to its row, and the arrow keys,
+   Home and End pick another (picks-one, app.js).
    A table given its Columns (LineColumn) in place of Header and Row draws them itself, one way to type into and one to
    read: a column's box while it takes typing, its value as text while it doesn't (ReadOnly). Taking none, it also sorts
    by a click on a heading: up, down, then back to the lines' own order; and it filters from the funnel in the heading of a
@@ -31,7 +33,7 @@
    visits (Layout). It can fill its box with empty rows to the foot (Fills), draw only the rows in view of a long list
    (RowHeight), open a line by a double-click (DoubleClick), and give its lines as they're shown (LinesShown), as an Excel
    sheet or workbook too (Sheet, Workbook). *@
-<table @ref="_table" id="@_id" class="line-grid typed-into @(InsertKey ? "inserts-lines" : "") @(Fills ? "fills" : "") @(DrawsInView ? "rows-in-view" : "") @(PicksSeveral ? "picks-several" : "")"
+<table @ref="_table" id="@_id" class="line-grid typed-into @(InsertKey ? "inserts-lines" : "") @(Fills ? "fills" : "") @(DrawsInView ? "rows-in-view" : "") @(PicksSeveral ? "picks-several" : PicksOne ? "picks-one" : "")"
        aria-rowcount="@(DrawsInView ? Lines.Count + 1 : null)" @onkeydown="OnKeyDownAsync">
     <thead>
         <tr>
@@ -74,6 +76,7 @@
             var next = NextInput(isOpen);
             var (from, to) = LinesToDraw();
             var at = from;
+            var tabStop = TabStop();
         }
         @if (from > 0)
         {
@@ -88,7 +91,7 @@
             @* Keyed by its handlers, one to a row, not by the row itself: two lines of a report can be equal records. One only to
                read can have the cursor itself, by a click or the Vim keys, as it may have nothing else that can. *@
             <tr @key="events" class="@(isDraft ? "add-row" : "") @(ReferenceEquals(row, next) ? "next-input" : "") @(ReferenceEquals(row, SelectedItem) || _picked.Contains(row) ? "selected" : "")"
-                aria-rowindex="@(DrawsInView ? at + 1 : null)" inert="@isClosed" tabindex="@(IsSortable ? -1 : null)" @onfocusin="events.Focus" @onclick="events.Click" @ondblclick="events.Open">
+                aria-rowindex="@(DrawsInView ? at + 1 : null)" inert="@isClosed" tabindex="@(ReferenceEquals(row, tabStop) ? 0 : IsSortable ? -1 : null)" @onfocusin="events.Focus" @onclick="events.Click" @ondblclick="events.Open">
                 @if (RowHeaders)
                 {
                     <td class="row-header" data-drag="@(Reorderable && !isDraft ? "true" : null)">
@@ -627,6 +630,15 @@
     }
 
     private bool PicksSeveral => SelectedItems is not null;
+
+    // A list to pick one record from: only to read, with no row header to show a line's place in an order.
+    private bool PicksOne => IsSortable && !RowHeaders && !PicksSeveral && SelectedItemChanged.HasDelegate;
+
+    // The row Tab comes to in such a list: the one picked, or the first. The arrow keys go on from it (app.js).
+    private TRow? TabStop() =>
+        !PicksOne || _drawn.Count == 0 ? null
+        : _drawn.Exists(drawn => ReferenceEquals(drawn.Row, SelectedItem)) ? SelectedItem
+        : _drawn[0].Row;
 
     // The lines picked where several can be (SelectedItems): the page has them, and is told as they change.
     private readonly HashSet<TRow> _picked = new(ReferenceEqualityComparer.Instance);

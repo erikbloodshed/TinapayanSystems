@@ -201,6 +201,31 @@ public class LineGridPicksTests
         one.Find("table").ClassList.Should().NotContain("picks-several");
     }
 
+    /// <summary>A list to pick one record from, as the backups are: Tab comes to the row picked, or to the first.</summary>
+    [Test]
+    public async Task Tab_comes_to_one_row_of_a_list_to_pick_one_from()
+    {
+        await using var context = AppServices.NewContext();
+        Line? picked = null;
+        var grid = context.Render<LineGrid<Line>>(parameters => parameters
+            .Add(g => g.Items, _lines).Add(g => g.Columns, _columns).Add(g => g.ReadOnly, true).Add(g => g.RowHeaders, false).Add(g => g.Fills, true)
+            .Add(g => g.SelectedItem, null).Add(g => g.SelectedItemChanged, line => picked = line));
+        grid.Find("table").ClassList.Should().Contain("picks-one", "it's how the arrow keys and f know it (app.js, vim.js)");
+        Stops().Should().Equal("Flour");
+
+        await RowOf(grid, "Butter").FocusInAsync(new());
+        picked!.Item.Should().Be("Butter");
+        grid.Render(parameters => parameters.Add(g => g.SelectedItem, picked));
+        Stops().Should().Equal("Butter");
+
+        // A recipe's lines only to read for now (row headers) are no such list, nor is a report that picks nothing.
+        grid.Render(parameters => parameters.Add(g => g.RowHeaders, true));
+        grid.Find("table").ClassList.Should().NotContain("picks-one");
+        Stops().Should().BeEmpty();
+
+        string[] Stops() => [.. grid.FindAll("tbody tr[tabindex='0']").Select(row => row.Children.First(cell => !cell.ClassList.Contains("row-header")).TextContent)];
+    }
+
     [Test]
     public async Task A_line_the_keys_come_to_is_picked_and_stays_so()
     {

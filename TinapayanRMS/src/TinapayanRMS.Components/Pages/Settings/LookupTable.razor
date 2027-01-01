@@ -1,10 +1,10 @@
 @typeparam TRow where TRow : LookupTableRow<TItem>
 @typeparam TItem where TItem : class
 
-@* One of Settings' tables typed straight into (LookupTableState): the table with its add row and empty rows to the card's
-   foot, Remove under it, and the page's Discard and Save. The page gives its columns, and what else there is to say of it (About). *@
+@* One of Settings' tables typed straight into (LookupTableState): the table, ten rows with its add row, Remove
+   under it, and the page's Discard and Save. The page gives its columns, and what else there is to say of it (About). *@
 <section class="card table-card">
-    <div class="table-card-lines">
+    <div class="table-card-lines form-lines">
         <LineGrid TRow="TRow" Items="State.Rows" NewItem="State.NewRow" SelectedItem="State.SelectedRow" SelectedItemChanged="_pick" Columns="Columns"
                   Fills="true" Reorderable="Reorderable" />
     </div>

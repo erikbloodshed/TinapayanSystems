@@ -15,7 +15,7 @@
 
 </section>
 
-<section class="card list-card">
+<section class="card table-card">
     <div class="card-header-row">
         <h2 class="section-header">On This PC</h2>
         <div class="button-row">
@@ -30,16 +30,19 @@
         <p class="busy-text"><span class="busy-spinner" aria-hidden="true"></span>@busy</p>
     }
 
-    <PickGrid TItem="DatabaseRow" DataSource="State!.Databases" @bind-SelectedItem="State!.SelectedDatabase">
-        <Columns>
-            <GridColumn Field="@nameof(DatabaseRow.Name)" HeaderText="Name" IsPrimaryKey="true" />
-            <GridColumn Field="@nameof(DatabaseRow.Note)" HeaderText="" Width="200" />
-            <GridColumn Field="@nameof(DatabaseRow.SizeMegabytes)" HeaderText="Size (MB)" Width="120" Format="N1" TextAlign="TextAlign.Right" />
-        </Columns>
-    </PickGrid>
+    <div class="table-card-lines form-lines">
+        <LineGrid TRow="DatabaseRow" Items="State!.Databases" Columns="Columns" ReadOnly="true" RowHeaders="false" Fills="true" @bind-SelectedItem="State!.SelectedDatabase" />
+    </div>
 </section>
 
 @code {
+    private static readonly IReadOnlyList<LineColumn<DatabaseRow>> Columns =
+    [
+        new("Name", r => r.Name),
+        new("", r => r.Note) { Key = "Note" },
+        new("Size (MB)", r => r.SizeMegabytes) { CssClass = "col-number", IsNumber = true, Format = "N1" },
+    ];
+
     [Inject] private Prompts Prompts { get; set; } = null!;
 
     protected override ScreenCommand LoadCommand => State!.LoadCommand;
