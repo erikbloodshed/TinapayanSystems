@@ -9,7 +9,8 @@
    "How it's built"). The screen state owns everything: the folders and their rows (each tree's Roots and
    Children), whether each folder is open (IsExpanded, kept through a refresh and between visits), and the rows picked
    (SelectedTreeNodes, which this changes as rows are clicked: alone, or with Ctrl or Shift). Clicking a folder opens or
-   closes it. Rows that can be dragged are dragged onto a folder (or a row in one) to move them there, which the screen
+   closes it; where the screen says (OpensOnDoubleClick), it only picks it, and its arrow or a double-click opens it, as in
+   File Explorer. Rows that can be dragged are dragged onto a folder (or a row in one) to move them there, which the screen
    saves at once: with the pointer, by app.js's watchTreeDrag, which scrolls the list as the pointer nears its top or
    bottom, since the Windows web view doesn't hand the browser's own drag and drop back to the page. A right-click opens
    the menu for the row, or for the list in its empty space; F2, Del, Ctrl+X and Ctrl+V do what the row's menu shows
@@ -18,7 +19,7 @@
    what F2 does, as in File Explorer. A row picked from elsewhere (a Save, Back) has its folders opened and is scrolled
    into view. A long list with no folders in it (a table's rows) draws only those in view: RowHeight. *@
 <div @ref="_element" class="folder-tree" data-space-title="@SpaceTitle" data-drop-space="@_dropsOnSpace" tabindex="0" role="tree" aria-multiselectable="true" style="@FlatStyle"
-     @onkeydown="OnKeyDown" @onfocusout="CancelSecondClick" @oncontextmenu="OnListContextMenu" @oncontextmenu:preventDefault="true">
+     @onkeydown="OnKeyDown" @onmousedown="CancelSecondClick" @onfocusout="CancelSecondClick" @oncontextmenu="OnListContextMenu" @oncontextmenu:preventDefault="true">
     @{
         _visible.Clear();
         _redraws?.Drawn();
@@ -79,7 +80,7 @@
     private readonly Dictionary<object, RowEvents> _rowEvents = new(ReferenceEqualityComparer.Instance);
 
     // A drag is the page's own (watchTreeDrag), so a row's handlers are its click, its double-click and its menu.
-    private sealed record RowEvents(EventCallback<MouseEventArgs> Click, EventCallback<MouseEventArgs> DoubleClick, EventCallback<MouseEventArgs> ContextMenu);
+    private sealed record RowEvents(EventCallback<MouseEventArgs> Click, EventCallback<MouseEventArgs> DoubleClick, EventCallback<MouseEventArgs> ContextMenu, EventCallback<MouseEventArgs> Expander);
 
     private RowEvents EventsOf(TNode node)
     {
@@ -88,7 +89,8 @@
             events = new RowEvents(
                 EventCallback.Factory.Create<MouseEventArgs>(this, e => OnRowClick(node, e)),
                 EventCallback.Factory.Create<MouseEventArgs>(this, () => OnRowDoubleClick(node)),
-                EventCallback.Factory.Create<MouseEventArgs>(this, e => OnRowContextMenu(node, e)));
+                EventCallback.Factory.Create<MouseEventArgs>(this, e => OnRowContextMenu(node, e)),
+                EventCallback.Factory.Create<MouseEventArgs>(this, () => OnExpanderClick(node)));
             _rowEvents[node] = events;
         }
 
@@ -164,6 +166,12 @@
     /// open (RecordViewState.Keep). Nothing on a folder's row, whose clicks open and close it. None when it's null.
     /// </summary>
     [Parameter] public Action<TNode>? DoubleClick { get; set; }
+
+    /// <summary>
+    /// Whether the folders work as File Explorer's: a click picks one, and its arrow, a double-click or Enter opens or
+    /// closes it. Without it, a click does both.
+    /// </summary>
+    [Parameter] public bool OpensOnDoubleClick { get; set; }
 
     /// <summary>
     /// For a list with no folders in it whose rows are all this high, in pixels: only the rows in view are drawn, with a few
@@ -274,7 +282,7 @@
 
         var events = EventsOf(node);
         builder.AddAttribute(seq++, "onclick", events.Click);
-        if (DoubleClick is not null && !isFolder)
+        if (isFolder ? OpensOnDoubleClick : DoubleClick is not null)
         {
             builder.AddAttribute(seq++, "ondblclick", events.DoubleClick);
         }
@@ -288,6 +296,15 @@
 
         builder.OpenElement(seq++, "span");
         builder.AddAttribute(seq++, "class", isFolder && children!.Count > 0 ? (isOpen ? OpenExpander : ClosedExpander) : "tree-expander glyph");
+        if (OpensOnDoubleClick && isFolder && children!.Count > 0)
+        {
+            // Its clicks are its own, a double-click's two too: the row would pick the folder, or open it once more.
+            builder.AddAttribute(seq++, "data-opens", "true");
+            builder.AddAttribute(seq++, "onclick", events.Expander);
+            builder.AddEventStopPropagationAttribute(seq++, "onclick", true);
+            builder.AddEventStopPropagationAttribute(seq++, "ondblclick", true);
+        }
+
         builder.CloseElement();
         builder.AddContent(seq, RowTemplate(node));
         builder.CloseElement();
@@ -450,12 +467,12 @@
             }
         }
 
-        // A plain click picks the row alone; on a folder it also opens or closes it. On the row picked alone already, once
+        // A plain click picks the row alone; on a folder it also opens or closes it, unless a double-click does. On the row picked alone already, once
         // more and not as a double-click's second (Detail 2), it renames the row in a moment, as in File Explorer. Anywhere
         // on the row: on its name text alone, which is short beside the row, it worked only now and then.
         var wasPickedAlone = Selected.Count == 1 && ReferenceEquals(Selected[0], node);
         PickAlone(node);
-        if (ChildrenOf(node) is not null)
+        if (ChildrenOf(node) is not null && !OpensOnDoubleClick)
         {
             SetExpanded(node, !IsExpanded(node));
         }
@@ -469,9 +486,43 @@
     private void OnRowDoubleClick(TNode node)
     {
         CancelSecondClick();
-        if (IsEditing?.Invoke(node) != true)
+        if (IsEditing?.Invoke(node) == true)
+        {
+            return;
+        }
+
+        if (ChildrenOf(node) is null)
         {
             DoubleClick?.Invoke(node);
+        }
+        else
+        {
+            OpenOrCloseByMouse(node);
+        }
+    }
+
+    /// <summary>A folder's arrow clicked (<see cref="OpensOnDoubleClick"/>): it opens or closes, and isn't picked.</summary>
+    private void OnExpanderClick(TNode node)
+    {
+        CancelSecondClick();
+        if (IsEditing?.Invoke(node) != true)
+        {
+            OpenOrCloseByMouse(node);
+        }
+    }
+
+    /// <summary>
+    /// Opens or closes a folder. One closed over a row picked in it is picked instead, as in File Explorer: a row out of
+    /// sight isn't left picked, for Del or a paste to take.
+    /// </summary>
+    private void OpenOrCloseByMouse(TNode folder)
+    {
+        var wasOpen = IsExpanded(folder);
+        SetExpanded(folder, !wasOpen);
+        if (wasOpen && Selected.OfType<TNode>().Any(node => !ReferenceEquals(node, folder) && Find(folder, node, [])))
+        {
+            _pickedHere = true;
+            PickAlone(folder);
         }
     }
 
@@ -505,6 +556,8 @@
         }
     }
 
+    // On a press as well as on the click it makes: a double-click's second press can come just before the wait is over and
+    // its release after, and the name box opened under it.
     private void CancelSecondClick()
     {
         if (_secondClick is { } waiting)

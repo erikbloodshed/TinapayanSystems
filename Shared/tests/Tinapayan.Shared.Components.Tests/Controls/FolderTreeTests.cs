@@ -556,6 +556,83 @@ public class FolderTreeTests
             .Add(tree => tree.RenamesOnSecondClick, node => node.Children is null)
             .Add(tree => tree.SecondClickWait, cancellation => wait.WaitAsync(cancellation)));
 
+    /// <summary>A tree that works as File Explorer's (OpensOnDoubleClick), whose rows all rename on a slow second click.</summary>
+    private IRenderedComponent<FolderTree<Node>> RenderAsExplorer(BunitContext context, CountingCommand rename, Task wait)
+    {
+        var tree = RenderRenaming(context, rename, wait);
+        tree.Render(parameters => parameters
+            .Add(t => t.OpensOnDoubleClick, true)
+            .Add(t => t.RenamesOnSecondClick, _ => true));
+        return tree;
+    }
+
+    [Test]
+    public async Task As_in_File_Explorer_a_click_picks_a_folder_and_a_double_click_opens_or_closes_it()
+    {
+        await using var context = AppServices.NewContext();
+        var rename = new CountingCommand();
+        var wait = new TaskCompletionSource();
+        var tree = RenderAsExplorer(context, rename, wait.Task);
+
+        await ClickRowAsync(tree, 0);
+        _selected.Should().Equal(_breads);
+        _breads.IsExpanded.Should().BeFalse("a click only picks it");
+
+        // A double-click, as the page raises it: two clicks, the second's Detail 2, then the double-click itself.
+        await ClickRowAsync(tree, 0);
+        await ClickRowAsync(tree, 0, detail: 2);
+        await tree.Find(".tree-row").DoubleClickAsync(new MouseEventArgs());
+        _breads.IsExpanded.Should().BeTrue();
+        await tree.Find(".folder-tree").KeyDownAsync(Key.Enter);
+        _breads.IsExpanded.Should().BeFalse("Enter opens or closes it too");
+
+        wait.SetResult();
+        await tree.InvokeAsync(() => { });
+        rename.Runs.Should().Be(0, "a double-click renames nothing");
+    }
+
+    [Test]
+    public async Task As_in_File_Explorer_a_slow_second_click_on_a_folder_renames_it()
+    {
+        await using var context = AppServices.NewContext();
+        var rename = new CountingCommand();
+        var tree = RenderAsExplorer(context, rename, Task.CompletedTask);
+
+        await ClickRowAsync(tree, 0);
+        rename.Runs.Should().Be(0);
+        await ClickRowAsync(tree, 0);
+
+        await tree.WaitForAssertionAsync(() => rename.Runs.Should().Be(1));
+        _breads.IsExpanded.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task As_in_File_Explorer_a_folders_arrow_opens_and_closes_it_without_picking_it()
+    {
+        await using var context = AppServices.NewContext();
+        var tree = RenderAsExplorer(context, new CountingCommand(), Task.CompletedTask);
+        _selected.Add(_cakes);
+        AngleSharp.Dom.IElement Arrow() => tree.Find(".tree-expander");
+
+        await Arrow().ClickAsync(new MouseEventArgs { Detail = 1 });
+        _breads.IsExpanded.Should().BeTrue();
+        _selected.Should().Equal(_cakes);
+
+        // Two quick clicks close it and open it again: the double-click they make stops there, before the row's.
+        await Arrow().ClickAsync(new MouseEventArgs { Detail = 1 });
+        await Arrow().ClickAsync(new MouseEventArgs { Detail = 2 });
+        Arrow().HasAttribute("blazor:ondblclick:stoppropagation").Should().BeTrue();
+        _breads.IsExpanded.Should().BeTrue();
+
+        // Closed over a row picked in it, it's picked instead: a row out of sight isn't left for Del to take.
+        _selected.Clear();
+        _selected.AddRange([_cakes, _breads.Children![1]]);
+        await Arrow().ClickAsync(new MouseEventArgs { Detail = 1 });
+        _selected.Should().Equal(_breads);
+
+        tree.FindAll(".tree-expander")[1].HasAttribute("data-opens").Should().BeFalse("an empty folder has no arrow");
+    }
+
     private static Task ClickRowAsync(IRenderedComponent<FolderTree<Node>> tree, int row, long detail = 1) =>
         tree.FindAll(".tree-row")[row].ClickAsync(new MouseEventArgs { Detail = detail });
 
@@ -607,6 +684,30 @@ public class FolderTreeTests
         await tree.InvokeAsync(() => { });
 
         rename.Runs.Should().Be(0);
+    }
+
+    /// <summary>
+    /// A double-click whose second press comes just before the wait is over and its release just after: the press alone
+    /// calls the rename off, or the name box opened under it and the folder didn't.
+    /// </summary>
+    [Test]
+    public async Task A_press_while_a_slow_second_click_waits_renames_nothing()
+    {
+        await using var context = AppServices.NewContext();
+        var rename = new CountingCommand();
+        var wait = new TaskCompletionSource();
+        var tree = RenderAsExplorer(context, rename, wait.Task);
+
+        await ClickRowAsync(tree, 0);
+        await ClickRowAsync(tree, 0);
+        await tree.Find(".folder-tree").MouseDownAsync(new MouseEventArgs());
+        wait.SetResult();
+        await tree.InvokeAsync(() => { });
+        await ClickRowAsync(tree, 0, detail: 2);
+        await tree.Find(".tree-row").DoubleClickAsync(new MouseEventArgs());
+
+        rename.Runs.Should().Be(0);
+        _breads.IsExpanded.Should().BeTrue();
     }
 
     [Test]
