@@ -93,7 +93,7 @@ public class RawMaterialDraftTests
 
         world.Apply(new PickType(1));
         world.Draft.Type.Should().Be(RawMaterialType.Packaging);
-        world.Draft.Source.Should().Be(RawMaterialSource.Purchased, "a packaging material is always bought");
+        world.Draft.Source.Should().Be(RawMaterialSource.Purchased, "a packaging material is always purchased");
         world.Draft.WeightLossPercent.Should().BeNull();
     }
 

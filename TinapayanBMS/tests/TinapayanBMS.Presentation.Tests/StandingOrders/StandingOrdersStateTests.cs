@@ -25,7 +25,7 @@ public class StandingOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     [Test]
     public Task A_standing_order_is_saved_with_its_days_and_products() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopAsync();
+        var view = await BusinessAsync();
         await view.NewCommand.ExecuteAsync();
         var form = view.Form!;
 
@@ -47,7 +47,7 @@ public class StandingOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     [Test]
     public Task A_day_ticked_is_undone() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopAsync();
+        var view = await BusinessAsync();
         await view.NewCommand.ExecuteAsync();
         var form = view.Form!;
 
@@ -61,7 +61,7 @@ public class StandingOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     [Test]
     public Task A_standing_order_with_no_days_is_refused_in_the_rules_words() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopAsync();
+        var view = await BusinessAsync();
         await view.NewCommand.ExecuteAsync();
         var form = view.Form!;
 
@@ -74,7 +74,7 @@ public class StandingOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     [Test]
     public Task Generate_makes_the_days_orders_once_and_says_so() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopAsync();
+        var view = await BusinessAsync();
         await SavedAsync(view);
 
         (view.GenerateFrom, view.GenerateTo).Should().Be((new DateOnly(2026, 11, 30), new DateOnly(2026, 12, 6)));
@@ -90,7 +90,7 @@ public class StandingOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     [Test]
     public Task A_range_too_long_is_refused() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopAsync();
+        var view = await BusinessAsync();
         await SavedAsync(view);
 
         view.GenerateTo = view.GenerateFrom.AddDays(StandingOrderRules.MaxRangeDays);
@@ -102,7 +102,7 @@ public class StandingOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
     [Test]
     public Task A_save_over_another_pcs_is_refused() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopAsync();
+        var view = await BusinessAsync();
         var form = await SavedAsync(view);
         var repository = new StandingOrderRepository(CreateDbContextFactory());
         var other = (await repository.GetAllAsync(Cancellation)).Single();
@@ -115,7 +115,7 @@ public class StandingOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         form.ErrorMessage.Should().Be(SavedVersionRules.SavedSinceText("Branch 2 bread"));
     });
 
-    private async Task<StandingOrdersState> ShopAsync()
+    private async Task<StandingOrdersState> BusinessAsync()
     {
         await AddStoreAsync("Branch 2");
         await AddRecipeProductAsync(1, "Pandesal");

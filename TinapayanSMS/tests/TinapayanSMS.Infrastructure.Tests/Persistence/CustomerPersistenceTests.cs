@@ -59,7 +59,7 @@ public class CustomerPersistenceTests(DatabaseFixture fixture) : PersistenceTest
     [Test]
     public async Task A_customer_or_product_on_a_sales_order_stays_and_one_on_none_is_deleted()
     {
-        var (pandesal, ensaymada, business, senior) = await AddShopAsync();
+        var (pandesal, ensaymada, business, senior) = await AddBusinessAsync();
         await new SalesOrderRepository(CreateDbContextFactory(), new TestClock(new DateTime(2026, 12, 7, 9, 0, 0))).SaveAsync(
             new SalesOrder
             {

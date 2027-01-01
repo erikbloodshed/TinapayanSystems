@@ -40,7 +40,7 @@ public class SalesOrderApiTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public async Task The_orders_come_oldest_change_first_without_drafts_with_their_lines_and_rms_products()
     {
-        var (pandesal, ensaymada, business, _) = await AddShopAsync();
+        var (pandesal, ensaymada, business, _) = await AddBusinessAsync();
         var first = await SaveAsync(business, SalesOrderStatus.Confirmed, (pandesal, 100m));
         _clock.Advance(TimeSpan.FromSeconds(1));
         await SaveAsync(business, SalesOrderStatus.Draft, (pandesal, 5m));
@@ -61,7 +61,7 @@ public class SalesOrderApiTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public async Task A_page_ends_at_its_limit_and_the_next_starts_after_it()
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         for (var i = 0; i < 3; i++)
         {
             await SaveAsync(business, SalesOrderStatus.Confirmed, (pandesal, 1m));
@@ -83,7 +83,7 @@ public class SalesOrderApiTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public async Task A_cancelled_order_comes_again_with_its_reason_once_it_changes()
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         var id = await SaveAsync(business, SalesOrderStatus.Confirmed, (pandesal, 1m));
         using var host = await StartAsync();
         var before = await GetAsync<SalesOrderPage>(host, "/api/v1/sales-orders");
@@ -103,7 +103,7 @@ public class SalesOrderApiTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public async Task One_order_is_read_by_its_number_and_a_draft_or_none_is_not_found()
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         await SaveAsync(business, SalesOrderStatus.Confirmed, (pandesal, 1m));
         await SaveAsync(business, SalesOrderStatus.Draft, (pandesal, 1m));
         using var host = await StartAsync();
@@ -117,7 +117,7 @@ public class SalesOrderApiTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public async Task The_products_say_which_rms_product_each_is_made_as()
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         using var host = await StartAsync();
 
         var products = await GetAsync<List<ProductInfo>>(host, "/api/v1/products");
@@ -139,12 +139,12 @@ public class SalesOrderApiTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public async Task With_a_key_set_a_request_without_it_is_refused_and_with_it_answered()
     {
-        using var host = await StartAsync(key: "shop-secret");
+        using var host = await StartAsync(key: "business-secret");
         var client = host.GetTestClient();
 
         var without = await client.GetAsync("/api/v1/status", Cancellation);
         var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/status");
-        request.Headers.Add(SalesOrderApiHost.ApiKeyHeader, "shop-secret");
+        request.Headers.Add(SalesOrderApiHost.ApiKeyHeader, "business-secret");
         var with = await client.SendAsync(request, Cancellation);
 
         without.StatusCode.Should().Be(HttpStatusCode.Unauthorized);

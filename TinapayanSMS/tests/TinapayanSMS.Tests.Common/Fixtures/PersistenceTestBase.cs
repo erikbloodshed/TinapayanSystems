@@ -85,7 +85,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     /// Kanto C-0001 (a business with 1% withholding, paying ₱4.50 for Pandesal) and Nena Cruz C-0002 (an individual with a
     /// Senior Citizen's card, SC-12345).
     /// </summary>
-    protected async Task<(Product Pandesal, Product Ensaymada, Customer Business, Customer Senior)> AddShopAsync()
+    protected async Task<(Product Pandesal, Product Ensaymada, Customer Business, Customer Senior)> AddBusinessAsync()
     {
         var pandesal = await AddProductAsync("PAN-001", "Pandesal", 5m, rmsProductId: 1);
         var ensaymada = await AddProductAsync("PAS-001", "Ensaymada", 35m, "Pastries");

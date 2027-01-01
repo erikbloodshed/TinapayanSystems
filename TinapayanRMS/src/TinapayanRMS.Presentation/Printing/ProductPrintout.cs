@@ -306,7 +306,7 @@ public sealed record PrintedPackagingLine(string Material, decimal? Qty, string 
 
 /// <summary>
 /// One price change of the Price Simulator screen on paper: a purchased material and the price it's tried at, per the unit it's
-/// bought in, as the Price Changes table shows it.
+/// purchased in, as the Price Changes table shows it.
 /// </summary>
 /// <param name="Per">The unit the prices are per: "sack".</param>
 /// <param name="CurrentPrice">What one costs now; null for a material with no price yet.</param>

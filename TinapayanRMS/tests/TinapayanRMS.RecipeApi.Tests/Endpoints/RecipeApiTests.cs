@@ -187,7 +187,7 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
             "2 pieces of tape on each, and a sixth of the box's pack of a box and 6 pieces of tape");
     }
 
-    /// <summary>A packaging material bought by the piece, at ₱1 a piece.</summary>
+    /// <summary>A packaging material purchased by the piece, at ₱1 a piece.</summary>
     private async Task<int> AddPieceOfPackagingAsync(string name)
     {
         var unitId = await GetOrCreateUnitOfMeasureAsync("pc", "pc");
@@ -209,7 +209,7 @@ public class RecipeApiTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     }
 
     [Test]
-    public async Task Every_material_comes_with_its_base_unit_buffered_cost_and_what_its_bought_in()
+    public async Task Every_material_comes_with_its_base_unit_buffered_cost_and_what_its_purchased_in()
     {
         var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.08m, bufferedCostPerGram: 0.09m);
         using var host = await StartAsync();

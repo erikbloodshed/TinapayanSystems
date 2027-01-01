@@ -31,7 +31,7 @@ public sealed class Product
     /// <summary>The price of one unit to any customer without a price of their own: VAT included when VATable.</summary>
     public decimal Price { get; set; }
 
-    /// <summary>Sold with VAT; a product that isn't is VAT-exempt sales whoever buys it.</summary>
+    /// <summary>Sold with VAT; a product that isn't is VAT-exempt sales whoever purchases it.</summary>
     public bool IsVatable { get; set; } = true;
 
     public bool IsActive { get; set; } = true;

@@ -176,7 +176,7 @@ else {
 }
 
 # BackupRules' names: <database>_<yyyyMMdd>_<HHmmss>_<kind>.backup, and .partial while one is written. Matched in full, so
-# tinapayansms's never takes tinapayansms_shop's. The shared database's are named after the app's section too.
+# tinapayansms's never takes tinapayansms_business's. The shared database's are named after the app's section too.
 $named = if ($shared) { @("tinapayan_$section") + @($databases | Where-Object { $_ -eq $earlierDatabase }) } else { @($Database) }
 $backupPattern = '^(' + (($named | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')_\d{8}_\d{6}_[a-z-]+\.backup(\.partial)?$'
 $backups = @(if (Test-Path -LiteralPath $BackupsFolder) {

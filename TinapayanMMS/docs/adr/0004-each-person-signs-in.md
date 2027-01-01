@@ -1,7 +1,7 @@
 # 0004. Each person signs in: accounts, sessions and rights
 
 **Status:** Accepted, 2026-12-08, the owner, asked whether each person should have their own account: "Each person
-signs in". The model is TinapayanHub's users and access rights. Departs from TinapayanRMS's ADR 0017 ("no shop
+signs in". The model is TinapayanHub's users and access rights. Departs from TinapayanRMS's ADR 0017 ("no business
 accounts") and from TinapayanBMS's staff who sign by picking their name.
 
 ## Context
@@ -41,6 +41,6 @@ again behind the screens.
 
 - **One password, names picked per step**, as TinapayanRMS, TinapayanBMS and TinapayanSMS have it. Anyone at a PC could
   approve as the supervisor.
-- **Windows accounts (Kerberos or NTLM).** The shop's PCs aren't in a domain, and several people share a PC's Windows
+- **Windows accounts (Kerberos or NTLM).** The business's PCs aren't in a domain, and several people share a PC's Windows
   account.
 - **JSON Web Tokens.** Can't be ended before they expire without a list of ended ones, which is the session table again.

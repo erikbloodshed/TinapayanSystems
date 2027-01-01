@@ -22,7 +22,7 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task The_blank_form_the_view_opens_on_offers_the_code_after_the_highest_once_the_list_is_read() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var view = await OpenAsync();
 
         var opened = (view.Form!.Code, view.Form!.HasUnsavedChanges);
@@ -35,7 +35,7 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task A_customers_own_price_starts_at_the_list_price_and_is_saved_with_them() => UiThread.RunAsync(async () =>
     {
-        var (_, ensaymada, _, _) = await AddShopAsync();
+        var (_, ensaymada, _, _) = await AddBusinessAsync();
         var view = await OpenAsync();
         var form = view.Form!;
         form.Name = "Panaderia de Manila";
@@ -58,7 +58,7 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task Picking_a_product_they_have_a_price_for_picks_that_line_and_the_add_row_stays_blank() => UiThread.RunAsync(async () =>
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         var view = await OpenAsync();
         view.OpenRecord(business.Id);
         await Settle.UntilAsync(view.Form!, () => view.Form!.EditingId == business.Id);
@@ -73,7 +73,7 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task A_customer_that_cant_be_saved_says_why_and_keeps_what_was_typed() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var view = await OpenAsync();
         var form = view.Form!;
         form.Name = "Kainan sa Kanto";
@@ -88,7 +88,7 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task A_row_picked_while_a_kept_tab_shows_opens_in_a_tab_of_its_own_and_stays_picked() => UiThread.RunAsync(async () =>
     {
-        var (_, _, business, _) = await AddShopAsync();
+        var (_, _, business, _) = await AddBusinessAsync();
         var view = await OpenAsync();
         view.OpenRecord(business.Id);
         await Settle.UntilAsync(view.Form!, () => view.Form!.EditingId == business.Id);
@@ -109,7 +109,7 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task The_customer_showing_picked_again_while_another_is_read_stays() => UiThread.RunAsync(async () =>
     {
-        var (_, _, business, _) = await AddShopAsync();
+        var (_, _, business, _) = await AddBusinessAsync();
         var customers = new HeldCustomers(new CustomerRepository(CreateDbContextFactory()));
         var view = await OpenAsync(customers);
         view.OpenRecord(business.Id);
@@ -133,7 +133,7 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     public Task A_customer_saved_on_another_PC_is_read_again_though_another_was_picked_meanwhile_unless_its_typed_in(
         string? typed, string name, bool hasChanges) => UiThread.RunAsync(async () =>
     {
-        var (_, _, business, _) = await AddShopAsync();
+        var (_, _, business, _) = await AddBusinessAsync();
         var customers = new HeldCustomers(new CustomerRepository(CreateDbContextFactory()));
         var view = await OpenAsync(customers);
         view.OpenRecord(business.Id);
@@ -158,7 +158,7 @@ public class CustomersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task New_while_a_customer_is_read_stays_new() => UiThread.RunAsync(async () =>
     {
-        var (_, _, business, _) = await AddShopAsync();
+        var (_, _, business, _) = await AddBusinessAsync();
         var customers = new HeldCustomers(new CustomerRepository(CreateDbContextFactory()));
         var view = await OpenAsync(customers);
 

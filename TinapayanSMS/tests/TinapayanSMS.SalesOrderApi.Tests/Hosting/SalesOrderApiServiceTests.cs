@@ -58,7 +58,7 @@ public class SalesOrderApiServiceTests
     }
 
     [Test]
-    public void A_test_copys_service_is_told_its_own_data_folder_and_the_shops_is_told_none()
+    public void A_test_copys_service_is_told_its_own_data_folder_and_the_live_one_is_told_none()
     {
         SalesOrderApiService.DataFolderFrom(["--data-folder", @"C:\ProgramData\TinapayanSMS-Test\SalesOrderApi"]).Should().Be(@"C:\ProgramData\TinapayanSMS-Test\SalesOrderApi");
         SalesOrderApiService.DataFolderFrom([]).Should().Be(SalesOrderApiService.DataFolder);

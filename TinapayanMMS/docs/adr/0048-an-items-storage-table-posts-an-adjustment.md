@@ -28,7 +28,7 @@ StockPoster posts, never by writing a level.
   the table asks no Stock Control right.
 - **One adjustment a save**, numbered ADJ-YYYY-#### and posted at once, remarks "Changed on the item's Storage table.".
   A place lowered gives up its lots earliest expiry first (undated last, then oldest), each what it has; what's left
-  comes off the earliest, which StockPoster takes below 0 where the shop allows it and refuses where it doesn't. A place
+  comes off the earliest, which StockPoster takes below 0 where the business allows it and refuses where it doesn't. A place
   raised takes a new lot named after the adjustment's number, its expiry the item's shelf life from today.
 - **Refused**, each saying what to do, and nothing saved: a place on two rows; a row with a quantity and no location; a
   quantity below 0; a lot of an item that expires with no shelf life; lowering a place that has no lot; any change to a

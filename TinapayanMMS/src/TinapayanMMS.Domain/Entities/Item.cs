@@ -3,7 +3,7 @@ namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
 /// A material the warehouse keeps (the Items screen, docs/adr/0020, docs/adr/0021): flour, butter, boxes. Its stock is kept
-/// in its standard unit; it may be bought in a purchasing unit and issued in an issuing unit, each with how many standard
+/// in its standard unit; it may be purchased in a purchasing unit and issued in an issuing unit, each with how many standard
 /// units one is. An item is made inactive, never deleted.
 /// </summary>
 public sealed class Item
@@ -30,7 +30,7 @@ public sealed class Item
     /// <summary>The unit its stock is kept in; not changed once it has a movement (Phase 6).</summary>
     public int StandardUnitId { get; set; }
 
-    /// <summary>What it's bought in; null for the standard unit.</summary>
+    /// <summary>What it's purchased in; null for the standard unit.</summary>
     public int? PurchasingUnitId { get; set; }
 
     /// <summary>Standard units in one purchasing unit: 25 for a 25 kg sack. Null with no purchasing unit.</summary>

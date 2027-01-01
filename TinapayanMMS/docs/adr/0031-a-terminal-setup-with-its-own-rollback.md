@@ -4,7 +4,7 @@
 to install this app on another pc? how about running the installer but it shows a terminal showing installation status
 ala linux style?" Told the MSI's automatic rollback would be lost: "you can figure this out to add this feature to our
 commandline installer." Supersedes ADR 0029, but for its rules on the postgres password, which stand.
-Superseded in part by [ADR 0034](0034-the-setup-the-shops-apps-share.md): its rules and transaction are the shop's apps' shared setup's.
+Superseded in part by [ADR 0034](0034-the-setup-the-apps-share.md): its rules and transaction are the business's apps' shared setup's.
 Amended 2026-12-23 (below).
 
 ## Context
@@ -31,7 +31,7 @@ Amended 2026-12-23 (below).
 - **Two phases.** Phase A installs what TinapayanMMS needs, and it stays: the WebView2 Runtime, the .NET and ASP.NET Core
   Runtimes 11 and PostgreSQL 19 with pgAdmin, each downloaded once and checked against `prerequisites.json` before it
   runs. Phase B is a transaction over everything that is TinapayanMMS's own: its files, settings, service, firewall rules,
-  shortcuts, Apps & features entry, and the shop's database.
+  shortcuts, Apps & features entry, and the business's database.
 - **The transaction keeps a write-ahead journal**: before a step changes anything, it records what it will change and how
   to put it back. A failure, Ctrl+C, a closed window, a crash or a power cut rolls Phase B back: at once, or by a startup
   task setup registers as SYSTEM, or by setup's next run. The new version is staged beside the old and swapped in by
@@ -42,9 +42,9 @@ Amended 2026-12-23 (below).
   says which updates it applied and which backup it took first. MMS Server still checks as it starts, and finds nothing
   left to do.
 - **The backups folder is kept as the server folder is**: for the service, SYSTEM and Administrators alone
-  (`Setup-Server.ps1`), by every install, update and repair (`KeepBackupsStep`, 2026-12-23). A server given its data folder reads that folder's `server.json`, never the shop's, and keeps its
-  backups beside it, so a test copy of the server, or one run by hand, can't reach the shop's. (Until 2026-12-14 setup's
-  own `--update-database` lost the folder it was given, and a test copy updated the shop's database: `ServerCommands`
+  (`Setup-Server.ps1`), by every install, update and repair (`KeepBackupsStep`, 2026-12-23). A server given its data folder reads that folder's `server.json`, never the business's, and keeps its
+  backups beside it, so a test copy of the server, or one run by hand, can't reach the business's. (Until 2026-12-14 setup's
+  own `--update-database` lost the folder it was given, and a test copy updated the business's database: `ServerCommands`
   keeps such commands apart now, and `Test-Setup.ps1` stops at any database but the test copy's.)
 - **ADR 0029's rules on the postgres password stand**: asked once at most on a PC, made and kept for its administrators
   where setup installs PostgreSQL, never asked of a workstation, and the `tinapayanmms` role's never asked at all. So do
@@ -53,7 +53,7 @@ Amended 2026-12-23 (below).
 - **Its tests fake only what needs an administrator and changes the PC** (ADR 0014, amended): services, firewall rules,
   msiexec and the scheduled task. The rollback is tested by failing every step in turn, over real folders, the registry
   and PostgreSQL; the rest runs for real on a test copy of the server on a developer's PC (`--test-instance`), never the
-  shop's.
+  business's.
 
 ## Consequences
 
@@ -69,7 +69,7 @@ Amended 2026-12-23 (below).
 
 ## Rejected
 
-- **WiX v6 or v7 with the maintenance fee, or FireGiant's paid support for v5**: a fee for the shop's own app, and the
+- **WiX v6 or v7 with the maintenance fee, or FireGiant's paid support for v5**: a fee for the business's own app, and the
   MSI still couldn't put the database back.
 - **Inno Setup**: free and maintained, but a wizard's window rather than the terminal the owner asked for, and its
   rollback is the files' alone.
@@ -91,7 +91,7 @@ database itself first (`--update-database`), so that an update that fails is set
 
 ## Amended 2026-12-23: every update closes the backups folder
 
-Setup closed it only as it set MMS Server up in PostgreSQL, which is done once. The shop's server was set up before that, so its
+Setup closed it only as it set MMS Server up in PostgreSQL, which is done once. The business's server was set up before that, so its
 folder stayed open through every update since: any Windows user of its PC could read the whole database there. It's a step of
 its own now, in every install, update and repair, right after the service's, as Windows must know the service's account first.
 It closes the folder setup gives MMS Server, never one `Backups:Folder` names, which may hold more than its backups; and a file

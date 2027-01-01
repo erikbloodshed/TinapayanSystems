@@ -1,4 +1,4 @@
-# Architecture decisions about the shop's four apps
+# Architecture decisions about the business's four apps
 
 One decision a file, numbered in order and never rewritten once accepted: a later one says what it replaces. An app's own
 decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have them).
@@ -6,10 +6,10 @@ decisions are in its folder's `docs/adr/` (TinapayanRMS and TinapayanMMS have th
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-shared-core.md) | One shared core for the four apps, managed from the repository's root | Accepted 2026-12-12 |
-| [0002](0002-one-database-a-section-an-app.md) | One database for the shop, a section of it for each app | Accepted 2026-12-12; finished by 0004 |
+| [0002](0002-one-database-a-section-an-app.md) | One database for the business, a section of it for each app | Accepted 2026-12-12; finished by 0004 |
 | [0003](0003-one-setup.md) | One setup for the four apps | Accepted 2026-12-12; one file for them all besides, by 0012 |
 | [0004](0004-the-data-moves-into-one-database.md) | Each app's data moves into the one database, and the old one is kept read-only | Accepted 2026-12-12 |
-| [0005](0005-the-shops-other-pcs-open-the-database.md) | The shop's other PCs open the one database over its network | Accepted 2026-12-12 |
+| [0005](0005-the-other-pcs-open-the-database.md) | The business's other PCs open the one database over its network | Accepted 2026-12-12 |
 | [0006](0006-shared-screens.md) | What the apps' screens are built on, shared | Accepted 2026-12-13 |
 | [0007](0007-shared-components.md) | The apps' components, page scripts and window, shared | Accepted 2026-12-13 |
 | [0008](0008-one-stylesheet.md) | One stylesheet for what the apps share | Accepted 2026-12-13 |

@@ -47,7 +47,7 @@ public class ReactiveCostCascadeTests(DatabaseFixture fixture) : PersistenceTest
         dbContext.RawMaterials.Add(ingredient);
         await dbContext.SaveChangesAsync(Cancellation);
 
-        // Bought by the kilogram: tests price it per kilogram (₱90 is ₱0.09 a gram).
+        // Purchased by the kilogram: tests price it per kilogram (₱90 is ₱0.09 a gram).
         return ingredient.Id;
     }
 

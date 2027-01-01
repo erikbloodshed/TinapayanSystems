@@ -44,10 +44,10 @@
 - **Tests:** TUnit 1.96.0 on Microsoft.Testing.Platform, AwesomeAssertions, Respawn, CsCheck, bUnit, Playwright,
   `Microsoft.AspNetCore.TestHost`. Nothing is mocked but what only a window has.
 - **Build:** `.slnx`, Central Package Management with transitive pinning (`../Directory.Packages.props`, which the
-  shop's four apps share), `AnalysisLevel` `latest-recommended`, warnings as errors before a push, BannedApiAnalyzers
+  business's four apps share), `AnalysisLevel` `latest-recommended`, warnings as errors before a push, BannedApiAnalyzers
   (`../BannedSymbols.txt`).
 - **Installer:** `TinapayanMMS-Setup.exe`, a terminal program of our own (.NET 11, NativeAOT, Spectre.Console) that
-  installs what a PC lacks and puts everything back on a failure, a cancel or a power cut, the shop's database included
+  installs what a PC lacks and puts everything back on a failure, a cancel or a power cut, the business's database included
   (ADR 0031). No WiX.
 
 ## Solution Structure
@@ -65,7 +65,7 @@ src/
   TinapayanMMS.Components       — the screens (Razor class library): Layout/, Pages/<Screen>/, Shared/, Printing/, Vim/, wwwroot/, ServiceRegistration
   TinapayanMMS.Maui             — the window: MauiProgram, App, MainPage, Platforms/Windows, wwwroot/index.html
 installer/
-  TinapayanMMS.Setup            — TinapayanMMS-Setup.exe (NativeAOT), over the shop's one setup (../Shared/src/Tinapayan.Shared.Setup and .Terminal, ADR 0034): TinapayanMMSApp, SetupFlow, SetupPlanRules, InstallPlanRules, StepFactory, Questions, SetupRun, Servers/ (MMS Server found, checked and set up)
+  TinapayanMMS.Setup            — TinapayanMMS-Setup.exe (NativeAOT), over the business's one setup (../Shared/src/Tinapayan.Shared.Setup and .Terminal, ADR 0034): TinapayanMMSApp, SetupFlow, SetupPlanRules, InstallPlanRules, StepFactory, Questions, SetupRun, Servers/ (MMS Server found, checked and set up)
 tests/
   TinapayanMMS.ApplicationCore.Tests · Infrastructure.Tests · UseCases.Tests · Server.Tests · Presentation.Tests ·
   Components.Tests (Architecture/) · Setup.Tests · Tests.Common (fixtures)
@@ -95,7 +95,7 @@ and last changed them and when.
 - **`UnitOfMeasure`**: name and abbreviation, each unique ignoring case.
 - **`ItemCategory`**: name, unique ignoring case.
 - **`Item`**: name (unique), description, category (ADR 0046: an item is named, not coded), inventory type, Stocked or
-  Non-stocked (ADR 0047: a non-stocked item is bought and transferred for the record, no stock of it kept); the standard unit, and the purchasing and issuing
+  Non-stocked (ADR 0047: a non-stocked item is purchased and transferred for the record, no stock of it kept); the standard unit, and the purchasing and issuing
   units with their factors, and which of them it's counted in (below); reorder point and reorder quantity (standard units); preferred supplier and last
   supplier (set by receiving); default location and sublocation; remarks; active;
   TinapayanRMS's raw material id (unique when set, ADR 0020). **`ItemUnitChange`**: each change of its standard unit with
@@ -107,9 +107,9 @@ and last changed them and when.
   Goods coming in on a purchase order write it, from the supplier's latest delivery, and it follows their corrections (ADR 0053). Nothing
   else writes it but the Supplier Catalogs import, and an item's save only rescales the prices to another purchasing unit (ADR 0052).
 - **`Location`** ("Warehouse" seeded, as the default, and put back by a master reset, ADR 0028) with its address, and
-  **`Sublocation`** (suggestions per location; one typed on a line is added). Exactly one location is the shop's
+  **`Sublocation`** (suggestions per location; one typed on a line is added). Exactly one location is the business's
   default, and active. A location that holds stock can't be taken out of use; one nothing refers to can be deleted. A
-  new form starts at the user's own default location (My Account), else the shop's (inFlow's personal default ahead of
+  new form starts at the user's own default location (My Account), else the business's (inFlow's personal default ahead of
   the system's).
 - **`Department`**: name (unique ignoring case), active (ADR 0026): who asks for stock. None seeded. One a form names
   can't be deleted, only taken out of use.
@@ -140,7 +140,7 @@ and last changed them and when.
 - **There are no lots and no expiry** (ADR 0049, which superseded ADR 0023): stock is an item's quantity at a place.
 - **`StockLevel`**: the quantity of an item at a location and sublocation (`''` for none), one per place, the
   sublocation compared without case, standard units, never
-  below 0 unless the shop allows negative stock (Settings → Stock and Purchasing, off as a new shop starts: ADR 0022's
+  below 0 unless the business allows negative stock (Settings → Stock and Purchasing, off as a new business starts: ADR 0022's
   2026-12-19 amendment). The table doesn't check it; `StockPoster`, its only writer, does.
 - **`StockMovement`**: append-only; when, type (Receipt, SupplierReturn, Release, StoresReturn, Wastage, Adjustment,
   Count, Transfer, Opening), item, quantity above 0, From place, To place, department (ADR 0026), the form's type,
@@ -203,12 +203,12 @@ scripts of only the components listed in `syncfusion.js`, and the theme's rules 
   `System.Text.Json`. Failures cross as 422 (`BusinessRuleException`), 409 (stale save), 401 (no session) and 403 (no
   right), and come back as the same exceptions.
 - **The app and the server are of one version** (ADR 0002): each request says the app's, and the server refuses any but
-  its own, naming the PC to update. The shop's other apps, which come with their keys, aren't asked.
+  its own, naming the PC to update. The business's other apps, which come with their keys, aren't asked.
 - **Sessions**: a sign-in gives a token, sent with every call, kept hashed by the server. An idle app locks and asks for
   the password again.
 - **The certificate**: self-signed, made at setup, its fingerprint pinned by each PC (ADR 0003); setup checks it and
   offers to pin it as it installs a workstation.
-- **Finding the server**: MMS Server answers setup's question on UDP 5292 on the shop's network (ADR 0030); trust still
+- **Finding the server**: MMS Server answers setup's question on UDP 5292 on the business's network (ADR 0030); trust still
   comes from the fingerprint.
 - **Live changes**: `ChangesHub` (`/hubs/changes`) tells every signed-in app what changed; the screens reload it.
 - **The database is updated by the server** as it starts, after a Before-update backup; setup does it first
@@ -219,7 +219,7 @@ scripts of only the components listed in `syncfusion.js`, and the theme's rules 
 
 - **Every stock change goes through `StockPoster`**, inside the transaction of the use case that saves the form: it
   locks the items' rows `FOR UPDATE` in id order, applies each posting to the levels (From less, To more), refuses any
-  level below 0 naming the item and place unless the shop allows negative stock (read in the same transaction),
+  level below 0 naming the item and place unless the business allows negative stock (read in the same transaction),
   writes the movements, remembers new sublocations, and publishes the change. A movement's own figure stays above 0
   whatever the setting.
 - **Where negative stock is allowed**, a place at 0 is still something to pick, so a material transfer can take from the
@@ -238,7 +238,7 @@ scripts of only the components listed in `syncfusion.js`, and the theme's rules 
 
 - **The machine:** the .NET 11 SDK (11.0.100) with the `maui-windows` workload, PostgreSQL 19 (`postgresql-x64-19`,
   `localhost:5432`), `dotnet-ef` 11 as a global tool, Edge, and the `SYNCFUSION_LICENSE_KEY` user environment variable.
-- **The databases:** the dev database `tinapayanmms` (an installed server's is `tinapayan`, which the shop's apps share: the
+- **The databases:** the dev database `tinapayanmms` (an installed server's is `tinapayan`, which the business's apps share: the
   repository's [ADR 0004](../docs/adr/0004-the-data-moves-into-one-database.md)), reached by the `tinapayanmms` role whose password is in the
   developer's `pgpass.conf`; each database test project its own `tinapayanmms_test_<project>`.
 - **Done** means: the solution builds with no warnings, every test passes, any new migration applies cleanly, and the

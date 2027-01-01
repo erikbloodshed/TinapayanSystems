@@ -12,7 +12,7 @@ public class PlainAppTests
     public void A_first_install_asks_the_database_then_to_go_ahead()
     {
         var flow = new SetupFlow(Machines.Bare, uninstall: false, Plain);
-        var answers = new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "bakeshop" };
+        var answers = new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "business" };
 
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
 

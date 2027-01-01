@@ -20,7 +20,7 @@ public class ProductCategoriesStateTests(DatabaseFixture fixture) : PersistenceT
     [Test]
     public Task A_code_format_typed_and_a_category_added_are_saved_at_once() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var state = await OpenAsync();
 
         var listed = state.Rows.Select(r => r.Name).ToList();
@@ -38,7 +38,7 @@ public class ProductCategoriesStateTests(DatabaseFixture fixture) : PersistenceT
     [Test]
     public Task A_code_format_without_one_run_of_hashes_is_refused() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var state = await OpenAsync();
 
         state.Rows.Single(r => r.Name == "Breads").CodeFormat = "BRD-##-##";
@@ -50,7 +50,7 @@ public class ProductCategoriesStateTests(DatabaseFixture fixture) : PersistenceT
     [Test]
     public Task A_category_removed_is_deleted_once_confirmed_and_its_products_left_uncategorized() => UiThread.RunAsync(async () =>
     {
-        var (_, ensaymada, _, _) = await AddShopAsync();
+        var (_, ensaymada, _, _) = await AddBusinessAsync();
         var state = await OpenAsync();
         string? asked = null;
         using var yes = state.ConfirmDelete.RegisterHandler(ask =>

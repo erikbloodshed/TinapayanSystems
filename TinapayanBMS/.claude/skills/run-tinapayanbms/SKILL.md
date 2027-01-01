@@ -14,7 +14,7 @@ drives its page through `driver.js` (Node's `playwright-core`, installed on firs
 nothing the user has open is touched. Captures go to `%TEMP%\tinapayanbms-shots\<name>.png`: read each one, it's how you
 see what an action did. Paths here are relative to the repo root.
 
-**The dev database holds the shop's packs. Never record packs, use, discard, save, delete, move or restore anything
+**The dev database holds the business's packs. Never record packs, use, discard, save, delete, move or restore anything
 unless the user asked for it, and never set or change the password there.** Every start syncs the copy of RMS's recipes
 (the `recipe_*` tables), as the app always does, and takes the day's automatic backup into
 `%ProgramData%\TinapayanBMS\Backups` when none was taken today; a build with a new migration applies it as it opens,

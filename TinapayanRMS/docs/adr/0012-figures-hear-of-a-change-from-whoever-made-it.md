@@ -16,7 +16,7 @@ As built (the developer manual's "Screen state"), a figure worked out from a tab
 `Derived<T>`, worked out when it's read and only if it's been marked stale since. It's marked broadly, by events rather
 than by each setter: `RowChanges.OnAnyChange` on each table it reads, and the part's own `OnPropertyChanged` where it
 reads the part's fields. Where it reads something else, a call marks it (`InvalidateCosts`, named on 24 lines of
-Presentation, `BomInputsChanged`, the cost basis, the shop's defaults), as `RefreshDirty`, on 24, tells a dirty check. A
+Presentation, `BomInputsChanged`, the cost basis, the business's defaults), as `RefreshDirty`, on 24, tells a dirty check. A
 mark too many costs one more computation; a mark missed shows a stale figure, the cost 0009 named as left.
 
 Some figures are tested for a missed mark. After every step of their random sequences, `ProductCostingTests` compares

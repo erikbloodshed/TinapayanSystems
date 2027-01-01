@@ -10,7 +10,7 @@ namespace TinapayanSMS.ApplicationCore.Tests.Rules;
 public class RecordRulesTests
 {
     [Test]
-    public void The_shops_own_customers_and_products_can_be_saved()
+    public void The_business_own_customers_and_products_can_be_saved()
     {
         var business = Customer();
         var senior = Customer();
@@ -102,12 +102,12 @@ public class RecordRulesTests
     [Test]
     public void The_vat_rate_and_the_senior_citizens_discount_are_from_0_to_100_percent()
     {
-        var shops = () => SalesSettingsRules.EnsureValid(new SalesSettings());
+        var defaults = () => SalesSettingsRules.EnsureValid(new SalesSettings());
         var noVat = () => SalesSettingsRules.EnsureValid(new SalesSettings { VatPercent = 0m });
         var vat = () => SalesSettingsRules.EnsureValid(new SalesSettings { VatPercent = 100.5m });
         var discount = () => SalesSettingsRules.EnsureValid(new SalesSettings { ScPwdDiscountPercent = -5m });
 
-        shops.Should().NotThrow();
+        defaults.Should().NotThrow();
         noVat.Should().NotThrow();
         vat.Should().Throw<BusinessRuleException>().WithMessage("The VAT rate must be from 0 to 100%.");
         discount.Should().Throw<BusinessRuleException>().WithMessage("The Senior Citizen or PWD discount must be from 0 to 100%.");

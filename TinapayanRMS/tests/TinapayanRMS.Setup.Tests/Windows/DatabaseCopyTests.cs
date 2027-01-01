@@ -37,7 +37,7 @@ public class DatabaseCopyTests : IDisposable
     ];
 
     [Before(Test)]
-    public async Task MakeTheShopsDatabaseAsync()
+    public async Task MakeTheBusinessDatabaseAsync()
     {
         await DropAllAsync();
         await Sql("postgres", $"CREATE DATABASE \"{Database}\" TEMPLATE template0 ENCODING 'UTF8'");
@@ -45,7 +45,7 @@ public class DatabaseCopyTests : IDisposable
     }
 
     [After(Test)]
-    public Task DropTheShopsDatabaseAsync() => DropAllAsync();
+    public Task DropTheBusinessDatabaseAsync() => DropAllAsync();
 
     private static async Task DropAllAsync()
     {
@@ -67,7 +67,7 @@ public class DatabaseCopyTests : IDisposable
     }
 
     /// <summary>The business's tables and rows, and the databases there are.</summary>
-    private static async Task<string> ShopAsync() =>
+    private static async Task<string> BusinessAsync() =>
         $"{await Sql(Database, "SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.tables WHERE table_schema = 'public'")}" +
         $" | {await Sql(Database, "SELECT string_agg(item || '=' || quantity, ',' ORDER BY item) FROM stock")}" +
         $" | {await Sql("postgres", $"SELECT string_agg(datname, ',' ORDER BY datname) FROM pg_database WHERE datname LIKE '{Database}%'")}";
@@ -78,7 +78,7 @@ public class DatabaseCopyTests : IDisposable
         var outcome = await Runner().RunAsync(Update(), "tests", null, Cancellation);
 
         outcome.Result.Should().Be(TransactionResult.Committed);
-        (await ShopAsync()).Should().Be($"added,stock | Butter=3,Flour=0,Sugar=10 | {Database}");
+        (await BusinessAsync()).Should().Be($"added,stock | Butter=3,Flour=0,Sugar=10 | {Database}");
     }
 
     [Test]
@@ -90,7 +90,7 @@ public class DatabaseCopyTests : IDisposable
 
         outcome.Result.Should().Be(TransactionResult.Committed);
         outcome.Warnings.Should().BeEmpty();
-        (await ShopAsync()).Should().Be($"added,stock | Butter=3,Flour=0,Sugar=10 | {Database}");
+        (await BusinessAsync()).Should().Be($"added,stock | Butter=3,Flour=0,Sugar=10 | {Database}");
     }
 
     [Test]
@@ -129,9 +129,9 @@ public class DatabaseCopyTests : IDisposable
     }
 
     [Test]
-    public async Task A_failure_or_a_power_cut_at_any_point_puts_the_shops_data_back_as_it_was()
+    public async Task A_failure_or_a_power_cut_at_any_point_puts_the_business_data_back_as_it_was()
     {
-        var before = await ShopAsync();
+        var before = await BusinessAsync();
         var rehearsal = new FaultPlan();
         await Runner(rehearsal).RunAsync(Update(), "tests", null, Cancellation);
         var points = rehearsal.Passed.Where(point => !point.StartsWith("commit", StringComparison.Ordinal) && point != "committed").ToList();
@@ -140,7 +140,7 @@ public class DatabaseCopyTests : IDisposable
         {
             foreach (var crash in new[] { false, true })
             {
-                await MakeTheShopsDatabaseAsync();
+                await MakeTheBusinessDatabaseAsync();
                 var faults = crash ? new FaultPlan().CrashAt(point) : new FaultPlan().FailAt(point);
                 try
                 {
@@ -151,7 +151,7 @@ public class DatabaseCopyTests : IDisposable
                     await Runner().RecoverAsync(null);
                 }
 
-                (await ShopAsync()).Should().Be(before, $"{(crash ? "cut" : "failed")} at {point}");
+                (await BusinessAsync()).Should().Be(before, $"{(crash ? "cut" : "failed")} at {point}");
             }
         }
     }

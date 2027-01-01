@@ -81,7 +81,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task Whats_picked_takes_the_tab_showing_wherever_its_picked()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await StartAsync(context, "home");
 
         await ChooseAsync(context, strip, "Supplier List");
@@ -98,7 +98,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task A_tab_keeps_its_screens_name_and_its_tooltip_says_which_record_it_has()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await OpenAsync(context, "reports/low-stock", "purchase-orders", "items");
         Titles(strip).Should().Equal("Low Stock", "Purchase Orders", "Items");
         Tooltips(strip).Should().Equal("Low Stock", "Purchase Orders", "Items: New note");
@@ -113,7 +113,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task The_buttons_that_scroll_the_tabs_are_the_pages_to_show()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await StartAsync(context, "home");
 
         // Where workspace-tabs.js looks for the tabs, the buttons and the +.
@@ -127,7 +127,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task The_tab_showing_is_scrolled_to_as_it_comes_to_show_and_as_its_name_changes_and_not_as_another_closes()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await OpenAsync(context, "suppliers", "reports/low-stock");
         int Scrolls() => context.JSInterop.Invocations["tinapayan.scrollIntoView"].Count;
         var before = Scrolls();
@@ -144,7 +144,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task Only_the_plus_adds_a_tab_a_Home_after_the_rest()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await StartAsync(context, "home");
         await PlusAsync(strip);
         await PlusAsync(strip);
@@ -161,7 +161,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task A_screen_another_tab_has_is_gone_to_and_the_Home_its_picked_on_closes()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await OpenAsync(context, "suppliers", "reports/low-stock");
 
         await PickAsync(context, strip, "suppliers");
@@ -177,7 +177,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task Changes_are_asked_about_before_another_screen_takes_the_tab_and_not_before_another_tab_shows()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await OpenAsync(context, "reports/low-stock", "items");
         var form = ShownItem(context);
         await strip.InvokeAsync(() => form.Type("Cake Flour"));
@@ -200,7 +200,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task Each_tab_goes_back_and_forward_through_its_own()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await StartAsync(context, "home");
         var workspace = Workspace(context);
         (workspace.CanGoBack, workspace.CanGoForward).Should().Be((false, false));
@@ -232,7 +232,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task Back_goes_past_what_another_tab_has_and_asks_about_changes()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await StartAsync(context, "reports/low-stock");
         var workspace = Workspace(context);
         await PickAsync(context, strip, "suppliers");
@@ -255,7 +255,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task A_tab_picked_goes_to_its_address()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await OpenAsync(context, "items", "reports/low-stock");
 
         await ClickAsync(strip, "Items");
@@ -267,7 +267,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task The_tab_showing_closed_gives_way_to_the_one_after_it_or_else_before_and_the_only_one_cant_be()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await OpenAsync(context, "reports/low-stock", "suppliers", "purchase-orders");
         await ClickAsync(strip, "Suppliers");
 
@@ -285,7 +285,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task One_with_changes_closed_from_another_is_shown_then_asked_about()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await OpenAsync(context, "items", "reports/low-stock");
         var form = ShownItem(context);
         await strip.InvokeAsync(() => form.Type("Cake Flour"));
@@ -303,7 +303,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task The_keys_go_round_the_tabs_and_close_the_one_showing()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var strip = await OpenAsync(context, "suppliers", "reports/low-stock", "home");
 
         await strip.InvokeAsync(() => strip.Instance.StepFromKeyAsync(1));
@@ -329,7 +329,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task A_step_is_done_once_the_window_has_got_there()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var navigation = new LateNavigation();
         using var workspace = WorkspaceOver(navigation, context);
         navigation.NavigateTo("suppliers");
@@ -407,7 +407,7 @@ public class WorkspaceTabsTests
     [Arguments(true)]
     public async Task A_tab_closed_goes_as_a_slow_window_leaves_it_and_asks_once(bool isClosedAgain)
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var (sheet, navigation) = (new Sheet { HasUnsavedChanges = true }, new LateNavigation());
         using var workspace = await ShowAsync(sheet, navigation, context);
 
@@ -423,7 +423,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task One_with_changes_closed_from_another_goes_from_a_slow_window_too()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var (sheet, navigation) = (new Sheet { HasUnsavedChanges = true }, new LateNavigation());
         using var workspace = await ShowAsync(sheet, navigation, context);
         workspace.Show(workspace.Tabs[0]);
@@ -440,7 +440,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task Two_tabs_closed_one_after_the_other_both_go_from_a_slow_window()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var navigation = new LateNavigation();
         using var workspace = await ShowAsync(new Sheet(), navigation, context, isHomeLast: true);
         workspace.Show(workspace.Tabs[0]);
@@ -456,7 +456,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task What_the_user_goes_to_as_a_tab_closes_is_what_shows()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var navigation = new LateNavigation();
         using var workspace = await ShowAsync(new Sheet(), navigation, context, isHomeLast: true);
         workspace.Show(workspace.Tabs[0]);
@@ -476,7 +476,7 @@ public class WorkspaceTabsTests
     [Arguments("suppliers")]
     public async Task Whats_picked_before_the_window_has_left_a_closed_tab_shows_in_it(string picked)
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var (sheet, navigation) = (new Sheet { HasUnsavedChanges = true }, new LateNavigation());
         using var workspace = await ShowAsync(sheet, navigation, context);
 
@@ -491,7 +491,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task A_closed_tab_gone_back_to_before_the_window_has_left_it_stays_and_asks_the_next_time()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var (sheet, navigation) = (new Sheet { HasUnsavedChanges = true }, new LateNavigation());
         using var workspace = await ShowAsync(sheet, navigation, context);
 
@@ -510,7 +510,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task A_tab_closed_as_the_window_locks_stays_and_asks_the_next_time()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var (sheet, navigation, isLocked) = (new Sheet { HasUnsavedChanges = true }, new LateNavigation(), false);
         using var guard = navigation.RegisterLocationChangingHandler(move =>
         {
@@ -537,7 +537,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task A_background_tab_closed_as_the_window_goes_to_it_leaves_the_one_showing_in_front()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var navigation = new LateNavigation();
         using var workspace = await ShowAsync(new Sheet(), navigation, context, isHomeLast: true);
         workspace.Show(workspace.Tabs[0]);
@@ -555,7 +555,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task A_new_order_saved_to_close_and_typed_in_before_its_page_has_its_address_stays()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var (order, navigation) = (new NewOrder(), new LateNavigation());
         using var workspace = WorkspaceOver(navigation, context, null, order);
         navigation.NavigateTo("reports/low-stock");
@@ -577,7 +577,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task A_new_order_saved_to_close_goes_though_its_page_has_yet_to_go_to_its_address()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var navigation = new LateNavigation();
         using var workspace = WorkspaceOver(navigation, context, null, new NewOrder());
         navigation.NavigateTo("purchase-orders/new/1");
@@ -631,7 +631,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task A_tab_typed_in_before_the_window_has_left_it_stays_with_its_changes()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var (sheet, navigation) = (new Sheet(), new LateNavigation());
         using var workspace = await ShowAsync(sheet, navigation, context);
 
@@ -646,7 +646,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task A_link_in_a_screen_opens_beside_it_and_one_on_a_Home_takes_its_tab()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var navigation = new LateNavigation();
         using var workspace = WorkspaceOver(navigation, context);
         string[] Titles() => [.. workspace.Tabs.Select(tab => (tab.IsShowing ? "*" : null) + tab.Title)];
@@ -678,7 +678,7 @@ public class WorkspaceTabsTests
     [Test]
     public async Task With_the_most_tabs_open_another_is_refused_until_one_closes_and_whats_picked_still_takes_the_one_showing()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var error = ErrorOf(context);
         var strip = await OpenAsync(context, ["suppliers", .. Enumerable.Repeat("home", WorkspaceState.MostTabs - 1)]);
         error().Should().BeNull();

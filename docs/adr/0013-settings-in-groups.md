@@ -14,7 +14,7 @@ another tab was picked. And the dialog was three copies of one file.
 
 - **One dialog for the apps, in `Tinapayan.Shared.Components/Settings`**: `SettingsDialog` over `SettingsSections`. An app hands it
   its pages (`SettingsPages.All`, each a `SettingsPage`) with `AddSettingsDialog`, and has nothing else of it.
-- **Five groups, in one order** (`SettingsGroup`): **Shop**, **Lists**, **Personal**, **Connections**, **System**. A group with no
+- **Five groups, in one order** (`SettingsGroup`): **Business**, **Lists**, **Personal**, **Connections**, **System**. A group with no
   page isn't shown. A page is one subject, and its name says it without the app's own words for things.
 - **Every page has the same heading**: its name, a sentence, and who it's for (`SettingsReach`): everyone, the person, the Windows
   user on this PC, or the PC. What else it has to say is in a `MoreAbout`, out of the way until it's wanted.

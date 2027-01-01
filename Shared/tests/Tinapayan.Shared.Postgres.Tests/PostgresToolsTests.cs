@@ -11,7 +11,7 @@ namespace Tinapayan.Shared.Postgres.Tests;
 /// </summary>
 public sealed class PostgresToolsTests
 {
-    private static readonly NpgsqlConnectionStringBuilder Connection = new("Host=localhost;Username=bakeshop");
+    private static readonly NpgsqlConnectionStringBuilder Connection = new("Host=localhost;Username=business");
 
     private static CancellationToken Cancellation => TestContext.Current!.Execution.CancellationToken;
 
@@ -22,7 +22,7 @@ public sealed class PostgresToolsTests
         await File.WriteAllTextAsync(notABackup, "Pandesal, 4.50", Cancellation);
         try
         {
-            var list = () => new PostgresTools("Bakeshop backups", null).RunAsync("pg_restore", Connection, ["--list", notABackup], Cancellation);
+            var list = () => new PostgresTools("Business backups", null).RunAsync("pg_restore", Connection, ["--list", notABackup], Cancellation);
 
             (await list.Should().ThrowAsync<PostgresToolException>())
                 .Which.Error.Should().Contain("does not appear to be a valid archive");
@@ -36,7 +36,7 @@ public sealed class PostgresToolsTests
     [Test]
     public async Task A_cancelled_run_throws()
     {
-        var run = () => new PostgresTools("Bakeshop backups", null).RunAsync("pg_dump", Connection, ["--version"], new CancellationToken(canceled: true));
+        var run = () => new PostgresTools("Business backups", null).RunAsync("pg_dump", Connection, ["--version"], new CancellationToken(canceled: true));
 
         await run.Should().ThrowAsync<OperationCanceledException>();
     }
@@ -45,8 +45,8 @@ public sealed class PostgresToolsTests
     [Test]
     public void Tools_not_found_are_said_to_be_set_in_the_apps_own_settings_file()
     {
-        new PostgresTools("Bakeshop backups", null).NotFoundText.Should().Contain("in appsettings.json");
-        new PostgresTools("Bakeshop backups", null, settingsFile: "server.json").NotFoundText.Should().Contain("in server.json");
+        new PostgresTools("Business backups", null).NotFoundText.Should().Contain("in appsettings.json");
+        new PostgresTools("Business backups", null, settingsFile: "server.json").NotFoundText.Should().Contain("in server.json");
     }
 
     // Backups:ToolsFolder, for tools somewhere the search doesn't look.
@@ -77,7 +77,7 @@ public sealed class PostgresToolsTests
         await File.WriteAllTextAsync(notABackup, "Pandesal, 4.50", Cancellation);
         try
         {
-            var list = () => new PostgresTools("Bakeshop backups", empty).RunAsync("pg_restore", Connection, ["--list", notABackup], Cancellation);
+            var list = () => new PostgresTools("Business backups", empty).RunAsync("pg_restore", Connection, ["--list", notABackup], Cancellation);
 
             (await list.Should().ThrowAsync<PostgresToolException>("it ran the installed pg_restore, on a file that is not a backup"))
                 .Which.Error.Should().Contain("does not appear to be a valid archive");

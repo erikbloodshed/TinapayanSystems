@@ -7,7 +7,7 @@ namespace TinapayanRMS.Pricing.Tests;
 
 public class TriedPriceChangeTests
 {
-    /// <summary>Flour bought by the 25 kg sack at 1,250: 0.05 a gram, 0.055 buffered.</summary>
+    /// <summary>Flour purchased by the 25 kg sack at 1,250: 0.05 a gram, 0.055 buffered.</summary>
     private static readonly RawMaterial Flour = new() { Id = 1, Name = "Flour", CostPerBaseUnit = 0.05m, BufferedCostPerBaseUnit = 0.055m, CostBufferPercent = 10m };
 
     private static readonly PurchaseUnit Sack = new("sack", 25_000m, 1_250m);

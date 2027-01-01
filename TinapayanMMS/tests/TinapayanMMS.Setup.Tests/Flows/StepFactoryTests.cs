@@ -79,7 +79,7 @@ public class StepFactoryTests : IDisposable
     }
 
     [Test]
-    public void A_database_the_shop_chose_is_copied_whole()
+    public void A_database_the_business_chose_is_copied_whole()
     {
         using var payload = Payload();
         var machine = Machines.InstalledServer with { SetupVersion = "1.0.200", SetupInstalled = true, DatabaseName = "our_stores" };
@@ -136,13 +136,13 @@ public class StepFactoryTests : IDisposable
     [Test]
     public void MMS_Servers_settings_name_its_database_and_a_test_copys_its_own_port()
     {
-        var shop = JsonElement.Parse(ServerSettings.Json(TinapayanMMSApp.Live, "tinapayan"));
-        shop.GetProperty("ConnectionStrings").GetProperty("Default").GetString()
+        var business = JsonElement.Parse(ServerSettings.Json(TinapayanMMSApp.Live, "tinapayan"));
+        business.GetProperty("ConnectionStrings").GetProperty("Default").GetString()
             .Should().Be($@"Host=localhost;Database=tinapayan;Username=tinapayanmms;Passfile={TinapayanMMSApp.Live.ServiceDataFolder}\pgpass.conf");
-        shop.GetProperty("Database").GetProperty("MoveFrom").GetString().Should().Be("tinapayanmms");
+        business.GetProperty("Database").GetProperty("MoveFrom").GetString().Should().Be("tinapayanmms");
         JsonElement.Parse(ServerSettings.Json(TinapayanMMSApp.Live, "our_stores")).TryGetProperty("Database", out _)
             .Should().BeFalse("nothing is moved into a database the business chose");
-        shop.TryGetProperty("Kestrel", out _).Should().BeFalse("the business's port is the installed server.json's");
+        business.TryGetProperty("Kestrel", out _).Should().BeFalse("the business's port is the installed server.json's");
 
         var test = JsonElement.Parse(ServerSettings.Json(TinapayanMMSApp.ForTest("Test"), "tinapayan_setuptest"));
         test.GetProperty("ConnectionStrings").GetProperty("Default").GetString()
@@ -152,7 +152,7 @@ public class StepFactoryTests : IDisposable
     }
 
     [Test]
-    public void MMS_Servers_settings_are_pointed_at_the_shops_database_with_everything_else_in_them_kept()
+    public void MMS_Servers_settings_are_pointed_at_the_business_database_with_everything_else_in_them_kept()
     {
         const string before = """
             { "ConnectionStrings": { "Default": "Host=localhost;Port=5433;Database=tinapayanmms;Username=tinapayanmms;Passfile=C:\\a b\\pgpass.conf" },

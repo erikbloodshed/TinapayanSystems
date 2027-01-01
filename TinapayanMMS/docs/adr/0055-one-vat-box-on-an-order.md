@@ -26,7 +26,7 @@ scheme changed the VAT. "No VAT", "No Tax" and "None" all meant 0%.
 ## Consequences
 
 - What an order is taxed at is read and picked in one place, its rate with it.
-- Each scheme with a rate adds two lines to the list. The shop has one.
+- Each scheme with a rate adds two lines to the list. The business has one.
 - A supplier still names a **Taxing Scheme**, and Settings still has the page: that's where a rate is set.
 
 ## Rejected

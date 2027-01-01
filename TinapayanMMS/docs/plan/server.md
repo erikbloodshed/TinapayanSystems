@@ -13,7 +13,7 @@ ADR 0030.
 - **Its settings, certificate, log and the service's `pgpass.conf`** live in `%ProgramData%\TinapayanMMS\Server`,
   readable only by the service's account and Administrators. Its backups go beside that folder, to
   `%ProgramData%\TinapayanMMS\Backups`, kept the same way, as each is the whole database (ADR 0031). A server given
-  its data folder (`--Server:DataFolder`, or `Server__DataFolder`) reads that folder's `server.json`, never the shop's,
+  its data folder (`--Server:DataFolder`, or `Server__DataFolder`) reads that folder's `server.json`, never the business's,
   and keeps its backups beside it; one run by hand keeps them in the developer's `%LocalAppData%\TinapayanMMS\Backups`.
   `Backups:Folder` puts them anywhere else: who may open that folder is for whoever chose it to set, as setup leaves it be.
 
@@ -134,7 +134,7 @@ nothing else, as production's doesn't open this.
 ## Setting it up
 
 `Setup-Server.ps1` (in `scripts`), run once as an administrator on the PC that holds PostgreSQL 19, sets MMS Server up
-by hand: the `tinapayanmms` role and MMS's section of the database the shop's apps share, `tinapayan`, the service's `pgpass.conf` and its settings
+by hand: the `tinapayanmms` role and MMS's section of the database the business's apps share, `tinapayan`, the service's `pgpass.conf` and its settings
 (`%ProgramData%\TinapayanMMS\Server\server.json`, read after the installed `server.json`), the certificate and its
 fingerprint, the firewall rules for port 5292 on the local subnet (TCP for HTTPS, UDP for setup's question), the backups
 folder kept for the service and Administrators, and the service itself, started (but with `-NoStart`, which leaves it
@@ -148,7 +148,7 @@ MMS's section of the database aside, brings it up to date (`--update-database`),
 version before the install is kept.
 
 - **The postgres password is asked at most once on a PC** (ADR 0029). One given to Setup-Server.ps1 is kept in
-  `%ProgramData%\Tinapayan\Postgres\pgpass.conf`, the shop's apps' one place for it, for Administrators and SYSTEM alone
+  `%ProgramData%\Tinapayan\Postgres\pgpass.conf`, the business's apps' one place for it, for Administrators and SYSTEM alone
   (`PostgresPasswordKept` in `HKLM\Software\Tinapayan`; `TinapayanMMS\Postgres`, where it was kept before, is still
   read); where setup installs PostgreSQL, it makes the password and keeps it there before PostgreSQL is installed. The
   scripts read that file when they're given none. The service never reads it.

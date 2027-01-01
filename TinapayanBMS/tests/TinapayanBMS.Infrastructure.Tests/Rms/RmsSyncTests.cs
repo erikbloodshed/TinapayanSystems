@@ -14,7 +14,7 @@ public class RmsSyncTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
 {
     private const int Flour = 1, Box = 50, PandesalDough = 10, SweetDough = 11, Pandesal = 100;
 
-    private static FakeRmsRecipeSource Shop()
+    private static FakeRmsRecipeSource Business()
     {
         var rms = new FakeRmsRecipeSource();
         rms.Ingredients.Add(new(Flour, "Bread Flour", 1, "Flour", "Purchased"));
@@ -39,7 +39,7 @@ public class RmsSyncTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
     [Test]
     public async Task A_sync_copies_the_recipes_materials_prices_and_packaging()
     {
-        var synced = await SyncAsync(Shop(), new DateTime(2026, 10, 31, 6, 0, 0));
+        var synced = await SyncAsync(Business(), new DateTime(2026, 10, 31, 6, 0, 0));
 
         synced.Should().Match<RecipeSync>(s => s.SyncedAt == new DateTime(2026, 10, 31, 6, 0, 0) && s.MixCount == 1 && s.ProductCount == 1);
         var data = await new RecipeCopyRepository(CreateDbContextFactory()).GetPlanningDataAsync(Cancellation);
@@ -52,7 +52,7 @@ public class RmsSyncTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
     [Test]
     public async Task RMS_going_away_part_way_leaves_the_last_copy_whole()
     {
-        var rms = Shop();
+        var rms = Business();
         await SyncAsync(rms, new DateTime(2026, 10, 31, 6, 0, 0));
 
         rms.Mixes[SweetDough] = new(new(SweetDough, "Sweet Dough", 1, "Dough", 1, 900m, null), [new(Flour, "Bread Flour", 900m, false)]);
@@ -68,13 +68,13 @@ public class RmsSyncTests(DatabaseFixture fixture) : PersistenceTestBase(fixture
     [Test]
     public async Task Saved_plans_are_left_as_they_are()
     {
-        await SyncAsync(Shop());
+        await SyncAsync(Business());
         var plans = new SavedPlanRepository(CreateDbContextFactory());
         await plans.SaveAsync(
             new SavedPlan { Name = "Saturday", SavedAt = new DateTime(2026, 10, 30, 17, 0, 0), Lines = [new() { ProductId = Pandesal, ProductName = "Pandesal", Units = 300m }] },
             Cancellation);
 
-        var rms = Shop();
+        var rms = Business();
         rms.Products.Clear();
         rms.Recipes.Clear();
         await SyncAsync(rms);

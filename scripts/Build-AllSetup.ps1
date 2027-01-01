@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    Builds the setup of all the shop's apps, TinapayanSystems-Setup-<version>.exe: one file that carries each app's own
-    setup and runs them one after another, asking once which to install and where the shop's data is (docs/adr/0012).
+    Builds the setup of all the business's apps, TinapayanSystems-Setup-<version>.exe: one file that carries each app's own
+    setup and runs them one after another, asking once which to install and where the business's data is (docs/adr/0012).
 
 .DESCRIPTION
     Builds each app's setup first, as its own scripts\Build-Installer.ps1 does, so each is in its artifacts\installer too,
@@ -11,7 +11,7 @@
 
     Its version is 1.0 and the count of all the repository's commits. It takes what Build-Setup.ps1 takes: the .NET SDK,
     the maui-windows workload, SYNCFUSION_LICENSE_KEY and Visual Studio's C++ tools. It carries the license key, as the
-    apps' setups do: keep it within the shop.
+    apps' setups do: keep it within the business.
 
     For a PC with no internet, build each app's own with -Offline: this one's apps fetch what the PC lacks.
 

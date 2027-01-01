@@ -220,11 +220,11 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.ErrorMessage.Should().BeNull();
         state.SuccessMessage.Should().Be("Flour was saved.", "a toast says so");
         state.SelectedRawMaterial!.Name.Should().Be("Flour", "saving a new material selects it");
-        state.PriceLog.Entries.Single().Entry.PackUnitId.Should().Be(bagId, "the price is bought in a bag of its own");
+        state.PriceLog.Entries.Single().Entry.PackUnitId.Should().Be(bagId, "the price is purchased in a bag of its own");
         state.PriceLog.Entries.Single().Brand.Should().Be("Gold Medal");
         var brand = state.PurchaseCost.BrandPriceRows.Single();
         (brand.Brand, brand.PackKey, brand.Quantity, brand.Price).Should().Be(("Gold Medal", bagId, 25000m, 1250m), "the form reloads what was saved");
-        state.PurchaseCost.HeaderCostUnitText.Should().Be("bag of 25,000 g", "the header's costs are in the Per unit, the dearest brand's pack");
+        state.PurchaseCost.HeaderCostUnitText.Should().Be("bag of 25,000 g", "the header's costs are in the Per unit, the highest brand's pack");
         state.PurchaseCost.CurrentCostText.Should().Be("1,250.00");
         state.CanChangeTypeAndSource.Should().BeFalse();
     });
@@ -336,7 +336,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         (big.CostPerBaseUnit, small.CostPerBaseUnit).Should().Be((0.05m, 0.055m), "each bag's own size prices it");
         state.PurchaseCost.PurchaseCostText.Should().Be("0.0550");
         state.PurchaseCost.PurchaseCostSourceText.Should().Be("From Gold Medal, the highest of 2 prices.");
-        state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal(["Highest Price", "Gold Medal"], "a brand is one choice, whatever it is bought in");
+        state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal(["Highest Price", "Gold Medal"], "a brand is one choice, whatever it is purchased in");
         state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal(["gram", "bag of 25,000 g", "bag of 20,000 g"], "Per offers each bag by its size");
 
         await state.SaveCommand.ExecuteAsync();
@@ -424,7 +424,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await SelectAsync(state, state.RawMaterials.Single());
 
         state.PurchaseCost.BufferedCostUnitOptions.Select(o => o.Name).Should().Equal("gram", "case of 25,000 g", "case of 20,000 g");
-        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("case of 20,000 g", "₱1,100 for 20,000 g is the dearest, ₱0.055 a gram");
+        state.PurchaseCost.BufferedCostUnit!.Name.Should().Be("case of 20,000 g", "₱1,100 for 20,000 g is the highest, ₱0.055 a gram");
         state.PurchaseCost.PurchaseCostText.Should().Be("0.0550");
         state.History.IsDirty.Should().BeFalse("where Per starts is nothing to save");
     });
@@ -717,7 +717,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     });
 
     [Test]
-    public Task The_material_is_costed_at_the_dearest_brand_and_the_summary_says_which() => UiThread.RunAsync(async () =>
+    public Task The_material_is_costed_at_the_highest_priced_brand_and_the_summary_says_which() => UiThread.RunAsync(async () =>
     {
         await SeedUnitOfMeasureAsync("bag", "bag");
         await SeedUnitOfMeasureAsync("pack", "pack");
@@ -1240,7 +1240,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         PickCategory(state);
         var brand = AddBrandPrice(state, null, "bag", 1250m, contents: 25000m);
         state.PurchaseCost.TypedCostBufferPercent = 5m;
-        state.PurchaseCost.EditingBufferedCost.Should().Be(0.0525m, "typing the percent puts it on top of the dearest brand");
+        state.PurchaseCost.EditingBufferedCost.Should().Be(0.0525m, "typing the percent puts it on top of the highest brand");
         state.PurchaseCost.PurchaseCostText.Should().Be("0.0500");
         state.PurchaseCost.BufferedCostUnit!.IsBaseUnit.Should().BeTrue("a new material starts on its base unit");
         state.PurchaseCost.BufferedCostUnit = state.PurchaseCost.BufferedCostUnitOptions.Single(o => o.Name == "bag of 25,000 g");
@@ -1279,7 +1279,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.PurchaseCost.BrandPriceRows.Single().CostPerBaseUnit.Should().Be(0.06m);
         state.PurchaseCost.BufferedCostWarningText.Should().NotBeEmpty();
 
-        // Typing the percent works the buffered cost out from the new dearest price.
+        // Typing the percent works the buffered cost out from the new highest price.
         state.PurchaseCost.TypedCostBufferPercent = 10m;
         state.PurchaseCost.EditingBufferedCost.Should().Be(0.066m, "₱0.06 with 10% on top");
         state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(1650m);
@@ -1297,7 +1297,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(1800m);
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(12.5m);
 
-        // Typing the percent again puts it back on top of the new dearest price.
+        // Typing the percent again puts it back on top of the new highest price.
         state.PurchaseCost.TypedCostBufferPercent = 20m;
         state.PurchaseCost.EditingBufferedCostInUnit.Should().Be(1920m, "₱1,600 with 20% on top");
 
@@ -1391,7 +1391,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
     });
 
     [Test]
-    public Task A_saved_buffered_cost_rounded_to_four_places_doesnt_read_as_under_an_unchanged_dearest_brand() => UiThread.RunAsync(async () =>
+    public Task A_saved_buffered_cost_rounded_to_four_places_doesnt_read_as_under_an_unchanged_highest_priced_brand() => UiThread.RunAsync(async () =>
     {
         await SeedUnitOfMeasureAsync("box", "box");
         await SeedCategoryAsync("Dry goods");
@@ -1399,7 +1399,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await state.LoadCommand.ExecuteAsync();
 
         // ₱170 for a box of 240 g is ₱0.708333…/g to 28 places, which the decimal(28,20) column cuts to 20. No buffer, so
-        // the buffered cost is the dearest brand's own.
+        // the buffered cost is the highest-priced brand's own.
         await state.NewCommand.ExecuteAsync();
         state.PurchaseCost.EditingCostBufferPercent = 0m;
         state.EditingName = "Cello Sheet";
@@ -1418,8 +1418,8 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         await reopened.LoadCommand.ExecuteAsync();
         await SelectAsync(reopened, reopened.RawMaterials.Single());
         reopened.PurchaseCost.EditingBufferedCost.Should().Be(0.70833333333333333333m);
-        reopened.PurchaseCost.DearestPurchaseCost.Should().BeGreaterThan(reopened.PurchaseCost.EditingBufferedCost!.Value, "the grid works it out to 28 places");
-        reopened.PurchaseCost.BufferedCostWarningText.Should().BeEmpty("the dearest brand has not moved, only the stored amount was rounded");
+        reopened.PurchaseCost.HighestPurchaseCost.Should().BeGreaterThan(reopened.PurchaseCost.EditingBufferedCost!.Value, "the grid works it out to 28 places");
+        reopened.PurchaseCost.BufferedCostWarningText.Should().BeEmpty("the highest brand has not moved, only the stored amount was rounded");
 
         // A real rise still warns.
         reopened.PurchaseCost.BrandPriceRows.Single().Price = 171m;
@@ -1480,7 +1480,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         cheaper.BufferPercent.Should().Be(25m);
         (dearer.CostPerBaseUnit, cheaper.CostPerBaseUnit).Should().Be((1m, 0.84m), "each brand's own Unit Price, beside it");
 
-        // Typing the buffered cost works the percent out against the dearest brand, and every row follows.
+        // Typing the buffered cost works the percent out against the highest-priced brand, and every row follows.
         state.PurchaseCost.EditingBufferedCostInUnit = 1.2m;
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(20m);
         dearer.BufferPercent.Should().Be(20m);
@@ -1499,7 +1499,7 @@ public class RawMaterialsStateRefreshTests(DatabaseFixture fixture) : Persistenc
         // cost itself stays exactly as typed.
         state.PurchaseCost.EditingBufferedCostInUnit = 1m;
         state.PurchaseCost.EditingBufferedCost.Should().Be(1m);
-        state.PurchaseCost.EditingCostBufferPercent.Should().Be(0m, "₱1.00 is under the dearest ₱1.50, so the buffer's gone");
+        state.PurchaseCost.EditingCostBufferPercent.Should().Be(0m, "₱1.00 is under the highest ₱1.50, so the buffer's gone");
         state.PurchaseCost.BufferedCostWarningText.Should().NotBeEmpty();
 
         state.PurchaseCost.EditingBufferedCostInUnit = 4m;

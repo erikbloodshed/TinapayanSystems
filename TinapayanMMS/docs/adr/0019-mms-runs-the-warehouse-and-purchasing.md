@@ -6,12 +6,12 @@ department asking (ADR 0026). The hand-over was made on 2026-12-13 (ADR 0038).
 
 ## Context
 
-TinapayanBMS already keeps raw-material stock under the shop's procedure SOP-PRD-001 (since 2026-11-29): two stores,
+TinapayanBMS already keeps raw-material stock under the business's procedure SOP-PRD-001 (since 2026-11-29): two stores,
 primary storage (the warehouse) and the pre-weigh department; receiving (`RR`), purchases (`PO`), the Material
 Requirement (`MRQ`), the requisition and transfer (`MRS`) and adjustment requests (`SAR`). On 2026-12-08 its stock
-cards held no movement. The shop has moved features between its apps before: TinapayanRMS's Production Plan went to
+cards held no movement. The business has moved features between its apps before: TinapayanRMS's Production Plan went to
 TinapayanBMS, its batching too, and sales orders to TinapayanSMS. The procedure's Purchasing and Warehouse Officer does
-both the buying and the warehouse.
+both the purchasing and the warehouse.
 
 ## Decision
 

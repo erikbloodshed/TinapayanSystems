@@ -77,7 +77,7 @@ as setup otherwise asks for an administrator), into `artifacts/installer/Tinapay
 19.x-y]` rewrites that list, every app's setup's, from .NET's release metadata and EDB's `.sha256`, to review and
 commit.
 
-Setup is MMS's own questions, plan and server (`installer/TinapayanMMS.Setup`) over the shop's one setup
+Setup is MMS's own questions, plan and server (`installer/TinapayanMMS.Setup`) over the business's one setup
 (`../Shared/src/Tinapayan.Shared.Setup` and `.Terminal`, the repository's ADR 0003). Its rules (`SetupFlow`, what it
 asks and what's chosen in the end; `SetupPlanRules`, what a role lacks and when the postgres password is asked, made or
 kept; `InstallPlanRules`, the steps of each install in their order; `StepFactory`, the steps that do them, under an
@@ -95,7 +95,7 @@ switches, installs the prerequisites for good, then runs the transaction with a 
 `%ProgramData%\TinapayanMMS\Setup\Logs`. `Setup.Tests` fails and cuts installs at every point, on real folders, files,
 registry and PostgreSQL, the service, firewall and Windows Installer faked (ADR 0014).
 
-**The database the shop's apps share** (the repository's
+**The database the business's apps share** (the repository's
 [ADR 0004](../../docs/adr/0004-the-data-moves-into-one-database.md)) is `tinapayan`, with a section for each app, MMS's `mms`,
 which its role alone opens. An update of a server set up on the database MMS had to itself, `tinapayanmms`
 (`TinapayanMMSApp`'s `EarlierDatabase`), makes the section as postgres (`MakeSectionStep`), points `server.json` at it with
@@ -103,10 +103,10 @@ which its role alone opens. An update of a server set up on the database MMS had
 the old database then kept read-only. A server on a database of any other name stays on it. `DatabaseUpdaterTests` move one, and
 TinapayanRMS's `SharedDatabaseTests` run the steps the apps share as postgres, on a server of their own.
 
-**Trying setup for real** needs an administrator, and this PC's MMS Server is the shop's: `--test-instance Test`
+**Trying setup for real** needs an administrator, and this PC's MMS Server is the business's: `--test-instance Test`
 installs a test copy beside it (`InstallIdentity.ForTest`: Program Files\TinapayanMMS-Test, the service
-TinapayanMMSServerTest on port 5296, the database `tinapayan_setuptest` and the role `tinapayanmms_setuptest` (apart from the shop's, so
-nothing done to it reaches the shop's MMS Server), its own registry key, firewall rules and recovery task, no
+TinapayanMMSServerTest on port 5296, the database `tinapayan_setuptest` and the role `tinapayanmms_setuptest` (apart from the business's, so
+nothing done to it reaches the business's MMS Server), its own registry key, firewall rules and recovery task, no
 shortcuts), and `--fail-after <point>` (with `--crash`, a power cut) makes it fail there, to see its rollback; a point
 the run never reaches (each kind of run passes its own: a first install copies no database aside, a repair updates none)
 puts it back too and ends 87, so a test can't pass having tested nothing; and the script reads each run's log to see it
@@ -114,7 +114,7 @@ failed (or stopped dead) at its own point, not at something else on the way. `sc
 administrator PowerShell, runs a test copy through a first install, an update (the same setup, its Apps & features entry
 made to say 1.0.0, so its database is copied aside and updated and its files set aside), a repair and an uninstall, each
 failing and cut short at points it reaches, then done, checking each time that the test copy is as it should be
-(answering, after a failure put back) and the shop's MMS Server and database untouched, stopping at once if setup names any
+(answering, after a failure put back) and the business's MMS Server and database untouched, stopping at once if setup names any
 database but the test copy's; it takes away what an earlier run left first,
 and checks its own cleanup at the end. PostgreSQL is on 5432 alone (ADR 0008): setup reads the port PostgreSQL 19
 listens on from its data folder, never the registry's, which goes stale (this PC's says 5433). Stopping a service waits
@@ -148,7 +148,7 @@ older setup (`-Msi`: an older MSI, for a version from before setup).
 | `installer/TinapayanMMS.Setup` | `TinapayanMMS-Setup.exe` (NativeAOT): what it asks and plans, MMS Server's search, check and set-up, over the shared setup |
 
 The layers are checked by `LayerTests` (`tests/TinapayanMMS.Components.Tests/Architecture`): a new project needs an ADR
-and a row in its `MayReference` table. The screens' machinery is the shop's apps' own, in `../Shared`: the repository's
+and a row in its `MayReference` table. The screens' machinery is the business's apps' own, in `../Shared`: the repository's
 [developer manual](../../docs/developer-manual.md) describes it (the screens' state, the shared components, `LineGrid`,
 the Vim keys, the theme, Syncfusion, and how they're tested).
 
@@ -215,19 +215,19 @@ without case, as every string column's collation does. Nothing else writes `stoc
 `TakeNumberAsync(series, year)` in the same transaction, as it's posted, never as a draft is saved (ADR 0024).
 
 **The floor on a level is `StockPoster`'s, not the table's.** `stock_levels` has no check that the quantity is 0 or
-above: the shop can allow negative stock at any time (Settings → Stock and Purchasing, off as a new shop starts), and
+above: the business can allow negative stock at any time (Settings → Stock and Purchasing, off as a new business starts), and
 `StockPoster` reads that setting in the posting's own transaction, so a Settings save can't land between the check and
 the write. Where it's allowed, `IStockReads`' lists of places (`StockAtPlace`) also give a place at 0, so a material transfer can
 take from the place whose receipt isn't typed in yet, and each form that takes stock out puts `StockRules.BelowZeroWarning` before its own
 question. The warning is the screens' courtesy and the check is the server's, as with the rights: a screen warns from the
-figures it last read, and where the shop doesn't allow it there's no warning at all, because the server refuses it.
+figures it last read, and where the business doesn't allow it there's no warning at all, because the server refuses it.
 
 **A form whose save settles plans first and posts once.** A purchase order's Save settles its Receive tab, and a
 material transfer's Transfer or a return's Return settles its lines (`SettledLines`, ADR 0050): each line keeps what was
 last settled beside what's typed, the settling plans the `StockPosting`s their difference asks for (a reversal at the old
 place, a posting at the new), and posts them all together, what comes into a place before what leaves one, then copies
 what's typed into what's settled. Posting line by line would refuse a settle whose net is sound — a line moved from one
-shelf to another — since `StockPoster` keeps every level at or above 0 (where the shop doesn't allow negative stock),
+shelf to another — since `StockPoster` keeps every level at or above 0 (where the business doesn't allow negative stock),
 one posting at a time.
 
 **A numbered form's screen** (Purchase Orders, Material Transfers, Returns, Stock Control's four) is a record view whose list
@@ -284,7 +284,7 @@ link from a kept table to an emptied one stops the reset. `MasterResetTests` fil
 with the address it opens at; `QuickFindState.Match` ranks them as TinapayanRMS's Find does. **Printouts** are built in
 Presentation (`FormPrintouts`, one per form, from the form as it shows; `ReportFiles.Printout` for a report, as its table shows)
 as a `Printout`, which `PrintDocument` lays out on Settings → Printing's page (`PrintPage`, read again each time the Print
-dialog opens: the paper, its margins, the shop's heading and logo, the note at each page's foot, the type) and app.js
+dialog opens: the paper, its margins, the business's heading and logo, the note at each page's foot, the type) and app.js
 breaks into pages; `PrintPreviews` opens the Print
 dialog, and `FormPrints` says what a form offers, for its Print button and the Vim keys' `:print`. A record view passes
 `:revert` and `:print` to the form it shows (`IRevertScreen`, `IShownForm`).
@@ -297,11 +297,11 @@ each such state is still registered as an `IOpenForms`.
 **A record view is registered as `IOpenForms`** beside itself, so the window's Close asks about its unsaved tabs
 (`ServiceRegistrationTests` checks every one is).
 
-**Settings is the dialog the shop's apps share**, its pages in the same five groups in each (the repository's
+**Settings is the dialog the business's apps share**, its pages in the same five groups in each (the repository's
 [ADR 0013](../../docs/adr/0013-settings-in-groups.md)): MMS's are in `Pages/Settings/SettingsPages.cs`, the server's own (Connected
 Apps, Server Certificate, Users, Sign-Ins, Import and Export, Backups, Master Reset) listed for an administrator alone. A page with
 something to save draws a `SettingsSaveBar` at its foot over its state, a `SettingsFormState` or another `ISettingsForm`, and is
-never left with changes unsaved without asking. Its layout is the shop's apps' (the shared `base.css`, ADR 0066): a page's cards go one under another in a
+never left with changes unsaved without asking. Its layout is the business's apps' (the shared `base.css`, ADR 0066): a page's cards go one under another in a
 `card-wrap`, each as wide as the page, and a box with buttons on its line is in a `field-actions`. TinapayanRMS's developer manual says how to add one ("Add a page to Settings").
 
 **A list Settings keeps** (units, categories, locations, departments) is a table typed straight into, as TinapayanRMS's are: its

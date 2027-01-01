@@ -21,10 +21,10 @@ edited a row or a dialog at a time.
 - **The text stays Latte's**, as does the accent, so a form and its table still read as one.
 - **The datagrids keep their look, to the pixel**: a `LineGrid`, the list cards' sheets, and a picker's list drawn as a table. They're drawn
   from the variables the cards are, so `app.css` sets the old values again on them, in one rule. `DatagridLookTests` holds it to that.
-- **The surfaces are MMS's own**, in its `app.css`. The shared `base.css` and the shop's other apps are as they were.
+- **The surfaces are MMS's own**, in its `app.css`. The shared `base.css` and the business's other apps are as they were.
 - **Settings is two panes** (2026-12-31): the pages listed down the left, under the dialog's title and the search box, all in sight in a window
   768px high; and the page showing beside them, its cards one under another in one width, its Save on a line across the foot. The dialog is
-  1120px wide at most, so no page has half of it empty. It's all in MMS's `app.css`, over the dialog the shop's apps share, whose markup
+  1120px wide at most, so no page has half of it empty. It's all in MMS's `app.css`, over the dialog the business's apps share, whose markup
   and pages' order are as they were (the repository's ADR 0013).
 - **Elsewhere nothing moves**: the same commands, order, keys, words and sizes. The gap between cards stays 4px, as a purchase order's lines have
   about 16px to spare in a window 1366px wide.
@@ -33,7 +33,7 @@ edited a row or a dialog at a time.
 
 - A table added in a box of its own goes on the rule's list, or it's drawn in the cards' colours.
 - A shared style that gains a colour of the page or the cards shows in MMS's.
-- MMS is told from the shop's other apps by more than its accent.
+- MMS is told from the business's other apps by more than its accent.
 
 ## Rejected
 

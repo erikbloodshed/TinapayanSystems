@@ -21,12 +21,12 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     [Test]
     public async Task Its_key_opens_the_price_list_alone_and_production_s_doesnt_open_it()
     {
-        var shop = await ShopAsync();
+        var business = await BusinessAsync();
         var own = await SeedUserAsync("bms", rights: [Right(AccessArea.MaterialTransfers, edit: true), Right(AccessArea.Returns, edit: true)]);
-        await On<IDepartmentEditor>(shop.Office).SaveAsync(new([new DepartmentDetail(0, "Production", true)], [], []), Cancellation);
-        var department = (await On<IDepartmentEditor>(shop.Office).GetAllAsync(Cancellation)).Single().Id;
-        var production = await On<IAppKeys>(shop.Office).CreateAsync(new AppKeyRequest("TinapayanBMS", own.Id, department), Cancellation);
-        using var rms = NewCaller(shop.Key);
+        await On<IDepartmentEditor>(business.Office).SaveAsync(new([new DepartmentDetail(0, "Production", true)], [], []), Cancellation);
+        var department = (await On<IDepartmentEditor>(business.Office).GetAllAsync(Cancellation)).Single().Id;
+        var production = await On<IAppKeys>(business.Office).CreateAsync(new AppKeyRequest("TinapayanBMS", own.Id, department), Cancellation);
+        using var rms = NewCaller(business.Key);
         using var bms = NewCaller(production);
         using var nobody = NewCaller(null);
 
@@ -46,17 +46,17 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     [Test]
     public async Task Each_item_in_use_is_told_with_its_suppliers_prices_as_paid_with_nothing_to_add()
     {
-        var shop = await ShopAsync();
-        var kg = await UnitAsync(shop, "kilogram", "kg");
-        var bag = await UnitAsync(shop, "bag", "bag");
-        var mill = await SupplierAsync(shop, "Mill", vat: true);
-        var market = await SupplierAsync(shop, "Market", vat: false);
-        var closed = await SupplierAsync(shop, "Closed", vat: false, active: false);
-        await ItemAsync(shop, "Flour, Swan", kg, bag, 25m, [new(mill, 1180m), new(market, 1250m), new(closed, 1m)]);
-        await ItemAsync(shop, "Flour, old", kg, null, null, [], active: false);
-        await ItemAsync(shop, "Salt", kg, null, null, [new(market, null)]);
+        var business = await BusinessAsync();
+        var kg = await UnitAsync(business, "kilogram", "kg");
+        var bag = await UnitAsync(business, "bag", "bag");
+        var mill = await SupplierAsync(business, "Mill", vat: true);
+        var market = await SupplierAsync(business, "Market", vat: false);
+        var closed = await SupplierAsync(business, "Closed", vat: false, active: false);
+        await ItemAsync(business, "Flour, Swan", kg, bag, 25m, [new(mill, 1180m), new(market, 1250m), new(closed, 1m)]);
+        await ItemAsync(business, "Flour, old", kg, null, null, [], active: false);
+        await ItemAsync(business, "Salt", kg, null, null, [new(market, null)]);
 
-        var items = await ItemsAsync(shop);
+        var items = await ItemsAsync(business);
 
         items.Select(i => (i.Name, i.Unit)).Should().Equal(("Flour, Swan", "kg"), ("Salt", "kg"));
         var today = DateOnly.FromDateTime(DateTime.Now);
@@ -69,13 +69,13 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     [Test]
     public async Task What_one_weighs_and_how_long_it_is_are_told_as_they_were_typed_and_not_at_all_when_they_werent()
     {
-        var shop = await ShopAsync();
-        var tin = await UnitAsync(shop, "tin", "tin");
-        var milk = await ItemAsync(shop, "Milk", tin, null, null, []);
-        await ItemAsync(shop, "Peaches", tin, null, null, []);
-        await SaveAgainAsync(shop, milk, i => i with { Measurements = new() { NetWeight = 0.36m, NetWeightUnit = WeightUnit.Kilogram, Length = 4m, LengthUnit = LengthUnit.Inch, Width = 7m } });
+        var business = await BusinessAsync();
+        var tin = await UnitAsync(business, "tin", "tin");
+        var milk = await ItemAsync(business, "Milk", tin, null, null, []);
+        await ItemAsync(business, "Peaches", tin, null, null, []);
+        await SaveAgainAsync(business, milk, i => i with { Measurements = new() { NetWeight = 0.36m, NetWeightUnit = WeightUnit.Kilogram, Length = 4m, LengthUnit = LengthUnit.Inch, Width = 7m } });
 
-        var items = await ItemsAsync(shop);
+        var items = await ItemsAsync(business);
 
         (items[0].NetWeight, items[0].Length).Should().Be((new PricedMeasure(0.36m, "kg"), new PricedMeasure(4m, "in")));
         (items[1].NetWeight, items[1].Length).Should().Be((null, null));
@@ -84,10 +84,10 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
     [Test]
     public async Task A_price_keeps_its_day_until_it_changes()
     {
-        var shop = await ShopAsync();
-        var kg = await UnitAsync(shop, "kilogram", "kg");
-        var mill = await SupplierAsync(shop, "Mill", vat: false);
-        var id = await ItemAsync(shop, "Flour", kg, null, null, [new(mill, 40m)]);
+        var business = await BusinessAsync();
+        var kg = await UnitAsync(business, "kilogram", "kg");
+        var mill = await SupplierAsync(business, "Mill", vat: false);
+        var id = await ItemAsync(business, "Flour", kg, null, null, [new(mill, 40m)]);
         await using (var dbContext = CreateDbContext())
         {
             (await dbContext.Items.FindAsync([id], Cancellation))!.Suppliers = [];
@@ -99,19 +99,19 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
             await dbContext.SaveChangesAsync(Cancellation);
         }
 
-        await SaveAgainAsync(shop, id, i => i with { Remarks = "For breads" });
-        (await ItemsAsync(shop)).Single().Suppliers.Single().PricedOn.Should().Be(new DateOnly(2026, 1, 5));
+        await SaveAgainAsync(business, id, i => i with { Remarks = "For breads" });
+        (await ItemsAsync(business)).Single().Suppliers.Single().PricedOn.Should().Be(new DateOnly(2026, 1, 5));
 
-        await On<IDataTransfer>(shop.Office).ImportAsync(new(DataKind.Catalog, "Supplier,Item,Last Price\r\nMill,Flour,40\r\n"), Cancellation);
-        (await ItemsAsync(shop)).Single().Suppliers.Single().PricedOn.Should().Be(new DateOnly(2026, 1, 5), "the same price again");
+        await On<IDataTransfer>(business.Office).ImportAsync(new(DataKind.Catalog, "Supplier,Item,Last Price\r\nMill,Flour,40\r\n"), Cancellation);
+        (await ItemsAsync(business)).Single().Suppliers.Single().PricedOn.Should().Be(new DateOnly(2026, 1, 5), "the same price again");
 
-        await On<IDataTransfer>(shop.Office).ImportAsync(new(DataKind.Catalog, "Supplier,Item,Last Price\r\nMill,Flour,42\r\n"), Cancellation);
-        (await ItemsAsync(shop)).Single().Suppliers.Single().PricedOn.Should().NotBe(new DateOnly(2026, 1, 5));
+        await On<IDataTransfer>(business.Office).ImportAsync(new(DataKind.Catalog, "Supplier,Item,Last Price\r\nMill,Flour,42\r\n"), Cancellation);
+        (await ItemsAsync(business)).Single().Suppliers.Single().PricedOn.Should().NotBe(new DateOnly(2026, 1, 5));
     }
 
-    private sealed record Shop(Microsoft.Extensions.DependencyInjection.ServiceProvider Office, string Key);
+    private sealed record Business(Microsoft.Extensions.DependencyInjection.ServiceProvider Office, string Key);
 
-    private async Task<Shop> ShopAsync()
+    private async Task<Business> BusinessAsync()
     {
         await SeedUserAsync("admin", isAdministrator: true);
         var office = NewPc();
@@ -119,24 +119,24 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         return new(office, await On<IAppKeys>(office).CreateAsync(new AppKeyRequest("TinapayanRMS", null, null, AppKeyUse.Prices), Cancellation));
     }
 
-    private async Task<IReadOnlyList<PricedItem>> ItemsAsync(Shop shop)
+    private async Task<IReadOnlyList<PricedItem>> ItemsAsync(Business business)
     {
-        using var rms = NewCaller(shop.Key);
+        using var rms = NewCaller(business.Key);
         return (await rms.GetFromJsonAsync(new Uri("/api/v1/prices/items", UriKind.Relative), ProductionWireJson.Default.IReadOnlyListPricedItem, Cancellation))!;
     }
 
-    private static async Task<int> UnitAsync(Shop shop, string name, string abbreviation)
+    private static async Task<int> UnitAsync(Business business, string name, string abbreviation)
     {
-        await On<IUnitOfMeasureEditor>(shop.Office).SaveAsync(new([new UnitOfMeasureDetail(0, name, abbreviation)], [], []), Cancellation);
-        return (await On<IUnitOfMeasureEditor>(shop.Office).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == abbreviation).Id;
+        await On<IUnitOfMeasureEditor>(business.Office).SaveAsync(new([new UnitOfMeasureDetail(0, name, abbreviation)], [], []), Cancellation);
+        return (await On<IUnitOfMeasureEditor>(business.Office).GetAllAsync(Cancellation)).Single(u => u.Abbreviation == abbreviation).Id;
     }
 
-    private static Task<int> SupplierAsync(Shop shop, string name, bool vat, bool active = true) => On<ISupplierEditor>(shop.Office).SaveAsync(
+    private static Task<int> SupplierAsync(Business business, string name, bool vat, bool active = true) => On<ISupplierEditor>(business.Office).SaveAsync(
         new SupplierSaveRequest(new SupplierDetail(0, name, null, null, null, null, null, null, null, null, active, null, vat ? TaxingScheme.VatId : null), null), Cancellation);
 
-    private async Task<int> ItemAsync(Shop shop, string name, int unit, int? buyUnit, decimal? buyFactor, IReadOnlyList<CatalogEntry> suppliers, bool active = true)
+    private async Task<int> ItemAsync(Business business, string name, int unit, int? buyUnit, decimal? buyFactor, IReadOnlyList<CatalogEntry> suppliers, bool active = true)
     {
-        var id = await On<IItemEditor>(shop.Office).SaveAsync(new ItemSaveRequest(new(
+        var id = await On<IItemEditor>(business.Office).SaveAsync(new ItemSaveRequest(new(
             0, name, null, null, unit, buyUnit, buyFactor, null, null, null, null, null, null, null, string.Empty, null, active, null, null, []), null), Cancellation);
         foreach (var entry in suppliers)
         {
@@ -146,9 +146,9 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         return id;
     }
 
-    private static async Task SaveAgainAsync(Shop shop, int id, Func<ItemDetail, ItemDetail> change)
+    private static async Task SaveAgainAsync(Business business, int id, Func<ItemDetail, ItemDetail> change)
     {
-        var opened = await On<IItemQueries>(shop.Office).GetAsync(id, Cancellation);
-        await On<IItemEditor>(shop.Office).SaveAsync(new ItemSaveRequest(change(opened), opened.UpdatedAt), Cancellation);
+        var opened = await On<IItemQueries>(business.Office).GetAsync(id, Cancellation);
+        await On<IItemEditor>(business.Office).SaveAsync(new ItemSaveRequest(change(opened), opened.UpdatedAt), Cancellation);
     }
 }

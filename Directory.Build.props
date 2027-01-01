@@ -1,4 +1,4 @@
-<!-- What every project of the shop's four apps and of Shared/ is built with (docs/adr/0001-shared-core.md): each finds this
+<!-- What every project of the business's four apps and of Shared/ is built with (docs/adr/0001-shared-core.md): each finds this
      file above its own folder. -->
 <Project>
 

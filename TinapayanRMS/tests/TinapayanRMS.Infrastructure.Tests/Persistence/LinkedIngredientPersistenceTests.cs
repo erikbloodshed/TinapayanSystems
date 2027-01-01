@@ -11,7 +11,7 @@ using TinapayanRMS.Tests.Common.Fixtures;
 namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// A linked ingredient takes a share of another ingredient's cost: an egg bought by the 1,500 g tray at ₱135
+/// A linked ingredient takes a share of another ingredient's cost: an egg purchased by the 1,500 g tray at ₱135
 /// is ₱0.09 a gram, and egg white (70% of its weight, 30% of its cost) and egg yolk (30%, 70%) are costed from
 /// it, follow it through the cascade, and together can't take more than all of it.
 /// </summary>
@@ -51,7 +51,7 @@ public class LinkedIngredientPersistenceTests(DatabaseFixture fixture) : Persist
             CostBufferPercent = costBufferPercent,
         };
 
-    /// <summary>An egg bought by the tray: 1,500 g for <paramref name="price"/>.</summary>
+    /// <summary>An egg purchased by the tray: 1,500 g for <paramref name="price"/>.</summary>
     private async Task<int> SaveEggAsync(int categoryId, decimal price = 135m, decimal costBufferPercent = 0m)
     {
         var trayId = await SeedUnitOfMeasureAsync("tray", "tray");

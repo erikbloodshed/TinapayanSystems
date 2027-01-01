@@ -57,7 +57,7 @@ public class SessionPrintoutsTests
     }
 
     [Test]
-    public async Task A_printout_is_on_Settings_paper_and_starts_with_the_shops_heading()
+    public async Task A_printout_is_on_Settings_paper_and_starts_with_the_business_heading()
     {
         await using var context = AppServices.NewContext();
         context.Services.GetRequiredService<PrintPage>().Use(new PrintSettings
@@ -67,7 +67,7 @@ public class SessionPrintoutsTests
 
         var sheet = context.Render<WeighingSheet>(parameters => parameters.Add(p => p.Session, Session(1m)));
 
-        sheet.Find(".print-shop-name").TextContent.Should().Be("Tinapayan Festival Bakeshoppe");
+        sheet.Find(".print-business-name").TextContent.Should().Be("Tinapayan Festival Bakeshoppe");
         sheet.Find("style").TextContent.Should().StartWith("@page { size: 215.9mm 279.4mm; margin: 8mm 8mm").And.Contain("\"Weigh twice\"");
         sheet.Find(".print-document").GetAttribute("style").Should().Contain("--printed-height: ");
     }

@@ -13,7 +13,7 @@ public class NetworkRulesTests
     [Test]
     [Arguments(" Office-PC ", "office-pc")]
     [Arguments("192.168.1.20", "192.168.1.20")]
-    [Arguments("office-pc.shop.local", "office-pc.shop.local")]
+    [Arguments("office-pc.business.local", "office-pc.business.local")]
     public void Another_PCs_name_or_address_is_taken_trimmed_and_in_lower_case(string typed, string taken)
     {
         OtherPcRules.Clean(typed).Should().Be(taken);
@@ -34,13 +34,13 @@ public class NetworkRulesTests
     }
 
     [Test]
-    [Arguments("front-pc.shop.local")]
+    [Arguments("front-pc.business.local")]
     [Arguments("192.168.1.10")]
     [Arguments("FE80::1c2d")]
     [Arguments("fe80::1c2d%7")]
     public void This_PC_is_known_by_its_full_name_and_its_addresses(string typed)
     {
-        OtherPcRules.Problem(OtherPcRules.Clean(typed), "FRONT-PC", "FRONT-PC.shop.local", "192.168.1.10", "fe80::1c2d%12").Should().Be("That is this computer.");
+        OtherPcRules.Problem(OtherPcRules.Clean(typed), "FRONT-PC", "FRONT-PC.business.local", "192.168.1.10", "fe80::1c2d%12").Should().Be("That is this computer.");
         OtherPcRules.IsThisPc("192.168.1.11", "FRONT-PC", "192.168.1.10").Should().BeFalse();
     }
 

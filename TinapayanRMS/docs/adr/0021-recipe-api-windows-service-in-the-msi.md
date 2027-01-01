@@ -50,7 +50,7 @@ Files, which a user can't write. The API also ran only while someone was signed 
 - Only the administrators, SYSTEM and the service can read the data folder, but whoever owns `%ProgramData%\TinapayanRMS`
   (often the app's own user, whose first backup made it) can rename the folder aside and put another in its place, with a
   key of their own. Left as it is (the 2026-11-28 review): that user's `pgpass.conf` already signs in as the app's role,
-  which can write the database, and the key is there to keep the shop's other PCs out, not the people who use this one.
+  which can write the database, and the key is there to keep the business's other PCs out, not the people who use this one.
 - The PC that runs the API needs the ASP.NET Core Runtime 11 as well as the .NET Runtime. The MSI checks for it only
   when its Recipe API feature is being installed (an error action after costing, as a launch condition can't see a
   feature's state).

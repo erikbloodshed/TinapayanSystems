@@ -138,7 +138,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
     });
 
     [Test]
-    public Task Where_the_shop_allows_it_Transfer_asks_before_it_takes_a_place_below_zero_counting_only_the_difference() => UiThread.RunAsync(async () =>
+    public Task Where_the_business_allows_it_Transfer_asks_before_it_takes_a_place_below_zero_counting_only_the_difference() => UiThread.RunAsync(async () =>
     {
         var w = await WorldAsync();
         using var keeper = w.Keeper;

@@ -81,7 +81,7 @@ public class BatchSheetsStateTests(DatabaseFixture fixture) : PersistenceTestBas
     [Test]
     public Task The_daily_checks_are_added_and_reviewed() => UiThread.RunAsync(async () =>
     {
-        await AddShopStaffAsync();
+        await AddBusinessStaffAsync();
         var factory = CreateDbContextFactory();
         var state = new DailyChecksState(new DailyCheckRepository(factory), new StaffRepository(factory), new TestClock(Now), new LoggerConfiguration().CreateLogger());
         await state.LoadCommand.ExecuteAsync();

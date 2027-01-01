@@ -158,7 +158,7 @@ public class QuantityCheckConstraintTests(DatabaseFixture fixture) : Persistence
     }
 
     [Test]
-    public async Task The_shops_vat_cant_be_negative() =>
+    public async Task The_business_vat_cant_be_negative() =>
         await SavingShouldBeRefusedByAsync("CK_CostingDefaults_VatPercent", new CostingDefaults { VatPercent = -100m });
 
     private async Task SavingShouldBeRefusedByAsync(string constraint, object row)

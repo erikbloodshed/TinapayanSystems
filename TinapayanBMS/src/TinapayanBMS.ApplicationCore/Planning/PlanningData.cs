@@ -62,7 +62,7 @@ public sealed record PlanningData(
     /// <summary>
     /// The plan's terms for the copy: a product with a recipe (every product RMS has in use); each ingredient by how it's
     /// sourced; each made ingredient's BOM in its order. A piece size or source RMS names in a way this app doesn't know
-    /// yet is taken as none, so the section is noted as having no piece size and the ingredient as bought, rather than the
+    /// yet is taken as none, so the section is noted as having no piece size and the ingredient as purchased, rather than the
     /// whole plan failing.
     /// </summary>
     public static PlanningData From(

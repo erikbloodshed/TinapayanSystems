@@ -18,10 +18,10 @@ Two numbers were minted per delivery — the order's and the receipt's — and a
 by a second form against it: a return, an adjustment, or Reopen, which voided every RR on the order at once and refused
 when any of the goods had moved since.
 
-The shop reads its purchasing from inFlow, where a receipt is not a document: the order holds what came, the quantity
+The business reads its purchasing from inFlow, where a receipt is not a document: the order holds what came, the quantity
 received is edited in place, and stock follows what the order says. Nothing in the warehouse needs a second number —
 the supplier's own DR identifies the delivery, and every movement already names the order it came on. MMS is installed but
-has received nothing yet (no orders, receipts, returns or movements in the shop's database), so there is no history to
+has received nothing yet (no orders, receipts, returns or movements in the business's database), so there is no history to
 carry across.
 
 ## Decision
@@ -68,7 +68,7 @@ carry across.
 
 ## Consequences
 
-- One number for a purchase from order to delivery to return, which is what the shop says when it asks "what came on
+- One number for a purchase from order to delivery to return, which is what the business says when it asks "what came on
   PO-2026-0001?".
 - A quantity typed wrong is fixed where it was typed, in seconds, instead of by a second form. The audit is the movement
   log, which still holds every change with who made it and when; what it loses is a document number per delivery, which
@@ -77,7 +77,7 @@ carry across.
   presses Save once.
 - `StockPoster`'s refusal is now what stops a careless edit, so its message is read by users far more often than before:
   it names the item, lot and place, and the tab keeps what was typed.
-- Nothing migrates: the shop's database holds no receipts, returns or movements, and the new tables start empty.
+- Nothing migrates: the business's database holds no receipts, returns or movements, and the new tables start empty.
 
 ## Rejected
 

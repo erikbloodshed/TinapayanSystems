@@ -41,7 +41,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     /// water and a sugar syrup, divided as Pandesal Dough is, at 12 g a piece; the syrup is made from Syrup Base's 400 g a
     /// batch of sugar and water, its sugar in Dry but for 50 g a batch in Wet, and its water in Wet.
     /// </summary>
-    private async Task AddShopAsync()
+    private async Task AddBusinessAsync()
     {
         _main = await AddGroupAsync("Main", 0);
         _dry = await AddGroupAsync("Dry", 1);
@@ -114,7 +114,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task An_approved_schedules_batch_sheets_are_weighed_a_batch_each_and_their_packs_carry_them() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var schedule = await ApprovedScheduleWithSheetsAsync();
         var viewModel = CreateViewModel();
         var printed = new List<IReadOnlyList<BatchSheetPrint>>();
@@ -160,7 +160,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     private async Task<string> ApprovedScheduleWithSheetsAsync()
     {
         var store = await AddStoreAsync();
-        await AddShopStaffAsync();
+        await AddBusinessStaffAsync();
         var factory = CreateDbContextFactory();
         await using (var dbContext = CreateDbContext())
         {
@@ -202,7 +202,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task The_mixes_and_products_are_read_from_the_copy_and_the_saved_plans_with_them() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await new SavedPlanRepository(CreateDbContextFactory()).SaveAsync(
             new SavedPlan
             {
@@ -227,7 +227,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task A_mix_picked_goes_on_the_worksheet_in_its_groups_its_packs_counted() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.ExecuteAsync();
 
@@ -247,7 +247,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task Adding_a_mix_already_on_the_worksheet_gives_it_the_new_batches() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.ExecuteAsync();
 
@@ -260,7 +260,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task Record_Packs_saves_a_numbered_pack_per_group_per_batch_and_asks_for_their_printout() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.ExecuteAsync();
         await AddAsync(viewModel, PandesalDough, 1, half: true);
@@ -292,7 +292,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task Record_Packs_does_nothing_unless_confirmed() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var viewModel = CreateViewModel(confirm: false);
         await viewModel.LoadCommand.ExecuteAsync();
         await AddAsync(viewModel, PandesalDough, 1);
@@ -307,7 +307,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task A_mix_nobody_divided_is_one_pack_a_batch_in_the_first_group() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.ExecuteAsync();
         await AddAsync(viewModel, UbeFilling, 2);
@@ -320,7 +320,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task An_ingredient_split_between_groups_is_recorded_in_each_of_their_packs() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await Parts().SetAsync(UbeFilling, Sugar, [new(_main.Id, null), new(_wet.Id, 100m)], "Ube Filling: Sugar", Cancellation);
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.ExecuteAsync();
@@ -340,7 +340,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task A_worksheet_with_a_line_split_into_more_than_the_recipe_has_names_it_and_isnt_recorded() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await Parts().SetAsync(UbeFilling, Sugar, [new(_main.Id, null), new(_dry.Id, 400m)], "Ube Filling: Sugar", Cancellation);
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.ExecuteAsync();
@@ -358,7 +358,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task A_product_is_planned_here_its_mixes_and_made_ingredients_making_the_worksheet_with_RMS_off() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         _rms.Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS.");
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.ExecuteAsync();
@@ -391,7 +391,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task A_saved_plan_is_planned_as_it_was_saved_and_its_packs_are_for_its_day() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var saturday = new DateOnly(2026, 11, 7);
         await new SavedPlanRepository(CreateDbContextFactory()).SaveAsync(
             new SavedPlan { Name = "Saturday", SavedAt = Now, MakeOn = saturday, Lines = [new() { ProductId = Pandesal, ProductName = "Pandesal", Units = 600m }] },
@@ -413,7 +413,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task A_plan_from_the_Plan_screen_becomes_the_worksheet() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var data = await new RecipeCopyRepository(CreateDbContextFactory()).GetPlanningDataAsync(Cancellation);
         var sheet = PlanSheetBuilder.Build([(Pandesal, 300m)], data);
         var viewModel = CreateViewModel();
@@ -431,7 +431,7 @@ public class PrepareStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task Remove_Mix_takes_the_selected_lines_mix_off_the_worksheet() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var viewModel = CreateViewModel();
         await viewModel.LoadCommand.ExecuteAsync();
         await AddAsync(viewModel, PandesalDough, 1);

@@ -22,7 +22,7 @@ VAT paid shown nowhere.
 - **An order has one**, picked under its lines beside the Taxing Scheme. It keeps whether its prices include the tax
   (`purchase_orders.prices_include_tax`), and its type is read from that and its rate: a rate of 0 is No VAT, so the two can't
   disagree. Picking No VAT lets go of a scheme with a rate; picking either of the others with none takes the supplier's, else
-  the shop's first with a rate. Picking a scheme moves the type the same way.
+  the business's first with a rate. Picking a scheme moves the type the same way.
 - **VAT on top is added to the total; VAT in the prices is shown and not added**: the amounts after discount × rate ÷ (100 +
   rate), rounded once.
 - **Changing an order's type leaves the prices typed on it**: it says what they are. A price the order fills in from the

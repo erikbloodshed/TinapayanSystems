@@ -24,7 +24,7 @@ public class SalesOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     [Test]
     public async Task A_draft_takes_no_number_and_keeps_the_customer_and_its_figures()
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         var orders = CreateRepository();
 
         var first = await orders.SaveAsync(Draft(business, Line(pandesal, 100m, 4.5m)), Cancellation);
@@ -42,7 +42,7 @@ public class SalesOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     [Test]
     public async Task Confirming_takes_the_years_next_number_in_the_order_confirmed_and_a_deleted_draft_leaves_no_gap()
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         var orders = CreateRepository();
         var older = await orders.SaveAsync(Draft(business, Line(pandesal, 100m, 4.5m)), Cancellation);
         var deleted = await orders.SaveAsync(Draft(business, Line(pandesal, 5m, 4.5m)), Cancellation);
@@ -69,7 +69,7 @@ public class SalesOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     [Test]
     public async Task A_confirmed_order_is_stamped_and_keeps_its_customers_name_after_the_customer_is_renamed()
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         var orders = CreateRepository();
         var id = await orders.SaveAsync(Draft(business, Line(pandesal, 100m, 4.5m)), Cancellation);
         var draft = (await orders.GetAsync(id, Cancellation))!;
@@ -91,7 +91,7 @@ public class SalesOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     [Test]
     public async Task A_confirmed_orders_products_cant_change_but_its_notes_can()
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         var orders = CreateRepository();
         var id = await orders.SaveAsync(Confirmed(business, Line(pandesal, 100m, 4.5m)), Cancellation);
         var confirmed = (await orders.GetAsync(id, Cancellation))!;
@@ -109,7 +109,7 @@ public class SalesOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     [Test]
     public async Task An_order_moves_only_forward_and_a_cancelled_one_keeps_its_reason()
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         var orders = CreateRepository();
         var id = await orders.SaveAsync(Confirmed(business, Line(pandesal, 1m, 5m)), Cancellation);
         var confirmed = (await orders.GetAsync(id, Cancellation))!;
@@ -128,7 +128,7 @@ public class SalesOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     [Test]
     public async Task Only_a_draft_is_deleted()
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         var orders = CreateRepository();
         var draft = await orders.SaveAsync(Draft(business, Line(pandesal, 1m, 5m)), Cancellation);
         var confirmed = await orders.SaveAsync(Confirmed(business, Line(pandesal, 1m, 5m)), Cancellation);
@@ -143,7 +143,7 @@ public class SalesOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     [Test]
     public async Task A_save_over_one_made_since_the_order_was_opened_is_refused()
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         var orders = CreateRepository();
         var id = await orders.SaveAsync(Draft(business, Line(pandesal, 1m, 5m)), Cancellation);
         var mine = (await orders.GetAsync(id, Cancellation))!;
@@ -160,7 +160,7 @@ public class SalesOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     [Test]
     public async Task TinapayanBMS_reads_the_orders_changed_since_its_last_read_oldest_first_without_drafts_and_the_period_reads_only_sales()
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         var orders = CreateRepository();
         var first = await orders.SaveAsync(Confirmed(business, Line(pandesal, 1m, 5m)), Cancellation);
         var since = (await orders.GetAsync(first, Cancellation))!.ChangedAt;
@@ -181,7 +181,7 @@ public class SalesOrderPersistenceTests(DatabaseFixture fixture) : PersistenceTe
     [Test]
     public async Task Production_reads_the_confirmed_and_handed_over_orders_needed_in_the_period()
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         var orders = CreateRepository();
         var confirmed = await orders.SaveAsync(Confirmed(business, Line(pandesal, 1m, 5m)), Cancellation);
         var handedOver = (await orders.GetAsync(await orders.SaveAsync(Confirmed(business, Line(pandesal, 2m, 5m)), Cancellation), Cancellation))!;

@@ -8,7 +8,7 @@ namespace TinapayanSMS.Components.Tests.Pages.Reports;
 
 /// <summary>
 /// The Production report's workbook: a product's row with the orders' total, what's made and what's still to make, its
-/// orders under it, and a product bought in with nothing to count.
+/// orders under it, and a product purchased in with nothing to count.
 /// </summary>
 public class ProductionWorkbookTests
 {

@@ -49,7 +49,7 @@ database is on the same PostgreSQL server.
 - `psql`, `pg_dump` and `pg_restore` aren't on the PATH; the app and the scripts find them in
   `C:\Program Files\PostgreSQL\19\bin`, and the scripts, the run skill, the manuals, the installer's check, the sign-in
   panel's message and the context's `SetPostgresVersion` name the major version.
-- A backup made by one major version's `pg_dump` doesn't restore on an older server, so the shop's PC and the
+- A backup made by one major version's `pg_dump` doesn't restore on an older server, so the business's PC and the
   developer's move between majors together. A move between majors stays within this decision, but changes the version
   wherever it's named, and is measured before and after (ADR 0008), as the move to 19 was (below).
 - Backups taken before the move are SQL Server's and can't be restored. SQL Server Express and LocalDB are still
@@ -76,7 +76,7 @@ as the app's role.
   file, and that user its owner. A folder that isn't so yet is made so by its owner's next backup, the files in it
   included; one another Windows user owns is refused with a message, and an administrator settles it.
 - **One Windows user uses the app's backups on a PC.** A second one can't take or restore them until an administrator
-  hands the folder over. The shop's app is installed on one laptop, used by one person (2026-12-04), so nothing is lost;
+  hands the folder over. The business's app is installed on one laptop, used by one person (2026-12-04), so nothing is lost;
   a PC with several users of the app would need a group in place of the one user, made by the installer.
 - The weekly proof's own guard stays (only a backup the app took, as it took it: `TakenBackups`), as an administrator
   can still write to the folder.
@@ -85,7 +85,7 @@ as the app's role.
 
 The owner: "i want to upgrade the codebase to support postgresql 19", choosing to require 19 and move the laptop's
 server at once rather than wait for 19.1, as planned on 2026-11-22. The laptop is the only PC running the app
-(2026-12-04), so the developer's and the shop's server moved together.
+(2026-12-04), so the developer's and the business's server moved together.
 
 - **19.0 (EDB's 19.0-3) took 18.7's place on `localhost:5432`**; 18 stays installed, its service disabled, its data
   untouched. The roles (with their SCRAM password hashes) and the four databases on it (`tinapayanrms`,

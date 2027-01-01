@@ -772,7 +772,7 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
         await saving.CommitAsync(Cancellation);
 
         (await import).Problems.Should().BeEmpty();
-        (await PriceAsync(w, w.Mills)).Item1.Should().Be(56m, "it is bought by the kilo now");
+        (await PriceAsync(w, w.Mills)).Item1.Should().Be(56m, "it is purchased by the kilo now");
     }
 
     [Test]

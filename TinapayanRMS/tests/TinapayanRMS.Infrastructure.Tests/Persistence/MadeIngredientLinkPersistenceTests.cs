@@ -25,7 +25,7 @@ public class MadeIngredientLinkPersistenceTests(DatabaseFixture fixture) : Persi
 
     private SubRecipeRepository CreateSubRecipeRepository() => new(CreateDbContextFactory());
 
-    /// <summary>A purchased ingredient bought by the kilogram: tests price it per kilogram (₱90 is ₱0.09 a gram).</summary>
+    /// <summary>A purchased ingredient purchased by the kilogram: tests price it per kilogram (₱90 is ₱0.09 a gram).</summary>
     private async Task<int> SeedPurchasedIngredientAsync(string name)
     {
         var id = await AddIngredientAsync(name);

@@ -6,7 +6,7 @@
    a table's column headings on the next page. *@
 <PrintDocument>
     <section class="print-sheet print-plan">
-        <ShopHeading />
+        <BusinessHeading />
         <header class="print-title">
             <h1>@Plan.Title</h1>
             <p class="print-muted">@Plan.Orders.Count @(Plan.Orders.Count == 1 ? "product" : "products") · Printed @Plan.PrintedAt.ToString("ddd d MMM yyyy, h:mm tt", CultureInfo.CurrentCulture) · Buffered costs</p>

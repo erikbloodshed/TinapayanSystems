@@ -62,7 +62,7 @@ public class StandardUnitRulesTests
     [Test]
     public void A_kilogram_of_packaging_counted_in_pieces_is_typed()
     {
-        // Cello sheet wrappers bought by the kilogram: how many pieces a kilogram holds is the wrapper's own.
+        // Cello sheet wrappers purchased by the kilogram: how many pieces a kilogram holds is the wrapper's own.
         StandardUnitRules.BaseUnitsPerUnit(Unit("kilogram", "kg"), RawMaterialType.Packaging, Unit("piece", "pc")).Should().BeNull();
     }
 

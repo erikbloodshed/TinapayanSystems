@@ -45,7 +45,7 @@ public sealed record SalesOrderInfo(
 
 /// <summary>
 /// One product of an order: TinapayanSMS's own, and the TinapayanRMS product it's made as (<paramref name="RmsProductId"/>),
-/// null for one Production doesn't make, such as a drink bought in.
+/// null for one Production doesn't make, such as a drink purchased in.
 /// </summary>
 public sealed record SalesOrderLineInfo(int ProductId, string ProductCode, string ProductName, string Unit, int? RmsProductId, decimal Quantity);
 

@@ -8,7 +8,7 @@ public sealed class BackupWordsTests
     [Test]
     public void Every_refusal_names_the_app_it_is_said_by()
     {
-        var words = new BackupWords("Bakeshop");
+        var words = new BackupWords("Business");
 
         string[] said =
         [
@@ -16,6 +16,6 @@ public sealed class BackupWordsTests
             words.DatabaseFromLaterVersionText, words.DatabaseNotThisAppsText,
         ];
 
-        said.Should().OnlyContain(text => text.Contains("Bakeshop")).And.OnlyHaveUniqueItems();
+        said.Should().OnlyContain(text => text.Contains("Business")).And.OnlyHaveUniqueItems();
     }
 }

@@ -12,7 +12,7 @@ superseding ADR 0038's filing).
 
 ADR 0024 had every form that moves stock wait for someone other than its raiser to approve it, as TinapayanBMS's paper
 procedure has it. A purchase order went Draft → Submitted → Approved → Placed before anything could come against it, and a
-price confirmed above the one approved went back. In the shop one person raises the orders and receives the goods, and the
+price confirmed above the one approved went back. In the business one person raises the orders and receives the goods, and the
 approval was a second click by the same office. inFlow has no approval: an order is open once it's saved, and its Receive tab
 takes goods straight away.
 
@@ -36,7 +36,7 @@ takes goods straight away.
 - **An order from before, still a draft or waiting for approval, reads as open** (`PurchaseOrderRules.Now`), on the screens,
   in Reorder Stock and in Purchase Order Status, and is stored so at its next save; **a declined one reads as cancelled**: it
   was never sent. A draft never numbered takes nothing until it's saved, which numbers it. No migration changes the data:
-  the shop's one such order was waiting for approval.
+  the business's one such order was waiting for approval.
 - **An app from before still saves**: its Submit (`/purchase-orders/submit`) saves the order, open. Its Approve and Place
   find nothing: every PC is updated with the server.
 - The folders are Open, Completed and Cancelled. A numbered order is still an administrator's to delete while nothing has
@@ -47,7 +47,7 @@ takes goods straight away.
 - An order is a single step from typed to receivable, as inFlow's is. A mistaken order is cancelled, with why, or an
   administrator deletes it.
 - Nobody checks a price before the goods come. The printed order keeps its "Approved by" signature line, for a paper
-  approval where the shop wants one.
+  approval where the business wants one.
 - The Approve right goes with the last form that used it (amended below).
 
 ## Amendment, 2026-12-15: a requisition is typed in from its slip and released at once
@@ -67,7 +67,7 @@ asked, "One form, released at once" and, of TinapayanBMS's requisitions, "Stop t
   `RequisitionsReleasedInOneGo`). The approvals counter no longer counts requisitions.
 - **One from before reads by `RequisitionRules.Now`**: Submitted, Approved or Rejected as a draft, to release or cancel (with
   why; a numbered one isn't deleted), kept with its reason. One partly released is released for the rest, or closed short.
-  Only those count as promised in Reorder Stock and TinapayanBMS's stock. No migration changes the data: the shop has none.
+  Only those count as promised in Reorder Stock and TinapayanBMS's stock. No migration changes the data: the business has none.
   An approver's cut isn't carried over, so one partly released before releases up to what was asked.
 - **An app from before still saves**: its Submit (`/requisitions/submit`) saves the requisition, a draft.
 - **TinapayanBMS's new requisitions are refused** (`ProductionDesk.FileAsync`, 422, saying production's slip is typed in at
@@ -87,7 +87,7 @@ The owner, asked whether wastage and adjustments keep their approval: "Remove th
 - **The Approve right is gone**, with nothing left to approve: `UserAccessRight.CanApprove` (`can_approve`, by migration
   `RemoveApprovals`), `AreaRight.CanApprove`, `AccessRules.CanApprove`/`EnsureCanApprove`/`HasApproval`, `ApprovalRules`,
   Settings → Users' Approve column, and the title bar's count of what waits (`IApprovalQueries`, `/api/v1/approvals`,
-  `ApprovalsWaiting`, `ApprovalsState`, `ApprovalsBadge`). An Approve isn't turned into Edit: the shop's database had no
+  `ApprovalsWaiting`, `ApprovalsState`, `ApprovalsBadge`). An Approve isn't turned into Edit: the business's database had no
   Approve right ticked, and no wastage, adjustment or count sheet.
 
 ## Rejected

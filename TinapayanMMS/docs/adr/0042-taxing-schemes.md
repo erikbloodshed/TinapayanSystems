@@ -20,7 +20,7 @@ price list told TinapayanRMS. inFlow has no tax column on the lines: the order p
   new database, and a master reset, start with **VAT** at 12% and **No Tax** at 0%. One no supplier or order names can be
   deleted; one that's named is made inactive instead.
 - **The order's scheme taxes every line**, on its amount after discount, rounded once (`PurchaseOrderTotals`). The lines
-  lose their VAT column; an exempt item is bought on an order of its own, on No Tax.
+  lose their VAT column; an exempt item is purchased on an order of its own, on No Tax.
 - **The order's Taxing Scheme is picked under its lines**, beside the remarks, while its lines can change. Picking a
   supplier puts the order on the supplier's scheme, or on none when they have none in use (2026-12-23). Beside the picker, a button opens Settings
   on Taxing Schemes over the order, its typing kept; the picker reads the schemes again as Settings closes.
@@ -36,21 +36,21 @@ price list told TinapayanRMS. inFlow has no tax column on the lines: the order p
   migrations coming only from `dotnet ef migrations add`: the generator can drop a column but not say what it meant. Before
   the old columns go, the VAT scheme takes Settings' rate where a row was saved, 0% included; a VAT-registered supplier is put on
   VAT, any other on No Tax; an order with a taxed line on VAT at the rate it kept, any other on No Tax at 0%. An order
-  that mixed taxed and untaxed lines then taxes them all, so its total changes (the shop's database had none).
+  that mixed taxed and untaxed lines then taxes them all, so its total changes (the business's database had none).
 
 ## Consequences
 
 - One tax on an order, the way the owner's suppliers charge it, and one place where its rate is set and changed.
 - An order from before whose lines were partly taxed now taxes them all at its kept rate, so its total changes; the
-  shop's database had none (every line followed the supplier).
+  business's database had none (every line followed the supplier).
 - An exempt item from a VAT-registered supplier can't be on the same order as their taxed goods.
 - The app and MMS Server must be the same version: the order's and the supplier's records change on the wire.
 
 ## Rejected
 
 - **Keeping a tax tick per line, hidden, from the catalog's exception.** A line taxed by something no one sees.
-- **inFlow's two taxes on a scheme, the second compounded.** The shop's suppliers charge one tax.
-- **A shop default scheme with the supplier's VAT tick kept.** Two places say what an order is taxed at.
+- **inFlow's two taxes on a scheme, the second compounded.** The business's suppliers charge one tax.
+- **A business default scheme with the supplier's VAT tick kept.** Two places say what an order is taxed at.
 - **Leaving the data to be set again by hand after the update.** Every supplier would lose its VAT, and an order with no
   taxed line would read as taxed at its kept rate.
 

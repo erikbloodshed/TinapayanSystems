@@ -42,7 +42,7 @@ public interface IRawMaterialPurchaseCostHost : IUndoRecorder
 /// <summary>
 /// A purchased material's cost on the Raw Materials screen (through RawMaterialForm.PurchaseCost; PurchaseCostSetup
 /// draws it): a price per brand and pack, typed straight into the table, each pack holding what its row says,
-/// which price the cost comes from (the dearest, or a brand picked in Basis), the fixed buffered cost on top of
+/// which price the cost comes from (the highest-priced, or a brand picked in Basis), the fixed buffered cost on top of
 /// it and the Cost Buffer % it comes to, with the target buffer it was typed at; and the header's saved costs, in the unit
 /// picked to show them in (Per): the base unit, a standard unit of its kind, or a pack the table prices it in (MeasureChoice).
 /// </summary>
@@ -88,7 +88,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
             () => SelectedBrandPriceRow is not null);
     }
 
-    /// <summary>The form's brand prices, saved or not. The material is costed at the preferred brand's, else the dearest, per base unit.</summary>
+    /// <summary>The form's brand prices, saved or not. The material is costed at the preferred brand's, else the highest-priced, per base unit.</summary>
     public ObservableCollection<BrandPriceRow> BrandPriceRows { get; } = [];
 
     public BrandPriceRow? SelectedBrandPriceRow
@@ -115,7 +115,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     /// <summary>Takes the brand picked out of the table; Save deletes its price.</summary>
     public ScreenCommand RemoveBrandPriceCommand { get; }
 
-    /// <summary>The brand table's Pack choices: the base unit, then every unit of measure it can be bought in.</summary>
+    /// <summary>The brand table's Pack choices: the base unit, then every unit of measure it can be purchased in.</summary>
     public ObservableCollection<PurchaseUnitChoice> PurchaseUnitOptions { get; } = [];
 
     /// <summary>The brand table's Contents unit choices: the base unit, then the standard units of its kind (kg for an ingredient).</summary>
@@ -152,7 +152,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
 
     private string? _editingPreferredBrand;
     /// <summary>
-    /// The brand a purchased material's cost comes from, as Save will keep it: null for the dearest price. The costs
+    /// The brand a purchased material's cost comes from, as Save will keep it: null for the highest price. The costs
     /// and texts below follow it at once, as they follow the table (UpdatePurchaseCostTexts).
     /// </summary>
     public string? EditingPreferredBrand
@@ -167,8 +167,8 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         }
     }
 
-    /// <summary>The Basis picker's choices: the dearest price, then each brand in the table (RebuildCostFromOptions).</summary>
-    public ObservableCollection<CostFromOption> CostFromOptions { get; } = [CostFromOption.Dearest];
+    /// <summary>The Basis picker's choices: the highest price, then each brand in the table (RebuildCostFromOptions).</summary>
+    public ObservableCollection<CostFromOption> CostFromOptions { get; } = [CostFromOption.HighestPriced];
 
     /// <summary>The Basis picker's pick, <see cref="EditingPreferredBrand"/> as one of its choices.</summary>
     public CostFromOption? CostFrom
@@ -192,17 +192,17 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
 
     /// <summary>The buffer has drifted from its target as prices moved: Re-apply Target shows.</summary>
     public bool IsBufferOffTarget =>
-        DearestPurchaseCost is not null
+        HighestPurchaseCost is not null
         && EditingBufferedCost is > 0m
         && RawMaterialRules.IsOffTarget(EditingCostBufferPercent ?? 0m, EditingTargetCostBufferPercent ?? 0m);
 
-    /// <summary>Types the target buffer into the Cost Buffer % box again, which puts it back on top of the dearest brand; one undo step.</summary>
+    /// <summary>Types the target buffer into the Cost Buffer % box again, which puts it back on top of the highest-priced brand; one undo step.</summary>
     public ScreenCommand ReapplyTargetBufferCommand { get; }
 
     /// <summary>
-    /// The Cost Buffer % box. Typing it works the buffered cost out afresh: the dearest brand, as the table now is, with
+    /// The Cost Buffer % box. Typing it works the buffered cost out afresh: the highest-priced brand, as the table now is, with
     /// the percent on top (nothing to work out from while no brand is priced). The other way round, the % follows the
-    /// fixed amount over the dearest brand as prices are typed (UpdatePurchaseCostTexts).
+    /// fixed amount over the highest-priced brand as prices are typed (UpdatePurchaseCostTexts).
     /// </summary>
     public decimal? TypedCostBufferPercent
     {
@@ -211,16 +211,16 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         {
             EditingCostBufferPercent = value;
             EditingTargetCostBufferPercent = value ?? 0m;
-            if (DearestLiveCost() is { } dearest)
+            if (HighestLiveCost() is { } highest)
             {
-                EditingBufferedCost = RawMaterialRules.BufferedCost(dearest, value ?? 0m);
+                EditingBufferedCost = RawMaterialRules.BufferedCost(highest, value ?? 0m);
             }
         }
     }
 
     /// <summary>
     /// Purchased only: the fixed buffered cost per base unit, which brand prices don't move (the Cost Buffer % follows
-    /// them instead). Typed, or worked out from the dearest brand when the percent is typed; a cleared box saves as 0,
+    /// them instead). Typed, or worked out from the highest-priced brand when the percent is typed; a cleared box saves as 0,
     /// which Save then works out afresh from the prices (as for a material's first price).
     /// </summary>
     public decimal? EditingBufferedCost
@@ -258,7 +258,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
 
     /// <summary>
     /// The unit the Buffered Cost box is in, for show only: the buffered cost is kept per base unit. It starts on the pack of
-    /// the price the cost comes from (DearestBrandUnit), follows that pack when its size is retyped, and shows the base unit
+    /// the price the cost comes from (HighestPricedBrandUnit), follows that pack when its size is retyped, and shows the base unit
     /// while its unit isn't offered.
     /// </summary>
     public MeasureChoice? BufferedCostUnit
@@ -283,7 +283,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     /// standard unit or a pack (₱0.0518948/g is ₱1,297.37 a 25 kg bag), and to 4 decimals on the base unit, where a cost is a
     /// fraction of a centavo (₱0.0525/g would otherwise read as ₱0.05/g, and a new material starts there).
     /// What's typed is divided back to the base unit at full precision, so it isn't rounded, and the Cost Buffer % becomes
-    /// what it is over the dearest brand, to the 4 decimals the percent keeps: ₱1,300 a bag over ₱1,250 is 4%.
+    /// what it is over the highest-priced brand, to the 4 decimals the percent keeps: ₱1,300 a bag over ₱1,250 is 4%.
     /// </summary>
     public decimal? EditingBufferedCostInUnit
     {
@@ -297,29 +297,29 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         }
     }
 
-    /// <summary>What the dearest brand comes to per base unit, recalculated as the table is typed into, e.g. "0.0372".</summary>
+    /// <summary>What the highest-priced brand comes to per base unit, recalculated as the table is typed into, e.g. "0.0372".</summary>
     public string PurchaseCostText
     {
         get;
         private set => RaiseAndSetIfChanged(ref field, value);
     } = "—";
 
-    /// <summary>What EditingBufferedCost comes to over the dearest brand, e.g. "0.0391/g is 5.11% over the highest price's 0.0372/g.", or empty while unpriced.</summary>
+    /// <summary>What EditingBufferedCost comes to over the highest-priced brand, e.g. "0.0391/g is 5.11% over the highest price's 0.0372/g.", or empty while unpriced.</summary>
     public string PurchaseBufferedCostText
     {
         get;
         private set => RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
-    /// <summary>Set while the dearest brand costs more per base unit than EditingBufferedCost, so the buffer has been eaten up; empty otherwise.</summary>
+    /// <summary>Set while the highest-priced brand costs more per base unit than EditingBufferedCost, so the buffer has been eaten up; empty otherwise.</summary>
     public string BufferedCostWarningText
     {
         get;
         private set => RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
-    /// <summary>The dearest brand per base unit as the table is typed into, which the buffer percent goes on top of; null while unpriced.</summary>
-    public decimal? DearestPurchaseCost
+    /// <summary>The highest-priced brand per base unit as the table is typed into, which the buffer percent goes on top of; null while unpriced.</summary>
+    public decimal? HighestPurchaseCost
     {
         get;
         private set => RaiseAndSetIfChanged(ref field, value);
@@ -436,7 +436,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     /// standard unit holding as much (a price per kilogram is the kilogram). The base unit for a price per base unit, and
     /// while unpriced.
     /// </summary>
-    public MeasureChoice DearestBrandUnit()
+    public MeasureChoice HighestPricedBrandUnit()
     {
         var priced = BrandPriceRows.Where(r => r.CostPerBaseUnit is not null).ToList();
         var costed = CostBrandIndex(priced) is { } source ? PackChoiceOf(priced[source]) : null;
@@ -449,27 +449,27 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
     private MeasureChoice? PackChoiceOf(BrandPriceRow row) => MeasureChoice.OfPack(row, _unitsOfMeasure, _host.BaseUnitAbbreviation);
 
     /// <summary>
-    /// What Save costs the material at per base unit, as the table now is: the preferred brand's price, else the dearest
+    /// What Save costs the material at per base unit, as the table now is: the preferred brand's price, else the highest-priced
     /// (RawMaterialRules.FindCostBrandPrice); null while unpriced.
     /// </summary>
-    private decimal? DearestLiveCost()
+    private decimal? HighestLiveCost()
     {
         var priced = BrandPriceRows.Where(r => r.CostPerBaseUnit is not null).ToList();
         return CostBrandIndex(priced) is { } source ? priced[source].CostPerBaseUnit : null;
     }
 
-    /// <summary>The row of <paramref name="priced"/> the cost comes from: the preferred brand's, else the dearest.</summary>
+    /// <summary>The row of <paramref name="priced"/> the cost comes from: the preferred brand's, else the highest-priced.</summary>
     private int? CostBrandIndex(IReadOnlyList<BrandPriceRow> priced) =>
         RawMaterialRules.FindCostBrandPrice(
             [.. priced.Select(r => (r.Brand, r.Price!.Value, r.Quantity))], EditingPreferredBrand);
 
     /// <summary>
-    /// The Basis picker's choices as the table now is: the dearest price, each named brand once, and the one preferred
+    /// The Basis picker's choices as the table now is: the highest price, each named brand once, and the one preferred
     /// still, saying so, when its prices have gone.
     /// </summary>
     private void RebuildCostFromOptions()
     {
-        List<CostFromOption> choices = [CostFromOption.Dearest];
+        List<CostFromOption> choices = [CostFromOption.HighestPriced];
         foreach (var brand in BrandPriceRows.Select(r => RawMaterialRules.NormalizeBrand(r.Brand)).OfType<string>())
         {
             if (!choices.Any(c => c.Is(brand)))
@@ -540,7 +540,7 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         || string.Equals(unit.Abbreviation, BaseUnitText.AbbreviationOf(_host.EditingType, _host.EditingBaseUnit), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The summary of the table: the dearest brand per base unit, as Save will cost the material, and what the fixed
+    /// The summary of the table: the highest-priced brand per base unit, as Save will cost the material, and what the fixed
     /// buffered cost comes to over it.
     /// </summary>
     public void UpdatePurchaseCostTexts()
@@ -555,9 +555,9 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
         RaisePropertyChanged(nameof(EditingBufferedCostInUnit));
 
         var priced = BrandPriceRows.Where(r => r.CostPerBaseUnit is not null).ToList();
-        if (CostBrandIndex(priced) is not { } dearest)
+        if (CostBrandIndex(priced) is not { } highest)
         {
-            DearestPurchaseCost = null;
+            HighestPurchaseCost = null;
             PurchaseCostText = "—";
             PurchaseBufferedCostText = string.Empty;
             BufferedCostWarningText = string.Empty;
@@ -565,26 +565,26 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
             return;
         }
 
-        var cost = priced[dearest].CostPerBaseUnit!.Value;
+        var cost = priced[highest].CostPerBaseUnit!.Value;
         var unit = BufferedCostUnit?.Abbreviation ?? _host.BaseUnitAbbreviation;
 
-        // What the cost comes from, as the texts name it: the brand picked in Basis while it has a price, else the dearest.
+        // What the cost comes from, as the texts name it: the brand picked in Basis while it has a price, else the highest-priced.
         var isPreferred = RawMaterialRules.IsBrandPriced(priced.Select(r => r.Brand), EditingPreferredBrand);
-        var costedName = RawMaterialRules.NormalizeBrand(priced[dearest].Brand);
+        var costedName = RawMaterialRules.NormalizeBrand(priced[highest].Brand);
         var source = isPreferred ? costedName! : "the highest price";
-        DearestPurchaseCost = cost;
+        HighestPurchaseCost = cost;
         PurchaseCostText = $"{cost:N4}";
         if (EditingBufferedCost is > 0 and var buffered)
         {
             var over = RawMaterialRules.CostBufferPercentOf(cost, buffered);
-            // The % box is what the fixed amount now comes to over the dearest brand, so a price change moves the % while
+            // The % box is what the fixed amount now comes to over the highest-priced brand, so a price change moves the % while
             // the amount stays put. Held to the 0-100 the box, the validator and the
             // check constraint allow, so a buffer that's gone (or more than double) pins it; the line below and the
             // warning say where it really stands. Typing the % still works the other way, through TypedCostBufferPercent.
             EditingCostBufferPercent = Math.Clamp(Math.Round(over, 4, MidpointRounding.ToEven), 0m, 100m);
             PurchaseBufferedCostText = $"{FormatInBufferedCostUnit(buffered)}/{unit} is {over:0.##}% over {source}'s {FormatInBufferedCostUnit(cost)}/{unit}.";
             // Compared to the 4 places costs per base unit are shown to: a saved buffered cost comes back cut to its
-            // column's 20 places, so a repeating one (170/240) would otherwise read as a hair under an unchanged dearest brand.
+            // column's 20 places, so a repeating one (170/240) would otherwise read as a hair under an unchanged highest-priced brand.
             BufferedCostWarningText = Math.Round(buffered, 4, MidpointRounding.AwayFromZero) < Math.Round(cost, 4, MidpointRounding.AwayFromZero)
                 ? $"{char.ToUpperInvariant(source[0])}{source[1..]} now costs more than the buffered cost. Type the Cost Buffer % again to restore the buffer."
                 : string.Empty;
@@ -662,6 +662,6 @@ public sealed class RawMaterialPurchaseCost : ObservableState, IBrandPriceRowHos
 
     decimal? IBrandPriceRowHost.BufferedCostPerBaseUnit =>
         EditingBufferedCost is > 0 ? EditingBufferedCost
-        : DearestLiveCost() is { } cost ? RawMaterialRules.BufferedCost(cost, EditingCostBufferPercent ?? 0m)
+        : HighestLiveCost() is { } cost ? RawMaterialRules.BufferedCost(cost, EditingCostBufferPercent ?? 0m)
         : null;
 }

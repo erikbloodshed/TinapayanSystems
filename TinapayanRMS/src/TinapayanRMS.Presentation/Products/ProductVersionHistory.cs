@@ -199,7 +199,7 @@ public sealed class ProductVersionHistory : ObservableState
     private IReadOnlyList<string> _changes = [];
     /// <summary>
     /// What changed, one line each: the product's changes (ProductVersionRules.Changes), then the business's figures it was priced
-    /// with that changed between them (ProductVersionRules.ShopChanges), which move its price too.
+    /// with that changed between them (ProductVersionRules.BusinessChanges), which move its price too.
     /// </summary>
     public IReadOnlyList<string> Changes
     {
@@ -208,7 +208,7 @@ public sealed class ProductVersionHistory : ObservableState
     }
 
     private static IReadOnlyList<string> ChangesBetween(ProductVersionContent older, ProductVersionContent newer) =>
-        [.. ProductVersionRules.Changes(older, newer), .. ProductVersionRules.ShopChanges(older, newer)];
+        [.. ProductVersionRules.Changes(older, newer), .. ProductVersionRules.BusinessChanges(older, newer)];
 
     private string _changesCaption = string.Empty;
     /// <summary>What <see cref="Changes"/> compares, or why there's nothing to list.</summary>

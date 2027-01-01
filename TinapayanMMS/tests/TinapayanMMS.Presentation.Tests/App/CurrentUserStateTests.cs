@@ -17,7 +17,7 @@ public class CurrentUserStateTests
     [Arguments(null, "Warehouse")]
     [Arguments(3, "Warehouse")]
     [Arguments(9, "Warehouse")]
-    public void A_users_own_active_default_comes_first_then_the_shops(int? own, string expected)
+    public void A_users_own_active_default_comes_first_then_the_business_default(int? own, string expected)
     {
         var user = new CurrentUserState();
         user.Set(new SignedInUser(5, "ben", "Ben", false, [], own));

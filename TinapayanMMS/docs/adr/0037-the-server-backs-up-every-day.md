@@ -13,7 +13,7 @@ came: its data had gone days without one, with the warehouse's stock about to be
 - **The server takes the day's backup**, not the apps: it's always on, and the only thing that reaches the database
   (`Backups/DailyBackups`, a hosted service, over `UseCases/Accounts/BackupRounds`). A round as it starts, and one every
   hour: the day's backup if there's none yet, its copy to a second folder, PostgreSQL's statistics, and once a week the newest
-  restored into a scratch database to prove it would be. All that is the shop's apps' own `AutomaticBackups`, in the
+  restored into a scratch database to prove it would be. All that is the business's apps' own `AutomaticBackups`, in the
   repository's `Shared/`. The newest 14 daily backups are kept.
 - **Only the installed service does it**, unless `Backups:Daily` says otherwise, so a developer's server or a test's takes none.
 - **What it keeps is in `backups.json`, beside `server.json`**: the second folder, the backups it took with what each held

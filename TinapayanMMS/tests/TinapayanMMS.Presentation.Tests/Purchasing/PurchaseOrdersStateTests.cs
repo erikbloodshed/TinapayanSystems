@@ -1509,7 +1509,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
     private sealed record World(ServiceProvider Buyer, SignedInUser BuyerUser, int Flour, int Sack = 0, int Mills = 0);
 
-    // Flour bought in sacks from Mills Co, kept at the warehouse.
+    // Flour purchased in sacks from Mills Co, kept at the warehouse.
     private async Task<World> WorldAsync()
     {
         var buyerUser = await SeedUserAsync("buyer", rights:

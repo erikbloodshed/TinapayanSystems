@@ -61,7 +61,7 @@ public class ProductPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
     [Test]
     public async Task A_deleted_product_takes_the_customers_prices_for_it_and_one_already_gone_is_no_failure()
     {
-        var (pandesal, ensaymada, business, _) = await AddShopAsync();
+        var (pandesal, ensaymada, business, _) = await AddBusinessAsync();
         var products = Products();
 
         await products.DeleteAsync(pandesal.Id, Cancellation);

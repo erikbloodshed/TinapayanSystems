@@ -39,11 +39,11 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0027](0027-purchasing-inflows-way.md) | Purchase orders inFlow's way: discount and VAT, receiving and returns on the order | Accepted 2026-12-10; its VAT by 0042; its RRs and RTVs by 0045 |
 | [0028](0028-master-reset.md) | A master reset: everything back as on the day MMS was installed, but the administrator who asks | Accepted 2026-12-10 |
 | [0029](0029-a-setup-of-our-own.md) | A setup of our own: one TinapayanMMS-Setup.exe that installs what a PC lacks | Superseded by 0031 on 2026-12-10, but for the postgres password |
-| [0030](0030-mms-server-answers-on-the-shops-network.md) | MMS Server answers who's there on the shop's network | Accepted 2026-12-10 |
+| [0030](0030-mms-server-answers-on-the-business-network.md) | MMS Server answers who's there on the business's network | Accepted 2026-12-10 |
 | [0031](0031-a-terminal-setup-with-its-own-rollback.md) | A terminal setup of our own, with its own rollback, and no WiX | Accepted 2026-12-10, amended 2026-12-23 |
 | [0032](0032-no-ci-checks-on-the-developers-pc.md) | No CI: the checks run on the developer's PC before a push | Accepted 2026-12-11; superseded by the repository's 0009 and 0010 |
 | [0033](0033-shared-projects-below-the-layers.md) | The repository's shared projects, below the app's layers | Accepted 2026-12-12 |
-| [0034](0034-the-setup-the-shops-apps-share.md) | The setup the shop's apps share | Accepted |
+| [0034](0034-the-setup-the-apps-share.md) | The setup the business's apps share | Accepted |
 | [0035](0035-the-screens-base-is-shared.md) | What the screens' states are built on is shared | Accepted 2026-12-13 |
 | [0036](0036-the-components-are-shared.md) | The components, the page scripts and the window are shared | Accepted 2026-12-13 |
 | [0037](0037-the-server-backs-up-every-day.md) | MMS Server backs the data up every day by itself | Accepted 2026-12-13 |
@@ -56,7 +56,7 @@ or TinapayanBMS's. They name the other repository's record in words, never by li
 | [0044](0044-a-standard-unit-changes-with-a-conversion.md) | An item's standard unit changes with a conversion | Accepted 2026-12-17; the suppliers' packs and prices by 0052 |
 | [0045](0045-receiving-on-the-order-with-no-number.md) | Receiving and returns are lines on the purchase order, settled by Save, with no number of their own | Accepted 2026-12-18; a non-stocked item's lines by 0047; a return from a place, not a lot, by 0049; the Return tab by 0050; no day still to come 2026-12-23 |
 | [0046](0046-items-are-named-not-coded.md) | An item is named, not coded | Accepted 2026-12-19 |
-| [0047](0047-stocked-and-non-stocked-items.md) | Stocked and non-stocked items: one bought and released with no stock kept | Accepted 2026-12-19; its lines marked by 0049 |
+| [0047](0047-stocked-and-non-stocked-items.md) | Stocked and non-stocked items: one purchased and released with no stock kept | Accepted 2026-12-19; its lines marked by 0049 |
 | [0048](0048-an-items-storage-table-posts-an-adjustment.md) | An item's Storage table, typed into, posts an adjustment with its save | Accepted 2026-12-19; to a place, with no lot, by 0049 |
 | [0049](0049-stock-is-kept-by-place.md) | Stock is kept by place, with no lots or expiry | Accepted 2026-12-19 |
 | [0050](0050-material-transfers-and-one-returns-view.md) | Material transfers and one Returns view: drafts settled by Transfer and Return, locked until Reopen | Accepted 2026-12-20; a transfer's costs by 0061, its lines' day by 0062, its slip's number by 0063 |

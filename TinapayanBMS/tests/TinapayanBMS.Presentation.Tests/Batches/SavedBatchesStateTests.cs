@@ -32,7 +32,7 @@ public class SavedBatchesStateTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task A_new_batch_is_saved_with_its_mix_multiplier_and_products_and_laid_out_in_kits_and_shares() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopAsync();
+        var view = await BusinessAsync();
         var form = await SavedAsync(view, "Rolls", 2m, PlainRoll, UbeRoll);
 
         (form.SuccessMessage, form.TabTitle, form.HasUnsavedChanges, form.CanPickRecipe).Should().Be(("Rolls was saved.", "Rolls", false, false));
@@ -53,7 +53,7 @@ public class SavedBatchesStateTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task The_mix_picked_names_the_batch_and_is_one_undo_step() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopAsync();
+        var view = await BusinessAsync();
         await view.NewCommand.ExecuteAsync();
         var form = view.Form!;
 
@@ -73,7 +73,7 @@ public class SavedBatchesStateTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task A_product_another_saved_batch_of_the_mix_holds_is_shown_but_not_ticked() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopAsync();
+        var view = await BusinessAsync();
         await SavedAsync(view, "Rolls", 1m, UbeRoll);
         await view.NewCommand.ExecuteAsync();
         var form = view.Form!;
@@ -89,7 +89,7 @@ public class SavedBatchesStateTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task A_product_that_no_longer_uses_the_mix_is_said_and_refused_at_Save_until_unticked() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopAsync();
+        var view = await BusinessAsync();
         await new SavedBatchRepository(CreateDbContextFactory()).SaveAsync(
             new SavedBatch
             {
@@ -120,7 +120,7 @@ public class SavedBatchesStateTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task Print_Kit_Sheet_asks_for_the_kits_then_each_products_share_with_its_kits() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopAsync();
+        var view = await BusinessAsync();
         var form = await SavedAsync(view, "Rolls", 2m, PlainRoll, UbeRoll);
         KitSheet? printed = null;
         using var _ = view.PrintRequests.Subscribe(sheet => printed = sheet);
@@ -139,7 +139,7 @@ public class SavedBatchesStateTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task A_save_over_another_pcs_is_refused() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopAsync();
+        var view = await BusinessAsync();
         var form = await SavedAsync(view, "Rolls", 1m, PlainRoll);
         var repository = new SavedBatchRepository(CreateDbContextFactory());
         var other = (await repository.GetAllAsync(Cancellation)).Single();
@@ -156,7 +156,7 @@ public class SavedBatchesStateTests(DatabaseFixture fixture) : PersistenceTestBa
     /// Main and Wet; the Sweet Dough (flour, and water in Wet) for a plain roll, and with ube flavour (in Wet too) for an
     /// ube roll and bun; and an Ube Filling for a tart.
     /// </summary>
-    private async Task<SavedBatchesState> ShopAsync()
+    private async Task<SavedBatchesState> BusinessAsync()
     {
         await AddGroupAsync("Main", 0);
         var wet = await AddGroupAsync("Wet", 1);

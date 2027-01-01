@@ -41,7 +41,7 @@ public class SalesSettingsStateTests(DatabaseFixture fixture) : PersistenceTestB
     });
 
     [Test]
-    public Task Opening_the_tab_puts_the_shops_date_format_in_use() => UiThread.RunAsync(async () =>
+    public Task Opening_the_tab_puts_the_business_date_format_in_use() => UiThread.RunAsync(async () =>
     {
         try
         {

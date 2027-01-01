@@ -1,7 +1,7 @@
 namespace TinapayanRMS.ApplicationCore.Rules;
 
 /// <summary>
-/// Conversions between a unit a raw material is bought or used in (a pack, a standard unit) and its base unit (grams for
+/// Conversions between a unit a raw material is purchased or used in (a pack, a standard unit) and its base unit (grams for
 /// an ingredient). A null factor means the quantity or price is already in the base unit.
 /// </summary>
 public static class UnitConversionRules

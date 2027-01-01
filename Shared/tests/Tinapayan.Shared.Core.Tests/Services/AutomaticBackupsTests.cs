@@ -13,7 +13,7 @@ namespace Tinapayan.Shared.Core.Tests.Services;
 /// </summary>
 public sealed class AutomaticBackupsTests : IDisposable
 {
-    private const string Database = "bakeshop";
+    private const string Database = "business";
 
     private static readonly DateTime Today = new(2026, 10, 29, 9, 0, 0);
 

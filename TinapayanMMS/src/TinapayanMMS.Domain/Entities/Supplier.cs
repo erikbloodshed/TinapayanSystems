@@ -1,7 +1,7 @@
 namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
-/// Someone the warehouse buys from (the Suppliers screen). TinapayanRMS keeps its own suppliers for costing and doesn't
+/// Someone the warehouse purchases from (the Suppliers screen). TinapayanRMS keeps its own suppliers for costing and doesn't
 /// serve them, so MMS keeps these. A supplier who isn't used any more is made inactive, never deleted, so a receipt keeps
 /// who it came from. Its catalog (what it sells and in what pack) comes with the items it names.
 /// </summary>

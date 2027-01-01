@@ -214,7 +214,7 @@
         }
     };
 
-    // What's still to make: the quantity, "+20 extra" over the orders, or "Done"; nothing for a product bought in.
+    // What's still to make: the quantity, "+20 extra" over the orders, or "Done"; nothing for a product purchased in.
     private static string StillText(ProductionProductRow product) =>
         !product.IsMadeHere ? string.Empty
         : product.StillToMake > 0m ? ReportsState.Quantity(product.StillToMake)

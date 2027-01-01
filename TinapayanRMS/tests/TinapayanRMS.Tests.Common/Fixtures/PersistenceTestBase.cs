@@ -55,14 +55,14 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
         CreateBrandPriceRepository().SetAsync(rawMaterialId, [new RawMaterialBrandPrice { Price = price }], Cancellation);
 
     /// <summary>
-    /// Prices an ingredient at a single, unnamed brand bought by the kilogram (₱90 a kilogram is ₱0.09 a gram), replacing
+    /// Prices an ingredient at a single, unnamed brand purchased by the kilogram (₱90 a kilogram is ₱0.09 a gram), replacing
     /// any it had. The cost cascades.
     /// </summary>
     protected async Task SetKilogramPriceAsync(int ingredientId, decimal pricePerKilogram) =>
         await SetPackPriceAsync(ingredientId, await GetOrCreateUnitOfMeasureAsync("kilogram", "kg"), 1000m, pricePerKilogram);
 
     /// <summary>
-    /// Prices a purchased material at a single, unnamed brand bought in a pack of <paramref name="packUnitOfMeasureId"/>
+    /// Prices a purchased material at a single, unnamed brand purchased in a pack of <paramref name="packUnitOfMeasureId"/>
     /// holding <paramref name="baseUnitsPerPack"/> base units, replacing any it had. The cost cascades.
     /// </summary>
     protected Task SetPackPriceAsync(int rawMaterialId, int packUnitOfMeasureId, decimal baseUnitsPerPack, decimal price) =>

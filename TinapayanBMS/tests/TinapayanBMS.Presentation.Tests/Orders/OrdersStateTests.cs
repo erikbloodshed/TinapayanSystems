@@ -31,7 +31,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     [Test]
     public Task A_new_order_starts_received_now_from_the_main_store_and_is_saved() => UiThread.RunAsync(async () =>
     {
-        var (view, main) = await ShopAsync();
+        var (view, main) = await BusinessAsync();
         var form = await NewOrderAsync(view);
 
         (form.Status, form.StoreId, form.ReceivedAt, form.Kind, form.TabTitle).Should().Be((OrderStatus.Received, main.Id, Now, OrderKind.SalesOrder, "New order"));
@@ -48,7 +48,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     [Test]
     public Task The_checks_show_as_its_typed_and_a_failing_one_stops_acceptance() => UiThread.RunAsync(async () =>
     {
-        var (view, _) = await ShopAsync();
+        var (view, _) = await BusinessAsync();
         await RulesAsync(new ProductRule { RmsProductId = Pandesal, CachedName = "Pandesal", MinimumNoticeHours = 48 });
         var form = await NewOrderAsync(view);
         await FillAsync(form, "SO-1", (Pandesal, 40m));
@@ -75,7 +75,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     [Test]
     public Task A_high_risk_order_over_qas_limit_waits_for_qas_decision() => UiThread.RunAsync(async () =>
     {
-        var (view, _) = await ShopAsync();
+        var (view, _) = await BusinessAsync();
         await RulesAsync(new ProductRule { RmsProductId = CreamPuff, CachedName = "Cream Puff", IsHighRisk = true, MaxPerDay = 100m, StorageInstructions = "Keep chilled." });
         var form = await NewOrderAsync(view);
         await FillAsync(form, "SO-2", (CreamPuff, 150m));
@@ -104,7 +104,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     [Test]
     public Task An_alternative_is_offered_then_agreed_to_and_accepted() => UiThread.RunAsync(async () =>
     {
-        var (view, _) = await ShopAsync();
+        var (view, _) = await BusinessAsync();
         var form = await SavedOrderAsync(view, "SO-3", (Pandesal, 500m));
         using var asking = form.AskText.RegisterHandler(ask => ask.SetOutput("300 on Saturday, 200 on Sunday"));
 
@@ -127,7 +127,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     [Test]
     public Task Not_accepted_asks_the_reason_and_closes_it_and_cancelling_does_nothing() => UiThread.RunAsync(async () =>
     {
-        var (view, _) = await ShopAsync();
+        var (view, _) = await BusinessAsync();
         var form = await SavedOrderAsync(view, "SO-4", (Pandesal, 40m));
         string? answer = null;
         using var asking = form.AskText.RegisterHandler(ask => ask.SetOutput(answer));
@@ -149,7 +149,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     [Test]
     public Task A_change_after_acceptance_is_a_new_order_that_replaces_it_once_accepted() => UiThread.RunAsync(async () =>
     {
-        var (view, _) = await ShopAsync();
+        var (view, _) = await BusinessAsync();
         var original = await SavedOrderAsync(view, "SO-5", (Pandesal, 40m));
         await original.AcceptCommand.ExecuteAsync();
         var originalId = original.EditingId;
@@ -171,7 +171,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     [Test]
     public Task An_accepted_order_is_released() => UiThread.RunAsync(async () =>
     {
-        var (view, _) = await ShopAsync();
+        var (view, _) = await BusinessAsync();
         var form = await SavedOrderAsync(view, "SO-6", (Pandesal, 40m));
         await form.AcceptCommand.ExecuteAsync();
 
@@ -183,7 +183,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     [Test]
     public Task A_save_over_another_pcs_is_refused_and_what_is_typed_stays() => UiThread.RunAsync(async () =>
     {
-        var (view, _) = await ShopAsync();
+        var (view, _) = await BusinessAsync();
         var form = await SavedOrderAsync(view, "SO-7", (Pandesal, 40m));
         var repository = new ProductionOrderRepository(CreateDbContextFactory());
         var other = await repository.GetAsync(form.EditingId, Cancellation);
@@ -200,7 +200,7 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     [Test]
     public Task Only_an_order_being_checked_can_be_deleted() => UiThread.RunAsync(async () =>
     {
-        var (view, _) = await ShopAsync();
+        var (view, _) = await BusinessAsync();
         var form = await SavedOrderAsync(view, "SO-8", (Pandesal, 40m));
         view.ConfirmDelete.RegisterHandler(context => context.SetOutput(true));
 
@@ -210,9 +210,9 @@ public class OrdersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         view.List.Rows.Should().BeEmpty();
     });
 
-    private async Task<(OrdersState View, Store Main)> ShopAsync()
+    private async Task<(OrdersState View, Store Main)> BusinessAsync()
     {
-        await AddShopStaffAsync();
+        await AddBusinessStaffAsync();
         var main = await AddStoreAsync("Main Store");
         await AddStoreAsync("Branch 2");
         await AddRecipeProductAsync(Pandesal, "Pandesal");

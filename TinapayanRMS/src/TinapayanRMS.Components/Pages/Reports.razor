@@ -191,7 +191,7 @@
         new("Type", r => r.Type) { Filters = true },
         new("Category", r => r.Category) { Filters = true },
         new("Per", r => r.Per) { CssClass = "col-per" },
-        FigureColumn.Rate<CostBufferRow>("Brand Cost", r => r.DearestCost),
+        FigureColumn.Rate<CostBufferRow>("Brand Cost", r => r.HighestCost),
         FigureColumn.Rate<CostBufferRow>("Buffered Cost", r => r.BufferedCost),
         FigureColumn.Money<CostBufferRow>("Buffer %", r => r.BufferPercent),
         FigureColumn.Money<CostBufferRow>("Target %", r => r.TargetPercent),

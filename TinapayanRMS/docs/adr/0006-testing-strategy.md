@@ -17,14 +17,14 @@ without repositories (ADR 0002), so they're slow to run and few sequences get tr
 
 ## Decision
 
-Each layer is tested where it's cheapest to test it well:
+Each layer is tested where it's lowest-priced to test it well:
 
 | Level | What | How |
 |---|---|---|
 | Rules and drafts | `*Rules`, validators, and ADR 0002's drafts | Plain unit tests, no database, no UI thread |
 | Drafts' invariants | Random sequences of edits, loads (with and without changes saved elsewhere), undos, redos, saves and tab switches | Model-based tests with a property-testing library (CsCheck), checking that undoing every step gives back the record as loaded; that the dirty check always equals "differs from what was saved"; that a load that finds nothing new changes neither the form nor whether it's dirty; that undo and redo across a load keep what the load brought |
 | Use cases and repositories | The editors and query services, the repositories, the cost cascade | On PostgreSQL, through the existing fixtures |
-| Costing | Every product's figures from an anonymized copy of the shop's data | The golden master (Mcp.Tests), as now |
+| Costing | Every product's figures from an anonymized copy of the business's data | The golden master (Mcp.Tests), as now |
 | Screens | A form or a view over fakes of its editor's interface | Presentation.Tests, on `UiThread`, without a database once its screen has moved |
 | Components | Drawing, binding, keys | bUnit (Components.Tests), as now |
 | The architecture | Layers, data access, sizes, numbers, rounding | Components.Tests' `Architecture/` (ADR 0004) |
@@ -40,7 +40,7 @@ needing an administrator and each leaving the PC changed. `Setup.Tests` fakes th
 faked elsewhere. Folders, the registry (under the test's own `HKEY_CURRENT_USER` key) and PostgreSQL (the project's own
 databases) are real. The rollback is tested by failing each step in turn and comparing what's left with what was there
 before. The four fakes are checked against the real thing on a test copy of the install on the developer's PC
-(`--test-instance`), never the shop's.
+(`--test-instance`), never the business's.
 
 ## Consequences
 

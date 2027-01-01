@@ -207,7 +207,7 @@ public class PurchaseOrderFormUndoTests
     private sealed record Redo : Step;
 
     /// <summary>
-    /// Purchasing's use cases with nothing saved: flour bought in sacks, sugar, two suppliers, one with a price and the other
+    /// Purchasing's use cases with nothing saved: flour purchased in sacks, sugar, two suppliers, one with a price and the other
     /// registered for VAT, two places, sugar's price last ordered at, and VAT at 12% and at 5%.
     /// </summary>
     private sealed class InMemoryOrders : IPurchaseOrderQueries, IPurchaseOrderEditor, IPurchaseOrderStockEditor

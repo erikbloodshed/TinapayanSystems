@@ -115,7 +115,7 @@ public class AllAppsTests
     }
 
     [Test]
-    public void The_list_of_the_shops_apps_is_what_their_own_setups_say_and_take()
+    public void The_list_of_the_business_apps_is_what_their_own_setups_say_and_take()
     {
         var root = Root();
         using var json = File.OpenRead(Path.Combine(root, "installer", AppList.FileName));

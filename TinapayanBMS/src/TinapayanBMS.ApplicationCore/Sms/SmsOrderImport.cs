@@ -230,10 +230,10 @@ public sealed class SmsOrderImport(ISmsOrderSource sms, IProductionOrderReposito
             parts.Add(order.Notes.Trim());
         }
 
-        var bought = order.Lines.Where(l => l.RmsProductId is null).Select(l => l.ProductName).ToList();
-        if (bought.Count > 0)
+        var purchased = order.Lines.Where(l => l.RmsProductId is null).Select(l => l.ProductName).ToList();
+        if (purchased.Count > 0)
         {
-            parts.Add($"Not made in-house: {string.Join(", ", bought)}.");
+            parts.Add($"Not made in-house: {string.Join(", ", purchased)}.");
         }
 
         return parts.Count == 0 ? null : Clip(string.Join(" ", parts), ProductionOrder.TextMaxLength);

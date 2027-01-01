@@ -140,7 +140,7 @@ public sealed class ItemRepository(IDbContextFactory<TinapayanMMSDbContext> dbCo
             return;
         }
 
-        // A price of the unit the item is bought in stays the price of one, whatever it holds now, as an item's save has it.
+        // A price of the unit the item is purchased in stays the price of one, whatever it holds now, as an item's save has it.
         var item = await dbContext.Items.AsNoTracking().SingleAsync(i => i.Id == itemId, cancellationToken);
         var price = latest.Line.UnitId == (item.PurchasingUnitId ?? item.StandardUnitId) ? latest.Line.UnitPrice
             : UnitConversionRules.Rescale(latest.Line.UnitPrice, latest.Line.UomFactor, item.PurchasingFactor ?? 1m);

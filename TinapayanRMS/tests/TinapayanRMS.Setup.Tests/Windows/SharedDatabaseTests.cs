@@ -17,7 +17,7 @@ namespace TinapayanRMS.Setup.Tests.Windows;
 public class SharedDatabaseTests(ScratchPostgres server) : IDisposable
 {
     private const string Database = "tinapayan";
-    private const string OwnDatabase = "bakeshop";
+    private const string OwnDatabase = "business";
     private const string Role = "tinapayanrms";
     private const string Reader = "tinapayanrms_reader";
     private const string OtherRole = "tinapayansms";
@@ -207,7 +207,7 @@ public class SharedDatabaseTests(ScratchPostgres server) : IDisposable
 
     /// <summary>A name the business chose: the database is the app's own, made by setup, copied whole and updated.</summary>
     [Test]
-    public async Task A_database_the_shop_named_is_the_apps_to_copy_and_the_reader_reads_it()
+    public async Task A_database_the_business_named_is_the_apps_to_copy_and_the_reader_reads_it()
     {
         var steps = new ITransactionStep[]
         {
@@ -255,8 +255,8 @@ public class SharedDatabaseTests(ScratchPostgres server) : IDisposable
     /// </summary>
     [Test]
     [Arguments("", "off")]
-    [Arguments("COMMENT ON DATABASE bakeshop IS 'Moved into tinapayan'", "on")]
-    [Arguments("COMMENT ON DATABASE bakeshop IS 'The business''s'", "off")]
+    [Arguments("COMMENT ON DATABASE business IS 'Moved into tinapayan'", "on")]
+    [Arguments("COMMENT ON DATABASE business IS 'The business''s'", "off")]
     public async Task A_move_put_back_opens_the_old_database_again_unless_its_data_had_left_before(string before, string readOnlyAfter)
     {
         await Sql(As(Role), "postgres", $"CREATE DATABASE {OwnDatabase}");

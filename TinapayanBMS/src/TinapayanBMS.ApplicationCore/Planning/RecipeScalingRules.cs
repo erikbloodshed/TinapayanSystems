@@ -56,7 +56,7 @@ public static class RecipeScalingRules
     public static decimal BatchesToMake(decimal ratio, bool halfBatches) => halfBatches ? HalfBatches(ratio) : WholeBatches(ratio);
 
     /// <summary>
-    /// The whole purchase units to buy for <paramref name="baseQuantity"/>: 30,000 g of flour in 25,000 g sacks is 2 sacks.
+    /// The whole purchase units to purchase for <paramref name="baseQuantity"/>: 30,000 g of flour in 25,000 g sacks is 2 sacks.
     /// Rounded up as batches are, so an exact multiple isn't one more, and 1 g of it is still a sack.
     /// </summary>
     public static decimal UnitsToBuy(decimal baseQuantity, decimal baseUnitsPerUnit) =>

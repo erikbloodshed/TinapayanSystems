@@ -27,7 +27,7 @@ return are reopened (ADR 0050), and the next Transfer or Return moves only what 
 ## Consequences
 
 - A wrong count is corrected on its own sheet. The Stock Card shows each posting on its day, a correction marked as one.
-- A correction can be refused: what it takes out must still be there, unless the shop allows negative stock (ADR 0022).
+- A correction can be refused: what it takes out must still be there, unless the business allows negative stock (ADR 0022).
 - Wastage, adjustments and stock transfers still never change once posted. The other forms lost their tiles the same day (the
   build plan's log).
 

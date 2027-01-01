@@ -156,7 +156,7 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     /// </summary>
     private async Task TomorrowsOrdersAsync()
     {
-        var (pandesal, ensaymada, business, senior) = await AddShopAsync();
+        var (pandesal, ensaymada, business, senior) = await AddBusinessAsync();
         var orders = new SalesOrderRepository(CreateDbContextFactory(), _clock);
         var kainan = Order(business, Today, SalesOrderStatus.Confirmed, Line(pandesal, 300m, 4.5m));
         var ensaymadas = Line(ensaymada, 12m, 35m);
@@ -183,7 +183,7 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     /// </summary>
     private async Task SalesAsync()
     {
-        var (pandesal, ensaymada, business, senior) = await AddShopAsync();
+        var (pandesal, ensaymada, business, senior) = await AddBusinessAsync();
         var orders = new SalesOrderRepository(CreateDbContextFactory(), _clock);
         await orders.SaveAsync(Order(business, Today, SalesOrderStatus.Confirmed, Line(pandesal, 100m, 4.5m)), Cancellation);
         await orders.SaveAsync(Order(business, Today, SalesOrderStatus.Draft, Line(pandesal, 7m, 4.5m)), Cancellation);

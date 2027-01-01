@@ -352,7 +352,7 @@ public class ItemFormStandardUnitTests(DatabaseFixture fixture) : PersistenceTes
         return view;
     }
 
-    // Kilograms, grams and sacks, Mills Co, and Flour in kilograms, bought by the 25 kg sack, reordered at 20 kg.
+    // Kilograms, grams and sacks, Mills Co, and Flour in kilograms, purchased by the 25 kg sack, reordered at 20 kg.
     private async Task<(ServiceProvider Services, int Flour)> WorldAsync()
     {
         var services = UseCasesAs(await SeedUserAsync("keeper", rights:

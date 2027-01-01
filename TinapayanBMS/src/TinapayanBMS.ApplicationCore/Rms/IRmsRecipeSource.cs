@@ -17,7 +17,7 @@ public interface IRmsRecipeSource
 
     Task<IReadOnlyList<RmsCategory>> GetCategoriesAsync(CancellationToken cancellationToken);
 
-    /// <summary>Every raw material, packaging included, with its unit, buffered cost and what it's bought in.</summary>
+    /// <summary>Every raw material, packaging included, with its unit, buffered cost and what it's purchased in.</summary>
     Task<IReadOnlyList<RmsMaterial>> GetMaterialsAsync(CancellationToken cancellationToken);
 
     /// <summary>Every mix with its lines, in one call.</summary>

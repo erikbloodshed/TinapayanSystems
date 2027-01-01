@@ -109,7 +109,7 @@ public class ProductVersionRulesTests
     }
 
     [Test]
-    public void The_shop_wide_wastage_isnt_part_of_a_versions_recipe()
+    public void The_business_wide_wastage_isnt_part_of_a_versions_recipe()
     {
         // It's the business's, set in Settings, like a material's price: a change of it alone records no version.
         ProductVersionRules.IsSameRecipe(Base with { WastagePercent = 3m }, Base with { WastagePercent = 5m }).Should().BeTrue();
@@ -203,7 +203,7 @@ public class ProductVersionRulesTests
     }
 
     [Test]
-    public void The_shops_vat_and_wastage_are_shop_changes_not_the_products()
+    public void The_business_vat_and_wastage_are_business_changes_not_the_products()
     {
         // Base is a snapshot from before VAT was the business's: its costing kept the product's own 12%.
         var later = Base with
@@ -216,8 +216,8 @@ public class ProductVersionRulesTests
 
         ProductVersionRules.Changes(Base, later).Should().BeEmpty("neither is the product's");
         ProductVersionRules.IsSameRecipe(Base, later).Should().BeTrue("a Save records no version for the business's figures alone");
-        ProductVersionRules.ShopChanges(Base, later).Should().Equal("VAT % (Settings): 12 → 10", "Wastage % (Settings or its category): 0 → 5");
-        ProductVersionRules.ShopChanges(later, later).Should().BeEmpty();
+        ProductVersionRules.BusinessChanges(Base, later).Should().Equal("VAT % (Settings): 12 → 10", "Wastage % (Settings or its category): 0 → 5");
+        ProductVersionRules.BusinessChanges(later, later).Should().BeEmpty();
     }
 
     [Test]

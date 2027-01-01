@@ -43,7 +43,7 @@ are in each user's `pgpass.conf`, the keys in user environment variables and the
   the whole solution built with warnings as errors, `dotnet ef migrations has-pending-model-changes`, and the whole
   suite, the costing golden master and the performance budgets in it, each step stopping the run when it fails. Of a new
   migration it checks that none is missing and that it applies to data: the golden master's and the benchmarks' tests
-  restore an anonymized copy of the shop's data as the app restores a backup, through every migration since the copy
+  restore an anonymized copy of the business's data as the app restores a backup, through every migration since the copy
   was taken. Applying it to the developer's own database stays a step on the PC.
 - **It runs on every push to `main` and every pull request**, the docs' included, since the suite checks the paths they
   name (only a push of `.claude/` alone runs nothing). Each push to `main` gets a run of its own, never cancelled by the
@@ -83,7 +83,7 @@ are in each user's `pgpass.conf`, the keys in user environment variables and the
   approved on the PC and run on the runner for the first time with this change: a figure that differs there is
   answered in a change of its own.
 - The code and its history are public: the anonymized fixture the golden master and the benchmarks restore, the docs,
-  and the shop's name in them. A secret must never reach a commit, as it never has.
+  and the business's name in them. A secret must never reach a commit, as it never has.
 - Nothing stands between a structural change and `main` but the review, run by hand. A review left out is left out
   silently, which the log's row is there to show.
 

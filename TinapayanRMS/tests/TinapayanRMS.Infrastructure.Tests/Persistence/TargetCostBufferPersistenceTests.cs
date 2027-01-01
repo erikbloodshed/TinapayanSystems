@@ -10,7 +10,7 @@ namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
 /// A purchased material's target buffer, the one last typed for it, which IRawMaterialRepository.ReapplyTargetBuffersAsync puts
-/// back on top of its dearest brand once rising prices have worn its fixed buffered cost down.
+/// back on top of its highest-priced brand once rising prices have worn its fixed buffered cost down.
 /// </summary>
 [NotInParallel(DatabaseCollection.C)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.C)]
@@ -19,7 +19,7 @@ public class TargetCostBufferPersistenceTests(DatabaseFixture fixture) : Persist
     private RawMaterialRepository CreateRepository() => new(CreateDbContextFactory());
 
     [Test]
-    public async Task Re_applying_the_target_puts_it_on_top_of_the_dearest_brand_and_reaches_the_recipes_using_it()
+    public async Task Re_applying_the_target_puts_it_on_top_of_the_highest_priced_brand_and_reaches_the_recipes_using_it()
     {
         // Flour now costs 0.06 a gram, but its buffered cost stayed at 0.055 from an older price: under its 10% target.
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.06m, bufferedCostPerGram: 0.055m);

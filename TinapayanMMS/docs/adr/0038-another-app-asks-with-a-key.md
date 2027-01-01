@@ -7,14 +7,14 @@ it; one filed before is still told, cancelled and sent back against.
 
 ## Context
 
-Each person signs in to MMS (ADR 0004), in an app that keeps their session. TinapayanBMS has one password for the shop and
+Each person signs in to MMS (ADR 0004), in an app that keeps their session. TinapayanBMS has one password for the business and
 signs its forms with typed names, on several PCs. It needs to see what the warehouse has, file production's requisition, hear
 what became of it, and say what never arrived: four things, and nothing else of MMS's.
 
 ## Decision
 
 - **A key for each app**, made by an administrator in Settings → Server → Connected Apps: 256 random bits, shown once, kept as
-  its SHA-256. It goes in an `X-Api-Key` header, over HTTPS, as the shop's other services have it.
+  its SHA-256. It goes in an `X-Api-Key` header, over HTTPS, as the business's other services have it.
 - **The key opens `/api/v1/production` and nothing else** (`AppKeyAuthentication`, the only scheme those endpoints take). A
   person's session doesn't open them, nor the key any other.
 - **What comes in with it is raised by a user of the app's own**, with the Edit right in Requisitions and Returns alone. The

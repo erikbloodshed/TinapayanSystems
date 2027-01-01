@@ -5,7 +5,7 @@ by [ADR 0011](0011-change-control-on-the-developers-pc.md), which restates what 
 
 ## Context
 
-The app runs the shop's costing, and every change went straight onto `main` and was pushed: 151 commits in the twelve
+The app runs the business's costing, and every change went straight onto `main` and was pushed: 151 commits in the twelve
 days to 2026-11-20, with features and restructuring mixed. CI (build, migration check, every test on PostgreSQL 18)
 runs after the push, so a failure is found once it's already on `main`. Dependencies were updated by hand as they came
 out, sometimes days apart (TUnit 1.85.0 on 2026-11-16, 1.86.0 on 11-17, 1.86.6 on 11-18), and two release candidates

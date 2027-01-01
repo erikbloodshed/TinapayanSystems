@@ -4,7 +4,7 @@
 
 ## Context
 
-The shop's apps draw their screens with Syncfusion's Blazor components on Syncfusion's Tailwind 3.4 light theme,
+The business's apps draw their screens with Syncfusion's Blazor components on Syncfusion's Tailwind 3.4 light theme,
 recoloured to Catppuccin Latte, each with an accent of its own so a glance tells them apart: TinapayanRMS Sapphire,
 TinapayanSMS Teal, TinapayanBMS Sky.
 
@@ -30,5 +30,5 @@ TinapayanSMS Teal, TinapayanBMS Sky.
 
 ## Rejected
 
-- **Another accent of the siblings'.** The shop runs several of the apps side by side.
+- **Another accent of the siblings'.** The business runs several of the apps side by side.
 - **Another component library.** The siblings' shared components are built on Syncfusion's.

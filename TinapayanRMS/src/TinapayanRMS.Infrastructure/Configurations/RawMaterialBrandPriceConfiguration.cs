@@ -17,7 +17,7 @@ public sealed class RawMaterialBrandPriceConfiguration : IEntityTypeConfiguratio
             .HasForeignKey(p => p.RawMaterialId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // A unit of measure a pack is bought in, or its contents are typed in, can't be deleted while that price exists.
+        // A unit of measure a pack is purchased in, or its contents are typed in, can't be deleted while that price exists.
         builder.HasOne(p => p.PackUnit)
             .WithMany()
             .HasForeignKey(p => p.PackUnitId)
@@ -29,7 +29,7 @@ public sealed class RawMaterialBrandPriceConfiguration : IEntityTypeConfiguratio
 
         builder.HasIndex(p => p.RawMaterialId);
 
-        // An item is one raw material's (RawMaterialBrandPriceRepository.AddAllAsync), which may buy it from several suppliers.
+        // An item is one raw material's (RawMaterialBrandPriceRepository.AddAllAsync), which may purchase it from several suppliers.
         builder.Property(p => p.MmsName).HasMaxLength(MmsMatch.NameMaxLength);
         builder.Property(p => p.MmsUnit).HasMaxLength(MmsMatch.UnitMaxLength);
         builder.HasIndex(p => p.MmsItemId);

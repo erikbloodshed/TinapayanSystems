@@ -14,7 +14,7 @@ receipt line's price, and a voided receipt line's order line.
 
 ADR 0041 let an order's lines, supplier, date and taxing scheme change only until a receipt was posted against it, then
 its prices and header while it was open, and nothing once it was completed: Reopen, which voids every receipt and return,
-was the only way back in. In the shop the order is the office's record of what was bought, and it's corrected after the
+was the only way back in. In the business the order is the office's record of what was purchased, and it's corrected after the
 goods come: the supplier's invoice has another price, an item was added on the truck, the wrong supplier was picked. A
 completed order couldn't be corrected without undoing the stock that came, and Reopen refuses once any of it is used.
 

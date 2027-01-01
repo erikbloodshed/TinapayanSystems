@@ -66,7 +66,7 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
     }
 
     [Test]
-    public async Task A_preferred_brand_costs_the_material_and_what_its_made_into_and_dropping_it_goes_back_to_the_dearest()
+    public async Task A_preferred_brand_costs_the_material_and_what_its_made_into_and_dropping_it_goes_back_to_the_highest_priced()
     {
         var categoryId = await SeedCategoryAsync();
         var repository = CreateRepository();
@@ -80,11 +80,11 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
         saved.CostPerBaseUnit.Should().Be(0.04m, "Gold's price, not Kingbake's dearer one");
         (await repository.GetByIdAsync(doughId, Cancellation))!.CostPerBaseUnit.Should().Be(0.04m);
 
-        var dearest = PurchasedIngredient("Flour", categoryId, flourId);
-        dearest.BufferedCostPerBaseUnit = saved.BufferedCostPerBaseUnit;
-        await repository.SaveAsync(dearest, [BrandPriceEntry.PerBaseUnit("Kingbake", 0.05m), BrandPriceEntry.PerBaseUnit("Gold", 0.04m)], addIns: null, Cancellation);
+        var highest = PurchasedIngredient("Flour", categoryId, flourId);
+        highest.BufferedCostPerBaseUnit = saved.BufferedCostPerBaseUnit;
+        await repository.SaveAsync(highest, [BrandPriceEntry.PerBaseUnit("Kingbake", 0.05m), BrandPriceEntry.PerBaseUnit("Gold", 0.04m)], addIns: null, Cancellation);
 
-        (await repository.GetByIdAsync(flourId, Cancellation))!.CostPerBaseUnit.Should().Be(0.05m, "no brand picked: the dearest");
+        (await repository.GetByIdAsync(flourId, Cancellation))!.CostPerBaseUnit.Should().Be(0.05m, "no brand picked: the highest");
         (await repository.GetByIdAsync(doughId, Cancellation))!.CostPerBaseUnit.Should().Be(0.05m, "the cascade carries it up");
         await using var dbContext = CreateDbContext();
         (await dbContext.RawMaterialPriceHistories.AsNoTracking().OrderBy(h => h.Id).Select(h => h.Brand).ToListAsync(Cancellation))
@@ -158,7 +158,7 @@ public class RawMaterialSavePersistenceTests(DatabaseFixture fixture) : Persiste
             addIns: null, Cancellation);
 
         var flour = await repository.GetByIdAsync(flourId, Cancellation);
-        flour!.CostPerBaseUnit.Should().Be(0.055m, "the dearest: ₱1,100 a 20 kg bag, over ₱1,250 a 25 kg one");
+        flour!.CostPerBaseUnit.Should().Be(0.055m, "the highest: ₱1,100 a 20 kg bag, over ₱1,250 a 25 kg one");
         await using var dbContext = CreateDbContext();
         var prices = await dbContext.RawMaterialBrandPrices.AsNoTracking().ToListAsync(Cancellation);
         prices.Select(p => (p.BaseUnitsPerPack, p.ContentsQuantity, p.ContentsUnitId))

@@ -46,7 +46,7 @@ public class WorkspaceRecordTests
 
     private sealed class Window : IAsyncDisposable
     {
-        private readonly BunitContext _context = TestShop.NewContext();
+        private readonly BunitContext _context = TestBusiness.NewContext();
         private readonly NavigationManager _navigation;
         private readonly IRenderedComponent<Router> _router;
 

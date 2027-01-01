@@ -12,7 +12,7 @@ Windows service, with the account, data folder and firewall rule 0021 gave it, i
 - **WiX v5's free security fixes ended on 2026-02-05**; v6's end on 2027-02-05, and from v6 on WiX asks for the Open
   Source Maintenance Fee, which held RMS at 5.0.2 (the owner's choice, 2026-11-15). The MSI is WiX 5's
   (`installer/Package.wxs`), and an installer runs as an administrator: its engine and custom actions are where a security
-  fix matters most. TinapayanMMS left WiX for a setup of its own on 2026-12-10, and the shop's apps install the same way.
+  fix matters most. TinapayanMMS left WiX for a setup of its own on 2026-12-10, and the business's apps install the same way.
 - **What the MSI gave that a program doesn't is a transaction**: a failure or a cancel put back its files, registry
   values, the Recipe API's service and firewall rule, and the shortcuts. It never covered the database. The app brings
   that up to its version the first time it opens after an install, after a Before update backup (`IDatabaseUpdater`),
@@ -72,7 +72,7 @@ Windows service, with the account, data folder and firewall rule 0021 gave it, i
   `--recipe-api`, `--no-recipe-api`, `--postgres-password <password>`, `--repair`, `--uninstall` and `--yes`.
 - **Its tests fake only what needs an administrator and changes the PC** (ADR 0006, amended): services, firewall rules,
   msiexec and the scheduled task. The rollback is tested by failing every step in turn, over real folders, the registry
-  and PostgreSQL; the rest runs for real on a test copy on the developer's PC (`--test-instance`), never the shop's
+  and PostgreSQL; the rest runs for real on a test copy on the developer's PC (`--test-instance`), never the business's
   install.
 
 ## Consequences
@@ -97,7 +97,7 @@ Windows service, with the account, data folder and firewall rule 0021 gave it, i
 
 ## Rejected
 
-- **WiX v6 or v7 with the maintenance fee, or FireGiant's paid support for v5**: a fee for the shop's own app, and the
+- **WiX v6 or v7 with the maintenance fee, or FireGiant's paid support for v5**: a fee for the business's own app, and the
   MSI still couldn't put the database back.
 - **Inno Setup**: free and maintained, but a wizard's window rather than the terminal TinapayanMMS's setup has, and its
   rollback is the files' alone.

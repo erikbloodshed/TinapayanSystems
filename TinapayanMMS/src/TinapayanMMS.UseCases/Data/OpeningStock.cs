@@ -149,7 +149,7 @@ internal sealed class OpeningStock(
 
         var id = unitList.FirstOrDefault(u => string.Equals(u.Abbreviation, unit, StringComparison.OrdinalIgnoreCase) || string.Equals(u.Name, unit, StringComparison.OrdinalIgnoreCase))?.Id;
         return id == item.StandardUnitId ? 1m
-            : id is not null && id == item.PurchasingUnitId && item.PurchasingFactor is { } bought ? bought
+            : id is not null && id == item.PurchasingUnitId && item.PurchasingFactor is { } purchased ? purchased
             : id is not null && id == item.IssuingUnitId && item.IssuingFactor is { } issued ? issued
             : throw new BusinessRuleException($"{unit} is not one of {item.Name}'s units.");
     }

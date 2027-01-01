@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Tries the setup of all the shop's apps for real on this PC, on test copies beside the shop's: all four installed at
+    Tries the setup of all the business's apps for real on this PC, on test copies beside the business's: all four installed at
     once, nothing done where they're up to date, the older ones updated, and one that can't be changed stopping the rest.
 
 .DESCRIPTION
@@ -9,7 +9,7 @@
     test copies are the apps' own setups' (--test-instance): Program Files\<App>-<Name>, all in the database
     tinapayan_setup<name>. That each app's setup puts back what fails or is cut short is that app's Test-Setup.ps1's to try.
 
-    The shop's installs, services and data (each app's count of updates) are read before and after: they must be as they
+    The business's installs, services and data (each app's count of updates) are read before and after: they must be as they
     were. At the end the test copies are uninstalled, and what an uninstall leaves of them is taken away: their database,
     roles, registry keys, data folders (setup's logs stay) and the Before-update backups they put in the apps' own folders.
 
@@ -62,20 +62,20 @@ function Get-Copies { ($apps | ForEach-Object { "$_ $(Get-Shown "$_-$Name")" }) 
 
 function Get-Sections { Get-Postgres "SELECT string_agg(nspname, ',' ORDER BY nspname) FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname NOT IN ('information_schema', 'public')" $database }
 
-# What the shop has, which no run may touch. What can't be read stops the try-out: nothing would show a change to it.
-function Get-Shop {
+# What the business has, which no run may touch. What can't be read stops the try-out: nothing would show a change to it.
+function Get-LiveApps {
     $versions = ($apps | ForEach-Object { "$_ $(Get-Shown $_)" }) -join ', '
     $services = (Get-Service Tinapayan* | Where-Object Name -NotLike "*$Name" | ForEach-Object { "$($_.Name) $($_.Status)" }) -join ', '
     $updates = if ((Get-Postgres "SELECT count(*) FROM pg_database WHERE datname = 'tinapayan'") -eq '1') {
         ($apps | ForEach-Object {
             $section = $_.Substring('Tinapayan'.Length).ToLowerInvariant()
             $there = Get-Postgres "SELECT count(*) FROM pg_tables WHERE schemaname = '$section' AND tablename = '__EFMigrationsHistory'" 'tinapayan'
-            if ($LASTEXITCODE -ne 0) { throw "The shop's database couldn't be read, so nothing could tell whether a run changed it." }
+            if ($LASTEXITCODE -ne 0) { throw "The business's database couldn't be read, so nothing could tell whether a run changed it." }
             $history = "$section.`"__EFMigrationsHistory`""
             if ($there -eq '1') { "$section $(Get-Postgres "SELECT count(*) FROM $history" 'tinapayan')" }
         }) -join ', '
     }
-    if ($LASTEXITCODE -ne 0) { throw "The shop's database couldn't be read, so nothing could tell whether a run changed it." }
+    if ($LASTEXITCODE -ne 0) { throw "The business's database couldn't be read, so nothing could tell whether a run changed it." }
     "$versions; $services; updates: $updates"
 }
 
@@ -120,8 +120,8 @@ $there = @($apps | Where-Object { (Test-Path -LiteralPath "$uninstallKeys\$_-$Na
 if ($there) { throw "A test copy is installed, or its setup didn't finish: $($there -join ', '). Uninstall it (Settings > Apps), then run this again." }
 foreach ($problem in Remove-Leftovers) { Write-Warning "An earlier run's leftover couldn't be taken away: $problem" }
 
-$shop = Get-Shop
-Write-Host "Trying $Setup as test copies named $Name. The shop's: $shop."
+$live = Get-LiveApps
+Write-Host "Trying $Setup as test copies named $Name. The business's: $live."
 
 # 1. Told nothing of where the data is, it changes nothing.
 $code = Invoke-Setup @()
@@ -172,8 +172,8 @@ foreach ($app in $apps) {
 Start-Sleep -Seconds 8
 $problems = @(Remove-Leftovers)
 Test-That 'what the uninstalls leave is taken away' ($problems.Count -eq 0) ($problems -join '; ')
-$after = Get-Shop
-Test-That 'the shop''s apps, services and data are as they were' ($after -eq $shop) $after
+$after = Get-LiveApps
+Test-That 'the business''s apps, services and data are as they were' ($after -eq $live) $after
 
 $failed = @($results | Where-Object { $_ -like 'FAIL*' }).Count
 Write-Host "`n$($results.Count - $failed) passed, $failed failed. The logs are in $env:ProgramData\TinapayanSetup\Logs, and each app's in its test copy's Setup\Logs."

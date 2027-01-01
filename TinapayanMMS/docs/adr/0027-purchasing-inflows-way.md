@@ -16,7 +16,7 @@ Return tab on the order. Amends ADR 0021, 0024 and 0025 where they say otherwise
 A purchase order (ADR 0024) only ordered. Its goods came in on a separate form: Receiving, a new receipt, the order
 picked, Fill from Order. What went back to the supplier was another form, tied to nothing, its lots any supplier's.
 TinapayanHub and inFlow keep the whole of a purchase on the order: the lines with their discounts and taxes, a Receive
-tab filled with what's left and received in parts, a return taken from what came. The shop's suppliers give discounts
+tab filled with what's left and received in parts, a return taken from what came. The business's suppliers give discounts
 per line and charge VAT, or don't when they aren't registered for it, and MMS's order carried neither. MMS has no sales
 side: stock leaves the warehouse only by releases to the departments.
 
@@ -101,11 +101,11 @@ line, over keeping the refusal or adding an unexpected line.
   discount; the order completes; how much has come stays at most 100%, and nothing is still to come or on order.
 - The approval is still of what was ordered: the warning is where the extra is seen, and the RR keeps it.
 
-## Amended 2026-12-15: everything bought goes through a purchase order
+## Amended 2026-12-15: everything purchased goes through a purchase order
 
 The owner, of inFlow doing everything on the order: asked, they chose to remove the Receiving and Returns to Supplier
 screens, over keeping them for what comes or goes back with no order.
-- **Goods come in only on an order's Receive tab and go back only on its Return tab.** What's bought without one (at the
+- **Goods come in only on an order's Receive tab and go back only on its Return tab.** What's purchased without one (at the
   market, say) needs an order made, approved and placed first. MMS Server's `/api/v1/receipts` and
   `/api/v1/supplier-returns`, and their use cases, are gone; `ReceiptPosting` is what the Receive tab posts with.
 - **Every order shows its Order, Receive and Return tabs**, a new draft's too, as inFlow's do: before the order is
@@ -115,12 +115,12 @@ screens, over keeping them for what comes or goes back with no order.
   RTV with its order.
 - **A lot that came with no order can't go back to the supplier**: opening stock, an adjustment, or an RR from before.
   It's written off by an adjustment or wastage instead. An RR or RTV from before with no order stays in the tables and
-  on the Stock Card (its number not a link), and out of Quick Find; the shop's database had none.
+  on the Stock Card (its number not a link), and out of Quick Find; the business's database had none.
 - The Receiving right stays: it's the Receive and Return tabs' Edit, and as before it goes with Purchase Orders' View,
   without which a storekeeper sees no order to receive on.
 - A draft RR or RTV from before with no order is left in its table, with no screen to post or delete it; nor does an
   app from before find Receiving on the server any more (it gets an error there) or warn of what's over on Receive.
-  The shop's database had neither, and every PC is updated with the server.
+  The business's database had neither, and every PC is updated with the server.
 
 ## Rejected
 
@@ -129,7 +129,7 @@ screens, over keeping them for what comes or goes back with no order.
   skips its approval; the owner chose one way.
 - **A table of pending receive lines on the order.** It would repeat the receipt line's lot, expiry, place,
   temperature and rejection, and need a link to the RR that posted it.
-- **Receiving more than ordered, with a confirmation.** The approval is of what's bought; more comes on a receipt with no
+- **Receiving more than ordered, with a confirmation.** The approval is of what's purchased; more comes on a receipt with no
   order, where it's plain to see. (Taken up 2026-12-15, at the owner's word: see above.)
 - **A return reopening the order.** The returned quantity would count as on order for Reorder Stock while nothing is
   coming, and a received or closed order would change step after its approval.
@@ -267,6 +267,6 @@ its RTV and takes the goods out of stock at once.
 The owner: "the Receive into field and Supplier's Ref Field is redudant since in the Receive tab the user can enter the
 Location as well as the suppliers Ref which is the SI/DR". The order's header and its slip have neither now: where goods
 go and the supplier's number (the column is **Supplier's SI/DR**) are each received row's. A row starts at its item's
-default location while that's active, else the user's, else the shop's, where it started at the order's. The order's `LocationId` and
+default location while that's active, else the user's, else the business's, where it started at the order's. The order's `LocationId` and
 `SupplierReference` columns stay, with what was saved in them, sent back as they were on a save; a new order leaves both
 empty.

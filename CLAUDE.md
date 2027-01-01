@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This repository holds the shop's four apps, one folder each: TinapayanRMS (recipes and costing), TinapayanBMS (production),
+This repository holds the business's four apps, one folder each: TinapayanRMS (recipes and costing), TinapayanBMS (production),
 TinapayanSMS (sales orders) and TinapayanMMS (raw-materials stores). **Each app's own `CLAUDE.md` and `PLAN.md` are the guide
 for work in its folder.** This file covers only what's above them.
 
@@ -30,7 +30,7 @@ for work in its folder.** This file covers only what's above them.
 ## Checks
 
 - **Run the repository's scripts with `pwsh`**, never `powershell` from Git Bash: Windows PowerShell 5.1 started there can't
-  find `Get-FileHash`, so the scripts look broken when they aren't. The shop PCs' scripts say `powershell` on purpose.
+  find `Get-FileHash`, so the scripts look broken when they aren't. The business PCs' scripts say `powershell` on purpose.
 - **Before every push: `scripts/Check-BeforePush.ps1`** (`-List` says which apps and why). It runs the tests the commits can
   affect in each app they reach (docs/adr/0010-a-quick-check-before-a-push.md). A change under `Shared/` or to a build setting
   reaches all four. `-Full` makes GitHub's whole check here.
@@ -63,6 +63,6 @@ for work in its folder.** This file covers only what's above them.
 - **Every finished change, small or structural, is reviewed and then committed, without asking**: it's rebuilt with
   `--no-incremental -warnaserror`, its affected tests pass, and it's looked at in the window where it shows; then
   `/code-review medium`, its findings fixed, and a commit of the change's own files only.
-- **Push only when asked, and never install an app unasked**: what's installed on the shop's PC is the live system.
+- **Push only when asked, and never install an app unasked**: what's installed on the business's PC is the live system.
 - **Leave TinapayanBMS alone unless asked**: it's in early development and its owner plans its changes. Its files, settings
   and installed copy stay as they are.

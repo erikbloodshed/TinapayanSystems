@@ -8,7 +8,7 @@ unit, by ADR 0060, 2026-12-28.
 
 ## Context
 
-Flour is bought by the 25 kg sack, kept and issued by the kilo; eggs are bought by the tray of 30 and issued by the
+Flour is purchased by the 25 kg sack, kept and issued by the kilo; eggs are purchased by the tray of 30 and issued by the
 piece. inFlow gives each product a standard unit, the one stock is counted in, and a sales and a purchasing unit, each
 with how many standard units one of it is; an order starts in its own unit and can be switched to another. TinapayanHub
 built it, but lets the standard unit change after stock moved, which inFlow forbids, and never shows what a unit is
@@ -41,7 +41,7 @@ worth.
 
 ## Rejected
 
-- **Any number of units per item.** More than the shop needs; inFlow's three, and a supplier's own pack, cover buying,
+- **Any number of units per item.** More than the business needs; inFlow's three, and a supplier's own pack, cover purchasing,
   keeping and issuing.
 - **Units as free text**, as TinapayanHub has them. Typos make two units of one.
 - **Converting metric units by themselves** (g to kg), as TinapayanRMS's `StandardUnitRules` does for its prices. An

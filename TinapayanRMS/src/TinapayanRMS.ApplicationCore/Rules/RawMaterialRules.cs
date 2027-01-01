@@ -209,8 +209,8 @@ public static class RawMaterialRules
 
     /// <summary>
     /// Recomputes CostPerBaseUnit from the brand prices: the one FindCostBrandPrice picks (the material's
-    /// preferred brand's, else the dearest) per base unit, its price divided by the base units in its pack (null
-    /// for a price per base unit), so by default the material is costed at the most it's bought for. BufferedCostPerBaseUnit is a fixed amount the prices don't
+    /// preferred brand's, else the highest-priced) per base unit, its price divided by the base units in its pack (null
+    /// for a price per base unit), so by default the material is costed at the most it's purchased for. BufferedCostPerBaseUnit is a fixed amount the prices don't
     /// move: it's only worked out here (the cost with the material's buffer on top) the first time the
     /// material is priced, while it's still 0, and it goes back to 0 when no prices are left. After that
     /// it changes only when it's typed or recalculated on the screen. Call after the brand prices change. Returns the index
@@ -220,12 +220,12 @@ public static class RawMaterialRules
         RawMaterial material, IReadOnlyList<(string? Brand, decimal Price, decimal? BaseUnitsPerUnit)> brandPrices)
     {
         // Worked out at full precision and rounded only as it's stored, the buffered cost from the cost before rounding.
-        var dearest = FindCostBrandPrice(brandPrices, material.PreferredBrand);
-        var cost = dearest is { } index
+        var highest = FindCostBrandPrice(brandPrices, material.PreferredBrand);
+        var cost = highest is { } index
             ? UnitConversionRules.CostPerBaseUnit(brandPrices[index].Price, brandPrices[index].BaseUnitsPerUnit)
             : 0m;
         material.CostPerBaseUnit = StoredCost(cost);
-        if (dearest is null)
+        if (highest is null)
         {
             material.BufferedCostPerBaseUnit = 0m;
         }
@@ -234,7 +234,7 @@ public static class RawMaterialRules
             material.BufferedCostPerBaseUnit = StoredCost(BufferedCost(cost, material.CostBufferPercent));
         }
 
-        return dearest;
+        return highest;
     }
 
     /// <summary>How many decimal places a material's two costs per base unit are stored to (RawMaterialConfiguration: decimal(28,20)).</summary>
@@ -248,13 +248,13 @@ public static class RawMaterialRules
     /// </summary>
     public static decimal StoredCost(decimal cost) => decimal.Round(cost, StoredCostScale, MidpointRounding.AwayFromZero);
 
-    /// <summary>ApplyBrandPrices for prices without brands: the dearest is the cost.</summary>
+    /// <summary>ApplyBrandPrices for prices without brands: the highest-priced is the cost.</summary>
     public static int? ApplyBrandPrices(RawMaterial material, IReadOnlyList<(decimal Price, decimal? BaseUnitsPerUnit)> brandPrices) =>
         ApplyBrandPrices(material, [.. brandPrices.Select(p => ((string?)null, p.Price, p.BaseUnitsPerUnit))]);
 
     /// <summary>
-    /// The index of the brand price a material's cost comes from: the dearest per base unit of the prices of
-    /// <paramref name="preferredBrand"/> (matched trimmed, whatever its case); the dearest of them all when none is preferred,
+    /// The index of the brand price a material's cost comes from: the highest-priced per base unit of the prices of
+    /// <paramref name="preferredBrand"/> (matched trimmed, whatever its case); the highest-priced of them all when none is preferred,
     /// or the one preferred has no price. Null for no prices.
     /// </summary>
     public static int? FindCostBrandPrice(
@@ -264,18 +264,18 @@ public static class RawMaterialRules
         {
             List<int> ofPick = [.. Enumerable.Range(0, brandPrices.Count)
                 .Where(i => IsSameBrand(brandPrices[i].Brand, preferredBrand))];
-            if (FindDearestBrandPrice([.. ofPick.Select(i => (brandPrices[i].Price, brandPrices[i].BaseUnitsPerUnit))]) is { } dearestOfPick)
+            if (FindHighestBrandPrice([.. ofPick.Select(i => (brandPrices[i].Price, brandPrices[i].BaseUnitsPerUnit))]) is { } highestOfPick)
             {
-                return ofPick[dearestOfPick];
+                return ofPick[highestOfPick];
             }
         }
 
-        return FindDearestBrandPrice([.. brandPrices.Select(p => (p.Price, p.BaseUnitsPerUnit))]);
+        return FindHighestBrandPrice([.. brandPrices.Select(p => (p.Price, p.BaseUnitsPerUnit))]);
     }
 
     /// <summary>
     /// Whether <paramref name="preferredBrand"/> is one of <paramref name="brands"/>, so the cost comes from it rather than
-    /// from the dearest. False for none preferred.
+    /// from the highest-priced. False for none preferred.
     /// </summary>
     public static bool IsBrandPriced(IEnumerable<string?> brands, string? preferredBrand) =>
         NormalizeBrand(preferredBrand) is not null && brands.Any(b => IsSameBrand(b, preferredBrand));
@@ -286,23 +286,23 @@ public static class RawMaterialRules
 
     /// <summary>
     /// The index of the brand price that costs the most per base unit (the first, on a tie), or null for
-    /// none. ₱930 a 25 kg sack (₱0.0372/g) is dearer than ₱35 a kilo pack (₱0.035/g).
+    /// none. ₱930 a 25 kg sack (₱0.0372/g) costs more than ₱35 a kilo pack (₱0.035/g).
     /// </summary>
-    public static int? FindDearestBrandPrice(IReadOnlyList<(decimal Price, decimal? BaseUnitsPerUnit)> brandPrices)
+    public static int? FindHighestBrandPrice(IReadOnlyList<(decimal Price, decimal? BaseUnitsPerUnit)> brandPrices)
     {
-        int? dearest = null;
+        int? index = null;
         var highest = 0m;
         for (var i = 0; i < brandPrices.Count; i++)
         {
             var cost = UnitConversionRules.CostPerBaseUnit(brandPrices[i].Price, brandPrices[i].BaseUnitsPerUnit);
-            if (dearest is null || cost > highest)
+            if (index is null || cost > highest)
             {
-                dearest = i;
+                index = i;
                 highest = cost;
             }
         }
 
-        return dearest;
+        return index;
     }
 
     /// <summary>
@@ -320,7 +320,7 @@ public static class RawMaterialRules
         string.IsNullOrWhiteSpace(brand) ? null : brand.Trim();
 
     /// <summary>
-    /// A brand is priced once per pack: it can be bought by the 25 kg sack and the 1 kg pack, or in cases of 20 and of 25 kg,
+    /// A brand is priced once per pack: it can be purchased by the 25 kg sack and the 1 kg pack, or in cases of 20 and of 25 kg,
     /// but two prices for the same pack would leave it unclear which is current. Brands match whatever their case, and no brand
     /// is one too. Packs are the same when their unit (a unit of measure id, null for the base unit) and the base units they
     /// hold are.
@@ -395,7 +395,7 @@ public static class RawMaterialRules
     public static decimal TargetBufferPercentOf(RawMaterial material) => material.TargetCostBufferPercent ?? material.CostBufferPercent;
 
     /// <summary>
-    /// The buffer a purchased material's fixed buffered cost now makes over its dearest brand, in percent; null for one
+    /// The buffer a purchased material's fixed buffered cost now makes over its highest-priced brand, in percent; null for one
     /// that isn't purchased, or has no price yet.
     /// </summary>
     public static decimal? CurrentBufferPercentOf(RawMaterial material) =>

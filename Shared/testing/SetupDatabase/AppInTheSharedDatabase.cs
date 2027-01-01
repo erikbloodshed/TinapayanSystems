@@ -86,7 +86,7 @@ public abstract class AppInTheSharedDatabase<TContext>(ScratchPostgres server, A
     }
 
     [Test]
-    public async Task A_new_shops_section_is_given_every_update()
+    public async Task A_new_business_section_is_given_every_update()
     {
         await MakeAsSetupDoesAsync();
         using var backups = Backups(App, BackupsFolder);

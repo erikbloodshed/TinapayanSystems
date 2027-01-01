@@ -86,7 +86,7 @@ public class BatchSheetStepsPersistenceTests(DatabaseFixture fixture) : Persiste
     [Test]
     public async Task A_days_checks_are_added_then_reviewed_by_qa_and_kept()
     {
-        await AddShopStaffAsync();
+        await AddBusinessStaffAsync();
         var checks = new DailyCheckRepository(CreateDbContextFactory());
         var day = new DateOnly(2026, 12, 5);
 

@@ -35,7 +35,7 @@ public class ServiceRegistrationTests
     }
 
     [Test]
-    public async Task The_shell_view_model_has_the_shops_heading()
+    public async Task The_shell_view_model_has_the_business_heading()
     {
         await using var context = AppServices.NewContext();
 

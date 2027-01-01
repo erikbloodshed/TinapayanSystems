@@ -6,7 +6,7 @@
 ## Context
 
 A transfer took the number on the department's paper slip (ADR 0041's `SlipNumber`), beside its own, MT-2026-0001. No transfer had been given
-one, in the shop's database or the dev one.
+one, in the business's database or the dev one.
 
 ## Decision
 

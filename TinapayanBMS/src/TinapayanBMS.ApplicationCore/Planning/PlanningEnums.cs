@@ -10,7 +10,7 @@ public enum UsageAuthoredField
     Yield,
 }
 
-/// <summary>How an RMS ingredient comes to the business: bought, made from a BOM, or cut from another ingredient.</summary>
+/// <summary>How an RMS ingredient comes to the business: purchased, made from a BOM, or cut from another ingredient.</summary>
 public enum IngredientSource
 {
     Purchased,

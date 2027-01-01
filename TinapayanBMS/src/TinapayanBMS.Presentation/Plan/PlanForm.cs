@@ -200,7 +200,7 @@ public sealed partial class PlanForm : RecordScreenState<PlanFormSnapshot>, IDis
         private set => RaiseAndSetIfChanged(ref _sheetRows, value);
     }
 
-    /// <summary>The purchase requisition: each purchased material's total, what to buy and what it costs.</summary>
+    /// <summary>The purchase requisition: each purchased material's total, what to purchase and what it costs.</summary>
     public IReadOnlyList<RequisitionRow> Requisition => _sheet.Requisition;
 
     /// <summary>What the plan couldn't work out, in sentences.</summary>

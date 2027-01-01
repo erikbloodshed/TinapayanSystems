@@ -39,7 +39,7 @@ public class DatabaseSetupTests : IDisposable
 
         File.ReadAllLines(PassFile).Should().Equal(
             "localhost:5432:*:tinapayancafe:new", "*:*:*:tinapayancafe:stale", "localhost:5432:*:postgres:theirs", "localhost:5433:*:tinapayancafe:another");
-        PgPassRules.PasswordOf(File.ReadAllLines(PassFile), "localhost", 5432, "tinapayancafe_shop", "tinapayancafe")
+        PgPassRules.PasswordOf(File.ReadAllLines(PassFile), "localhost", 5432, "tinapayancafe_business", "tinapayancafe")
             .Should().Be("new", "libpq takes the first line that matches, and an older one for any host must not win");
         AppRole.IsKnownIn(TestApps.WithApi.Role, PassFile).Should().BeTrue();
     }
@@ -120,28 +120,28 @@ public class DatabaseSetupTests : IDisposable
         var staged = Path.Combine(root, "TinapayanCafe.new");
         var target = new PostgresTarget(@"C:\Program Files\PostgreSQL\19\bin", 5432, TestApps.WithApi.Role, PassFile);
 
-        await new UpdateDatabaseStep(TestApps.WithApi, staged, target, "tinapayancafe_shop", null, "Updating").RunAsync(Context(programs), null, Cancellation);
+        await new UpdateDatabaseStep(TestApps.WithApi, staged, target, "tinapayancafe_business", null, "Updating").RunAsync(Context(programs), null, Cancellation);
         programs.Ran.Should().Be($"{staged}\\TinapayanCafe.Maui.exe --update-database");
         programs.Environment.Should().BeEquivalentTo(new Dictionary<string, string>
         {
-            ["ConnectionStrings__Default"] = "Host=localhost;Database=tinapayancafe_shop;Username=tinapayancafe",
+            ["ConnectionStrings__Default"] = "Host=localhost;Database=tinapayancafe_business;Username=tinapayancafe",
             ["PGPASSFILE"] = PassFile,
         });
 
         await new UpdateDatabaseStep(TestApps.WithApi, staged, target, "tinapayan", "tinapayancafe", "Updating").RunAsync(Context(programs), null, Cancellation);
         programs.Environment.Should().Contain("Database__MoveFrom", "tinapayancafe").And.ContainKey("ConnectionStrings__Default");
 
-        programs.Result = new ProgramResult(3, "tinapayancafe_shop is behind, but the backups folder is kept for another Windows user", "");
-        var leftToApp = new UpdateDatabaseStep(TestApps.WithApi, staged, target, "tinapayancafe_shop", null, "Updating");
+        programs.Result = new ProgramResult(3, "tinapayancafe_business is behind, but the backups folder is kept for another Windows user", "");
+        var leftToApp = new UpdateDatabaseStep(TestApps.WithApi, staged, target, "tinapayancafe_business", null, "Updating");
         await leftToApp.RunAsync(Context(programs), null, Cancellation);
         leftToApp.LeftToApp.Should().BeTrue("nothing changed, and the application updates it as it next opens");
 
         programs.Result = new ProgramResult(1, "", "This database was updated by a newer version of TinapayanCafe.");
-        var refused = () => new UpdateDatabaseStep(TestApps.WithApi, staged, target, "tinapayancafe_shop", null, "Updating").RunAsync(Context(programs), null, Cancellation);
-        (await refused.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*will not update tinapayancafe_shop: This database was updated by a newer version*");
+        var refused = () => new UpdateDatabaseStep(TestApps.WithApi, staged, target, "tinapayancafe_business", null, "Updating").RunAsync(Context(programs), null, Cancellation);
+        (await refused.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*will not update tinapayancafe_business: This database was updated by a newer version*");
 
-        programs.Result = new ProgramResult(2, "", "tinapayancafe_shop could not be brought up to this version: pg_dump was not found");
-        var failed = () => new UpdateDatabaseStep(TestApps.WithApi, staged, target, "tinapayancafe_shop", null, "Updating").RunAsync(Context(programs), null, Cancellation);
+        programs.Result = new ProgramResult(2, "", "tinapayancafe_business could not be brought up to this version: pg_dump was not found");
+        var failed = () => new UpdateDatabaseStep(TestApps.WithApi, staged, target, "tinapayancafe_business", null, "Updating").RunAsync(Context(programs), null, Cancellation);
         (await failed.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*pg_dump was not found");
     }
 
@@ -209,7 +209,7 @@ public class DatabaseSetupTests : IDisposable
 
     private sealed class FakePrograms : IProgramRunner
     {
-        public ProgramResult Result { get; set; } = new(0, "tinapayancafe_shop is up to date: nothing to apply", "");
+        public ProgramResult Result { get; set; } = new(0, "tinapayancafe_business is up to date: nothing to apply", "");
 
         public string? Ran { get; private set; }
 

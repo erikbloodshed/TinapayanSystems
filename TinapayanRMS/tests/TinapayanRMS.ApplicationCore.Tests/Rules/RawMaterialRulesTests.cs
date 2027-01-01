@@ -458,14 +458,14 @@ public class RawMaterialRulesTests
     }
 
     [Test]
-    public void ApplyBrandPrices_costs_at_the_dearest_brand_per_base_unit_and_says_which()
+    public void ApplyBrandPrices_costs_at_the_highest_priced_brand_per_base_unit_and_says_which()
     {
         var flour = new RawMaterial { Source = RawMaterialSource.Purchased };
 
         // ₱900 a 25 kg bag is ₱0.036/g; ₱40 a 1 kg pack is ₱0.04/g; ₱0.038 a gram sits between.
-        var dearest = RawMaterialRules.ApplyBrandPrices(flour, [(900m, 25000m), (40m, 1000m), (0.038m, null)]);
+        var highest = RawMaterialRules.ApplyBrandPrices(flour, [(900m, 25000m), (40m, 1000m), (0.038m, null)]);
 
-        dearest.Should().Be(1);
+        highest.Should().Be(1);
         flour.CostPerBaseUnit.Should().Be(0.04m);
     }
 
@@ -510,20 +510,20 @@ public class RawMaterialRulesTests
     }
 
     [Test]
-    public void FindDearestBrandPrice_takes_the_first_on_a_tie()
+    public void FindHighestBrandPrice_takes_the_first_on_a_tie()
     {
-        RawMaterialRules.FindDearestBrandPrice([(40m, 1000m), (0.04m, null)]).Should().Be(0);
+        RawMaterialRules.FindHighestBrandPrice([(40m, 1000m), (0.04m, null)]).Should().Be(0);
     }
 
     [Test]
-    public void A_preferred_brand_is_the_cost_its_dearest_unit_when_priced_in_more_than_one()
+    public void A_preferred_brand_is_the_cost_its_highest_priced_unit_when_priced_in_more_than_one()
     {
-        // Gold at ₱930 a 25 kg sack (0.0372/g) and ₱40 a kilo (0.04/g); Kingbake at ₱1,250 a 25 kg sack (0.05/g), the dearest.
+        // Gold at ₱930 a 25 kg sack (0.0372/g) and ₱40 a kilo (0.04/g); Kingbake at ₱1,250 a 25 kg sack (0.05/g), the highest-priced.
         (string?, decimal, decimal?)[] prices = [("Gold", 930m, 25000m), ("Kingbake", 1250m, 25000m), (" gold ", 40m, 1000m)];
 
-        RawMaterialRules.FindCostBrandPrice(prices, null).Should().Be(1, "no brand picked: the dearest");
-        RawMaterialRules.FindCostBrandPrice(prices, "GOLD").Should().Be(2, "Gold's dearest unit, the brand matched as brands are");
-        RawMaterialRules.FindCostBrandPrice(prices, "Bakers Best").Should().Be(1, "a brand with no price falls back to the dearest");
+        RawMaterialRules.FindCostBrandPrice(prices, null).Should().Be(1, "no brand picked: the highest");
+        RawMaterialRules.FindCostBrandPrice(prices, "GOLD").Should().Be(2, "Gold's highest unit, the brand matched as brands are");
+        RawMaterialRules.FindCostBrandPrice(prices, "Bakers Best").Should().Be(1, "a brand with no price falls back to the highest");
         RawMaterialRules.IsBrandPriced(prices.Select(p => p.Item1), "gold").Should().BeTrue();
         RawMaterialRules.IsBrandPriced(prices.Select(p => p.Item1), "Bakers Best").Should().BeFalse();
     }
@@ -545,9 +545,9 @@ public class RawMaterialRulesTests
     {
         var ingredient = new RawMaterial { Source = RawMaterialSource.Purchased, CostPerBaseUnit = 0.036m, BufferedCostPerBaseUnit = 0.036m };
 
-        var dearest = RawMaterialRules.ApplyBrandPrices(ingredient, Array.Empty<(decimal, decimal?)>());
+        var highest = RawMaterialRules.ApplyBrandPrices(ingredient, Array.Empty<(decimal, decimal?)>());
 
-        dearest.Should().BeNull();
+        highest.Should().BeNull();
         ingredient.CostPerBaseUnit.Should().Be(0m);
         ingredient.BufferedCostPerBaseUnit.Should().Be(0m);
     }

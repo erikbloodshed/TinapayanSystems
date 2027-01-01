@@ -46,7 +46,7 @@ reviews:
         hand-written: raw SQL, or an edit to a migration that's already on main.
     - path: "Shared/**"
       instructions: >-
-        Shared by the shop's four apps (docs/adr/0001-shared-core.md). Flag anything that names one of them or depends on
+        Shared by the business's four apps (docs/adr/0001-shared-core.md). Flag anything that names one of them or depends on
         which app it runs in: what differs is passed in by the app.
     - path: "**/Contracts/**"
       instructions: >-

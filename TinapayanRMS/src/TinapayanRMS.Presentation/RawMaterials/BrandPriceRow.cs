@@ -18,9 +18,9 @@ public sealed record PurchaseUnitChoice(int Key, string Name, string Abbreviatio
 }
 
 /// <summary>
-/// One row of the Purchase Cost Setup grid, which is typed into directly: its brand, the pack it's bought in
+/// One row of the Purchase Cost Setup grid, which is typed into directly: its brand, the pack it's purchased in
 /// (<see cref="PackKey"/>), what one pack holds (<see cref="ContentsQuantity"/> of <see cref="ContentsUnitKey"/>: 20 kg),
-/// and its price. The size is the row's own, so two rows can buy the same material in cases of 20 and of 25 kg. A pack of
+/// and its price. The size is the row's own, so two rows can purchase the same material in cases of 20 and of 25 kg. A pack of
 /// the base unit holds one base unit, and a pack that's a standard unit of the base unit's kind (a kilogram of an
 /// ingredient) holds one of itself: their contents can't be typed. A row can be half filled in; Save checks them all first.
 /// </summary>
@@ -91,7 +91,7 @@ public sealed class BrandPriceRow : ObservableRow
     }
 
     private string? _brand;
-    /// <summary>Optional: a material bought in one brand needn't name it.</summary>
+    /// <summary>Optional: a material purchased in one brand needn't name it.</summary>
     public string? Brand
     {
         get => _brand;
@@ -246,7 +246,7 @@ public interface IBrandPriceRowHost
     int DefaultContentsUnitKey { get; }
 
     /// <summary>
-    /// The form's fixed buffered cost per base unit, or while it has none, what Save will work out from the dearest
+    /// The form's fixed buffered cost per base unit, or while it has none, what Save will work out from the highest-priced
     /// brand and the buffer percent; null while there's neither.
     /// </summary>
     decimal? BufferedCostPerBaseUnit { get; }

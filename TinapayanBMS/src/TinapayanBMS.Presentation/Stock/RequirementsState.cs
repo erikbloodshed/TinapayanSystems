@@ -50,7 +50,7 @@ public sealed class RequirementLineRow(MaterialRequirementLine line) : Observabl
 /// Stock → Requirements (SOP-PRD-001, steps 5–6, controls C4 and C5): a Production Schedule's Material Requirement worked
 /// out from its mixing sheet by a Production Planner, then the pre-weigh department counted against it on the shelf by
 /// a Storekeeper, the count kept beside its cards' balance of the lots in date on the production day, and the warehouse's
-/// stock read from TinapayanMMS. The shortfall is what neither has, and is bought in MMS; a count that differs from its card is
+/// stock read from TinapayanMMS. The shortfall is what neither has, and is purchased in MMS; a count that differs from its card is
 /// raised on a Stock Adjustment Request.
 /// </summary>
 public sealed class RequirementsState : ScreenState

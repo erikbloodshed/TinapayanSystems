@@ -32,7 +32,7 @@ public class StockPosterTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     }
 
     [Test]
-    public async Task A_level_goes_below_zero_where_the_shop_allows_it_and_the_movements_still_add_up()
+    public async Task A_level_goes_below_zero_where_the_business_allows_it_and_the_movements_still_add_up()
     {
         var (user, flour) = await SeedAsync();
         await AllowNegativeStockAsync();

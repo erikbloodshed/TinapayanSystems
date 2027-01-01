@@ -13,16 +13,16 @@
 <style>@PageRule</style>
 <div class="print-document" style="@SheetStyle" data-page-height="@PageSetup.PrintedArea.Height.ToString("0.##", CultureInfo.InvariantCulture)">
     <section class="print-sheet print-tables">
-        <header class="print-shop">
+        <header class="print-business">
             @if (PageSetup.LogoSource is { } logo)
             {
-                <img class="print-shop-logo" src="@logo" alt="" />
+                <img class="print-business-logo" src="@logo" alt="" />
             }
-            <div class="print-shop-text">
-                <div class="print-shop-name">@ShopName</div>
+            <div class="print-business-text">
+                <div class="print-business-name">@ShopName</div>
                 @if (PageSetup.Settings.ShopAddress is { } address)
                 {
-                    <div class="print-shop-address">@address</div>
+                    <div class="print-business-address">@address</div>
                 }
             </div>
         </header>

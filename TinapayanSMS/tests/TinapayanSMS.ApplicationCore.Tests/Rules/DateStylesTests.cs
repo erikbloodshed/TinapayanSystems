@@ -59,7 +59,7 @@ public class DateStylesTests
     }
 
     [Test]
-    public void The_shops_first_style_is_month_day_year_and_every_style_is_offered()
+    public void The_business_first_style_is_month_day_year_and_every_style_is_offered()
     {
         new SalesSettings().DateStyle.Should().Be(DateStyle.MonthDayYear);
         DateStyles.All.Should().HaveCount(Enum.GetValues<DateStyle>().Length).And.StartWith(DateStyle.MonthDayYear);

@@ -1,7 +1,7 @@
 namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
-/// A unit the warehouse counts, buys or issues in (Settings → Units of Measure, docs/adr/0021): kg, sack, tray. An item
+/// A unit the warehouse counts, purchases or issues in (Settings → Units of Measure, docs/adr/0021): kg, sack, tray. An item
 /// picks its units from this list, never types them, so "kg" and "Kg" can't both be. Name and abbreviation each unique,
 /// ignoring case. A unit an item uses can't be deleted.
 /// </summary>

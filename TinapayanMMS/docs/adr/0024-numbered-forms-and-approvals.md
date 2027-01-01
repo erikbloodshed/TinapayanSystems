@@ -10,7 +10,7 @@ every other form.
 ## Context
 
 Every movement of stock in the warehouse comes from a form someone can be asked about: which delivery, which release.
-The shop's forms run XX-YYYY-#### without gaps, a draft taking no number. Some steps need a second person: a purchase
+The business's forms run XX-YYYY-#### without gaps, a draft taking no number. Some steps need a second person: a purchase
 order before it's placed, a requisition before it's released, an adjustment before it's posted.
 
 ## Decision

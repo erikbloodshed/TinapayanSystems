@@ -22,12 +22,12 @@ public class SetupFlowTests
         flow.Next(new SetupAnswers { Place = DatabasePlace.ThisPc }).Should().Be(SetupQuestion.Database);
         flow.DefaultDatabase.Should().Be("tinapayan");
         flow.Next(new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "tinapayan" }).Should().Be(SetupQuestion.Api);
-        var answers = new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "bakeshop", Api = true };
+        var answers = new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "business", Api = true };
         flow.Next(answers).Should().Be(SetupQuestion.Confirm, "setup installs PostgreSQL, so it makes the password");
         flow.Next(answers with { Confirmed = true }).Should().BeNull();
 
         var choices = flow.Choose(answers, new FakeHost());
-        choices.Database.Should().Be("bakeshop");
+        choices.Database.Should().Be("business");
         choices.Api.Should().BeTrue();
         choices.PasswordSource.Should().Be(PasswordSource.Generate);
         choices.PostgresPassword.Should().HaveLength(PasswordGenerator.Length);
@@ -54,7 +54,7 @@ public class SetupFlowTests
     [Test]
     public void A_first_install_offers_the_database_installed_here_before()
     {
-        Flow(Machines.Bare with { DatabaseName = "tinapayancafe_shop" }).DefaultDatabase.Should().Be("tinapayancafe_shop");
+        Flow(Machines.Bare with { DatabaseName = "tinapayancafe_business" }).DefaultDatabase.Should().Be("tinapayancafe_business");
     }
 
     [Test]
@@ -140,7 +140,7 @@ public class SetupFlowTests
         flow.DefaultDatabase.Should().Be("tinapayan");
         flow.DatabaseProblem(new SetupAnswers { Database = " TinapayanCafe " }).Should().Contain("setup moves what is in it into tinapayan");
         flow.Unattended(new UnattendedRequest(false, false, "tinapayancafe", null, null), out _).Should().Contain("setup moves what is in it into tinapayan");
-        flow.Choose(new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "bakeshop", Api = false }, new FakeHost()).MoveFrom
+        flow.Choose(new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "business", Api = false }, new FakeHost()).MoveFrom
             .Should().BeNull("only the shared database takes the application's data in");
     }
 
@@ -151,9 +151,9 @@ public class SetupFlowTests
 
         flow.Start.Should().Be(SetupStart.Update);
         flow.Next(new SetupAnswers()).Should().Be(SetupQuestion.Confirm);
-        flow.UpdateText.Should().Contain("updates it to 1.0.40").And.Contain("its database (tinapayancafe_shop) and the Price API");
+        flow.UpdateText.Should().Contain("updates it to 1.0.40").And.Contain("its database (tinapayancafe_business) and the Price API");
         var choices = flow.Choose(new SetupAnswers(), new FakeHost());
-        choices.Database.Should().Be("tinapayancafe_shop");
+        choices.Database.Should().Be("tinapayancafe_business");
         choices.Api.Should().BeTrue();
         choices.PasswordSource.Should().Be(PasswordSource.None);
     }
@@ -228,16 +228,16 @@ public class SetupFlowTests
     {
         var flow = Flow(Machines.Bare);
 
-        foreach (var typed in new[] { "", " Shop-PC ", "2026", "postgres", "shop_restoring" })
+        foreach (var typed in new[] { "", " Business-PC ", "2026", "postgres", "business_restoring" })
         {
             flow.Next(new SetupAnswers { Place = DatabasePlace.ThisPc, Database = typed }).Should().Be(SetupQuestion.Database, typed);
             Flow(Machines.Bare).DatabaseProblem(new SetupAnswers { Database = typed }).Should().NotBeNull(typed);
         }
 
-        var answers = new SetupAnswers { Place = DatabasePlace.ThisPc, Database = " Bakeshop ", Api = false };
+        var answers = new SetupAnswers { Place = DatabasePlace.ThisPc, Database = " Business ", Api = false };
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
-        flow.DatabaseAfter(answers).Should().Be("bakeshop");
-        flow.Choose(answers, new FakeHost()).Database.Should().Be("bakeshop");
+        flow.DatabaseAfter(answers).Should().Be("business");
+        flow.Choose(answers, new FakeHost()).Database.Should().Be("business");
     }
 
     [Test]
@@ -277,8 +277,8 @@ public class SetupFlowTests
     {
         var flow = Flow(Machines.Bare);
 
-        flow.Unattended(new UnattendedRequest(false, false, " Bakeshop ", true, null), out var answers).Should().BeNull();
-        answers.Should().Match<SetupAnswers>(given => given.Database == "bakeshop" && given.Api == true);
+        flow.Unattended(new UnattendedRequest(false, false, " Business ", true, null), out var answers).Should().BeNull();
+        answers.Should().Match<SetupAnswers>(given => given.Database == "business" && given.Api == true);
         flow.Unattended(new UnattendedRequest(false, false, "1st", null, null), out _).Should().Contain("does not start with a digit");
         flow.Unattended(new UnattendedRequest(false, false, "postgres", null, null), out _).Should().Contain("PostgreSQL's own");
     }
@@ -300,7 +300,7 @@ public class SetupFlowTests
         var update = Flow(Machines.InstalledWithApi);
         update.Unattended(new UnattendedRequest(false, false, null, null, null), out var answers).Should().BeNull();
         update.Action(answers).Should().Be(SetupAction.Update);
-        update.Unattended(new UnattendedRequest(false, false, "tinapayancafe_shop", null, null), out _).Should().BeNull();
+        update.Unattended(new UnattendedRequest(false, false, "tinapayancafe_business", null, null), out _).Should().BeNull();
         update.Unattended(new UnattendedRequest(false, false, "other", null, null), out _).Should().Contain("which setup keeps");
 
         var installed = Flow(Machines.SetUpWithApi);
@@ -409,7 +409,7 @@ public class SetupFlowTests
     }
 
     [Test]
-    public void A_test_copy_lets_no_other_PC_in_as_its_role_is_the_shops()
+    public void A_test_copy_lets_no_other_PC_in_as_its_role_is_the_live_one()
     {
         var flow = new SetupFlow(Machines.SetUp, uninstall: false, InstallIdentity.ForTest(TestApps.WithApi, "Test"));
 
@@ -477,7 +477,7 @@ internal static class Machines
     {
         AspNetCoreRuntime = false,
         InstalledVersion = "1.0.33",
-        DatabaseName = "tinapayancafe_shop",
+        DatabaseName = "tinapayancafe_business",
         RolePasswordKnown = true,
     };
 

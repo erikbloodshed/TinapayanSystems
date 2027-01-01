@@ -1,4 +1,4 @@
-# 0030. MMS Server answers who's there on the shop's network
+# 0030. MMS Server answers who's there on the business's network
 
 **Status:** Accepted, 2026-12-10, the owner, among the setup's extras (ADR 0029): "Find the server automatically", so
 nobody types `https://office-pc:5292` on each workstation.
@@ -7,7 +7,7 @@ nobody types `https://office-pc:5292` on each workstation.
 
 Every workstation's app talks to one MMS Server, at the address its install was given (ADR 0002), and trusts it by its
 certificate's fingerprint (ADR 0003). Typing the server PC's name right on each PC is the step people get wrong. The
-shop has no DNS of its own, no domain and nobody to look the address up; Windows names the PCs on the local network.
+business has no DNS of its own, no domain and nobody to look the address up; Windows names the PCs on the local network.
 
 ## Decision
 
@@ -26,7 +26,7 @@ shop has no DNS of its own, no domain and nobody to look the address up; Windows
 
 ## Consequences
 
-- A workstation's setup lists the shop's server by its PC's name; typing the address stays for a server on another
+- A workstation's setup lists the business's server by its PC's name; typing the address stays for a server on another
   subnet, or one whose PC is off.
 - MMS Server listens on one more port, for one fixed question. The server's PC on a Public network answers nothing, as
   its HTTPS port is closed there too: the setup says so on the server's PC.

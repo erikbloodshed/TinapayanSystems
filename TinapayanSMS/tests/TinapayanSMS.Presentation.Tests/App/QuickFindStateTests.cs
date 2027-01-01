@@ -21,7 +21,7 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task Customers_and_products_are_found_by_name_or_code_and_say_what_they_are() => UiThread.RunAsync(async () =>
     {
-        var (pandesal, ensaymada, business, _) = await AddShopAsync();
+        var (pandesal, ensaymada, business, _) = await AddBusinessAsync();
         await AddCustomerAsync("C-0003", "Old Kanto Store", isActive: false);
         var find = Create();
         await find.LoadCommand.ExecuteAsync();
@@ -42,7 +42,7 @@ public class QuickFindStateTests(DatabaseFixture fixture) : PersistenceTestBase(
     [Test]
     public Task A_sales_order_is_found_by_its_number_or_customer_with_its_status_and_day() => UiThread.RunAsync(async () =>
     {
-        var (pandesal, _, business, _) = await AddShopAsync();
+        var (pandesal, _, business, _) = await AddBusinessAsync();
         var orders = new SalesOrderRepository(CreateDbContextFactory(), _clock);
         SalesOrder Order(SalesOrderStatus status) => new()
         {

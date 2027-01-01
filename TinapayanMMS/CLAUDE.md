@@ -8,7 +8,7 @@ section (`grep -n "^#" PLAN.md`). Its larger parts live in `docs/plan/`: the bui
 open items (`build-plan.md`), the window's design notes (`maui-app.md`) and MMS Server's (`server.md`). Keep PLAN.md and
 those files up to date when a decision changes: rewrite what they say, and log the change in the build plan.
 
-TinapayanMMS is the raw-materials stores (warehouse) system of a bakeshop: receiving from suppliers, purchase orders,
+TinapayanMMS is the raw-materials stores (warehouse) system of a bakery business: receiving from suppliers, purchase orders,
 material transfers to the departments (production, the store, the kitchen…) typed in from their paper slips, returns to suppliers and to storage,
 wastage, adjustments, count sheets and transfers, kept by place, at several locations. It's client and server (ADR
 0002): **MMS Server**, an ASP.NET Core Windows service, is the only thing that touches PostgreSQL; **the MMS app**, a
@@ -39,7 +39,7 @@ pwsh -File scripts/Watch-Tests.ps1 Presentation -Class "*X*"                    
 pwsh -File scripts/Watch-App.ps1                                                # the window under dotnet watch, a saved screen shown at once: MMS Server on 5293, tinapayanmms_watch
 pwsh -File scripts/Test-Window.ps1                                               # the window's check before an install, on a scratch server
 pwsh -File scripts/Build-Installer.ps1                                           # TinapayanMMS-Setup-<v>.exe, the terminal setup, into artifacts/installer (-Offline: the offline one)
-pwsh -File scripts/Test-Setup.ps1                                                # as an administrator: a test copy installed, updated, repaired, uninstalled, each failed and cut, beside the shop's
+pwsh -File scripts/Test-Setup.ps1                                                # as an administrator: a test copy installed, updated, repaired, uninstalled, each failed and cut, beside the business's
 ```
 
 - **The local check is a full rebuild**: `dotnet build TinapayanMMS.slnx --no-incremental -warnaserror`, before every
@@ -67,14 +67,14 @@ pwsh -File scripts/Test-Setup.ps1                                               
   variable.** `dotnet publish` fails without it.
 - **MMS Server, `dotnet ef` and the tests need the local PostgreSQL 19 server** (service `postgresql-x64-19`,
   `localhost:5432`), reached as the `tinapayanmms` role, its password in `%APPDATA%\postgresql\pgpass.conf`. The dev
-  database is `tinapayanmms` (an installed server's is `tinapayan`, shared with the shop's other apps: the repository's
+  database is `tinapayanmms` (an installed server's is `tinapayan`, shared with the business's other apps: the repository's
   `../docs/adr/0004-the-data-moves-into-one-database.md`); the tests use their own, never the dev one. `psql` isn't on the PATH:
   `& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -h localhost -U tinapayanmms -d "dbname=tinapayanmms options=-csearch_path=mms"` (the tables are in MMS's section, the
   schema `mms`: the repository's `../docs/adr/0002-one-database-a-section-an-app.md`). Every table and column
   name is snake_case.
 - **Build settings are centralized**: `../Directory.Build.props` (compiler settings, analyzers, target frameworks),
   `tests/Directory.Build.props` (TUnit and the shared test files for every `*.Tests` project) and
-  `../Directory.Packages.props` (every package's version, shared with the shop's other three apps: a `PackageReference`
+  `../Directory.Packages.props` (every package's version, shared with the business's other three apps: a `PackageReference`
   never carries one). `../scripts/Check-BeforePush.ps1` runs the affected tests of every app a change reaches, before a push.
 - **Python is 3.15**: `python` and `py` both run it, in PowerShell and in Bash.
 - **Docker isn't used anywhere in this project.**
@@ -94,10 +94,10 @@ pwsh -File scripts/Test-Setup.ps1                                               
   - `Presentation`: the screens' states, no MAUI, Blazor or Syncfusion. `Components`: the screens, the app's composition
     root, never referencing Infrastructure. `Maui`: the window.
   - `installer/TinapayanMMS.Setup`: `TinapayanMMS-Setup.exe` (NativeAOT), what setup asks and plans here and MMS Server's
-    search, check and set-up, over the setup the shop's apps share (`../Shared/src/Tinapayan.Shared.Setup`, its
+    search, check and set-up, over the setup the business's apps share (`../Shared/src/Tinapayan.Shared.Setup`, its
     transaction with rollback and the steps that change the PC, and `.Terminal`) (ADR 0031, 0034). Building it needs Visual Studio's C++ tools.
 - **Stock changes only through `StockPoster`** (ADR 0022): levels and movements per item, location and sublocation,
-  in the standard unit, never below 0 unless the shop allows it; a posted form never changes (ADR 0024), but one that
+  in the standard unit, never below 0 unless the business allows it; a posted form never changes (ADR 0024), but one that
   is reopened, which posts only what changed (ADRs 0050, 0065).
 - **The gates are ratchets** (ADR 0013): never raise a listed number, add a type to a list or add a suppression to make
   the build or a test pass. Split the class, or go through a use case.

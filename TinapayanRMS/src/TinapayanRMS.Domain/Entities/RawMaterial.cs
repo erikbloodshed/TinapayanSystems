@@ -3,7 +3,7 @@
 namespace TinapayanRMS.Domain.Entities;
 
 /// <summary>
-/// Anything bought or made to produce a product: an ingredient for recipes, or a packaging material
+/// Anything purchased or made to produce a product: an ingredient for recipes, or a packaging material
 /// for a product's packaging lines (<see cref="Type"/>). Both kinds share one table, one category
 /// list, brand prices and price history; the type decides where a material can be used and what its
 /// base unit is (TinapayanRMS.ApplicationCore.RawMaterialRules).
@@ -80,14 +80,14 @@ public sealed class RawMaterial
     /// <summary>
     /// Purchased only, and set for every one: the buffer percent last typed for it, 0 to 100, which
     /// <see cref="CostBufferPercent"/> drifts from as prices change, since the buffered cost stays fixed. What Re-apply
-    /// Target puts back on top of the dearest brand. A save without one stores the buffer (TargetBuffersUpgrade gave the
+    /// Target puts back on top of the highest-priced brand. A save without one stores the buffer (TargetBuffersUpgrade gave the
     /// older ones theirs). Null for a made or linked ingredient.
     /// </summary>
     public decimal? TargetCostBufferPercent { get; set; }
 
     /// <summary>
-    /// Purchased only: the brand its cost comes from, the dearest of that brand's prices when it's bought in more than one
-    /// pack. Null for the dearest price, which is also what a pick that no longer has a price falls back to (RawMaterialRules.FindCostBrandPrice).
+    /// Purchased only: the brand its cost comes from, the highest-priced of that brand's prices when it's purchased in more than one
+    /// pack. Null for the highest price, which is also what a pick that no longer has a price falls back to (RawMaterialRules.FindCostBrandPrice).
     /// </summary>
     public string? PreferredBrand { get; set; }
 

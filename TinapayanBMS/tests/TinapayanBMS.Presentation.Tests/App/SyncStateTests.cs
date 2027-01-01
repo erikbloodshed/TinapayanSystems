@@ -32,7 +32,7 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         return new SyncState(new RmsSync(_rms, copy, clock), orders, copy, clock, new LoggerConfiguration().CreateLogger());
     }
 
-    private void AddShop()
+    private void AddBusiness()
     {
         _rms.Ingredients.Add(new(1, "Flour", 1, "Flour", "Purchased"));
         _rms.Mixes[10] = new(new(10, "Sweet Dough", 1, "Dough", 1, 1000m, null), [new(1, "Flour", 1000m, true)]);
@@ -52,7 +52,7 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public async Task Sync_says_what_it_copied_and_when()
     {
-        AddShop();
+        AddBusiness();
         var state = CreateState();
         var told = new List<SyncFinished>();
         state.Finished += told.Add;
@@ -68,7 +68,7 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public async Task A_quiet_sync_says_nothing_unless_it_fails()
     {
-        AddShop();
+        AddBusiness();
         var state = CreateState();
         var told = new List<SyncFinished>();
         state.Finished += told.Add;
@@ -82,7 +82,7 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public async Task A_sync_that_fails_says_why_and_keeps_the_last_copys_time()
     {
-        AddShop();
+        AddBusiness();
         await SyncAsync(_rms, Now.AddDays(-1));
         _rms.Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS at http://localhost:5290.");
         var state = CreateState();
@@ -112,7 +112,7 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public async Task Sync_takes_SMS_sales_orders_and_says_how_many()
     {
-        AddShop();
+        AddBusiness();
         new SmsSettings("http://sms-pc:5291", null).WriteTo(_viewState);
         _sms.Orders.Add(new SmsOrder(
             "SO-2026-0001", "Confirmed", new DateOnly(2026, 11, 2), null, "Pickup", "Nena Cruz", null, null, Now, null, Now,
@@ -131,7 +131,7 @@ public class SyncStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public async Task SMS_out_of_reach_is_said_on_its_own_and_the_recipes_still_come()
     {
-        AddShop();
+        AddBusiness();
         new SmsSettings("http://sms-pc:5291", null).WriteTo(_viewState);
         _sms.Unavailable = new SmsUnavailableException("Could not reach TinapayanSMS at http://sms-pc:5291.");
         var state = CreateState();

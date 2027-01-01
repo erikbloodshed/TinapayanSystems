@@ -5,8 +5,8 @@ then TinapayanMMS; TinapayanBMS and TinapayanSMS follow, each in a change of its
 
 ## Why
 
-Each app's section was in a database of its own, so the shop still had four. The one they share has to be made by somebody who
-owns no app's data, each app has to keep to its own section of it, and the shop's data has to get there whole, with a way back.
+Each app's section was in a database of its own, so the business still had four. The one they share has to be made by somebody who
+owns no app's data, each app has to keep to its own section of it, and the business's data has to get there whole, with a way back.
 
 ## Decision
 
@@ -28,7 +28,7 @@ owns no app's data, each app has to keep to its own section of it, and the shop'
   practice copy a Windows user opened, or a check's scratch copy, takes nothing in.
 - **MMS Server's `server.json` names both** in the same way: `ConnectionStrings:Default`, and `Database:MoveFrom`. Setup points the one
   already there at `tinapayan` and keeps the rest of it (`PointServerStep`), and `Undo-Update.ps1` points it back.
-- **A database the shop named itself stays that app's own.** Setup moves an app out of the database its name gave it
+- **A database the business named itself stays that app's own.** Setup moves an app out of the database its name gave it
   (`AppDescription.EarlierDatabase`), and no other. A first install under such a name makes the database as that app's role's.
 - **Setup's copy before an update is of the section** (`CopySectionStep`: `pg_dump --schema`), not `CREATE DATABASE ... TEMPLATE`, which
   needs every app disconnected. A rollback puts the copy in the section's place; one made by this run is dropped, and the
@@ -52,7 +52,7 @@ owns no app's data, each app has to keep to its own section of it, and the shop'
 ## Consequences
 
 - The first update to this version asks for the postgres password on a PC where someone else installed PostgreSQL and no setup of
-  the shop's apps keeps it. `--postgres-password` gives it for IT.
+  the business's apps keeps it. `--postgres-password` gives it for IT.
 - A PC holds the data twice until someone drops the old database, once the new one has proved itself.
 - On a developer's PC, installing an app makes the dev database of the same name read-only, as it's the one the data moves from.
   `ALTER DATABASE <name> RESET default_transaction_read_only` lets it be written to again.

@@ -65,7 +65,7 @@ $task = "TinapayanMMS-$Name setup recovery"
 $database = "tinapayan_setup$($Name.ToLowerInvariant())"
 $earlier = "tinapayanmms_setup$($Name.ToLowerInvariant())"
 $role = $earlier
-$shopDatabase = 'tinapayan'
+$liveDatabase = 'tinapayan'
 $serverSettings = Join-Path $data 'Server\server.json'
 $port = 5296
 $psql = 'C:\Program Files\PostgreSQL\19\bin\psql.exe'
@@ -96,10 +96,10 @@ function Wait-Answer([string]$Expected) {
 }
 
 # The business's MMS Server, which no run may touch.
-function Get-Shop {
+function Get-LiveServer {
     $answer = try { (Invoke-RestMethod 'https://localhost:5292/status' -SkipCertificateCheck -TimeoutSec 5).version } catch { 'no answer' }
-    $has = Get-Postgres "SELECT count(*) FROM pg_database WHERE datname = '$shopDatabase'"
-    $updates = if ($has -eq '1') { Get-Postgres 'SELECT count(*) FROM mms."__EFMigrationsHistory"' $shopDatabase } else { 'no' }
+    $has = Get-Postgres "SELECT count(*) FROM pg_database WHERE datname = '$liveDatabase'"
+    $updates = if ($has -eq '1') { Get-Postgres 'SELECT count(*) FROM mms."__EFMigrationsHistory"' $liveDatabase } else { 'no' }
     "service $((Get-Service TinapayanMMSServer -ErrorAction SilentlyContinue).Status), answers $answer, its database with $updates updates"
 }
 
@@ -228,9 +228,9 @@ if ((Get-Service $service -ErrorAction SilentlyContinue) -or (Test-Path -Literal
 }
 foreach ($problem in Remove-Leftovers) { Write-Warning "An earlier run's leftover couldn't be taken away: $problem" }
 
-$shop = Get-Shop
+$live = Get-LiveServer
 $start = Get-TestCopy
-Write-Host "Trying $Setup as the test copy TinapayanMMS-$Name. The business's MMS Server: $shop."
+Write-Host "Trying $Setup as the test copy TinapayanMMS-$Name. The business's MMS Server: $live."
 Test-That 'the test copy isn''t there to begin with' ($start -eq $nothing) $start
 
 # 1. A first install: failing, and cut short, at points across it, each put back.
@@ -322,8 +322,8 @@ else {
 }
 
 # The business's MMS Server, as it was.
-$after = Get-Shop
-Test-That 'the business''s MMS Server is as it was' ($after -eq $shop) $after
+$after = Get-LiveServer
+Test-That 'the business''s MMS Server is as it was' ($after -eq $live) $after
 
 # What the uninstall leaves, as it leaves the business's data, taken away for a test copy, and checked gone.
 $problems = @(Remove-Leftovers)

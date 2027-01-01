@@ -5,7 +5,7 @@ earliest expiry first), with TinapayanHub's preference for an item's default pla
 
 ## Context
 
-Flour, butter, yeast and eggs expire. The shop's procedure releases the earliest expiry first and never what's past its
+Flour, butter, yeast and eggs expire. The business's procedure releases the earliest expiry first and never what's past its
 date, and a recall needs to know which lot went where.
 
 ## Decision

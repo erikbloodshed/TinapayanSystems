@@ -1,6 +1,6 @@
 # 0033. The repository's shared projects, below the app's layers
 
-**Status:** Accepted, 2026-12-12, the owner, with the plan to manage the shop's four apps as one repository: "four apps,
+**Status:** Accepted, 2026-12-12, the owner, with the plan to manage the business's four apps as one repository: "four apps,
 shared core". The repository's ADR 0001 (`../docs/adr/0001-shared-core.md`) decides it for the four; this one gives the
 shared projects their place in this app's layers.
 

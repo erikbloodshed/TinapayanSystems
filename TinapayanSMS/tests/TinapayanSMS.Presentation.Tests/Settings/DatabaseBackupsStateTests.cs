@@ -87,7 +87,7 @@ public sealed class DatabaseBackupsStateTests(DatabaseFixture fixture) : IAsyncD
     }
 
     [Test]
-    public void The_automatic_backups_messages_have_the_shops_dates()
+    public void The_automatic_backups_messages_have_the_business_dates()
     {
         var at = new DateTime(2026, 10, 20, 8, 0, 0);
 

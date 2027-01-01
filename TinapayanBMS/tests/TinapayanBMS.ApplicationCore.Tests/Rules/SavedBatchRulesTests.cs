@@ -12,12 +12,12 @@ namespace TinapayanBMS.ApplicationCore.Tests.Rules;
 /// </summary>
 public class SavedBatchRulesTests
 {
-    private static BatchRecipe SweetDoughRecipe() => BatchRules.RecipesOf(Shop(), Mixes, Everyone).Single(r => r.SubAssemblyId == SweetDough);
+    private static BatchRecipe SweetDoughRecipe() => BatchRules.RecipesOf(Business(), Mixes, Everyone).Single(r => r.SubAssemblyId == SweetDough);
 
     [Test]
     public void Each_mix_the_products_use_is_a_recipe_with_every_product_using_it_and_what_each_adds()
     {
-        var recipes = BatchRules.RecipesOf(Shop(), Mixes, Everyone);
+        var recipes = BatchRules.RecipesOf(Business(), Mixes, Everyone);
 
         recipes.Select(r => (r.Name, r.Role)).Should().Equal(("Egg Tart Filling", "Filling"), ("Sweet Dough", "Dough"));
         var dough = recipes[1];

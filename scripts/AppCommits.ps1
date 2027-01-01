@@ -1,5 +1,5 @@
 # Dot-sourced by scripts\Build-Setup.ps1 and Build-AllSetup.ps1: the commits its installer is built from, which are the
-# app's own and those of what the shop's four apps share, and none of another app's.
+# app's own and those of what the business's four apps share, and none of another app's.
 
 # What every app is built from beside its own folder, from the repository's top.
 $script:SharedPaths = @(':(top)Shared', ':(top)Directory.Build.props', ':(top)Directory.Packages.props', ':(top)global.json')

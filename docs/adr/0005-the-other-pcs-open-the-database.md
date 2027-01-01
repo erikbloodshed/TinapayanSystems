@@ -1,4 +1,4 @@
-# 0005. The shop's other PCs open the one database over its network
+# 0005. The business's other PCs open the one database over its network
 
 Accepted 2026-12-12. Follows [0002](0002-one-database-a-section-an-app.md) and
 [0004](0004-the-data-moves-into-one-database.md). TinapayanRMS has it first; TinapayanBMS and TinapayanSMS get it with their
@@ -18,7 +18,7 @@ on every address, unencrypted, and lets nobody in from outside the PC.
   <role> samenet scram-sha-256`, and the same from `fe80::/10`: PostgreSQL on Windows takes `samenet` for its IPv4 subnets alone, and
   Windows often finds a PC of the same network by its IPv6 address first. So `postgres`, the APIs' read-only roles and `tinapayanmms` stay on the PC itself, and an app's role opens its
   own section alone, from there as from here.
-- **Always encrypted.** Setup makes PostgreSQL a certificate of its own (`tinapayan.crt`) where encryption is off; one the shop set up
+- **Always encrypted.** Setup makes PostgreSQL a certificate of its own (`tinapayan.crt`) where encryption is off; one the business set up
   is kept. `hostssl` refuses a connection that isn't encrypted, and the app and PostgreSQL's tools ask for one (`sslmode=require`).
 - **The other PC is known by the password, not its certificate**: `channel_binding=require`. SCRAM with channel binding proves to each
   side that the other has the password's record, over that very connection, so a PC that took the server's name on the network learns
@@ -50,9 +50,9 @@ on every address, unencrypted, and lets nobody in from outside the PC.
 
 ## Consequences
 
-- Anyone who has an app's password can read and change that app's data from any PC on the shop's network. It's in the `pgpass.conf` of
+- Anyone who has an app's password can read and change that app's data from any PC on the business's network. It's in the `pgpass.conf` of
   the Windows users who run the app, and nowhere else.
-- The shop's network has to be **private** in Windows on the PC that holds the database, or its firewall rule doesn't count.
+- The business's network has to be **private** in Windows on the PC that holds the database, or its firewall rule doesn't count.
 - A PostgreSQL that listened on the PC alone is restarted as the others are let in, which ends every app's connections.
 - An uninstall leaves the others let in: they may still use the data. Installing again closes it, unless the others are chosen to be let
   in again.

@@ -23,7 +23,7 @@ public class ProductionCountPersistenceTests(DatabaseFixture fixture) : Persiste
     [Test]
     public async Task A_count_is_added_then_typed_over_and_read_with_its_product()
     {
-        var (pandesal, _, _, _) = await AddShopAsync();
+        var (pandesal, _, _, _) = await AddBusinessAsync();
         var counts = CreateRepository();
 
         var added = await counts.SetAsync(Wednesday, pandesal.Id, "pc", 300m, null, "Pandesal", Cancellation);
@@ -38,7 +38,7 @@ public class ProductionCountPersistenceTests(DatabaseFixture fixture) : Persiste
     [Test]
     public async Task A_count_typed_over_one_changed_or_added_since_it_was_read_is_refused()
     {
-        var (pandesal, ensaymada, _, _) = await AddShopAsync();
+        var (pandesal, ensaymada, _, _) = await AddBusinessAsync();
         var counts = CreateRepository();
         var read = await counts.SetAsync(Wednesday, pandesal.Id, "pc", 100m, null, "Pandesal", Cancellation);
         await counts.SetAsync(Wednesday, pandesal.Id, "pc", 200m, read.Version, "Pandesal", Cancellation);

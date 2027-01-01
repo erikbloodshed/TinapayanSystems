@@ -14,7 +14,7 @@ keys and shots go to the page, not to the mouse or the screen, so nothing the us
 `%TEMP%\tinapayansms-shots\<name>.png`: read each one, it's how you see what an action did. Paths here are relative to
 the repo root.
 
-**The dev database holds the shop's customers, products and sales orders. Never save, confirm, complete, cancel,
+**The dev database holds the business's customers, products and sales orders. Never save, confirm, complete, cancel,
 delete or restore anything unless the user asked for it, and never set or change the password there.** Every start
 takes the day's automatic backup into `%ProgramData%\TinapayanSMS\Backups` when none was taken today; a build with a new
 migration applies it as it opens, after a Before-update backup there. Those are the writes a check makes. The user's

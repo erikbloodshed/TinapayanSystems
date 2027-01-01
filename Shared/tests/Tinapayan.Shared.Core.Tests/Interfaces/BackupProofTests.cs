@@ -5,7 +5,7 @@ namespace Tinapayan.Shared.Core.Tests.Interfaces;
 
 public sealed class BackupProofTests
 {
-    private static readonly DatabaseBackup Backup = new("C:/Backups/a.backup", "bakeshop", BackupKind.Manual, new DateTime(2026, 10, 3), 1);
+    private static readonly DatabaseBackup Backup = new("C:/Backups/a.backup", "business", BackupKind.Manual, new DateTime(2026, 10, 3), 1);
 
     [Test]
     public void What_a_backup_holds_reads_as_a_sentence_says_it()

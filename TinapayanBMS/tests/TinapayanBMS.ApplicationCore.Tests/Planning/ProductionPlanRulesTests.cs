@@ -146,7 +146,7 @@ public class ProductionPlanRulesTests
     }
 
     [Test]
-    public void A_made_ingredient_is_bought_as_what_it_is_made_of_to_any_depth()
+    public void A_made_ingredient_is_purchased_as_what_it_is_made_of_to_any_depth()
     {
         // 400 g of glaze takes 200 g of syrup and 200 g of egg white; 200 g of syrup takes 250 g of sugar (20% boils off).
         var plan = Plan([(1, 1m)], new() { [1] = Recipe(Section(Filling, [(Glaze, 400m)], yield: 1m)) });
@@ -169,7 +169,7 @@ public class ProductionPlanRulesTests
     }
 
     [Test]
-    public void A_made_ingredient_with_no_bom_and_a_broken_link_are_bought_as_they_are_and_said()
+    public void A_made_ingredient_with_no_bom_and_a_broken_link_are_purchased_as_they_are_and_said()
     {
         var ingredients = new Dictionary<int, PlanIngredient>(Ingredients)
         {

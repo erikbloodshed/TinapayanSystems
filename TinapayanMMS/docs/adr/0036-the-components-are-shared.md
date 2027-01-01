@@ -1,6 +1,6 @@
 # 0036. The components, the page scripts and the window are shared
 
-**Status:** Accepted, 2026-12-13, the owner, with the plan to manage the shop's four apps as one repository ("do the remaining
+**Status:** Accepted, 2026-12-13, the owner, with the plan to manage the business's four apps as one repository ("do the remaining
 steps"). The repository's [ADR 0007](../../../docs/adr/0007-shared-components.md) decides it for the four; this one gives the two
 projects their place in this app's layers.
 

@@ -28,11 +28,11 @@ public class PrintDocumentPageTests
         printout.GetAttribute("data-page-height").Should().Be("267");
         printout.GetAttribute("style").Should().Be(
             "--paper-width: 210mm; --paper-height: 297mm; --margin-top: 14mm; --margin-side: 14mm; --margin-bottom: 16mm; --type-scale: 1");
-        document.FindAll(".print-shop").Should().BeEmpty("there is no heading until Settings has one");
+        document.FindAll(".print-business").Should().BeEmpty("there is no heading until Settings has one");
     }
 
     [Test]
-    public async Task The_shop_heading_starts_each_part_and_the_note_is_at_each_page_foot()
+    public async Task The_business_heading_starts_each_part_and_the_note_is_at_each_page_foot()
     {
         await using var context = AppServices.NewContext();
         context.Services.GetRequiredService<PrintPage>().Use(new PrintSettings
@@ -44,9 +44,9 @@ public class PrintDocumentPageTests
 
         var document = Render(context);
 
-        var heading = document.Find(".print-product > .print-shop");
-        heading.QuerySelector(".print-shop-name")!.TextContent.Should().Be("Tinapayan Festival Bakeshoppe");
-        heading.QuerySelector(".print-shop-address")!.TextContent.Should().Be("Poblacion, Tagum City");
+        var heading = document.Find(".print-product > .print-business");
+        heading.QuerySelector(".print-business-name")!.TextContent.Should().Be("Tinapayan Festival Bakeshoppe");
+        heading.QuerySelector(".print-business-address")!.TextContent.Should().Be("Poblacion, Tagum City");
         heading.QuerySelector("img")!.GetAttribute("src").Should().Be("data:image/png;base64,iVBORw==");
         document.Find("style").TextContent.Should().Contain(
             "@bottom-left { content: \"For \\\"internal\\\" use only\";", "the note is a CSS string, its quotes escaped");

@@ -10,7 +10,7 @@ using ILogger = Serilog.ILogger;
 namespace Tinapayan.Shared.Components.Tests.Workspace;
 
 /// <summary>An app with a Menu: a few screens, of which Items has a record of its own in each tab (<see cref="Notes"/>), and <see cref="TestPages"/> in Settings.</summary>
-internal static class TestShop
+internal static class TestBusiness
 {
     /// <summary>The entries started, by what they start.</summary>
     internal sealed class Started

@@ -26,7 +26,7 @@ public class ServerHostTests
     [Arguments(null)]
     [Arguments("--update-database")]
     [Arguments("--fingerprint")]
-    public async Task A_given_data_folder_brings_its_own_server_json_and_never_the_shops(string? command)
+    public async Task A_given_data_folder_brings_its_own_server_json_and_never_the_live_one(string? command)
     {
         var dataFolder = Path.Combine(Path.GetTempPath(), "tinapayanmms-host-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dataFolder);

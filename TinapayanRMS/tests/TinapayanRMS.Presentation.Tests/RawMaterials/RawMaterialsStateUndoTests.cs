@@ -348,15 +348,15 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
     {
         var (state, _) = await OpenPurchasedIngredientAsync();
 
-        // Kingbake at 1,300 a 25 kg bag (0.052/g) and Gold at 1,100 (0.044/g); 10% on the dearest is 0.0572.
+        // Kingbake at 1,300 a 25 kg bag (0.052/g) and Gold at 1,100 (0.044/g); 10% on the highest-priced is 0.0572.
         AddBagPrices(state, ("Kingbake", 1300m), ("Gold", 1100m));
         state.PurchaseCost.CostFromOptions.Select(o => o.Label).Should().Equal("Highest Price", "Kingbake", "Gold");
-        state.PurchaseCost.DearestPurchaseCost.Should().Be(0.052m);
+        state.PurchaseCost.HighestPurchaseCost.Should().Be(0.052m);
 
         Edit(state, () => state.PurchaseCost.CostFrom = state.PurchaseCost.CostFromOptions.Single(o => o.Brand == "Gold"));
 
         state.PurchaseCost.EditingPreferredBrand.Should().Be("Gold");
-        state.PurchaseCost.DearestPurchaseCost.Should().Be(0.044m, "Gold's price is what Save costs it at");
+        state.PurchaseCost.HighestPurchaseCost.Should().Be(0.044m, "Gold's price is what Save costs it at");
         state.PurchaseCost.EditingCostBufferPercent.Should().Be(30m, "the fixed 0.0572 is 30% over Gold's 0.044");
         state.PurchaseCost.PurchaseBufferedCostText.Should().Contain("over Gold's");
 
@@ -369,12 +369,12 @@ public class RawMaterialsStateUndoTests(DatabaseFixture fixture) : PersistenceTe
         raised.Should().Contain(nameof(RawMaterialPurchaseCost.TypedCostBufferPercent), "the Cost Buffer % box shows it");
     });
 
-    /// <summary>The bag unit of measure <see cref="OpenPurchasedIngredientAsync"/> makes, which its prices can be bought in.</summary>
+    /// <summary>The bag unit of measure <see cref="OpenPurchasedIngredientAsync"/> makes, which its prices can be purchased in.</summary>
     private int _bagId;
 
     /// <summary>
     /// Brand prices for a 25 kg bag (typed as 25,000 g) at each of <paramref name="prices"/>, and a 10% buffer typed over the
-    /// dearest, as one step.
+    /// highest-priced, as one step.
     /// </summary>
     private void AddBagPrices(RawMaterialForm state, params (string Brand, decimal Price)[] prices) =>
         Edit(state, () =>

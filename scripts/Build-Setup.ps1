@@ -17,7 +17,7 @@
 
     Building needs what building from source does: the .NET SDK in global.json, the maui-windows workload, and the
     SYNCFUSION_LICENSE_KEY user environment variable, which the build compiles into the app, so the setup carries the
-    key: keep it within the shop. NativeAOT also needs Visual Studio's C++ tools (its linker).
+    key: keep it within the business. NativeAOT also needs Visual Studio's C++ tools (its linker).
 
     The setup is unsigned, so Windows' SmartScreen may warn before its first run on a PC (More info, then Run anyway).
 
@@ -29,7 +29,7 @@
 
 .PARAMETER Scripts
     Scripts of the app's own that its manuals name, carried so a PC with only the setup has them. An app with an
-    installer\app.psd1 has the ones the shop's apps share (Shared\installer\scripts) carried too, with that file.
+    installer\app.psd1 has the ones the business's apps share (Shared\installer\scripts) carried too, with that file.
 
 .PARAMETER Version
     The setup's version, three numbers. Defaults to the app's ApplicationDisplayVersion (1.0) and the commit count, so

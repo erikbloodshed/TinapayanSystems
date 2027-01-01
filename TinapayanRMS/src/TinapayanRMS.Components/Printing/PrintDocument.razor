@@ -19,7 +19,7 @@
     @if (Tables is { } tables)
     {
         <section class="print-sheet print-tables">
-            @ShopHeading
+            @BusinessHeading
             <header class="print-title">
                 <h1>@tables.Title</h1>
                 @foreach (var line in tables.Lines)
@@ -42,7 +42,7 @@
     else if (Set.Title is { } title)
     {
         <section class="print-sheet">
-            @ShopHeading
+            @BusinessHeading
             <header class="print-title">
                 <h1>@title</h1>
                 <p class="print-muted">@Set.Products.Count @(Set.Products.Count == 1 ? "product" : "products") · @Parts · Printed @Printed(Set.PrintedAt)</p>
@@ -95,7 +95,7 @@
     {
         @foreach (var product in Set.Products)
         {
-            <article class="print-sheet print-product">@ShopHeading@ProductPart(product)</article>
+            <article class="print-sheet print-product">@BusinessHeading@ProductPart(product)</article>
         }
     }
 </div>
@@ -246,22 +246,22 @@
     private bool ShowsPriceComparison => !PageSetup.Settings.OmitPriceComparison;
 
     // The business's name, address line and logo at the top of each part, when Settings has any of them.
-    private RenderFragment ShopHeading => @<text>
+    private RenderFragment BusinessHeading => @<text>
         @if (PageSetup.HasHeading)
         {
-            <header class="print-shop">
+            <header class="print-business">
                 @if (PageSetup.LogoSource is { } logo)
                 {
-                    <img class="print-shop-logo" src="@logo" alt="" />
+                    <img class="print-business-logo" src="@logo" alt="" />
                 }
-                <div class="print-shop-text">
+                <div class="print-business-text">
                     @if (PageSetup.Settings.ShopName is { } name)
                     {
-                        <div class="print-shop-name">@name</div>
+                        <div class="print-business-name">@name</div>
                     }
                     @if (PageSetup.Settings.ShopAddress is { } address)
                     {
-                        <div class="print-shop-address">@address</div>
+                        <div class="print-business-address">@address</div>
                     }
                 </div>
             </header>

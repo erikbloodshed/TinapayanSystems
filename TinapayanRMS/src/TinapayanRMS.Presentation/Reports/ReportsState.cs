@@ -146,7 +146,7 @@ public sealed class RawMaterialPriceSummaryRow
 }
 
 /// <summary>
-/// A row of Reports' Cost Buffers: a purchased material with a price, its fixed buffered cost against its dearest
+/// A row of Reports' Cost Buffers: a purchased material with a price, its fixed buffered cost against its highest-priced
 /// brand now, and the buffer that leaves against the one last typed for it (RawMaterialRules.TargetBufferPercentOf). Rising
 /// prices wear a buffer down, since the buffered cost doesn't follow them.
 /// </summary>
@@ -163,12 +163,12 @@ public sealed class CostBufferRow(RawMaterial material)
     /// <summary>The base unit the two costs are per: "g" for an ingredient.</summary>
     public string Per => BaseUnitText.AbbreviationOf(material);
 
-    /// <summary>The cost per base unit of the brand it's costed at (its preferred brand, else the dearest): the true cost.</summary>
-    public decimal DearestCost => material.CostPerBaseUnit;
+    /// <summary>The cost per base unit of the brand it's costed at (its preferred brand, else the highest-priced): the true cost.</summary>
+    public decimal HighestCost => material.CostPerBaseUnit;
 
     public decimal BufferedCost => material.BufferedCostPerBaseUnit;
 
-    /// <summary>What the buffered cost now comes to over the dearest brand, in percent; below 0 once a price has passed it.</summary>
+    /// <summary>What the buffered cost now comes to over the highest-priced brand, in percent; below 0 once a price has passed it.</summary>
     public decimal BufferPercent => RawMaterialRules.CurrentBufferPercentOf(material) ?? 0m;
 
     public decimal TargetPercent => RawMaterialRules.TargetBufferPercentOf(material);
@@ -272,7 +272,7 @@ public sealed class ReportsState : ScreenState, IDisposable
     }
 
     /// <summary>
-    /// Puts the target buffer back on top of the dearest brand for the materials picked, or with none picked for those below
+    /// Puts the target buffer back on top of the highest-priced brand for the materials picked, or with none picked for those below
     /// target among the rows it's given, the ones the table shows, once it's confirmed
     /// (IRawMaterialEditor.ReapplyTargetBuffersAsync, with the cascade a Save runs).
     /// </summary>

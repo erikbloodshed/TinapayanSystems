@@ -22,7 +22,7 @@ public class PurchaseOrderRulesTests
         PurchaseOrderRules.Normalize(order, Items);
 
         order.Lines.Select(l => l.SortOrder).Should().Equal(1, 2);
-        PurchaseOrderTotals.Of(order).Total.Should().Be(2500m, "two sacks bought, two given free");
+        PurchaseOrderTotals.Of(order).Total.Should().Be(2500m, "two sacks purchased, two given free");
         await Task.CompletedTask;
     }
 

@@ -3,7 +3,7 @@ using TinapayanRMS.ApplicationCore.Mms;
 namespace TinapayanRMS.ApplicationCore.Interfaces;
 
 /// <summary>
-/// One brand price as a Save sends it (IRawMaterialRepository.SaveAsync): its brand, the pack it's bought in, what the
+/// One brand price as a Save sends it (IRawMaterialRepository.SaveAsync): its brand, the pack it's purchased in, what the
 /// pack holds as typed, and its price. The repository works out the base units the pack holds from the contents
 /// (RawMaterialRules.BaseUnitsPerPack), so a pack of the base unit holds 1, and a standard contents unit converts as
 /// StandardUnitRules has it.

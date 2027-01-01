@@ -43,7 +43,7 @@ public sealed class Customer
 
     /// <summary>
     /// The expanded withholding tax the customer withholds from what it pays, as a percent of the sale net of VAT: 1 for goods
-    /// bought by a top withholding agent, 0 for a customer that withholds nothing. 0 to 15.
+    /// purchased by a top withholding agent, 0 for a customer that withholds nothing. 0 to 15.
     /// </summary>
     public decimal WithholdingTaxPercent { get; set; }
 

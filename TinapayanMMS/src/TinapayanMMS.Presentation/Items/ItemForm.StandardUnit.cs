@@ -190,7 +190,7 @@ public sealed partial class ItemForm
 
         rows.AddRange(Figures().Select(f => new ConversionPreview(f.Label, f.Value / was, f.Kind)));
 
-        // Of an item bought in no unit of its own, the last prices are per the standard unit: the save rescales them (docs/adr/0052).
+        // Of an item purchased in no unit of its own, the last prices are per the standard unit: the save rescales them (docs/adr/0052).
         if (savedItem.PurchasingUnitId is null && PurchasingUnit is null)
         {
             rows.AddRange(Suppliers.Where(r => r.LastPrice is not null)
@@ -214,9 +214,9 @@ public sealed partial class ItemForm
     // The figures the form keeps in the standard unit, as it shows them: each unit's factor and the reorder figures.
     private IEnumerable<(string Label, decimal Value, ConvertedKind Kind)> Figures()
     {
-        if (PurchasingUnit is { } bought && PurchasingFactor is { } boughtFactor)
+        if (PurchasingUnit is { } purchased && PurchasingFactor is { } purchasedFactor)
         {
-            yield return ($"One {bought.Name} (purchased in)", boughtFactor, ConvertedKind.Factor);
+            yield return ($"One {purchased.Name} (purchased in)", purchasedFactor, ConvertedKind.Factor);
         }
 
         if (IssuingUnit is { } issued && IssuingFactor is { } issuedFactor)

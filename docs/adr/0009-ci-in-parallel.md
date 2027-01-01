@@ -30,7 +30,7 @@ another PC. A pull request, Dependabot's every week among them, shows nothing of
 - **Building once and handing the output to the test jobs**: gigabytes to upload and download, for a build of a minute or two.
 - **A job for each test project**: each would spend longer on its machine than on its tests.
 - **The window's own check** (`Test-Window.ps1`) and **setup's** (`Test-Setup.ps1`): they need a desktop session and the PC as the
-  shop has it, so they stay runs by hand.
+  business has it, so they stay runs by hand.
 
 ## Consequences
 

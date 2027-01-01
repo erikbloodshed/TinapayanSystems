@@ -4,7 +4,7 @@ Accepted 2026-12-26, the owner: "can we use bootstrap icons", then "yes, switch 
 
 ## Why
 
-The icons were Syncfusion's own, from the theme's icon font. It's made for Syncfusion's components, so it has little for a shop's
+The icons were Syncfusion's own, from the theme's icon font. It's made for Syncfusion's components, so it has little for a business's
 records: suppliers and customers had the same picture, and so did orders, purchase orders and sales orders. Bootstrap Icons has over
 2,000, with a truck, a cart, a receipt and a cake among them.
 

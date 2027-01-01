@@ -6,7 +6,7 @@ namespace Tinapayan.Shared.Postgres.Tests;
 /// <summary>How an app's --update-database ends, which setup reads. What it does to a database is in the app's own tests.</summary>
 public sealed class DatabaseUpdateCommandTests
 {
-    private static readonly BackupWords Words = new("Bakeshop");
+    private static readonly BackupWords Words = new("Business");
 
     [Test]
     public void Only_the_apps_own_refusals_end_as_refused_any_other_rule_that_stops_it_is_a_failure()
@@ -19,7 +19,7 @@ public sealed class DatabaseUpdateCommandTests
             DatabaseUpdateCommand.ExitCodeFor(new BusinessRuleException(refusal), refusals).Should().Be(DatabaseUpdateCommand.Refused, refusal);
         }
 
-        DatabaseUpdateCommand.ExitCodeFor(new BusinessRuleException(new PostgresTools("Bakeshop backups", null).NotFoundText), refusals).Should().Be(DatabaseUpdateCommand.Failed,
+        DatabaseUpdateCommand.ExitCodeFor(new BusinessRuleException(new PostgresTools("Business backups", null).NotFoundText), refusals).Should().Be(DatabaseUpdateCommand.Failed,
             "pg_dump not found is a computer to put right, not a database to leave alone");
         DatabaseUpdateCommand.ExitCodeFor(new TimeoutException(), refusals).Should().Be(DatabaseUpdateCommand.Failed);
         DatabaseUpdateCommand.ExitCodeFor(new DatabaseUpdateCommand.LeftToTheAppException(), refusals).Should().Be(DatabaseUpdateCommand.LeftToTheApp);

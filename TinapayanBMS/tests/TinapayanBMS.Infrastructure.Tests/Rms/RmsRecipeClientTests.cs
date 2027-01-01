@@ -80,7 +80,7 @@ public class RmsRecipeClientTests
     }
 
     [Test]
-    public async Task The_materials_come_with_their_unit_cost_and_what_they_are_bought_in()
+    public async Task The_materials_come_with_their_unit_cost_and_what_they_are_purchased_in()
     {
         var client = Client(RmsSettings.Default, _ => Json(HttpStatusCode.OK, """
             [{"id":7,"name":"Bread Flour","type":"Ingredient","unit":"g","costPerBaseUnit":0.0520,"buyUnit":"sack","baseUnitsPerBuyUnit":25000,"buyUnitPrice":1300.00}]

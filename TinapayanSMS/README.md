@@ -1,8 +1,8 @@
 # TinapayanSMS
 
-The Sales Order Management System of Tinapayan Festival Bakeshoppe. It keeps the shop's customers, with the prices each one pays, its products, and the sales orders taken for them, with VAT, discounts, the Senior Citizen and PWD discount and expanded withholding tax worked out as Philippine rules have them, and reports the sales by day, customer and product.
+The Sales Order Management System of Tinapayan Festival Bakeshoppe. It keeps the business's customers, with the prices each one pays, its products, and the sales orders taken for them, with VAT, discounts, the Senior Citizen and PWD discount and expanded withholding tax worked out as Philippine rules have them, and reports the sales by day, customer and product.
 
-A confirmed order goes on to Production in **TinapayanBMS**, which takes it into its Order Register over the shop's network through TinapayanSMS's read-only **Sales Order API**.
+A confirmed order goes on to Production in **TinapayanBMS**, which takes it into its Order Register over the business's network through TinapayanSMS's read-only **Sales Order API**.
 
 ## Using the app
 

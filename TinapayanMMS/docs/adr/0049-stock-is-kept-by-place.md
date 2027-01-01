@@ -14,8 +14,8 @@ form a lot. An item said whether it tracks expiry and its shelf life, and Settin
 the lot and the expiry, and how many days before its date a lot is near expiry. Releases took the earliest expiry first
 and refused what was past its date, and a report listed what was expiring.
 
-In use it was more than the shop wanted. A delivery's lot and expiry had to be read off the sacks and typed in, and every
-form after that asked which lot again. inFlow, which the shop's way of working follows, keeps a product's quantity at
+In use it was more than the business wanted. A delivery's lot and expiry had to be read off the sacks and typed in, and every
+form after that asked which lot again. inFlow, which the business's way of working follows, keeps a product's quantity at
 each location and nothing finer.
 
 ## Decision

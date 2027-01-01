@@ -7,7 +7,7 @@ packs and a column in Bought In's place: "let's build the loose box and the new 
 ## Context
 
 ADR 0021 has a form's line start in its kind's unit and take any of the item's, but a count sheet took only the standard unit: whoever found
-three sacks and an opened one worked out 82.5 kg by themselves. Stock on Hand said 50.02 sack in Bought In, a unit picked for buying, and
+three sacks and an opened one worked out 82.5 kg by themselves. Stock on Hand said 50.02 sack in Bought In, a unit picked for purchasing, and
 nobody counts two hundredths of a sack.
 
 ## Decision
@@ -35,8 +35,8 @@ nobody counts two hundredths of a sack.
 
 ## Rejected
 
-- **A counting unit with a factor of its own**, a fourth unit: for an item bought by the case, issued by the piece and counted by the tray.
-  The shop named none.
+- **A counting unit with a factor of its own**, a fourth unit: for an item purchased by the case, issued by the piece and counted by the tray.
+  The business named none.
 - **One box, in the counting unit** (3.3 sack): the sum the counter does by themselves is where the mistakes are.
 - **A unit to pick on each line**: what's odd about a shelf goes in Loose.
 - **Taking the purchasing unit for every item that has one** as the update comes: it would have changed how each is counted, unasked.

@@ -71,7 +71,7 @@ public sealed class RawMaterialDraft : ObservableState, IDisposable, IRawMateria
         RowChanges.OnAnyChange(PurchaseCost.BrandPriceRows, Touch);
         RowChanges.OnAnyChange(Recipe.AddIns, Touch);
 
-        // The summary follows the brand table as it's typed into: the dearest brand, as Save will cost the material, and the
+        // The summary follows the brand table as it's typed into: the highest-priced brand, as Save will cost the material, and the
         // packs Per offers, named by their pack and contents.
         PurchaseCost.BrandPriceRows.ToObservableChangeSet()
             .AutoRefresh(r => r.Price)

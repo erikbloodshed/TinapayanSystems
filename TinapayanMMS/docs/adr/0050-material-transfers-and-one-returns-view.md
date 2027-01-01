@@ -22,7 +22,7 @@ proposing places, and posting it made a release (MIS). A requisition could be re
 cancelled. What came back from a department was a separate form, the return to stores (RTS), posted at once. What went
 back to a supplier was a row on its purchase order's Return tab, settled by the order's Save (ADR 0045).
 
-The owner found this more than the shop needs. MMS keeps the raw and packaging materials that become products; it sells
+The owner found this more than the business needs. MMS keeps the raw and packaging materials that become products; it sells
 nothing. Handing materials over should be as simple as receiving them: one form a slip, its lines typed straight into a
 table. A return is one thing whether it goes to the supplier or back to the shelf, so it should be one form.
 
@@ -84,7 +84,7 @@ table. A return is one thing whether it goes to the supplier or back to the shel
   Reopen, change it, and Transfer again, with the stock following the difference.
 - One Returns view lists everything that went back, both ways, and the Purchase Orders view has no Return tab.
 - A draft transfer reserves nothing: two drafts can name the same stock, and the second Transfer is refused if the place
-  runs short (unless the shop allows negative stock).
+  runs short (unless the business allows negative stock).
 - There is no approval and no partial release; a slip is what was handed over.
 - TinapayanBMS's Promised figure is always 0, and its requisition calls fail until it's changed.
 

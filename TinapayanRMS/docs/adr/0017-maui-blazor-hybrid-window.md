@@ -10,7 +10,7 @@ the ADR review of 2026-11-23 asked. The screens' layers since are ADRs 0002 and 
 ## Context
 
 Until 2026-11-07 the app was a WPF window with Syncfusion's WPF controls over ReactiveUI ViewModels. The sibling repo
-`../TinapayanRMS_Web` had begun as a copy of this one (2026-10-10), become a Blazor Web App with shop accounts and a
+`../TinapayanRMS_Web` had begun as a copy of this one (2026-10-10), become a Blazor Web App with business accounts and a
 database of its own, and moved into a .NET MAUI Blazor Hybrid window on 2026-11-07, level with this app's features
 that day. Its lower layers were copies of this repo's under the same assembly names.
 
@@ -28,11 +28,11 @@ planning to make this codebase cross platform with Linux and MacOS in the future
 - **The web repo's screens were copied, not referenced**: one process loads only one of each assembly name, and its
   copies brought its accounts and database. The two repos went their own ways; this one is where the screens are
   worked on.
-- **No shop accounts and Windows only**, the owner's choices, asked: the web repo's accounts and its Mac target went.
+- **No business accounts and Windows only**, the owner's choices, asked: the web repo's accounts and its Mac target went.
 - **The window is chromeless** (the owner's, 2026-11-07): the page draws the title bar, and Windows takes the gaps
   between its buttons as the caption.
 - **The WPF app is gone** (2026-11-08): `main` is the MAUI app, an install script replaced the WPF copy, and the
-  shop's computer runs the MAUI app since 2026-11-14.
+  business's computer runs the MAUI app since 2026-11-14.
 
 ## Consequences
 

@@ -36,7 +36,7 @@ public class ProductCategoryPersistenceTests(DatabaseFixture fixture) : Persiste
     [Test]
     public async Task The_tables_save_renames_a_categorys_products_and_leaves_a_deleted_ones_uncategorized()
     {
-        var (pandesal, ensaymada, _, _) = await AddShopAsync();
+        var (pandesal, ensaymada, _, _) = await AddBusinessAsync();
         var categories = Categories();
         var stored = await categories.GetAllAsync(Cancellation);
         var breads = stored.Single(c => c.Name == "Breads");
@@ -58,7 +58,7 @@ public class ProductCategoryPersistenceTests(DatabaseFixture fixture) : Persiste
     [Test]
     public async Task A_name_another_category_has_in_any_case_is_refused_in_words()
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var categories = Categories();
 
         var added = () => categories.SaveAsync(new LookupTableChanges<ProductCategory>([new ProductCategory { Name = "breads" }], [], []), Cancellation);

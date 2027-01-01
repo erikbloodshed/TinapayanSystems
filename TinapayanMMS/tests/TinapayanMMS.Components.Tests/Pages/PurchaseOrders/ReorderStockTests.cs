@@ -88,7 +88,7 @@ public class ReorderStockTests
 
     /// <summary>12 sacks aren't 12 kg: left in its box, what was typed would be taken for the new unit's as the cursor leaves it.</summary>
     [Test]
-    public async Task An_item_bought_in_another_unit_meanwhile_drops_the_quantity_typed_with_its_box()
+    public async Task An_item_purchased_in_another_unit_meanwhile_drops_the_quantity_typed_with_its_box()
     {
         ReorderLine[] due = [.. Due];
         await using var context = NewContext(due);

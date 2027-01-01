@@ -1,4 +1,4 @@
-# 0002. One database for the shop, a section of it for each app
+# 0002. One database for the business, a section of it for each app
 
 Accepted 2026-12-12. Replaces, for all four apps, a database each (TinapayanRMS's ADR 0014 and TinapayanMMS's ADR 0008 say
 which, and stay true of the rest). How the data gets there is [0004](0004-the-data-moves-into-one-database.md)'s.
@@ -6,7 +6,7 @@ which, and stay true of the rest). How the data gets there is [0004](0004-the-da
 ## Why
 
 Each app kept a database of its own on one PostgreSQL server, in the schema every PostgreSQL database starts with, `public`.
-The owner wants one database for the shop, and TinapayanRMS, TinapayanBMS and TinapayanSMS on several PCs. One database all
+The owner wants one database for the business, and TinapayanRMS, TinapayanBMS and TinapayanSMS on several PCs. One database all
 four write to in one place would tie each app's updates, backups and restores to the others'. PostgreSQL's schemas give one
 database with a place in it for each app.
 
@@ -32,13 +32,13 @@ database with a place in it for each app.
 - **Each app keeps its own role, which owns its section and no other**, and the others' are closed to it.
 - **The apps don't read each other's sections.** They exchange data through the Recipe API and the Sales Order API, as before:
   a table changed in one app can't break another.
-- **The shop's database is named `tinapayan`.** The apps' settings name it, and each app's data moves into it, with the setup
+- **The business's database is named `tinapayan`.** The apps' settings name it, and each app's data moves into it, with the setup
   that makes it (the setups' own step, next): making a database several roles share takes PostgreSQL's administrator, as
   whichever app made it would own the others' place. Until then each app's section is in its own database.
 
 ## What it costs
 
-- A restore writes the data once more, to bring it across: a few seconds at the shop's size.
+- A restore writes the data once more, to bring it across: a few seconds at the business's size.
 - A table named without its section on a connection that names none isn't found. The tests' fixtures and the scripts name it.
 - Advisory locks are the database's, not a section's, so no two apps may use one key: each key is made from its app's initials
   or what it locks.

@@ -5,7 +5,7 @@
    accepted, with the reason. The store confirms to the customer only once it has the acceptance. *@
 <PrintDocument>
     <section class="print-sheet print-order">
-        <ShopHeading />
+        <BusinessHeading />
         <header class="print-title">
             <h1>@Order.Title</h1>
             <p class="print-muted">@Order.Kind @Order.OrderNumber · @Order.Store@(Order.Customer is { } customer ? $" · {customer}" : "") · Printed @Order.PrintedAt.ToString("ddd d MMM yyyy, h:mm tt", CultureInfo.CurrentCulture)</p>

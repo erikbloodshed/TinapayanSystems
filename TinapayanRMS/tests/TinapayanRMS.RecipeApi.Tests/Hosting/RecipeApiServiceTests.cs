@@ -58,7 +58,7 @@ public class RecipeApiServiceTests
     }
 
     [Test]
-    public void A_test_copys_service_is_told_its_own_data_folder_and_the_shops_is_told_none()
+    public void A_test_copys_service_is_told_its_own_data_folder_and_the_live_one_is_told_none()
     {
         RecipeApiService.DataFolderFrom(["--data-folder", @"C:\ProgramData\TinapayanRMS-Test\RecipeApi"]).Should().Be(@"C:\ProgramData\TinapayanRMS-Test\RecipeApi");
         RecipeApiService.DataFolderFrom([]).Should().Be(RecipeApiService.DataFolder);

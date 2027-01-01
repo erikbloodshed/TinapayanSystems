@@ -88,7 +88,7 @@ public static class BackupRules
     /// <summary>What a name written before the apps shared these ends in, for a backup taken before everything was reset: still read.</summary>
     private const string EarlierBeforeStartOver = "before-reset";
 
-    /// <summary>"bakeshop_20261003_081512_manual.backup": the database, when, and what made it.</summary>
+    /// <summary>"business_20261003_081512_manual.backup": the database, when, and what made it.</summary>
     public static string FileNameFor(string databaseName, BackupKind kind, DateTime takenAt) =>
         $"{databaseName}_{takenAt.ToString(TimeFormat, CultureInfo.InvariantCulture)}_{Suffixes[kind]}{Extension}";
 
@@ -194,7 +194,7 @@ public static class BackupRules
 
     /// <summary>
     /// What <c>pg_restore --list</c> says a backup file holds, from the comment lines it starts with: the database it was
-    /// taken of (";     dbname: bakeshop") and when (";     Archive created at 2026-10-10 15:30:12 PST", in the
+    /// taken of (";     dbname: business") and when (";     Archive created at 2026-10-10 15:30:12 PST", in the
     /// local time of the computer that took it). False when the listing has neither, which no pg_dump archive lacks.
     /// </summary>
     public static bool TryReadArchiveListing(string listing, [NotNullWhen(true)] out BackupHeader? header)

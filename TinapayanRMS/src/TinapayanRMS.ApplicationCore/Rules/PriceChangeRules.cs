@@ -49,7 +49,7 @@ public static class PriceChangeRules
     /// <summary>
     /// <paramref name="material"/>'s true and buffered costs per base unit at <paramref name="newPrice"/>, at the stored scale.
     /// <list type="bullet">
-    /// <item>A material with a price (<paramref name="currentPrice"/>, the dearest brand's, which its cost comes from): both
+    /// <item>A material with a price (<paramref name="currentPrice"/>, the highest-priced brand's, which its cost comes from): both
     /// costs move by the same factor, as typing the Cost Buffer % again after a real price change would.
     /// A real price change alone leaves the fixed buffered cost where it was.</item>
     /// <item>One with no price yet: priced as its first price would be, the buffer percent on top of the cost

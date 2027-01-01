@@ -57,7 +57,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     }
 
     /// <summary>The order procedure's people: Ana Reyes plans, Ben Cruz supervises, Carla Diaz is QA.</summary>
-    protected async Task AddShopStaffAsync()
+    protected async Task AddBusinessStaffAsync()
     {
         await AddStaffAsync("Ana Reyes", StaffRoles.ProductionPlanner);
         await AddStaffAsync("Ben Cruz", StaffRoles.ProductionSupervisor);
@@ -71,7 +71,7 @@ public abstract class PersistenceTestBase(DatabaseFixtureBase fixture)
     /// </summary>
     protected async Task<(int SheetId, int OrderId)> WeighedSheetAsync()
     {
-        await AddShopStaffAsync();
+        await AddBusinessStaffAsync();
         await AddStaffAsync("Dana Go", StaffRoles.DryStorekeeper | StaffRoles.WetStorekeeper);
         await AddStaffAsync("Eli Tan", StaffRoles.LineLead);
         var store = await AddStoreAsync();

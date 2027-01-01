@@ -89,7 +89,7 @@
 
 /* The business's heading at the top of each part (Settings → Printing): its logo, then its name over its address line, over
    a rule. */
-.print-shop {
+.print-business {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -99,18 +99,18 @@
     break-inside: avoid;
 }
 
-.print-shop-logo {
+.print-business-logo {
     max-height: 16mm;
     max-width: 40mm;
     object-fit: contain;
 }
 
-.print-shop-name {
+.print-business-name {
     font-size: calc(14pt * var(--type-scale, 1));
     font-weight: 600;
 }
 
-.print-shop-address {
+.print-business-address {
     color: #5c5f77;
     font-size: calc(9pt * var(--type-scale, 1));
 }

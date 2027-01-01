@@ -95,7 +95,7 @@ public sealed class MmsMatchState : ScreenState
         {
             if (RaiseAndSetIfChanged(ref _picked, value))
             {
-                UnitSize = value is null ? null : Known(value)?.Size ?? SizeAsBought(value) ?? SizeAsMatched(value);
+                UnitSize = value is null ? null : Known(value)?.Size ?? SizeAsPurchased(value) ?? SizeAsMatched(value);
                 RaisePropertyChanged(nameof(IsUnitSizeKnown));
                 RaisePropertyChanged(nameof(UnitSizeText));
                 MatchCommand.Refresh();
@@ -267,8 +267,8 @@ public sealed class MmsMatchState : ScreenState
 
     private MmsUnitSize? Known(MmsChoice choice) => MmsPriceRules.UnitSizeOf(choice.Item, _form!.MaterialType, _form.BaseUnit);
 
-    /// <summary>A tray that MMS counts in trays, and this row is bought in: it holds what the row says.</summary>
-    private decimal? SizeAsBought(MmsChoice choice) =>
+    /// <summary>A tray that MMS counts in trays, and this row is purchased in: it holds what the row says.</summary>
+    private decimal? SizeAsPurchased(MmsChoice choice) =>
         _row?.PackKey is { } pack && _form!.PurchaseUnitOptions.FirstOrDefault(o => o.Key == pack) is { } option && IsNamed(option, choice.Item.Unit) ? _row.Quantity : null;
 
     /// <summary>

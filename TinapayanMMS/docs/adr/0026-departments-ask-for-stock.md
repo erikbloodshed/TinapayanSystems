@@ -17,7 +17,7 @@ materials, and the other departments have none to give.
 
 - **A list of departments in Settings → Departments**: a name (unique ignoring case) and whether it's in use. Kept
   with Settings' Edit right, read by anyone signed in, as the units, categories and locations are. None is seeded: the
-  shop adds its own.
+  business adds its own.
 - **A requisition names the department asking** (`department_id`, required), picked from those in use. One taken out
   of use stays on the requisitions that name it and can still be saved on them.
 - **Its releases, the returns from them and their movements keep the department.** A return picks the department the

@@ -4,7 +4,7 @@
 
 ## Context
 
-The shop's apps test with TUnit on Microsoft.Testing.Platform, AwesomeAssertions for the assertions.
+The business's apps test with TUnit on Microsoft.Testing.Platform, AwesomeAssertions for the assertions.
 
 ## Decision
 

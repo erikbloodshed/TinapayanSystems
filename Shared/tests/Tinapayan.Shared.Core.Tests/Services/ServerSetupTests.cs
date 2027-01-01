@@ -8,12 +8,12 @@ namespace Tinapayan.Shared.Core.Tests.Services;
 /// <summary>What the sign-in panel says of a server that won't let the app in, on this PC and on another, and what it won't send there.</summary>
 public sealed class ServerSetupTests
 {
-    private static ServerSetup Setup(string? otherPc = null) => new(new Account { OtherPc = otherPc }, "Bakeshop");
+    private static ServerSetup Setup(string? otherPc = null) => new(new Account { OtherPc = otherPc }, "Business");
 
     [Test]
     [Arguments(null, ServerAccess.NotAnswering, "PostgreSQL is not answering on this computer (localhost, port 5432).")]
     [Arguments("office-pc", ServerAccess.NotAnswering, "The database is on office-pc, which is not answering (office-pc, port 5432).")]
-    [Arguments("office-pc", ServerAccess.NotLetIn, "The database is on office-pc, which does not give the business's other computers access. On office-pc, run Bakeshop's setup")]
+    [Arguments("office-pc", ServerAccess.NotLetIn, "The database is on office-pc, which does not give the business's other computers access. On office-pc, run Business's setup")]
     public void A_server_no_password_would_help_with_says_what_to_do(string? otherPc, ServerAccess access, string says) =>
         Setup(otherPc).WhatToDo(access).Should().StartWith(says).And.Contain("Then press Try Again");
 
@@ -26,21 +26,21 @@ public sealed class ServerSetupTests
     [Test]
     public void It_asks_for_postgress_password_then_the_accounts_own_and_for_that_alone_where_the_database_is_on_another_PC()
     {
-        Setup().WhatIsAsked(needsRolePassword: false).Should().StartWith("Bakeshop cannot sign in to PostgreSQL on this computer yet. Type the password of PostgreSQL's postgres account");
-        Setup().WhatIsAsked(needsRolePassword: true).Should().StartWith("Bakeshop's account on PostgreSQL, bakeshop, is there already");
-        Setup("office-pc").WhatIsAsked(needsRolePassword: true).Should().StartWith("Bakeshop's database is on office-pc. Type the password of the application's account there, bakeshop");
+        Setup().WhatIsAsked(needsRolePassword: false).Should().StartWith("Business cannot sign in to PostgreSQL on this computer yet. Type the password of PostgreSQL's postgres account");
+        Setup().WhatIsAsked(needsRolePassword: true).Should().StartWith("Business's account on PostgreSQL, business, is there already");
+        Setup("office-pc").WhatIsAsked(needsRolePassword: true).Should().StartWith("Business's database is on office-pc. Type the password of the application's account there, business");
     }
 
     [Test]
     public async Task An_empty_password_is_refused_before_the_server_is_asked()
     {
         await FluentActions.Awaiting(() => Setup().SetUpAsync("", CancellationToken.None)).Should().ThrowAsync<BusinessRuleException>().WithMessage("Type the password of PostgreSQL's postgres account.");
-        await FluentActions.Awaiting(() => Setup().KeepPasswordAsync("", CancellationToken.None)).Should().ThrowAsync<BusinessRuleException>().WithMessage("Type the password of bakeshop.");
+        await FluentActions.Awaiting(() => Setup().KeepPasswordAsync("", CancellationToken.None)).Should().ThrowAsync<BusinessRuleException>().WithMessage("Type the password of business.");
     }
 
     private sealed class Account : IServerAccount
     {
-        public string Role => "bakeshop";
+        public string Role => "business";
 
         public string Server => $"{OtherPc ?? "localhost"}, port 5432";
 

@@ -6,9 +6,9 @@ The item code and the category's code format were dropped on 2026-12-19 by ADR 0
 
 ## Context
 
-TinapayanRMS keeps the raw materials for costing: names, types, base units, buy units and prices, but no codes, no
+TinapayanRMS keeps the raw materials for costing: names, types, base units, purchase units and prices, but no codes, no
 reorder levels and nothing about where they're stored. TinapayanBMS refers to them by TinapayanRMS's id. A warehouse
-needs codes, reorder levels, units it buys and issues in, and expiry tracking, and also stocks things no recipe uses.
+needs codes, reorder levels, units it purchases and issues in, and expiry tracking, and also stocks things no recipe uses.
 
 ## Decision
 
@@ -19,7 +19,7 @@ needs codes, reorder levels, units it buys and issues in, and expiry tracking, a
 - **Items can be imported from TinapayanRMS's Recipe API** (`GET /api/v1/materials`), which MMS Server calls with the
   address and key in Settings → TinapayanRMS. The contract's records are copied by hand into
   `ApplicationCore/Rms/RmsContracts.cs`, as TinapayanBMS copies them. An import adds the purchased materials not yet
-  linked, with their base unit as the standard unit and their buy unit as the purchasing unit; it never overwrites an
+  linked, with their base unit as the standard unit and their purchase unit as the purchasing unit; it never overwrites an
   item MMS has.
 
 ## Consequences

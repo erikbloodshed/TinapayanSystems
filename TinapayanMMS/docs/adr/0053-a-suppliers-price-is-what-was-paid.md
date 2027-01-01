@@ -39,12 +39,12 @@ only after the VAT was worked out by hand. It was written as an order was saved,
 - **An import's price is what's paid.** A file that still has a VAT column has it added to a price that's without it; one it doesn't
   say goes by the supplier's scheme, as it did, and so does a file from before, with a Pack Factor and no VAT column.
 - **The price list tells the price with a `VatRate` of 0**, kept for the TinapayanRMS that reads it, whose costs come out the same.
-- **Prices kept without VAT are carried over by SQL in the migration** (`SupplierPricesPaid`), at their supplier's rate, or the shop's
+- **Prices kept without VAT are carried over by SQL in the migration** (`SupplierPricesPaid`), at their supplier's rate, or the business's
   first with none, as the price list told them. They count as imported, as nothing says which came.
 
 ## Consequences
 
-- Suppliers registered for VAT and those who aren't compare at a glance, at what the shop pays.
+- Suppliers registered for VAT and those who aren't compare at a glance, at what the business pays.
 - A new supplier isn't on the tab until something comes from them. An order's line for them then starts at what was paid as it was last ordered.
 - A line's typed price stays the same price when its unit is switched, as saving the order no longer makes it the supplier's.
 - The app and MMS Server must be the same version.

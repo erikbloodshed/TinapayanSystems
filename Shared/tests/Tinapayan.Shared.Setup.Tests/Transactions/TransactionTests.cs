@@ -40,7 +40,7 @@ public class TransactionTests
         outcome.Warnings.Should().BeEmpty();
         var after = world.Snapshot();
         after.Should().Contain(@"Program Files\TinapayanCafe\TinapayanCafe.Maui.exe", "new application")
-            .And.Contain(@"Program Files\TinapayanCafe\installation.ini", "[Database]\nName=bakeshop\n")
+            .And.Contain(@"Program Files\TinapayanCafe\installation.ini", "[Database]\nName=business\n")
             .And.Contain(@"ProgramData\TinapayanCafe\PriceApi\priceapi.json", "{\"new\":true}")
             .And.NotContainKey(@"Program Files\TinapayanCafe.new")
             .And.NotContainKey(@"Program Files\TinapayanCafe.rollback");

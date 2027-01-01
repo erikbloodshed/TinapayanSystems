@@ -18,7 +18,7 @@ public class SetupFlowTests
     private static readonly SetupAnswers ServersPc = new() { Role = PcRole.Server };
 
     [Test]
-    public void A_workstation_finds_the_shops_server_and_trusts_its_certificate()
+    public void A_workstation_finds_the_business_server_and_trusts_its_certificate()
     {
         var flow = new SetupFlow(Machines.Bare, uninstall: false, TinapayanMMSApp.Live);
 
@@ -40,7 +40,7 @@ public class SetupFlowTests
     }
 
     [Test]
-    public void Run_by_the_setup_of_all_the_shops_apps_it_asks_only_whats_left()
+    public void Run_by_the_setup_of_all_the_business_apps_it_asks_only_whats_left()
     {
         SetupAnswers Told(SetupFlow flow, params string[] args)
         {
@@ -65,12 +65,12 @@ public class SetupFlowTests
     public void A_server_that_doesnt_answer_is_taken_only_when_asked()
     {
         var flow = new SetupFlow(Machines.Bare, uninstall: false, TinapayanMMSApp.Live);
-        var silent = ServerCheck.Failed("https://shop-pc:5292", "No MMS Server answered at https://shop-pc:5292.");
+        var silent = ServerCheck.Failed("https://business-pc:5292", "No MMS Server answered at https://business-pc:5292.");
 
         flow.Next(Workstation with { Server = silent }).Should().Be(SetupQuestion.Server);
         flow.Next(Workstation with { Server = silent, InstallAnyway = true }).Should().Be(SetupQuestion.Confirm);
         flow.Choose(Workstation with { Server = silent, InstallAnyway = true }, new FakeHost())
-            .Should().Match<InstallChoices>(choices => choices.ServerAddress == "https://shop-pc:5292" && choices.ServerFingerprint == null);
+            .Should().Match<InstallChoices>(choices => choices.ServerAddress == "https://business-pc:5292" && choices.ServerFingerprint == null);
     }
 
     [Test]
@@ -159,7 +159,7 @@ public class SetupFlowTests
 
         flow.OtherServerNote(PcRole.Server, [Office]).Should().Contain("MMS Server already answers on OFFICE-PC");
         flow.OtherServerNote(PcRole.Workstation, [Office]).Should().BeNull();
-        flow.OtherServerNote(PcRole.Server, [Office with { Name = "SHOP-PC" }]).Should().BeNull("this computer is SHOP-PC");
+        flow.OtherServerNote(PcRole.Server, [Office with { Name = "BUSINESS-PC" }]).Should().BeNull("this computer is BUSINESS-PC");
     }
 
     [Test]
@@ -213,8 +213,8 @@ public class SetupFlowTests
         var answers = new SetupAnswers { Change = SetupAction.ChangeAddress };
 
         flow.Next(answers).Should().Be(SetupQuestion.Server);
-        flow.Choose(answers with { Server = Office with { Address = "https://shop-pc:5292" } }, new FakeHost())
-            .ServerAddress.Should().Be("https://shop-pc:5292");
+        flow.Choose(answers with { Server = Office with { Address = "https://business-pc:5292" } }, new FakeHost())
+            .ServerAddress.Should().Be("https://business-pc:5292");
     }
 
     [Test]
@@ -257,7 +257,7 @@ public class SetupFlowTests
     }
 
     [Test]
-    public void An_update_that_moves_the_data_into_the_shops_database_says_so_and_asks_for_the_postgres_password_where_it_isnt_kept()
+    public void An_update_that_moves_the_data_into_the_business_database_says_so_and_asks_for_the_postgres_password_where_it_isnt_kept()
     {
         var flow = new SetupFlow(Machines.EarlierServer, uninstall: false, TinapayanMMSApp.Live);
 
@@ -272,7 +272,7 @@ public class SetupFlowTests
     }
 
     [Test]
-    public void MMS_Server_is_put_on_the_shops_database_unless_the_shop_chose_one_of_its_own()
+    public void MMS_Server_is_put_on_the_business_database_unless_the_business_chose_one_of_its_own()
     {
         InstallChoices For(Machine machine) => new SetupFlow(machine, uninstall: false, TinapayanMMSApp.Live).Choose(ServersPc, new FakeHost());
 
@@ -344,7 +344,7 @@ public class SetupFlowTests
 /// <summary>The PCs setup's tests start from.</summary>
 internal static class Machines
 {
-    public static Machine Bare { get; } = new() { SetupVersion = "1.0.40", ComputerName = "SHOP-PC" };
+    public static Machine Bare { get; } = new() { SetupVersion = "1.0.40", ComputerName = "BUSINESS-PC" };
 
     public static Machine WithPostgres { get; } = Bare with
     {

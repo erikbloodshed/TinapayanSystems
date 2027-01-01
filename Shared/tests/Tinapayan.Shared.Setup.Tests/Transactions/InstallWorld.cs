@@ -45,7 +45,7 @@ internal sealed class InstallWorld : IDisposable
     [
         new StageFilesStep(source ?? new FolderSource(Source), Installed + ".new", "Unpacking TinapayanCafe"),
         new SwapFolderStep(Installed, Installed + ".new", Installed + ".rollback", "Putting TinapayanCafe in place"),
-        new WriteFileStep(Path.Combine(Installed, "installation.ini"), Encoding.UTF8.GetBytes("[Database]\nName=bakeshop\n"), "Its settings"),
+        new WriteFileStep(Path.Combine(Installed, "installation.ini"), Encoding.UTF8.GetBytes("[Database]\nName=business\n"), "Its settings"),
         new WriteFileStep(Path.Combine(Pc, @"ProgramData\TinapayanCafe\PriceApi\priceapi.json"), Encoding.UTF8.GetBytes("{\"new\":true}"), "The Price API's settings"),
     ];
 

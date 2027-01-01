@@ -37,7 +37,7 @@ public sealed class MyAccountState : ScreenState
     public IReadOnlyList<LocationDetail> Locations => [.. _allLocations.Where(l => l.IsActive)];
 
     /// <summary>The business's default location, which the user's forms start at while they have none of their own.</summary>
-    public string ShopDefaultName => _allLocations.FirstOrDefault(l => l.IsDefault)?.Name ?? string.Empty;
+    public string BusinessDefaultName => _allLocations.FirstOrDefault(l => l.IsDefault)?.Name ?? string.Empty;
 
     /// <summary>The user's own default location; null for the business's default.</summary>
     public LocationDetail? DefaultLocation => _allLocations.FirstOrDefault(l => l.IsActive && l.Id == _current.User?.DefaultLocationId);
@@ -49,7 +49,7 @@ public sealed class MyAccountState : ScreenState
         _current.Set(user);
         RaisePropertyChanged(nameof(DefaultLocation));
         SuccessMessage = location is null
-            ? $"Default location: {ShopDefaultName} (business default)."
+            ? $"Default location: {BusinessDefaultName} (business default)."
             : $"Default location: {location.Name}.";
     });
 
@@ -58,7 +58,7 @@ public sealed class MyAccountState : ScreenState
         _allLocations = await _locations.GetAllAsync(CancellationToken.None);
         RaisePropertyChanged(nameof(Locations));
         RaisePropertyChanged(nameof(DefaultLocation));
-        RaisePropertyChanged(nameof(ShopDefaultName));
+        RaisePropertyChanged(nameof(BusinessDefaultName));
     }
 
     public string UserName => _current.User?.UserName ?? string.Empty;

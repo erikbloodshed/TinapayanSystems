@@ -54,7 +54,7 @@ public class StepFactoryTests : IDisposable
     }
 
     [Test]
-    public void A_database_the_shop_gave_the_app_alone_is_copied_whole()
+    public void A_database_the_business_gave_the_app_alone_is_copied_whole()
     {
         using var payload = Payload();
         var machine = Machines.Installed with { SetupVersion = "1.0.200" };
@@ -118,7 +118,7 @@ public class StepFactoryTests : IDisposable
     [Test]
     public void The_settings_beside_the_app_name_its_database()
     {
-        Encoding.UTF8.GetString(StepFactory.InstallationIni("tinapayancafe_shop")).Should().Be("[Database]\r\nName=tinapayancafe_shop\r\n");
+        Encoding.UTF8.GetString(StepFactory.InstallationIni("tinapayancafe_business")).Should().Be("[Database]\r\nName=tinapayancafe_business\r\n");
         Encoding.UTF8.GetString(StepFactory.InstallationIni("tinapayan", server: "office-pc")).Should().Be("[Database]\r\nName=tinapayan\r\nServer=office-pc\r\n");
         Encoding.UTF8.GetString(StepFactory.InstallationIni("tinapayan", "tinapayancafe"))
             .Should().Be("[Database]\r\nName=tinapayan\r\nMoveFrom=tinapayancafe\r\n", "the application moves its data where setup left that to it");

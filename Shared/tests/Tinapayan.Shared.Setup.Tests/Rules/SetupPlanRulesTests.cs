@@ -77,18 +77,18 @@ public class SetupPlanRulesTests
     [Test]
     public void The_apps_section_is_made_as_postgres_by_a_first_install_or_an_update_that_moves_the_app_into_the_shared_database()
     {
-        var shop = InstallIdentity.Live(TestApps.WithApi);
+        var business = InstallIdentity.Live(TestApps.WithApi);
         var installed = WithPostgres with { RolePasswordKnown = true, InstalledVersion = "1.0.33", DatabaseName = "tinapayancafe" };
 
-        SetupPlanRules.MakesSection(WithPostgres, SetupAction.Install, shop, "tinapayan").Should().BeTrue();
-        SetupPlanRules.MakesSection(installed, SetupAction.Update, shop, "tinapayan").Should().BeTrue("it is moved out of a database of its own");
-        SetupPlanRules.MakesSection(installed with { DatabaseName = "tinapayan" }, SetupAction.Update, shop, "tinapayan").Should().BeFalse("it is there");
-        SetupPlanRules.MakesSection(installed with { DatabaseName = "bakeshop" }, SetupAction.Update, shop, "bakeshop").Should().BeFalse("the business chose that one");
-        SetupPlanRules.MakesSection(installed with { DatabaseName = "tinapayan", PostgresFolder = null }, SetupAction.Update, shop, "tinapayan")
+        SetupPlanRules.MakesSection(WithPostgres, SetupAction.Install, business, "tinapayan").Should().BeTrue();
+        SetupPlanRules.MakesSection(installed, SetupAction.Update, business, "tinapayan").Should().BeTrue("it is moved out of a database of its own");
+        SetupPlanRules.MakesSection(installed with { DatabaseName = "tinapayan" }, SetupAction.Update, business, "tinapayan").Should().BeFalse("it is there");
+        SetupPlanRules.MakesSection(installed with { DatabaseName = "business" }, SetupAction.Update, business, "business").Should().BeFalse("the business chose that one");
+        SetupPlanRules.MakesSection(installed with { DatabaseName = "tinapayan", PostgresFolder = null }, SetupAction.Update, business, "tinapayan")
             .Should().BeTrue("PostgreSQL is installed again, with nothing in it");
         foreach (var action in new[] { SetupAction.Repair, SetupAction.AddApi, SetupAction.RemoveApi, SetupAction.Uninstall })
         {
-            SetupPlanRules.MakesSection(installed with { DatabaseName = "tinapayan" }, action, shop, "tinapayan").Should().BeFalse(action.ToString());
+            SetupPlanRules.MakesSection(installed with { DatabaseName = "tinapayan" }, action, business, "tinapayan").Should().BeFalse(action.ToString());
         }
 
         SetupPlanRules.Needs(installed, SetupAction.Update, new SetupWants(Api: false, MakesSection: true)).Password.Should().Be(PasswordSource.Ask);
@@ -160,17 +160,17 @@ public class SetupPlanRulesTests
 
     [Test]
     [Arguments("tinapayancafe", null)]
-    [Arguments("shop_2026", null)]
+    [Arguments("business_2026", null)]
     [Arguments("", "Type the database's name.")]
-    [Arguments("Shop", "lower-case letters")]
-    [Arguments("2026_shop", "does not start with a digit")]
-    [Arguments("shop-pc", "lower-case letters")]
+    [Arguments("Business", "lower-case letters")]
+    [Arguments("2026_business", "does not start with a digit")]
+    [Arguments("business-pc", "lower-case letters")]
     [Arguments("template1", "PostgreSQL's own")]
-    [Arguments("shop_restoring", "backups keep")]
-    [Arguments("shop_replaced", "backups keep")]
-    [Arguments("shop_proving", "backups keep")]
-    [Arguments("tinapayancafe_test_shop", "tests' databases")]
-    [Arguments("tinapayancafe_bench_shop", "tests' databases")]
+    [Arguments("business_restoring", "backups keep")]
+    [Arguments("business_replaced", "backups keep")]
+    [Arguments("business_proving", "backups keep")]
+    [Arguments("tinapayancafe_test_business", "tests' databases")]
+    [Arguments("tinapayancafe_bench_business", "tests' databases")]
     public void A_database_name_is_one_the_app_could_have_made(string name, string? problem)
     {
         if (problem is null)

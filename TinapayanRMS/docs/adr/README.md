@@ -26,14 +26,14 @@ is `SubRecipeDraft` now, `ISubAssemblyEditor` `ISubRecipeEditor`, `SubAssemblies
 | [0016](0016-tunit-on-microsoft-testing-platform.md) | TUnit on Microsoft.Testing.Platform | Accepted 2026-11-06; recorded after the fact |
 | [0017](0017-maui-blazor-hybrid-window.md) | A .NET MAUI Blazor Hybrid window | Accepted 2026-11-07; recorded after the fact |
 | [0018](0018-syncfusion-blazor.md) | Syncfusion's Blazor components | Accepted 2026-11-07; recorded after the fact |
-| [0019](0019-recipe-api-plain-http.md) | The Recipe API on plain HTTP over the shop's own network | Accepted 2026-11-22; recorded after the fact |
+| [0019](0019-recipe-api-plain-http.md) | The Recipe API on plain HTTP over the business's own network | Accepted 2026-11-22; recorded after the fact |
 | [0020](0020-page-scripts-tested-in-headless-edge.md) | The page scripts are tested in headless Edge | Accepted |
 | [0021](0021-recipe-api-windows-service-in-the-msi.md) | The Recipe API as a Windows service in the app's MSI | Accepted; superseded where it says the MSI by 0023 |
 | [0022](0022-coderabbit-reviews-pull-requests-on-demand.md) | CodeRabbit reviews pull requests opened on demand | Accepted |
 | [0023](0023-a-terminal-setup-with-its-own-rollback.md) | A terminal setup of our own, with its own rollback, and no WiX | Accepted 2026-12-11; superseded where its rules are a project of this app's by 0026 |
 | [0024](0024-no-ci-checks-on-the-developers-pc.md) | No CI: the checks run on the developer's PC before a push | Accepted 2026-12-11; superseded by the repository's 0009 and 0010 |
 | [0025](0025-shared-projects-below-the-layers.md) | The repository's shared projects, below the app's layers | Accepted 2026-12-12 |
-| [0026](0026-the-setup-the-shops-apps-share.md) | The setup the shop's apps share | Accepted 2026-12-12 |
+| [0026](0026-the-setup-the-apps-share.md) | The setup the business's apps share | Accepted 2026-12-12 |
 | [0027](0027-the-screens-base-is-shared.md) | What the screens' states are built on is shared | Accepted 2026-12-13 |
 | [0028](0028-the-components-are-shared.md) | The components, the page scripts and the window are shared | Accepted 2026-12-13 |
 | [0029](0029-prices-from-tinapayanmms.md) | A raw material's prices can be taken from TinapayanMMS, matched here item by item | Accepted 2026-12-13 |

@@ -41,7 +41,7 @@ public interface IRawMaterialRepository
     Task UpdateAsync(RawMaterial material, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Puts each purchased material's target buffer back on top of its dearest brand (Reports' Cost Buffers): its
+    /// Puts each purchased material's target buffer back on top of its highest-priced brand (Reports' Cost Buffers): its
     /// buffered cost becomes that, and its buffer percent the target again, with the cascade a Save runs, all in one
     /// transaction. A material with no price, or not purchased, is passed over, and so is one already at its target.
     /// Returns how many were changed.
@@ -75,7 +75,7 @@ public interface IRawMaterialRepository
     /// <param name="brandPrices">
     /// A purchased material's complete set of brand prices, replacing the saved ones, or null to leave
     /// them as they are. Each names its pack and the contents' unit by unit of measure (null for the base unit), and the
-    /// base units its pack holds are worked out from its contents. The material is costed at the dearest per base
+    /// base units its pack holds are worked out from its contents. The material is costed at the highest-priced per base
     /// unit, and a new cost is logged in price history, dated today (RawMaterialBrandPriceRepository).
     /// </param>
     /// <param name="addIns">

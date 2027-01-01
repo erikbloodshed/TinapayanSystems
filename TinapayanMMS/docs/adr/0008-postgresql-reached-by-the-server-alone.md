@@ -3,12 +3,12 @@
 **Status:** Accepted, 2026-12-08, as TinapayanRMS's ADR 0014, with MMS Server the only thing that connects (ADR 0002).
 Amended 2026-12-10 and 2026-12-11 (below), and 2026-12-12: MMS's tables are in a section of the database, `mms`
 ([the repository's ADR 0002](../../../docs/adr/0002-one-database-a-section-an-app.md)), which setup makes in `tinapayan`, the
-one the shop's apps share, and moves the data into from `tinapayanmms`
+one the business's apps share, and moves the data into from `tinapayanmms`
 ([its ADR 0004](../../../docs/adr/0004-the-data-moves-into-one-database.md)).
 
 ## Context
 
-The shop's apps keep their data in PostgreSQL 19, one server on the office PC holding each app's database. TinapayanRMS
+The business's apps keep their data in PostgreSQL 19, one server on the office PC holding each app's database. TinapayanRMS
 set up how EF Core and Npgsql are used with it; MMS uses it the same way, from the server alone.
 
 ## Decision
@@ -27,7 +27,7 @@ set up how EF Core and Npgsql are used with it; MMS uses it the same way, from t
 
 ## Consequences
 
-- One database server for the shop's apps, and one way of using it.
+- One database server for the business's apps, and one way of using it.
 - Only the server's PC needs PostgreSQL's tools.
 
 ## Amended 2026-12-10: setup installs PostgreSQL where it's missing
@@ -42,7 +42,7 @@ is uninstalled, and the data with it. Where PostgreSQL 19 is there already, setu
 
 The owner: "the default should be port 5432, the official postgresql port, see tinapayanrms for details regarding this
 port." PostgreSQL 19 is on 5432, its own port, on the server's PC, as TinapayanRMS has it (its ADR 0023), so the
-shop's apps share one PostgreSQL there. `server.json`'s connection names no port. Setup installs PostgreSQL there, and
+business's apps share one PostgreSQL there. `server.json`'s connection names no port. Setup installs PostgreSQL there, and
 checks a typed postgres password there. It reads the port an installed PostgreSQL 19 listens on from its data folder
 (`postmaster.pid`'s fourth line, else `postgresql.auto.conf`'s port over `postgresql.conf`'s, else 5432), never from
 the registry, which EDB's installer writes once and which goes stale. This PC's PostgreSQL 19 was installed on 5433

@@ -16,7 +16,7 @@ public class PlanSheetBuilderTests
 
     private static readonly RmsPlanLine[] SweetDoughLines = [new(Flour, "Flour", 600m), new(Water, "Water", 400m)];
 
-    private static PlanningData Shop() => PlanningData.From(
+    private static PlanningData Business() => PlanningData.From(
         [
             new(UbeRoll, "Ube Roll", "Bread", "Production", false, 1),
             new(CheeseRoll, "Cheese Roll", "Bread", "Production", false, 1),
@@ -43,7 +43,7 @@ public class PlanSheetBuilderTests
     [Test]
     public void A_linked_dough_is_named_for_itself_and_a_products_own_section_for_the_product_and_its_tab()
     {
-        var sheet = PlanSheetBuilder.Build([(CheeseRoll, 30m), (EggTart, 20m)], Shop());
+        var sheet = PlanSheetBuilder.Build([(CheeseRoll, 30m), (EggTart, 20m)], Business());
 
         sheet.Mixes.Select(m => (m.Name, m.Role, m.For, m.Batches)).Should().Equal(
             ("Egg Tart Filling", "Filling", "Egg Tart 20 pcs", 1m),
@@ -55,7 +55,7 @@ public class PlanSheetBuilderTests
     [Test]
     public void A_products_own_add_ins_make_a_mix_of_their_own_named_with_them()
     {
-        var sheet = PlanSheetBuilder.Build([(UbeRoll, 30m), (CheeseRoll, 30m)], Shop());
+        var sheet = PlanSheetBuilder.Build([(UbeRoll, 30m), (CheeseRoll, 30m)], Business());
 
         sheet.Mixes.Select(m => m.Name).Should().Equal("Sweet Dough", "Sweet Dough + Ube Flavour");
         sheet.Mixes[1].LinesPerBatch.Should().EndWith(new SheetLine(Ube, "Ube Flavour", 100m));
@@ -65,7 +65,7 @@ public class PlanSheetBuilderTests
     [Test]
     public void A_made_ingredient_is_prepared_from_its_bom_scaled_to_the_grams_the_mixes_take()
     {
-        var sheet = PlanSheetBuilder.Build([(EggTart, 20m)], Shop());
+        var sheet = PlanSheetBuilder.Build([(EggTart, 20m)], Business());
 
         var custard = sheet.Prepared.Should().ContainSingle().Subject;
         custard.Should().Match<SheetPrepared>(p => p.IngredientId == Custard && p.SubAssemblyId == CustardBase && p.Name == "Custard" && p.Grams == 1000m);
@@ -76,7 +76,7 @@ public class PlanSheetBuilderTests
     public void A_mix_says_what_its_batches_make_spare_and_offers_it_to_the_plan()
     {
         // 30 rolls from a 40-piece batch leave 10 spare, which can go into the plan with no more mixing.
-        var sheet = PlanSheetBuilder.Build([(CheeseRoll, 30m), (EggTart, 15m)], Shop());
+        var sheet = PlanSheetBuilder.Build([(CheeseRoll, 30m), (EggTart, 15m)], Business());
 
         var dough = sheet.Mixes.Single(m => m.Name == "Sweet Dough");
         dough.Spare.Should().Be("10 pcs");
@@ -115,7 +115,7 @@ public class PlanSheetBuilderTests
     [Test]
     public void Half_batches_round_each_mix_up_to_the_next_half()
     {
-        var sheet = PlanSheetBuilder.Build([(CheeseRoll, 50m)], Shop(), halfBatches: true);
+        var sheet = PlanSheetBuilder.Build([(CheeseRoll, 50m)], Business(), halfBatches: true);
 
         sheet.Mixes.Single().Batches.Should().Be(1.5m, "50 pieces of a 40-piece batch are 1.25 batches");
     }
@@ -167,6 +167,6 @@ public class PlanSheetBuilderTests
     [Test]
     public void Nothing_planned_is_an_empty_sheet()
     {
-        PlanSheetBuilder.Build([], Shop()).Should().BeSameAs(PlanSheet.Empty);
+        PlanSheetBuilder.Build([], Business()).Should().BeSameAs(PlanSheet.Empty);
     }
 }

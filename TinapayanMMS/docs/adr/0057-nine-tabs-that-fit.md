@@ -14,7 +14,7 @@ had a colour, so the others ran together. Nothing limited how many were open.
 
 - **Tabs narrow together until all fit**, a cut name ending in "…" and whole in its tooltip. From seven tabs on they're drawn closer: a
   smaller name, and no room kept for a hidden ✕, which comes over the name's end under the pointer. Nine orders' numbers then show whole
-  across the shop's screens. No tab is narrower than 72 px: only a window too small for that still scrolls.
+  across the business's screens. No tab is narrower than 72 px: only a window too small for that still scrolls.
 - **Each tab has a shade of its own and 4 px beside it.**
 - **At most nine are open** (`WorkspaceState.MostTabs`). One more is refused, "Limit of 9 tabs reached. Close one first.", and nothing
   changes: the message goes once a tab closes. It's asked wherever a tab would be added: the +, a screen that isn't open however it's gone to

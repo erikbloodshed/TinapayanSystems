@@ -15,7 +15,7 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
 {
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
-    /// <summary>A purchased flour, and the bag and pack units of measure it's bought in (a 25,000 g bag, a 1,000 g pack).</summary>
+    /// <summary>A purchased flour, and the bag and pack units of measure it's purchased in (a 25,000 g bag, a 1,000 g pack).</summary>
     private async Task<(int IngredientId, int BagId, int PackId)> SeedPurchasedIngredientAsync()
     {
         var bagId = await GetOrCreateUnitOfMeasureAsync("bag", "bag");
@@ -33,7 +33,7 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
         return (ingredient.Id, bagId, packId);
     }
 
-    /// <summary>A satin ribbon measured in cm, and the roll unit of measure it's bought in (a 1,000 cm roll).</summary>
+    /// <summary>A satin ribbon measured in cm, and the roll unit of measure it's purchased in (a 1,000 cm roll).</summary>
     private async Task<(int PackagingMaterialId, int RollId)> SeedPackagingMaterialAsync()
     {
         var centimeterId = await GetOrCreateUnitOfMeasureAsync("centimeter", "cm");
@@ -116,7 +116,7 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
     }
 
     [Test]
-    public async Task The_ingredient_is_costed_at_the_dearest_brand_per_gram_whatever_units_they_are_in()
+    public async Task The_ingredient_is_costed_at_the_highest_priced_brand_per_gram_whatever_units_they_are_in()
     {
         var (ingredientId, bagId, packId) = await SeedPurchasedIngredientAsync();
 
@@ -129,7 +129,7 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
     }
 
     [Test]
-    public async Task A_new_cost_logs_the_dearest_brands_price_dated_today()
+    public async Task A_new_cost_logs_the_highest_priced_brands_price_dated_today()
     {
         var (ingredientId, bagId, packId) = await SeedPurchasedIngredientAsync();
 
@@ -152,7 +152,7 @@ public class BrandPricePersistenceTests(DatabaseFixture fixture) : PersistenceTe
     }
 
     [Test]
-    public async Task Removing_the_dearest_brand_lowers_the_cost_and_logs_the_next_dearest()
+    public async Task Removing_the_highest_priced_brand_lowers_the_cost_and_logs_the_next_highest_priced()
     {
         var (ingredientId, bagId, packId) = await SeedPurchasedIngredientAsync();
         await CreateBrandPriceRepository().SetAsync(ingredientId, [Brand("Gold Medal", bagId, 25000m, 900m), Brand("Wellington", packId, 1000m, 40m)], Cancellation);

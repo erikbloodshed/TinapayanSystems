@@ -613,7 +613,7 @@ public class PostgresBackups<TContext>(
         }
     }
 
-    /// <summary>What a proof's scratch database is named after the database and its section: "bakeshop_orders_proving".</summary>
+    /// <summary>What a proof's scratch database is named after the database and its section: "business_orders_proving".</summary>
     public const string ProvingSuffix = "_proving";
 
     /// <summary>
@@ -1143,7 +1143,7 @@ public class PostgresBackups<TContext>(
             ?? throw new InvalidOperationException("The application's connection string names no section (DatabaseSections.In).");
 
         /// <summary>
-        /// A scratch database for this one's section: "bakeshop_orders_restoring". The section is in its name, as the apps
+        /// A scratch database for this one's section: "business_orders_restoring". The section is in its name, as the apps
         /// that share a database may each be restoring, or proving a backup, at once. A long database's name is cut to leave
         /// room: PostgreSQL would cut the whole instead, and the copy then be missed by its name.
         /// </summary>

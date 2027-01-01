@@ -23,7 +23,7 @@ public class ProductsStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public Task Picking_a_category_gives_a_new_product_the_next_code_of_its_format() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await SetCodeFormatAsync("Breads", "PAN-###");
         await SetCodeFormatAsync("Pastries", "PAS-####");
         var view = await OpenAsync();
@@ -44,7 +44,7 @@ public class ProductsStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public Task A_categorys_whole_name_typed_gives_a_new_product_its_code_at_once() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await SetCodeFormatAsync("Breads", "PAN-###");
         var view = await OpenAsync();
         var form = view.Form!;
@@ -61,7 +61,7 @@ public class ProductsStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public Task The_category_list_shows_the_code_each_would_give_a_new_product_only() => UiThread.RunAsync(async () =>
     {
-        var (pandesal, _, _, _) = await AddShopAsync();
+        var (pandesal, _, _, _) = await AddBusinessAsync();
         await SetCodeFormatAsync("Breads", "PAN-###");
         await SetCodeFormatAsync("Pastries", "PAS-###");
         var view = await OpenAsync();
@@ -84,7 +84,7 @@ public class ProductsStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public Task A_saved_product_keeps_its_code_in_another_category() => UiThread.RunAsync(async () =>
     {
-        var (pandesal, _, _, _) = await AddShopAsync();
+        var (pandesal, _, _, _) = await AddBusinessAsync();
         await SetCodeFormatAsync("Pastries", "PAS-####");
         var view = await OpenAsync();
         view.OpenRecord(pandesal.Id);
@@ -98,7 +98,7 @@ public class ProductsStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public Task A_category_typed_that_isnt_one_is_added_with_the_code_format_asked_for() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var view = await OpenAsync();
         var form = view.Form!;
         TextPromptRequest? asked = null;
@@ -120,7 +120,7 @@ public class ProductsStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public Task A_new_products_code_moves_on_when_another_takes_it_meanwhile() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await SetCodeFormatAsync("Breads", "PAN-###");
         var view = await OpenAsync();
         var form = view.Form!;
@@ -146,7 +146,7 @@ public class ProductsStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public Task A_new_product_is_saved_and_listed_under_its_category() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var view = await OpenAsync();
         var form = view.Form!;
         (form.Code, form.Name, form.Category, form.Unit, form.Price) = ("PAN-002", " Pan de Coco ", "Breads", "pc", 8m);
@@ -162,7 +162,7 @@ public class ProductsStateTests(DatabaseFixture fixture) : PersistenceTestBase(f
     [Test]
     public Task A_product_on_no_order_is_deleted_once_confirmed_and_one_on_an_order_stays() => UiThread.RunAsync(async () =>
     {
-        var (pandesal, ensaymada, business, _) = await AddShopAsync();
+        var (pandesal, ensaymada, business, _) = await AddBusinessAsync();
         await new SalesOrderRepository(CreateDbContextFactory(), new TestClock(new DateTime(2026, 12, 7, 9, 0, 0))).SaveAsync(
             new SalesOrder
             {

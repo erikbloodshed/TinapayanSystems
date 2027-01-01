@@ -1,6 +1,6 @@
-# 0026. The setup the shop's apps share
+# 0026. The setup the business's apps share
 
-**Status:** Accepted, 2026-12-12, the owner, with the plan to manage the shop's four apps as one repository. The
+**Status:** Accepted, 2026-12-12, the owner, with the plan to manage the business's four apps as one repository. The
 repository's ADR 0003 (`../docs/adr/0003-one-setup.md`) decides it for the four; this one gives it its place here, and
 supersedes ADR 0023 where that says the setup's rules are a project of this app's.
 
@@ -13,7 +13,7 @@ supersedes ADR 0023 where that says the setup's rules are a project of this app'
   the Recipe API.
 - **What ADR 0023 decided about how the setup works stands**: what it asks, its two phases, its journal and rollback, its
   switches and its exit codes. The postgres password it keeps is in `%ProgramData%\Tinapayan\Postgres` from now on, one
-  place for the shop's apps; where an earlier setup kept it is still read.
+  place for the business's apps; where an earlier setup kept it is still read.
 - `Setup.Tests` keeps what's this app's: setup's copy of the database's name rules against `DatabaseNameRules`, and the
   database's copy on `tinapayanrms_test_setup`. The rest is `Tinapayan.Shared.Setup.Tests`, on a made-up app.
 

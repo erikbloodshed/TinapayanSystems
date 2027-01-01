@@ -70,7 +70,7 @@ public sealed record RmsProductCosting(decimal? CurrentPrice, decimal SellingPri
 /// <param name="Type">Ingredient or Packaging.</param>
 /// <param name="Unit">Its base unit's abbreviation: "g" for an ingredient, "pc" or "m" for packaging.</param>
 /// <param name="CostPerBaseUnit">Its buffered cost per base unit; 0 with none yet.</param>
-/// <param name="BuyUnit">What it's bought in, "sack"; null with no price.</param>
+/// <param name="BuyUnit">What it's purchased in, "sack"; null with no price.</param>
 /// <param name="BaseUnitsPerBuyUnit">Base units in one: 25,000 for a 25 kg sack.</param>
 /// <param name="BuyUnitPrice">What one costs at the brand price its cost comes from; null with no price.</param>
 public sealed record RmsMaterial(

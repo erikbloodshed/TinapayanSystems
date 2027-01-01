@@ -6,14 +6,14 @@ namespace Tinapayan.Shared.Postgres.Tests;
 /// <summary>An app's connection to the PC that holds the business's database (docs/adr/0005), and PostgreSQL's tools' the same.</summary>
 public sealed class ServerConnectionsTests
 {
-    private const string Installed = "Host=localhost;Database=tinapayan;Username=bakeshop";
+    private const string Installed = "Host=localhost;Database=tinapayan;Username=business";
 
     [Test]
     public void Another_PCs_server_is_only_reached_encrypted_and_by_its_tools_too()
     {
         var connection = new NpgsqlConnectionStringBuilder(ServerConnections.On(Installed, " office-pc "));
 
-        (connection.Host, connection.Database, connection.Username).Should().Be(("office-pc", "tinapayan", "bakeshop"));
+        (connection.Host, connection.Database, connection.Username).Should().Be(("office-pc", "tinapayan", "business"));
         (connection.SslMode, connection.ChannelBinding).Should().Be((SslMode.Require, ChannelBinding.Require));
         ServerConnections.OtherPcOf(connection).Should().Be("office-pc");
         ToolsEnvironment(connection).Should().Contain("PGHOST", "office-pc").And.Contain("PGSSLMODE", "require").And.Contain("PGCHANNELBINDING", "require");
@@ -41,7 +41,7 @@ public sealed class ServerConnectionsTests
     private static Dictionary<string, string?> ToolsEnvironment(NpgsqlConnectionStringBuilder connection)
     {
         var environment = new Dictionary<string, string?>();
-        new PostgresTools("Bakeshop backups", null).SetConnection(environment, connection);
+        new PostgresTools("Business backups", null).SetConnection(environment, connection);
         return environment;
     }
 }

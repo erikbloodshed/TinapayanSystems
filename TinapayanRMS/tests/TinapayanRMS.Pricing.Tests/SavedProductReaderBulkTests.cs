@@ -193,7 +193,7 @@ public class SavedProductReaderBulkTests(DatabaseFixture fixture) : PersistenceT
     }
 
     [Test]
-    public async Task A_product_whose_category_sets_its_own_wastage_is_priced_with_it_and_the_rest_with_the_shop_wides()
+    public async Task A_product_whose_category_sets_its_own_wastage_is_priced_with_it_and_the_rest_with_the_business_wide_one()
     {
         var setup = await SetUpAsync();
         var (productIds, _) = await AddProductsAsync(setup, "Pandesal", 2);

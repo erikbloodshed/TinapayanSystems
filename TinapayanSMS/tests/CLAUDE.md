@@ -21,7 +21,7 @@ Tests (TUnit, AwesomeAssertions) use a real database.
   `tinapayansms_test_presentation`.
   - `dotnet test --solution` runs the projects side by side, so they can't share one.
   - Respawn resets it before each test, with a DELETE of each table. A test adds the data it needs:
-    `PersistenceTestBase.AddShopAsync` gives the shop's own (Pandesal PAN-001 at ₱5 as RMS product 1, Ensaymada PAS-001
+    `PersistenceTestBase.AddBusinessAsync` gives the business's own (Pandesal PAN-001 at ₱5 as RMS product 1, Ensaymada PAS-001
     at ₱35, the business Kainan sa Kanto C-0001 at 1% EWT with Pandesal at ₱4.50, and Nena Cruz C-0002, a Senior Citizen
     with card SC-12345), and `AddProductAsync` and `AddCustomerAsync` one of each.
   - Nothing is mocked: TinapayanSMS calls no other app. TinapayanBMS's side of the link is tested in BMS, with a

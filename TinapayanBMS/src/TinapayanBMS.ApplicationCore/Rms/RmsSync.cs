@@ -5,7 +5,7 @@ namespace TinapayanBMS.ApplicationCore.Rms;
 
 /// <summary>
 /// Copies TinapayanRMS's recipes into this database through its Recipe API (2026-10-31): the categories, ingredients and
-/// BOMs, every raw material with what it's bought in, every mix with its lines, and the products with their recipes,
+/// BOMs, every raw material with what it's purchased in, every mix with its lines, and the products with their recipes,
 /// packaging, prices and costs. Everything is read before anything is saved, so RMS failing part way leaves the last copy
 /// whole. A class rather than static *Rules, as GroupResolver is, since it holds what it reads through.
 /// </summary>

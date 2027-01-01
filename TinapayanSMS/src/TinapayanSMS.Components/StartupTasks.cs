@@ -30,14 +30,14 @@ public sealed class StartupTasks(
         // However it got there: the sign-in panel may make it ready after the start couldn't.
         readiness.BecameReady += () => status.WarnOfDatabase(null);
         await MakeDatabaseReadyAsync();
-        await UseShopsDateStyleAsync(stoppingToken);
+        await UseBusinessDateStyleAsync(stoppingToken);
         await BackUpDailyAsync(stoppingToken);
         await BackUpHourlyAsync(stoppingToken);
     }
 
     // The business's date style (Settings → Sales and Dates), for every date the screens draw: read as soon as the database can be, while
     // the sign-in panel still shows. One that can't be read leaves 12/08/2026, and Sales Orders reads it again as it opens.
-    private async Task UseShopsDateStyleAsync(CancellationToken cancellationToken)
+    private async Task UseBusinessDateStyleAsync(CancellationToken cancellationToken)
     {
         try
         {

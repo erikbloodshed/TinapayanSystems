@@ -30,7 +30,7 @@ public class BatchesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task The_batches_are_the_production_products_mixes_with_their_add_ins_and_the_first_is_laid_out() => UiThread.RunAsync(async () =>
     {
-        var state = await ShopStateAsync();
+        var state = await BusinessStateAsync();
 
         state.ErrorMessage.Should().BeNull();
         state.Rows.Select(b => (b.Name, string.Join(", ", b.Products))).Should().Equal(
@@ -45,7 +45,7 @@ public class BatchesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task A_picked_batch_is_laid_out_for_the_batches_typed_its_add_in_in_the_group_the_Mixes_screen_put_it() => UiThread.RunAsync(async () =>
     {
-        var state = await ShopStateAsync();
+        var state = await BusinessStateAsync();
 
         state.Pick(state.Rows[1]);
         state.BatchCount = 2.5m;
@@ -63,7 +63,7 @@ public class BatchesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task The_search_narrows_the_batches_and_the_pick_is_kept_across_a_load() => UiThread.RunAsync(async () =>
     {
-        var state = await ShopStateAsync();
+        var state = await BusinessStateAsync();
         state.Pick(state.Rows[1]);
 
         state.Search = "bun";
@@ -80,7 +80,7 @@ public class BatchesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     [Test]
     public Task Print_Kit_Sheet_asks_for_the_kits_for_the_batches_typed() => UiThread.RunAsync(async () =>
     {
-        var state = await ShopStateAsync();
+        var state = await BusinessStateAsync();
         KitSheet? printed = null;
         using var _ = state.PrintRequests.Subscribe(sheet => printed = sheet);
         state.Pick(state.Rows[1]);
@@ -111,7 +111,7 @@ public class BatchesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     /// Main and Wet; the Sweet Dough (flour, and water in Wet) for a plain roll, and with ube flavour (in Wet too) for an
     /// ube roll and bun; an Ube Filling for a tart; and an R&amp;D roll, which makes no batch.
     /// </summary>
-    private async Task<BatchesState> ShopStateAsync()
+    private async Task<BatchesState> BusinessStateAsync()
     {
         await AddGroupAsync("Main", 0);
         _wet = await AddGroupAsync("Wet", 1);

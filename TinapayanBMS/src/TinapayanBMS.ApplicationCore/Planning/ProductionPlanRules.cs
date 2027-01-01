@@ -62,15 +62,15 @@ public closed record PlanIssue
     /// <summary>A product in the plan, or held by a composite in it, that isn't there any more.</summary>
     public sealed record MissingProduct(int ProductId) : PlanIssue;
 
-    /// <summary>A made ingredient with no BOM lines: it's listed to buy as it is.</summary>
+    /// <summary>A made ingredient with no BOM lines: it's listed to purchase as it is.</summary>
     public sealed record MadeWithoutBom(int IngredientId) : PlanIssue;
 
-    /// <summary>A linked ingredient without what it's cut from: it's listed to buy as it is.</summary>
+    /// <summary>A linked ingredient without what it's cut from: it's listed to purchase as it is.</summary>
     public sealed record BrokenLink(int IngredientId) : PlanIssue;
 }
 
-/// <summary>A production plan worked out: the mixes to make, the made ingredients to prepare, and what to buy.</summary>
-/// <param name="Prepared">Grams of each made ingredient the mixes take, which are made from what's bought.</param>
+/// <summary>A production plan worked out: the mixes to make, the made ingredients to prepare, and what to purchase.</summary>
+/// <param name="Prepared">Grams of each made ingredient the mixes take, which are made from what's purchased.</param>
 /// <param name="Purchases">Each purchased material's total in its base unit: grams of an ingredient, pieces or metres of packaging.</param>
 /// <param name="PreparedLines">What each made ingredient in <paramref name="Prepared"/> is made from: its BOM, scaled to the grams to prepare.</param>
 public sealed record ProductionPlan(
@@ -89,7 +89,7 @@ public sealed record PlanSales(decimal Sales, decimal SalesBeforeVat, decimal Pr
 /// <summary>
 /// The Plan screen's arithmetic, copied from TinapayanRMS's ProductionPlanRules (2026-10-31, when planning moved here,
 /// its packaging and sales too since RMS's Production Plan was retired): from the products to make, the batches of each mix
-/// and everything to buy for them. A plan of one product gives what RMS's Scaling tab shows, and several products sharing a
+/// and everything to purchase for them. A plan of one product gives what RMS's Scaling tab shows, and several products sharing a
 /// mix share its batches:
 /// <list type="bullet">
 /// <item>Each section's batches are worked out as RMS's Scaling tab works them out (RecipeScalingRules.BatchRatio), but
@@ -97,8 +97,8 @@ public sealed record PlanSales(decimal Sales, decimal SalesBeforeVat, decimal Pr
 /// products needing 0.4 of a dough each make 1 batch, not 2. A product's own add-ins go into every batch, so a use with
 /// add-ins of its own is a mix of its own. With half batches allowed, a mix is rounded up to the next half batch instead.</item>
 /// <item>A made ingredient is opened into its BOM (RecipeScalingRules.ScaleBom), to any depth, and only what it's made of
-/// is bought.</item>
-/// <item>A linked ingredient is bought as what it's cut from: grams ÷ its weight share. The parts of one ingredient are
+/// is purchased.</item>
+/// <item>A linked ingredient is purchased as what it's cut from: grams ÷ its weight share. The parts of one ingredient are
 /// cut from the same pieces of it, so the largest share decides (300 g of egg white and 100 g of yolk take 500 g of eggs,
 /// not 833 g), and any use of the ingredient itself comes on top.</item>
 /// <item>Packaging is its quantity per sellable unit × the units, and a composite's products bring theirs only when it
@@ -290,7 +290,7 @@ public static class ProductionPlanRules
         plan.Mixes.ToDictionary(m => MixKey(m.SubAssemblyId, m.AddIns), m => m.Batches);
 
     /// <summary>
-    /// Turns the grams of each ingredient the mixes take into what's bought: made ingredients opened into their BOMs and
+    /// Turns the grams of each ingredient the mixes take into what's purchased: made ingredients opened into their BOMs and
     /// linked ones into what they're cut from, each ingredient visited after everything using it (so its total is complete).
     /// Returns the made ingredients' grams.
     /// </summary>

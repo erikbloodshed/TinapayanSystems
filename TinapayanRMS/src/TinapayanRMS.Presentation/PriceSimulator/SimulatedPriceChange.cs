@@ -10,7 +10,7 @@ namespace TinapayanRMS.Presentation.PriceSimulator;
 /// percent or as the new price per its purchase unit, the other worked out from it. Saved only as part of a scenario
 /// (ToScenarioLine), which changes no real price.
 /// </summary>
-/// <param name="find">The material with an id, and what it's bought in; null for one that isn't there.</param>
+/// <param name="find">The material with an id, and what it's purchased in; null for one that isn't there.</param>
 public sealed class SimulatedPriceChange(Func<int, (RawMaterial Material, PurchaseUnit Unit)?> find) : ObservableRow
 {
     // Which of the two was typed last, the other following it; and set while the other is being worked out.

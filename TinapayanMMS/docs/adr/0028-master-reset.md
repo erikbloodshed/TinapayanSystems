@@ -6,8 +6,8 @@ who runs it.
 
 ## Context
 
-MMS starts empty: the first PC to connect makes its administrator, and the shop types or imports its units, items,
-suppliers and opening stock. A shop trying MMS out, or one that starts over after a trial, wants that empty start again
+MMS starts empty: the first PC to connect makes its administrator, and the business types or imports its units, items,
+suppliers and opening stock. A business trying MMS out, or one that starts over after a trial, wants that empty start again
 without reinstalling PostgreSQL or MMS Server: every record, form and stock level gone, every setting at its default.
 Posted forms never change (ADR 0024), so nothing in the app can clear them one at a time.
 

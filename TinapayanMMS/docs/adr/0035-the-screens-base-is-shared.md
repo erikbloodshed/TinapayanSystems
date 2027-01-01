@@ -1,6 +1,6 @@
 # 0035. What the screens' states are built on is shared
 
-**Status:** Accepted, 2026-12-13, the owner, with the plan to manage the shop's four apps as one repository ("do the remaining
+**Status:** Accepted, 2026-12-13, the owner, with the plan to manage the business's four apps as one repository ("do the remaining
 steps"). The repository's [ADR 0006](../../../docs/adr/0006-shared-screens.md) decides it for the four; this one gives the project its place in this app's layers.
 
 ## Context

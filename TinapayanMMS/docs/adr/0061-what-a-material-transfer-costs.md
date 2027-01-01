@@ -7,7 +7,7 @@ Amended by ADR 0062, the same day: neither the screen nor the slip has a Transfe
 ## Context
 
 ADR 0025 kept every value out of MMS: a valuation of stock here would disagree with TinapayanRMS's costs. What the owner asks for is what
-leaves the warehouse, not what's in it. What the shop last paid each supplier for an item is kept already (ADR 0053), and it's what
+leaves the warehouse, not what's in it. What the business last paid each supplier for an item is kept already (ADR 0053), and it's what
 TinapayanRMS reads for its own costs, so the two start from one figure.
 
 ## Decision
@@ -34,7 +34,7 @@ TinapayanRMS reads for its own costs, so the two start from one figure.
 
 ## Rejected
 
-- **Moving average cost**, still: it needs a value for all that's on hand, and the opening stock was counted, not bought here.
+- **Moving average cost**, still: it needs a value for all that's on hand, and the opening stock was counted, not purchased here.
 - **A cost typed on each line**: it's the storekeeper who types a slip, and the price is known.
 - **Today's price on a transfer already made**: its total would change with every delivery.
 - **The price after discount**: ADR 0053 keeps a supplier's price before it, and this is that price.

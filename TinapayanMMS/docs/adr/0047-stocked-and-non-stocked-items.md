@@ -9,8 +9,8 @@ Amends ADR 0021's items, ADR 0022's stock and ADR 0045's receiving; ADR 0024's f
 ## Context
 
 Every item MMS knew was a warehouse material: what came in on a purchase order became a lot at a place, and what a
-department took went out of one. The shop also buys what it never puts on a shelf to count: LPG, cleaning supplies,
-office paper. inFlow keeps these as non-stocked products, bought and sold for the record with no quantity kept. Typed into
+department took went out of one. The business also purchases what it never puts on a shelf to count: LPG, cleaning supplies,
+office paper. inFlow keeps these as non-stocked products, purchased and sold for the record with no quantity kept. Typed into
 MMS as ordinary items they made lots nobody counted, ran low on Reorder Stock, and stood on every count sheet.
 
 A received line and a release line both named a lot (`lot_id` not null): there was no way for either to say it took none.
@@ -38,7 +38,7 @@ A received line and a release line both named a lot (`lot_id` not null): there w
 
 ## Consequences
 
-- What the shop buys for use is ordered, received and handed out with the same forms, its spending on the orders, its
+- What the business purchases for use is ordered, received and handed out with the same forms, its spending on the orders, its
   shelves left to what's counted.
 - The movement log and every report built on it know nothing of non-stocked items: Consumption doesn't count what a
   release of one gave a department. The purchase order reports do.

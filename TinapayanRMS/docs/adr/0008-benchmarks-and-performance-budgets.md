@@ -21,7 +21,7 @@ What those measurements taught:
 
 ## Decision
 
-Two projects under `tests/`, a script, and the golden master's anonymized copy of the shop's data
+Two projects under `tests/`, a script, and the golden master's anonymized copy of the business's data
 (`Mcp.Tests/Golden/costing-fixture.backup`) to measure on, restored into databases named `tinapayanrms_bench_*`, never
 the developer's.
 
@@ -81,4 +81,4 @@ the developer's.
   harness needs, and it's the tool the .NET world reads; the cold start, which BenchmarkDotNet can't take in process,
   is the one part timed by hand.
 - **A faster start by publishing self-contained or composite ReadyToRun** (tried 2026-11-06): the user found the start
-  no faster in use and the publish too slow and too large. The window's start is measured on the publish the shop runs.
+  no faster in use and the publish too slow and too large. The window's start is measured on the publish the business runs.

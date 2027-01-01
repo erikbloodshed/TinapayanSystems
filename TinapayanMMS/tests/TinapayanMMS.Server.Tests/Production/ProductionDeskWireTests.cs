@@ -31,8 +31,8 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
     [Test]
     public async Task A_key_opens_production_s_calls_alone_and_a_session_doesnt_open_them()
     {
-        var shop = await ShopAsync();
-        using var bms = NewCaller(shop.Key);
+        var business = await BusinessAsync();
+        using var bms = NewCaller(business.Key);
         using var stranger = NewCaller("mms-not-a-key");
         using var nobody = NewCaller(null);
 
@@ -51,27 +51,27 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         }
 
         using var signedIn = NewCaller(null);
-        signedIn.DefaultRequestHeaders.Add("Authorization", "Bearer " + shop.AdministratorsToken);
+        signedIn.DefaultRequestHeaders.Add("Authorization", "Bearer " + business.AdministratorsToken);
         (await signedIn.GetAsync(new Uri("/api/v1/production/status", UriKind.Relative), Cancellation)).StatusCode.Should().Be(HttpStatusCode.Unauthorized, "production's calls are for a key");
     }
 
     [Test]
     public async Task A_removed_key_opens_nothing_and_neither_does_one_whose_user_is_no_longer_active()
     {
-        var shop = await ShopAsync();
-        using var bms = NewCaller(shop.Key);
-        var keys = On<IAppKeys>(shop.Office);
+        var business = await BusinessAsync();
+        using var bms = NewCaller(business.Key);
+        var keys = On<IAppKeys>(business.Office);
         var listed = (await keys.ListAsync(Cancellation)).Single();
         (listed.Name, listed.User, listed.Department, listed.LastUsedAt).Should().Be(("TinapayanBMS", "bms (test)", "Production", null));
         await GetAsync(bms, "status", ProductionWireJson.Default.ProductionStatus);
         (await keys.ListAsync(Cancellation)).Single().LastUsedAt.Should().NotBeNull();
 
-        var user = (await On<IUserEditor>(shop.Office).ListAsync(Cancellation)).Single(u => u.UserName == "bms");
-        await On<IUserEditor>(shop.Office).SaveAsync(new UserSaveRequest(user.Id, user.UserName, user.FullName, false, false, user.Rights, null, user.UpdatedAt), Cancellation);
+        var user = (await On<IUserEditor>(business.Office).ListAsync(Cancellation)).Single(u => u.UserName == "bms");
+        await On<IUserEditor>(business.Office).SaveAsync(new UserSaveRequest(user.Id, user.UserName, user.FullName, false, false, user.Rights, null, user.UpdatedAt), Cancellation);
         (await bms.GetAsync(new Uri("/api/v1/production/status", UriKind.Relative), Cancellation)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
-        user = (await On<IUserEditor>(shop.Office).ListAsync(Cancellation)).Single(u => u.UserName == "bms");
-        await On<IUserEditor>(shop.Office).SaveAsync(new UserSaveRequest(user.Id, user.UserName, user.FullName, false, true, user.Rights, null, user.UpdatedAt), Cancellation);
+        user = (await On<IUserEditor>(business.Office).ListAsync(Cancellation)).Single(u => u.UserName == "bms");
+        await On<IUserEditor>(business.Office).SaveAsync(new UserSaveRequest(user.Id, user.UserName, user.FullName, false, true, user.Rights, null, user.UpdatedAt), Cancellation);
         await keys.RemoveAsync(listed.Id, Cancellation);
         (await bms.GetAsync(new Uri("/api/v1/production/status", UriKind.Relative), Cancellation)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -79,10 +79,10 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
     [Test]
     public async Task A_key_is_made_only_for_a_user_of_the_app_s_own_and_once_for_each_app()
     {
-        var shop = await ShopAsync();
-        var keys = On<IAppKeys>(shop.Office);
-        var people = await On<IUserEditor>(shop.Office).ListAsync(Cancellation);
-        var department = (await On<IDepartmentEditor>(shop.Office).GetAllAsync(Cancellation)).Single().Id;
+        var business = await BusinessAsync();
+        var keys = On<IAppKeys>(business.Office);
+        var people = await On<IUserEditor>(business.Office).ListAsync(Cancellation);
+        var department = (await On<IDepartmentEditor>(business.Office).GetAllAsync(Cancellation)).Single().Id;
 
         var forAnAdministrator = () => keys.CreateAsync(new AppKeyRequest("Another", people.Single(u => u.IsAdministrator).Id, department), Cancellation);
         var again = () => keys.CreateAsync(new AppKeyRequest("tinapayanbms", people.Single(u => u.UserName == "bms").Id, department), Cancellation);
@@ -94,17 +94,17 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
     [Test]
     public async Task Stock_is_what_s_on_hand_whatever_the_day_asked_about_and_nothing_is_promised()
     {
-        var shop = await ShopAsync();
-        using var bms = NewCaller(shop.Key);
+        var business = await BusinessAsync();
+        using var bms = NewCaller(business.Key);
 
         var today = (await StockAsync(bms, Today)).Single();
         var later = (await StockAsync(bms, Today.AddDays(40))).Single();
 
         today.Should().Be(new ProductionStock(RmsFlour, "Bread Flour", "g", 25000m, 0m));
         later.InStock.Should().Be(25000m, "nothing expires: the day TinapayanBMS sends no longer narrows the stock (docs/adr/0049)");
-        await On<IMaterialTransferEditor>(shop.Warehouse).SaveAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
-            0, string.Empty, MaterialTransferStatus.Draft, Today, shop.Production, Location.WarehouseId, null, null, 0, null, null,
-            [new IssuedLineDetail(0, shop.Flour, shop.Gram, 6000m, Location.WarehouseId, "B2", Today)]), null), Cancellation);
+        await On<IMaterialTransferEditor>(business.Warehouse).SaveAsync(new MaterialTransferSaveRequest(new MaterialTransferDetail(
+            0, string.Empty, MaterialTransferStatus.Draft, Today, business.Production, Location.WarehouseId, null, null, 0, null, null,
+            [new IssuedLineDetail(0, business.Flour, business.Gram, 6000m, Location.WarehouseId, "B2", Today)]), null), Cancellation);
         var asked = (await GetAsync(bms, $"stock?inDateOn={Today:yyyy-MM-dd}&besides={Guid.NewGuid()}", ProductionWireJson.Default.IReadOnlyListProductionStock)).Single();
         (asked.InStock, asked.Promised).Should().Be((25000m, 0m), "a draft transfer moves nothing and promises nothing: what goes leaves stock on Transfer (docs/adr/0050)");
     }
@@ -112,8 +112,8 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
     [Test]
     public async Task The_retired_requisition_and_return_calls_answer_not_found()
     {
-        var shop = await ShopAsync();
-        using var bms = NewCaller(shop.Key);
+        var business = await BusinessAsync();
+        using var bms = NewCaller(business.Key);
         var id = Guid.NewGuid();
 
         var answers = new[]
@@ -127,12 +127,12 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         answers.Select(a => a.StatusCode).Should().AllBeEquivalentTo(HttpStatusCode.NotFound, "the warehouse types the department's slip in as a material transfer (docs/adr/0050)");
     }
 
-    private sealed record Shop(
+    private sealed record Business(
         Microsoft.Extensions.DependencyInjection.ServiceProvider Office, Microsoft.Extensions.DependencyInjection.ServiceProvider Warehouse, string AdministratorsToken, string Key,
         int BmsUserId, int Production, int Flour, int Gram);
 
     // An administrator in the office, the warehouse's person, flour linked to TinapayanRMS's on two shelves, and TinapayanBMS's key.
-    private async Task<Shop> ShopAsync()
+    private async Task<Business> BusinessAsync()
     {
         await SeedUserAsync("admin", isAdministrator: true);
         await SeedUserAsync("warehouse", rights: [Right(AccessArea.MaterialTransfers, edit: true)]);

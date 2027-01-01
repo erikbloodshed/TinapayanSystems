@@ -10,7 +10,7 @@ namespace Tinapayan.Shared.Postgres;
 /// version first, else on the PATH. Each runs with the app's connection details in its environment, and reads its password
 /// from the same password file Npgsql does, so none is ever on a command line.
 /// </summary>
-/// <param name="program">What the server shows each run as (pg_stat_activity, its log): "Bakeshop backups".</param>
+/// <param name="program">What the server shows each run as (pg_stat_activity, its log): "Business backups".</param>
 /// <param name="configuredFolder">The folder holding the tools (Backups:ToolsFolder), or null to look for them.</param>
 /// <param name="timeout">How long a tool may run before it's stopped: <see cref="DefaultTimeout"/> unless a test says otherwise.</param>
 /// <param name="settingsFile">The app's settings file, as it's named to whoever has to put a folder in it.</param>

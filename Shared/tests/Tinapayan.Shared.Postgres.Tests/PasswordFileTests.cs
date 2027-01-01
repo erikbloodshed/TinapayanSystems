@@ -16,23 +16,23 @@ public class PasswordFileTests
         [
             "# the business's server",
             "",
-            "localhost:5432:bakery:bakeshop:bakery only",
-            "otherhost:*:*:bakeshop:elsewhere",
-            "localhost:*:*:bakeshop:any port",
-            "localhost:5432:*:bakeshop:too late",
+            "localhost:5432:bakery:business:bakery only",
+            "otherhost:*:*:business:elsewhere",
+            "localhost:*:*:business:any port",
+            "localhost:5432:*:business:too late",
         ];
 
-        PasswordFile.Find(lines, "localhost", 5432, "postgres", "bakeshop").Should().Be("any port");
-        PasswordFile.Find(lines, "localhost", 5432, "bakery", "bakeshop").Should().Be("bakery only");
+        PasswordFile.Find(lines, "localhost", 5432, "postgres", "business").Should().Be("any port");
+        PasswordFile.Find(lines, "localhost", 5432, "bakery", "business").Should().Be("bakery only");
         PasswordFile.Find(lines, "localhost", 5432, "postgres", "postgres").Should().BeNull();
     }
 
     [Test]
     public void An_escaped_colon_or_backslash_is_part_of_its_field()
     {
-        string[] lines = [@"localhost:5432:*:bakeshop:pan\:de\\sal"];
+        string[] lines = [@"localhost:5432:*:business:pan\:de\\sal"];
 
-        PasswordFile.Find(lines, "localhost", 5432, "postgres", "bakeshop").Should().Be(@"pan:de\sal");
+        PasswordFile.Find(lines, "localhost", 5432, "postgres", "business").Should().Be(@"pan:de\sal");
         PasswordFile.Escape(@"pan:de\sal").Should().Be(@"pan\:de\\sal");
     }
 
@@ -42,30 +42,30 @@ public class PasswordFileTests
         string[] lines =
         [
             "# kept",
-            "localhost:5432:bakery:bakeshop:bakery only",
-            "localhost:5432:*:bakeshop:old",
-            "localhost:5432:*:bakeshop_reader:reader",
+            "localhost:5432:bakery:business:bakery only",
+            "localhost:5432:*:business:old",
+            "localhost:5432:*:business_reader:reader",
         ];
 
-        PasswordFile.WithPassword(lines, "localhost", 5432, "bakeshop", "new:one").Should().Equal(
-            @"localhost:5432:*:bakeshop:new\:one",
+        PasswordFile.WithPassword(lines, "localhost", 5432, "business", "new:one").Should().Equal(
+            @"localhost:5432:*:business:new\:one",
             "# kept",
-            "localhost:5432:bakery:bakeshop:bakery only",
-            "localhost:5432:*:bakeshop_reader:reader");
+            "localhost:5432:bakery:business:bakery only",
+            "localhost:5432:*:business_reader:reader");
     }
 
     [Test]
     public void Keeping_a_password_makes_the_file_and_its_folder_and_it_reads_back()
     {
-        var folder = Path.Combine(Path.GetTempPath(), "bakeshop-password-file-tests", Guid.NewGuid().ToString("N"));
+        var folder = Path.Combine(Path.GetTempPath(), "business-password-file-tests", Guid.NewGuid().ToString("N"));
         var path = Path.Combine(folder, "postgresql", "pgpass.conf");
         try
         {
-            PasswordFile.Keep(path, "localhost", 5432, "bakeshop", "first");
-            PasswordFile.Keep(path, "localhost", 5432, "bakeshop", "second");
+            PasswordFile.Keep(path, "localhost", 5432, "business", "first");
+            PasswordFile.Keep(path, "localhost", 5432, "business", "second");
 
-            File.ReadAllLines(path).Should().Equal("localhost:5432:*:bakeshop:second");
-            PasswordFile.Find(path, "localhost", 5432, "postgres", "bakeshop").Should().Be("second");
+            File.ReadAllLines(path).Should().Equal("localhost:5432:*:business:second");
+            PasswordFile.Find(path, "localhost", 5432, "postgres", "business").Should().Be("second");
         }
         finally
         {
@@ -76,7 +76,7 @@ public class PasswordFileTests
     [Test]
     public void A_file_that_isnt_there_has_no_password()
     {
-        PasswordFile.Find(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "pgpass.conf"), "localhost", 5432, "postgres", "bakeshop")
+        PasswordFile.Find(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "pgpass.conf"), "localhost", 5432, "postgres", "business")
             .Should().BeNull();
     }
 }

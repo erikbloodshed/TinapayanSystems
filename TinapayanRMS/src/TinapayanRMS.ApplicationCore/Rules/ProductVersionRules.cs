@@ -376,7 +376,7 @@ public static class ProductVersionRules
     /// VAT, and the wastage (Settings', or its category's). Shown with its changes, never counted as one: a Save records no
     /// version for these alone.
     /// </summary>
-    public static IReadOnlyList<string> ShopChanges(ProductVersionContent older, ProductVersionContent newer)
+    public static IReadOnlyList<string> BusinessChanges(ProductVersionContent older, ProductVersionContent newer)
     {
         List<string> changes = [];
         AddPercent(changes, "VAT % (Settings)", older.VatThen, newer.VatThen);

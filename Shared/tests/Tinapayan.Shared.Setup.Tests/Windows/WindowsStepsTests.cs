@@ -38,7 +38,7 @@ public class WindowsStepsTests
             File.WriteAllText(Cached, "1.0.33");
             Windows.Installer.Product = new MsiProduct("{6B88DB2A-D877-4F5E-86BE-23616934330F}", "1.0.33", Cached, ["Main", "PriceApi"]);
             using var key = Registry.CurrentUser.CreateSubKey(SettingsKey);
-            key.SetValue("DatabaseName", "tinapayancafe_shop");
+            key.SetValue("DatabaseName", "tinapayancafe_business");
             key.SetValue("PostgresPasswordKept", 1, RegistryValueKind.DWord);
             key.SetValue("Lines", Lines, RegistryValueKind.MultiString);
         }
@@ -58,11 +58,11 @@ public class WindowsStepsTests
         public IReadOnlyList<ITransactionStep> Update() =>
         [
             new StopServiceStep(OldService.Name, "Stopping the Price API"),
-            new RemoveMsiStep(TestApps.WithApi.MsiUpgradeCode, new Dictionary<string, string> { ["DATABASENAME"] = "tinapayancafe_shop" }, "Taking the MSI's place"),
+            new RemoveMsiStep(TestApps.WithApi.MsiUpgradeCode, new Dictionary<string, string> { ["DATABASENAME"] = "tinapayancafe_business" }, "Taking the MSI's place"),
             new ServiceStep(OldService with { Description = "The Price API.", CommandLine = "\"C:\\Program Files\\TinapayanCafe\\PriceApi\\TinapayanCafe.PriceApi.exe\"" }, "The Price API as a Windows service"),
             new RegistryKeyStep(Setup.Windows.RegistryRoot.CurrentUser, SettingsKey, new Dictionary<string, RegistryValueData?>
             {
-                ["DatabaseName"] = RegistryValueData.Of("DatabaseName", "tinapayancafe_shop"),
+                ["DatabaseName"] = RegistryValueData.Of("DatabaseName", "tinapayancafe_business"),
                 ["ApiConfigured"] = RegistryValueData.Of("ApiConfigured", 1),
                 ["Lines"] = null,
             }, removeKey: false, "Its settings"),
@@ -208,7 +208,7 @@ public class WindowsStepsTests
 
         await world.Runner(new FaultPlan().FailAt("step 7 ran")).RunAsync(world.Update(), "tests", null, Cancellation);
 
-        world.Windows.Installer.Reinstalled.Should().Be("1.0.33 [Main,PriceApi] DATABASENAME=tinapayancafe_shop");
+        world.Windows.Installer.Reinstalled.Should().Be("1.0.33 [Main,PriceApi] DATABASENAME=tinapayancafe_business");
     }
 
     [Test]

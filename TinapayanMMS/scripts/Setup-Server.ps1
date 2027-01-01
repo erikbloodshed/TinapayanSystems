@@ -115,9 +115,9 @@ New-ItemProperty -LiteralPath $installKey -Name ServerConfigured -PropertyType D
 # alone, its line for any port (this PC has one PostgreSQL 19), so no setup of the business's apps asks for it again. A folder there someone else made is
 # taken away first, as anyone may make one in ProgramData.
 if ($PostgresPassword) {
-    $shops = Join-Path $env:ProgramData 'Tinapayan'
-    $keptFolder = Join-Path $shops 'Postgres'
-    foreach ($keeper in @{ Path = $shops; Users = @('*S-1-5-32-545:RX') }, @{ Path = $keptFolder; Users = @() }) {
+    $shared = Join-Path $env:ProgramData 'Tinapayan'
+    $keptFolder = Join-Path $shared 'Postgres'
+    foreach ($keeper in @{ Path = $shared; Users = @('*S-1-5-32-545:RX') }, @{ Path = $keptFolder; Users = @() }) {
         if (Test-Path -LiteralPath $keeper.Path) {
             $owner = (Get-Acl -LiteralPath $keeper.Path).GetOwner([Security.Principal.SecurityIdentifier]).Value
             if ($owner -notin 'S-1-5-18', 'S-1-5-32-544') { Remove-Item -LiteralPath $keeper.Path -Recurse -Force }
@@ -129,9 +129,9 @@ if ($PostgresPassword) {
     }
     $escaped = $PostgresPassword.Replace('\', '\\').Replace(':', '\:')
     [IO.File]::WriteAllText((Join-Path $keptFolder 'pgpass.conf'), "localhost:*:*:postgres:$escaped`r`n", [Text.UTF8Encoding]::new($false))
-    $shopsKey = 'HKLM:\Software\Tinapayan'
-    if (-not (Test-Path -LiteralPath $shopsKey)) { New-Item -Path $shopsKey | Out-Null }
-    New-ItemProperty -LiteralPath $shopsKey -Name PostgresPasswordKept -PropertyType DWord -Value 1 -Force | Out-Null
+    $sharedKey = 'HKLM:\Software\Tinapayan'
+    if (-not (Test-Path -LiteralPath $sharedKey)) { New-Item -Path $sharedKey | Out-Null }
+    New-ItemProperty -LiteralPath $sharedKey -Name PostgresPasswordKept -PropertyType DWord -Value 1 -Force | Out-Null
     Write-Host "Kept the postgres password in $keptFolder, for this PC's administrators."
 }
 

@@ -6,19 +6,19 @@ Accepted 2026-12-14, the owner: "I need a single installer for all apps besides 
 ## Why
 
 A PC that has several of the apps was set up by as many files, in an order someone had to remember, each asking again where
-the shop's data is. An update of them all was the same round again.
+the business's data is. An update of them all was the same round again.
 
 ## Decision
 
 - **`TinapayanSystems-Setup-<version>.exe` carries each app's own setup, as it was built, and runs them one after another**
   in its window. What a PC has after it is what the apps' own setups leave: an entry for each app in Apps & features, its own
   version, its own copy of its setup to change or uninstall it with. Nothing is installed a second way.
-- **It asks once**: which apps, and where the shop's data is. On a PC with none of the apps all are chosen to begin with; on
+- **It asks once**: which apps, and where the business's data is. On a PC with none of the apps all are chosen to begin with; on
   one with some, those it has a newer version of, as each PC has its own department's apps. An app's own setup then asks only
   what's left (whether the PC runs its API, its password on another PC), told by `--one-of-several` (`SetupFlow.Told`).
 - **Each app is whole or put back; the run of them isn't one change.** An app that fails is put back by its own setup, those
   done before it stay, and the rest wait unless whoever installs says to go on. Undoing three good installs because the fourth
-  failed would touch the shop's data again for nothing.
+  failed would touch the business's data again for nothing.
 - **The order is the list's** (`installer/apps.json`): TinapayanMMS, TinapayanRMS, TinapayanSMS, TinapayanBMS, so one that others
   read is there before them.
 - **The program is `Tinapayan.Shared.Setup.All`, over `Tinapayan.Shared.Setup.Terminal`, and knows no app**: the list says what
@@ -37,5 +37,5 @@ the shop's data is. An update of them all was the same round again.
 ## Consequences
 
 - It's the size of the four setups together, nearly 500 MB, as each app carries its own Windows App SDK.
-- A new app is added to the shop's list, and its setup takes `--one-of-several`.
+- A new app is added to the business's list, and its setup takes `--one-of-several`.
 - `scripts/Build-AllSetup.ps1` builds it, the apps' own with it, and `scripts/Test-AllSetup.ps1` tries it on test copies.

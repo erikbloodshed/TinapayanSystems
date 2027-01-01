@@ -17,7 +17,7 @@ public sealed record ProductionOrderRow(
 /// <summary>
 /// A product to make for a day: what the orders want of it all told (<see cref="Ordered"/>), what's been made so far
 /// (<see cref="Produced"/>, typed on the report; <see cref="Version"/> is its count's, null for none yet), and the orders
-/// behind it. A product not made here (no TinapayanRMS product: bought in) has no count.
+/// behind it. A product not made here (no TinapayanRMS product: purchased in) has no count.
 /// </summary>
 public sealed record ProductionProductRow(
     DateOnly Day,
@@ -38,7 +38,7 @@ public sealed record ProductionProductRow(
     public decimal Extra => Math.Max(0m, Produced - Ordered);
 }
 
-/// <summary>A day's products to make, the ones made here first, then the ones bought in.</summary>
+/// <summary>A day's products to make, the ones made here first, then the ones purchased in.</summary>
 public sealed record ProductionDay(DateOnly Day, IReadOnlyList<ProductionProductRow> Made, IReadOnlyList<ProductionProductRow> NotMade);
 
 /// <summary>The Production report over a period: the days with orders needed on them, or anything made for them.</summary>

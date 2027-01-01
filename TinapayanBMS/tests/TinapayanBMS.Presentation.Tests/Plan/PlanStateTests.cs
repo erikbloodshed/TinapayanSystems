@@ -37,7 +37,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task OpenByName_opens_the_saved_plan_a_name_means_best_as_the_Vim_command_line_asks() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await SavePlanAsync("Weekday", CheeseRoll, 40m);
         await SavePlanAsync("Saturday", PlainRoll, 80m);
         var view = await LoadedViewAsync();
@@ -51,7 +51,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task The_view_opens_on_a_new_plan_whose_sheet_is_worked_out_as_products_are_added_and_typed_over() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         _rms.Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS.");
         var view = await LoadedViewAsync();
         var form = view.Form!;
@@ -72,7 +72,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task A_product_with_add_ins_of_its_own_is_a_mix_of_its_own_and_half_batches_round_to_halves() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var form = (await LoadedViewAsync()).Form!;
 
         await AddAsync(form, PlainRoll, 50);
@@ -85,7 +85,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task Use_the_spare_adds_the_units_the_batches_have_room_for() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var form = (await LoadedViewAsync()).Form!;
         await AddAsync(form, PlainRoll, 30);
 
@@ -101,7 +101,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task A_plan_is_saved_opened_again_and_saved_over() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var view = await LoadedViewAsync();
         var form = view.Form!;
         await AddAsync(form, PlainRoll, 30);
@@ -134,7 +134,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task Save_as_New_saves_a_copy_and_leaves_the_plan_opened_as_it_was() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var saturday = await SavePlanAsync("Saturday", PlainRoll, 30m);
         var view = await LoadedViewAsync();
         view.OpenRecord(saturday.Id);
@@ -152,7 +152,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task Delete_takes_the_saved_plan_away_and_closes_its_tab() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var saturday = await SavePlanAsync("Saturday", PlainRoll, 30m);
         var view = await LoadedViewAsync();
         view.ConfirmDelete.RegisterHandler(context => context.SetOutput(true));
@@ -168,7 +168,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task A_plan_without_a_name_isnt_saved() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var view = await LoadedViewAsync();
         await AddAsync(view.Form!, PlainRoll, 30);
 
@@ -181,7 +181,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task Weigh_this_Plan_hands_the_sheet_over_named_for_its_products_or_its_saved_name() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var form = (await LoadedViewAsync()).Form!;
         form.WeighCommand.CanExecute().Should().BeFalse("there is nothing to weigh yet");
         await AddAsync(form, PlainRoll, 30);
@@ -202,7 +202,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task The_plan_says_what_it_sells_for_and_what_to_buy() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var form = (await LoadedViewAsync()).Form!;
 
         await AddAsync(form, PlainRoll, 30);
@@ -219,7 +219,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task What_was_made_is_saved_with_the_plan_and_adds_up_in_Production_Results() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var view = await LoadedViewAsync();
         var form = view.Form!;
         await AddAsync(form, PlainRoll, 30);
@@ -238,7 +238,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task The_WPF_apps_table_opens_in_a_tab_of_its_own_once_with_its_changes_unsaved() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var saturday = await SavePlanAsync("Saturday", PlainRoll, 30m);
         _kept.Table = new PlanDraft([new(PlainRoll, "Plain Roll", 50m, null, null)], HalfBatches: true, new DateOnly(2026, 11, 7), saturday.Id, "Saturday", HasChanges: true);
 
@@ -256,7 +256,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task With_nothing_kept_the_plan_for_today_opens_by_itself() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await SavePlanAsync("Friday", PlainRoll, 80m, makeOn: DateOnly.FromDateTime(Now));
 
         var view = await LoadedViewAsync();
@@ -269,7 +269,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task Print_hands_over_the_plan_as_the_tables_show_it() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var form = (await LoadedViewAsync()).Form!;
         await AddAsync(form, PlainRoll, 30);
 
@@ -285,7 +285,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task The_Vim_keys_print_prints_the_plan_in_the_tab_showing() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var view = await LoadedViewAsync();
         view.PrintCommand.CanExecute().Should().BeFalse("an empty plan has nothing to print");
         await AddAsync(view.Form!, PlainRoll, 30);
@@ -298,7 +298,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task Undo_takes_an_added_product_back_and_Redo_puts_it_back() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var form = (await LoadedViewAsync()).Form!;
         await AddAsync(form, PlainRoll, 30);
 
@@ -313,7 +313,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task A_Save_over_another_pcs_save_is_refused_and_what_is_typed_stays() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var saturday = await SavePlanAsync("Saturday", PlainRoll, 30m);
         var view = await LoadedViewAsync();
         view.OpenRecord(saturday.Id);
@@ -332,7 +332,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task New_opens_a_tab_of_its_own_beside_a_plan_with_changes() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var view = await LoadedViewAsync();
         await AddAsync(view.Form!, PlainRoll, 30);
 
@@ -345,7 +345,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task Take_the_orders_combines_the_days_accepted_orders_and_saving_numbers_the_schedule() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await AcceptedOrdersAsync();
         var view = await LoadedViewAsync();
         var form = view.Form!;
@@ -372,7 +372,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task A_schedule_is_approved_by_someone_else_then_fixed_until_revised() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await AcceptedOrdersAsync();
         var view = await LoadedViewAsync();
         var form = view.Form!;
@@ -401,7 +401,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task An_approved_schedule_issues_its_batch_sheets_once_a_revision() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await AcceptedOrdersAsync();
         var view = await LoadedViewAsync();
         var form = view.Form!;
@@ -429,7 +429,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task An_answer_that_comes_after_a_newer_one_leaves_the_sheets_as_they_are() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await AcceptedOrdersAsync();
         var view = await LoadedViewAsync();
         var form = view.Form!;
@@ -457,7 +457,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task The_schedule_prints_each_products_orders_and_ready_time() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await AcceptedOrdersAsync();
         var view = await LoadedViewAsync();
         var printed = new List<SchedulePrintout>();
@@ -477,7 +477,7 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     [Test]
     public Task Take_the_orders_says_so_when_the_day_has_none() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         var view = await LoadedViewAsync();
         var form = view.Form!;
 
@@ -514,9 +514,9 @@ public class PlanStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
     };
 
     /// <summary>A 1,000 g Sweet Dough at 25 g a piece, 40 a batch: plain rolls of it, and cheese rolls with 100 g of cheese in each batch.</summary>
-    private async Task AddShopAsync()
+    private async Task AddBusinessAsync()
     {
-        await AddShopStaffAsync();
+        await AddBusinessStaffAsync();
         _rms.Ingredients.AddRange([new(Flour, "Flour", 1, "Flour", "Purchased"), new(Water, "Water", 2, "Liquids", "Purchased"), new(Cheese, "Cheese", 3, "Dairy", "Purchased", Allergens: ["Milk"])]);
         _rms.Mixes[SweetDough] = new(new(SweetDough, "Sweet Dough", 1, "Dough", 1, 1000m, null), [new(Flour, "Flour", 600m, true), new(Water, "Water", 400m, false)]);
         _rms.Materials.AddRange([new(Flour, "Flour", "Ingredient", "g", 0.05m, "sack", 25000m, 1250m), new(Water, "Water", "Ingredient", "g", 0m, null, 1m, null)]);

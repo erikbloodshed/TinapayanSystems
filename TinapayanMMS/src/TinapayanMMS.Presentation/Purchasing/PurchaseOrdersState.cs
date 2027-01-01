@@ -389,7 +389,7 @@ public sealed class ReorderRow(ReorderLine line) : ObservableRow
 
     /// <summary>
     /// The row, with the item's figures as they are now. A tick taken off it stays off, and a quantity typed over the suggestion
-    /// stays; one not touched follows the new suggestion. An item bought in another unit now has a new row: what was typed was in
+    /// stays; one not touched follows the new suggestion. An item purchased in another unit now has a new row: what was typed was in
     /// the old one, and what's still in the box goes with the box.
     /// </summary>
     internal ReorderRow ReadAgain(ReorderLine line)

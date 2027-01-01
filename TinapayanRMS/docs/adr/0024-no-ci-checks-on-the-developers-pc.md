@@ -2,7 +2,7 @@
 
 **Status:** Superseded by the repository's [ADR 0009](../../../docs/adr/0009-ci-in-parallel.md), 2026-12-13, where it says that
 nothing runs on GitHub, and by its [ADR 0010](../../../docs/adr/0010-a-quick-check-before-a-push.md) on what the PC checks before a push.
-Accepted, 2026-12-11, the owner, once TinapayanRMS had become a folder of TinapayanSystems beside the shop's
+Accepted, 2026-12-11, the owner, once TinapayanRMS had become a folder of TinapayanSystems beside the business's
 other apps: "remove ci on TinapayanSystems. It hampers our development since we have tests and code review." Supersedes
 [ADR 0013](0013-ci-on-github-changes-straight-to-main.md) where it makes GitHub's workflow the check. The rest of 0013
 still stands (changes straight to `main`, one structural change at a time, reviewed first, the window's check a script
@@ -33,7 +33,7 @@ run on the PC, and `/code-review` (with CodeRabbit on demand) reads each change.
   before a push reaches `main` unchecked.
 - No clean checkout is built anywhere, so a file the build needs that git doesn't track (ignored, or left out of a
   commit) shows only on another PC.
-- The suite still brings the golden master's anonymized copy of the shop's data through every migration, on the PC.
+- The suite still brings the golden master's anonymized copy of the business's data through every migration, on the PC.
 - Dependabot's `.github/dependabot.yml` is left as it is: inside the app's folder GitHub doesn't read it either, a
   question of its own.
 

@@ -124,7 +124,7 @@ if ($wording) {
     $wording.Linked += Join-Path $repo 'docs\user-manual.md'
 }
 
-# This app's files, Shared's and the build settings above them, the repository holding the shop's other apps too: each
+# This app's files, Shared's and the build settings above them, the repository holding the business's other apps too: each
 # named from the app's folder, so one outside it starts with ../.
 $shared = @('Directory.Packages.props', 'Directory.Build.props', 'Directory.Build.targets', 'global.json', '.editorconfig',
     '.globalconfig', 'BannedSymbols.txt', 'NuGet.config', 'Shared')

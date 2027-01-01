@@ -33,7 +33,7 @@ setup has a weight, a length, a width and a height.
   owner: the warehouse counts tins.
 - **One unit for all of them**, or each turned into grams and millimetres as it's saved. A roll would read 50,000 mm, and an inch box
   254.
-- **The units from Settings → Units of Measure.** They're the shop's own list, which needn't have an inch.
+- **The units from Settings → Units of Measure.** They're the business's own list, which needn't have an inch.
 
 ## Amended 2026-12-17: a change of standard unit works out the net weight
 

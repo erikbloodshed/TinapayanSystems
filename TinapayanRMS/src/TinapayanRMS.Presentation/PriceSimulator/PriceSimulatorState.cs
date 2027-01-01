@@ -365,7 +365,7 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
     /// <summary>
     /// Opens <paramref name="scenario"/>: its changes replace the table's, in its order. A percentage goes on each material's
     /// price now, and a new price stays as it was saved. When the table holds changes that aren't saved, the user is
-    /// asked first, and keeping them picks the open scenario again in the list. A material no longer bought is left out.
+    /// asked first, and keeping them picks the open scenario again in the list. A material no longer purchased is left out.
     /// </summary>
     private async Task OpenScenarioAsync(PriceScenario scenario)
     {
@@ -590,7 +590,7 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
             read.Folders);
     }
 
-    /// <summary>A purchased material by id, with what it's bought in; null for one that's gone or isn't purchased.</summary>
+    /// <summary>A purchased material by id, with what it's purchased in; null for one that's gone or isn't purchased.</summary>
     private (RawMaterial Material, PurchaseUnit Unit)? Find(int id) =>
         _data?.Materials.GetValueOrDefault(id) is { Source: RawMaterialSource.Purchased } material
             ? (material, PurchaseUnit.Of(material, [.. _data.Prices[id]]))

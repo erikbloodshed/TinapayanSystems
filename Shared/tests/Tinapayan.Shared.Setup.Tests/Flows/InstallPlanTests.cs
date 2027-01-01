@@ -47,13 +47,13 @@ public class InstallPlanTests
     [Test]
     public void A_PC_without_the_Price_API_gets_the_app_and_its_database_alone()
     {
-        var plan = Plan(Machines.Bare, new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "bakeshop", Api = false });
+        var plan = Plan(Machines.Bare, new SetupAnswers { Place = DatabasePlace.ThisPc, Database = "business", Api = false });
 
         plan.Prerequisites.Select(step => step.Package).Should().Equal(SetupPackages.WebView2, SetupPackages.DotNetRuntime, SetupPackages.PostgreSql);
         Kinds(plan).Should().Equal(
             StepKind.CacheSetup, StepKind.StageFiles, StepKind.SetUpDatabase, StepKind.MakeSection, StepKind.CopyDatabase, StepKind.UpdateDatabase,
             StepKind.SwapFolder, StepKind.Settings, StepKind.Shortcuts, StepKind.UninstallEntry);
-        plan.Steps.Single(step => step.Kind == StepKind.UpdateDatabase).Title.Should().Contain("bakeshop");
+        plan.Steps.Single(step => step.Kind == StepKind.UpdateDatabase).Title.Should().Contain("business");
     }
 
     [Test]
@@ -160,7 +160,7 @@ public class InstallPlanTests
         Kinds(plan).Should().StartWith([StepKind.StopService, StepKind.RemoveService, StepKind.RemoveFirewallRules]);
         Kinds(plan).Should().NotContain([StepKind.CopyDatabase, StepKind.UpdateDatabase, StepKind.Service]);
         plan.Choices.Api.Should().BeFalse();
-        plan.Choices.Database.Should().Be("tinapayancafe_shop");
+        plan.Choices.Database.Should().Be("tinapayancafe_business");
     }
 
     [Test]

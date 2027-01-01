@@ -66,7 +66,7 @@ public class InstallPlanTests
     }
 
     [Test]
-    public void An_update_of_a_server_with_a_database_to_itself_makes_its_section_of_the_shops_before_the_data_moves_into_it()
+    public void An_update_of_a_server_with_a_database_to_itself_makes_its_section_of_the_shared_one_before_the_data_moves_into_it()
     {
         var plan = Plan(Machines.EarlierServer with { PostgresPasswordKept = true }, new SetupAnswers());
 
@@ -132,10 +132,10 @@ public class InstallPlanTests
     public void Pointing_a_workstation_at_another_server_only_changes_its_settings()
     {
         var plan = Plan(Machines.SetupsWorkstation,
-            new SetupAnswers { Change = SetupAction.ChangeAddress, Server = new("https://shop-pc:5292", "SHOP-PC", "1.0.40", "AA", null) });
+            new SetupAnswers { Change = SetupAction.ChangeAddress, Server = new("https://business-pc:5292", "BUSINESS-PC", "1.0.40", "AA", null) });
 
         Kinds(plan).Should().Equal(StepKind.Settings);
-        plan.Choices.ServerAddress.Should().Be("https://shop-pc:5292");
+        plan.Choices.ServerAddress.Should().Be("https://business-pc:5292");
     }
 
     [Test]

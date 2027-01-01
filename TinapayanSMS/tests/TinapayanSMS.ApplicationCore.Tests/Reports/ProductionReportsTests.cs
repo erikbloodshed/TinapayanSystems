@@ -8,7 +8,7 @@ namespace TinapayanSMS.ApplicationCore.Tests.Reports;
 
 /// <summary>
 /// The Production report: the orders to make (confirmed, or completed) added up product by product for the day they're
-/// needed on, with the orders behind each, what's been made so far against the total, and the products bought in apart.
+/// needed on, with the orders behind each, what's been made so far against the total, and the products purchased in apart.
 /// </summary>
 public class ProductionReportsTests
 {
@@ -82,7 +82,7 @@ public class ProductionReportsTests
     }
 
     [Test]
-    public void A_product_bought_in_is_shown_apart_with_nothing_to_count()
+    public void A_product_purchased_in_is_shown_apart_with_nothing_to_count()
     {
         var juice = new SalesOrderLine { ProductId = Juice, ProductCode = "DRK-001", ProductName = "Calamansi Juice", Unit = "bottle", Quantity = 24m };
         SalesOrder[] orders = [Order(1, "SO-2026-0001", "Kainan sa Kanto", Wednesday, null, PandesalLine(100m), juice)];

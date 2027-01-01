@@ -41,7 +41,7 @@ public class MainMenuTests
     [Test]
     public async Task Closed_it_draws_nothing()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
 
         context.Render<MainMenu>().Markup.Trim().Should().BeEmpty();
     }
@@ -52,7 +52,7 @@ public class MainMenuTests
     [Arguments("reports/stock-on-hand", "Reports", "Stock on Hand")]
     public async Task It_opens_on_the_module_of_the_screen_showing_whose_entry_is_marked(string address, string module, string entry)
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
 
         var menu = await OpenAsync(context, address);
 
@@ -64,7 +64,7 @@ public class MainMenuTests
     [Test]
     public async Task An_entry_opens_its_screen_and_closes_the_Menu()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var menu = await OpenAsync(context);
         await ShowAsync(menu, "Purchasing");
 
@@ -77,7 +77,7 @@ public class MainMenuTests
     [Test]
     public async Task A_page_of_Settings_opens_over_the_screen_showing()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var menu = await OpenAsync(context, "items/42");
         await ShowAsync(menu, "Settings");
 
@@ -90,8 +90,8 @@ public class MainMenuTests
     [Test]
     public async Task What_an_entry_does_waits_for_Settings_to_be_left()
     {
-        await using var context = TestShop.NewContext();
-        var started = context.Services.GetRequiredService<TestShop.Started>().Names;
+        await using var context = TestBusiness.NewContext();
+        var started = context.Services.GetRequiredService<TestBusiness.Started>().Names;
         var settings = context.Services.GetRequiredService<SettingsSections>();
         var questions = context.Services.GetRequiredService<Confirmations>();
         var form = new TypedPage();
@@ -128,7 +128,7 @@ public class MainMenuTests
     [Test]
     public async Task All_Settings_opens_Settings_on_its_first_page()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var menu = await OpenAsync(context);
         await ShowAsync(menu, "Settings");
 
@@ -140,7 +140,7 @@ public class MainMenuTests
     [Test]
     public async Task What_isnt_for_the_user_isnt_listed_nor_a_module_with_nothing_else()
     {
-        await using var context = TestShop.NewContext(isAdministrator: true);
+        await using var context = TestBusiness.NewContext(isAdministrator: true);
 
         var menu = await OpenAsync(context);
 
@@ -152,7 +152,7 @@ public class MainMenuTests
     [Test]
     public async Task Homes_shortcuts_are_the_entries_marked_for_it_and_do_what_the_Menus_do()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         context.Services.GetRequiredService<NavigationManager>().NavigateTo("home");
         var menu = context.Services.GetRequiredService<AppMenu>();
         var shortcuts = context.Render<HomeShortcuts>(p => p.Add(s => s.Entries, menu.ShortcutsFor(context.Services)));
@@ -160,14 +160,14 @@ public class MainMenuTests
 
         await shortcuts.FindAll(".home-shortcut")[0].ClickAsync(new MouseEventArgs());
 
-        context.Services.GetRequiredService<TestShop.Started>().Names.Should().Equal("New");
+        context.Services.GetRequiredService<TestBusiness.Started>().Names.Should().Equal("New");
         context.Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/purchase-orders");
     }
 
     [Test]
     public async Task Up_and_Down_go_round_the_modules()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var menu = await OpenAsync(context, "reports/low-stock");
 
         await menu.Find(".main-menu").KeyDownAsync(new KeyboardEventArgs { Key = "ArrowDown" });
@@ -181,7 +181,7 @@ public class MainMenuTests
     [Test]
     public async Task On_an_entry_Up_and_Down_stay_among_the_entries()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var menu = await OpenAsync(context, "reports/low-stock");
         await menu.Find(".main-menu-entry").FocusAsync(new FocusEventArgs());
 
@@ -193,7 +193,7 @@ public class MainMenuTests
     [Test]
     public async Task Pointing_at_a_module_shows_its_entries_once_the_pointer_rests_there()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var menu = await OpenAsync(context);
         await menu.InvokeAsync(menu.Instance.PointerMovedAsync);
 
@@ -223,7 +223,7 @@ public class MainMenuTests
     [Test]
     public async Task A_module_only_crossed_on_the_way_to_an_entry_isnt_shown()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         context.Services.AddSingleton<TimeProvider>(new StillClock());
         var menu = await OpenAsync(context);
         await menu.InvokeAsync(menu.Instance.PointerMovedAsync);
@@ -238,7 +238,7 @@ public class MainMenuTests
     [Test]
     public async Task Opened_under_a_pointer_that_lies_still_it_stays_on_its_module_until_the_pointer_moves()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var menu = await OpenAsync(context);
 
         await menu.FindAll(".main-menu-module").Single(m => m.TextContent.Trim() == "Purchasing").TriggerEventAsync("onmouseenter", new MouseEventArgs());
@@ -251,7 +251,7 @@ public class MainMenuTests
     [Test]
     public async Task Pointing_at_another_module_from_an_entry_leaves_the_keys_working()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var menu = await OpenAsync(context, "reports/low-stock");
         await menu.InvokeAsync(menu.Instance.PointerMovedAsync);
         await menu.Find(".main-menu-entry").FocusAsync(new FocusEventArgs());
@@ -266,7 +266,7 @@ public class MainMenuTests
     [Test]
     public async Task Another_screen_closes_it_but_not_another_record_of_the_same()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var navigation = context.Services.GetRequiredService<NavigationManager>();
         var menu = await OpenAsync(context);
 
@@ -280,7 +280,7 @@ public class MainMenuTests
     [Test]
     public async Task A_press_outside_closes_it()
     {
-        await using var context = TestShop.NewContext();
+        await using var context = TestBusiness.NewContext();
         var menu = await OpenAsync(context);
 
         await menu.InvokeAsync(menu.Instance.CloseFromPageAsync);

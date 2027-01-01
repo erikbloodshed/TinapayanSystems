@@ -265,7 +265,7 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
 
     /// <summary>
     /// Reprices a purchased material from its saved brand prices (ApplyBrandPrices: its preferred brand's, else the
-    /// dearest) without saving. When
+    /// highest-priced) without saving. When
     /// its cost is no longer <paramref name="costBefore"/>, the brand price it now comes from is logged in
     /// price history, dated today. Returns whether an ingredient's cost changed, which the caller cascades
     /// before its transaction commits; a packaging material's needs nothing, since products cost their
@@ -287,7 +287,7 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
 
         // The buffered cost only moves here on a first pricing, or back to 0 with the last price gone.
         var bufferedBefore = material.BufferedCostPerBaseUnit;
-        var dearest = RawMaterialRules.ApplyBrandPrices(
+        var highest = RawMaterialRules.ApplyBrandPrices(
             material, [.. brandPrices.Select(p => (p.Brand, p.Price, (decimal?)p.BaseUnitsPerPack))]);
         if (material.CostPerBaseUnit == costBefore)
         {
@@ -295,7 +295,7 @@ public sealed class RawMaterialBrandPriceRepository(IDbContextFactory<TinapayanR
         }
 
         // Nothing to log when the last price went: the material is simply unpriced again.
-        if (dearest is { } index)
+        if (highest is { } index)
         {
             dbContext.RawMaterialPriceHistories.Add(new RawMaterialPriceHistory
             {

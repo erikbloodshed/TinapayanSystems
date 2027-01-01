@@ -29,8 +29,8 @@ public class DatabaseNameRulesTests
     [Test]
     [Arguments("2nd_branch")]
     [Arguments("my business")]
-    [Arguments("shop-2")]
-    [Arguments("shop;drop")]
+    [Arguments("business-2")]
+    [Arguments("business;drop")]
     [Arguments("tinapay\"an")]
     [Arguments("pañaderia")]
     public void A_name_the_scripts_cant_take_is_refused_as_the_msi_refuses_it(string typed)

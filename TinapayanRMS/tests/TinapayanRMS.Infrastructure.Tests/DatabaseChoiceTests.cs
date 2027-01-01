@@ -17,14 +17,14 @@ public class DatabaseChoiceTests
     public async Task The_users_choice_goes_over_the_installed_database_which_is_kept_for_the_app()
     {
         using var folder = new ScratchFolder();
-        await File.WriteAllTextAsync(Path.Combine(folder.Path, InstallationSettings.FileName), "[Database]\r\nName=tinapayan_shop\r\n");
+        await File.WriteAllTextAsync(Path.Combine(folder.Path, InstallationSettings.FileName), "[Database]\r\nName=tinapayan_business\r\n");
         var choice = Path.Combine(folder.Path, "choice.ini");
         await File.WriteAllTextAsync(choice, "[Database]\nName=practice\n");
 
         var settings = ReadWithChoice(folder.Path, choice);
 
         InstallationSettings.DatabaseOf(settings).Should().Be("practice");
-        settings[DatabaseChoiceSettings.InstalledDatabaseKey].Should().Be("tinapayan_shop");
+        settings[DatabaseChoiceSettings.InstalledDatabaseKey].Should().Be("tinapayan_business");
         settings[DatabaseChoiceSettings.ChoiceFileKey].Should().Be(choice);
         new NpgsqlConnectionStringBuilder(settings.GetConnectionString("Default")).Username.Should().Be("tinapayanrms");
     }
@@ -33,12 +33,12 @@ public class DatabaseChoiceTests
     public async Task With_no_choice_it_is_the_installed_database()
     {
         using var folder = new ScratchFolder();
-        await File.WriteAllTextAsync(Path.Combine(folder.Path, InstallationSettings.FileName), "[Database]\r\nName=tinapayan_shop\r\n");
+        await File.WriteAllTextAsync(Path.Combine(folder.Path, InstallationSettings.FileName), "[Database]\r\nName=tinapayan_business\r\n");
 
         var settings = ReadWithChoice(folder.Path, Path.Combine(folder.Path, "no such choice.ini"));
 
-        InstallationSettings.DatabaseOf(settings).Should().Be("tinapayan_shop");
-        settings[DatabaseChoiceSettings.InstalledDatabaseKey].Should().Be("tinapayan_shop");
+        InstallationSettings.DatabaseOf(settings).Should().Be("tinapayan_business");
+        settings[DatabaseChoiceSettings.InstalledDatabaseKey].Should().Be("tinapayan_business");
     }
 
     [Test]

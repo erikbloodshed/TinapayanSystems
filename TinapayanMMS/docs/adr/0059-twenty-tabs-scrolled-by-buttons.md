@@ -31,7 +31,7 @@ with nothing to tell Purchase Orders from Purchase Order Status.
 
 ## Rejected
 
-- **Narrowing them as far as nine were, then scrolling**: on the shop's wider screens twenty would just fit, with every name cut.
+- **Narrowing them as far as nine were, then scrolling**: on the business's wider screens twenty would just fit, with every name cut.
 - **A button at each end of the tabs**, as browsers have. The left one would stand beside Back and Forward, a third arrow in a row, and push
   the tabs along as it came.
 - **A button only while there's more its way**: gone at the last press, it would leave the next one to the tab under it, or to its ✕.

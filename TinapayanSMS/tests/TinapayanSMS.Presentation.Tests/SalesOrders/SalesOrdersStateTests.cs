@@ -26,7 +26,7 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
     public Task A_new_order_is_taken_today_for_tomorrow_at_the_settings_rates() => UiThread.RunAsync(async () =>
     {
         await new SalesSettingsRepository(CreateDbContextFactory()).SetAsync(new SalesSettings { VatPercent = 12m, ScPwdDiscountPercent = 20m }, Cancellation);
-        var (view, _) = await ShopAsync();
+        var (view, _) = await BusinessAsync();
 
         var form = view.Form!;
 
@@ -38,12 +38,12 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
     [Test]
     public Task Picking_the_customer_brings_their_terms_and_prices_every_line_at_their_price_as_one_undo_step() => UiThread.RunAsync(async () =>
     {
-        var (view, shop) = await ShopAsync();
+        var (view, business) = await BusinessAsync();
         var form = view.Form!;
-        await AddAsync(form, shop.Pandesal, 100m);
+        await AddAsync(form, business.Pandesal, 100m);
         form.Lines.Single().UnitPrice.Should().Be(5m, "the list price, with no customer yet");
 
-        ((IUndoRecorder)form).AsUndoStep(() => form.PickCustomer(view.CustomerOf(shop.Business.Id)));
+        ((IUndoRecorder)form).AsUndoStep(() => form.PickCustomer(view.CustomerOf(business.Business.Id)));
 
         (form.WithholdingTaxPercent, form.Lines.Single().UnitPrice).Should().Be((1m, 4.5m));
         form.Totals.TotalAmount.Should().Be(450m);
@@ -55,7 +55,7 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
     [Test]
     public Task A_name_typed_that_isnt_a_customer_is_added_with_the_kind_asked_and_picked() => UiThread.RunAsync(async () =>
     {
-        var (view, _) = await ShopAsync();
+        var (view, _) = await BusinessAsync();
         var form = view.Form!;
         ChoicePromptRequest? asked = null;
         using var answer = form.AskChoice.RegisterHandler(ask =>
@@ -80,26 +80,26 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
     [Test]
     public Task A_new_customer_cancelled_adds_no_one_and_keeps_the_customer_picked_before() => UiThread.RunAsync(async () =>
     {
-        var (view, shop) = await ShopAsync();
+        var (view, business) = await BusinessAsync();
         var form = view.Form!;
-        form.PickCustomer(view.CustomerOf(shop.Business.Id));
+        form.PickCustomer(view.CustomerOf(business.Business.Id));
         using var answer = form.AskChoice.RegisterHandler(ask => ask.SetOutput(null));
 
         form.CustomerPicker.Begin();
         form.CustomerSearchText = "Someone New";
         await form.CustomerPicker.CommitAsync();
 
-        (form.CustomerId, form.CustomerSearchText).Should().Be((shop.Business.Id, "Kainan sa Kanto"));
+        (form.CustomerId, form.CustomerSearchText).Should().Be((business.Business.Id, "Kainan sa Kanto"));
         (await new CustomerRepository(CreateDbContextFactory()).GetAllAsync(Cancellation)).Should().HaveCount(2);
     });
 
     [Test]
     public Task A_senior_citizens_line_takes_their_discount_and_the_order_saves_with_their_card() => UiThread.RunAsync(async () =>
     {
-        var (view, shop) = await ShopAsync();
+        var (view, business) = await BusinessAsync();
         var form = view.Form!;
-        form.PickCustomer(view.CustomerOf(shop.Senior.Id));
-        await AddAsync(form, shop.Ensaymada, 2m);
+        form.PickCustomer(view.CustomerOf(business.Senior.Id));
+        await AddAsync(form, business.Ensaymada, 2m);
 
         form.Lines.Single().IsScPwd = true;
 
@@ -114,10 +114,10 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
     [Test]
     public Task A_confirmed_order_is_fixed_and_a_cancel_asks_the_reason() => UiThread.RunAsync(async () =>
     {
-        var (view, shop) = await ShopAsync();
+        var (view, business) = await BusinessAsync();
         var form = view.Form!;
-        form.PickCustomer(view.CustomerOf(shop.Business.Id));
-        await AddAsync(form, shop.Pandesal, 100m);
+        form.PickCustomer(view.CustomerOf(business.Business.Id));
+        await AddAsync(form, business.Pandesal, 100m);
 
         await form.ConfirmCommand.ExecuteAsync();
 
@@ -140,28 +140,28 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
     [Test]
     public Task Copy_to_new_makes_a_draft_with_the_orders_customer_and_lines_ready_to_save() => UiThread.RunAsync(async () =>
     {
-        var (view, shop) = await ShopAsync();
+        var (view, business) = await BusinessAsync();
         var form = view.Form!;
-        form.PickCustomer(view.CustomerOf(shop.Business.Id));
-        await AddAsync(form, shop.Pandesal, 100m);
+        form.PickCustomer(view.CustomerOf(business.Business.Id));
+        await AddAsync(form, business.Pandesal, 100m);
         await form.ConfirmCommand.ExecuteAsync();
 
         await form.CopyCommand.ExecuteAsync();
 
         var copy = view.Form!;
-        (copy.EditingId, copy.Status, copy.CustomerId, copy.HasUnsavedChanges).Should().Be((0, SalesOrderStatus.Draft, (int?)shop.Business.Id, true));
+        (copy.EditingId, copy.Status, copy.CustomerId, copy.HasUnsavedChanges).Should().Be((0, SalesOrderStatus.Draft, (int?)business.Business.Id, true));
         copy.Lines.Select(l => (l.ProductName, l.Quantity, l.UnitPrice)).Should().Equal(("Pandesal", 100m, 4.5m));
     });
 
     [Test]
     public Task A_line_typed_into_the_table_takes_the_customers_price_and_one_with_no_product_isnt_saved() => UiThread.RunAsync(async () =>
     {
-        var (view, shop) = await ShopAsync();
+        var (view, business) = await BusinessAsync();
         var form = view.Form!;
-        form.PickCustomer(view.CustomerOf(shop.Business.Id));
+        form.PickCustomer(view.CustomerOf(business.Business.Id));
 
         // The add row, its product picked first: the customer's price, and a quantity of 1 to start.
-        var pandesal = await TypeLineAsync(form, line => line.Pick(form.ProductChoices.Single(p => p.Id == shop.Pandesal.Id)));
+        var pandesal = await TypeLineAsync(form, line => line.Pick(form.ProductChoices.Single(p => p.Id == business.Pandesal.Id)));
         var picked = (pandesal.ProductCode, pandesal.Unit, pandesal.UnitPrice, pandesal.Quantity, pandesal.Amount);
         // Another, a quantity typed before any product.
         await TypeLineAsync(form, line => line.Quantity = 3m);
@@ -178,15 +178,15 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
     [Test]
     public Task Picking_another_product_for_a_line_prices_it_afresh_and_keeps_its_quantity() => UiThread.RunAsync(async () =>
     {
-        var (view, shop) = await ShopAsync();
+        var (view, business) = await BusinessAsync();
         var form = view.Form!;
-        form.PickCustomer(view.CustomerOf(shop.Business.Id));
-        var line = await AddAsync(form, shop.Pandesal, 12m);
+        form.PickCustomer(view.CustomerOf(business.Business.Id));
+        var line = await AddAsync(form, business.Pandesal, 12m);
         line.UnitPrice = 4m;
 
-        line.Pick(form.ProductChoices.Single(p => p.Id == shop.Pandesal.Id));
+        line.Pick(form.ProductChoices.Single(p => p.Id == business.Pandesal.Id));
         var samePicked = line.UnitPrice;
-        line.Pick(form.ProductChoices.Single(p => p.Id == shop.Ensaymada.Id));
+        line.Pick(form.ProductChoices.Single(p => p.Id == business.Ensaymada.Id));
 
         samePicked.Should().Be(4m, "the same product again leaves the price typed over it");
         (line.ProductName, line.ProductCode, line.Quantity, line.UnitPrice).Should().Be(("Ensaymada", "PAS-001", 12m, 35m));
@@ -196,11 +196,11 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
     [Test]
     public Task Lines_dragged_into_another_order_are_saved_in_it() => UiThread.RunAsync(async () =>
     {
-        var (view, shop) = await ShopAsync();
+        var (view, business) = await BusinessAsync();
         var form = view.Form!;
-        form.PickCustomer(view.CustomerOf(shop.Business.Id));
-        await AddAsync(form, shop.Pandesal, 10m);
-        await AddAsync(form, shop.Ensaymada, 2m);
+        form.PickCustomer(view.CustomerOf(business.Business.Id));
+        await AddAsync(form, business.Pandesal, 10m);
+        await AddAsync(form, business.Ensaymada, 2m);
 
         form.Lines.Move(1, 0);
         await form.SaveCommand.ExecuteAsync();
@@ -212,13 +212,13 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
     [Test]
     public Task Print_asks_for_the_order_as_saved_and_waits_for_changes_to_be_saved_first() => UiThread.RunAsync(async () =>
     {
-        var (view, shop) = await ShopAsync();
+        var (view, business) = await BusinessAsync();
         var asked = new List<SalesOrderPrintout>();
         using var printing = view.PrintRequests.Subscribe(asked.Add);
         var form = view.Form!;
         view.PrintCommand.CanExecute().Should().BeFalse("a new order is not saved yet");
-        form.PickCustomer(view.CustomerOf(shop.Business.Id));
-        await AddAsync(form, shop.Pandesal, 100m);
+        form.PickCustomer(view.CustomerOf(business.Business.Id));
+        await AddAsync(form, business.Pandesal, 100m);
         await form.ConfirmCommand.ExecuteAsync();
 
         await view.PrintCommand.ExecuteAsync();
@@ -233,9 +233,9 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
         asked[1].Order.Lines.Single().Amount.Should().Be(450m);
     });
 
-    private async Task<(SalesOrdersState View, (Product Pandesal, Product Ensaymada, Customer Business, Customer Senior) Shop)> ShopAsync()
+    private async Task<(SalesOrdersState View, (Product Pandesal, Product Ensaymada, Customer Business, Customer Senior) Business)> BusinessAsync()
     {
-        var shop = await AddShopAsync();
+        var business = await AddBusinessAsync();
         var factory = CreateDbContextFactory();
         var clock = new TestClock(Now);
         var view = new SalesOrdersState(
@@ -243,7 +243,7 @@ public class SalesOrdersStateTests(DatabaseFixture fixture) : PersistenceTestBas
             new LoggerConfiguration().CreateLogger());
         await view.LoadCommand.ExecuteAsync();
         await Settle.UntilAsync(view, () => view.Customers.Count == 2);
-        return (view, shop);
+        return (view, business);
     }
 
     /// <summary>A line typed into the table's add row: <paramref name="product"/> picked in its first cell, then its quantity.</summary>

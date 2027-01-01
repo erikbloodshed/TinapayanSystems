@@ -22,7 +22,7 @@ namespace TinapayanMMS.Presentation.Tests.Items;
 public class ItemFormUnitPickerTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     [Test]
-    public Task A_unit_typed_that_the_shop_doesnt_keep_is_added_and_picked() => UiThread.RunAsync(async () =>
+    public Task A_unit_typed_that_the_business_doesnt_keep_is_added_and_picked() => UiThread.RunAsync(async () =>
     {
         using var services = await WorldAsync();
         using var view = await LoadedAsync(services);

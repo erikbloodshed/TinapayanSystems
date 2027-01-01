@@ -7,7 +7,7 @@ runs, "Windows service + app". The service's install follows TinapayanRMS's Reci
 ## Context
 
 TinapayanRMS, TinapayanBMS and TinapayanSMS each open their own database from every PC: TinapayanBMS and TinapayanSMS
-open PostgreSQL's port to the shop's network (`Setup-Network.ps1`) and put the app's role password in every Windows
+open PostgreSQL's port to the business's network (`Setup-Network.ps1`) and put the app's role password in every Windows
 user's `pgpass.conf`. That suits one person at one PC. MMS is used by several people at once, in separate roles: the
 warehouse receives and releases, production files requisitions, supervisors approve, a manager approves adjustments.
 
@@ -59,7 +59,7 @@ MMS app (every PC)                                    MMS Server (Windows servic
   interface method has no endpoint or no client.
 - The server's PC has to be on for anyone to work. The MSI installs the service to start with Windows, so it runs
   whether or not anyone is signed in.
-- A screen's call is a network round trip. The use cases are already coarse (one save, one load), and the shop's LAN is
+- A screen's call is a network round trip. The use cases are already coarse (one save, one load), and the business's LAN is
   short.
 
 ## Rejected
@@ -94,7 +94,7 @@ to say so. The owner: "yes, make MMS Server refuse a different app version".
 - **Signing out is answered to any app**: one is closed to be updated, and its session ends with it.
 - **An app from before this says no version**, and is refused the same way. Its sign-in panel shows no refusal until
   someone signs in, so it's still let ask where the sign-in stands (`ForTheApp.AlsoUntold`).
-- **Whoever else asks isn't checked**: setup (`/status`), the shop's other apps, which their keys let in to endpoints of
+- **Whoever else asks isn't checked**: setup (`/status`), the business's other apps, which their keys let in to endpoints of
   their own (ADRs 0038 and 0039), and the line for changes, which says only that something changed. By it, an app left open
   as the server is updated loads its screens again, and so learns at once that it's refused. `EndpointMap` has the app's
   own endpoints as one group, and a test lists what answers any version (`ContractTests`).

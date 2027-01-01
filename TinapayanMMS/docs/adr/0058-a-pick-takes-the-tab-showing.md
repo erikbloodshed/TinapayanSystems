@@ -7,7 +7,7 @@ Amended the same day (below). Twenty can be open, not nine, by ADR 0059.
 
 ## Context
 
-Each screen and record had a tab of its own, so a few minutes' work filled the strip. inFlow, looked at on the shop's PC on 2026-12-27:
+Each screen and record had a tab of its own, so a few minutes' work filled the strip. inFlow, looked at on the business's PC on 2026-12-27:
 what's picked, in its menu or in a list, takes the tab showing, and asks first about changes not saved; + adds a tab, at the end; going from tab
 to tab asks nothing; each tab has its own Back and Forward; closing one shows the one after it; the only one has no ✕. One thing opens a tab
 without the +: an order opened from inside a product, in a tab beside it.

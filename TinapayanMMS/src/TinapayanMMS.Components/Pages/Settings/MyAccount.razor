@@ -11,7 +11,7 @@
         </FormRow>
         <FormRow Label="Default Location" For="my-default-location">
             <PickField TItem="LocationDetail" ID="my-default-location" Items="State!.Locations" Value="State!.DefaultLocation" TextOf="l => l.Name"
-                       AllowEmpty="true" Placeholder="@(State!.ShopDefaultName.Length > 0 ? $"Business default: {State!.ShopDefaultName}" : "Business default")"
+                       AllowEmpty="true" Placeholder="@(State!.BusinessDefaultName.Length > 0 ? $"Business default: {State!.BusinessDefaultName}" : "Business default")"
                        ValueChanged="location => State!.SetDefaultLocationAsync(location)" />
         </FormRow>
     </section>

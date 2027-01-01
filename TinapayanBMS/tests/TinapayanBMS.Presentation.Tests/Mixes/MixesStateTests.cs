@@ -32,7 +32,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task OpenByName_opens_the_mix_a_name_means_best_as_the_Vim_command_line_asks() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
 
         view.OpenByName("ube").Should().BeTrue();
         await SettledAsync(view, UbeFilling);
@@ -47,7 +47,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task OpenByName_finds_a_mix_the_search_hides_and_clears_the_search() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
         view.List.SearchText = "brio";
 
         view.OpenByName("ube").Should().BeTrue();
@@ -60,7 +60,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task The_mixes_are_listed_in_a_folder_for_each_role_in_RMSs_order() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
 
         view.ErrorMessage.Should().BeNull();
         view.List.Tree.Roots.Select(f => (f.Title, f.Count)).Should().Equal(("Dough", 2), ("Filling", 1));
@@ -73,7 +73,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task The_search_narrows_the_mixes_to_those_whose_name_or_role_holds_it() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
 
         view.List.SearchText = "brio";
         view.List.VisibleRows.Select(m => m.Name).Should().Equal("Brioche Dough");
@@ -88,7 +88,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task A_mix_nobody_divided_is_all_in_the_first_group() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
 
         var form = await OpenAsync(view, PandesalDough);
 
@@ -106,7 +106,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task Picking_a_lines_group_moves_it_there_and_Save_writes_it_for_that_mix_only() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
         var form = await OpenAsync(view, UbeFilling);
 
         await form.PickGroupAsync(Line(form, Sugar, _main), _wet);
@@ -130,7 +130,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task Moving_some_grams_of_a_line_splits_it_between_two_groups() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
         var form = await OpenAsync(view, PandesalDough);
 
         form.SelectedLine = Line(form, Sugar, _main);
@@ -157,7 +157,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task Moving_more_than_the_part_holds_is_refused_and_changes_nothing() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
         var form = await OpenAsync(view, PandesalDough);
 
         form.SelectedLine = Line(form, Sugar, _main);
@@ -171,7 +171,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task Put_Back_Together_puts_a_divided_line_back_whole_in_the_first_group() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await Parts().SetAsync(PandesalDough, Sugar, [new(_dry.Id, null), new(_wet.Id, 30m)], "Pandesal Dough: Sugar", Cancellation);
         var view = await LoadedViewAsync();
         var form = await OpenAsync(view, PandesalDough);
@@ -191,7 +191,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task A_line_split_into_more_than_RMSs_recipe_now_has_is_named() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         await Parts().SetAsync(PandesalDough, Sugar, [new(_main.Id, null), new(_dry.Id, 100m), new(_wet.Id, 50m)], "Pandesal Dough: Sugar", Cancellation);
         var view = await LoadedViewAsync();
 
@@ -203,7 +203,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task A_load_keeps_the_mix_open_and_shows_what_a_sync_brought_under_the_moves_not_yet_saved() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
         var form = await OpenAsync(view, BriocheDough);
         await form.PickGroupAsync(Line(form, Sugar, _main), _wet);
 
@@ -220,7 +220,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task With_RMS_out_of_reach_the_mixes_still_show_from_the_copy() => UiThread.RunAsync(async () =>
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         _rms.Unavailable = new RmsUnavailableException("Could not reach TinapayanRMS at http://localhost:5290.");
         var view = await LoadedViewAsync();
 
@@ -233,7 +233,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task Undo_takes_a_move_back_and_Redo_puts_it_back() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
         var form = await OpenAsync(view, UbeFilling);
         await form.PickGroupAsync(Line(form, Sugar, _main), _wet);
 
@@ -248,7 +248,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task The_add_ins_products_put_on_the_mix_are_listed_and_one_put_in_a_group_is_saved_whole() => UiThread.RunAsync(async () =>
     {
-        var view = await AddInShopViewAsync();
+        var view = await AddInBusinessViewAsync();
         var form = await OpenAsync(view, PandesalDough);
 
         form.AddIns.Select(a => (a.Ingredient, a.Category, a.UsedBy, a.Group.Name, a.WithLine)).Should().Equal(
@@ -270,7 +270,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task An_add_in_of_one_of_the_mixs_own_ingredients_goes_with_its_line_and_Undo_takes_a_pick_back() => UiThread.RunAsync(async () =>
     {
-        var view = await AddInShopViewAsync();
+        var view = await AddInBusinessViewAsync();
         var form = await OpenAsync(view, PandesalDough);
 
         await form.PickGroupAsync(Line(form, Sugar, _main), _dry);
@@ -288,7 +288,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task A_move_and_its_move_back_leave_nothing_to_save() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
         var form = await OpenAsync(view, UbeFilling);
 
         await form.PickGroupAsync(Line(form, Sugar, _main), _wet);
@@ -300,7 +300,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task A_Save_over_another_pcs_save_of_the_mix_is_refused_and_opening_it_again_shows_that() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
         view.ConfirmUnsavedChanges.RegisterHandler(context => context.SetOutput(UnsavedChangesAnswer.DontSave));
         await Parts().SetAsync(PandesalDough, Water, [new(_wet.Id, null)], "Pandesal Dough: Water", Cancellation);
         var form = await OpenAsync(view, PandesalDough);
@@ -331,7 +331,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task A_first_Save_of_a_mix_another_pc_divided_since_it_was_opened_is_refused() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
         var form = await OpenAsync(view, BriocheDough);
         await form.PickGroupAsync(Line(form, Sugar, _main), _wet);
 
@@ -345,7 +345,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task A_load_shows_another_pcs_save_of_a_mix_open_with_nothing_typed() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
         var form = await OpenAsync(view, UbeFilling);
 
         await Parts().SetAsync(UbeFilling, Sugar, [new(_wet.Id, null)], "Ube Filling: Sugar", Cancellation);
@@ -359,7 +359,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task A_pick_opens_in_the_preview_tab_which_the_next_replaces_unless_it_holds_changes() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
 
         await OpenAsync(view, PandesalDough);
         var form = await OpenAsync(view, UbeFilling);
@@ -374,7 +374,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     [Test]
     public Task Closing_a_tab_with_changes_asks_and_Cancel_keeps_it_Dont_Save_closes_it() => UiThread.RunAsync(async () =>
     {
-        var view = await ShopViewAsync();
+        var view = await BusinessViewAsync();
         var answer = UnsavedChangesAnswer.Cancel;
         view.ConfirmUnsavedChanges.RegisterHandler(context => context.SetOutput(answer));
         var form = await OpenAsync(view, UbeFilling);
@@ -391,7 +391,7 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     });
 
     /// <summary>Main, Dry and Wet, nothing divided yet. Pandesal and Brioche are doughs, Ube Filling a filling.</summary>
-    private async Task AddShopAsync()
+    private async Task AddBusinessAsync()
     {
         _main = await AddGroupAsync("Main", 0);
         _dry = await AddGroupAsync("Dry", 1);
@@ -413,9 +413,9 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
     /// The business, with Ube Pandesal and Ube Roll putting Ube Flavour on Pandesal Dough at their own grams, Ube Pandesal some
     /// more Sugar too, which the dough has of its own.
     /// </summary>
-    private async Task<MixesState> AddInShopViewAsync()
+    private async Task<MixesState> AddInBusinessViewAsync()
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         _rms.Ingredients.Add(new(UbeFlavour, "Ube Flavour", FlavoursCategory, "Flavours", "Purchased"));
         _rms.AddProduct(1, "Ube Pandesal", PandesalDough, 40m, addIns: [new RmsPlanLine(UbeFlavour, "Ube Flavour", 30m), new RmsPlanLine(Sugar, "Sugar", 50m)]);
         _rms.AddProduct(2, "Ube Roll", PandesalDough, 40m, addIns: [new RmsPlanLine(UbeFlavour, "Ube Flavour", 45m)]);
@@ -452,9 +452,9 @@ public class MixesStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         return view;
     }
 
-    private async Task<MixesState> ShopViewAsync()
+    private async Task<MixesState> BusinessViewAsync()
     {
-        await AddShopAsync();
+        await AddBusinessAsync();
         return await LoadedViewAsync();
     }
 

@@ -18,7 +18,7 @@
     It never works on the app's dev database itself: installing an app makes that read-only, as the one its data moves
     from (docs/adr/0004). The window runs on a working copy, <database>_watch, made from the dev database the first
     time (with its data, writable) and kept between runs, so what is saved there stays; -Fresh makes it again. Where
-    there's no dev database, the copy starts empty, and the first user to open it makes its administrator. The shop's
+    there's no dev database, the copy starts empty, and the first user to open it makes its administrator. The business's
     database, tinapayan, is never touched.
 
     For TinapayanMMS, a client of MMS Server (its docs/adr/0002), it first builds and starts MMS Server's Debug build

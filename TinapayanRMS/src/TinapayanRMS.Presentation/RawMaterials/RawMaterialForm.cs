@@ -885,7 +885,7 @@ public sealed class RawMaterialForm : RecordScreenState<RawMaterialFormSnapshot>
 
         UpdateCanChangeBaseUnit();
         PurchaseCost.RebuildBufferedCostUnitOptions();
-        PurchaseCost.BufferedCostUnit = PurchaseCost.DearestBrandUnit();
+        PurchaseCost.BufferedCostUnit = PurchaseCost.HighestPricedBrandUnit();
         UsageExample.ShowPacks(material?.Id, PurchaseCost.PackChoices());
         _detailMaterialId = material?.Id;
         AreDetailsReady = true;

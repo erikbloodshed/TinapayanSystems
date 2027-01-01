@@ -8,7 +8,7 @@ namespace TinapayanBMS.ApplicationCore.Planning;
 /// <param name="Notes">What the plan couldn't work out, in sentences: a section with no piece size, a made ingredient with no BOM.</param>
 /// <param name="SpareUses">The Use the spare buttons ("30 Ube Roll"), in the plan's order.</param>
 /// <param name="TotalCost">What the materials needed cost, at buffered costs.</param>
-/// <param name="TotalBuyCost">What the whole purchase units to buy cost, at their brands' prices: the money to take to the market.</param>
+/// <param name="TotalBuyCost">What the whole purchase units to purchase cost, at their brands' prices: the money to take to the market.</param>
 public sealed record PlanSheet(
     IReadOnlyList<SheetMix> Mixes,
     IReadOnlyList<SheetPrepared> Prepared,
@@ -54,15 +54,15 @@ public sealed record SheetLine(int IngredientId, string Ingredient, decimal Gram
 public sealed record SpareUse(int ProductId, int Units, string Text);
 
 /// <summary>
-/// A row of the purchase requisition: a purchased material's total, in its base unit, the purchase units to buy for it,
+/// A row of the purchase requisition: a purchased material's total, in its base unit, the purchase units to purchase for it,
 /// and what the total costs (RMS's PurchaseRequisitionRow).
 /// </summary>
 /// <param name="Type">Ingredient or Packaging.</param>
 /// <param name="Needed">In the material's base unit: grams of an ingredient, pieces or metres of packaging.</param>
-/// <param name="Buy">Whole purchase units to buy; null for a material with no price, so no purchase unit.</param>
-/// <param name="BuyUnit">What it's bought in, "sack"; null with no price.</param>
+/// <param name="Buy">Whole purchase units to purchase; null for a material with no price, so no purchase unit.</param>
+/// <param name="BuyUnit">What it's purchased in, "sack"; null with no price.</param>
 /// <param name="Cost">What the amount needed costs at the material's buffered cost; null with no cost.</param>
-/// <param name="BuyCost">What the whole purchase units cost at the price of the brand they're bought as; null with no price.</param>
+/// <param name="BuyCost">What the whole purchase units cost at the price of the brand they're purchased as; null with no price.</param>
 public sealed record RequisitionRow(int MaterialId, string Name, string Type, decimal Needed, string Unit, decimal? Buy, string? BuyUnit, decimal? Cost, decimal? BuyCost);
 
 /// <summary>

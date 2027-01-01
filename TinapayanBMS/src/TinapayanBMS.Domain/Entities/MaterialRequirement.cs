@@ -5,7 +5,7 @@ namespace TinapayanBMS.Domain.Entities;
 /// raw material, worked out from the standard recipes, then the pre-weigh department's shelf counted against it by a
 /// Storekeeper, only what's in date on the production day and in good condition, and the warehouse's stock read from
 /// TinapayanMMS, which keeps it and counts it. The count keeps the stock cards' balance beside it, so one that differs from
-/// its card shows. The shortfall is what neither has, and is bought in MMS. Numbered MRQ-YYYY-####; a revised schedule's requirement is worked out afresh.
+/// its card shows. The shortfall is what neither has, and is purchased in MMS. Numbered MRQ-YYYY-####; a revised schedule's requirement is worked out afresh.
 /// </summary>
 public sealed class MaterialRequirement
 {

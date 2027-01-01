@@ -42,7 +42,7 @@ public class StaffPersistenceTests(DatabaseFixture fixture) : PersistenceTestBas
     public async Task A_schedule_is_approved_only_by_a_production_supervisor_and_prepared_by_a_planner()
     {
         var store = await AddStoreAsync();
-        await AddShopStaffAsync();
+        await AddBusinessStaffAsync();
         await using (var dbContext = CreateDbContext())
         {
             dbContext.ProductionOrders.Add(new ProductionOrder
