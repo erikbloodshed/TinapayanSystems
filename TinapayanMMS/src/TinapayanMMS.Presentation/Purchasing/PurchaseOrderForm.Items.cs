@@ -54,7 +54,7 @@ public sealed partial class PurchaseOrderForm
             }
             else
             {
-                ErrorMessage = $"{listed.Name} is out of use. Tick Active on it on the Items screen to order it again.";
+                ErrorMessage = $"{listed.Name} is out of use. Select Active on it on the Items screen to order it again.";
             }
 
             return;

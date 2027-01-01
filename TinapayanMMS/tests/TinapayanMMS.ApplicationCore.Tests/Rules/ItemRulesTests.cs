@@ -62,7 +62,7 @@ public class ItemRulesTests
 
         var normalizing = () => ItemRules.Normalize(item);
 
-        normalizing.Should().Throw<BusinessRuleException>().WithMessage("The reorder point can't be below 0.");
+        normalizing.Should().Throw<BusinessRuleException>().WithMessage("The reorder point cannot be below 0.");
     }
 
     [Test]
@@ -93,7 +93,7 @@ public class ItemRulesTests
     {
         var below = () => ItemRules.StoredPrice(-1m);
 
-        below.Should().Throw<BusinessRuleException>().WithMessage("A price can't be below 0.");
+        below.Should().Throw<BusinessRuleException>().WithMessage("A price cannot be below 0.");
         (ItemRules.StoredPrice(1.23456m), ItemRules.StoredPrice(null)).Should().Be(((decimal?)1.2346m, (decimal?)null));
     }
 

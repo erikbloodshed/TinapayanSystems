@@ -72,7 +72,7 @@ public sealed partial class CountSheetForm : RecordScreenState<CountSheetFormSna
             () => AreDetailsReady && IsEditable && Lines.Any(l => !l.IsBlank));
         CancelCommand = new ScreenCommand(
             () => RunWithConfirmationAsync(
-                BelowZeroWarning([]) + (Posted.Count > 0 ? $"Cancel {Number}? What it posted to stock is put back." : $"Cancel {Number}? Stock is unchanged."),
+                BelowZeroWarning([]) + (Posted.Count > 0 ? $"Cancel {Number}? What it posted to stock is reversed." : $"Cancel {Number}? Stock is unchanged."),
                 () => StepAsync(_editor.CancelAsync, "cancelled")),
             () => AreDetailsReady && EditingId != 0 && !History.IsDirty && IsEditable);
         ReopenCommand = new ScreenCommand(

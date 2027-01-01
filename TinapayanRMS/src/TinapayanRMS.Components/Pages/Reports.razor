@@ -170,7 +170,7 @@
         FigureColumn.Money<ProductCostRow>("Current Price", r => r.CurrentPrice),
         FigureColumn.Money<ProductCostRow>("Markup %", r => r.MarkupPercent),
         FigureColumn.Money<ProductCostRow>("Target Markup %", r => r.TargetMarkupPercent),
-        FigureColumn.Money<ProductCostRow>("Shortfall", r => r.ShortOfTargetMarkup),
+        FigureColumn.Money<ProductCostRow>("Shortfall", r => r.ShortOfTargetMarkup, key: "Short By"),
         new("No Piece Size", r => r.NoPieceSize) { CssClass = "col-no-size", Filters = true },
     ];
 
@@ -195,7 +195,7 @@
         FigureColumn.Rate<CostBufferRow>("Buffered Cost", r => r.BufferedCost),
         FigureColumn.Money<CostBufferRow>("Buffer %", r => r.BufferPercent),
         FigureColumn.Money<CostBufferRow>("Target %", r => r.TargetPercent),
-        FigureColumn.Money<CostBufferRow>("Shortfall", r => r.ShortBy),
+        FigureColumn.Money<CostBufferRow>("Shortfall", r => r.ShortBy, key: "Short By"),
     ];
 
     private static readonly IReadOnlyList<LineColumn<CostDriverRow>> CostDriverColumns =
@@ -217,12 +217,12 @@
         new("Category", r => r.Category) { Filters = true },
         FigureColumn.Count<MarginErosionRow>("Version", r => r.VersionNumber),
         new("Saved", r => r.VersionSavedAt) { CssClass = "col-on", Format = DayFormat },
-        FigureColumn.Money<MarginErosionRow>("Previous Base Cost", r => r.BaseCostThen),
-        FigureColumn.Money<MarginErosionRow>("Current Base Cost", r => r.BaseCostNow),
-        FigureColumn.Money<MarginErosionRow>("Previous Price", r => r.CurrentPriceThen),
-        FigureColumn.Money<MarginErosionRow>("Current Price", r => r.CurrentPriceNow),
-        FigureColumn.Money<MarginErosionRow>("Previous Markup %", r => r.MarkupThen),
-        FigureColumn.Money<MarginErosionRow>("Current Markup %", r => r.MarkupNow),
+        FigureColumn.Money<MarginErosionRow>("Previous Base Cost", r => r.BaseCostThen, key: "Base Cost Then"),
+        FigureColumn.Money<MarginErosionRow>("Current Base Cost", r => r.BaseCostNow, key: "Base Cost Now"),
+        FigureColumn.Money<MarginErosionRow>("Previous Price", r => r.CurrentPriceThen, key: "Price Then"),
+        FigureColumn.Money<MarginErosionRow>("Current Price", r => r.CurrentPriceNow, key: "Price Now"),
+        FigureColumn.Money<MarginErosionRow>("Previous Markup %", r => r.MarkupThen, key: "Markup % Then"),
+        FigureColumn.Money<MarginErosionRow>("Current Markup %", r => r.MarkupNow, key: "Markup % Now"),
         FigureColumn.Money<MarginErosionRow>("Change", r => r.Change),
     ];
 

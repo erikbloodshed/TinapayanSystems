@@ -14,7 +14,7 @@ using TinapayanMMS.Setup.Servers;
 namespace TinapayanMMS.Server.Tests.Discovery;
 
 /// <summary>
-/// Setup finding MMS Server on the shop's network and checking it (docs/adr/0030), against the server itself on real
+/// Setup finding MMS Server on the business's network and checking it (docs/adr/0030), against the server itself on real
 /// sockets: its HTTPS on 127.0.0.1 and its answer to setup's question on a UDP port of the system's choosing, on
 /// 127.0.0.1 alone, so no test listens on the PC's network. Setup's question, answer and fingerprint must be the
 /// server's own.

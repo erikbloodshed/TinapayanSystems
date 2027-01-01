@@ -16,7 +16,7 @@
                          Undo="@(State!.IsEditable ? State!.UndoCommand : null)" Redo="@(State!.IsEditable ? State!.RedoCommand : null)" Revert="@(State!.IsEditable ? State!.RevertCommand : null)">
                 @if (State!.IsEditable && State!.EditingId != 0)
                 {
-                    <CommandButton Command="State!.CancelCommand" Icon="AppIcon.Cancel" Label="Cancel Count" Tooltip="@(State!.PostedText is null ? "No stock changes" : "Puts back what it posted")" />
+                    <CommandButton Command="State!.CancelCommand" Icon="AppIcon.Cancel" Label="Cancel Count" Tooltip="@(State!.PostedText is null ? "No stock changes" : "Reverses what it posted")" />
                 }
                 @if (State!.IsEditable)
                 {

@@ -16,7 +16,7 @@ public interface IMyAccount
 
     Task ChangePasswordAsync(PasswordChange change, CancellationToken cancellationToken);
 
-    /// <summary>Sets the user's own default location, an active one, or null for the shop's default; gives them back as changed.</summary>
+    /// <summary>Sets the user's own default location, an active one, or null for the business's default; gives them back as changed.</summary>
     Task<SignedInUser> SetDefaultLocationAsync(DefaultLocationChange change, CancellationToken cancellationToken);
 
     /// <summary>Ends the session the request came with.</summary>
@@ -39,7 +39,7 @@ internal sealed class MyAccount(
                     ?? throw new NotSignedInException();
                 if (!PasswordRules.Verify(change.CurrentPassword, user.PasswordHash, user.PasswordSalt, user.PasswordIterations))
                 {
-                    throw new BusinessRuleException("The current password isn't right.");
+                    throw new BusinessRuleException("The current password is incorrect.");
                 }
 
                 (user.PasswordHash, user.PasswordSalt, user.PasswordIterations) = AccountPasswordRules.Hash(change.NewPassword);
@@ -59,7 +59,7 @@ internal sealed class MyAccount(
             {
                 if (change.LocationId is { } id && !(await locations.GetAllAsync(cancellationToken)).Any(l => l.Id == id && l.IsActive))
                 {
-                    throw new BusinessRuleException("That location isn't in use any more. Select another.");
+                    throw new BusinessRuleException("That location is no longer in use. Select another.");
                 }
 
                 await users.SetDefaultLocationAsync(current.User.Id, change.LocationId, cancellationToken);

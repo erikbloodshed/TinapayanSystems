@@ -31,7 +31,7 @@ internal sealed class SignIn(
     ISecuritySettingsRepository settings,
     TimeProvider clock) : ISignIn
 {
-    public const string RefusedText = "That user name and password don't match an active user.";
+    public const string RefusedText = "That user name and password do not match an active user.";
 
     /// <summary>A hash of a password nobody has, to verify against when the user name isn't there, so a refusal takes as long.</summary>
     private static readonly (byte[] Hash, byte[] Salt, int Iterations) Decoy = AccountPasswordRules.Hash("no-such-user-" + Guid.NewGuid());
@@ -118,7 +118,7 @@ internal sealed class SignIn(
 
     private static string StoredPcName(string? pcName)
     {
-        var name = string.IsNullOrWhiteSpace(pcName) ? "(unnamed PC)" : pcName.Trim();
+        var name = string.IsNullOrWhiteSpace(pcName) ? "(unnamed computer)" : pcName.Trim();
         return name.Length > UserSession.PcNameMaxLength ? name[..UserSession.PcNameMaxLength] : name;
     }
 

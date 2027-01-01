@@ -598,7 +598,7 @@ public sealed partial class PurchaseOrderForm : RecordScreenState<PurchaseOrderF
         var endsShort = _saved?.Lines.Any(l => PurchaseOrderRules.Remaining(l.StandardQuantity, l.ReceivedStandardQuantity) > 0m) ?? false;
         return endsShort
             ? AskedAsync("Complete Order", $"{Number} has a balance. Reason for closing it short:", reason => StepAsync(_editor.CompleteAsync, reason, "completed"))
-            : RunWithConfirmationAsync($"Complete {Number}? Everything ordered has come.", () => StepAsync(_editor.CompleteAsync, null, "completed"));
+            : RunWithConfirmationAsync($"Complete {Number}? Everything ordered has been received.", () => StepAsync(_editor.CompleteAsync, null, "completed"));
     }
 
     private async Task AskedAsync(string title, string question, Func<string, Task> step)

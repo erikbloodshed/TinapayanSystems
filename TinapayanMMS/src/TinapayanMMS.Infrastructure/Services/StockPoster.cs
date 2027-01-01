@@ -9,7 +9,7 @@ namespace TinapayanMMS.Infrastructure.Services;
 /// <summary>
 /// The only writer of stock levels and movements (docs/adr/0022), in the saving use case's transaction (it joins it). It
 /// locks the items' rows FOR UPDATE in id order, so two postings of one item wait for each other; takes each level down
-/// or up, refusing one that would go below 0 unless the shop allows negative stock (Settings → Stock and Purchasing, read
+/// or up, refusing one that would go below 0 unless the business allows negative stock (Settings → Stock and Purchasing, read
 /// here in the same transaction), naming the item and place; writes each movement; and remembers a sublocation it hasn't
 /// seen. Stock is kept by place, with no lots (docs/adr/0049). TinapayanHub's StockPoster, without the costs.
 /// </summary>
@@ -40,7 +40,7 @@ public sealed class StockPoster(IDbContextFactory<TinapayanMMSDbContext> dbConte
                 throw new ArgumentException("A posting moves above 0, from somewhere or to somewhere.", nameof(postings));
             }
 
-            var item = items.GetValueOrDefault(posting.ItemId) ?? throw new BusinessRuleException("That item isn't there any more.");
+            var item = items.GetValueOrDefault(posting.ItemId) ?? throw new BusinessRuleException("That item no longer exists.");
             if (posting.From is { } from)
             {
                 var level = await LevelAsync(dbContext, levels, posting, from, cancellationToken);
@@ -94,7 +94,7 @@ public sealed class StockPoster(IDbContextFactory<TinapayanMMSDbContext> dbConte
         await transaction.CommitAsync(cancellationToken);
     }
 
-    // Whether the shop lets a posting take a level below 0 (docs/adr/0022), read in the posting's own transaction so a
+    // Whether the business lets a posting take a level below 0 (docs/adr/0022), read in the posting's own transaction so a
     // Settings save can't land between the check and the write. No row reads as the default, which is off.
     private static async Task<bool> AllowsNegativeAsync(TinapayanMMSDbContext dbContext, CancellationToken cancellationToken) =>
         await dbContext.StoresSettings.AsNoTracking()

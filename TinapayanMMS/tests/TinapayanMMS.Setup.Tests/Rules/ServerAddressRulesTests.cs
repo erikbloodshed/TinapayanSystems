@@ -23,8 +23,8 @@ public class ServerAddressRulesTests
     [Test]
     [Arguments("", "Type MMS Server's address*")]
     [Arguments("http://office-pc:5292", "*https://, never http://*")]
-    [Arguments("https://office-pc:5292/status", "*isn't an address*")]
-    [Arguments("office pc", "*isn't an address*")]
+    [Arguments("https://office-pc:5292/status", "*is not an address*")]
+    [Arguments("office pc", "*is not an address*")]
     public void What_isnt_an_address_is_refused_saying_why(string typed, string why)
     {
         ServerAddressRules.TryNormalize(typed, out var address, out var problem).Should().BeFalse();

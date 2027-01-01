@@ -2,7 +2,7 @@
 @implements IReloadsOnChanges
 
 @* Settings → Locations (docs/adr/0022): a table typed straight into (LookupTable), each location with its sublocations
-   and address. One is the shop's default (Default ticks one, unticking the rest). A saved location is deleted only while
+   and address. One is the business's default (Default ticks one, unticking the rest). A saved location is deleted only while
    nothing uses it; one in use is made inactive, so its history keeps it. *@
 <LookupTable TRow="LocationRow" TItem="LocationDetail" State="State!"
              RemoveTooltip="If in use, clear Active instead">

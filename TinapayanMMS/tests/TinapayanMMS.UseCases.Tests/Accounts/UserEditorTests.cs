@@ -62,7 +62,7 @@ public class UserEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
 
         (await UseCase<IUserEditor>(services).ListAsync(Cancellation)).Single(u => u.Id == ben.Id).Rights.Should().Equal(
             [new AreaRight(AccessArea.Items, true, false), new AreaRight(AccessArea.MaterialTransfers, true, true)],
-            "Settings → Users ticks what the rows grant together (docs/adr/0050), so the form doesn't read as changed");
+            "Settings → Users ticks what the rows grant together (docs/adr/0050), so the form does not read as changed");
     }
 
     [Test]
@@ -97,7 +97,7 @@ public class UserEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
 
         var saving = () => UseCase<IUserEditor>(services).SaveAsync(new UserSaveRequest(0, "ADMIN", "Another", false, true, [], TestPassword, null), Cancellation);
 
-        await saving.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a user named admin.");
+        await saving.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a user named admin.");
     }
 
     [Test]

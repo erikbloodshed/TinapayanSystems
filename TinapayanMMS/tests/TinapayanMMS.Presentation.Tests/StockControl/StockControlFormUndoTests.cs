@@ -80,7 +80,7 @@ public class StockControlFormUndoTests
                 }
 
                 model.ShouldMatch(form.History, form.Snapshot(), $"after {step}");
-                form.Lines.Should().OnlyContain(l => l.After == null || l.After == l.OnHand + l.Change, "the new quantity is what's on hand and the difference");
+                form.Lines.Should().OnlyContain(l => l.After == null || l.After == l.OnHand + l.Change, "the new quantity is what is on hand and the difference");
             }
         }, threads: 1, iter: 200);
         return Task.CompletedTask;
@@ -119,7 +119,7 @@ public class StockControlFormUndoTests
         return Task.CompletedTask;
     });
 
-    // Where the shop allows negative stock, a list of places also gives one at 0 (docs/adr/0022), so a release can take
+    // Where the business allows negative stock, a list of places also gives one at 0 (docs/adr/0022), so a release can take
     // from the place whose receipt isn't typed in yet. Add by Location brings stock in by the barrowload, and a place that's
     // been emptied keeps its row for good, so it must leave those out or a year's dead places land on one form.
     [Test]
@@ -338,7 +338,7 @@ public class StockControlFormUndoTests
         var (flour, sugar) = (form.Lines[0], form.Lines[1]);
 
         flour.Loose = 7.5m;
-        (flour.Counted, flour.Difference).Should().Be((7.5m, -82.5m), "what's loose counts with no sacks typed");
+        (flour.Counted, flour.Difference).Should().Be((7.5m, -82.5m), "what is loose counts with no sacks typed");
         flour.Typed = 3m;
         sugar.Typed = 12m;
 
@@ -449,7 +449,7 @@ public class StockControlFormUndoTests
         (form.IsEditable, form.CanReopen, form.ReopenCommand.CanExecute()).Should().Be((asked is null, asked is not null, asked is not null));
         await (asked is null ? form.CancelCommand : form.ReopenCommand).ExecuteAsync();
 
-        questions.Should().Equal(asked ?? "Cancel CS-2026-0001? What it posted to stock is put back.");
+        questions.Should().Equal(asked ?? "Cancel CS-2026-0001? What it posted to stock is reversed.");
     });
 
     [Test]
@@ -530,7 +530,7 @@ public class StockControlFormUndoTests
         var here = Typed(flour);
 
         (only.Place!.Place, only.Snapshot, only.UnitId).Should().Be(("Warehouse", 10m, (int?)null));
-        (several.Place, several.Snapshot, several.UnitId).Should().Be(((StockAtPlace?)null, (decimal?)null, 2), "it's at three places");
+        (several.Place, several.Snapshot, several.UnitId).Should().Be(((StockAtPlace?)null, (decimal?)null, 2), "it is at three places");
         (here.Place!.Place, here.Snapshot).Should().Be(("Chiller/C1", 15m));
         form.PlacesFor(several).Select(p => p.Place).Should().Equal("Warehouse/A1", "Warehouse/B2");
         form.ItemsFor(several).Select(i => i.Name).Should().Equal(["Flour"], "sugar's only place is counted already");
@@ -583,7 +583,7 @@ public class StockControlFormUndoTests
         stand.Fails = true;
         await form.AddByLocationCommand.ExecuteAsync();
         await form.PickPlaceAsync(typed, form.PlacesFor(typed).First());
-        (form.Lines.Count, typed.Place, typed.Snapshot).Should().Be((0, null, null), "without an answer there's nothing to expect");
+        (form.Lines.Count, typed.Place, typed.Snapshot).Should().Be((0, null, null), "without an answer there is nothing to expect");
         form.ErrorMessage.Should().NotBeNull();
     });
 
@@ -637,7 +637,7 @@ public class StockControlFormUndoTests
 
         public bool Fails { get; set; }
 
-        public Task<StockControlChoices> GetChoicesAsync(CancellationToken cancellationToken) => Fails ? throw new BusinessRuleException("Can't be read.") : Task.FromResult(
+        public Task<StockControlChoices> GetChoicesAsync(CancellationToken cancellationToken) => Fails ? throw new BusinessRuleException("Cannot be read.") : Task.FromResult(
             Emptied ? Stand.Choices with { Places = [.. Stand.Choices.Places.Where(p => p.LocationId != 2)] }
             : !Moved ? Stand.Choices
             : Stand.Choices with { Locations = [.. Stand.Choices.Locations.Select(l => l with { Sublocations = [.. l.Sublocations] })], Places = [.. Stand.Choices.Places.Select(p => p.LocationId == 2 ? p with { Quantity = 9m } : p)] });

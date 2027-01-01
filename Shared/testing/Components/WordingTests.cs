@@ -10,7 +10,7 @@ namespace Tinapayan.Shared.Testing.Components;
 public partial class WordingTests
 {
     /// <summary>The folders whose wording isn't done yet. One is taken out as it's done, and the list only shrinks.</summary>
-    private static readonly string[] NotYet = ["TinapayanMMS", "TinapayanSMS", "TinapayanBMS"];
+    private static readonly string[] NotYet = ["TinapayanSMS", "TinapayanBMS"];
 
     /// <summary>What keeps the old words, as the decision says: the comment setup's lines in PostgreSQL's access file are found by.</summary>
     private static readonly string[] Kept = ["# The shop's other PCs, by its setup"];
@@ -64,6 +64,10 @@ public partial class WordingTests
             .Should().Be("Label=\"Save\" \n\n \nvar url = \"https://x\";");
 
     [Test]
+    public void A_columns_key_is_not() =>
+        Informal(OnScreen("new(\"Shortfall\", r => r.Short, key: \"Short By\") { Key = \"Short By\" }")).Should().BeEmpty("it's what a saved layout names the column by");
+
+    [Test]
     public void A_scripts_comment_is_not_either() =>
         OnScreen("<# don't #>\n# it's the shop's\nWrite-Output \"PC #1\" # can't", ".ps1").Should().Be("\n\nWrite-Output \"PC ", "a # in a text ends what's read of its line");
 
@@ -73,9 +77,12 @@ public partial class WordingTests
         return InformalWording().Matches(text).Concat(ReplacedLabel().Matches(text)).Select(match => match.Value);
     }
 
-    /// <summary>A source file without its comments, which keep their own style.</summary>
+    /// <summary>
+    /// A source file without its comments, which keep their own style, and without the keys a renamed column's layout is still
+    /// kept by on someone's computer.
+    /// </summary>
     private static string OnScreen(string source, string extension = ".cs") =>
-        (extension is ".ps1" or ".psd1" ? ScriptsComment() : Comment()).Replace(source, "");
+        extension is ".ps1" or ".psd1" ? ScriptsComment().Replace(source, "") : ColumnKey().Replace(Comment().Replace(source, ""), "");
 
     private static IEnumerable<string> Sources(DirectoryInfo folder) =>
         ReadParts
@@ -101,7 +108,8 @@ public partial class WordingTests
     /// <summary>"shop" as a word, a contraction, and what the decision replaced wherever it's said.</summary>
     [GeneratedRegex(
         @"(?<![$\w-])shops?\b|\b\w+n['’]t\b|\b(it|that|there|what|who|here|let)['’]s\b|\b(you|they|we|it)['’](re|ll|ve|d)\b" +
-        @"|\bsomething went wrong\b|\bwhoever (set up|looks after)\b|\b(typed|put) in by\b|\bVAT out\b|\bthrow\w* away\b|\bis\w* (not )?(there|here) any more\b",
+        @"|\bsomething went wrong\b|\bwhoever (set up|looks after)\b|\b(typed|put) in by\b|\bVAT out\b|\bthrow\w* away\b|\bis\w* (not )?(there|here) any more\b" +
+        @"|(?<![\w-])pick (a|an|the|one|another|why|which|what|where|how)\b|\bthe one picked\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex InformalWording();
 
@@ -117,4 +125,7 @@ public partial class WordingTests
 
     [GeneratedRegex(@"<#[\s\S]*?#>|(?<![`\w$])#[^\r\n]*")]
     private static partial Regex ScriptsComment();
+
+    [GeneratedRegex(@"\b(key:|Key =) ""[^""]*""")]
+    private static partial Regex ColumnKey();
 }

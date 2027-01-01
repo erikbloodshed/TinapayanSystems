@@ -16,7 +16,7 @@ public sealed class BackupCopyFolderTests : IDisposable
     [Test]
     [Arguments(@"Backups", "in full")]
     [Arguments(@"\Backups", "in full")]
-    [Arguments(@"Q:\not there\at all", "doesn't find the folder")]
+    [Arguments(@"Q:\not there\at all", "does not find the folder")]
     public void A_folder_the_server_cant_reach_is_refused(string typed, string why)
     {
         var setting = () => Backups().EnsureCanCopyTo(typed);

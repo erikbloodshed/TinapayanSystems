@@ -20,5 +20,5 @@ public sealed class ServerUnreachableException : UnavailableException
     }
 
     /// <summary>What the screens say, naming the server's PC.</summary>
-    public static string TextFor(string server) => $"Can't reach MMS Server at {server}. Check it's on, then try again.";
+    public static string TextFor(string server) => $"Cannot reach MMS Server at {server}. Check it is on, then try again.";
 }

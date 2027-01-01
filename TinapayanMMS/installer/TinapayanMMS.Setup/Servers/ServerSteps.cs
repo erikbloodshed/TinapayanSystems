@@ -57,7 +57,7 @@ public sealed class SetUpServerStep(InstallIdentity identity, string database, s
             null, detail, ct).ConfigureAwait(false);
         if (made.ExitCode != 0)
         {
-            throw new InvalidOperationException($"MMS Server couldn't be given its database: {made.Said}");
+            throw new InvalidOperationException($"MMS Server could not be given its database: {made.Said}");
         }
 
         context.Faults.At("server database");
@@ -66,7 +66,7 @@ public sealed class SetUpServerStep(InstallIdentity identity, string database, s
             ["--fingerprint", $"--Server:DataFolder={identity.ServiceDataFolder}"], null, null, ct).ConfigureAwait(false);
         if (certificate.ExitCode != 0)
         {
-            throw new InvalidOperationException($"MMS Server couldn't make its certificate: {certificate.Said}");
+            throw new InvalidOperationException($"MMS Server could not make its certificate: {certificate.Said}");
         }
 
         using var machine = RegistryPlaces.Base(RegistryRoot.LocalMachine);
@@ -133,7 +133,7 @@ public static class ServerSettings
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or JsonException)
         {
-            return $"MMS Server's settings, {PathOf(identity)}, can't be read: {unread.Message} Put them right, then run setup again.";
+            return $"MMS Server's settings, {PathOf(identity)}, cannot be read: {unread.Message} Correct them, then run setup again.";
         }
     }
 
@@ -149,7 +149,7 @@ public static class ServerSettings
     /// </summary>
     public static string On(string current, string database, string? moveFrom)
     {
-        var settings = JsonNode.Parse(current, documentOptions: AsTheServerReads) as JsonObject ?? throw new InvalidOperationException("MMS Server's settings (server.json) aren't settings.");
+        var settings = JsonNode.Parse(current, documentOptions: AsTheServerReads) as JsonObject ?? throw new InvalidOperationException("MMS Server's settings (server.json) are not settings.");
         var connection = settings["ConnectionStrings"]?["Default"]?.GetValue<string>()
             ?? throw new InvalidOperationException("MMS Server's settings (server.json) name no database.");
         settings["ConnectionStrings"]!["Default"] = string.Join(';',
@@ -212,7 +212,7 @@ public static class ServerSettings
 }
 
 /// <summary>
-/// The settings of a server already set up pointed at the database the shop's apps share, the rest of them kept, so the
+/// The settings of a server already set up pointed at the database the business's apps share, the rest of them kept, so the
 /// update moves the data into it (the repository's docs/adr/0004). Undone by putting the file back.
 /// </summary>
 public sealed class PointServerStep(InstallIdentity identity, string database, string title) : ITransactionStep
@@ -233,7 +233,7 @@ public sealed class PointServerStep(InstallIdentity identity, string database, s
 }
 
 /// <summary>
-/// The shop's data brought up to the new version by the new MMS Server (--update-database, docs/adr/0031), before its
+/// The business's data brought up to the new version by the new MMS Server (--update-database, docs/adr/0031), before its
 /// service starts: a Before update backup, then the updates, said as they're done; moved in from <paramref name="moveFrom"/>
 /// first, where MMS's section of the database holds none (the repository's docs/adr/0004). Undone by the copy taken before,
 /// and by letting the database it was moved from be written to again.
@@ -251,7 +251,7 @@ public sealed class UpdateServerDatabaseStep(InstallIdentity identity, string st
             ["--update-database", $"--Server:DataFolder={identity.ServiceDataFolder}"], null, detail, ct).ConfigureAwait(false);
         if (update.ExitCode != 0)
         {
-            throw new InvalidOperationException($"MMS Server couldn't bring the shop's data up to this version: {update.Said}");
+            throw new InvalidOperationException($"MMS Server could not bring the business's data up to this version: {update.Said}");
         }
     }
 }
@@ -290,7 +290,7 @@ public sealed class CheckServerStep(InstallIdentity identity, string version, st
             {
                 throw new TimeoutException(check.Answered
                     ? $"MMS Server answers as {check.Version}, not {version}."
-                    : ServiceLog.Explain($"MMS Server didn't answer at {address} within {WaitFor.TotalMinutes:0} minutes: {check.Problem}", identity.ServiceDataFolder, context));
+                    : ServiceLog.Explain($"MMS Server did not answer at {address} within {WaitFor.TotalMinutes:0} minutes: {check.Problem}", identity.ServiceDataFolder, context));
             }
 
             detail?.Report(check.Answered ? $"it answers as {check.Version}" : "waiting for it to answer");

@@ -12,7 +12,7 @@ namespace TinapayanMMS.Server.Tests.Sessions;
 
 /// <summary>
 /// MMS Server answers only an app of its own version (docs/adr/0002): any other is refused before anything is read or saved, in
-/// words it can show, one made before apps told their version among them. The shop's other apps, which tell none, call with
+/// words it can show, one made before apps told their version among them. The business's other apps, which tell none, call with
 /// their keys as before (the price list's and production's own tests).
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]
@@ -20,8 +20,8 @@ namespace TinapayanMMS.Server.Tests.Sessions;
 public class AppVersionWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
 {
     [Test]
-    [Arguments("0.9.41", "run version {server}'s setup on this PC.")]
-    [Arguments("99.0.1", "run version 99.0.1's setup on the server's PC.")]
+    [Arguments("0.9.41", "run version {server}'s setup on this computer.")]
+    [Arguments("99.0.1", "run version 99.0.1's setup on the server's computer.")]
     public async Task An_app_of_another_version_is_told_as_it_opens_which_pc_to_update(string version, string told)
     {
         using var pc = NewPc(version);
@@ -45,8 +45,8 @@ public class AppVersionWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         status.StatusCode.Should().Be(HttpStatusCode.OK);
         signIn.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         var refusal = await signIn.Content.ReadFromJsonAsync(WireJson.Default.ApiError, Cancellation);
-        refusal!.Kind.Should().Be(ApiErrorKind.Rule, "every app shows a rule's refusal in its own words");
-        refusal.Error.Should().StartWith("This PC's TinapayanMMS is older than MMS Server");
+        refusal!.Kind.Should().Be(ApiErrorKind.Rule, "every application shows a rule's refusal in its own words");
+        refusal.Error.Should().StartWith("This computer's TinapayanMMS is older than MMS Server");
     }
 
     [Test]
@@ -60,9 +60,9 @@ public class AppVersionWireTests(DatabaseFixture fixture) : WireTestBase(fixture
 
         var saving = () => On<IUserEditor>(leftOpen).SaveAsync(new UserSaveRequest(0, "clerk", "Clerk", false, true, [], TestPassword, null), Cancellation);
 
-        await saving.Should().ThrowAsync<BusinessRuleException>().WithMessage("This PC has TinapayanMMS 0.9.41, and MMS Server is*");
+        await saving.Should().ThrowAsync<BusinessRuleException>().WithMessage("This computer has TinapayanMMS 0.9.41, and MMS Server is*");
         (await On<IUserEditor>(updated).ListAsync(Cancellation)).Should().ContainSingle("the refused save made no user");
-        On<SessionToken>(leftOpen).Token.Should().NotBeNull("what's typed stays on the screen, to be read, with no panel over it");
+        On<SessionToken>(leftOpen).Token.Should().NotBeNull("what is typed stays on the screen, to be read, with no panel over it");
     }
 
     [Test]
@@ -77,7 +77,7 @@ public class AppVersionWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         var asking = () => On<IUserEditor>(locked).ListAsync(Cancellation);
 
         signedIn.User.UserName.Should().Be("ana");
-        await asking.Should().ThrowAsync<BusinessRuleException>().WithMessage("This PC has TinapayanMMS 0.9.41, and MMS Server is*");
+        await asking.Should().ThrowAsync<BusinessRuleException>().WithMessage("This computer has TinapayanMMS 0.9.41, and MMS Server is*");
     }
 
     [Test]

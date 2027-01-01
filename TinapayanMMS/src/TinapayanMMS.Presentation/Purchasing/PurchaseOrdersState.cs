@@ -207,8 +207,8 @@ public sealed class PurchaseOrdersState : RecordViewState<PurchaseOrderForm>, IF
             id,
             asker,
             asker is { EditingId: var editing, Number: { } number } && editing == id
-                ? $"Delete {number}? Its unsaved receipts go with it. This can't be undone."
-                : "Delete this purchase order? This can't be undone.",
+                ? $"Delete {number}? Its unsaved receipts go with it. This cannot be undone."
+                : "Delete this purchase order? This cannot be undone.",
             () => _editor.DeleteAsync(
                 asker is { EditingId: var opened } && opened == id ? asker.DeleteStep : new PurchaseOrderStep(id, SavedVersionRules.OpenedAs(Summaries.FirstOrDefault(o => o.Id == id)?.UpdatedAt)),
                 CancellationToken.None));

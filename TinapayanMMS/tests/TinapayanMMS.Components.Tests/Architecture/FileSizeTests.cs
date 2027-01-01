@@ -37,7 +37,7 @@ public class FileSizeTests
             var allowed = StillOver.GetValueOrDefault(path, Limit);
             if (lines > allowed)
             {
-                problems.Add($"{path} is {lines} lines where {allowed} are allowed: move what isn't the screen's out of it (a draft, a use case, a part)");
+                problems.Add($"{path} is {lines} lines where {allowed} are allowed: move what is not the screen's out of it (a draft, a use case, a part)");
             }
             else if (lines <= allowed - Slack)
             {

@@ -90,8 +90,8 @@ public sealed partial class CountSheetForm
     private IReadOnlyList<CountPosted> Posted => _saved?.Posted ?? [];
 
     /// <summary>
-    /// What takes an item below 0 at its place, where the shop allows it: the warning that goes before the question
-    /// (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it, as the server then refuses it anyway
+    /// What takes an item below 0 at its place, where the business allows it: the warning that goes before the question
+    /// (StockRules.BelowZeroWarning), empty where nothing does or the business doesn't allow it, as the server then refuses it anyway
     /// (docs/adr/0022). A count takes out the difference from what was expected as the line was added, so it goes below 0 only
     /// where stock left the place since: the sheet's figures are stale, and the warning says so by naming what's on hand now.
     /// </summary>

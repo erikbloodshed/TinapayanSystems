@@ -44,7 +44,7 @@ public static class MaterialTransferRules
 
         if (transfer.LocationId <= 0)
         {
-            throw new BusinessRuleException("Pick where the materials are taken from.");
+            throw new BusinessRuleException("Select where the materials are taken from.");
         }
 
         var lines = transfer.Lines.Where(l => !l.Removed).ToList();
@@ -75,7 +75,7 @@ public static class MaterialTransferRules
             sameItem && was!.UnitId == line.UnitId
                 ? was.UomFactor
                 : item.FactorsByUnit.TryGetValue(line.UnitId, out var ofItem) ? ofItem
-                : throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Select one of its own.");
+                : throw new BusinessRuleException($"{at}: {item.Name} is not counted in that unit. Select one of its own.");
 
         // Rounded first, so a quantity under the 4th decimal, in its unit or the standard one, is refused rather than saved as 0.
         line.Quantity = Math.Round(line.Quantity, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
@@ -86,7 +86,7 @@ public static class MaterialTransferRules
 
         if (line.LocationId <= 0)
         {
-            throw new BusinessRuleException($"{at}: pick where {item.Name} is taken from.");
+            throw new BusinessRuleException($"{at}: select where {item.Name} is taken from.");
         }
 
         var stocks = sameItem ? was!.BringsStock : item.IsStocked;
@@ -117,17 +117,17 @@ public static class MaterialTransferRules
             var back = against.Sum(r => r.Quantity);
             if (line.Removed)
             {
-                throw new BusinessRuleException($"Line {line.SortOrder} is on {named}: take it off there first.");
+                throw new BusinessRuleException($"Line {line.SortOrder} is on {named}: remove it there first.");
             }
 
             if (back > 0m && line.SettledItemId is { } item && item != line.ItemId)
             {
-                throw new BusinessRuleException($"Line {line.SortOrder} has come back on {named}, so its item stays.");
+                throw new BusinessRuleException($"Line {line.SortOrder} was returned on {named}, so its item stays.");
             }
 
             if (line.StandardQuantity < back)
             {
-                throw new BusinessRuleException($"Line {line.SortOrder} can't come down to less than came back of it on {named}: lower the return first.");
+                throw new BusinessRuleException($"Line {line.SortOrder} cannot come down to less than was returned of it on {named}: lower the return first.");
             }
         }
     }

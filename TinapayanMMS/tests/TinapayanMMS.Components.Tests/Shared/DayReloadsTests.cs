@@ -21,7 +21,7 @@ public class DayReloadsTests
         loads.Should().Be(1);
 
         clock.Look(new DateTime(2026, 12, 30, 8, 0, 0));
-        loads.Should().Be(2, "the PC was asleep");
+        loads.Should().Be(2, "the computer was asleep");
     }
 
     [Test]

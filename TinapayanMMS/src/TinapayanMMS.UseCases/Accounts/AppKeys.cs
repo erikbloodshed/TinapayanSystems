@@ -8,13 +8,13 @@ using TinapayanMMS.UseCases.Changes;
 
 namespace TinapayanMMS.UseCases.Accounts;
 
-/// <summary>A connected app as Settings → Connected Apps lists it; with no user or department for a key that only reads.</summary>
+/// <summary>A connected app as Settings → Connected Applications lists it; with no user or department for a key that only reads.</summary>
 public sealed record AppKeyDetail(int Id, string Name, AppKeyUse Opens, string? User, string? Department, DateTime CreatedAt, DateTime? LastUsedAt);
 
 /// <summary>A key to make: which app it's for and what it opens; for production's, the user what it files is raised by, and the department it asks for.</summary>
 public sealed record AppKeyRequest(string Name, int? UserId, int? DepartmentId, AppKeyUse Opens = AppKeyUse.Production);
 
-/// <summary>Settings → Connected Apps (docs/adr/0038), an administrator's alone.</summary>
+/// <summary>Settings → Connected Applications (docs/adr/0038), an administrator's alone.</summary>
 public interface IAppKeys
 {
     Task<IReadOnlyList<AppKeyDetail>> ListAsync(CancellationToken cancellationToken);
@@ -42,7 +42,7 @@ internal sealed class AppKeys(
     public async Task<string> CreateAsync(AppKeyRequest request, CancellationToken cancellationToken)
     {
         AccessRules.EnsureAdministrator(current.User);
-        var name = TextRules.Required(request.Name, AppKey.NameMaxLength, "which app the key is for");
+        var name = TextRules.Required(request.Name, AppKey.NameMaxLength, "which application the key is for");
         if ((await keys.ListAsync(cancellationToken)).Any(k => k.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
         {
             throw new BusinessRuleException($"{name} has a key already. Remove it first, then make another: the old one stops working then.");
@@ -79,7 +79,7 @@ internal sealed class AppKeys(
         // A user of the app's own, not an administrator: the app only reads the stock now (docs/adr/0050), and needs no right.
         if (user.IsAdministrator)
         {
-            throw new BusinessRuleException($"{user.FullName} won't do. Add a user for the app alone in Settings → Users: not an administrator, with no right.");
+            throw new BusinessRuleException($"{user.FullName} cannot be used. Add a user for the application alone in Settings → Users: not an administrator, with no right.");
         }
 
         if ((await departments.GetAllAsync(cancellationToken)).All(d => d.Id != request.DepartmentId || !d.IsActive))

@@ -65,7 +65,7 @@ public class PinnedCertificateTests(DatabaseFixture fixture) : PersistenceTestBa
 
         var status = await ClientTrusting(address, fingerprint.ToLowerInvariant().Replace(":", " ", StringComparison.Ordinal)).GetStatusAsync(Cancellation);
 
-        status.NeedsFirstAdministrator.Should().BeTrue("a fingerprint is the same however it's typed");
+        status.NeedsFirstAdministrator.Should().BeTrue("a fingerprint is the same however it is typed");
     }
 
     [Test]

@@ -6,7 +6,7 @@ namespace TinapayanMMS.Presentation.Printing;
 
 /// <summary>
 /// How every printout is laid out (Settings → Printing, TinapayanRMS's): the paper, which way up and the margins, the
-/// shop's heading and the note at each page's foot, and the type's size. Read again as each printout opens, so a change
+/// business's heading and the note at each page's foot, and the type's size. Read again as each printout opens, so a change
 /// saved on another PC is used too, and set at once by Settings' own Save. A4, portrait, normal margins until read.
 /// </summary>
 public sealed class PrintPage(IPrintSettingsEditor settings)

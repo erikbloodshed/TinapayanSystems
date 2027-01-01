@@ -17,7 +17,7 @@ public static class StockControlRules
     /// brings none in.
     /// </summary>
     public static string NotStockedText(string itemName) =>
-        $"{itemName} isn't stocked, so no stock of it comes in: make it a stocked item on Items first.";
+        $"{itemName} is not stocked, so no stock of it is received: make it a stocked item on Items first.";
 
     /// <summary>
     /// Puts a line's change to 4 decimals, then says what's wrong with it, if anything: wastage takes stock out of a place,
@@ -43,12 +43,12 @@ public static class StockControlRules
         {
             line.Change = -Math.Abs(line.Change);
             return line.Change == 0m ? $"{at}: type how much was wasted, above 0."
-                : line.WastageReason is null ? $"{at}: pick why it was wasted."
+                : line.WastageReason is null ? $"{at}: select why it was wasted."
                 : null;
         }
 
         line.WastageReason = null;
-        return line.Change == 0m ? $"{at}: type the new quantity or the difference; it can't be no change." : null;
+        return line.Change == 0m ? $"{at}: type the new quantity or the difference: it cannot be 0." : null;
     }
 
     /// <summary>The movement a posted adjustment's line makes: out of its place when it's below 0, into it when above.</summary>
@@ -77,12 +77,12 @@ public static class StockControlRules
     {
         if (completedOn > today)
         {
-            throw new BusinessRuleException($"Date Completed can't be after today, {DayText(today)}.");
+            throw new BusinessRuleException($"Date Completed cannot be after today, {DayText(today)}.");
         }
 
         if (completedOn < countedOn)
         {
-            throw new BusinessRuleException($"Date Completed can't be before Counted, {DayText(countedOn)}.");
+            throw new BusinessRuleException($"Date Completed cannot be before Counted, {DayText(countedOn)}.");
         }
     }
 
@@ -157,10 +157,10 @@ public static class StockControlRules
         line.FromSublocation = line.FromSublocation.Trim();
         line.ToSublocation = line.ToSublocation.Trim();
         var at = $"Line {line.SortOrder}";
-        return line.ItemId <= 0 || line.FromLocationId <= 0 ? $"{at}: select the item and the place it's at."
-            : line.ToLocationId <= 0 ? $"{at}: pick where it goes."
+        return line.ItemId <= 0 || line.FromLocationId <= 0 ? $"{at}: select the item and the place it is at."
+            : line.ToLocationId <= 0 ? $"{at}: select where it goes."
             : line.ToLocationId == line.FromLocationId && string.Equals(line.ToSublocation, line.FromSublocation, StringComparison.OrdinalIgnoreCase)
-                ? $"{at}: it goes to the place it's already at. Select another location or shelf."
+                ? $"{at}: it goes to the place it is already at. Select another location or shelf."
             : line.Quantity <= 0m || line.Quantity > ItemRules.MaxQuantity ? $"{at}: type how much moves, above 0."
             : null;
     }

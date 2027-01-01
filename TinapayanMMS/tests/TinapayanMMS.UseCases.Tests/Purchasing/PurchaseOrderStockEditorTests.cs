@@ -80,7 +80,7 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
 
         (raised, lowered).Should().Be((75m, 25m));
         var order = await OrderAsync(w, placed.Id);
-        (order.Status, order.Lines.Single().ReceivedStandardQuantity).Should().Be((PurchaseOrderStatus.Placed, 0m), "nothing came after all, so it's on order again");
+        (order.Status, order.Lines.Single().ReceivedStandardQuantity).Should().Be((PurchaseOrderStatus.Placed, 0m), "nothing came after all, so it is on order again");
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(0m);
         (await stock.GetAsync(placed.Id, Cancellation)).Received.Should().BeEmpty();
         await using var db = CreateDbContext();
@@ -89,8 +89,8 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
                 [
                     new { Quantity = 50m, Out = false, Remarks = (string?)null },
                     new { Quantity = 25m, Out = false, Remarks = (string?)null },
-                    new { Quantity = 50m, Out = true, Remarks = (string?)"What came in was corrected" },
-                    new { Quantity = 25m, Out = true, Remarks = (string?)"What came in was corrected" },
+                    new { Quantity = 50m, Out = true, Remarks = (string?)"What was received was corrected" },
+                    new { Quantity = 25m, Out = true, Remarks = (string?)"What was received was corrected" },
                 ],
                 o => o.WithStrictOrdering());
     }
@@ -109,7 +109,7 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
             placed.Id, [saved with { LocationId = w.Chiller, Sublocation = "B2" }], await SavedAtAsync(buyer, placed.Id)), Cancellation);
 
         var where = await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation);
-        where.Total.Should().Be(50m, "it's all still in, in another place");
+        where.Total.Should().Be(50m, "it is all still in, in another place");
         where.Places.Should().ContainSingle(p => p.Quantity != 0m).Which.Should().Match<StockPlaceLine>(p => p.Place == "Chiller/B2" && p.Quantity == 50m);
         await using var db = CreateDbContext();
         (await db.StockMovements.AsNoTracking().CountAsync(Cancellation)).Should().Be(3, "what came in, taken back out of the warehouse, and put into the chiller");
@@ -169,7 +169,7 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
         var mistyped = () => ReceiveAsync(w, placed.Id, [sack, sack with { ReceivedOn = ahead }]);
 
         await mistyped.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage($"Line 2: Flour can't have come on {ahead.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}: today is *.");
+            .WithMessage($"Line 2: Flour cannot have been received on {ahead.ToString("MMM d, yyyy", CultureInfo.CurrentCulture)}: today is *.");
         (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(placed.Id, Cancellation)).Received.Should().BeEmpty("nothing of the save went in");
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(0m);
 
@@ -210,7 +210,7 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
 
         var onlyTheRow = async () => await stock.SaveAsync(new PurchaseOrderStockRequest(placed.Id, [], await SavedAtAsync(buyer, placed.Id)), Cancellation);
 
-        await onlyTheRow.Should().ThrowAsync<BusinessRuleException>().WithMessage("What came on line 1 is on RTN-2026-0001: take it off there first.");
+        await onlyTheRow.Should().ThrowAsync<BusinessRuleException>().WithMessage("What was received on line 1 is on RTN-2026-0001: remove it there first.");
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(50m, "nothing of the save went in");
     }
 
@@ -297,7 +297,7 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
         var under = async () => await stock.SaveAsync(new PurchaseOrderStockRequest(
             placed.Id, [came.Received.Single() with { Quantity = 1m }], await SavedAtAsync(buyer, placed.Id)), Cancellation);
         await under.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("Line 1 can't come down to less than went back of it on RTN-2026-0001: lower the return first.");
+            .WithMessage("Line 1 cannot come down to less than was returned of it on RTN-2026-0001: lower the return first.");
 
         // Lowered to what's left of it, with the return as it stands, it's let through.
         await stock.SaveAsync(new PurchaseOrderStockRequest(
@@ -544,7 +544,7 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
 
         (await PriceAsync(w, w.Mills)).Should().Be((1300m, Today.AddDays(-2)));
         await ReceiveAsync(w, order.Id, []);
-        (await PriceAsync(w, w.Mills)).Item1.Should().Be(1250m, "the import is what's left");
+        (await PriceAsync(w, w.Mills)).Item1.Should().Be(1250m, "the import is what is left");
     }
 
     [Test]
@@ -606,7 +606,7 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
             await ReceiveAsync(w, id, [came with { ReceivedOn = importDay.AddDays(-back) }]);
         }
 
-        (await PriceAsync(w, w.Mills)).Should().Be((1300m, importDay.AddDays(-3)), "it's still the last that came");
+        (await PriceAsync(w, w.Mills)).Should().Be((1300m, importDay.AddDays(-3)), "it is still the last that came");
     }
 
     [Test]
@@ -748,7 +748,7 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
         await ReceiveAsync(w, order.Id, [Sacks(w, order.Lines.Single().Id, 1m)[0] with { ReceivedOn = importDay.AddDays(-1) }]);
 
         importDay.Should().BeAfter(Today.AddDays(-30));
-        (await PriceAsync(w, w.Mills)).Should().Be((1000m, Today.AddDays(-30)), "the delivery typed in later came before it, and it's been the price since");
+        (await PriceAsync(w, w.Mills)).Should().Be((1000m, Today.AddDays(-30)), "the delivery typed in later came before it, and it has been the price since");
     }
 
     private static async Task ImportPriceAsync(ServiceProvider admin, decimal? price) =>
@@ -772,7 +772,7 @@ public class PurchaseOrderStockEditorTests(DatabaseFixture fixture) : Persistenc
         await saving.CommitAsync(Cancellation);
 
         (await import).Problems.Should().BeEmpty();
-        (await PriceAsync(w, w.Mills)).Item1.Should().Be(56m, "it's bought by the kilo now");
+        (await PriceAsync(w, w.Mills)).Item1.Should().Be(56m, "it is bought by the kilo now");
     }
 
     [Test]

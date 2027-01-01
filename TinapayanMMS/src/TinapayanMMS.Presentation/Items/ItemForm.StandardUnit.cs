@@ -216,7 +216,7 @@ public sealed partial class ItemForm
     {
         if (PurchasingUnit is { } bought && PurchasingFactor is { } boughtFactor)
         {
-            yield return ($"One {bought.Name} (bought in)", boughtFactor, ConvertedKind.Factor);
+            yield return ($"One {bought.Name} (purchased in)", boughtFactor, ConvertedKind.Factor);
         }
 
         if (IssuingUnit is { } issued && IssuingFactor is { } issuedFactor)

@@ -19,14 +19,14 @@ public sealed class Location
     /// <summary>Unique ignoring case.</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Where it is, for a location away from the shop; empty when there's none.</summary>
+    /// <summary>Where it is, for a location away from the business; empty when there's none.</summary>
     public string Address { get; set; } = string.Empty;
 
     /// <summary>Offered on the forms; one taken out of use keeps its history.</summary>
     public bool IsActive { get; set; } = true;
 
     /// <summary>
-    /// The shop's default location: where new forms start for a user without their own, and imported items are put away.
+    /// The business's default location: where new forms start for a user without their own, and imported items are put away.
     /// Exactly one location is, and it's active.
     /// </summary>
     public bool IsDefault { get; set; }

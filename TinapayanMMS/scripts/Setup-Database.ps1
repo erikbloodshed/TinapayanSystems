@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Sets PostgreSQL up for MMS Server on the PC that holds its database: MMS's role, this Windows user's password file, and,
-    from a backup, the shop's data.
+    from a backup, the business's data.
 
 .DESCRIPTION
     Run it on the PC that will hold TinapayanMMS's database (docs/adr/0008), once PostgreSQL 19 is installed (EDB's
@@ -11,7 +11,7 @@
       1. As PostgreSQL's postgres superuser (the password given, the one setup keeps on this PC, this user's pgpass.conf,
          or psql asks for the password chosen when PostgreSQL was installed), it creates MMS's login role, tinapayanmms,
          with a new random password and the right to create databases (CREATEDB: MMS Server makes its database on its
-         first start, and the tests make their own), unless it's there. In tinapayan, the database the shop's apps share,
+         first start, and the tests make their own), unless it's there. In tinapayan, the database the business's apps share,
          it makes MMS's section, mms, which that role alone opens, and the database too where no app's setup has (the
          repository's docs/adr/0004).
       2. It puts the role's password in the password file (this Windows user's %APPDATA%\postgresql\pgpass.conf unless
@@ -29,7 +29,7 @@
     DatabaseName), or else tinapayanmms (src\TinapayanMMS.Maui\appsettings.json).
 
 .PARAMETER Section
-    MMS's section of the database, when the shop's apps share it: mms in tinapayan, unless setup's test copy names its own
+    MMS's section of the database, when the business's apps share it: mms in tinapayan, unless setup's test copy names its own
     shared one.
 
 .PARAMETER Role
@@ -46,7 +46,7 @@
     Without it, it's read from -PostgresPassFile, or else this user's pgpass.conf, or psql asks.
 
 .PARAMETER PostgresPassFile
-    A password file with the postgres superuser's password. Defaults to the one a setup of the shop's apps keeps on this
+    A password file with the postgres superuser's password. Defaults to the one a setup of the business's apps keeps on this
     PC, %ProgramData%\Tinapayan\Postgres\pgpass.conf (the repository's docs/adr/0003), or where an earlier one kept it
     (TinapayanMMS's, TinapayanRMS's), when it's there and this user can read it.
 
@@ -228,7 +228,7 @@ else {
     Write-Host "Created the role $Role, and put its password in $PgPassFile."
 }
 
-# The database the shop's apps share, and this app's section of it, as setup makes them: postgres's, as whichever app's role
+# The database the business's apps share, and this app's section of it, as setup makes them: postgres's, as whichever app's role
 # made it would own the others' place. A database of the app's own it makes itself, as it opens.
 $shared = [bool]$Section
 $earlier = 'tinapayanmms'
@@ -236,7 +236,7 @@ if ($shared) {
     if ((Invoke-AsPostgres "SELECT count(*) FROM pg_database WHERE datname = '$Database'") -ne '1') {
         Invoke-AsPostgres "CREATE DATABASE `"$Database`" TEMPLATE template0 ENCODING 'UTF8'" | Out-Null
         Invoke-AsPostgres "REVOKE ALL ON DATABASE `"$Database`" FROM PUBLIC; REVOKE ALL ON SCHEMA public FROM PUBLIC;" -In $Database | Out-Null
-        Write-Host "Made the database $Database, for the shop's apps."
+        Write-Host "Made the database $Database, for the business's apps."
     }
     Invoke-AsPostgres "SET client_min_messages = warning; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE `"$Database`" TO `"$Role`"; CREATE SCHEMA IF NOT EXISTS $Section AUTHORIZATION `"$Role`";" -In $Database | Out-Null
 }

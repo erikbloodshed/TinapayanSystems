@@ -17,9 +17,9 @@ public class StockControlRulesTests
         var noReason = Line(change: -1m, reason: null);
 
         StockControlRules.Check(AdjustmentKind.Wastage, typedAsPositive).Should().BeNull();
-        typedAsPositive.Change.Should().Be(-2.1235m, "it's taken out, to 4 decimals");
+        typedAsPositive.Change.Should().Be(-2.1235m, "it is taken out, to 4 decimals");
         StockControlRules.Check(AdjustmentKind.Wastage, nowhere).Should().Be("Line 1: select the item and its place.");
-        StockControlRules.Check(AdjustmentKind.Wastage, noReason).Should().Be("Line 1: pick why it was wasted.");
+        StockControlRules.Check(AdjustmentKind.Wastage, noReason).Should().Be("Line 1: select why it was wasted.");
         await Task.CompletedTask;
     }
 
@@ -97,7 +97,7 @@ public class StockControlRulesTests
         var samePlace = new StockTransferLine { SortOrder = 2, ItemId = 1, FromLocationId = 1, FromSublocation = "A1", ToLocationId = 1, ToSublocation = " a1 ", Quantity = 1m };
         var otherShelf = new StockTransferLine { SortOrder = 1, ItemId = 1, FromLocationId = 1, FromSublocation = "A1", ToLocationId = 1, ToSublocation = "B2", Quantity = 1m };
 
-        StockControlRules.Check(samePlace).Should().StartWith("Line 2: it goes to the place it's already at.");
+        StockControlRules.Check(samePlace).Should().StartWith("Line 2: it goes to the place it is already at.");
         StockControlRules.Check(otherShelf).Should().BeNull();
         await Task.CompletedTask;
     }
@@ -114,7 +114,7 @@ public class StockControlRulesTests
         StockControlRules.CountedOf(3m, null, 25m).Should().Be(75m);
         StockControlRules.CountedOf(null, 7.5m, 25m).Should().Be(7.5m, "only an opened pack was left");
         StockControlRules.CountedOf(0m, null, 25m).Should().Be(0m, "none were there, which is a count");
-        StockControlRules.CountedOf(null, null, 25m).Should().BeNull("a line left blank isn't counted");
+        StockControlRules.CountedOf(null, null, 25m).Should().BeNull("a line left blank is not counted");
         await Task.CompletedTask;
     }
 

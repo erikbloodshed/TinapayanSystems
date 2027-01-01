@@ -35,7 +35,7 @@ public sealed class DatabaseBeforeServingTests : IDisposable
 
         await ServerHost.RunAsync(server).WaitAsync(TimeSpan.FromMinutes(1), Cancellation);
 
-        postgres.Asked.Should().Be(3, "it asks again while PostgreSQL starts, and not after a refusal waiting won't change");
+        postgres.Asked.Should().Be(3, "it asks again while PostgreSQL starts, and not after a refusal waiting will not change");
         _log.Of(LogLevel.Warning).Should().ContainSingle("it says once that it waits, not at every try").Which.Should().Contain("the database system is starting up");
         _log.Of(LogLevel.Error).Should().ContainSingle().Which.Should().Contain(WrongPassword);
         stopped.IsCancellationRequested.Should().BeTrue("Windows leaves a service that stopped as it is, and starts again one that crashed");
@@ -77,7 +77,7 @@ public sealed class DatabaseBeforeServingTests : IDisposable
 
         var run = ServerHost.RunAsync(server);
         await _log.Warned.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);
-        run.IsCompleted.Should().BeFalse("a refused connection isn't the end of the start");
+        run.IsCompleted.Should().BeFalse("a refused connection is not the end of the start");
         lifetime.StopApplication();
 
         await run.WaitAsync(TimeSpan.FromSeconds(30), Cancellation);

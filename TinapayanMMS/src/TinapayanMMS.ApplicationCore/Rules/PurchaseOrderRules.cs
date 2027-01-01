@@ -16,7 +16,7 @@ public static class PurchaseOrderRules
         ArgumentNullException.ThrowIfNull(order);
         if (order.ExpectedOn is { } expected && expected < order.OrderedOn)
         {
-            throw new BusinessRuleException("The delivery can't be expected before the order.");
+            throw new BusinessRuleException("The delivery cannot be expected before the order.");
         }
     }
 
@@ -54,13 +54,13 @@ public static class PurchaseOrderRules
             var at = typed.Lines.FindIndex(l => l.Id == was.Id);
             if (at < 0)
             {
-                throw new BusinessRuleException($"Goods have come against {name} on {stored.Number}, so its line stays.");
+                throw new BusinessRuleException($"Goods have been received against {name} on {stored.Number}, so its line stays.");
             }
 
             var line = typed.Lines[at];
             if ((line.ItemId, line.UnitId) != (was.ItemId, was.UnitId))
             {
-                throw new BusinessRuleException($"Line {at + 1}: goods have come against it, so it stays {name} in its unit.");
+                throw new BusinessRuleException($"Line {at + 1}: goods have been received against it, so it stays {name} in its unit.");
             }
 
             // More than was ordered may have come (Receive takes it after a warning): only a quantity lowered below what came
@@ -69,7 +69,7 @@ public static class PurchaseOrderRules
             {
                 var came = Math.Round(was.ReceivedStandardQuantity / line.UomFactor, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
                 throw new BusinessRuleException(
-                    $"Line {at + 1}: {came.ToString("#,0.####", CultureInfo.CurrentCulture)} of {name} came, so it can't order less than that.");
+                    $"Line {at + 1}: {came.ToString("#,0.####", CultureInfo.CurrentCulture)} of {name} was received, so it cannot order less than that.");
             }
         }
     }
@@ -85,7 +85,7 @@ public static class PurchaseOrderRules
         ArgumentNullException.ThrowIfNull(typed);
         if (typed.OrderedOn != stored.OrderedOn && firstCame is { } day && typed.OrderedOn > day)
         {
-            throw new BusinessRuleException($"{stored.Number}'s goods came on {day.ToString("MMM d", CultureInfo.CurrentCulture)}, so it can't be dated after that.");
+            throw new BusinessRuleException($"{stored.Number}'s goods were received on {day.ToString("MMM d", CultureInfo.CurrentCulture)}, so it cannot be dated after that.");
         }
     }
 
@@ -209,7 +209,7 @@ public static class PurchaseOrderRules
             }
             else
             {
-                throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Select one of its own.");
+                throw new BusinessRuleException($"{at}: {item.Name} is not counted in that unit. Select one of its own.");
             }
 
             if (line.Quantity <= 0m || line.Quantity > ItemRules.MaxQuantity)
@@ -232,26 +232,26 @@ public static class PurchaseOrderRules
         ArgumentNullException.ThrowIfNull(line);
         if (line.UnitPrice is < 0m)
         {
-            throw new BusinessRuleException($"{at}: a price can't be below 0.");
+            throw new BusinessRuleException($"{at}: a price cannot be below 0.");
         }
 
         if (line.UnitPrice is > MaxPrice)
         {
-            throw new BusinessRuleException($"{at}: a price can't be above 9,999,999,999.");
+            throw new BusinessRuleException($"{at}: a price cannot be above 9,999,999,999.");
         }
 
         line.UnitPrice = Math.Round(line.UnitPrice, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
         line.Discount = Math.Round(line.Discount, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero);
         if (line.Discount < 0m)
         {
-            throw new BusinessRuleException($"{at}: a discount can't be below 0.");
+            throw new BusinessRuleException($"{at}: a discount cannot be below 0.");
         }
 
         if (line.IsDiscountPercent ? line.Discount > 100m : line.Discount > line.UnitPrice)
         {
             throw new BusinessRuleException(line.IsDiscountPercent
-                ? $"{at}: a discount can't be above 100%."
-                : $"{at}: a discount off each unit can't be above its price.");
+                ? $"{at}: a discount cannot be above 100%."
+                : $"{at}: a discount off each unit cannot be above its price.");
         }
     }
 }

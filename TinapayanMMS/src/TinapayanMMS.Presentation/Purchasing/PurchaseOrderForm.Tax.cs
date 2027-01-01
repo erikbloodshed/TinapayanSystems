@@ -198,7 +198,7 @@ public sealed partial class PurchaseOrderForm
     {
         if (Lines.ToSave(static l => l.IsBlank).Select((line, i) => (Line: line, At: i + 1)).FirstOrDefault(l => l.Line is { IsFilled: true, UnitPrice: null }) is { Line: { } none } found)
         {
-            throw new BusinessRuleException($"Line {found.At}: no price is known for {none.Item?.Name}. Type its price, or 0 if it's free.");
+            throw new BusinessRuleException($"Line {found.At}: no price is known for {none.Item?.Name}. Type its price, or 0 if it is free.");
         }
     }
 

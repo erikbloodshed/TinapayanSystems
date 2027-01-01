@@ -47,6 +47,7 @@ In", "Price Then". Printouts go to suppliers, customers and the accountant, and 
 - Migrations already applied, by name and content: a database records them by name.
 - The comment that ends setup's lines in PostgreSQL's access file, which no screen shows. Another app's setup of an earlier version
   finds the lines by it, and wouldn't see that the other computers are still let in.
+- A renamed report column's `Key`, which no screen shows: the order, filters and hidden columns a user saved are kept by it.
 
 ## Consequences
 

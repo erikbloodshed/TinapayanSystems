@@ -45,7 +45,7 @@ public class UsersStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
 
         state.FullName = "Ben";
         await state.PickAsync(User("ben"));
-        (state.FullName, asked.Count).Should().Be(("Ben", 2), "they're the one shown already, so there's nothing to leave");
+        (state.FullName, asked.Count).Should().Be(("Ben", 2), "they are the one shown already, so there is nothing to leave");
 
         state.FullName = "Benjamin";
         answer = UnsavedChangesAnswer.DontSave;

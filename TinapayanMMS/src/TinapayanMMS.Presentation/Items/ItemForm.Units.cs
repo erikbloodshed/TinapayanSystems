@@ -10,12 +10,12 @@ namespace TinapayanMMS.Presentation.Items;
 /// An item's units on its form (<see cref="ItemForm"/>): the Standard Unit its stock is counted in, and the Purchasing
 /// and Issuing Units it's bought and issued in, each with how many standard units one of it is, and which of them a count
 /// sheet counts it in. Each is picked by a
-/// picker that also adds a unit typed that the shop doesn't keep yet (<see cref="UnitPicker"/>), as the Category picker
+/// picker that also adds a unit typed that the business doesn't keep yet (<see cref="UnitPicker"/>), as the Category picker
 /// adds a category; what a change of the standard unit of a saved item asks is ItemForm.StandardUnit.cs's (docs/adr/0044).
 /// </summary>
 public sealed partial class ItemForm
 {
-    /// <summary>The Standard Unit picker: a unit typed that the shop doesn't keep yet is offered as a new one.</summary>
+    /// <summary>The Standard Unit picker: a unit typed that the business doesn't keep yet is offered as a new one.</summary>
     public UnitPicker StandardUnitPicker { get; }
 
     /// <summary>The Purchasing Unit picker, which offers a new unit as the Standard Unit picker does.</summary>

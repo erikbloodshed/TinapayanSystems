@@ -11,7 +11,7 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanMMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Printing page (TinapayanRMS's): the paper printouts are laid out for, which way up and the margins; the shop's
+/// Settings' Printing page (TinapayanRMS's): the paper printouts are laid out for, which way up and the margins; the business's
 /// heading (name, address line, logo) and the note at each page's foot; and the type's size. Kept by MMS Server for every
 /// PC; Save puts them in use at once (PrintPage). Saving needs Settings' Edit right.
 /// </summary>

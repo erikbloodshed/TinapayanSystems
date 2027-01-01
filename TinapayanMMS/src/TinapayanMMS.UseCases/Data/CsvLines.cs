@@ -28,14 +28,14 @@ internal sealed class CsvLine(int number, string[] fields, IReadOnlyDictionary<s
     }
 
     public static decimal Figure(string column, string text) =>
-        decimal.TryParse(text.Trim(), NumberStyles.Number, Invariant, out var value) ? value : throw new BusinessRuleException($"{column} isn't a number: {text}.");
+        decimal.TryParse(text.Trim(), NumberStyles.Number, Invariant, out var value) ? value : throw new BusinessRuleException($"{column} is not a number: {text}.");
 
     public static decimal? OptionalFigure(string column, string text) => text.Length == 0 ? null : Figure(column, text);
 
     public static DateOnly? OptionalDay(string column, string text) =>
         text.Length == 0 ? null
         : DateOnly.TryParseExact(text, ["yyyy-MM-dd", "M/d/yyyy", "MMM d, yyyy"], Invariant, DateTimeStyles.None, out var day) ? day
-        : throw new BusinessRuleException($"{column} isn't a day the app can read: {text}. Write it as 2027-03-01.");
+        : throw new BusinessRuleException($"{column} is not a day the application can read: {text}. Write it as 2027-03-01.");
 
     public static bool YesOrNo(string column, string text) => text.ToUpperInvariant() switch
     {

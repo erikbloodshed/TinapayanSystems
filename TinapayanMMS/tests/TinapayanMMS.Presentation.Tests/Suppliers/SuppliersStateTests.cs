@@ -55,7 +55,7 @@ public class SuppliersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         state.Name = "Mills Co";
 
         var saving = state.SaveCommand.ExecuteAsync();
-        state.HasEdits.Should().BeTrue("the save isn't back yet");
+        state.HasEdits.Should().BeTrue("the save is not back yet");
         var closing = state.ResolveUnsavedChangesAsync(revert: true);
         closing.IsCompleted.Should().BeFalse("it waits for the save");
         editor.LetGo.SetResult();
@@ -130,7 +130,7 @@ public class SuppliersStateTests(DatabaseFixture fixture) : PersistenceTestBase(
         await state.LoadCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        state.Terms.Should().Be("COD", "what's typed stays");
+        state.Terms.Should().Be("COD", "what is typed stays");
         state.Products.Select(p => (p.ItemName, p.LastPrice)).Should().Equal(("Sugar", (decimal?)48m));
         state.Orders.Select(o => (o.Number, o.Total)).Should().Equal(("PO-2026-0001", 480m));
 

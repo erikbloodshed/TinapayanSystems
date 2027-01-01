@@ -118,7 +118,7 @@ public sealed class CountSheetLine
 
     public string Sublocation { get; set; } = string.Empty;
 
-    /// <summary>On hand as the line was added, below 0 where the shop allows that; null on a sheet from before docs/adr/0064 whose count never started.</summary>
+    /// <summary>On hand as the line was added, below 0 where the business allows that; null on a sheet from before docs/adr/0064 whose count never started.</summary>
     public decimal? Snapshot { get; set; }
 
     /// <summary>What was counted, in standard units; null until it's typed. Worked out from the packs and the loose where it has a unit.</summary>

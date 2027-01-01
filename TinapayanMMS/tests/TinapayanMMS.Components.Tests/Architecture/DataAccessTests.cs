@@ -70,7 +70,7 @@ public class DataAccessTests
             .Order(StringComparer.Ordinal)
             .ToList();
 
-        string.Join(Environment.NewLine, reaching).Should().BeEmpty("the app reaches the database only through a use case's interface, over the wire (docs/adr/0002)");
+        string.Join(Environment.NewLine, reaching).Should().BeEmpty("the application reaches the database only through a use case's interface, over the wire (docs/adr/0002)");
     }
 
     [Test]

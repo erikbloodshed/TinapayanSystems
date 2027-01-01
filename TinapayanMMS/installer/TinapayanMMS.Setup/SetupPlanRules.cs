@@ -14,7 +14,7 @@ public enum SetupAction
     /// <summary>The PC becomes the server's: MMS Server, and PostgreSQL if it hasn't got it.</summary>
     AddServer,
 
-    /// <summary>MMS Server is taken off the PC; the shop's data stays in PostgreSQL.</summary>
+    /// <summary>MMS Server is taken off the PC; the business's data stays in PostgreSQL.</summary>
     RemoveServer,
 
     /// <summary>The app on a workstation is pointed at another MMS Server.</summary>
@@ -58,16 +58,16 @@ public sealed record SetupNeeds(
 public static class SetupPlanRules
 {
     /// <summary>
-    /// The shop's data is to move out of the database MMS had to itself, into the one the shop's apps share (the repository's
+    /// The business's data is to move out of the database MMS had to itself, into the one the business's apps share (the repository's
     /// docs/adr/0004): MMS Server is set up on the first, and this action updates it. A database of any other name is one
-    /// the shop chose (Setup-Server.ps1), and stays.
+    /// the business chose (Setup-Server.ps1), and stays.
     /// </summary>
     public static bool MovesData(Machine machine, SetupAction action, PcRole role, InstallIdentity identity) =>
         role == PcRole.Server && machine.ServerConfigured
         && action is SetupAction.Install or SetupAction.Update or SetupAction.AddServer
         && DatabaseAfter(machine, identity) != (machine.DatabaseName ?? identity.EarlierDatabase);
 
-    /// <summary>The database MMS Server keeps the shop's data in once setup is done: the one the apps share, or one the shop chose.</summary>
+    /// <summary>The database MMS Server keeps the business's data in once setup is done: the one the apps share, or one the business chose.</summary>
     public static string DatabaseAfter(Machine machine, InstallIdentity identity) =>
         machine is { ServerConfigured: true, DatabaseName: { } chosen } && chosen != identity.EarlierDatabase ? chosen : identity.Database;
 

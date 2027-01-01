@@ -15,7 +15,7 @@ public class LayerTests
     /// The projects each project under src and installer may reference (TinapayanMMS. left off). A project not here fails:
     /// a new project is a new place in the layers, decided in an ADR first. Components is the app's composition root and
     /// Server the server's: only the server sees Infrastructure and the use cases' implementations together (docs/adr/0002).
-    /// The setup is apart from both (docs/adr/0031, 0034): MMS's own questions, plan and server over the shop's one setup.
+    /// The setup is apart from both (docs/adr/0031, 0034): MMS's own questions, plan and server over the business's one setup.
     /// </summary>
     private static readonly Dictionary<string, string[]> MayReference = new()
     {
@@ -54,13 +54,13 @@ public class LayerTests
         {
             if (!MayReference.TryGetValue(project, out var allowed))
             {
-                problems.Add($"{project} isn't in the layers: decide its place in an ADR, then add it to MayReference");
+                problems.Add($"{project} is not in the layers: decide its place in an ADR, then add it to MayReference");
                 continue;
             }
 
             problems.AddRange(referenced
                 .Where(target => !allowed.Contains(target) && !StillThere.ContainsKey($"{project} -> {target}"))
-                .Select(target => $"{project} -> {target} isn't allowed (docs/adr/0010)"));
+                .Select(target => $"{project} -> {target} is not allowed (docs/adr/0010)"));
         }
 
         problems.AddRange(StillThere.Keys

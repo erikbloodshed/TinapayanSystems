@@ -24,8 +24,8 @@ public sealed class UntrustedServerException : UnavailableException
 
     public UntrustedServerException(string server, string fingerprint, bool wasPinned)
         : base(wasPinned
-            ? $"MMS Server at {server} isn't the one this PC trusts: its certificate has changed. Ask an administrator."
-            : $"This PC doesn't know MMS Server at {server} yet.")
+            ? $"MMS Server at {server} is not the one this computer trusts: its certificate has changed. Ask an administrator."
+            : $"This computer does not know MMS Server at {server} yet.")
     {
         Server = server;
         Fingerprint = fingerprint;

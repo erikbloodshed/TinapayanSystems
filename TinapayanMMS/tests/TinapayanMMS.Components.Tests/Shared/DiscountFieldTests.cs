@@ -46,7 +46,7 @@ public class DiscountFieldTests
         _discount.Should().Be(3m);
         Choices(field).Should().Equal("3 %", "3.00 *");
         _kinds.Should().BeEmpty("typing picks nothing");
-        field.Find(".discount-choices").ClassList.Should().Contain("open-list", "it's how the Vim keys know to give it Esc (vim.js)");
+        field.Find(".discount-choices").ClassList.Should().Contain("open-list", "it is how the Vim keys know to give it Esc (vim.js)");
     }
 
     /// <summary>
@@ -90,7 +90,7 @@ public class DiscountFieldTests
 
         await field.Find("input").InputAsync(new Microsoft.AspNetCore.Components.ChangeEventArgs { Value = "" });
 
-        field.FindAll(".discount-choices").Should().BeEmpty("there's no number to read both ways");
+        field.FindAll(".discount-choices").Should().BeEmpty("there is no number to read both ways");
     }
 
     /// <summary>

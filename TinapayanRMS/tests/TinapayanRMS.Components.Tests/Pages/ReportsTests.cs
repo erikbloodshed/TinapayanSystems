@@ -269,4 +269,16 @@ public class ReportsTests
         Headings(page, "product-costs").Should().HaveCount(18);
         RowsOf(page, "product-costs").Select(row => row[0]).Should().Equal("Cheese Roll", "Ensaymada", "Pandesal");
     }
+
+    /// <summary>A layout is kept by its columns' keys, which a renamed column keeps.</summary>
+    [Test]
+    public async Task A_renamed_column_hidden_under_its_earlier_title_stays_hidden()
+    {
+        await using var context = NewContext();
+        context.Services.GetRequiredService<IViewStateStore>().WriteList("reports-product-costs-grid", ["hide\tShort By"]);
+
+        var page = await ShowAsync(context);
+
+        Headings(page, "product-costs").Should().HaveCount(17).And.NotContain("Shortfall");
+    }
 }

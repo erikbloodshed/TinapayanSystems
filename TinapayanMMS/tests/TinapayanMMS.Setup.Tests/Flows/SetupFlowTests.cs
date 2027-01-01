@@ -27,7 +27,7 @@ public class SetupFlowTests
         flow.Next(Workstation).Should().Be(SetupQuestion.Server);
         var found = flow.OnlyServer([Office]);
         found.Should().Be(Office);
-        flow.OnlyServer([Office, Office with { Name = "BACK-PC", Address = "https://back-pc:5292" }]).Should().BeNull("two answered: it's asked which");
+        flow.OnlyServer([Office, Office with { Name = "BACK-PC", Address = "https://back-pc:5292" }]).Should().BeNull("two answered: it is asked which");
         var answers = Workstation with { Server = found };
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
         flow.Next(answers with { Confirmed = true }).Should().BeNull();
@@ -114,11 +114,11 @@ public class SetupFlowTests
         PortProblem(Machines.WithPostgres with { PostgresPort = 5433 }, ServersPc with { PostgresPassword = "typed", PostgresPasswordChecked = true }, new FakeHost())
             .Should().Contain("listens on port 5433, but the application reaches it on 5432");
         PortProblem(Machines.WithPostgres with { PostgresPort = null }, ServersPc with { PostgresPassword = "typed", PostgresPasswordChecked = true }, new FakeHost())
-            .Should().BeNull("a port that can't be told isn't held against it");
+            .Should().BeNull("a port that cannot be told is not held against it");
         PortProblem(Machines.Bare, new SetupAnswers { Role = PcRole.Workstation, Server = new("https://office-pc:5292", "OFFICE-PC", "1.0.40", "AA", null) }, new FakeHost { Taken = [5432] })
-            .Should().BeNull("a workstation doesn't use PostgreSQL");
+            .Should().BeNull("a workstation does not use PostgreSQL");
         PortProblem(Machines.InstalledServer with { PostgresPort = 5433 }, new SetupAnswers(), new FakeHost(), uninstall: true)
-            .Should().BeNull("an uninstall doesn't reach PostgreSQL");
+            .Should().BeNull("an uninstall does not reach PostgreSQL");
     }
 
     private static string? PortProblem(Machine machine, SetupAnswers answers, FakeHost host, bool uninstall = false)
@@ -134,7 +134,7 @@ public class SetupFlowTests
         var flow = new SetupFlow(Machines.WithPostgres, uninstall: false, TinapayanMMSApp.Live);
 
         flow.Next(ServersPc).Should().Be(SetupQuestion.PostgresPassword);
-        flow.Next(ServersPc with { PostgresPassword = "typed" }).Should().Be(SetupQuestion.PostgresPassword, "it's checked before it's taken");
+        flow.Next(ServersPc with { PostgresPassword = "typed" }).Should().Be(SetupQuestion.PostgresPassword, "it is checked before it is taken");
         var answers = ServersPc with { PostgresPassword = "typed", PostgresPasswordChecked = true };
         flow.Next(answers).Should().Be(SetupQuestion.Confirm);
 
@@ -159,7 +159,7 @@ public class SetupFlowTests
 
         flow.OtherServerNote(PcRole.Server, [Office]).Should().Contain("MMS Server already answers on OFFICE-PC");
         flow.OtherServerNote(PcRole.Workstation, [Office]).Should().BeNull();
-        flow.OtherServerNote(PcRole.Server, [Office with { Name = "SHOP-PC" }]).Should().BeNull("this PC is SHOP-PC");
+        flow.OtherServerNote(PcRole.Server, [Office with { Name = "SHOP-PC" }]).Should().BeNull("this computer is SHOP-PC");
     }
 
     [Test]
@@ -170,7 +170,7 @@ public class SetupFlowTests
         flow.Start.Should().Be(SetupStart.Update);
         flow.Next(new SetupAnswers()).Should().Be(SetupQuestion.Confirm);
         flow.RoleAfter(new SetupAnswers()).Should().Be(PcRole.Server);
-        flow.UpdateText.Should().Contain("updates it to 1.0.40").And.Contain("MMS Server and the shop's data");
+        flow.UpdateText.Should().Contain("updates it to 1.0.40").And.Contain("MMS Server and the business's data");
     }
 
     [Test]
@@ -191,7 +191,7 @@ public class SetupFlowTests
             .Should().Equal(SetupAction.AddServer, SetupAction.ChangeAddress, SetupAction.Repair, SetupAction.Uninstall);
         new SetupFlow(Machines.SetupsServer, uninstall: false, TinapayanMMSApp.Live).ChangeOptions
             .Should().Equal(SetupAction.RemoveServer, SetupAction.Repair, SetupAction.Uninstall);
-        SetupFlow.Describe(SetupAction.RemoveServer).Title.Should().Be("Stop being the server's PC");
+        SetupFlow.Describe(SetupAction.RemoveServer).Title.Should().Be("Remove the server role from this computer");
     }
 
     [Test]
@@ -246,7 +246,7 @@ public class SetupFlowTests
 
         flow.Start.Should().Be(SetupStart.Newer);
         flow.Next(new SetupAnswers()).Should().BeNull();
-        flow.NewerText.Should().Contain("1.0.52 is installed on this PC, newer than this setup's 1.0.40");
+        flow.NewerText.Should().Contain("1.0.52 is installed on this computer, newer than this setup's 1.0.40");
     }
 
     [Test]
@@ -303,7 +303,7 @@ public class SetupFlowTests
         var choices = flow.Choose(answers, new FakeHost());
         choices.ServerAddress.Should().Be("https://office-pc:5292");
         choices.ServerFingerprint.Should().Be("AA:BB");
-        flow.Unattended(new UnattendedRequest(false, false, "cashier", null, null, null), out _).Should().Contain("isn't a role");
+        flow.Unattended(new UnattendedRequest(false, false, "cashier", null, null, null), out _).Should().Contain("is not a role");
     }
 
     [Test]
@@ -372,7 +372,7 @@ internal static class Machines
         ServerAddress = "https://localhost:5292",
     };
 
-    /// <summary>The server's PC from before the shop's apps shared a database: its data is in the one MMS had to itself.</summary>
+    /// <summary>The server's PC from before the business's apps shared a database: its data is in the one MMS had to itself.</summary>
     public static Machine EarlierServer { get; } = InstalledServer with { DatabaseName = "tinapayanmms" };
 
     /// <summary>The server's PC as this setup's own version installed it: setup run there again offers changes.</summary>

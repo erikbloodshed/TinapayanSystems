@@ -42,7 +42,7 @@ internal sealed class ItemQueries(
     IItemRepository items, ICategoryRepository categories, IUnitOfMeasureRepository units, ILocationRepository locations, ISupplierRepository suppliers,
     IStockReads stock, IStoresSettingsRepository settings, ICurrentUser current) : IItemQueries
 {
-    public const string GoneText = "That item isn't there any more.";
+    public const string GoneText = "That item no longer exists.";
 
     public async Task<IReadOnlyList<ItemSummary>> ListAsync(CancellationToken cancellationToken)
     {
@@ -180,7 +180,7 @@ internal sealed class ItemEditor(
 
     /// <summary>A conversion answered for a standard unit the item's no longer kept in: another PC changed it first.</summary>
     public static string ConvertedSinceText(string name) =>
-        $"{name}'s standard unit was changed on another PC while yours was being picked. Open it again without saving, and pick the unit again.";
+        $"{name}'s standard unit was changed on another computer while yours was being selected. Open it again without saving, and select the unit again.";
 
     public static string StandardUnitFixedText(string name) =>
         $"{name} has stock, forms or prices in its standard unit, so it changes only on the Items screen, which asks how many of the new unit one of the old is.";
@@ -207,7 +207,7 @@ internal sealed class ItemEditor(
         var newUnitId = typed.StandardUnitId;
         var all = await units.GetAllAsync(cancellationToken);
         var from = all.FirstOrDefault(u => u.Id == stored.StandardUnitId)?.Abbreviation ?? string.Empty;
-        var to = all.FirstOrDefault(u => u.Id == newUnitId)?.Abbreviation ?? throw new BusinessRuleException("That unit isn't there any more.");
+        var to = all.FirstOrDefault(u => u.Id == newUnitId)?.Abbreviation ?? throw new BusinessRuleException("That unit no longer exists.");
         var change = new StandardUnitChange(
             stored.Id, stored.Name, stored.StandardUnitId, from, newUnitId, to, UnitConversionRules.StoredConversion(answer.PerOld, from, to), current.User.Id);
         await conversion.ConvertAsync(change, cancellationToken);
@@ -304,7 +304,7 @@ internal static class ItemMapping
     {
         if (await items.FindClashAsync(item.Id, item.Name, cancellationToken) is { } clash)
         {
-            throw new BusinessRuleException($"There's already an item named {clash.Name}. Each item needs a name of its own.");
+            throw new BusinessRuleException($"There is already an item named {clash.Name}. Each item needs a name of its own.");
         }
     }
 }

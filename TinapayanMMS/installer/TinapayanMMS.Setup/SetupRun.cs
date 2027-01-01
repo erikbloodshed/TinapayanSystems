@@ -27,7 +27,7 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
     {
         var postgres = new LocalPostgres();
         var machine = (Machine)await KeptPassword.TriedAsync(MachineReader.Read(Identity, version, Ports), Identity.App, postgres, CancellationToken.None);
-        Describe(machine, machine.HasServer ? ("MMS Server", "this PC's") : null);
+        Describe(machine, machine.HasServer ? ("MMS Server", "this computer's") : null);
         var flow = new SetupFlow(machine, options.Uninstall, Identity);
         if (flow.Start == SetupStart.Newer)
         {
@@ -73,7 +73,7 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
     {
         if (!AppClosed())
         {
-            Terminal.End("TinapayanMMS is open on this PC. Close it, then run setup again. Nothing was changed.", failed: true);
+            Terminal.End("TinapayanMMS is open on this computer. Close it, then run setup again. Nothing was changed.", failed: true);
             return ExitCodes.Cancelled;
         }
 
@@ -123,10 +123,10 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
     {
         Terminal.End(plan.Action switch
         {
-            SetupAction.Uninstall => "TinapayanMMS was removed. PostgreSQL, .NET and the shop's data are still here.",
+            SetupAction.Uninstall => "TinapayanMMS was removed. PostgreSQL, .NET and the business's data are still here.",
             SetupAction.Update => $"TinapayanMMS was updated to {version}.",
             SetupAction.Repair => "TinapayanMMS was repaired.",
-            SetupAction.ChangeAddress or SetupAction.RemoveServer => $"The app on this PC reaches MMS Server at {plan.Choices.ServerAddress}.",
+            SetupAction.ChangeAddress or SetupAction.RemoveServer => $"The application on this computer reaches MMS Server at {plan.Choices.ServerAddress}.",
             _ => plan.Role == PcRole.Server ? $"TinapayanMMS {version} and MMS Server are installed, and MMS Server is running." : $"TinapayanMMS {version} is installed.",
         });
         if (plan.Action == SetupAction.Uninstall)
@@ -136,7 +136,7 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
 
         if (plan.Role == PcRole.Server)
         {
-            Terminal.Note($"The shop's other PCs reach MMS Server at {ServerAddressRules.ForPc(Environment.MachineName, Identity.Port)}; their setup finds it.");
+            Terminal.Note($"The business's other computers reach MMS Server at {ServerAddressRules.ForPc(Environment.MachineName, Identity.Port)}; their setup finds it.");
             if (RegistryPlaces.Values(RegistryRoot.LocalMachine, Identity.RegistryKey)?.FirstOrDefault(value => value.Name == "ServerCertificateFingerprint")?.Text is { } fingerprint)
             {
                 Terminal.Note($"Its certificate's fingerprint, for them to compare: {fingerprint}");
@@ -145,7 +145,7 @@ internal sealed class SetupRun(SetupOptions options) : SetupWork(options)
             SayPostgresPassword(postgres);
             if (await OnPublicNetworkAsync())
             {
-                Terminal.Problem("Windows takes this PC's network for a Public one, which keeps the shop's other PCs out: set it to Private in Settings → Network & internet.");
+                Terminal.Problem("Windows takes this computer's network for a Public one, which keeps the business's other computers out: set it to Private in Settings → Network & internet.");
             }
         }
 

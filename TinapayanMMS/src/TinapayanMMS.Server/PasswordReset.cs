@@ -19,7 +19,7 @@ internal static class PasswordReset
 
         var users = app.Services.GetRequiredService<IUserRepository>();
         var user = await users.FindByUserNameAsync(userName, CancellationToken.None)
-            ?? throw new BusinessRuleException($"There's no user named {userName}.");
+            ?? throw new BusinessRuleException($"There is no user named {userName}.");
         (user.PasswordHash, user.PasswordSalt, user.PasswordIterations) = AccountPasswordRules.Hash(Console.ReadLine() ?? string.Empty);
         user.PasswordChangedAt = DateTime.Now;
         user.IsActive = true;

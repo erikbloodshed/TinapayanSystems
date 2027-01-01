@@ -7,7 +7,7 @@ using TinapayanMMS.UseCases.Changes;
 
 namespace TinapayanMMS.UseCases.Settings;
 
-/// <summary>Settings → Printing, as it crosses the wire: the page, the shop's heading and its logo, the note and the type.</summary>
+/// <summary>Settings → Printing, as it crosses the wire: the page, the business's heading and its logo, the note and the type.</summary>
 public sealed record PrintSettingsDetail(
     PaperSize PaperSize, PaperOrientation Orientation, PageMargins Margins, string? ShopName, string? ShopAddress, byte[]? Logo,
     string? LogoContentType, string? FooterNote, PrintTypeSize TypeSize);

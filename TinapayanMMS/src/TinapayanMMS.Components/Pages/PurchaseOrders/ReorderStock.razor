@@ -65,7 +65,7 @@
             },
             new("Unit", r => r.Line.Unit) { CssClass = "col-unit" },
             new("Supplier", r => r.Line.Supplier ?? "No supplier"),
-            new("Unit Price", r => r.Line.UnitPrice) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.00##", Tooltip = "Before discount, VAT included" },
+            new("Unit Price", r => r.Line.UnitPrice) { CssClass = "col-quantity", IsNumber = true, Format = "#,0.00##", Tooltip = "Before discount, VAT-inclusive" },
         ];
         _columns = _canEdit ? [Tick(), .. columns] : columns;
         base.OnInitialized();

@@ -5,7 +5,7 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.Presentation.Tests.App;
 
-/// <summary>Where a user's new forms start: their own default location, else the shop's, else the first active one.</summary>
+/// <summary>Where a user's new forms start: their own default location, else the business's, else the first active one.</summary>
 public class CurrentUserStateTests
 {
     private static readonly LocationDetail Warehouse = new(1, "Warehouse", true, [], IsDefault: true);

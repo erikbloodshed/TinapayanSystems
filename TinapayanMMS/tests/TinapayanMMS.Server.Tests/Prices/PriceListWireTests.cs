@@ -39,7 +39,7 @@ public class PriceListWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
 
         (await bms.GetAsync(new Uri("/api/v1/production/status", UriKind.Relative), Cancellation)).StatusCode.Should().Be(HttpStatusCode.OK);
         var refused = await bms.GetAsync(new Uri("/api/v1/prices/items", UriKind.Relative), Cancellation);
-        (refused.StatusCode, (await refused.Content.ReadAsStringAsync(Cancellation)).Contains("another app", StringComparison.Ordinal)).Should().Be((HttpStatusCode.Unauthorized, true));
+        (refused.StatusCode, (await refused.Content.ReadAsStringAsync(Cancellation)).Contains("another application", StringComparison.Ordinal)).Should().Be((HttpStatusCode.Unauthorized, true));
         (await nobody.GetAsync(new Uri("/api/v1/prices/items", UriKind.Relative), Cancellation)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 

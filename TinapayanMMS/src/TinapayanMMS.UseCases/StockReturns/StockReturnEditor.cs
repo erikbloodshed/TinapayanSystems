@@ -55,7 +55,7 @@ internal sealed class StockReturnQueries(
     IStockReturnRepository returns, IItemRepository items, IUnitOfMeasureRepository units, ILocationRepository locations, ISupplierRepository suppliers,
     IDepartmentRepository departments, IStoresSettingsRepository settings, IUserRepository users, ICurrentUser current) : IStockReturnQueries
 {
-    public const string GoneText = "That return isn't there any more. It may have been deleted on another PC.";
+    public const string GoneText = "That return no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<StockReturnSummary>> ListAsync(CancellationToken cancellationToken)
     {
@@ -186,7 +186,7 @@ internal sealed class StockReturnEditor(
                 var found = await LockedAsync(step.Id, step.OpenedSavedAt, cancellationToken);
                 if (found.Lines.Any(SettledLines.WasSettled))
                 {
-                    throw new BusinessRuleException($"{found.Number} has moved stock, so it's kept. To undo it, reopen it, take its lines off and Return.");
+                    throw new BusinessRuleException($"{found.Number} has moved stock, so it is kept. To undo it, reopen it, remove its lines and Return.");
                 }
 
                 await returns.DeleteAsync(found.Id, cancellationToken);
@@ -228,7 +228,7 @@ internal sealed class StockReturnEditor(
             stored = await LockedAsync(typed.Id, request.OpenedSavedAt, cancellationToken);
             if (!StockReturnRules.CanEdit(stored.Status))
             {
-                throw new BusinessRuleException($"{stored.Number} is returned, so it doesn't change: reopen it first.");
+                throw new BusinessRuleException($"{stored.Number} is returned, so it does not change: reopen it first.");
             }
 
             if ((typed.Direction, typed.SupplierId, typed.DepartmentId) != (stored.Direction, stored.SupplierId, stored.DepartmentId)
@@ -300,7 +300,7 @@ internal sealed class StockReturnEditor(
         var (stockReturn, sources) = prepared;
         if (stockReturn.Lines.Count == 0)
         {
-            throw new BusinessRuleException("Type what goes back first: a line for each thing taken back.");
+            throw new BusinessRuleException("Enter what is returned first: a line for each item returned.");
         }
 
         var toSupplier = stockReturn.Direction == ReturnDirection.ToSupplier;
@@ -349,7 +349,7 @@ internal sealed class StockReturnEditor(
             var supplier = typed.SupplierId is { } id ? await suppliers.FindAsync(id, cancellationToken) : null;
             if (supplier is null)
             {
-                throw new BusinessRuleException("Select the supplier the goods go back to.");
+                throw new BusinessRuleException("Select the supplier the goods are returned to.");
             }
 
             if (!supplier.IsActive && supplier.Id != stored?.SupplierId)
@@ -361,7 +361,7 @@ internal sealed class StockReturnEditor(
         }
 
         var department = (await departments.GetAllAsync(cancellationToken)).FirstOrDefault(d => d.Id == typed.DepartmentId)
-            ?? throw new BusinessRuleException("Select the department the materials come back from.");
+            ?? throw new BusinessRuleException("Select the department the materials are returned from.");
         if (!department.IsActive && department.Id != stored?.DepartmentId)
         {
             throw new BusinessRuleException($"{department.Name} is out of use (Settings → Departments): select another.");

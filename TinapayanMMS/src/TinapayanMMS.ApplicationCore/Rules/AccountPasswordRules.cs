@@ -3,7 +3,7 @@ using Tinapayan.Shared.Core.Rules;
 namespace TinapayanMMS.ApplicationCore.Rules;
 
 /// <summary>
-/// A user's password on MMS Server, which is asked for over the network, so it's longer than the shop's other apps ask
+/// A user's password on MMS Server, which is asked for over the network, so it's longer than the business's other apps ask
 /// (<see cref="PasswordRules"/>). Every password made here is hashed through this, never <see cref="PasswordRules.Hash"/>.
 /// </summary>
 public static class AccountPasswordRules

@@ -213,7 +213,7 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
     {
         if (Choices.Departments.FirstOrDefault(d => !d.IsActive && string.Equals(d.Name, typed, StringComparison.OrdinalIgnoreCase)) is { } retired)
         {
-            ErrorMessage = $"{retired.Name} is out of use. Tick Active on it in Settings → Departments to transfer to it again.";
+            ErrorMessage = $"{retired.Name} is out of use. Select Active on it in Settings → Departments to transfer to it again.";
             return null;
         }
 
@@ -276,9 +276,9 @@ public sealed partial class MaterialTransferForm : RecordScreenState<MaterialTra
         row.LineId == 0 ? null : _saved?.Lines.FirstOrDefault(l => l.Id == row.LineId && l.SettledItemId is not null);
 
     /// <summary>
-    /// Where the shop allows negative stock, the places this Transfer takes below 0, as the warning before it asks
+    /// Where the business allows negative stock, the places this Transfer takes below 0, as the warning before it asks
     /// (StockRules.BelowZeroWarning): what each place's lines take, less what they took when last transferred, against
-    /// what's there now. Empty where nothing goes below 0 or the shop doesn't allow it, as the server then refuses it.
+    /// what's there now. Empty where nothing goes below 0 or the business doesn't allow it, as the server then refuses it.
     /// </summary>
     private string BelowZeroWarning()
     {

@@ -21,7 +21,7 @@ public class MyAccountTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         var account = UseCase<IMyAccount>(services);
 
         var wrong = () => account.ChangePasswordAsync(new PasswordChange("not it at all", "a new password"), Cancellation);
-        await wrong.Should().ThrowAsync<BusinessRuleException>().WithMessage("The current password isn't right.");
+        await wrong.Should().ThrowAsync<BusinessRuleException>().WithMessage("The current password is incorrect.");
 
         await account.ChangePasswordAsync(new PasswordChange(TestPassword, "a new password"), Cancellation);
         var signedIn = await UseCase<ISignIn>(anyone).SignInAsync(new SignInRequest("ben", "a new password", "PC"), Cancellation);
@@ -44,7 +44,7 @@ public class MyAccountTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         var inactive = () => account.SetDefaultLocationAsync(new(stored.Single(l => l.Name == "Old Room").Id), Cancellation);
 
         changed.DefaultLocationId.Should().Be(stored.Single(l => l.Name == "Chiller").Id);
-        await inactive.Should().ThrowAsync<BusinessRuleException>().WithMessage("That location isn't in use any more. Select another.");
+        await inactive.Should().ThrowAsync<BusinessRuleException>().WithMessage("That location is no longer in use. Select another.");
         (await UseCase<ISignIn>(anyone).SignInAsync(new SignInRequest("ben", TestPassword, "PC"), Cancellation)).User.DefaultLocationId
             .Should().Be(changed.DefaultLocationId);
         (await account.SetDefaultLocationAsync(new(null), Cancellation)).DefaultLocationId.Should().BeNull("null is the business's default");

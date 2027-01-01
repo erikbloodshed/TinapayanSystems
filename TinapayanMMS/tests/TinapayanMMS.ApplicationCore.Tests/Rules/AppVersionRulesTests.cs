@@ -18,11 +18,11 @@ public class AppVersionRulesTests
     }
 
     [Test]
-    [Arguments("1.0.99", "1.0.205", "This PC has TinapayanMMS 1.0.99, and MMS Server is 1.0.205. They have to be the same version: run version 1.0.205's setup on this PC.")]
-    [Arguments("1.0.205", "1.0.99", "This PC has TinapayanMMS 1.0.205, and MMS Server is 1.0.99. They have to be the same version: run version 1.0.205's setup on the server's PC.")]
-    [Arguments("1.0", "1.0.205", "This PC has TinapayanMMS 1.0, and MMS Server is 1.0.205. They have to be the same version: run version 1.0.205's setup on this PC.")]
-    [Arguments("next", "1.0.205", "This PC has TinapayanMMS next, and MMS Server is 1.0.205. They have to be the same version: run version 1.0.205's setup on this PC.")]
-    [Arguments(null, "1.0.205", "This PC's TinapayanMMS is older than MMS Server, which is 1.0.205. They have to be the same version: run version 1.0.205's setup on this PC.")]
+    [Arguments("1.0.99", "1.0.205", "This computer has TinapayanMMS 1.0.99, and MMS Server is 1.0.205. They have to be the same version: run version 1.0.205's setup on this computer.")]
+    [Arguments("1.0.205", "1.0.99", "This computer has TinapayanMMS 1.0.205, and MMS Server is 1.0.99. They have to be the same version: run version 1.0.205's setup on the server's computer.")]
+    [Arguments("1.0", "1.0.205", "This computer has TinapayanMMS 1.0, and MMS Server is 1.0.205. They have to be the same version: run version 1.0.205's setup on this computer.")]
+    [Arguments("next", "1.0.205", "This computer has TinapayanMMS next, and MMS Server is 1.0.205. They have to be the same version: run version 1.0.205's setup on this computer.")]
+    [Arguments(null, "1.0.205", "This computer's TinapayanMMS is older than MMS Server, which is 1.0.205. They have to be the same version: run version 1.0.205's setup on this computer.")]
     public void Any_other_is_refused_and_told_which_pc_is_behind(string? app, string server, string told)
     {
         var asking = () => AppVersionRules.EnsureSame(app, server);

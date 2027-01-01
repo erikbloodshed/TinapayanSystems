@@ -36,7 +36,7 @@ internal sealed class UserEditor(
                 var user = request.Id == 0
                     ? new User()
                     : await users.FindAsync(request.Id, cancellationToken)
-                        ?? throw new BusinessRuleException("That user isn't there any more. It may have been removed on another PC.");
+                        ?? throw new BusinessRuleException("That user no longer exists. It may have been removed on another computer.");
                 var name = UserRules.StoredUserName(request.UserName);
                 if (request.Id != 0)
                 {
@@ -45,7 +45,7 @@ internal sealed class UserEditor(
 
                 if (await users.FindByUserNameAsync(name, cancellationToken) is { } named && named.Id != request.Id)
                 {
-                    throw new BusinessRuleException($"There's already a user named {named.UserName}.");
+                    throw new BusinessRuleException($"There is already a user named {named.UserName}.");
                 }
 
                 if (request.Id != 0 && user.IsAdministrator && user.IsActive && !(request.IsAdministrator && request.IsActive))

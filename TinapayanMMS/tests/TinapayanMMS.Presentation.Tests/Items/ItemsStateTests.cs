@@ -308,7 +308,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         form.Storage.Select(r => r.Quantity).Should().Equal(20m);
 
         Step(form, () => form.Storage[0].Quantity = null);
-        form.StorageChanges().Should().BeEmpty("a box left empty isn't 0");
+        form.StorageChanges().Should().BeEmpty("a box left empty is not 0");
     });
 
     [Test]
@@ -350,7 +350,7 @@ public class ItemsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         await OpenAsync(view, sugar);
         var form = view.Form!;
         LocationDetail At(string name) => view.Choices.Locations.Single(l => l.Name == name);
-        form.ShowsSublocation.Should().BeFalse("it's off as a new shop starts");
+        form.ShowsSublocation.Should().BeFalse("it is off as a new business starts");
         var (first, second) = (form.Storage[0], form.Storage[1]);
 
         Step(form, () => first.Location = At("Chiller"));

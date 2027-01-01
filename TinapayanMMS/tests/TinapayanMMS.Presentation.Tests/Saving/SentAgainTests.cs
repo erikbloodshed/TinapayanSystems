@@ -60,7 +60,7 @@ public class SentAgainTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
         var form = await NewAsync();
         network.Loses = true;
         await form.TransferCommand.ExecuteAsync();
-        form.ErrorMessage.Should().Be("Can't reach MMS Server at OFFICE. Check it's on, then try again.");
+        form.ErrorMessage.Should().Be("Cannot reach MMS Server at OFFICE. Check it is on, then try again.");
         (await OnHandAsync(w)).Should().Be(90m, "the server had saved it");
         network.Loses = false;
         await form.TransferCommand.ExecuteAsync();
@@ -96,7 +96,7 @@ public class SentAgainTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         (form.ErrorMessage, form.ReceivedBy).Should().Be(("Already saved, without your last changes. Open it from the list.", "Juan"));
         await Settle.UntilAsync(view, () => view.List.Rows.Any(r => !r.IsNew));
-        view.List.Rows.Where(r => !r.IsNew).Should().ContainSingle("the list was read again, so it's there to open");
+        view.List.Rows.Where(r => !r.IsNew).Should().ContainSingle("the list was read again, so it is there to open");
     });
 
     [Test]
@@ -144,14 +144,14 @@ public class SentAgainTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         network.Loses = true;
         await view.Reorder.MakeCommand.ExecuteAsync();
-        view.Reorder.ErrorMessage.Should().StartWith("Can't reach MMS Server");
+        view.Reorder.ErrorMessage.Should().StartWith("Cannot reach MMS Server");
         network.Loses = false;
         var suggested = view.Reorder.Rows.Single().Quantity;
         view.Reorder.Rows.Single().Quantity = 1m;
         await view.Reorder.MakeCommand.ExecuteAsync();
 
         view.Reorder.ErrorMessage.Should().Be("Orders already created, without your last changes.");
-        view.Reorder.Rows.Should().BeEmpty("it's on order now");
+        view.Reorder.Rows.Should().BeEmpty("it is on order now");
         var made = (await UseCase<IPurchaseOrderQueries>(admin).ListAsync(Cancellation)).Where(o => o.Status == PurchaseOrderStatus.Placed).Should().ContainSingle().Which;
         (await UseCase<IPurchaseOrderQueries>(admin).GetAsync(made.Id, Cancellation)).Lines.Single().Quantity.Should().Be(suggested);
     });
@@ -220,7 +220,7 @@ public class SentAgainTests(DatabaseFixture fixture) : PersistenceTestBase(fixtu
 
         network.Loses = true;
         await state.ImportCommand.ExecuteAsync(DataKind.Stock);
-        state.ErrorMessage.Should().StartWith("Can't reach MMS Server");
+        state.ErrorMessage.Should().StartWith("Cannot reach MMS Server");
         network.Loses = false;
         await state.ImportCommand.ExecuteAsync(DataKind.Stock);
 

@@ -10,7 +10,7 @@ public sealed record BackupSchedule(bool IsDaily);
 /// <summary>
 /// The server's hourly look at its backups (docs/adr/0037): the day's backup if it's due, with its copy to the second
 /// folder, and once a week the newest one restored into a scratch database to prove it would be (AutomaticBackups, which
-/// the shop's other apps run in their windows). What an administrator should hear of, wherever they are in the app, is
+/// the business's other apps run in their windows). What an administrator should hear of, wherever they are in the app, is
 /// kept here until it's put right, and the apps are told when it changes.
 /// </summary>
 public sealed class BackupRounds(AutomaticBackups automatic, BackupSchedule schedule, IChangeFeed changes, TimeProvider clock)

@@ -41,7 +41,7 @@ public class ItemFormStandardUnitTests(DatabaseFixture fixture) : PersistenceTes
         var question = asked.Single();
         (question.From.Abbreviation, question.To.Abbreviation, question.Suggested).Should().Be(("kg", "g", (decimal?)null));
         question.Rows.Should().Equal(
-            new ConversionPreview("On hand", 50m), new ConversionPreview("One sack (bought in)", 25m, ConvertedKind.Factor), new ConversionPreview("Reorder point", 20m));
+            new ConversionPreview("On hand", 50m), new ConversionPreview("One sack (purchased in)", 25m, ConvertedKind.Factor), new ConversionPreview("Reorder point", 20m));
         (form.StandardUnit!.Abbreviation, form.PurchasingFactor, form.ReorderPoint, form.StandardUnitConversion).Should().Be(("g", (decimal?)25_000m, (decimal?)20_000m, (decimal?)1000m));
 
         form.TryUndo().Should().BeTrue();
@@ -214,7 +214,7 @@ public class ItemFormStandardUnitTests(DatabaseFixture fixture) : PersistenceTes
 
         asked!.Rows.Should().Equal(new ConversionPreview("Mills Co's last price, per kg", 52.75m, ConvertedKind.Price));
         asked.Rows.Single().After(1000m).Should().Be(0.0528m);
-        beforeSave.Should().Be(((decimal?)52.75m, "kg"), "the tab shows what's saved");
+        beforeSave.Should().Be(((decimal?)52.75m, "kg"), "the tab shows what is saved");
         (form.Suppliers.Single().LastPrice, form.SupplierPriceUnit, form.HasUnsavedChanges).Should().Be(((decimal?)0.0528m, "g", false), "a price per g, rounded as every price rescaled is");
     });
 

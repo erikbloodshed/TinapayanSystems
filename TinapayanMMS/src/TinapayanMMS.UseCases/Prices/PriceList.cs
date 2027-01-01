@@ -28,7 +28,7 @@ public sealed record PricedMeasure(decimal Value, string Unit);
 public sealed record SupplierPrice(int SupplierId, string Supplier, string Pack, decimal PackFactor, decimal? Price, decimal VatRate, DateOnly? PricedOn);
 
 /// <summary>
-/// The price list another of the shop's apps may read with its key (docs/adr/0039), and nothing else of MMS's: what
+/// The price list another of the business's apps may read with its key (docs/adr/0039), and nothing else of MMS's: what
 /// TinapayanRMS matches its raw materials to. Never this app's own: it has no client in TinapayanMMS.Client.
 /// </summary>
 public interface IPriceList

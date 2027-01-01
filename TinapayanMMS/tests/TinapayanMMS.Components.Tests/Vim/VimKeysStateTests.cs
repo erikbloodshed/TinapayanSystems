@@ -67,7 +67,7 @@ public class VimKeysStateTests
     [Arguments("delete", "There is nothing to delete on this screen.")]
     [Arguments("e flour", "There is no list to open from on this screen.")]
     [Arguments("revert", "Revert is not on this screen.")]
-    [Arguments("print", "There's no form open to print here.")]
+    [Arguments("print", "There is no form open to print here.")]
     public async Task A_record_command_needs_a_screen_of_records(string line, string message)
     {
         await using var context = AppServices.NewContext();

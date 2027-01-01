@@ -73,8 +73,8 @@ public class MaterialTransferEditorTests(DatabaseFixture fixture) : PersistenceT
         (await OnHandAsync(w)).Should().Be(56m);
         (await UseCase<IStockQueries>(keeper).GetStockCardAsync(w.Flour, Cancellation)).Where(c => c.Type == StockMovementType.Release)
             .Select(c => (c.FormNumber, c.Department, c.Out)).Should().BeEquivalentTo([("MT-2026-0001", "Production", 10m), ("MT-2026-0001", "Production", 4m)]);
-        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("MT-2026-0001 is transferred, so it doesn't change: reopen it first.");
-        await again.Should().ThrowAsync<BusinessRuleException>().WithMessage("MT-2026-0001 is transferred, so it doesn't change: reopen it first.");
+        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("MT-2026-0001 is transferred, so it does not change: reopen it first.");
+        await again.Should().ThrowAsync<BusinessRuleException>().WithMessage("MT-2026-0001 is transferred, so it does not change: reopen it first.");
         (await UseCase<IMaterialTransferQueries>(keeper).ListAsync(Cancellation)).Single().Waits.Should().BeFalse();
     }
 
@@ -143,7 +143,7 @@ public class MaterialTransferEditorTests(DatabaseFixture fixture) : PersistenceT
 
         await Editor(w).DeleteAsync(new(draft, (await Get(w, draft)).UpdatedAt), Cancellation);
         var delete = () => Editor(w).DeleteAsync(new(id, transferred.UpdatedAt), Cancellation);
-        await delete.Should().ThrowAsync<BusinessRuleException>().WithMessage("MT-2026-0002 has moved stock, so it's kept.*");
+        await delete.Should().ThrowAsync<BusinessRuleException>().WithMessage("MT-2026-0002 has moved stock, so it is kept.*");
 
         var reopened = await ReopenAsync(w, id);
         await Editor(w).TransferAsync(new(reopened with { Lines = [] }, reopened.UpdatedAt), Cancellation);
@@ -306,7 +306,7 @@ public class MaterialTransferEditorTests(DatabaseFixture fixture) : PersistenceT
         var id = await Editor(w).TransferAsync(New(w, Line(w, 10m)), Cancellation);
         (await Get(w, id)).Lines.Single().SettledUnitCost.Should().BeNull();
         await SeedSupplierPriceAsync(w.Flour, w.Mills, 52.75m);
-        (await Get(w, id)).Lines.Single().SettledUnitCost.Should().BeNull("it's locked");
+        (await Get(w, id)).Lines.Single().SettledUnitCost.Should().BeNull("it is locked");
         var reopened = await ReopenAsync(w, id);
         await Editor(w).TransferAsync(new(reopened, reopened.UpdatedAt), Cancellation);
 

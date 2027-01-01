@@ -20,7 +20,7 @@
         new("Status", l => l.Status) { CssClass = "col-status" },
         new("Quantity", l => l.Quantity) { CssClass = "col-number", IsNumber = true, Format = "#,0.####", Excel = l => ExportTableButton.QuantityCell(l.Quantity) },
         new("Unit", l => l.Unit) { CssClass = "col-unit", Show = line => @<span class="muted">@line.Unit</span> },
-        new("Unit Price", l => l.UnitPrice) { CssClass = "col-price", Tooltip = "Before discount, VAT included", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money },
+        new("Unit Price", l => l.UnitPrice) { CssClass = "col-price", Tooltip = "Before discount, VAT-inclusive", IsNumber = true, Format = "N2", ExcelFormat = ExcelWorkbook.Money },
     ];
 
     private LineGrid<ItemOrderLine>? _grid;

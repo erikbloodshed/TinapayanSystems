@@ -45,8 +45,8 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
         var naming = () => units.SaveAsync(Changes(added: [new UnitOfMeasureDetail(0, "Kilogram", "kilo")]), Cancellation);
         var abbreviating = () => units.SaveAsync(Changes(added: [new UnitOfMeasureDetail(0, "kilo", "KG")]), Cancellation);
 
-        await naming.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a unit named 'Kilogram'.*");
-        await abbreviating.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a unit abbreviated 'KG'.*");
+        await naming.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a unit named 'Kilogram'.*");
+        await abbreviating.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a unit abbreviated 'KG'.*");
     }
 
     [Test]
@@ -159,7 +159,7 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
         var naming = () => departments.SaveAsync(Changes(added: [new DepartmentDetail(0, "PRODUCTION", true)]), Cancellation);
         var blank = () => departments.SaveAsync(Changes(added: [new DepartmentDetail(0, " ", true)]), Cancellation);
 
-        await naming.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a department named 'PRODUCTION'.*");
+        await naming.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a department named 'PRODUCTION'.*");
         await blank.Should().ThrowAsync<BusinessRuleException>().WithMessage("Type the department's name.");
         (await departments.GetAllAsync(Cancellation)).Select(d => (d.Name, d.IsActive)).Should().Equal(("Kitchen", false), ("Production", true));
         services.GetRequiredService<RecordedChanges>().Published.Should().Equal((ChangeArea.Departments, 0L));
@@ -175,7 +175,7 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
 
         await stores.SaveAsync(defaults with { AllowsNegativeStock = true }, Cancellation);
 
-        defaults.AllowsNegativeStock.Should().BeFalse("a new shop refuses a place below 0 (docs/adr/0022)");
+        defaults.AllowsNegativeStock.Should().BeFalse("a new business refuses a place below 0 (docs/adr/0022)");
         (await stores.GetAsync(Cancellation)).AllowsNegativeStock.Should().BeTrue();
         (await UseCase<IPurchaseOrderQueries>(services).GetChoicesAsync(Cancellation)).AllowsNegativeStock.Should().BeTrue(
             "the Return tab warns instead of leaving the server to refuse it");
@@ -216,10 +216,10 @@ public class ReferenceEditorTests(DatabaseFixture fixture) : PersistenceTestBase
 
         seeded.Select(t => (t.Name, t.TaxName, t.Rate)).Should().Equal(("No Tax", "Tax", 0m), ("VAT", "VAT", 12m));
         (five.TaxName, five.Rate).Should().Be(("VAT", 5.1235m), "trimmed, and the rate to 4 decimals");
-        await naming.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a taxing scheme named 'no tax'.*");
+        await naming.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a taxing scheme named 'no tax'.*");
         await tooHigh.Should().ThrowAsync<BusinessRuleException>().WithMessage("A taxing scheme's rate is from 0 to 100%.");
         await noTaxName.Should().ThrowAsync<BusinessRuleException>().WithMessage("Type the tax's name.");
-        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("VAT 5% is named by a supplier or a purchase order, so it can't be deleted*");
+        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("VAT 5% is named by a supplier or a purchase order, so it cannot be deleted*");
         await schemes.SaveAsync(Changes<TaxingSchemeDetail>(deleted: [seeded.Single(t => t.Name == "No Tax").Id]), Cancellation);
         (await schemes.GetAllAsync(Cancellation)).Select(t => t.Name).Should().Equal("VAT", "VAT 5%");
         services.GetRequiredService<RecordedChanges>().Published.Should().Contain((ChangeArea.TaxingSchemes, 0L));

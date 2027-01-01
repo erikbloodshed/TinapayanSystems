@@ -8,7 +8,7 @@ public interface IServerLookup
     Task<ServerCheck> CheckAsync(string address, string? trusted, CancellationToken ct);
 }
 
-/// <summary>The shop's network, as setup reaches it, on the install's own discovery port.</summary>
+/// <summary>The business's network, as setup reaches it, on the install's own discovery port.</summary>
 public sealed class NetworkServerLookup(int port) : IServerLookup
 {
     public Task<IReadOnlyList<ServerCheck>> FindAsync(CancellationToken ct) => ServerFinder.FindAsync(ct, port);

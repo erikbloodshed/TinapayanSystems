@@ -36,7 +36,7 @@ public sealed record StockTransferFormSnapshot(int EditingId, DateOnly Transferr
 /// </summary>
 public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnapshot>, ITabForm, IRecordScreen, IRevertScreen, IDisposable
 {
-    public const string PostQuestion = "Post this transfer? Stock is moved. This can't be undone.";
+    public const string PostQuestion = "Post this transfer? Stock is moved. This cannot be undone.";
 
     private readonly StockTransfersState _view;
     private readonly IStockTransferQueries _queries;
@@ -237,8 +237,8 @@ public sealed class StockTransferForm : RecordScreenState<StockTransferFormSnaps
         $"{place.Place} · {place.Quantity.ToString("#,0.####", CultureInfo.CurrentCulture)} {UnitOf(place.ItemId)}";
 
     /// <summary>
-    /// The lines that take an item below 0 where it comes from, where the shop allows it: the warning that goes before the
-    /// question (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it, as the server then
+    /// The lines that take an item below 0 where it comes from, where the business allows it: the warning that goes before the
+    /// question (StockRules.BelowZeroWarning), empty where nothing does or the business doesn't allow it, as the server then
     /// refuses the posting anyway (docs/adr/0022). Lines on one item at one place count together.
     /// </summary>
     private string BelowZeroWarning()
@@ -657,7 +657,7 @@ public sealed class StockTransfersState : RecordViewState<StockTransferForm>, IF
     }
 
     internal Task DeleteAsync(int id, StockTransferForm? asker) =>
-        DeleteRecordAsync(id, asker, "Delete this draft transfer? This can't be undone.", () => _editor.DeleteAsync(id, CancellationToken.None));
+        DeleteRecordAsync(id, asker, "Delete this draft transfer? This cannot be undone.", () => _editor.DeleteAsync(id, CancellationToken.None));
 
     int? IFormsListHost.ShowingId => Form?.SelectedId;
 

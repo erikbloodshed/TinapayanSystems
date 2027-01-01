@@ -18,7 +18,7 @@ public sealed record StockPosting(
 
 /// <summary>
 /// The only writer of stock levels and movements (docs/adr/0022), in the saving use case's transaction: it locks the items'
-/// rows in id order, refuses a level below 0 naming the item and place (unless the shop allows it), and remembers a new
+/// rows in id order, refuses a level below 0 naming the item and place (unless the business allows it), and remembers a new
 /// sublocation.
 /// </summary>
 public interface IStockPoster
@@ -59,7 +59,7 @@ public interface IFormNumberSource
 public sealed record StockAtPlace(int ItemId, int LocationId, string Location, string Sublocation, decimal Quantity)
 {
     /// <summary>
-    /// Whether anything of it is at the place, either way round. A list gives a place at 0 where the shop allows negative
+    /// Whether anything of it is at the place, either way round. A list gives a place at 0 where the business allows negative
     /// stock (docs/adr/0022), so that a material transfer can take from the place whose receipt isn't typed in yet: something
     /// offered to pick by hand, never something to bring in by the barrowload. Anything that adds a line per place, or
     /// counts the items that have stock, asks this first.

@@ -17,7 +17,7 @@ namespace TinapayanMMS.UseCases.Purchasing;
 /// </summary>
 internal sealed class PurchaseOrderStockSettling(IPurchaseOrderStockRepository lines, IStockPoster stock)
 {
-    private const string CorrectedText = "What came in was corrected";
+    private const string CorrectedText = "What was received was corrected";
 
     /// <summary>
     /// Settles the Receive tab, <paramref name="typed"/> normalized and checked against the returns

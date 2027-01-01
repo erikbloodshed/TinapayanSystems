@@ -87,7 +87,7 @@ internal sealed class SupplierEditor(
                 if (supplier.Id != 0)
                 {
                     var stored = await suppliers.FindAsync(supplier.Id, cancellationToken)
-                        ?? throw new BusinessRuleException("That supplier isn't there any more.");
+                        ?? throw new BusinessRuleException("That supplier no longer exists.");
                     SavedVersionRules.EnsureNotSavedSince(stored.Name, stored.UpdatedAt, request.OpenedSavedAt);
                     storedScheme = stored.TaxingSchemeId;
                 }
@@ -96,12 +96,12 @@ internal sealed class SupplierEditor(
                 if (supplier.TaxingSchemeId is { } scheme && scheme != storedScheme
                     && !(await schemes.GetAllAsync(cancellationToken)).Any(t => t.Id == scheme && t.IsActive))
                 {
-                    throw new BusinessRuleException("That taxing scheme isn't in use any more. Select another.");
+                    throw new BusinessRuleException("That taxing scheme is no longer in use. Select another.");
                 }
 
                 if (await suppliers.FindByNameAsync(supplier.Name, cancellationToken) is { } named && named.Id != supplier.Id)
                 {
-                    throw new BusinessRuleException($"There's already a supplier named {named.Name}.");
+                    throw new BusinessRuleException($"There is already a supplier named {named.Name}.");
                 }
 
                 return await suppliers.SaveAsync(supplier, cancellationToken);

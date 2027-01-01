@@ -62,7 +62,7 @@ internal sealed class OpeningStock(
         });
         if (result.Problems.Count > 0)
         {
-            return result with { Added = 0, Problems = [.. result.Problems, "Nothing was posted: put the lines right and import the file again."] };
+            return result with { Added = 0, Problems = [.. result.Problems, "Nothing was posted: correct the lines and import the file again."] };
         }
 
         var number = await once.RunAsync(
@@ -112,7 +112,7 @@ internal sealed class OpeningStock(
     {
         var name = line.Required("Item");
         var item = known.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))
-            ?? throw new BusinessRuleException($"There's no item {name}.");
+            ?? throw new BusinessRuleException($"There is no item {name}.");
         if (!Receiving.ReceivingItems.IsStocked(item))
         {
             throw new BusinessRuleException(StockControlRules.NotStockedText(item.Name));
@@ -120,10 +120,10 @@ internal sealed class OpeningStock(
 
         var locationName = line.Required("Location");
         var location = places.FirstOrDefault(l => string.Equals(l.Name, locationName, StringComparison.OrdinalIgnoreCase))
-            ?? throw new BusinessRuleException($"There's no location {locationName}.");
+            ?? throw new BusinessRuleException($"There is no location {locationName}.");
         if (!location.IsActive)
         {
-            throw new BusinessRuleException($"{location.Name} isn't in use, so no stock goes there.");
+            throw new BusinessRuleException($"{location.Name} is not in use, so no stock goes there.");
         }
 
         var quantity = CsvLine.Figure("Quantity", line.Required("Quantity"));
@@ -151,6 +151,6 @@ internal sealed class OpeningStock(
         return id == item.StandardUnitId ? 1m
             : id is not null && id == item.PurchasingUnitId && item.PurchasingFactor is { } bought ? bought
             : id is not null && id == item.IssuingUnitId && item.IssuingFactor is { } issued ? issued
-            : throw new BusinessRuleException($"{unit} isn't one of {item.Name}'s units.");
+            : throw new BusinessRuleException($"{unit} is not one of {item.Name}'s units.");
     }
 }

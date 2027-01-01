@@ -10,7 +10,7 @@ public sealed record CategoryDetail(int Id, string Name);
 
 /// <summary>
 /// A location as Settings lists and saves it, with its sublocations in the order typed, its address, and whether it's the
-/// shop's default (exactly one is).
+/// business's default (exactly one is).
 /// </summary>
 public sealed record LocationDetail(int Id, string Name, bool IsActive, IReadOnlyList<string> Sublocations, string Address = "", bool IsDefault = false);
 
@@ -36,7 +36,7 @@ public sealed record TaxingSchemeDetail(int Id, string Name, string TaxName, dec
 
 /// <summary>Settings → Stock and Purchasing.</summary>
 /// <param name="Receiving">Which fields a purchase order's Receive tab, a return's lines and an item's Storage table ask for.</param>
-/// <param name="AllowsNegativeStock">A posting may take an item's level below 0 at a place (docs/adr/0022); off as a new shop starts.</param>
+/// <param name="AllowsNegativeStock">A posting may take an item's level below 0 at a place (docs/adr/0022); off as a new business starts.</param>
 public sealed record StoresSettingsDetail(ReceivingFields Receiving, bool AllowsNegativeStock);
 
 /// <summary>
@@ -45,7 +45,7 @@ public sealed record StoresSettingsDetail(ReceivingFields Receiving, bool Allows
 /// </summary>
 public sealed record ReceivingFields(bool Sublocation)
 {
-    /// <summary>What a new shop starts with: no Sublocation column.</summary>
+    /// <summary>What a new business starts with: no Sublocation column.</summary>
     public static ReceivingFields Default { get; } = new(false);
 
     internal static ReceivingFields Of(StoresSettings settings) => new(settings.ReceivesSublocation);

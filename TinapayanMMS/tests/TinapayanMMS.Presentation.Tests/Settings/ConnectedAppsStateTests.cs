@@ -10,7 +10,7 @@ using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.Presentation.Tests.Settings;
 
-/// <summary>Settings → Connected Apps (docs/adr/0038), over the use cases in process: a key made, shown once, and removed.</summary>
+/// <summary>Settings → Connected Applications (docs/adr/0038), over the use cases in process: a key made, shown once, and removed.</summary>
 [NotInParallel(DatabaseCollection.Name)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.Name)]
 public class ConnectedAppsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
@@ -36,7 +36,7 @@ public class ConnectedAppsStateTests(DatabaseFixture fixture) : PersistenceTestB
         state.Made.Should().StartWith("mms").And.HaveLength(67);
         state.Keys.Select(k => (k.Name, k.User, k.Department, k.LastUsedAt)).Should().Equal(("TinapayanBMS", "bms (test)", "Production", null));
         await state.LoadCommand.ExecuteAsync();
-        state.Made.Should().NotBeNull("the server telling the tab of the new key doesn't take it off the page");
+        state.Made.Should().NotBeNull("the server telling the tab of the new key does not take it off the page");
         state.ForgetMade();
         state.Made.Should().BeNull();
 

@@ -11,7 +11,7 @@ namespace TinapayanMMS.Setup.Tests.Flows;
 
 /// <summary>
 /// StepFactory: a plan's steps made with the install's names (docs/adr/0031), so a test copy of the server never touches
-/// the shop's; MMS Server's settings and the app's as setup writes them.
+/// the business's; MMS Server's settings and the app's as setup writes them.
 /// </summary>
 public class StepFactoryTests : IDisposable
 {
@@ -21,7 +21,7 @@ public class StepFactoryTests : IDisposable
     {
         var app = Path.Combine(root, "app");
         Directory.CreateDirectory(app);
-        File.WriteAllText(Path.Combine(app, "TinapayanMMS.Maui.exe"), "the app");
+        File.WriteAllText(Path.Combine(app, "TinapayanMMS.Maui.exe"), "the application");
         File.WriteAllBytes(Path.Combine(root, "stub.exe"), [0x4D, 0x5A]);
         var setup = Path.Combine(root, "setup.exe");
         Tinapayan.Shared.Setup.Payloads.Payload.Write(Path.Combine(root, "stub.exe"), [(Tinapayan.Shared.Setup.Payloads.Payload.App, app)], "1.0.200", setup);
@@ -101,7 +101,7 @@ public class StepFactoryTests : IDisposable
 
         steps.Should().NotContain(step => step is ShortcutStep);
         StepFactory.Service(test).Should().Be(new ServiceConfig("TinapayanMMSServerTest", "TinapayanMMS (Test) Server",
-            "MMS Server: the TinapayanMMS app on every PC reaches its database through it, on port 5296.",
+            "MMS Server: the TinapayanMMS application on every computer reaches its database through it, on port 5296.",
             $"\"{test.ServiceExe}\" \"--Server:DataFolder={test.ServiceDataFolder}\"", @"NT SERVICE\TinapayanMMSServerTest", true));
         StepFactory.FirewallRules(test).Select(rule => rule.Name).Should().Equal("TinapayanMMS (Test) Server", "TinapayanMMS (Test) Server (setup finding it)");
         test.InstallFolder.Should().EndWith(@"\TinapayanMMS-Test");
@@ -141,7 +141,7 @@ public class StepFactoryTests : IDisposable
             .Should().Be($@"Host=localhost;Database=tinapayan;Username=tinapayanmms;Passfile={TinapayanMMSApp.Live.ServiceDataFolder}\pgpass.conf");
         shop.GetProperty("Database").GetProperty("MoveFrom").GetString().Should().Be("tinapayanmms");
         JsonElement.Parse(ServerSettings.Json(TinapayanMMSApp.Live, "our_stores")).TryGetProperty("Database", out _)
-            .Should().BeFalse("nothing is moved into a database the shop chose");
+            .Should().BeFalse("nothing is moved into a database the business chose");
         shop.TryGetProperty("Kestrel", out _).Should().BeFalse("the business's port is the installed server.json's");
 
         var test = JsonElement.Parse(ServerSettings.Json(TinapayanMMSApp.ForTest("Test"), "tinapayan_setuptest"));

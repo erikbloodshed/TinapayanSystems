@@ -49,17 +49,17 @@ public sealed class DatabaseBackups(
     {
         if (!Path.IsPathFullyQualified(folder))
         {
-            throw new BusinessRuleException(@"Type the folder in full, as it is on the server's PC: E:\MMS Backups.");
+            throw new BusinessRuleException(@"Type the folder in full, as it is on the server's computer: E:\MMS Backups.");
         }
 
         if (Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)).Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(Folder)), StringComparison.OrdinalIgnoreCase))
         {
-            throw new BusinessRuleException("That's the folder the backups are in already. Choose one on another disk, such as a USB stick.");
+            throw new BusinessRuleException("That is the folder the backups are in already. Choose one on another disk, such as a USB stick.");
         }
 
         if (!Directory.Exists(folder))
         {
-            throw new BusinessRuleException($"MMS Server doesn't find the folder {folder} on its PC. Make it there first, and check the drive's letter.");
+            throw new BusinessRuleException($"MMS Server does not find the folder {folder} on its computer. Make it there first, and check the drive's letter.");
         }
 
         var trial = Path.Combine(folder, $"tinapayanmms-{Guid.NewGuid():N}.tmp");

@@ -141,7 +141,7 @@
     }
 
     private string? SublocationTooltip(ReceivedLineRow row) =>
-        !State.BringsStock(row) ? "A non-stocked item comes in for the record: nothing of it is kept in stock."
+        !State.BringsStock(row) ? "A non-stocked item is received for the record only: it is not kept in stock."
         : row.Location is { Sublocations.Count: > 0 } l ? string.Join(", ", l.Sublocations) : null;
 
     // Insert Line: a blank row above the one picked, or at the bottom, its order line taking the cursor; one undo step.

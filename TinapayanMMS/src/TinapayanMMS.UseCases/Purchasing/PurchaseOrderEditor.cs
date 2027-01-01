@@ -72,7 +72,7 @@ internal sealed class PurchaseOrderQueries(
     ILocationRepository locations, ITaxingSchemeRepository schemes, IStockReads stock, IUserRepository users, IStoresSettingsRepository settings,
     ICategoryRepository categories, ICurrentUser current) : IPurchaseOrderQueries
 {
-    public const string GoneText = "That purchase order isn't there any more. It may have been deleted on another PC.";
+    public const string GoneText = "That purchase order no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<PurchaseOrderSummary>> ListAsync(CancellationToken cancellationToken)
     {
@@ -245,7 +245,7 @@ internal sealed class PurchaseOrderEditor(
         var against = await returns.AgainstAsync(ReturnDirection.ToSupplier, [.. came.Select(c => c.Id)], cancellationToken);
         if (against.Count > 0)
         {
-            throw new BusinessRuleException($"Some of what came on {stored.Number} is on {against[0].Number}, a return to its supplier, so its supplier stays.");
+            throw new BusinessRuleException($"Some of what was received on {stored.Number} is on {against[0].Number}, a return to its supplier, so its supplier stays.");
         }
     }
 
@@ -254,7 +254,7 @@ internal sealed class PurchaseOrderEditor(
         {
             if (PurchaseOrderRules.EndsShort(order.Lines))
             {
-                order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why the rest won't come");
+                order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why the rest will not be received");
                 order.Status = PurchaseOrderStatus.ClosedShort;
             }
             else
@@ -284,10 +284,10 @@ internal sealed class PurchaseOrderEditor(
             {
                 if (order.Lines.Any(l => l.ReceivedStandardQuantity > 0m))
                 {
-                    throw new BusinessRuleException($"Goods have come against {order.Number}: complete it instead.");
+                    throw new BusinessRuleException($"Goods have been received against {order.Number}: complete it instead.");
                 }
 
-                order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why it's cancelled");
+                order.Reason = TextRules.Required(step.Reason, PurchaseOrder.ReasonMaxLength, "why it is cancelled");
                 order.Status = PurchaseOrderStatus.Cancelled;
                 return Task.CompletedTask;
             },
@@ -318,7 +318,7 @@ internal sealed class PurchaseOrderEditor(
     {
         if (order.Number is not null && !current.User.IsAdministrator)
         {
-            throw new BusinessRuleException($"{order.Number} is numbered, so it's kept: cancel it instead. Only an administrator can delete it.");
+            throw new BusinessRuleException($"{order.Number} is numbered, so it is kept: cancel it instead. Only an administrator can delete it.");
         }
 
         if (received.Count > 0)
@@ -329,7 +329,7 @@ internal sealed class PurchaseOrderEditor(
                 PurchaseOrderStatus.Placed or PurchaseOrderStatus.PartlyReceived => ": complete it instead",
                 _ => string.Empty,
             };
-            throw new BusinessRuleException($"Goods have come in on {order.Number ?? "the order"}, so it's kept{instead}.");
+            throw new BusinessRuleException($"Goods were received on {order.Number ?? "the order"}, so it is kept{instead}.");
         }
     }
 
@@ -340,7 +340,7 @@ internal sealed class PurchaseOrderEditor(
         if (unpriced.Count > 0)
         {
             var names = (await items.ListAsync(cancellationToken)).Where(i => unpriced.Contains(i.Id)).Select(i => i.Name).Order(StringComparer.CurrentCultureIgnoreCase);
-            throw new BusinessRuleException($"No price is known for: {string.Join(", ", names)}. Untick what has none, and order it on a new purchase order, where you can type its price.");
+            throw new BusinessRuleException($"No price is known for: {string.Join(", ", names)}. Clear what has none, and order it on a new purchase order, where you can type its price.");
         }
     }
 
@@ -497,7 +497,7 @@ internal sealed class PurchaseOrderEditor(
         SavedVersionRules.EnsureNotSavedSince(stored.Number ?? "the draft order", stored.UpdatedAt, request.OpenedSavedAt);
         if (!PurchaseOrderRules.CanEdit(stored.Status))
         {
-            throw new BusinessRuleException($"{stored.Number ?? "The draft"} is {Words(stored.Status)}, so it doesn't change.");
+            throw new BusinessRuleException($"{stored.Number ?? "The draft"} is {Words(stored.Status)}, so it does not change.");
         }
 
         await EnsureLocationAsync(typed.LocationId, stored.LocationId, cancellationToken);
@@ -564,7 +564,7 @@ internal sealed class PurchaseOrderEditor(
         if (keepUp.ChangesWhatCame && !AccessRules.CanEdit(current.User, AccessArea.Receiving))
         {
             throw new NoRightException(
-                $"Goods have come in on {stored.Number}, so another supplier or price changes what came too, and you don't have the right to change "
+                $"Goods were received on {stored.Number}, so another supplier or price changes what was received too, and you do not have the right to change "
                 + "Receiving. An administrator can give it in Settings → Users.");
         }
 
@@ -662,7 +662,7 @@ internal sealed class PurchaseOrderEditor(
         var all = await schemes.GetAllAsync(cancellationToken);
         var scheme = typed.TaxingSchemeId is { } id
             ? all.FirstOrDefault(t => t.Id == id && (t.IsActive || t.Id == storedSchemeId))
-                ?? throw new BusinessRuleException("That taxing scheme isn't in use any more. Select another.")
+                ?? throw new BusinessRuleException("That taxing scheme is no longer in use. Select another.")
             : vat == VatType.NoVat ? null : await SupplierSchemeAsync(typed.SupplierId, all, cancellationToken);
         if (vat == VatType.NoVat && scheme is { Rate: > 0m })
         {
@@ -671,7 +671,7 @@ internal sealed class PurchaseOrderEditor(
 
         if (vat == VatType.Inclusive && scheme is null)
         {
-            throw new BusinessRuleException("Prices with VAT in them need a taxing scheme that says its rate. Select one.");
+            throw new BusinessRuleException("VAT-inclusive prices need a taxing scheme that says its rate. Select one.");
         }
 
         (typed.TaxingSchemeId, typed.TaxName, typed.TaxRate) = (scheme?.Id, scheme?.TaxName ?? string.Empty, scheme?.Rate ?? 0m);
@@ -684,7 +684,7 @@ internal sealed class PurchaseOrderEditor(
         if (locationId is { } id && id != storedLocationId
             && !(await locations.GetAllAsync(cancellationToken)).Any(l => l.Id == id && l.IsActive))
         {
-            throw new BusinessRuleException("That location isn't in use any more. Select another to receive into.");
+            throw new BusinessRuleException("That location is no longer in use. Select another to receive into.");
         }
     }
 

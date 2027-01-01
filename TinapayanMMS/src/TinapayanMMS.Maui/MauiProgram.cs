@@ -101,7 +101,7 @@ public static class MauiProgram
             // (Server__Address, as a check against a scratch server sets it) over them.
             // The configuration reads the stream as it's added, so it can go straight after.
             using (var settings = typeof(MauiProgram).Assembly.GetManifestResourceStream("appsettings.json")
-                ?? throw new InvalidOperationException("The app's appsettings.json isn't built into it."))
+                ?? throw new InvalidOperationException("The application's appsettings.json is not built into it."))
             using (var copy = new MemoryStream())
             {
                 settings.CopyTo(copy);
@@ -140,13 +140,13 @@ public static class MauiProgram
         }
         catch (Exception ex)
         {
-            Log.Fatal(ex, "The app stopped because of an error at startup");
+            Log.Fatal(ex, "The application stopped because of an error at startup");
             Log.CloseAndFlush();
 
             // A MAUI app that throws as it starts just disappears: say why, and where the details are.
             StartupMessage.ShowError(
                 "TinapayanMMS",
-                $"TinapayanMMS couldn't start: {Failure.FirstLine(ex.Message)}{Environment.NewLine}{Environment.NewLine}"
+                $"TinapayanMMS could not start: {Failure.FirstLine(ex.Message)}{Environment.NewLine}{Environment.NewLine}"
                 + $"The details are in its log, in {Path.Combine(DataFolder, "logs")}.");
             throw;
         }
@@ -172,7 +172,7 @@ public static class MauiProgram
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Couldn't sign in as {User} for a check", userName);
+            Log.Error(ex, "Could not sign in as {User} for a check", userName);
         }
     }
 #endif
@@ -184,7 +184,7 @@ public static class MauiProgram
             ?? Environment.GetEnvironmentVariable("SYNCFUSION_LICENSE_KEY");
         if (string.IsNullOrWhiteSpace(key))
         {
-            Log.Error("No Syncfusion licence key: it wasn't built into the app, and SYNCFUSION_LICENSE_KEY isn't set");
+            Log.Error("No Syncfusion licence key: it was not built into the application, and SYNCFUSION_LICENSE_KEY is not set");
             return;
         }
 

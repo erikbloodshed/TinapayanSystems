@@ -66,7 +66,7 @@ public class ReorderStockTests
         await page.InvokeAsync(() => page.FindAll(".reorder-lines tbody input[type=checkbox]")[0].ClickAsync(new()));
 
         state.Rows.Select(r => (r.IsPicked, r.Quantity)).Should().Equal((false, 12m), (false, 6m));
-        Make().HasAttribute("disabled").Should().BeTrue("nothing is ticked");
+        Make().HasAttribute("disabled").Should().BeTrue("nothing is selected");
     }
 
     /// <summary>Another PC's receipt or transfer has the items read again, often while someone types a quantity.</summary>

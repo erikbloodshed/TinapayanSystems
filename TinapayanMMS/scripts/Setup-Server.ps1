@@ -10,7 +10,7 @@
       1. Runs Setup-Database.ps1 for the role tinapayanmms, its password going in the service's own password file,
          %ProgramData%\TinapayanMMS\Server\pgpass.conf, and writes the server's settings beside it (server.json): the
          database's connection, which names that file, and PostgreSQL's port when it isn't 5432. The database is
-         tinapayan, which the shop's apps share, each in its own section (the repository's docs/adr/0004): where MMS had
+         tinapayan, which the business's apps share, each in its own section (the repository's docs/adr/0004): where MMS had
          one to itself, tinapayanmms, MMS Server moves the data in as it next starts. A postgres password given
          is kept for the next time, as setup keeps the one it makes (%ProgramData%\Tinapayan\Postgres\pgpass.conf,
          for administrators alone, the repository's docs/adr/0003), so it's never asked again on this PC.
@@ -33,7 +33,7 @@
     The port MMS Server listens on. Defaults to 5292.
 
 .PARAMETER Database
-    The database MMS Server keeps the shop's data in. Defaults to tinapayan, the one the shop's apps share.
+    The database MMS Server keeps the business's data in. Defaults to tinapayan, the one the business's apps share.
 
 .PARAMETER PostgresBin
     PostgreSQL's bin folder, with psql. Defaults to PostgreSQL 19's.
@@ -112,7 +112,7 @@ if (-not (Test-Path -LiteralPath $installKey)) { New-Item -Path $installKey | Ou
 New-ItemProperty -LiteralPath $installKey -Name ServerConfigured -PropertyType DWord -Value 1 -Force | Out-Null
 
 # The postgres password given, kept for the next setup, as setup keeps the one it makes: for administrators and SYSTEM
-# alone, its line for any port (this PC has one PostgreSQL 19), so no setup of the shop's apps asks for it again. A folder there someone else made is
+# alone, its line for any port (this PC has one PostgreSQL 19), so no setup of the business's apps asks for it again. A folder there someone else made is
 # taken away first, as anyone may make one in ProgramData.
 if ($PostgresPassword) {
     $shops = Join-Path $env:ProgramData 'Tinapayan'
@@ -150,7 +150,7 @@ $fingerprint = & $ServerExe --fingerprint "--Server:DataFolder=$folder"
 if ($LASTEXITCODE) { throw "MMS Server couldn't make its certificate ($LASTEXITCODE)." }
 New-ItemProperty -LiteralPath $installKey -Name ServerCertificateFingerprint -PropertyType String -Value "$fingerprint".Trim() -Force | Out-Null
 
-# 4. The firewall rules: the server's port, from the shop's own network only, TCP for HTTPS and UDP for setup's question.
+# 4. The firewall rules: the server's port, from the business's own network only, TCP for HTTPS and UDP for setup's question.
 #    Setup makes ones of the same display names, which are kept.
 if (-not (Get-NetFirewallRule -Name $serviceName -ErrorAction SilentlyContinue) -and
     -not (Get-NetFirewallRule -DisplayName 'TinapayanMMS Server' -ErrorAction SilentlyContinue)) {

@@ -38,7 +38,7 @@ public sealed class User
     public DateTime? UpdatedAt { get; set; }
 
     /// <summary>
-    /// Where their new forms start (Settings → My Account), ahead of the shop's default location; null for the shop's.
+    /// Where their new forms start (Settings → My Account), ahead of the business's default location; null for the business's.
     /// Cleared when the location is deleted.
     /// </summary>
     public int? DefaultLocationId { get; set; }

@@ -78,8 +78,8 @@ public class StockReturnEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         (await UseCase<IReportQueries>(keeper).PurchaseOrderStatusAsync(new(2000, 1, 1), new(2100, 1, 1), Cancellation)).Single()
             .Should().Match<OrderStatusRow>(r => r.Received == 50m && r.Returned == 20m);
         changes.Published.Skip(before).Should().Contain([(ChangeArea.Returns, id), (ChangeArea.PurchaseOrders, came.FormId), (ChangeArea.Stock, 0), (ChangeArea.Items, w.Flour)]);
-        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("RTN-2026-0001 is returned, so it doesn't change: reopen it first.");
-        await again.Should().ThrowAsync<BusinessRuleException>().WithMessage("RTN-2026-0001 is returned, so it doesn't change: reopen it first.");
+        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("RTN-2026-0001 is returned, so it does not change: reopen it first.");
+        await again.Should().ThrowAsync<BusinessRuleException>().WithMessage("RTN-2026-0001 is returned, so it does not change: reopen it first.");
     }
 
     [Test]
@@ -143,7 +143,7 @@ public class StockReturnEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         mt = await UseCase<IMaterialTransferQueries>(keeper).GetAsync(transfer, Cancellation);
         var lowered = () => UseCase<IMaterialTransferEditor>(keeper).TransferAsync(
             new(mt with { Lines = [mt.Lines.Single() with { Quantity = 5m }] }, mt.UpdatedAt), Cancellation);
-        await lowered.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1 can't come down to less than came back of it on RTN-2026-0001: lower the return first.");
+        await lowered.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1 cannot come down to less than was returned of it on RTN-2026-0001: lower the return first.");
         (await Get(w, id)).Status.Should().Be(ReturnStatus.Returned);
     }
 
@@ -170,7 +170,7 @@ public class StockReturnEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         var takenOff = () => transfers.TransferAsync(new(mt, mt.UpdatedAt), Cancellation);
 
         (await OnHandAsync(w)).Should().Be(48m, "the 5 kg went, and 3 came back");
-        await takenOff.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1 is on RTN-2026-0001: take it off there first.");
+        await takenOff.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1 is on RTN-2026-0001: remove it there first.");
     }
 
     [Test]
@@ -189,7 +189,7 @@ public class StockReturnEditorTests(DatabaseFixture fixture) : PersistenceTestBa
         var deleted = async () => await Editor(w).DeleteAsync(new(id, (await Get(w, id)).UpdatedAt), Cancellation);
 
         await moved.Should().ThrowAsync<BusinessRuleException>().WithMessage("RTN-2026-0002 has moved stock, so where it goes, and who to, stay.");
-        await deleted.Should().ThrowAsync<BusinessRuleException>().WithMessage("RTN-2026-0002 has moved stock, so it's kept.*");
+        await deleted.Should().ThrowAsync<BusinessRuleException>().WithMessage("RTN-2026-0002 has moved stock, so it is kept.*");
         await Editor(w).DeleteAsync(new(draft, (await Get(w, draft)).UpdatedAt), Cancellation);
         (await UseCase<IStockReturnQueries>(keeper).ListAsync(Cancellation)).Select(r => r.Number).Should().Equal("RTN-2026-0002");
     }

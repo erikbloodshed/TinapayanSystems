@@ -42,7 +42,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         var posted = await UseCase<IStockAdjustmentQueries>(keeper).GetAsync(id, Cancellation);
         var deleting = () => editor.DeleteAsync(id, Cancellation);
 
-        await noReason.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: pick why it was wasted.");
+        await noReason.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: select why it was wasted.");
         await viewOnly.Should().ThrowAsync<NoRightException>();
         await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("WR-2026-0001 is numbered, so it stays on record.");
         (id, stockBefore).Should().Be((draft, 30m), "a draft takes nothing out of stock");
@@ -94,7 +94,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         })));
 
         outcomes.Count(o => o is null).Should().Be(1, "the second waits for the first, then finds it posted");
-        outcomes.Single(o => o is not null).Should().Be("WR-2026-0001 is posted, so it can't change.");
+        outcomes.Single(o => o is not null).Should().Be("WR-2026-0001 is posted, so it cannot change.");
         (await TotalAsync(w)).Should().Be(20m, "10 kg went out once");
     }
 
@@ -147,8 +147,8 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
             Adjustment(0, [new StockAdjustmentLineDetail(w.Flour, w.Chiller, "C1", 0m, 6m, null)]), Cancellation);
         await editor.PostAsync(Adjustment(0, [down]), Cancellation);
 
-        await up.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour isn't stocked, so no stock of it comes in*");
-        await newPlace.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour isn't stocked, so no stock of it comes in*");
+        await up.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour is not stocked, so no stock of it is received*");
+        await newPlace.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour is not stocked, so no stock of it is received*");
         (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(26m);
     }
 
@@ -254,7 +254,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         await uncounted.Should().ThrowAsync<BusinessRuleException>().WithMessage("Type what was counted on at least one line.");
         await sheets.CompleteAsync(Sheet(id, saved.UpdatedAt, saved.Lines), Cancellation);
         var late = () => sheets.SaveAsync(Sheet(id, null, [warehouse]), Cancellation);
-        await late.Should().ThrowAsync<BusinessRuleException>().WithMessage("CS-2026-0001 is completed, so it doesn't change: reopen it first.");
+        await late.Should().ThrowAsync<BusinessRuleException>().WithMessage("CS-2026-0001 is completed, so it does not change: reopen it first.");
         (await TotalAsync(w)).Should().Be(33m, "the line taken off moves nothing");
 
         Task<CountSheetDetail> SheetAsync() => UseCase<ICountSheetQueries>(keeper).GetAsync(id, Cancellation);
@@ -277,15 +277,15 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         var notCountedYet = Sheet(0, null, [counted]);
         notCountedYet = notCountedYet with { Sheet = notCountedYet.Sheet with { CountedOn = today.AddDays(2) } };
         var tooSoon = () => sheets.CompleteAsync(notCountedYet, Cancellation);
-        await early.Should().ThrowAsync<BusinessRuleException>().WithMessage("Date Completed can't be before Counted, Dec 9, 2026.");
-        await late.Should().ThrowAsync<BusinessRuleException>().WithMessage("Date Completed can't be after today, *");
-        await tooSoon.Should().ThrowAsync<BusinessRuleException>().WithMessage("Date Completed can't be before Counted, *");
+        await early.Should().ThrowAsync<BusinessRuleException>().WithMessage("Date Completed cannot be before Counted, Dec 9, 2026.");
+        await late.Should().ThrowAsync<BusinessRuleException>().WithMessage("Date Completed cannot be after today, *");
+        await tooSoon.Should().ThrowAsync<BusinessRuleException>().WithMessage("Date Completed cannot be before Counted, *");
         await sheets.CompleteAsync(On(id, saved.UpdatedAt, Today.AddDays(2)), Cancellation);
         var blank = await sheets.CompleteAsync(Sheet(0, null, [counted with { Snapshot = 28m }]), Cancellation);
         var dropped = await sheets.SaveAsync(On(0, null, Today), Cancellation);
         await sheets.CancelAsync(new CountSheetStep(dropped, (await SheetAsync(dropped)).UpdatedAt), Cancellation);
 
-        saved.CompletedOn.Should().Be(Today.AddDays(1), "it's kept while the count goes on");
+        saved.CompletedOn.Should().Be(Today.AddDays(1), "it is kept while the count goes on");
         var done = await SheetAsync(id);
         (done.CompletedOn, DateOnly.FromDateTime(done.CompletedAt!.Value)).Should().Be((Today.AddDays(2), today));
         (await SheetAsync(blank)).CompletedOn.Should().Be(today);
@@ -368,7 +368,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         var line = new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", 30m, 28m);
         var id = await sheets.CompleteAsync(Sheet(0, null, [line]), Cancellation);
         var locked = () => sheets.CancelAsync(new(id, null), Cancellation);
-        await locked.Should().ThrowAsync<BusinessRuleException>().WithMessage("CS-2026-0001 is completed, so it can't be cancelled.");
+        await locked.Should().ThrowAsync<BusinessRuleException>().WithMessage("CS-2026-0001 is completed, so it cannot be cancelled.");
 
         await StepAsync(sheets.ReopenAsync);
         await StepAsync(sheets.CancelAsync);
@@ -444,7 +444,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         await transfers.PostAsync(Transfer(draft, line), Cancellation);
         var deleting = () => transfers.DeleteAsync(draft, Cancellation);
 
-        await samePlace.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: it goes to the place it's already at*");
+        await samePlace.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: it goes to the place it is already at*");
         await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("A posted transfer never changes*");
         (await UseCase<IStockTransferQueries>(keeper).ListAsync(Cancellation)).Single().Number.Should().Be("ST-2026-0001");
         (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Places.Select(p => (p.Place, p.Quantity))
@@ -525,7 +525,7 @@ public class StockControlEditorTests(DatabaseFixture fixture) : PersistenceTestB
         (line.Snapshot, line.UnitId, line.UomFactor, line.Counted).Should().Be((90m, sack, 25m, null));
         (counted.Lines.Single() with { Snapshot = null }).Should().Be(
             new CountSheetLineDetail(w.Flour, Location.WarehouseId, "A1", null, 82.5m, sack, 25m, 3m, 7.5m), "3 of the 25 kg sacks it started with, whatever total came with them");
-        blank.Lines.Single().Counted.Should().BeNull("with neither typed it isn't counted");
+        blank.Lines.Single().Counted.Should().BeNull("with neither typed it is not counted");
         (done.Counted, done.Packs, done.Loose).Should().Be((82.5m, 3m, 7.5m));
         (await TotalAsync(w)).Should().Be(82.5m);
 

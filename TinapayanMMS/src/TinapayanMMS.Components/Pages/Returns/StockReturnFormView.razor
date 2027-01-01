@@ -60,7 +60,7 @@
             <Facts>
                 <Fact Label="Return #" Value="@(State!.Number ?? "Given on saving")" />
                 <Fact Label="Status" Value="@State!.StatusText" Tone="State!.StatusTone" />
-                <Fact Label="Typed In By" Value="@State!.RaisedText" />
+                <Fact Label="Encoded By" Value="@State!.RaisedText" />
             </Facts>
         </FormHeader>
     </section>
@@ -133,8 +133,8 @@
 
     public StockReturnFormView()
     {
-        _received = SourceColumn("Received", "What came on the supplier's purchase orders, with what's left of it to send back.");
-        _transferred = SourceColumn("Transferred", "What the department's transfers took, with what's left of it to bring back.");
+        _received = SourceColumn("Received", "What was received on the supplier's purchase orders, with the balance that can be returned.");
+        _transferred = SourceColumn("Transferred", "What the department's transfers issued, with the balance that can be returned.");
         _quantity = new("Quantity", l => l.Quantity)
         {
             CssClass = "col-number", IsNumber = true, Format = "#,0.####", Excel = l => l.Quantity is { } quantity ? ExportTableButton.QuantityCell(quantity) : null,
@@ -146,8 +146,8 @@
             CssClass = "col-unit", Tooltip = "Standard unit",
             Show = row => @<span class="muted">@State!.UnitOf(row)</span>,
         };
-        _from = PlaceColumn("Where it goes from: where it came in, to start with.");
-        _backTo = PlaceColumn("Where it comes back to: where it left, to start with.");
+        _from = PlaceColumn("Source; by default, where it was received.");
+        _backTo = PlaceColumn("Destination; by default, where it was issued from.");
         _sublocation = new("Sublocation", l => l.Sublocation)
         {
             CssClass = "col-sublocation",

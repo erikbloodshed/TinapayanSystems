@@ -141,7 +141,7 @@ public class LiveChangesTests(DatabaseFixture fixture) : WireTestBase(fixture)
                 catch (OperationCanceledException) when (cut.IsCancellationRequested)
                 {
                     Interlocked.Increment(ref network._refused);
-                    throw new HttpRequestException("The server can't be reached.");
+                    throw new HttpRequestException("The server cannot be reached.");
                 }
             }
         }

@@ -151,7 +151,7 @@ public abstract class StockAdjustmentsState : RecordViewState<StockAdjustmentFor
     }
 
     internal Task DeleteAsync(int id, StockAdjustmentForm? asker) =>
-        DeleteRecordAsync(id, asker, "Delete this draft? This can't be undone.", () => _editor.DeleteAsync(id, CancellationToken.None));
+        DeleteRecordAsync(id, asker, "Delete this draft? This cannot be undone.", () => _editor.DeleteAsync(id, CancellationToken.None));
 
     int? IFormsListHost.ShowingId => Form?.SelectedId;
 

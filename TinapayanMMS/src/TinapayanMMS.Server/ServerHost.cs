@@ -23,7 +23,7 @@ namespace TinapayanMMS.Server;
 /// </summary>
 public static class ServerHost
 {
-    /// <summary>The shop's server folder, where Setup-Server.ps1 puts the service's settings, password file and certificate.</summary>
+    /// <summary>The business's server folder, where Setup-Server.ps1 puts the service's settings, password file and certificate.</summary>
     public static string ServiceDataFolder { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TinapayanMMS", "Server");
 
@@ -37,7 +37,7 @@ public static class ServerHost
     /// <summary>
     /// Where the backups go: Backups:Folder, or else beside the data folder, so the service's are
     /// %ProgramData%\TinapayanMMS\Backups, which only the service and administrators can reach (Setup-Server.ps1), and a
-    /// server run by hand keeps its own in the developer's folder, apart from the shop's.
+    /// server run by hand keeps its own in the developer's folder, apart from the business's.
     /// </summary>
     public static string BackupsFolder(IConfiguration configuration) =>
         configuration["Backups:Folder"] ?? Path.GetFullPath(Path.Combine(DataFolder(configuration), "..", "Backups"));
@@ -84,7 +84,7 @@ public static class ServerHost
 
         // The PC's own settings, which Setup-Server.ps1 writes beside the certificate: the database's connection, with the
         // service's own password file. A run given its data folder (setup's, or a test copy of the server, docs/adr/0031)
-        // reads that folder's, never the shop's.
+        // reads that folder's, never the business's.
         var givenDataFolder = new ConfigurationBuilder().AddEnvironmentVariables().AddCommandLine(settings).Build()["Server:DataFolder"];
         builder.Configuration.AddJsonFile(Path.Combine(givenDataFolder ?? ServiceDataFolder, "server.json"), optional: true);
 
@@ -123,7 +123,7 @@ public static class ServerHost
         services.AddSignalR().AddJsonProtocol(json => json.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
         services.AddSingleton<IChangeFeed, HubChangeFeed>();
 
-        // Setup's question on the shop's network, answered by the service (docs/adr/0030).
+        // Setup's question on the business's network, answered by the service (docs/adr/0030).
         services.AddSingleton<DiscoveryResponder>();
         services.AddHostedService(provider => provider.GetRequiredService<DiscoveryResponder>());
 

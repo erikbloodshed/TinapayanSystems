@@ -37,7 +37,7 @@ public class SupplierEditorTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         var saving = () => editor.SaveAsync(new SupplierSaveRequest(New("MILLS CO"), null), Cancellation);
 
-        await saving.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a supplier named Mills Co.");
+        await saving.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a supplier named Mills Co.");
     }
 
     [Test]

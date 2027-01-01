@@ -52,7 +52,7 @@ public sealed class VimKeysState(IViewStateStore viewState, SettingsSections set
         var choices = FormPrints.Of((screen as IShownForm)?.ShownForm, DateTime.Now);
         if (choices.Count == 0)
         {
-            return new VimCommandResult("There's no form open to print here.");
+            return new VimCommandResult("There is no form open to print here.");
         }
 
         printDialog.Show(choices);

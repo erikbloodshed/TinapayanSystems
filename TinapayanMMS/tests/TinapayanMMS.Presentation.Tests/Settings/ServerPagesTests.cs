@@ -29,7 +29,7 @@ public class ServerPagesTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         (state.ResetWord, state.ResetPassword) = ("RESET", "not it at all");
         await state.ResetCommand.ExecuteAsync();
-        (state.ErrorMessage, state.ResetWord, state.ResetPassword).Should().Be(("Your password isn't right.", "RESET", ""));
+        (state.ErrorMessage, state.ResetWord, state.ResetPassword).Should().Be(("Your password is incorrect.", "RESET", ""));
         (await UseCase<IUnitOfMeasureEditor>(services).GetAllAsync(Cancellation)).Should().ContainSingle("nothing is reset");
 
         state.ResetPassword = TestPassword;
@@ -52,7 +52,7 @@ public class ServerPagesTests(DatabaseFixture fixture) : PersistenceTestBase(fix
 
         state.CopyFolder = @"E:\MMS";
         await state.LoadCommand.ExecuteAsync();
-        state.CopyFolder.Should().Be(@"E:\MMS", "what's being typed stays as the server's news comes in");
+        state.CopyFolder.Should().Be(@"E:\MMS", "what is being typed stays as the server's news comes in");
         await state.SaveCopyFolderCommand.ExecuteAsync();
         state.ErrorMessage.Should().BeNull();
         state.SuccessMessage.Should().Contain(@"copied to E:\MMS");

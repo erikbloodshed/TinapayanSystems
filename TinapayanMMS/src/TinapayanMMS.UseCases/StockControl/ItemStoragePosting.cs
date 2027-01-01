@@ -20,7 +20,7 @@ internal sealed class ItemStoragePosting(StockAdjustmentEditor adjustments, ILoc
 
     public static string TwiceText(string place) => $"{place} is on two rows of Storage. Type each place's quantity on one row.";
 
-    public const string BelowZeroText = "A Storage quantity can't be below 0. Type how much is there, or remove the row.";
+    public const string BelowZeroText = "A Storage quantity cannot be below 0. Type how much is there, or remove the row.";
 
     public static string NotStockedText(string name) =>
         $"{name} is non-stocked, so no stock of it is kept at any place. Make it stocked to change its Storage, or undo the changes typed there.";
@@ -63,7 +63,7 @@ internal sealed class ItemStoragePosting(StockAdjustmentEditor adjustments, ILoc
 
         if (places.Exists(p => !names.ContainsKey(p.LocationId)))
         {
-            throw new BusinessRuleException("A Storage row's location isn't there any more. Select it again.");
+            throw new BusinessRuleException("A Storage row's location no longer exists. Select it again.");
         }
 
         if (places.Find(p => p.Sublocation.Length > Domain.Entities.Sublocation.NameMaxLength) is { LocationId: > 0 } tooLong)

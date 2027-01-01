@@ -6,7 +6,7 @@ namespace TinapayanMMS.Infrastructure.Repositories;
 
 /// <summary>
 /// Stock as the screens read it: an item's stock by place (docs/adr/0049), and its movements. A place shows while its level
-/// isn't 0, so stock that's gone negative is never out of sight; where the shop allows negative stock (Settings → Stock and
+/// isn't 0, so stock that's gone negative is never out of sight; where the business allows negative stock (Settings → Stock and
 /// Purchasing, docs/adr/0022) one at 0 shows too, so a material transfer can take from a place whose receipt isn't typed in yet.
 /// </summary>
 public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContextFactory) : IStockReads
@@ -118,7 +118,7 @@ public sealed class StockReads(IDbContextFactory<TinapayanMMSDbContext> dbContex
         return await dbContext.StockLevels.AnyAsync(l => l.LocationId == locationId && l.Quantity != 0, cancellationToken);
     }
 
-    // Whether the shop allows negative stock, which widens what a list of places shows. No row reads as the default, which is off.
+    // Whether the business allows negative stock, which widens what a list of places shows. No row reads as the default, which is off.
     private static async Task<bool> AllowsNegativeAsync(TinapayanMMSDbContext dbContext, CancellationToken cancellationToken) =>
         await dbContext.StoresSettings.AsNoTracking().Select(s => s.AllowsNegativeStock).SingleOrDefaultAsync(cancellationToken);
 

@@ -2,7 +2,7 @@
 @inherits ScreenBase<PrintingState>
 
 @* How printouts are laid out, kept by MMS Server for every PC (PrintSettings): the paper, which way up and the margins;
-   then what's on each printout: the shop's heading and the note at each page's foot, and the type's size. Every form's
+   then what's on each printout: the business's heading and the note at each page's foot, and the type's size. Every form's
    slip and every report's printout, printed or exported to PDF, use it; one Save, at the foot, keeps both cards. *@
 <div class="card-wrap">
     <section class="card fixed-card">
@@ -27,17 +27,17 @@
     <section class="card fixed-card">
         <h2 class="section-header">On Each Printout</h2>
 
-        <FormRow Label="Shop Name" For="shop-name">
-            <TextField ID="shop-name" @bind-Value="State!.EditingShopName" />
+        <FormRow Label="Business Name" For="business-name">
+            <TextField ID="business-name" @bind-Value="State!.EditingShopName" />
         </FormRow>
-        <FormRow Label="Address Line" For="shop-address">
-            <TextField ID="shop-address" @bind-Value="State!.EditingShopAddress" Tooltip="Address or phone" />
+        <FormRow Label="Address Line" For="business-address">
+            <TextField ID="business-address" @bind-Value="State!.EditingShopAddress" Tooltip="Address or phone" />
         </FormRow>
         <FormRow Label="Logo">
             <div class="print-logo-row">
                 @if (State!.LogoSource is { } logo)
                 {
-                    <img class="print-logo-preview" src="@logo" alt="The shop's logo" />
+                    <img class="print-logo-preview" src="@logo" alt="The business's logo" />
                 }
                 else
                 {

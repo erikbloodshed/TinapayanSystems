@@ -61,7 +61,7 @@ public class SignInStateTests
     public Task A_refused_sign_in_keeps_the_window_locked_and_says_why() => UiThread.RunAsync(async () =>
     {
         var (state, appLock, _, server) = Make();
-        server.Refusal = "That user name and password don't match an active user.";
+        server.Refusal = "That user name and password do not match an active user.";
         await state.LoadCommand.ExecuteAsync();
         (state.UserName, state.Password) = ("ana", "wrong one");
 
@@ -107,7 +107,7 @@ public class SignInStateTests
     public Task A_server_of_another_version_is_said_in_its_words_until_the_two_are_the_same() => UiThread.RunAsync(async () =>
     {
         var (state, appLock, _, server) = Make();
-        server.OtherVersion = "This PC has TinapayanMMS 1.0.99, and MMS Server is 1.0.205.";
+        server.OtherVersion = "This computer has TinapayanMMS 1.0.99, and MMS Server is 1.0.205.";
 
         await state.LoadCommand.ExecuteAsync();
         state.Step.Should().Be(SignInStep.OtherVersion);
@@ -128,14 +128,14 @@ public class SignInStateTests
         (state.UserName, state.Password) = ("ana", "correct horse");
         await state.SignInCommand.ExecuteAsync();
         appLock.Lock();
-        server.OtherVersion = "This PC has TinapayanMMS 1.0.99, and MMS Server is 1.0.205.";
+        server.OtherVersion = "This computer has TinapayanMMS 1.0.99, and MMS Server is 1.0.205.";
 
         await state.LoadCommand.ExecuteAsync();
         (state.Step, state.UserName, state.ErrorMessage).Should().Be((SignInStep.Unlock, "ana", server.OtherVersion));
 
         state.Password = "correct horse";
         await state.SignInCommand.ExecuteAsync();
-        appLock.IsLocked.Should().BeFalse("what was typed is there to be read, though it can't be saved");
+        appLock.IsLocked.Should().BeFalse("what was typed is there to be read, though it cannot be saved");
     });
 
     [Test]
@@ -143,7 +143,7 @@ public class SignInStateTests
     {
         var (state, appLock, current, server) = Make();
         await state.LoadCommand.ExecuteAsync();
-        server.OtherVersion = "This PC has TinapayanMMS 1.0.99, and MMS Server is 1.0.205.";
+        server.OtherVersion = "This computer has TinapayanMMS 1.0.99, and MMS Server is 1.0.205.";
         (state.UserName, state.Password) = ("ana", "correct horse");
 
         await state.SignInCommand.ExecuteAsync();
@@ -161,7 +161,7 @@ public class SignInStateTests
         await state.SignInCommand.ExecuteAsync();
         appLock.Lock();
         await state.LoadCommand.ExecuteAsync();
-        server.OtherVersion = "This PC has TinapayanMMS 1.0.99, and MMS Server is 1.0.205.";
+        server.OtherVersion = "This computer has TinapayanMMS 1.0.99, and MMS Server is 1.0.205.";
 
         await state.SwitchUserCommand.ExecuteAsync();
 

@@ -49,7 +49,7 @@ public interface IStockTransferEditor
 /// <inheritdoc cref="IStockTransferQueries"/>
 internal sealed class StockTransferQueries(IStockTransferRepository transfers, IUserRepository users, ICurrentUser current) : IStockTransferQueries
 {
-    public const string GoneText = "That transfer isn't there any more. It may have been deleted on another PC.";
+    public const string GoneText = "That transfer no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<StockTransferSummary>> ListAsync(CancellationToken cancellationToken)
     {
@@ -171,7 +171,7 @@ internal sealed class StockTransferEditor(
 
             if (!active.Contains(line.ToLocationId))
             {
-                throw new BusinessRuleException($"Line {line.SortOrder}: that location isn't in use. Select another.");
+                throw new BusinessRuleException($"Line {line.SortOrder}: that location is not in use. Select another.");
             }
         }
 

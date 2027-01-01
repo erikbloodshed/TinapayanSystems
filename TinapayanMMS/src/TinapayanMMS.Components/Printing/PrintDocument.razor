@@ -4,7 +4,7 @@
 @inject PrintPage PageSetup
 @inject IJSRuntime JS
 
-@* A printout as a document the browser prints: the shop's heading, the title, the form's particulars two to a row, its
+@* A printout as a document the browser prints: the business's heading, the title, the form's particulars two to a row, its
    tables and the lines to sign, on Settings → Printing's page (PrintPage): the paper's size and margins, and the note at
    each page's foot, for @page; the sheet's size on the screen and the type's. It's one print-sheet, which the preview
    draws as a sheet of paper; app.js works out its pages each time it's drawn and as it's printed (a table that goes on
@@ -112,7 +112,7 @@
 @code {
     [Parameter, EditorRequired] public Printout Printout { get; set; } = null!;
 
-    // The shop's name as Settings → Printing has it, or as the window's title has it before the app's own name.
+    // The business's name as Settings → Printing has it, or as the window's title has it before the app's own name.
     private string ShopName => PageSetup.Settings.ShopName ?? Shell.Title.Split(" — ")[0];
 
     // A cell: a figure at the right, a day on one line.

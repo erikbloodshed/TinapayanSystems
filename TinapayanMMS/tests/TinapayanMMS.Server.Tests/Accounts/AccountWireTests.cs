@@ -59,7 +59,7 @@ public class AccountWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
 
         var signingIn = () => On<ISignIn>(pc).SignInAsync(new SignInRequest("nobody", "whatever1", "PC"), Cancellation);
 
-        await signingIn.Should().ThrowAsync<BusinessRuleException>().WithMessage("That user name and password don't match an active user.");
+        await signingIn.Should().ThrowAsync<BusinessRuleException>().WithMessage("That user name and password do not match an active user.");
     }
 
     [Test]
@@ -79,7 +79,7 @@ public class AccountWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         var reading = () => On<IMyAccount>(line).GetAsync(Cancellation);
 
         await reading.Should().ThrowAsync<NotSignedInException>();
-        ended.Should().Be(1, "the app shows its sign-in panel");
+        ended.Should().Be(1, "the application shows its sign-in panel");
     }
 
     [Test]
@@ -136,7 +136,7 @@ public class AccountWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         var reset = On<IMasterReset>(office);
 
         var wrong = () => reset.ResetAsync(new MasterResetRequest("not it at all", "RESET"), Cancellation);
-        await wrong.Should().ThrowAsync<BusinessRuleException>().WithMessage("Your password isn't right.");
+        await wrong.Should().ThrowAsync<BusinessRuleException>().WithMessage("Your password is incorrect.");
         var file = await reset.ResetAsync(new MasterResetRequest(TestPassword, "RESET"), Cancellation);
         var bensReading = () => On<IMyAccount>(line).GetAsync(Cancellation);
 

@@ -167,7 +167,7 @@ public class StockPosterTests(DatabaseFixture fixture) : PersistenceTestBase(fix
     private static StockPosting In(int item, decimal quantity) =>
         new(StockMovementType.Receipt, item, quantity, null, A1, FormNumbers.PurchaseOrders, 1, "PO-2026-0001");
 
-    // Settings → Stock and Purchasing's negative stock (docs/adr/0022), as the shop's administrator turns it on.
+    // Settings → Stock and Purchasing's negative stock (docs/adr/0022), as the business's administrator turns it on.
     private async Task AllowNegativeStockAsync(bool allows = true)
     {
         await using var dbContext = CreateDbContext();

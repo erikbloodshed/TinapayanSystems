@@ -45,7 +45,7 @@ public class StockLinesTests
         view.FindAll($".tab-card-fill > {lines} tr.fill-row").Should().ContainSingle("empty rows go to the foot of the card");
         view.FindAll($"{lines} tr.add-row").Should().ContainSingle().Which.HasAttribute("inert").Should().BeFalse();
         Labels(view).Should().Equal("Insert Line", "Remove Line");
-        view.FindAll(".header-card [data-title='Export to Excel']").Should().ContainSingle().Which.HasAttribute("disabled").Should().BeTrue("there's no line yet");
+        view.FindAll(".header-card [data-title='Export to Excel']").Should().ContainSingle().Which.HasAttribute("disabled").Should().BeTrue("there is no line yet");
     }
 
     [Test]

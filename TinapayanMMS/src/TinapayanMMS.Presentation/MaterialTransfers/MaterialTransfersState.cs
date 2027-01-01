@@ -166,7 +166,7 @@ public sealed class MaterialTransfersState : RecordViewState<MaterialTransferFor
 
     internal Task DeleteAsync(int id, MaterialTransferForm? asker) =>
         DeleteRecordAsync(
-            id, asker, "Delete this draft transfer? This can't be undone.",
+            id, asker, "Delete this draft transfer? This cannot be undone.",
             () => _transferring.Editor.DeleteAsync(
                 asker is { EditingId: var opened } && opened == id ? asker.DeleteStep : new MaterialTransferStep(id, SavedVersionRules.OpenedAs(Summaries.FirstOrDefault(t => t.Id == id)?.UpdatedAt)),
                 CancellationToken.None));

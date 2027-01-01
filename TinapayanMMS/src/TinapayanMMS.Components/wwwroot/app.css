@@ -1,4 +1,4 @@
-/* TinapayanMMS's own over the look the shop's apps share (Tinapayan.Shared.Components' base.css, linked before this): its accent,
+/* TinapayanMMS's own over the look the business's apps share (Tinapayan.Shared.Components' base.css, linked before this): its accent,
    Catppuccin Latte's Mauve, and the styles of its own screens. The theme writes most of its colours out rather than deriving
    them from --color-sf-primary, so each is set here. */
 
@@ -329,7 +329,7 @@ textarea.e-input::placeholder,
 
 /* ---- The Vim keys (Settings → Keyboard; wwwroot/vim.js). ---- */
 
-/* ---- Settings: MMS's own pages, over the two panes the shop's apps share (base.css). ---- */
+/* ---- Settings: MMS's own pages, over the two panes the business's apps share (base.css). ---- */
 
 /* A key made has the rest of its card. */
 .settings-tab-page .form-row:has(#app-key-made) {

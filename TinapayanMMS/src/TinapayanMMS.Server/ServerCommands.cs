@@ -4,7 +4,7 @@ namespace TinapayanMMS.Server;
 
 /// <summary>
 /// The commands MMS Server takes with no value (docs/plan/server.md). .NET's command line would read the argument after one as its
-/// value: setup's "--update-database --Server:DataFolder=&lt;a test copy's&gt;" lost the folder, and updated the shop's
+/// value: setup's "--update-database --Server:DataFolder=&lt;a test copy's&gt;" lost the folder, and updated the business's
 /// database instead of the test copy's.
 /// </summary>
 internal static class ServerCommands

@@ -70,7 +70,7 @@
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                Logger.Warning(exception, "Settings → Printing couldn't be read for a printout");
+                Logger.Warning(exception, "Settings → Printing could not be read for a printout");
             }
         }
 
@@ -112,7 +112,7 @@
         catch (Exception exception)
         {
             Logger.Warning(exception, "The print preview's Export to PDF failed");
-            Notices.ShowError($"The PDF wasn't saved: {exception.Message}");
+            Notices.ShowError($"The PDF was not saved: {exception.Message}");
         }
         finally
         {

@@ -35,7 +35,7 @@ public sealed class UnitsOfMeasureState(IUnitOfMeasureEditor editor, ILogger log
 
     protected override UnitOfMeasureRow CreateRow() => new();
 
-    protected override string DeleteQuestion(IReadOnlyList<string> names) => $"Delete {Listed(names)}? This can't be undone.";
+    protected override string DeleteQuestion(IReadOnlyList<string> names) => $"Delete {Listed(names)}? This cannot be undone.";
 }
 
 public sealed class CategoryRow : LookupTableRow<CategoryDetail>
@@ -58,7 +58,7 @@ public sealed class CategoriesState(ICategoryEditor editor, ILogger logger) : Lo
 
     protected override CategoryRow CreateRow() => new();
 
-    protected override string DeleteQuestion(IReadOnlyList<string> names) => $"Delete {Listed(names)}? This can't be undone.";
+    protected override string DeleteQuestion(IReadOnlyList<string> names) => $"Delete {Listed(names)}? This cannot be undone.";
 }
 
 public sealed class DepartmentRow : LookupTableRow<DepartmentDetail>
@@ -170,7 +170,7 @@ public sealed class LocationRow : LookupTableRow<LocationDetail>
 
     private bool _isDefault;
 
-    /// <summary>The shop's default location: ticking one row's unticks the others (<see cref="LocationsState.SetDefault"/>).</summary>
+    /// <summary>The business's default location: ticking one row's unticks the others (<see cref="LocationsState.SetDefault"/>).</summary>
     public bool IsDefault
     {
         get => _isDefault;
@@ -217,7 +217,7 @@ public sealed class LocationRow : LookupTableRow<LocationDetail>
 }
 
 /// <summary>
-/// Settings → Locations (docs/adr/0022). One row is the shop's default; a stored location is deleted only while nothing
+/// Settings → Locations (docs/adr/0022). One row is the business's default; a stored location is deleted only while nothing
 /// uses it (ILocationEditor).
 /// </summary>
 public sealed class LocationsState(ILocationEditor editor, ILogger logger) : LookupTableState<LocationRow, LocationDetail>(editor, logger)

@@ -15,7 +15,7 @@ public class ChangeReloadsTests
 
         notices.Change(ChangeArea.MaterialTransfers, 1);
         loads.Should().Be(0);
-        clock.IsWaiting.Should().BeFalse("the page doesn't show that");
+        clock.IsWaiting.Should().BeFalse("the page does not show that");
         notices.Change(ChangeArea.Stock, 0);
         for (var item = 1; item <= 20; item++)
         {

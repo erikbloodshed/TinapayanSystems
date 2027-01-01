@@ -149,16 +149,16 @@
             Quantity<OrderStatusRow>("Ordered", r => r.Ordered),
             Quantity<OrderStatusRow>("Received", r => r.Received),
             Quantity<OrderStatusRow>("Returned", r => r.Returned),
-            Quantity<OrderStatusRow>("To Come", r => r.Remaining),
+            Quantity<OrderStatusRow>("Outstanding", r => r.Remaining, key: "To Come"),
             new("Unit", r => r.Unit) { CssClass = "col-unit" },
         ];
     }
 
-    private static LineColumn<TRow> Quantity<TRow>(string title, Func<TRow, decimal?> quantity)
+    private static LineColumn<TRow> Quantity<TRow>(string title, Func<TRow, decimal?> quantity, string? key = null)
         where TRow : class =>
         new(title, row => quantity(row))
         {
-            CssClass = "col-quantity", IsNumber = true, Format = QuantityFormat,
+            Key = key ?? title, CssClass = "col-quantity", IsNumber = true, Format = QuantityFormat,
             Excel = row => quantity(row) is { } value ? ExportTableButton.QuantityCell(value) : null,
         };
 
@@ -231,7 +231,7 @@
         catch (Exception exception)
         {
             PrintLogger.Warning(exception, "Printing the {Report} report failed", title);
-            PrintNotices.ShowError($"{title} couldn't be printed: {exception.Message}");
+            PrintNotices.ShowError($"{title} could not be printed: {exception.Message}");
         }
     }
 

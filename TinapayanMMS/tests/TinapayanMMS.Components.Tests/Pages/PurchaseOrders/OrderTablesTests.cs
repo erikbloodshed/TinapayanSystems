@@ -110,7 +110,7 @@ public class OrderTablesTests
             });
         }
 
-        form.CanReceive.Should().BeFalse("it isn't saved yet");
+        form.CanReceive.Should().BeFalse("it is not saved yet");
         var tab = context.Render<PurchaseOrderReceiveTab>(p => p.Add(t => t.State, form));
 
         tab.FindAll(".receipt-lines input").Should().BeEmpty();

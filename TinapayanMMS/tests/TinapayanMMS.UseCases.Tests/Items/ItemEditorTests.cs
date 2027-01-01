@@ -112,7 +112,7 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
 
         var sameName = () => editor.SaveAsync(new ItemSaveRequest(New("FLOUR", kg), null), Cancellation);
 
-        await sameName.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already an item named Flour.*");
+        await sameName.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already an item named Flour.*");
     }
 
     [Test]
@@ -140,7 +140,7 @@ public class ItemEditorTests(DatabaseFixture fixture) : PersistenceTestBase(fixt
         var stale = () => editor.SaveAsync(new ItemSaveRequest(opened with { Remarks = "x" }, opened.UpdatedAt), Cancellation);
 
         await stale.Should().ThrowAsync<SavedSinceException>();
-        (await UseCase<IItemQueries>(services).GetAsync(id, Cancellation)).RmsMaterialId.Should().BeNull("the form never sets the link, so it's kept as stored");
+        (await UseCase<IItemQueries>(services).GetAsync(id, Cancellation)).RmsMaterialId.Should().BeNull("the form never sets the link, so it is kept as stored");
     }
 
     [Test]

@@ -26,7 +26,7 @@ public class InstallPlanTests
         InstallPlanRules.Heading(SetupAction.Repair, Machines.InstalledServer).Should().Be("Repairing TinapayanMMS 1.0.33");
         InstallPlanRules.Heading(SetupAction.Uninstall, Machines.InstalledServer).Should().Be("Removing TinapayanMMS 1.0.33",
             "an uninstall headed \"Installing\" reads as the wrong thing happening");
-        InstallPlanRules.Heading(SetupAction.RemoveServer, Machines.InstalledServer).Should().Be("Taking MMS Server off this PC");
+        InstallPlanRules.Heading(SetupAction.RemoveServer, Machines.InstalledServer).Should().Be("Removing MMS Server from this computer");
     }
 
     [Test]
@@ -75,7 +75,7 @@ public class InstallPlanTests
             StepKind.CacheSetup, StepKind.StageFiles, StepKind.StopService, StepKind.Service, StepKind.MakeSection, StepKind.CopyDatabase, StepKind.UpdateDatabase,
             StepKind.SwapFolder, StepKind.Settings, StepKind.Shortcuts, StepKind.UninstallEntry,
             StepKind.FirewallRules, StepKind.StartService, StepKind.CheckServer);
-        plan.Steps.Single(step => step.Kind == StepKind.UpdateDatabase).Title.Should().StartWith("Moving the shop's data into tinapayan");
+        plan.Steps.Single(step => step.Kind == StepKind.UpdateDatabase).Title.Should().StartWith("Moving the business's data into tinapayan");
     }
 
     [Test]
@@ -115,7 +115,7 @@ public class InstallPlanTests
         plan.Prerequisites.Select(step => step.Package).Should().Contain(SetupPackages.PostgreSql);
         Kinds(plan).Should().Contain(StepKind.SetUpServer);
         plan.Choices.PasswordSource.Should().Be(PasswordSource.Kept);
-        plan.Choices.PostgresPassword.Should().BeNull("the kept one is read where it's kept, never passed on");
+        plan.Choices.PostgresPassword.Should().BeNull("the kept one is read where it is kept, never passed on");
     }
 
     [Test]

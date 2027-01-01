@@ -108,7 +108,7 @@ public static class UnitConversionRules
         if (typedIn is { } unit && unit != item.StandardUnitId)
         {
             throw new BusinessRuleException(
-                $"Line {lineNumber}: {item.Name}'s standard unit was changed while this was typed, so what's typed of it may be in the old one. Type it again.");
+                $"Line {lineNumber}: {item.Name}'s standard unit was changed while this was typed, so what is typed of it may be in the old one. Type it again.");
         }
     }
 

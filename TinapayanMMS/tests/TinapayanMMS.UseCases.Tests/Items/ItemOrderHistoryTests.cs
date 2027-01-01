@@ -53,7 +53,7 @@ public class ItemOrderHistoryTests(DatabaseFixture fixture) : PersistenceTestBas
         await OrderAsync(w, "PO-2026-0003", Today, PurchaseOrderStatus.Placed, vatRate: 12m, vatIncluded: true, (w.Flour, 1m, 1130m));
 
         (await UseCase<IStockQueries>(keeper).GetOrderHistoryAsync(w.Flour, Cancellation)).Select(h => h.UnitPrice)
-            .Should().Equal([1100m, 1120m, 1130m], "suppliers registered for VAT and those who aren't compare at what's paid");
+            .Should().Equal([1100m, 1120m, 1130m], "suppliers registered for VAT and those who are not compare at what is paid");
     }
 
     [Test]

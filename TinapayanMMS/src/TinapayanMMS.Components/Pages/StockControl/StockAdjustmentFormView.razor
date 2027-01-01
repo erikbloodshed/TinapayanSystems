@@ -17,7 +17,7 @@
                          Delete="@(State!.IsEditable ? State!.DeleteCommand : null)">
                 @if (State!.IsEditable)
                 {
-                    <CommandButton Command="State!.PostCommand" Icon="AppIcon.Apply" Label="Post" Primary="true" Tooltip="Updates stock. Can't be changed after." />
+                    <CommandButton Command="State!.PostCommand" Icon="AppIcon.Apply" Label="Post" Primary="true" Tooltip="Updates stock. Cannot be changed after." />
                 }
             </FormToolbar>
         </div>

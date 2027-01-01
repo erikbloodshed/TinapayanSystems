@@ -29,7 +29,7 @@ public class DiscoveryMessageTests
     [Test]
     [Arguments("TinapayanMMS?1\npc=OFFICE-PC\nport=5292\n")]
     [Arguments("TinapayanMMS!2\npc=OFFICE-PC\nport=5292\n")]
-    [Arguments("TinapayanMMS!1\npc=OFFICE PC\nport=5292\n")]
+    [Arguments("TinapayanMMS!1\npc=OFFICE computer\nport=5292\n")]
     [Arguments("TinapayanMMS!1\npc=OFFICE-PC\nport=99999\n")]
     [Arguments("TinapayanMMS!1\nport=5292\n")]
     [Arguments("HTTP/1.1 200 OK\n")]

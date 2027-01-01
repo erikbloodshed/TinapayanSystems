@@ -132,7 +132,7 @@ public class MainMenuTests
         foreach (var screen in MenuModules.All.SelectMany(m => m.Groups).SelectMany(g => g).Where(e => e.IsScreen))
         {
             QuickFindState.Match(found, screen.Label).Select(r => r.Address).Should().Contain(screen.Address);
-            QuickFindState.Match(found, screen.TabName)[0].Address.Should().Be(screen.Address, "it's what its tab reads");
+            QuickFindState.Match(found, screen.TabName)[0].Address.Should().Be(screen.Address, "it is what its tab reads");
         }
     }
 

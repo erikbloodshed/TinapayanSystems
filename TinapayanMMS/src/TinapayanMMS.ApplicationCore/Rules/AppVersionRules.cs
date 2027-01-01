@@ -19,9 +19,9 @@ public static class AppVersionRules
         }
 
         var versions = app is null
-            ? $"This PC's TinapayanMMS is older than MMS Server, which is {server}."
-            : $"This PC has TinapayanMMS {app}, and MMS Server is {server}.";
-        var update = NumberOf(app) > NumberOf(server) ? $"version {app}'s setup on the server's PC" : $"version {server}'s setup on this PC";
+            ? $"This computer's TinapayanMMS is older than MMS Server, which is {server}."
+            : $"This computer has TinapayanMMS {app}, and MMS Server is {server}.";
+        var update = NumberOf(app) > NumberOf(server) ? $"version {app}'s setup on the server's computer" : $"version {server}'s setup on this computer";
         throw new BusinessRuleException($"{versions} They have to be the same version: run {update}.");
     }
 

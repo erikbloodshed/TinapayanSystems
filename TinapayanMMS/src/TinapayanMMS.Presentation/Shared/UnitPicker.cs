@@ -5,7 +5,7 @@ namespace TinapayanMMS.Presentation.Shared;
 /// <summary>
 /// The picker of an item's unit: its Standard, Purchasing or Issuing Unit, each of which takes a unit typed into it, as
 /// the Category picker takes a category (<see cref="CategoryPicker{TCategory}"/>). Once the picker is left, the unit of
-/// the name or the abbreviation typed, whatever its case, is picked, and one the shop doesn't keep yet brings up a prompt
+/// the name or the abbreviation typed, whatever its case, is picked, and one the business doesn't keep yet brings up a prompt
 /// to add it, name and abbreviation, so counting an item in a unit nobody has typed in doesn't mean a trip to Settings. A
 /// cancelled prompt, or a unit refused, puts back the unit the picker had; a name that turns out to be listed is picked
 /// instead; a picker emptied has no unit, where it may (a Purchasing or Issuing Unit), and keeps its unit where it may not

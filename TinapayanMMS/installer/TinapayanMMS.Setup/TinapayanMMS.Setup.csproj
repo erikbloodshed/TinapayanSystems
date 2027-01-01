@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- TinapayanMMS-Setup.exe (docs/adr/0031): the terminal program that installs TinapayanMMS: its own questions, plan and
-       server over the shop's one setup (the repository's docs/adr/0003). Compiled ahead of time (NativeAOT) into one exe that needs nothing installed to run; it asks for an
+       server over the business's one setup (the repository's docs/adr/0003). Compiled ahead of time (NativeAOT) into one exe that needs nothing installed to run; it asks for an
        administrator as it starts (app.manifest). Build-Installer publishes it, then has it append what it installs to
        itself (its pack command). -->
   <PropertyGroup>

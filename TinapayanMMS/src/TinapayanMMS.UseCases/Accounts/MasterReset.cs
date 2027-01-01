@@ -32,12 +32,12 @@ internal sealed class MasterReset(IUnitOfWork unitOfWork, IServerBackups backups
         AccessRules.EnsureAdministrator(user);
         if (!string.Equals(request.Confirmation?.Trim(), ConfirmationWord, StringComparison.Ordinal))
         {
-            throw new BusinessRuleException($"Type {ConfirmationWord}, in capitals, to say you mean to reset everything.");
+            throw new BusinessRuleException($"Type {ConfirmationWord}, in capitals, to confirm that you want to reset everything.");
         }
 
         if (!PasswordRules.Verify(request.Password, user.PasswordHash, user.PasswordSalt, user.PasswordIterations))
         {
-            throw new BusinessRuleException("Your password isn't right.");
+            throw new BusinessRuleException("Your password is incorrect.");
         }
 
         // One unit of work holds the writes' lock from before the backup to the reset's commit: a save another PC makes

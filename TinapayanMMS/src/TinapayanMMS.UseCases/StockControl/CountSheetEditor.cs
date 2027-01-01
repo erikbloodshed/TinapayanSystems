@@ -75,7 +75,7 @@ public interface ICountSheetEditor
 /// <inheritdoc cref="ICountSheetQueries"/>
 internal sealed class CountSheetQueries(ICountSheetRepository sheets, IUserRepository users, ICurrentUser current) : ICountSheetQueries
 {
-    public const string GoneText = "That count sheet isn't there any more.";
+    public const string GoneText = "That count sheet no longer exists.";
 
     public async Task<IReadOnlyList<CountSheetSummary>> ListAsync(CancellationToken cancellationToken)
     {
@@ -214,7 +214,7 @@ internal sealed class CountSheetEditor(
                 var sheet = await OpenedAsync(step, cancellationToken);
                 if (StockControlRules.CanReopen(sheet.Status))
                 {
-                    throw new BusinessRuleException($"{sheet.Number} is {Words(sheet.Status)}, so it can't be cancelled.");
+                    throw new BusinessRuleException($"{sheet.Number} is {Words(sheet.Status)}, so it cannot be cancelled.");
                 }
 
                 (sheet.Status, sheet.CompletedOn, sheet.CompletedAt, sheet.CompletedByUserId) = (CountSheetStatus.Cancelled, null, null, null);
@@ -248,7 +248,7 @@ internal sealed class CountSheetEditor(
             sheet = await sheets.FindAsync(d.Id, cancellationToken) ?? throw new BusinessRuleException(CountSheetQueries.GoneText);
             if (StockControlRules.CanReopen(sheet.Status))
             {
-                throw new BusinessRuleException($"{sheet.Number} is {Words(sheet.Status)}, so it doesn't change: reopen it first.");
+                throw new BusinessRuleException($"{sheet.Number} is {Words(sheet.Status)}, so it does not change: reopen it first.");
             }
 
             SavedVersionRules.EnsureNotSavedSince(sheet.Number, sheet.UpdatedAt, request.OpenedSavedAt);
@@ -288,7 +288,7 @@ internal sealed class CountSheetEditor(
             }
 
             var item = known.GetValueOrDefault(line.ItemId)
-                ?? throw new BusinessRuleException($"Line {line.SortOrder}: that item isn't there any more. Remove the line.");
+                ?? throw new BusinessRuleException($"Line {line.SortOrder}: that item no longer exists. Remove the line.");
             if (lines.FirstOrDefault(other => SamePlace(other, line)) is { } first)
             {
                 throw new BusinessRuleException($"Line {line.SortOrder}: {item.Name} at that place is on line {first.SortOrder} already.");

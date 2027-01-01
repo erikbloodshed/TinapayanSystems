@@ -42,7 +42,7 @@ public class ReferenceWireTests(DatabaseFixture fixture) : WireTestBase(fixture)
         var again = () => On<ISupplierEditor>(pc).SaveAsync(new SupplierSaveRequest(supplier, null), Cancellation);
 
         (await On<ISupplierEditor>(pc).ListAsync(Cancellation)).Single().Should().BeEquivalentTo(supplier with { Id = id }, o => o.Excluding(s => s.UpdatedAt));
-        await again.Should().ThrowAsync<BusinessRuleException>().WithMessage("There's already a supplier named Mills Co.");
+        await again.Should().ThrowAsync<BusinessRuleException>().WithMessage("There is already a supplier named Mills Co.");
     }
 
     private async Task<Microsoft.Extensions.DependencyInjection.ServiceProvider> SignedInPcAsync()

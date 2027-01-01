@@ -71,13 +71,13 @@ public class LookupTableStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var ticked = state.Rows.Select(r => (r.Name, r.IsDefault)).ToList();
         state.SelectedRow = state.Rows.Single(r => r.Name == "Warehouse");
         await state.RemoveCommand.ExecuteAsync();
-        state.Rows.Single().Address = "Back of the shop";
+        state.Rows.Single().Address = "Back of the business";
         await state.SaveCommand.ExecuteAsync();
 
         ticked.Should().BeEquivalentTo([("Chiller", true), ("Warehouse", false)]);
         state.ErrorMessage.Should().BeNull();
         (await editor.GetAllAsync(Cancellation)).Should().ContainSingle()
-            .Which.Should().Match<LocationDetail>(l => l.Name == "Chiller" && l.IsDefault && l.Address == "Back of the shop");
+            .Which.Should().Match<LocationDetail>(l => l.Name == "Chiller" && l.IsDefault && l.Address == "Back of the business");
     });
 
     [Test]
@@ -95,7 +95,7 @@ public class LookupTableStateTests(DatabaseFixture fixture) : PersistenceTestBas
 
         await state.SaveCommand.ExecuteAsync();
 
-        state.ErrorMessage.Should().StartWith("There's already a category named 'flour'");
+        state.ErrorMessage.Should().StartWith("There is already a category named 'flour'");
         state.Rows.Select(r => r.Name).Should().Equal("Flour", "flour");
     });
 

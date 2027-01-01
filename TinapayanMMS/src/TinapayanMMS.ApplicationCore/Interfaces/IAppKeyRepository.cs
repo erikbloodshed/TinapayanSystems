@@ -2,7 +2,7 @@ using TinapayanMMS.Domain.Entities;
 
 namespace TinapayanMMS.ApplicationCore.Interfaces;
 
-/// <summary>The keys the shop's other apps connect with (docs/adr/0038).</summary>
+/// <summary>The keys the business's other apps connect with (docs/adr/0038).</summary>
 public interface IAppKeyRepository
 {
     /// <summary>The key with that hash, with its user and their rights; null when there's none, or its user is no longer active.</summary>

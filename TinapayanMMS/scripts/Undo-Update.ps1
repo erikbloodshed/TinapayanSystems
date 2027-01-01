@@ -14,7 +14,7 @@
          aside, to <database>_before_undo_<date>_<time>, and kept: what was saved since the update is there, to copy back
          by hand if it's needed. The newest Before update backup of the database in the backups folder (or -Backup) is
          restored as the database, all or nothing. If it fails, the updated data gets its name back.
-         In tinapayan, the database the shop's apps share (the repository's docs/adr/0004), it's MMS's section alone that
+         In tinapayan, the database the business's apps share (the repository's docs/adr/0004), it's MMS's section alone that
          goes aside, to mms_before_undo_<date>_<time>, and the other apps stay open. Where the update was the one that
          moved the data into tinapayan, there's nothing to restore: tinapayanmms, the database it was moved from and kept
          read-only, is let be written to again, and MMS Server's settings (server.json) name it again.
@@ -156,7 +156,7 @@ function Close-Database([string]$Name) {
 # ---------------------------------------------------------------------------------------------------------------------
 # The backup to put back.
 
-# In the database the shop's apps share (the repository's docs/adr/0004), only this app's section of it is put back, and its
+# In the database the business's apps share (the repository's docs/adr/0004), only this app's section of it is put back, and its
 # backups are named after both.
 $shared = $Database -eq 'tinapayan'
 $earlier = 'tinapayanmms'

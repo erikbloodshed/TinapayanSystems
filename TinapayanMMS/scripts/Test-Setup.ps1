@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Tries setup for real on this PC (docs/adr/0031), on a test copy of MMS Server beside the shop's: a first install, an
+    Tries setup for real on this PC (docs/adr/0031), on a test copy of MMS Server beside the business's: a first install, an
     update, a repair and an uninstall, each failing and cut short by a power cut at points across it, then done, checking
     each time what the test copy has.
 
@@ -8,7 +8,7 @@
     Run it in an administrator PowerShell, after scripts\Build-Installer.ps1: it uses the newest
     artifacts\installer\TinapayanMMS-Setup-*.exe, or -Setup. The test copy is setup's --test-instance: Program
     Files\TinapayanMMS-<Name>, the service TinapayanMMSServer<Name> on port 5296, the database tinapayan_setup<name>, the
-    role tinapayanmms_setup<name> (apart from the shop's), its own registry key, Apps & features entry, firewall rules and
+    role tinapayanmms_setup<name> (apart from the business's), its own registry key, Apps & features entry, firewall rules and
     recovery task.
 
     After each run it reads what the test copy has (its service, folders, registry key, entry and the version it shows,
@@ -27,7 +27,7 @@
     of its log). What an earlier run left of the test copy (not a service or an entry: uninstall those first) is taken
     away first. At the end the test copy is uninstalled, and its database, role, registry key and data folder, which an
     uninstall leaves, taken away, and checked gone; setup's logs stay, in %ProgramData%\TinapayanMMS-<Name>\Setup\Logs.
-    The shop's MMS Server (its service, /status and how many updates its database has) is read before and after: it must be as
+    The business's MMS Server (its service, /status and how many updates its database has) is read before and after: it must be as
     it was. A run that names any database but the test copy's stops everything there.
 
 .PARAMETER Setup
@@ -95,7 +95,7 @@ function Wait-Answer([string]$Expected) {
     $answer
 }
 
-# The shop's MMS Server, which no run may touch.
+# The business's MMS Server, which no run may touch.
 function Get-Shop {
     $answer = try { (Invoke-RestMethod 'https://localhost:5292/status' -SkipCertificateCheck -TimeoutSec 5).version } catch { 'no answer' }
     $has = Get-Postgres "SELECT count(*) FROM pg_database WHERE datname = '$shopDatabase'"
@@ -104,12 +104,12 @@ function Get-Shop {
 }
 
 # Stops everything the moment setup names a database that isn't the test copy's: its --update-database once lost its
-# data folder, and brought the shop's database up to a version the shop hadn't installed yet (2026-12-14).
+# data folder, and brought the business's database up to a version the business hadn't installed yet (2026-12-14).
 function Assert-OwnDatabase {
     $named = [regex]::Matches((Get-LastLog), '\bto apply to (\w+)|(\w+) is up to date\b') | ForEach-Object { $_.Groups[1].Value + $_.Groups[2].Value }
     $others = @($named | Where-Object { $_ -notin $database, $earlier } | Select-Object -Unique)
     if ($others) {
-        throw "STOPPED: setup opened $($others -join ', '), not the test copy's database. If it's the shop's, its Before-update backup is in %ProgramData%\TinapayanMMS\Backups. The test copy is left as it is: uninstall it (Settings > Apps)."
+        throw "STOPPED: setup opened $($others -join ', '), not the test copy's database. If it's the business's, its Before-update backup is in %ProgramData%\TinapayanMMS\Backups. The test copy is left as it is: uninstall it (Settings > Apps)."
     }
 }
 
@@ -230,7 +230,7 @@ foreach ($problem in Remove-Leftovers) { Write-Warning "An earlier run's leftove
 
 $shop = Get-Shop
 $start = Get-TestCopy
-Write-Host "Trying $Setup as the test copy TinapayanMMS-$Name. The shop's MMS Server: $shop."
+Write-Host "Trying $Setup as the test copy TinapayanMMS-$Name. The business's MMS Server: $shop."
 Test-That 'the test copy isn''t there to begin with' ($start -eq $nothing) $start
 
 # 1. A first install: failing, and cut short, at points across it, each put back.
@@ -321,11 +321,11 @@ else {
     Test-That '... its copies in the Run folder gone a moment after, and setup''s own copy gone' ($runLeft -eq 0 -and -not $cachedLeft) "Run folder copies left: $runLeft, own copy left: $cachedLeft"
 }
 
-# The shop's MMS Server, as it was.
+# The business's MMS Server, as it was.
 $after = Get-Shop
-Test-That 'the shop''s MMS Server is as it was' ($after -eq $shop) $after
+Test-That 'the business''s MMS Server is as it was' ($after -eq $shop) $after
 
-# What the uninstall leaves, as it leaves the shop's data, taken away for a test copy, and checked gone.
+# What the uninstall leaves, as it leaves the business's data, taken away for a test copy, and checked gone.
 $problems = @(Remove-Leftovers)
 $left = Get-TestCopy
 $files = @(Get-ChildItem -LiteralPath $data -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notlike (Join-Path $data 'Setup\Logs*') -and $_.FullName -ne (Join-Path $data 'Setup') })

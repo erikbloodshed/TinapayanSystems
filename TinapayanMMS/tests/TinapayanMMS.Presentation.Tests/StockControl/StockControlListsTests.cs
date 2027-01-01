@@ -70,13 +70,13 @@ public class StockControlListsTests(DatabaseFixture fixture) : PersistenceTestBa
         await counted.LoadCommand.ExecuteAsync();
 
         Shown(adjusted.List).Should().Equal(("ADJ-2026-0001", "Posted", Day(5), user.FullName, false), (null, "Draft", Day(4), user.FullName, true));
-        adjusted.List.Rows[1].Title.Should().Be("—", "a draft is numbered as it's posted");
+        adjusted.List.Rows[1].Title.Should().Be("—", "a draft is numbered as it is posted");
         Shown(wasted.List).Should().Equal((null, "Draft", Day(6), user.FullName, true));
         Shown(moved.List).Should().Equal((null, "Draft", Day(7), "To the front", true));
         Shown(counted.List).Should().Equal(("CS-2026-0002", "Completed", Day(2), null, false), ("CS-2026-0001", "Counting", Day(1), "Year end", false));
 
         await adjusted.List.SortByCommand.ExecuteAsync(FormsColumn.Status);
-        adjusted.List.Rows.Select(r => r.Entry.Status).Should().Equal(["Draft", "Posted"], "what's still to do comes first");
+        adjusted.List.Rows.Select(r => r.Entry.Status).Should().Equal(["Draft", "Posted"], "what is still to do comes first");
         using var again = new WastageState(services, current, viewState, Clock, Logger);
         again.List.SortedBy.Should().Be(FormsColumn.Date, "each list keeps an order of its own");
     });

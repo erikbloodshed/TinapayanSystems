@@ -9,7 +9,7 @@ namespace TinapayanMMS.UseCases.StockControl;
 
 /// <summary>
 /// What Stock Control's forms pick from: the items, their units, the locations with their shelves, every item's stock at
-/// each place (docs/adr/0049), and whether the shop allows stock to go below 0 there (docs/adr/0022), which its forms warn
+/// each place (docs/adr/0049), and whether the business allows stock to go below 0 there (docs/adr/0022), which its forms warn
 /// of before they post.
 /// </summary>
 public sealed record StockControlChoices(

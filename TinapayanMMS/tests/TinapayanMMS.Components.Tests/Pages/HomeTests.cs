@@ -25,7 +25,7 @@ public class HomeTests
 
         await home.WaitForAssertionAsync(() => home.FindAll(".home-low-stock tbody a").Select(a => (a.TextContent, a.GetAttribute("href"))).Should().Equal(("Flour", "items/4")));
         home.FindAll(".home-to-receive tbody a").Select(a => (a.TextContent, a.GetAttribute("href"))).Should().Equal(
-            [("PO-3", "purchase-orders/3"), ("PO-2", "purchase-orders/2"), ("PO-1", "purchase-orders/1")], "one with no expected day comes last, and one all in isn't there");
+            [("PO-3", "purchase-orders/3"), ("PO-2", "purchase-orders/2"), ("PO-1", "purchase-orders/1")], "one with no expected day comes last, and one all in is not there");
         home.FindAll(".home-late").Should().ContainSingle();
     }
 

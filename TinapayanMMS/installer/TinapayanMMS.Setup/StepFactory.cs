@@ -13,7 +13,7 @@ public sealed record StepInputs(InstallPlan Plan, Machine Machine, InstallIdenti
 
 /// <summary>
 /// The transaction's steps for a plan (docs/adr/0031): each planned step made into the steps that do it, with the paths,
-/// names and settings of the install's <see cref="InstallIdentity"/>, so a test copy of the server never touches the shop's.
+/// names and settings of the install's <see cref="InstallIdentity"/>, so a test copy of the server never touches the business's.
 /// </summary>
 public static class StepFactory
 {
@@ -107,7 +107,7 @@ public static class StepFactory
         }
     }
 
-    // MMS Server's set-up in PostgreSQL, and the shop's data copied aside and brought up to the new version.
+    // MMS Server's set-up in PostgreSQL, and the business's data copied aside and brought up to the new version.
     private static IEnumerable<ITransactionStep> Database(StepInputs inputs, PlannedStep step)
     {
         var (plan, machine, identity, _, _) = inputs;
@@ -117,7 +117,7 @@ public static class StepFactory
         if (step.Kind is StepKind.SetUpServer or StepKind.MakeSection
             && choices.PasswordSource is PasswordSource.Ask or PasswordSource.AskUnchecked && choices.PostgresPassword is { } typed)
         {
-            yield return new KeepPostgresPasswordStep(typed, "Keeping the postgres password for this PC's administrators");
+            yield return new KeepPostgresPasswordStep(typed, "Keeping the postgres password for this computer's administrators");
         }
 
         switch (step.Kind)
@@ -152,7 +152,7 @@ public static class StepFactory
             StepKind.Service =>
             [
                 new ServiceStep(Service(identity), step.Title),
-                new KeepBackupsStep(identity.BackupsFolder, identity.ServiceName, "Its backups, kept for it and this PC's administrators"),
+                new KeepBackupsStep(identity.BackupsFolder, identity.ServiceName, "Its backups, kept for it and this computer's administrators"),
             ],
             StepKind.RemoveService => [new RemoveServiceStep(identity.ServiceName, step.Title)],
             StepKind.FirewallRules => [new FirewallRulesStep(FirewallRules(identity), step.Title)],
@@ -167,15 +167,15 @@ public static class StepFactory
     public static ServiceConfig Service(InstallIdentity identity) => new(
         identity.ServiceName,
         $"{identity.DisplayName} Server",
-        $"MMS Server: the TinapayanMMS app on every PC reaches its database through it, on port {identity.Port}.",
+        $"MMS Server: the TinapayanMMS application on every computer reaches its database through it, on port {identity.Port}.",
         $"\"{identity.ServiceExe}\"" + (identity.IsLive ? "" : $" \"--Server:DataFolder={identity.ServiceDataFolder}\""),
         $@"NT SERVICE\{identity.ServiceName}",
         StartsWithWindows: true);
 
     public static IReadOnlyList<FirewallRule> FirewallRules(InstallIdentity identity) =>
     [
-        new(identity.FirewallRule, "TCP", identity.Port, "Lets the TinapayanMMS app on the shop's other PCs reach MMS Server."),
-        new(identity.DiscoveryFirewallRule, "UDP", identity.Port, "Lets TinapayanMMS's setup on the shop's other PCs find MMS Server."),
+        new(identity.FirewallRule, "TCP", identity.Port, "Lets the TinapayanMMS application on the business's other computers reach MMS Server."),
+        new(identity.DiscoveryFirewallRule, "UDP", identity.Port, "Lets TinapayanMMS's setup on the business's other computers find MMS Server."),
     ];
 
     /// <summary>The app's settings beside it ([Server] Address and Fingerprint), which it reads over its own.</summary>

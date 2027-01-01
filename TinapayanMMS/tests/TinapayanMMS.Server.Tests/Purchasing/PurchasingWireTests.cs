@@ -88,10 +88,10 @@ public class PurchasingWireTests(DatabaseFixture fixture) : WireTestBase(fixture
         await On<ISignIn>(admin).SignInAsync(new SignInRequest("admin", TestPassword, "SERVER"), Cancellation);
         var cancelledAt = (await On<IPurchaseOrderQueries>(buyer).GetAsync(otherId, Cancellation)).UpdatedAt;
         var buyers = () => On<IPurchaseOrderEditor>(buyer).DeleteAsync(new PurchaseOrderStep(otherId, cancelledAt), Cancellation);
-        await buyers.Should().ThrowAsync<BusinessRuleException>().WithMessage($"PO-{DateTime.Today.Year}-0002 is numbered, so it's kept: cancel it instead. Only an administrator can delete it.");
+        await buyers.Should().ThrowAsync<BusinessRuleException>().WithMessage($"PO-{DateTime.Today.Year}-0002 is numbered, so it is kept: cancel it instead. Only an administrator can delete it.");
         var closedAt = (await On<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation)).UpdatedAt;
         var received = () => On<IPurchaseOrderEditor>(admin).DeleteAsync(new PurchaseOrderStep(id, closedAt), Cancellation);
-        await received.Should().ThrowAsync<BusinessRuleException>().WithMessage($"Goods have come in on PO-{DateTime.Today.Year}-0001, so it's kept.", "completed, there's nothing more to do with it");
+        await received.Should().ThrowAsync<BusinessRuleException>().WithMessage($"Goods were received on PO-{DateTime.Today.Year}-0001, so it is kept.", "completed, there is nothing more to do with it");
         await On<IPurchaseOrderEditor>(admin).DeleteAsync(new PurchaseOrderStep(otherId, cancelledAt), Cancellation);
         (await On<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Select(o => o.Number).Should().Equal($"PO-{DateTime.Today.Year}-0001");
 

@@ -117,7 +117,7 @@ public class UnsavedChangesGuardTests
         app.KeepsWindowOpen.Should().BeNull("the form has nothing unsaved");
 
         form.HasUnsavedChanges = true;
-        app.KeepsWindowOpen.Should().Be("A form or an item has changes you haven't saved.");
+        app.KeepsWindowOpen.Should().Be("A form or an item has changes you have not saved.");
 
         busy.KeepsWindowOpen = "A restore is running, and closing now would cut it short.";
         app.KeepsWindowOpen.Should().Be("A restore is running, and closing now would cut it short.");

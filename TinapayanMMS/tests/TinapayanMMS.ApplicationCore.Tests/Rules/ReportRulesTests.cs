@@ -74,7 +74,7 @@ public class ReportRulesTests
         ReportRules.Words(StockMovementType.Release).Should().Be("Issue");
         ReportRules.Words(PurchaseOrderStatus.ClosedShort).Should().Be("Completed");
         (ReportRules.Words(PurchaseOrderStatus.PartlyReceived), ReportRules.Words(PurchaseOrderStatus.PartlyReceived, allIn: true))
-            .Should().Be(("Partly received", "All received"), "everything came, but it isn't completed yet");
+            .Should().Be(("Partly received", "All received"), "everything came, but it is not completed yet");
         await Task.CompletedTask;
     }
 
@@ -121,7 +121,7 @@ public class ReportRulesTests
     public async Task Stock_is_said_as_the_shelf_is_counted(decimal quantity, decimal factor, string shown)
     {
         ReportRules.InCountingUnit(quantity, "sk", factor, "kg").Should().Be(shown);
-        ReportRules.InCountingUnit(quantity, null, null, "kg").Should().BeEmpty("it's counted in its standard unit, which Quantity is in");
+        ReportRules.InCountingUnit(quantity, null, null, "kg").Should().BeEmpty("it is counted in its standard unit, which Quantity is in");
         await Task.CompletedTask;
     }
 }

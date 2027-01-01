@@ -65,7 +65,7 @@ public abstract class WireTestBase(DatabaseFixtureBase fixture) : PersistenceTes
     /// <summary>A way to the in-memory server, in place of the network's.</summary>
     protected HttpMessageHandler NewServerHandler() => _server!.GetTestServer().CreateHandler();
 
-    /// <summary>Another of the shop's apps, calling with <paramref name="key"/> (docs/adr/0038); none for no key. It says no version.</summary>
+    /// <summary>Another of the business's apps, calling with <paramref name="key"/> (docs/adr/0038); none for no key. It says no version.</summary>
     protected HttpClient NewCaller(string? key)
     {
         var caller = _server!.GetTestServer().CreateClient();

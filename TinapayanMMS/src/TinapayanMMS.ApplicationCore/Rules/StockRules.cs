@@ -15,7 +15,7 @@ public static class StockRules
         $"{item} at {place}: {onHand:#,0.####} {unit} on hand, {quantity:#,0.####} {unit} going out, leaving {onHand - quantity:#,0.####} {unit}.";
 
     /// <summary>
-    /// The warning a form puts before its own question where the shop allows negative stock (docs/adr/0022) and what's
+    /// The warning a form puts before its own question where the business allows negative stock (docs/adr/0022) and what's
     /// typed takes an item below 0 at a place, from <see cref="BelowZeroLine"/>; empty where nothing does, so the question
     /// is asked as it always is. The clerk answering Yes posts it: the figure is corrected by the receipt that's still to
     /// be typed in, or by a count.

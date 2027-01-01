@@ -4,7 +4,7 @@ using System.Text;
 namespace TinapayanMMS.Setup.Servers;
 
 /// <summary>
-/// The question setup broadcasts on the shop's network, and MMS Server's answer (docs/adr/0030): 256 bytes starting
+/// The question setup broadcasts on the business's network, and MMS Server's answer (docs/adr/0030): 256 bytes starting
 /// <c>TinapayanMMS?1</c>, answered with <c>TinapayanMMS!1</c>, the PC's name and the HTTPS port, on UDP port 5292. MMS
 /// Server's DiscoveryResponder writes the same; SetupFindsTheServerTests checks the two agree.
 /// </summary>

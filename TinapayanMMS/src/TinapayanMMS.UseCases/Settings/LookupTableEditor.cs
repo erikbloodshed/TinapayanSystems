@@ -100,7 +100,7 @@ internal abstract class LookupTableEditor<TItem>(IUnitOfWork unitOfWork, ICurren
         {
             if (!seen.Add(given) || kept.Contains(given))
             {
-                throw new BusinessRuleException($"There's already a {noun} {described} '{given}'. Each {noun} needs {value} of its own.");
+                throw new BusinessRuleException($"There is already a {noun} {described} '{given}'. Each {noun} needs {value} of its own.");
             }
         }
     }

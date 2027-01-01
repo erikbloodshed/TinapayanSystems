@@ -16,7 +16,7 @@ public interface IUnitOfMeasureEditor : ILookupTableEditor<UnitOfMeasureDetail>;
 public interface ICategoryEditor : ILookupTableEditor<CategoryDetail>;
 
 /// <summary>
-/// Settings → Locations, each with its sublocations and address (docs/adr/0022). Exactly one is the shop's default, and
+/// Settings → Locations, each with its sublocations and address (docs/adr/0022). Exactly one is the business's default, and
 /// active: where new forms start for a user without their own default, and where imported items are put away. A location
 /// nothing uses is deleted with its sublocations; one an item, a form or stock refers to is taken out of use instead, so
 /// its history keeps it.
@@ -104,12 +104,12 @@ internal sealed class CategoryEditor(IUnitOfWork unitOfWork, ICategoryRepository
 internal sealed class LocationEditor(IUnitOfWork unitOfWork, ILocationRepository locations, IStockReads stock, ICurrentUser current, IChangeFeed changes)
     : LookupTableEditor<LocationDetail>(unitOfWork, current, changes, ChangeArea.Locations, "location"), ILocationEditor
 {
-    public const string OneDefaultText = "Tick Default on one location: it's where new forms start for anyone without their own default.";
+    public const string OneDefaultText = "Select Default on one location: it is where new forms start for anyone without their own default.";
 
-    public const string InactiveDefaultText = "The default location must be active. Tick Default on another location first.";
+    public const string InactiveDefaultText = "The default location must be active. Select Default on another location first.";
 
     /// <summary>Why a location something uses can't be deleted.</summary>
-    public static string InUseText(string name) => $"{name} is used by an item, a form or stock, so it can't be deleted: untick Active to take it out of use.";
+    public static string InUseText(string name) => $"{name} is used by an item, a form or stock, so it cannot be deleted: clear Active to take it out of use.";
 
     protected override async Task<IReadOnlyList<LocationDetail>> ReadAllAsync(CancellationToken cancellationToken) =>
         [.. (await locations.GetAllAsync(cancellationToken)).Select(LocationDetails.Of)];
@@ -179,7 +179,7 @@ internal sealed class DepartmentEditor(IUnitOfWork unitOfWork, IDepartmentReposi
     : LookupTableEditor<DepartmentDetail>(unitOfWork, current, changes, ChangeArea.Departments, "department"), IDepartmentEditor
 {
     /// <summary>Why a department a form names can't be deleted.</summary>
-    public static string InUseText(string name) => $"{name} is named on a material transfer or a return, so it can't be deleted: untick Active to take it out of use.";
+    public static string InUseText(string name) => $"{name} is named on a material transfer or a return, so it cannot be deleted: clear Active to take it out of use.";
 
     protected override async Task<IReadOnlyList<DepartmentDetail>> ReadAllAsync(CancellationToken cancellationToken) =>
         [.. (await departments.GetAllAsync(cancellationToken)).Select(d => new DepartmentDetail(d.Id, d.Name, d.IsActive))];
@@ -218,7 +218,7 @@ internal sealed class TaxingSchemeEditor(IUnitOfWork unitOfWork, ITaxingSchemeRe
     public const string RateText = "A taxing scheme's rate is from 0 to 100%.";
 
     /// <summary>Why a scheme a supplier or an order names can't be deleted.</summary>
-    public static string InUseText(string name) => $"{name} is named by a supplier or a purchase order, so it can't be deleted: untick Active to take it out of use.";
+    public static string InUseText(string name) => $"{name} is named by a supplier or a purchase order, so it cannot be deleted: clear Active to take it out of use.";
 
     protected override async Task<IReadOnlyList<TaxingSchemeDetail>> ReadAllAsync(CancellationToken cancellationToken) =>
         [.. (await schemes.GetAllAsync(cancellationToken)).Select(TaxingSchemeDetail.Of)];
@@ -268,7 +268,7 @@ internal sealed class StoresSettingsEditor(IStoresSettingsRepository settings, I
     public async Task SaveAsync(StoresSettingsDetail detail, CancellationToken cancellationToken)
     {
         AccessRules.EnsureCanEdit(current.User, AccessArea.Settings);
-        var receiving = detail.Receiving ?? throw new BusinessRuleException("Say which fields receiving asks for.");
+        var receiving = detail.Receiving ?? throw new BusinessRuleException("Specify which fields receiving asks for.");
         await settings.SaveAsync(
             new StoresSettings
             {

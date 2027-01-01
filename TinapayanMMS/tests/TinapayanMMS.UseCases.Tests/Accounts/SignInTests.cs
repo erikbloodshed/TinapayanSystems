@@ -81,7 +81,7 @@ public class SignInTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 
         var signingIn = () => UseCase<ISignIn>(services).SignInAsync(new SignInRequest(userName, password, "PC"), Cancellation);
 
-        await signingIn.Should().ThrowAsync<BusinessRuleException>().WithMessage("That user name and password don't match an active user.");
+        await signingIn.Should().ThrowAsync<BusinessRuleException>().WithMessage("That user name and password do not match an active user.");
     }
 
     [Test]

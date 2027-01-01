@@ -69,7 +69,7 @@ public class PurchaseOrderFormUndoTests
                 (totals.Subtotal - totals.Discount).Should().Be(form.Lines.Sum(l => l.Amount ?? 0m), "the amounts are the lines' after discount");
                 var (net, rate, within) = (totals.Subtotal - totals.Discount, form.TaxingScheme?.Rate ?? 0m, form.VatType == VatType.Inclusive);
                 (form.VatType == VatType.NoVat).Should().Be(rate == 0m, "VAT is what the scheme's rate says there is");
-                totals.Total.Should().Be(within ? net : net + totals.Tax, "the total is the amounts with tax, added when it isn't in them");
+                totals.Total.Should().Be(within ? net : net + totals.Tax, "the total is the amounts with tax, added when it is not in them");
                 totals.Tax.Should().Be(decimal.Round(net * rate / (within ? 100m + rate : 100m), 2, MidpointRounding.AwayFromZero), "the order's scheme taxes every line");
             }
         }, threads: 1, iter: 200);
@@ -100,7 +100,7 @@ public class PurchaseOrderFormUndoTests
         line.Item = form.Choices.Items[0];
         line.UnitPrice.Should().BeNull();
         form.SaveCommand.ExecuteAsync().IsCompleted.Should().BeTrue("nothing is sent");
-        form.ErrorMessage.Should().Be("Line 1: no price is known for Flour. Type its price, or 0 if it's free.");
+        form.ErrorMessage.Should().Be("Line 1: no price is known for Flour. Type its price, or 0 if it is free.");
         form.Supplier = form.Choices.Suppliers[0];
         line.UnitPrice.Should().Be(1250m);
         return Task.CompletedTask;
@@ -123,7 +123,7 @@ public class PurchaseOrderFormUndoTests
         form.Lines.Add(typed);
 
         form.Vat = form.VatChoices.Single(c => c.Name == "VAT 12% Exclusive");
-        (line.UnitPrice, line.Discount, form.Total).Should().Be((1116.0714m, 111.6071m, 1125m), "it's worth what it was");
+        (line.UnitPrice, line.Discount, form.Total).Should().Be((1116.0714m, 111.6071m, 1125m), "it is worth what it was");
         form.Vat = form.VatChoices.Single(c => c.Name == "VAT 12% Inclusive");
         (line.UnitPrice, decimal.Round(line.Discount!.Value, 2), form.Total).Should().Be((1250m, 125m, 1125m));
         (typed.UnitPrice, typed.Discount).Should().Be((100m, 10m));

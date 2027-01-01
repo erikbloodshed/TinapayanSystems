@@ -152,28 +152,28 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
     }
 
     public string UpdateText => Machine.InstalledComparedWithSetup() == 0
-        ? $"TinapayanMMS {Machine.SetupVersion} is installed on this PC. Setup puts it back as this setup has it, keeping its settings."
-        : $"TinapayanMMS {Machine.InstalledVersion} is installed on this PC. Setup updates it to {Machine.SetupVersion}, keeping its settings"
-          + (Machine.InstalledRole == PcRole.Server ? ", MMS Server and the shop's data." : " and the server it reaches.")
+        ? $"TinapayanMMS {Machine.SetupVersion} is installed on this computer. Setup restores it to this setup's version, keeping its settings."
+        : $"TinapayanMMS {Machine.InstalledVersion} is installed on this computer. Setup updates it to {Machine.SetupVersion}, keeping its settings"
+          + (Machine.InstalledRole == PcRole.Server ? ", MMS Server and the business's data." : " and the server it reaches.")
           + (MovesData(new SetupAnswers())
-              ? $" The data moves into {identity.Database}, the one database the shop's apps share, each in its own section; {identity.EarlierDatabase} is kept as it is, read-only."
+              ? $" The data moves into {identity.Database}, the one database the business's applications share, each in its own section; {identity.EarlierDatabase} is kept as it is, read-only."
               : "");
 
     public string NewerText =>
-        $"TinapayanMMS {Machine.InstalledVersion} is installed on this PC, newer than this setup's {Machine.SetupVersion}. Run version {Machine.InstalledVersion}'s setup to change it, or uninstall it first from Settings > Apps.";
+        $"TinapayanMMS {Machine.InstalledVersion} is installed on this computer, newer than this setup's {Machine.SetupVersion}. Run version {Machine.InstalledVersion}'s setup to change it, or uninstall it first from Settings > Apps.";
 
     public string RoleNowText => Machine.InstalledRole == PcRole.Server
-        ? "This PC is the server's PC: it has MMS Server and the shop's data."
-        : $"This PC is a workstation. Its app reaches MMS Server at {Machine.ServerAddress ?? ServerAddressRules.OnThisPc}.";
+        ? "This computer is the server's computer: it has MMS Server and the business's data."
+        : $"This computer is a workstation. Its application reaches MMS Server at {Machine.ServerAddress ?? ServerAddressRules.OnThisPc}.";
 
     /// <summary>What a choice of setup run again is called, and what it does.</summary>
     public static (string Title, string Detail) Describe(SetupAction action) => action switch
     {
-        SetupAction.AddServer => ("Make this PC the server's PC", "MMS Server, PostgreSQL 19 and pgAdmin come onto this PC, and the shop's data is kept here."),
-        SetupAction.RemoveServer => ("Stop being the server's PC", "MMS Server is taken off this PC; the shop's data stays in PostgreSQL, and the app reaches the new server's PC."),
-        SetupAction.ChangeAddress => ("Change the server's address", "The app on this PC reaches MMS Server on another PC."),
-        SetupAction.Repair => ("Repair", "Every file of TinapayanMMS put back as installed, its settings kept."),
-        SetupAction.Uninstall => ("Uninstall", "TinapayanMMS goes. PostgreSQL, .NET and the shop's data stay."),
+        SetupAction.AddServer => ("Make this computer the server's computer", "MMS Server, PostgreSQL 19 and pgAdmin are installed on this computer, and the business's data is kept here."),
+        SetupAction.RemoveServer => ("Remove the server role from this computer", "MMS Server is removed from this computer; the business's data stays in PostgreSQL, and the application reaches the new server's computer."),
+        SetupAction.ChangeAddress => ("Change the server's address", "The application on this computer reaches MMS Server on another computer."),
+        SetupAction.Repair => ("Repair", "Every file of TinapayanMMS restored as installed, its settings kept."),
+        SetupAction.Uninstall => ("Uninstall", "TinapayanMMS is removed. PostgreSQL, .NET and the business's data stay."),
         _ => (action.ToString(), ""),
     };
 
@@ -182,14 +182,14 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         server is { Answered: true, Version: { } version } && Version.TryParse(version, out var theirs)
         && Version.TryParse(Machine.SetupVersion, out var mine) && theirs != mine
             ? theirs < mine
-                ? $"That MMS Server is version {version}, older than this setup's {Machine.SetupVersion}: update the server's PC to {Machine.SetupVersion} too."
+                ? $"That MMS Server is version {version}, older than this setup's {Machine.SetupVersion}: update the server's computer to {Machine.SetupVersion} too."
                 : $"That MMS Server is version {version}, newer than this setup's {Machine.SetupVersion}: install version {version}'s setup here instead."
             : null;
 
     /// <summary>Another PC answers as MMS Server already, and this one is to be the server's.</summary>
     public string? OtherServerNote(PcRole? role, IReadOnlyList<ServerCheck> found) =>
         role == PcRole.Server && found.FirstOrDefault(server => server.Answered && !IsThisPc(server.Name)) is { } other
-            ? $"MMS Server already answers on {other.Name}. A shop has one server's PC: choose this only to move the server here."
+            ? $"MMS Server already answers on {other.Name}. A business has one server's computer: choose this only to move the server here."
             : null;
 
     /// <summary>The one server found, other than this PC, which a workstation takes without asking twice.</summary>
@@ -197,7 +197,7 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         found.Where(server => server.Answered && !IsThisPc(server.Name)).ToList() is [var only] ? only : null;
 
     /// <summary>
-    /// What's answered already where the setup of all the shop's apps runs this one (the repository's docs/adr/0012): on a first install
+    /// What's answered already where the setup of all the business's apps runs this one (the repository's docs/adr/0012): on a first install
     /// the PC's role; an update, gone ahead with there.
     /// </summary>
     public SetupAnswers Told(UnattendedRequest request) => Start switch
@@ -224,7 +224,7 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
                 : null;
             if (given is null)
             {
-                return $"\"{named}\" isn't a role: give --server or --workstation <the server's PC>.";
+                return $"\"{named}\" is not a role: give --server or --workstation <the server's computer>.";
             }
         }
 
@@ -261,14 +261,14 @@ public sealed class SetupFlow(Machine machine, bool uninstall, InstallIdentity i
         }
         else if (AsksServer(answers))
         {
-            return "A workstation needs MMS Server's address: give --workstation <the server's PC>, such as --workstation office-pc.";
+            return "A workstation needs MMS Server's address: give --workstation <the server's computer>, such as --workstation office-pc.";
         }
 
         if (AsksPostgresPassword(answers))
         {
             if (request.PostgresPassword is not { Length: > 0 } password)
             {
-                return "PostgreSQL 19 was installed on this PC by someone else: give its postgres account's password, --postgres-password.";
+                return "PostgreSQL 19 was installed on this computer by another person: give its postgres account's password, --postgres-password.";
             }
 
             if (PostgresInstallRules.PasswordProblem(password) is { } problem)

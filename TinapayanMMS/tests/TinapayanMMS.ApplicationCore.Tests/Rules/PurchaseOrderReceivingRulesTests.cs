@@ -31,7 +31,7 @@ public class PurchaseOrderReceivingRulesTests
         var order = Order();
 
         Refusal(order, Line(orderLineId: null, sacks: 1m)).Should().Be("Line 1: select the line of PO-2026-0001 it brings in.");
-        Refusal(order, Line(orderLineId: 10, sacks: 1m, item: 2)).Should().Be("Line 1: it isn't the item on that line of PO-2026-0001.");
+        Refusal(order, Line(orderLineId: 10, sacks: 1m, item: 2)).Should().Be("Line 1: it is not the item on that line of PO-2026-0001.");
         Refusal(order, Line(orderLineId: 10, sacks: 2m), Line(orderLineId: 10, sacks: 1.5m)).Should().BeNull("more than was ordered comes, the Receive tab having warned");
         await Task.CompletedTask;
     }
@@ -42,8 +42,8 @@ public class PurchaseOrderReceivingRulesTests
         var order = Order();
 
         Refusal(order, Line(orderLineId: 10, sacks: 0m)).Should().Be("Line 1: type how much of Bread Flour came, above 0.");
-        Refusal(order, Nowhere()).Should().Be("Line 1: pick where Bread Flour is put away.");
-        Refusal(order, Line(orderLineId: 10, sacks: 1m, unit: 9)).Should().Be("Line 1: Bread Flour isn't counted in that unit. Select one of its own.");
+        Refusal(order, Nowhere()).Should().Be("Line 1: select where Bread Flour is put away.");
+        Refusal(order, Line(orderLineId: 10, sacks: 1m, unit: 9)).Should().Be("Line 1: Bread Flour is not counted in that unit. Select one of its own.");
         await Task.CompletedTask;
     }
 
@@ -55,13 +55,13 @@ public class PurchaseOrderReceivingRulesTests
         var saved = new Dictionary<int, ReceivedLine> { [7] = Came(7, early) };
 
         Refusal(order, Came(0, Today), Came(0, Today.AddDays(-40))).Should().BeNull();
-        Refusal(order, Came(0, Today), Came(0, early)).Should().Be("Line 2: Bread Flour can't have come on Dec 10, 2026: today is Dec 9, 2026.");
+        Refusal(order, Came(0, Today), Came(0, early)).Should().Be("Line 2: Bread Flour cannot have been received on Dec 10, 2026: today is Dec 9, 2026.");
         Refusal(order, Items(), saved, Came(7, early), Came(0, Today)).Should().BeNull("it was saved so, and holds nothing beside it");
-        Refusal(order, Items(), saved, Came(7, early.AddDays(1))).Should().Be("Line 1: Bread Flour can't have come on Dec 11, 2026: today is Dec 9, 2026.");
-        Refusal(order, Items(), saved, Came(0, early)).Should().Be("Line 1: Bread Flour can't have come on Dec 10, 2026: today is Dec 9, 2026.", "a row beside it is its own");
+        Refusal(order, Items(), saved, Came(7, early.AddDays(1))).Should().Be("Line 1: Bread Flour cannot have been received on Dec 11, 2026: today is Dec 9, 2026.");
+        Refusal(order, Items(), saved, Came(0, early)).Should().Be("Line 1: Bread Flour cannot have been received on Dec 10, 2026: today is Dec 9, 2026.", "a row beside it is its own");
         var ofAnother = Came(7, early);
         ofAnother.PurchaseOrderLineId = 11;
-        Refusal(order, Items(), saved, ofAnother).Should().Be("Line 1: Bread Flour can't have come on Dec 10, 2026: today is Dec 9, 2026.", "it's another delivery now, at another price");
+        Refusal(order, Items(), saved, ofAnother).Should().Be("Line 1: Bread Flour cannot have been received on Dec 10, 2026: today is Dec 9, 2026.", "it is another delivery now, at another price");
         await Task.CompletedTask;
 
         static ReceivedLine Came(int id, DateOnly on)
@@ -150,7 +150,7 @@ public class PurchaseOrderReceivingRulesTests
     public async Task How_much_of_an_order_has_come_counts_each_line_up_to_what_it_ordered()
     {
         PurchaseOrderRules.ReceivedPercent([(100m, 75m), (100m, 5m)]).Should().Be(40m);
-        PurchaseOrderRules.ReceivedPercent([(100m, 150m), (100m, 0m)]).Should().Be(50m, "what came over a line doesn't count for another");
+        PurchaseOrderRules.ReceivedPercent([(100m, 150m), (100m, 0m)]).Should().Be(50m, "what came over a line does not count for another");
         PurchaseOrderRules.ReceivedPercent([(3m, 1m)]).Should().Be(33m);
         PurchaseOrderRules.ReceivedPercent([]).Should().Be(0m);
         await Task.CompletedTask;

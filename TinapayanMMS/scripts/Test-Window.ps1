@@ -84,7 +84,7 @@ function Test-Answering {
 foreach ($copy in @(Get-Process -Name 'TinapayanMMS.Maui' -ErrorAction SilentlyContinue)) {
     throw "TinapayanMMS.Maui is running (process $($copy.Id), $($copy.Path)). Close it first, as every copy shares the view state and the log."
 }
-# An installed one that runs as the shop's service is left alone, whichever copy is checked.
+# An installed one that runs as the business's service is left alone, whichever copy is checked.
 if (-not $Exe -and (Get-Copy 'TinapayanMMS.Server' $serverExe)) {
     throw "The Debug MMS Server is running. Stop it first: this check starts its own, on port $Port."
 }
@@ -148,7 +148,7 @@ try {
     Write-Host "Starting MMS Server on it, on port $Port..."
     $env:ConnectionStrings__Default = "Host=localhost;Database=$database;Username=tinapayanmms"
     $env:Kestrel__Endpoints__Https__Url = $address
-    # A copy's own server is given a data folder of this check's, so it reads none of the shop's settings.
+    # A copy's own server is given a data folder of this check's, so it reads none of the business's settings.
     $file, $arguments = if ($Exe) { $serverExe, "--Server:DataFolder=`"$(Join-Path $serverFolder 'Server')`"" }
                         else { 'dotnet', @('run', '--project', (Join-Path $repo 'src\TinapayanMMS.Server'), '--no-build') }
     $server = Start-Process $file -ArgumentList $arguments `

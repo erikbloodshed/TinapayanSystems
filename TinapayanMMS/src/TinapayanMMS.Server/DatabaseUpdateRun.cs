@@ -6,7 +6,7 @@ using TinapayanMMS.Infrastructure.Services;
 namespace TinapayanMMS.Server;
 
 /// <summary>
-/// The database brought up to this build by MMS Server: made, or backed up and migrated, and moved into the one the shop's
+/// The database brought up to this build by MMS Server: made, or backed up and migrated, and moved into the one the business's
 /// apps share where it isn't there yet (the repository's docs/adr/0004).
 /// </summary>
 internal static class DatabaseUpdateRun

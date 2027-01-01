@@ -63,7 +63,7 @@ public sealed partial class PurchaseOrderForm
     /// </summary>
     public string? ReceiveNotYetText => ShowsReceiveTab
         ? null
-        : Status == PurchaseOrderStatus.Cancelled ? "A cancelled order takes no goods." : "Goods come in here once the order is saved.";
+        : Status == PurchaseOrderStatus.Cancelled ? "A cancelled order cannot receive goods." : "Goods are received here once the order is saved.";
 
     /// <summary>What came can be typed and changed now: the order is open, for someone with Receiving's Edit right.</summary>
     public bool CanReceive => AreDetailsReady && EditingId != 0 && PurchaseOrderRules.IsOpen(Status) && _user.CanEdit(AccessArea.Receiving);

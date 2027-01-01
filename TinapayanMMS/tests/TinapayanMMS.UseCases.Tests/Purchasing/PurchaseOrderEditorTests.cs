@@ -35,7 +35,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var id = (await UseCase<IPurchaseOrderEditor>(buyer).MakeOrdersAsync(
             new MakeOrdersRequest([new MakeOrderLine(due.ItemId, due.SupplierId!.Value, due.UnitId, due.Suggested, due.UnitPrice!.Value)]), Cancellation)).Single();
         var made = await UseCase<IPurchaseOrderQueries>(buyer).GetAsync(id, Cancellation);
-        (made.Number, made.Status).Should().Be(($"PO-{DateTime.Today.Year}-0001", PurchaseOrderStatus.Placed), "an order is open as it's made: no approval, nothing to place");
+        (made.Number, made.Status).Should().Be(($"PO-{DateTime.Today.Year}-0001", PurchaseOrderStatus.Placed), "an order is open as it is made: no approval, nothing to place");
         (await UseCase<IPurchaseOrderQueries>(buyer).ReorderAsync(Cancellation)).Should().BeEmpty("4 sacks are on order");
 
         await SettleAsync(buyer, id, made.UpdatedAt, Receipt(w, made.Lines.Single().Id, 3m));
@@ -168,7 +168,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var reopened = await GetAsync(w, placed.Id);
 
         var cameGone = () => editor.SaveAsync(new PurchaseOrderSaveRequest(reopened with { Lines = [reopened.Lines[1]] }, reopened.UpdatedAt), Cancellation);
-        await cameGone.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have come against Flour on PO-2026-0001, so its line stays.");
+        await cameGone.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have been received against Flour on PO-2026-0001, so its line stays.");
         await editor.SaveAsync(new PurchaseOrderSaveRequest(
             reopened with { Lines = [reopened.Lines[0], reopened.Lines[1] with { ItemId = sugar, Quantity = 1m, UnitPrice = 2400m }] }, reopened.UpdatedAt), Cancellation);
 
@@ -190,10 +190,10 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var received = await GetAsync(w, open.Id);
         var lessThanCame = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
             new PurchaseOrderSaveRequest(received with { Lines = [received.Lines.Single() with { Quantity = 0.5m }] }, received.UpdatedAt), Cancellation);
-        await lessThanCame.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: 1 of Flour came, so it can't order less than that.");
+        await lessThanCame.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: 1 of Flour was received, so it cannot order less than that.");
         var laterThanCame = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
             new PurchaseOrderSaveRequest(received with { OrderedOn = Today.AddDays(3) }, received.UpdatedAt), Cancellation);
-        await laterThanCame.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001's goods came on Dec 9, so it can't be dated after that.");
+        await laterThanCame.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001's goods were received on Dec 9, so it cannot be dated after that.");
         await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
             new PurchaseOrderSaveRequest(received with { Remarks = "Price confirmed", Lines = [received.Lines.Single() with { Quantity = 9m, UnitPrice = 1300m, Discount = 100m }] }, received.UpdatedAt),
             Cancellation);
@@ -217,7 +217,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var received = await GetAsync(w, older.Id);
         await UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(received with { Remarks = "Call first" }, received.UpdatedAt), Cancellation);
 
-        (await LastPriceAsync()).Should().Be(1250m, "the newer order, at 1,300, hasn't come");
+        (await LastPriceAsync()).Should().Be(1250m, "the newer order, at 1,300, has not come");
 
         var sugar = await UseCase<IItemEditor>(buyer).SaveAsync(new ItemSaveRequest(new(
             0, "Sugar", null, null, w.Kg, w.Sack, 50m, null, null, null, null, w.Mills, null, null, string.Empty, null, true, null, null, []), null), Cancellation);
@@ -225,7 +225,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var toSugar = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
             new PurchaseOrderSaveRequest(remarked with { Lines = [remarked.Lines.Single() with { ItemId = sugar, UnitPrice = 2000m }] }, remarked.UpdatedAt), Cancellation);
 
-        await toSugar.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: goods have come against it, so it stays Flour in its unit.");
+        await toSugar.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: goods have been received against it, so it stays Flour in its unit.");
         (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(older.Id, Cancellation)).Received.Single().ItemId.Should().Be(w.Flour);
         (await LastPriceAsync()).Should().Be(1250m);
         (await UseCase<IPurchaseOrderQueries>(buyer).GetChoicesAsync(Cancellation)).Prices.Should().NotContain(p => p.ItemId == sugar, "the save was refused whole");
@@ -250,7 +250,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var onAnother = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
             new PurchaseOrderSaveRequest(received with { TaxingSchemeId = TaxingScheme.NoTaxId }, received.UpdatedAt), Cancellation);
 
-        (open.TaxingSchemeId, open.TaxName, open.TaxRate).Should().Be(((int?)TaxingScheme.VatId, "VAT", 12m), "the scheme's name and rate as it's saved");
+        (open.TaxingSchemeId, open.TaxName, open.TaxRate).Should().Be(((int?)TaxingScheme.VatId, "VAT", 12m), "the scheme's name and rate as it is saved");
         (await GetAsync(w, id)).TaxRate.Should().Be(12m, "received into, it keeps its rate");
         (await UseCase<ISupplierEditor>(buyer).GetOrdersAsync(w.Mills, Cancellation)).Single().Total.Should().Be(5600m, "4 sacks at 1,250 after discount, and 12% VAT");
         await onAnother.Should().ThrowAsync<BusinessRuleException>("goods have come, so its taxing scheme stays");
@@ -290,9 +290,9 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var old = (await schemes.GetAllAsync(Cancellation)).Single(t => t.Name == "Old VAT").Id;
         var onOld = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w) with { TaxingSchemeId = old }, null), Cancellation);
 
-        (plain.TaxingSchemeId, plain.TaxName, plain.TaxRate).Should().Be(((int?)null, "", 0m), "Mills Co had no scheme then, and No Tax, whatever its rate, isn't assumed");
+        (plain.TaxingSchemeId, plain.TaxName, plain.TaxRate).Should().Be(((int?)null, "", 0m), "Mills Co had no scheme then, and No Tax, whatever its rate, is not assumed");
         (theirs.TaxingSchemeId, theirs.TaxRate).Should().Be(((int?)TaxingScheme.VatId, 12m), "Mills Co's orders start on VAT");
-        await onOld.Should().ThrowAsync<BusinessRuleException>().WithMessage("That taxing scheme isn't in use any more. Select another.");
+        await onOld.Should().ThrowAsync<BusinessRuleException>().WithMessage("That taxing scheme is no longer in use. Select another.");
     }
 
     [Test]
@@ -308,8 +308,8 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var expectedEarly = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(
             new PurchaseOrderSaveRequest(open with { ExpectedOn = Today.AddDays(-1) }, open.UpdatedAt), Cancellation);
 
-        await intoOldRoom.Should().ThrowAsync<BusinessRuleException>().WithMessage("That location isn't in use any more. Select another to receive into.");
-        await expectedEarly.Should().ThrowAsync<BusinessRuleException>().WithMessage("The delivery can't be expected before the order.");
+        await intoOldRoom.Should().ThrowAsync<BusinessRuleException>().WithMessage("That location is no longer in use. Select another to receive into.");
+        await expectedEarly.Should().ThrowAsync<BusinessRuleException>().WithMessage("The delivery cannot be expected before the order.");
     }
 
     [Test]
@@ -344,7 +344,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var cancelled = await GetAsync(w, id);
         (cancelled.Status, cancelled.Reason).Should().Be((PurchaseOrderStatus.Cancelled, "Bought elsewhere"));
         var deleting = async () => await UseCase<IPurchaseOrderEditor>(buyer).DeleteAsync(new PurchaseOrderStep(id, await SavedAtAsync(buyer, id)), Cancellation);
-        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is numbered, so it's kept*");
+        await deleting.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is numbered, so it is kept*");
     }
 
     [Test]
@@ -363,7 +363,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
         var buyers = async () => await UseCase<IPurchaseOrderEditor>(buyer).DeleteAsync(new PurchaseOrderStep(approved, await SavedAtAsync(buyer, approved)), Cancellation);
         await buyers.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("PO-2026-0001 is numbered, so it's kept: cancel it instead. Only an administrator can delete it.");
+            .WithMessage("PO-2026-0001 is numbered, so it is kept: cancel it instead. Only an administrator can delete it.");
         var stale = async () => await editor.DeleteAsync(new PurchaseOrderStep(came.Id, came.UpdatedAt), Cancellation);
         await stale.Should().ThrowAsync<BusinessRuleException>("its Receive tab was saved since it was opened");
         await editor.DeleteAsync(new PurchaseOrderStep(approved, await SavedAtAsync(buyer, approved)), Cancellation);
@@ -372,7 +372,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var received = async () => await editor.DeleteAsync(new PurchaseOrderStep(came.Id, await SavedAtAsync(buyer, came.Id)), Cancellation);
 
         await received.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("Goods have come in on PO-2026-0004, so it's kept: complete it instead.", "what came stays with the order it came on");
+            .WithMessage("Goods were received on PO-2026-0004, so it is kept: complete it instead.", "what came stays with the order it came on");
         (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Select(o => o.Number).Should().Equal("PO-2026-0004");
         await using (var db = CreateDbContext())
         {
@@ -395,7 +395,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var editor = UseCase<IPurchaseOrderEditor>(buyer);
 
         var cameGone = () => editor.SaveAsync(new PurchaseOrderSaveRequest(partly with { Lines = [partly.Lines[1]] }, partly.UpdatedAt), Cancellation);
-        await cameGone.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have come against Flour on PO-2026-0001, so its line stays.");
+        await cameGone.Should().ThrowAsync<BusinessRuleException>().WithMessage("Goods have been received against Flour on PO-2026-0001, so its line stays.");
         await editor.SaveAsync(new PurchaseOrderSaveRequest(
             partly with { OrderedOn = Today.AddDays(-1), Lines = [partly.Lines[0] with { Quantity = 5m }, new PurchaseOrderLineDetail(0, w.Flour, w.Sack, 2m, 1250m)] },
             partly.UpdatedAt), Cancellation);
@@ -489,7 +489,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
         var after = await GetAsync(w, placed.Id);
         (after.Status, after.Reason, after.Lines[1].StandardQuantity).Should().Be((PurchaseOrderStatus.ClosedShort, (string?)"Mill out of stock", 50m),
-            "the 2 sacks that didn't come are still 50 kg short, not 100");
+            "the 2 sacks that did not come are still 50 kg short, not 100");
     }
 
     [Test]
@@ -539,7 +539,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var moved = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(received with { SupplierId = bakers }, received.UpdatedAt), Cancellation);
 
         await moved.Should().ThrowAsync<BusinessRuleException>()
-            .WithMessage("Some of what came on PO-2026-0001 is on RTN-2026-0001, a return to its supplier, so its supplier stays.");
+            .WithMessage("Some of what was received on PO-2026-0001 is on RTN-2026-0001, a return to its supplier, so its supplier stays.");
     }
 
     [Test]
@@ -578,7 +578,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
         var otherPrice = () => editor.SaveAsync(new PurchaseOrderSaveRequest(partly with { Lines = [partly.Lines.Single() with { UnitPrice = 1300m }] }, partly.UpdatedAt), Cancellation);
 
         await otherSupplier.Should().ThrowAsync<NoRightException>().WithMessage(
-            "Goods have come in on PO-2026-0001, so another supplier or price changes what came too, and you don't have the right to change Receiving. "
+            "Goods were received on PO-2026-0001, so another supplier or price changes what was received too, and you do not have the right to change Receiving. "
             + "An administrator can give it in Settings → Users.");
         await otherPrice.Should().ThrowAsync<NoRightException>();
         await editor.SaveAsync(new PurchaseOrderSaveRequest(partly with { Remarks = "Rush the rest", Lines = [partly.Lines.Single() with { Quantity = 5m }] }, partly.UpdatedAt), Cancellation);
@@ -627,7 +627,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
         var save = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(cancelled with { Remarks = "Again" }, cancelled.UpdatedAt), Cancellation);
 
-        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is cancelled, so it doesn't change.");
+        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("PO-2026-0001 is cancelled, so it does not change.");
     }
 
     [Test]
@@ -773,7 +773,7 @@ public class PurchaseOrderEditorTests(DatabaseFixture fixture) : PersistenceTest
 
         var save = () => UseCase<IPurchaseOrderEditor>(buyer).SaveAsync(new PurchaseOrderSaveRequest(New(w) with { VatType = VatType.Inclusive }, null), Cancellation);
 
-        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("Prices with VAT in them need a taxing scheme that says its rate. Select one.");
+        await save.Should().ThrowAsync<BusinessRuleException>().WithMessage("VAT-inclusive prices need a taxing scheme that says its rate. Select one.");
     }
 
     // Mills Co registered for VAT.

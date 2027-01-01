@@ -29,11 +29,11 @@ public sealed class SignOutAsAppEnds(IMyAccount account, SessionToken session) :
         try
         {
             await account.SignOutAsync(timeout.Token);
-            Log.Information("Signed out of MMS Server as the app ended");
+            Log.Information("Signed out of MMS Server as the application ended");
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "Couldn't sign out of MMS Server as the app ended: the sign-in ends when its hours are up");
+            Log.Warning(ex, "Could not sign out of MMS Server as the application ended: the sign-in ends when its hours are up");
         }
     }
 }

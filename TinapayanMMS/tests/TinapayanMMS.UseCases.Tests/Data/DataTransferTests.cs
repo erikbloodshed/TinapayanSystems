@@ -44,12 +44,12 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var flour = (await UseCase<IItemQueries>(admin).ListAsync(Cancellation)).Single(i => i.Name == "Flour");
         var notAdmin = () => UseCase<IDataTransfer>(keeper).ExportAsync(DataKind.Items, Cancellation);
 
-        imported.Problems.Should().Equal("Line 4: Salt is new, so name its Standard Unit.", "Line 5: There's no supplier Nobody.",
+        imported.Problems.Should().Equal("Line 4: Salt is new, so name its Standard Unit.", "Line 5: There is no supplier Nobody.",
             "Line 6: Net Weight is a number and its unit (g, kg), as in 360 g, not 360.");
         (imported.Added, imported.Updated).Should().Be((2, 0));
         items.Text.Should().StartWith("Name,Description,Category,Inventory Type,Standard Unit,").And.Contain("Flour,,,Stocked,kg,sk,25,,,,80,,Mills Co,Warehouse,A1,,,,,,Yes").And.Contain(",,0.5 kg,12 in,,,,Yes")
             .And.NotContain("Expiry", "an item has no expiry (docs/adr/0049): an older file's Tracks Expiry column is read past");
-        supplied.Problems.Should().Equal("Line 3: There's no taxing scheme Sales Tax. Add it in Settings → Taxing Schemes first.");
+        supplied.Problems.Should().Equal("Line 3: There is no taxing scheme Sales Tax. Add it in Settings → Taxing Schemes first.");
         suppliers.Text.Should().StartWith("Name,Contact Person,Phone,Email,Address,TIN,Terms,Lead Time Days,Taxing Scheme,").And.Contain("Mills Co,,0917,,,,,3,VAT,,Yes");
         (again.Added, again.Updated, again.Problems.Count).Should().Be((0, 2, 0));
         (await UseCase<IItemQueries>(admin).GetAsync(flour.Id, Cancellation)).Should().Match<ItemDetail>(
@@ -58,7 +58,7 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         (await UseCase<IItemQueries>(admin).GetAsync(sugar.Id, Cancellation)).Measurements.Should().Be(
             new ItemMeasurements { NetWeight = 0.5m, NetWeightUnit = WeightUnit.Kilogram, Length = 12m, LengthUnit = LengthUnit.Inch });
         await transfer.ImportAsync(new(DataKind.Items, "Name,Standard Unit\r\nSugar,sk\r\n"), Cancellation);
-        (await UseCase<IItemQueries>(admin).GetAsync(sugar.Id, Cancellation)).Measurements.Should().Be(ItemMeasurements.None, "a sack isn't what a kilogram of it measured");
+        (await UseCase<IItemQueries>(admin).GetAsync(sugar.Id, Cancellation)).Measurements.Should().Be(ItemMeasurements.None, "a sack is not what a kilogram of it measured");
         (await UseCase<ISupplierEditor>(admin).ListAsync(Cancellation)).Single().LeadTimeDays.Should().Be(3);
         await notAdmin.Should().ThrowAsync<NoRightException>();
     }
@@ -78,7 +78,7 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var exported = await transfer.ExportAsync(DataKind.Catalog, Cancellation);
 
         (first.Added, first.Updated).Should().Be((2, 0));
-        first.Problems.Should().Equal("Line 4: There's no supplier Nobody.", "Line 5: Supplier is empty, or the file has no Supplier column.", "Line 6: A price can't be below 0.");
+        first.Problems.Should().Equal("Line 4: There is no supplier Nobody.", "Line 5: Supplier is empty, or the file has no Supplier column.", "Line 6: A price cannot be below 0.");
         (changed.Added, changed.Updated, changed.Problems.Count).Should().Be((1, 1, 0));
         exported.Text.Should().Be(Header + "Mills Co,Flour,1300\r\nSugar Hub,Flour,1290\r\nSugar Hub,Sugar,80\r\n");
     }
@@ -136,8 +136,8 @@ public class DataTransferTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var exported = await transfer.ExportAsync(DataKind.Stock, Cancellation);
         var adjustment = (await UseCase<IStockAdjustmentQueries>(admin).ListAsync(AdjustmentKind.Adjustment, Cancellation)).Single();
 
-        refused.Problems.Should().HaveCount(3).And.Contain("Line 4: There's no location Attic.")
-            .And.EndWith("Nothing was posted: put the lines right and import the file again.");
+        refused.Problems.Should().HaveCount(3).And.Contain("Line 4: There is no location Attic.")
+            .And.EndWith("Nothing was posted: correct the lines and import the file again.");
         refused.Problems[0].Should().StartWith("Line 3:", "a line with no quantity is refused");
         (refused.Added, stockAfterRefusal.Total).Should().Be((0, 0m));
         (posted.Added, posted.FormNumber, posted.Problems.Count).Should().Be((2, $"ADJ-{DateTime.Now.Year}-0001", 0));

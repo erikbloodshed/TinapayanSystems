@@ -60,7 +60,7 @@ public class QuickFindStateTests
             new("purchase-orders", "Purchase Order List", "Screen", "Purchasing") { OtherName = "Purchase Orders" },
         ];
 
-        QuickFindState.Match(records, "purchase orders").Select(r => r.Address).Should().Equal(["purchase-orders", "reports/purchase-order-status"], "it's exactly it");
+        QuickFindState.Match(records, "purchase orders").Select(r => r.Address).Should().Equal(["purchase-orders", "reports/purchase-order-status"], "it is exactly it");
         QuickFindState.Match(records, "purchase order list").Select(r => r.Address).Should().Equal("purchase-orders");
     }
 

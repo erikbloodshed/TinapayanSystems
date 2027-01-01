@@ -47,7 +47,7 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         {
             var answer = await refused.GetAsync(new Uri("/api/v1/production/status", UriKind.Relative), Cancellation);
             answer.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-            (await answer.Content.ReadAsStringAsync(Cancellation)).Should().Contain("Connected Apps");
+            (await answer.Content.ReadAsStringAsync(Cancellation)).Should().Contain("Connected Applications");
         }
 
         using var signedIn = NewCaller(null);
@@ -87,7 +87,7 @@ public class ProductionDeskWireTests(DatabaseFixture fixture) : WireTestBase(fix
         var forAnAdministrator = () => keys.CreateAsync(new AppKeyRequest("Another", people.Single(u => u.IsAdministrator).Id, department), Cancellation);
         var again = () => keys.CreateAsync(new AppKeyRequest("tinapayanbms", people.Single(u => u.UserName == "bms").Id, department), Cancellation);
 
-        await forAnAdministrator.Should().ThrowAsync<Exception>().WithMessage("*Add a user for the app alone*");
+        await forAnAdministrator.Should().ThrowAsync<Exception>().WithMessage("*Add a user for the application alone*");
         await again.Should().ThrowAsync<Exception>().WithMessage("*has a key already*");
     }
 

@@ -3,7 +3,7 @@ using TinapayanMMS.Domain.Enums;
 namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
-/// How much of an item is at a location and sublocation ('' for none), in standard units, never below 0 unless the shop
+/// How much of an item is at a location and sublocation ('' for none), in standard units, never below 0 unless the business
 /// allows it (docs/adr/0022). An item has one a place: stock is kept by place, with no lots (docs/adr/0049). Written by
 /// StockPoster alone.
 /// </summary>

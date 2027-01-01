@@ -63,7 +63,7 @@ public class ContractTests
     }
 
     /// <summary>
-    /// What answers whoever asks, whatever their version: setup's question, the shop's other apps' endpoints, which only their
+    /// What answers whoever asks, whatever their version: setup's question, the business's other apps' endpoints, which only their
     /// keys open, the live changes' line, which tells an app left open to load again, and so to learn it's refused, the
     /// sign-in, which opens a locked window for what was typed in it to be read, and the sign-out, as an app is closed to be
     /// updated. One ending in / is all that's under it.
@@ -77,6 +77,6 @@ public class ContractTests
         typeof(UseCaseRegistration).Assembly.GetExportedTypes()
             .Where(type => type.IsClass && UseCaseInterfaces.Any(contract => contract.IsAssignableFrom(type)))
             .Select(type => type.Name)
-            .Should().BeEmpty("the app must not be able to run one (docs/adr/0010)");
+            .Should().BeEmpty("the application must not be able to run one (docs/adr/0010)");
     }
 }

@@ -29,12 +29,12 @@ public class PurchaseOrderRulesTests
     [Test]
     public async Task A_price_is_from_0_to_its_most_and_a_discount_from_0_to_100_percent_or_to_the_price()
     {
-        Refusal(Line(price: 100m, discount: -1m)).Should().Be("Line 1: a discount can't be below 0.");
-        Refusal(Line(price: 100m, discount: 100.01m, percent: true)).Should().Be("Line 1: a discount can't be above 100%.");
-        Refusal(Line(price: 100m, discount: 100.01m)).Should().Be("Line 1: a discount off each unit can't be above its price.");
+        Refusal(Line(price: 100m, discount: -1m)).Should().Be("Line 1: a discount cannot be below 0.");
+        Refusal(Line(price: 100m, discount: 100.01m, percent: true)).Should().Be("Line 1: a discount cannot be above 100%.");
+        Refusal(Line(price: 100m, discount: 100.01m)).Should().Be("Line 1: a discount off each unit cannot be above its price.");
         Refusal(Line(price: 100m, discount: 100m)).Should().BeNull("a line given free is an amount off as big as its price");
-        Refusal(Line(price: -1m)).Should().Be("Line 1: a price can't be below 0.");
-        Refusal(Line(price: PurchaseOrderRules.MaxPrice + 1m)).Should().Be("Line 1: a price can't be above 9,999,999,999.");
+        Refusal(Line(price: -1m)).Should().Be("Line 1: a price cannot be below 0.");
+        Refusal(Line(price: PurchaseOrderRules.MaxPrice + 1m)).Should().Be("Line 1: a price cannot be above 9,999,999,999.");
 
         var rounded = Order(Line(price: 100m, discount: 12.34567m, percent: true));
         PurchaseOrderRules.Normalize(rounded, Items);
@@ -82,9 +82,9 @@ public class PurchaseOrderRulesTests
         var otherUnit = () => Check(Came(7, quantity: 75m, unitId: 1));
         var less = () => Check(Came(7, quantity: 2.5m));
 
-        gone.Should().Throw<BusinessRuleException>().WithMessage("Goods have come against Flour on PO-2026-0001, so its line stays.");
-        otherUnit.Should().Throw<BusinessRuleException>().WithMessage("Line 1: goods have come against it, so it stays Flour in its unit.");
-        less.Should().Throw<BusinessRuleException>().WithMessage("Line 1: 3 of Flour came, so it can't order less than that.");
+        gone.Should().Throw<BusinessRuleException>().WithMessage("Goods have been received against Flour on PO-2026-0001, so its line stays.");
+        otherUnit.Should().Throw<BusinessRuleException>().WithMessage("Line 1: goods have been received against it, so it stays Flour in its unit.");
+        less.Should().Throw<BusinessRuleException>().WithMessage("Line 1: 3 of Flour was received, so it cannot order less than that.");
         await Task.CompletedTask;
     }
 
@@ -108,7 +108,7 @@ public class PurchaseOrderRulesTests
         Check(4.5m);
         var lowered = () => Check(3m);
 
-        lowered.Should().Throw<BusinessRuleException>().WithMessage("Line 1: 5 of Flour came, so it can't order less than that.");
+        lowered.Should().Throw<BusinessRuleException>().WithMessage("Line 1: 5 of Flour was received, so it cannot order less than that.");
         await Task.CompletedTask;
     }
 
@@ -153,7 +153,7 @@ public class PurchaseOrderRulesTests
         Saved(1).StandardQuantity.Should().Be(50m, "flour keeps the sack it was saved in");
         Saved(2).StandardQuantity.Should().Be(100m, "a sack of sugar is 50 kg, whatever a sack of flour was");
         var salt = () => Saved(3);
-        salt.Should().Throw<BusinessRuleException>().WithMessage("Line 1: Salt isn't counted in that unit. Select one of its own.");
+        salt.Should().Throw<BusinessRuleException>().WithMessage("Line 1: Salt is not counted in that unit. Select one of its own.");
         await Task.CompletedTask;
     }
 

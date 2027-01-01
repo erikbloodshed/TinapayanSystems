@@ -51,7 +51,7 @@ internal sealed class MaterialTransferQueries(
     IDepartmentRepository departments, IStockReads stock, IStoresSettingsRepository settings, IUserRepository users, ICurrentUser current)
     : IMaterialTransferQueries
 {
-    public const string GoneText = "That material transfer isn't there any more. It may have been deleted on another PC.";
+    public const string GoneText = "That material transfer no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<MaterialTransferSummary>> ListAsync(CancellationToken cancellationToken)
     {
@@ -168,7 +168,7 @@ internal sealed class MaterialTransferEditor(
                 if (found.Lines.Any(SettledLines.WasSettled))
                 {
                     throw new BusinessRuleException(
-                        $"{found.Number} has moved stock, so it's kept. To undo it, reopen it, take its lines off and Transfer.");
+                        $"{found.Number} has moved stock, so it is kept. To undo it, reopen it, remove its lines and Transfer.");
                 }
 
                 await transfers.DeleteAsync(found.Id, cancellationToken);
@@ -207,7 +207,7 @@ internal sealed class MaterialTransferEditor(
         var stored = await LockedAsync(typed.Id, request.OpenedSavedAt, cancellationToken);
         if (!MaterialTransferRules.CanEdit(stored.Status))
         {
-            throw new BusinessRuleException($"{stored.Number} is transferred, so it doesn't change: reopen it first.");
+            throw new BusinessRuleException($"{stored.Number} is transferred, so it does not change: reopen it first.");
         }
 
         if (typed.DepartmentId != stored.DepartmentId && stored.Lines.Any(SettledLines.WasSettled))
@@ -251,7 +251,7 @@ internal sealed class MaterialTransferEditor(
     {
         if (transfer.Lines.Count == 0)
         {
-            throw new BusinessRuleException("Type what's transferred first: an item, how much and where from.");
+            throw new BusinessRuleException("Type what is transferred first: an item, how much and where from.");
         }
 
         var against = await returns.AgainstAsync(ReturnDirection.ToStorage, [.. transfer.Lines.Where(l => l.Id != 0).Select(l => l.Id)], cancellationToken);
@@ -304,7 +304,7 @@ internal sealed class MaterialTransferEditor(
     private async Task EnsureDepartmentAsync(int departmentId, int? storedId, CancellationToken cancellationToken)
     {
         var department = (await departments.GetAllAsync(cancellationToken)).FirstOrDefault(d => d.Id == departmentId)
-            ?? throw new BusinessRuleException("That department isn't there any more. It may have been deleted on another PC: select another.");
+            ?? throw new BusinessRuleException("That department no longer exists. It may have been deleted on another computer: select another.");
         if (!department.IsActive && departmentId != storedId)
         {
             throw new BusinessRuleException($"{department.Name} is out of use (Settings → Departments): select another.");
@@ -315,7 +315,7 @@ internal sealed class MaterialTransferEditor(
     {
         if (locationId != storedId && !(await locations.GetAllAsync(cancellationToken)).Any(l => l.Id == locationId && l.IsActive))
         {
-            throw new BusinessRuleException("That location isn't in use any more. Select another to take the materials from.");
+            throw new BusinessRuleException("That location is no longer in use. Select another to take the materials from.");
         }
     }
 }

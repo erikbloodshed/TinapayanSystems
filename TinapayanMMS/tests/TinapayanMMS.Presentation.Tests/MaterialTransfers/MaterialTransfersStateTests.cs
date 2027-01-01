@@ -44,7 +44,7 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
 
         await view.List.NewFormCommand.ExecuteAsync();
         var form = view.Form!;
-        form.Departments.Select(d => d.Name).Should().Equal(["Kitchen", "Production"], "a department out of use isn't offered");
+        form.Departments.Select(d => d.Name).Should().Equal(["Kitchen", "Production"], "a department out of use is not offered");
         form.Department = form.Departments.Single(d => d.Name == "Production");
         form.ReceivedBy = "Juan";
         form.Location!.Name.Should().Be("Warehouse");
@@ -105,9 +105,9 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         var row = back.NewLine();
         back.Lines.Add(row);
         row.SourceLineId = back.SourceChoices.Single().Source.SourceLineId;
-        (row.Location?.Name, row.Sublocation, row.Quantity).Should().Be(("Warehouse", "B2", (decimal?)20m), "it starts where it left, with all that's left of it");
+        (row.Location?.Name, row.Sublocation, row.Quantity).Should().Be(("Warehouse", "B2", (decimal?)20m), "it starts where it left, with all that is left of it");
         row.Quantity = 5m;
-        back.CanPickParty.Should().BeFalse("who it's for stays once a line is typed");
+        back.CanPickParty.Should().BeFalse("who it is for stays once a line is typed");
         await back.SaveCommand.ExecuteAsync();
         (back.Number, await OnHandAsync(w)).Should().Be(("RTN-2026-0001", 120m), "Save moves no stock: 140 came, 20 went");
         await back.ReturnCommand.ExecuteAsync();
@@ -300,6 +300,6 @@ public class MaterialTransfersStateTests(DatabaseFixture fixture) : PersistenceT
         }
 
         await form.ReopenCommand.ExecuteAsync();
-        form.UnitCostOf(form.Lines.Single()).Should().Be(2000m, "one from before costs were kept takes today's once it's a draft again");
+        form.UnitCostOf(form.Lines.Single()).Should().Be(2000m, "one from before costs were kept takes today's once it is a draft again");
     });
 }

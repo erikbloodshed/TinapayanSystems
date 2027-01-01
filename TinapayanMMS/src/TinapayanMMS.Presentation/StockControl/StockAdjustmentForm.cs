@@ -187,7 +187,7 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
 
     private string What => IsWastage ? "wastage report" : "adjustment";
 
-    private string PostQuestion => $"Post this {What}? Stock is updated. This can't be undone.";
+    private string PostQuestion => $"Post this {What}? Stock is updated. This cannot be undone.";
 
     public StockControlChoices Choices => _view.Choices;
 
@@ -310,8 +310,8 @@ public sealed class StockAdjustmentForm : RecordScreenState<StockAdjustmentFormS
         $"{place.Place} · {place.Quantity.ToString("#,0.####", CultureInfo.CurrentCulture)} {UnitOf(place.ItemId)}";
 
     /// <summary>
-    /// The lines that take an item below 0 at a place, where the shop allows it: the warning that goes before the question
-    /// (StockRules.BelowZeroWarning), empty where nothing does or the shop doesn't allow it, as the server then refuses the
+    /// The lines that take an item below 0 at a place, where the business allows it: the warning that goes before the question
+    /// (StockRules.BelowZeroWarning), empty where nothing does or the business doesn't allow it, as the server then refuses the
     /// posting anyway (docs/adr/0022). Lines on one item at one place count together.
     /// </summary>
     private string BelowZeroWarning()

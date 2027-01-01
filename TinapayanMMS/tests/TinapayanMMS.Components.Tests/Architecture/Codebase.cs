@@ -42,7 +42,7 @@ internal static class Codebase
             folder = folder.Parent;
         }
 
-        return folder?.FullName ?? throw new InvalidOperationException("The tests aren't running under the repository's folder.");
+        return folder?.FullName ?? throw new InvalidOperationException("The tests are not running under the repository's folder.");
     }
 
     /// <summary>The types of <paramref name="assembly"/> someone wrote: not a closure, an iterator or a Razor builder's.</summary>

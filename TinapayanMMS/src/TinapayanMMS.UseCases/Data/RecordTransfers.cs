@@ -96,7 +96,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             var supplierId = IdOf(choices.Suppliers, line.Required("Supplier"), "supplier");
             var name = line.Required("Item");
             var found = known.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))
-                ?? throw new BusinessRuleException($"There's no item {name}.");
+                ?? throw new BusinessRuleException($"There is no item {name}.");
             return await supplierPrices.HoldingAsync(found.Id, async () =>
             {
                 var item = await itemQueries.GetAsync(found.Id, cancellationToken);
@@ -159,7 +159,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             {
                 DefaultLocationId = v.Length == 0 ? null
                     : choices.Locations.FirstOrDefault(l => string.Equals(l.Name, v, StringComparison.OrdinalIgnoreCase))?.Id
-                        ?? throw new BusinessRuleException($"There's no location {v}."),
+                        ?? throw new BusinessRuleException($"There is no location {v}."),
             });
             line.Apply("Default Sublocation", v => item = item with { DefaultSublocation = v });
 
@@ -221,7 +221,7 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
             {
                 TaxingSchemeId = v.Length == 0 ? null
                     : allSchemes.FirstOrDefault(t => string.Equals(t.Name, v, StringComparison.OrdinalIgnoreCase))?.Id
-                        ?? throw new BusinessRuleException($"There's no taxing scheme {v}. Add it in Settings → Taxing Schemes first."),
+                        ?? throw new BusinessRuleException($"There is no taxing scheme {v}. Add it in Settings → Taxing Schemes first."),
             });
             line.Apply("Remarks", v => supplier = supplier with { Remarks = Text(v) });
             line.Apply("Active", v => supplier = supplier with { IsActive = v.Length == 0 || CsvLine.YesOrNo("Active", v) });
@@ -246,13 +246,13 @@ internal sealed class RecordTransfers(IItemQueries itemQueries, IItemEditor item
     private static string UnitOf(IReadOnlyList<UnitOfMeasureDetail> units, int? id) => units.FirstOrDefault(u => u.Id == id)?.Abbreviation ?? string.Empty;
 
     private static int IdOf(IReadOnlyList<Choice> choices, string name, string what) =>
-        choices.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))?.Id ?? throw new BusinessRuleException($"There's no {what} {name}.");
+        choices.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))?.Id ?? throw new BusinessRuleException($"There is no {what} {name}.");
 
     // A unit by its abbreviation or its name; none for an empty column.
     private static int? UnitIdOf(IReadOnlyList<UnitOfMeasureDetail> units, string text) =>
         text.Length == 0 ? null
         : units.FirstOrDefault(u => string.Equals(u.Abbreviation, text, StringComparison.OrdinalIgnoreCase) || string.Equals(u.Name, text, StringComparison.OrdinalIgnoreCase))?.Id
-            ?? throw new BusinessRuleException($"There's no unit {text}. Add it in Settings → Units of Measure first.");
+            ?? throw new BusinessRuleException($"There is no unit {text}. Add it in Settings → Units of Measure first.");
 
     private static int? CountingUnitIdOf(ItemDetail item) => item.CountsIn switch
     {

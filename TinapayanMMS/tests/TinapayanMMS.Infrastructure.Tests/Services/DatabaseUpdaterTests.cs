@@ -17,7 +17,7 @@ namespace TinapayanMMS.Infrastructure.Tests.Services;
 /// <summary>
 /// DatabaseUpdater, which setup's --update-database and MMS Server's start both run (docs/adr/0031): a database behind is
 /// backed up, then brought up to this build, and setup is told which backup; a new one is made; one a newer server updated
-/// is refused; and the data MMS had in a database to itself is moved into the one the shop's apps share. Most work on
+/// is refused; and the data MMS had in a database to itself is moved into the one the business's apps share. Most work on
 /// scratch databases of their own, made and dropped here.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]
@@ -121,7 +121,7 @@ public class DatabaseUpdaterTests(DatabaseFixture fixture) : PersistenceTestBase
         await using var moved = Scratch();
         (await moved.Database.GetPendingMigrationsAsync(Cancellation)).Should().BeEmpty();
         (await moved.Locations.CountAsync(Cancellation)).Should().Be(1, "the Warehouse a migration adds came along");
-        (await Updater().UpdateAsync(applying: null, Cancellation)).Backup.Should().BeNull("it's done once");
+        (await Updater().UpdateAsync(applying: null, Cancellation)).Backup.Should().BeNull("it is done once");
     }
 
     [Test]
@@ -162,7 +162,7 @@ public class DatabaseUpdaterTests(DatabaseFixture fixture) : PersistenceTestBase
         await using var earlier = Earlier();
         var saving = () => earlier.Database.ExecuteSqlRawAsync("DELETE FROM public.locations", Cancellation);
         (await saving.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(PostgresErrorCodes.ReadOnlySqlTransaction);
-        (await Updater(EarlierName).UpdateAsync(applying: null, Cancellation)).Moved.Should().BeNull("it's done once");
+        (await Updater(EarlierName).UpdateAsync(applying: null, Cancellation)).Moved.Should().BeNull("it is done once");
     }
 
     [Test]

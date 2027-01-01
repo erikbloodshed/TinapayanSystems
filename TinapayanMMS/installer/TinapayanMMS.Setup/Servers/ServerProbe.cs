@@ -38,7 +38,7 @@ public static class ServerProbe
             var status = Read(await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false));
             return status?.App == "TinapayanMMS" && fingerprint is not null
                 ? new ServerCheck(address, ServerCheck.NameIn(address), status.Version, fingerprint, null)
-                : ServerCheck.Failed(address, $"Something at {address} answered, but it isn't MMS Server.");
+                : ServerCheck.Failed(address, $"Something at {address} answered, but it is not MMS Server.");
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -47,7 +47,7 @@ public static class ServerProbe
         catch (HttpRequestException) when (trusted is not null && fingerprint is not null && !FingerprintRules.Same(trusted, fingerprint))
         {
             return ServerCheck.Failed(address,
-                $"The server at {address} has another certificate than the one this PC trusts ({trusted}). Compare it with Settings → Server Certificate's on the server's PC.");
+                $"The server at {address} has another certificate than the one this computer trusts ({trusted}). Compare it with Settings → Server Certificate's on the server's computer.");
         }
         catch (HttpRequestException)
         {
@@ -56,7 +56,7 @@ public static class ServerProbe
     }
 
     private static string NoAnswer(string address) =>
-        $"No MMS Server answered at {address}. Check the server's PC is on, MMS Server is running there, and both PCs' networks are Private in Windows' settings.";
+        $"No MMS Server answered at {address}. Check the server's computer is on, MMS Server is running there, and both computers' networks are Private in Windows' settings.";
 
     private static StatusAnswer? Read(byte[] json)
     {

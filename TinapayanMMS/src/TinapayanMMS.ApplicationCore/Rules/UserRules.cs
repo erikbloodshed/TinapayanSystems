@@ -22,7 +22,7 @@ public static class UserRules
 
         if (stored.Any(char.IsWhiteSpace))
         {
-            throw new BusinessRuleException("A user name can't have spaces in it.");
+            throw new BusinessRuleException("A user name cannot have spaces in it.");
         }
 
         return stored;
@@ -53,7 +53,7 @@ public static class UserRules
     {
         if (activeAdministratorsAfter < 1)
         {
-            throw new BusinessRuleException("MMS needs at least one active administrator: make someone else one first.");
+            throw new BusinessRuleException("MMS needs at least one active administrator: make another user one first.");
         }
     }
 }

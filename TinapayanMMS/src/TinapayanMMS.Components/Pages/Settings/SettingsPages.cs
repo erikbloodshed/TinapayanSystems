@@ -21,16 +21,16 @@ public static class SettingsPages
     };
 
     public static SettingsPage Printing { get; } = new(
-        "Printing", SettingsGroup.Business, typeof(Printing), "The paper, the shop's heading, and what's on each printout.", SettingsReach.Everyone)
+        "Printing", SettingsGroup.Business, typeof(Printing), "The paper, the business's heading, and what is on each printout.", SettingsReach.Everyone)
     {
-        Holds = ["Paper", "Orientation", "Margins", "Shop Name", "Address Line", "Logo", "Footer Note", "Type Size"],
+        Holds = ["Paper", "Orientation", "Margins", "Business Name", "Address Line", "Logo", "Footer Note", "Type Size"],
     };
 
     public static SettingsPage Categories { get; } = new(
         "Categories", SettingsGroup.Lists, typeof(Categories), "What items are filed under.", SettingsReach.Everyone);
 
     public static SettingsPage Departments { get; } = new(
-        "Departments", SettingsGroup.Lists, typeof(Departments), "Who asks the warehouse for stock.", SettingsReach.Everyone);
+        "Departments", SettingsGroup.Lists, typeof(Departments), "The departments that request stock from the warehouse.", SettingsReach.Everyone);
 
     public static SettingsPage Locations { get; } = new(
         "Locations", SettingsGroup.Lists, typeof(Locations), "The places stock is kept, with the shelves and bins in each.", SettingsReach.Everyone)
@@ -45,7 +45,7 @@ public static class SettingsPages
     };
 
     public static SettingsPage UnitsOfMeasure { get; } = new(
-        "Units of Measure", SettingsGroup.Lists, typeof(UnitsOfMeasure), "The units stock is counted, bought and issued in.", SettingsReach.Everyone);
+        "Units of Measure", SettingsGroup.Lists, typeof(UnitsOfMeasure), "The units stock is counted, purchased and issued in.", SettingsReach.Everyone);
 
     public static SettingsPage MyAccount { get; } = new(
         "My Account", SettingsGroup.Personal, typeof(MyAccount), "Your own password, and where your new forms start.", SettingsReach.You)
@@ -54,20 +54,20 @@ public static class SettingsPages
     };
 
     public static SettingsPage Keyboard { get; } = new(
-        "Keyboard", SettingsGroup.Personal, typeof(Keyboard), "Work the app from the keyboard, as the Vim editor is.", SettingsReach.YouOnThisPc)
+        "Keyboard", SettingsGroup.Personal, typeof(Keyboard), "Work the application from the keyboard, as the Vim editor is.", SettingsReach.YouOnThisPc)
     {
         Holds = ["Vim keys"],
     };
 
     public static SettingsPage ConnectedApps { get; } = new(
-        "Connected Apps", SettingsGroup.Connections, typeof(ConnectedApps), "The keys the shop's other apps ask MMS for things with.", SettingsReach.Everyone)
+        "Connected Applications", SettingsGroup.Connections, typeof(ConnectedApps), "The keys the business's other applications use to request data from MMS.", SettingsReach.Everyone)
     {
         Holds = ["Make a Key", "TinapayanRMS", "TinapayanBMS"],
         IsListed = Administrators,
     };
 
     public static SettingsPage ServerCertificate { get; } = new(
-        "Server Certificate", SettingsGroup.Connections, typeof(ServerCertificate), "How a PC knows it has reached this MMS Server.", SettingsReach.ThisPc)
+        "Server Certificate", SettingsGroup.Connections, typeof(ServerCertificate), "How a computer knows it has reached this MMS Server.", SettingsReach.ThisPc)
     {
         Holds = ["Fingerprint"],
         IsListed = Administrators,
@@ -96,14 +96,14 @@ public static class SettingsPages
     };
 
     public static SettingsPage Backups { get; } = new(
-        "Backups", SettingsGroup.System, typeof(ServerBackups), "Copies of all of MMS's data, taken by the server and kept on its PC.", SettingsReach.Everyone)
+        "Backups", SettingsGroup.System, typeof(ServerBackups), "Copies of all of MMS's data, taken by the server and kept on its computer.", SettingsReach.Everyone)
     {
         Holds = ["Back Up Now", "Also Copy To"],
         IsListed = Administrators,
     };
 
     public static SettingsPage MasterReset { get; } = new(
-        "Master Reset", SettingsGroup.System, typeof(MasterReset), "Puts MMS back as it was the day it was installed.", SettingsReach.Everyone)
+        "Master Reset", SettingsGroup.System, typeof(MasterReset), "Restores MMS to its state when it was installed.", SettingsReach.Everyone)
     {
         Holds = ["Delete everything", "Start over"],
         IsListed = Administrators,
@@ -111,7 +111,7 @@ public static class SettingsPages
     };
 
     public static SettingsPage About { get; } = new(
-        "About", SettingsGroup.System, typeof(AboutApp), "The app's version, and the server and database it uses.", SettingsReach.ThisPc)
+        "About", SettingsGroup.System, typeof(AboutApp), "The application's version, and the server and database it uses.", SettingsReach.ThisPc)
     {
         Holds = ["Version", "PostgreSQL", "Server address"],
     };

@@ -14,7 +14,7 @@ using TinapayanMMS.UseCases.Stock;
 namespace TinapayanMMS.Presentation.Tests.Items;
 
 /// <summary>
-/// An item's unit pickers (ItemForm's UnitPicker): a unit typed that the shop doesn't keep yet is offered as a new one,
+/// An item's unit pickers (ItemForm's UnitPicker): a unit typed that the business doesn't keep yet is offered as a new one,
 /// as the Category picker offers a category.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]
@@ -65,7 +65,7 @@ public class ItemFormUnitPickerTests(DatabaseFixture fixture) : PersistenceTestB
         using var services = await WorldAsync();
         using var view = await LoadedAsync(services);
         var form = view.Form!;
-        form.PromptForNewUnit.RegisterHandler(q => throw new InvalidOperationException("a unit the shop keeps is picked, not offered"));
+        form.PromptForNewUnit.RegisterHandler(q => throw new InvalidOperationException("a unit the business keeps is picked, not offered"));
 
         await TypeAsync(form.StandardUnitPicker, text => form.StandardUnitSearchText = text, "SK");
 
@@ -152,7 +152,7 @@ public class ItemFormUnitPickerTests(DatabaseFixture fixture) : PersistenceTestB
 
         await TypeAsync(form.StandardUnitPicker, text => form.StandardUnitSearchText = text, "pail");
 
-        (form.StandardUnit!.Abbreviation, form.SuccessMessage).Should().Be(("kg", (string?)null), "the pick didn't take, so nothing is said of it");
+        (form.StandardUnit!.Abbreviation, form.SuccessMessage).Should().Be(("kg", (string?)null), "the pick did not take, so nothing is said of it");
         (await UseCase<IUnitOfMeasureEditor>(services).GetAllAsync(Cancellation)).Select(u => u.Abbreviation).Should().Contain("pl", "the unit itself is kept");
     });
 
@@ -217,7 +217,7 @@ public class ItemFormUnitPickerTests(DatabaseFixture fixture) : PersistenceTestB
 
         form.PurchasingUnit = UnitIn(view, "sk");
         form.CountingUnits.Select(u => u.Abbreviation).Should().Equal("sk");
-        form.CountingUnit.Should().BeNull("it's counted in its standard unit until one is picked");
+        form.CountingUnit.Should().BeNull("it is counted in its standard unit until one is picked");
         form.CountingUnit = UnitIn(view, "sk");
         form.CountsIn.Should().Be(CountedIn.PurchasingUnit);
 

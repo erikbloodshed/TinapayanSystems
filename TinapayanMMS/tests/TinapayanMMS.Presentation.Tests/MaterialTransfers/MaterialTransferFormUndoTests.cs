@@ -84,7 +84,7 @@ public class MaterialTransferFormUndoTests
 
         var sugar = Add(2, 3m);
         (form.UnitCostOf(sugar), form.AmountOf(sugar), form.TotalText, form.UncostedText).Should().Be(
-            ((decimal?)null, (decimal?)null, (string?)null, (string?)"* 1 line without a cost"), "with nothing to add there's no total");
+            ((decimal?)null, (decimal?)null, (string?)null, (string?)"* 1 line without a cost"), "with nothing to add there is no total");
         var flour = Add(1, 2m);
         Add(2, 1m);
 

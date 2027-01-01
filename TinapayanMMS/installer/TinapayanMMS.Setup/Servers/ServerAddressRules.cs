@@ -25,7 +25,7 @@ public static class ServerAddressRules
         var text = (typed ?? "").Trim();
         if (text.Length == 0)
         {
-            problem = "Type MMS Server's address: the server PC's name, such as office-pc.";
+            problem = "Type MMS Server's address: the server computer's name, such as office-pc.";
             return false;
         }
 
@@ -42,7 +42,7 @@ public static class ServerAddressRules
             || uri.PathAndQuery.Trim('/').Length > 0
             || uri.UserInfo.Length > 0)
         {
-            problem = $"\"{text}\" isn't an address MMS Server can have. Type the server PC's name, such as office-pc.";
+            problem = $"\"{text}\" is not an address MMS Server can have. Type the server computer's name, such as office-pc.";
             return false;
         }
 

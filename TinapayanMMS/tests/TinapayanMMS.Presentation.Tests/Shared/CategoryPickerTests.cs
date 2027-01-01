@@ -25,7 +25,7 @@ public class CategoryPickerTests
 
         form.Asked.Should().Equal("Pastries");
         (form.Category, form.Text).Should().Be(("Breads", "Breads"), "the picker shows its category again");
-        form.Changes.Should().BeEmpty("there's nothing to undo");
+        form.Changes.Should().BeEmpty("there is nothing to undo");
     }
 
     [Test]
@@ -67,7 +67,7 @@ public class CategoryPickerTests
 
         form.Picker.Pick(null);
         form.Text = "";
-        form.Category.Should().Be("Breads", "the no pick came before the empty text, so it can't tell yet");
+        form.Category.Should().Be("Breads", "the no pick came before the empty text, so it cannot tell yet");
         form.Text = "";
         await form.Picker.CommitAsync();
 

@@ -1,6 +1,6 @@
 @inject IJSRuntime JS
 
-@* The question a unit typed into one of an item's unit pickers that the shop doesn't keep yet asks (ItemForm's
+@* The question a unit typed into one of an item's unit pickers that the business doesn't keep yet asks (ItemForm's
    UnitPicker): its Name, which starts as what was typed, and its Abbreviation, which the units are also picked and shown
    by, so neither is guessed for the user. OK (or Enter) answers with the unit to add, which Settings saves as it would
    one typed there; Cancel, Esc or the close button answer with nothing, which leaves the picker's unit as it was. Either
@@ -13,7 +13,7 @@
             <Content>
                 @if (_typed is { } typed)
                 {
-                    <p class="prompt-message">“@typed” isn't a unit yet. Add it?</p>
+                    <p class="prompt-message">“@typed” is not a unit yet. Add it?</p>
                     <FormRow Label="Name" For="new-unit-name">
                         <TextField ID="new-unit-name" @bind-Value="_name" OnEnter="Accept" Tooltip="e.g. kilogram, sack" />
                     </FormRow>

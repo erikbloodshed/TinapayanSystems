@@ -56,7 +56,7 @@ public class ServiceRegistrationTests
 
         registered.Should().NotBeEmpty();
         // Suppliers' one form and the Settings page showing can hold changes as well.
-        asked.Should().BeEquivalentTo([.. registered, typeof(TinapayanMMS.Presentation.Suppliers.SuppliersState), typeof(Tinapayan.Shared.Components.Settings.SettingsSections)], "a record view whose tabs aren't asked about lets the window close over their unsaved changes");
+        asked.Should().BeEquivalentTo([.. registered, typeof(TinapayanMMS.Presentation.Suppliers.SuppliersState), typeof(Tinapayan.Shared.Components.Settings.SettingsSections)], "a record view whose tabs are not asked about lets the window close over their unsaved changes");
     }
 
     // A record view, directly or through a base of its own (the Wastage and Adjustments views share one).
@@ -94,7 +94,7 @@ public class ServiceRegistrationTests
         var keys = context.Services.GetRequiredService<VimKeysState>();
         var changes = 0;
         keys.Changed += () => changes++;
-        keys.IsOn.Should().BeFalse("they're off until the Windows user turns them on");
+        keys.IsOn.Should().BeFalse("they are off until the Windows user turns them on");
 
         context.Services.GetRequiredService<KeyboardState>().IsVimKeysOn = true;
 

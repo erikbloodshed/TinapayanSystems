@@ -74,8 +74,8 @@ internal sealed class UndoModel<TSnapshot>(
     {
         (standsAt ?? showsSame)(now, _states[_at]).Should().BeTrue($"{when}, the draft is where its history stands");
         history.IsDirty.Should().Be(!(savesSame ?? showsSame)(now, _saved), $"{when}, the dirty check says whether it differs from what was last saved");
-        history.CanUndo.Should().Be(_at > 0, $"{when}, Undo is offered while there's a step to take back");
-        history.CanRedo.Should().Be(_at < _states.Count - 1, $"{when}, Redo is offered while there's an undone step to take again");
+        history.CanUndo.Should().Be(_at > 0, $"{when}, Undo is offered while there is a step to take back");
+        history.CanRedo.Should().Be(_at < _states.Count - 1, $"{when}, Redo is offered while there is an undone step to take again");
     }
 
     private void Moved(bool moved, int by)

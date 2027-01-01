@@ -54,7 +54,7 @@ public sealed class BackupWatchState : ObservableState, IDisposable
         }
         catch (Exception ex)
         {
-            _logger.Warning(ex, "How the server's backups stand couldn't be read");
+            _logger.Warning(ex, "How the server's backups stand could not be read");
         }
     }
 

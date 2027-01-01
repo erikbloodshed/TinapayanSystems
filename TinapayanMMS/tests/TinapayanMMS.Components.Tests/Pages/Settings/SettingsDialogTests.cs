@@ -19,7 +19,7 @@ public class SettingsDialogTests
             "Business", "Stock and Purchasing", "Printing",
             "Lists", "Categories", "Departments", "Locations", "Taxing Schemes", "Units of Measure",
             "Personal", "My Account", "Keyboard",
-            "Connections", "Connected Apps", "Server Certificate",
+            "Connections", "Connected Applications", "Server Certificate",
             "System", "Users", "Sign-Ins", "Import and Export", "Backups", "Master Reset", "About");
     }
 

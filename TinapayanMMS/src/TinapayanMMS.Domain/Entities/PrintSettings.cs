@@ -4,9 +4,9 @@ namespace TinapayanMMS.Domain.Entities;
 
 /// <summary>
 /// How the warehouse's printouts are laid out, set in Settings → Printing (TinapayanRMS's, without its costing's choices):
-/// the paper, which way up and the margins; the shop's heading (name, address, logo) at the top of each printout and a
+/// the paper, which way up and the margins; the business's heading (name, address, logo) at the top of each printout and a
 /// note at the foot of each page; and the type's size. One row at most (Id 1); no row means A4, portrait, normal margins,
-/// normal type, the shop's name alone as the heading and no note.
+/// normal type, the business's name alone as the heading and no note.
 /// </summary>
 public sealed class PrintSettings
 {
@@ -21,7 +21,7 @@ public sealed class PrintSettings
 
     public PageMargins Margins { get; set; } = PageMargins.Normal;
 
-    /// <summary>The shop's name, at the top of each printout; null for the app's own (the window's title, before its dash).</summary>
+    /// <summary>The business's name, at the top of each printout; null for the app's own (the window's title, before its dash).</summary>
     public string? ShopName { get; set; }
 
     /// <summary>A line under the name: an address, a phone number; null for none.</summary>

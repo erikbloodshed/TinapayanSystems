@@ -25,7 +25,7 @@ public interface IUserRepository
     /// </summary>
     Task<int> SaveAsync(User user, CancellationToken cancellationToken);
 
-    /// <summary>Sets where the user's new forms start; null for the shop's default. Leaves the user's saved version as it is.</summary>
+    /// <summary>Sets where the user's new forms start; null for the business's default. Leaves the user's saved version as it is.</summary>
     Task SetDefaultLocationAsync(int userId, int? locationId, CancellationToken cancellationToken);
 
     /// <summary>Takes the users' table's lock for the rest of the transaction.</summary>

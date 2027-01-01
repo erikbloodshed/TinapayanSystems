@@ -54,7 +54,7 @@ public sealed class CurrentUserState
 
     /// <summary>
     /// Where the user's new forms start, of <paramref name="locations"/>: their own default location while it's active,
-    /// else the shop's default, else the first active location (inFlow's personal default ahead of the system's).
+    /// else the business's default, else the first active location (inFlow's personal default ahead of the system's).
     /// </summary>
     public LocationDetail? StartingLocation(IEnumerable<LocationDetail> locations)
     {

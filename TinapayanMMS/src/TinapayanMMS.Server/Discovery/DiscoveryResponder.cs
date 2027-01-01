@@ -9,7 +9,7 @@ using Microsoft.Extensions.Hosting.WindowsServices;
 namespace TinapayanMMS.Server.Discovery;
 
 /// <summary>
-/// Answers setup's question on the shop's network (docs/adr/0030): a broadcast of 256 bytes on UDP port 5292 starting
+/// Answers setup's question on the business's network (docs/adr/0030): a broadcast of 256 bytes on UDP port 5292 starting
 /// <c>TinapayanMMS?1</c> is answered with <c>TinapayanMMS!1</c>, this PC's name and the HTTPS port, which is smaller, so
 /// the server can't be used to multiply traffic. Anything else is ignored. Only the Windows service answers, unless
 /// <c>Server:Discovery:Enabled</c> says otherwise; a port another program holds is logged and left.
@@ -123,6 +123,6 @@ internal sealed partial class DiscoveryResponder(
     [LoggerMessage(Level = LogLevel.Information, Message = "MMS Server answers setup's question on UDP port {Port}")]
     private static partial void Answering(ILogger logger, int port);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "MMS Server can't answer setup's question on UDP port {Port}, which another program may hold: {Reason}. Setups find it by its address instead.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "MMS Server cannot answer setup's question on UDP port {Port}, which another program may hold: {Reason}. Setups find it by its address instead.")]
     private static partial void PortTaken(ILogger logger, int port, string reason);
 }

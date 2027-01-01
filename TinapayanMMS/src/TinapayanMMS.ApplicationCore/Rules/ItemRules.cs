@@ -102,7 +102,7 @@ public static class ItemRules
     private static decimal? Quantity(decimal? quantity, string what) => quantity switch
     {
         null => null,
-        < 0m => throw new BusinessRuleException($"{what} can't be below 0."),
+        < 0m => throw new BusinessRuleException($"{what} cannot be below 0."),
         > MaxQuantity => throw new BusinessRuleException($"{what} is too large."),
         _ => Math.Round(quantity.Value, UnitConversionRules.Decimals, MidpointRounding.AwayFromZero),
     };

@@ -51,7 +51,7 @@ public static class FormPrintouts
     private static string PricesNote(PurchaseOrderForm form) => form.VatType switch
     {
         VatType.Inclusive => "Prices include VAT.",
-        VatType.Exclusive => "Prices are without VAT.",
+        VatType.Exclusive => "Prices are VAT-exclusive.",
         _ => "No VAT is charged.",
     };
 
@@ -96,7 +96,7 @@ public static class FormPrintouts
             [
                 new("Department", form.Department?.Name ?? ""), new("Date", Day(form.TransferredOnValue)),
                 new("Default Location", form.Location?.Name ?? ""), new("Received by", form.ReceivedBy), new("Status", form.StatusText),
-                new("Typed in by", form.RaisedText ?? ""), new("Remarks", form.Remarks),
+                new("Encoded by", form.RaisedText ?? ""), new("Remarks", form.Remarks),
             ],
             new PrintedTable(
                 null,
@@ -122,7 +122,7 @@ public static class FormPrintouts
             toSupplier ? $"Return to Supplier {form.Number}" : $"Return to Storage {form.Number}", form.Number, printedAt,
             [
                 toSupplier ? new("Supplier", form.Supplier?.Name ?? "") : new("Department", form.Department?.Name ?? ""), new("Date", Day(form.ReturnedOnValue)),
-                new("Reference", form.Reference), new("Status", form.StatusText), new("Typed in by", form.RaisedText ?? ""), new("Remarks", form.Remarks),
+                new("Reference", form.Reference), new("Status", form.StatusText), new("Encoded by", form.RaisedText ?? ""), new("Remarks", form.Remarks),
             ],
             new PrintedTable(
                 null,

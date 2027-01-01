@@ -13,13 +13,13 @@ namespace TinapayanMMS.Setup;
 internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgresPasswordCheck postgres, Func<SetupAnswers, InstallPlan> planFor,
     string? toldServer = null)
 {
-    private const string Workstation = "A workstation: the app, reaching MMS Server on the server's PC";
-    private const string ServersPc = "The server's PC: MMS Server, PostgreSQL 19 with pgAdmin, and the app (the shop's data is kept here)";
-    private const string Another = "Another PC, by its name";
+    private const string Workstation = "A workstation: the application, reaching MMS Server on the server's computer";
+    private const string ServersPc = "The server's computer: MMS Server, PostgreSQL 19 with pgAdmin, and the application (the business's data is kept here)";
+    private const string Another = "Another computer, by its name";
 
     private IReadOnlyList<ServerCheck>? found;
 
-    // The server's PC as the setup of all the shop's apps was told it: tried first, once.
+    // The server's PC as the setup of all the business's apps was told it: tried first, once.
     private string? told = toldServer;
 
     /// <summary>The answers, from those there are already (<paramref name="answers"/>), or null when setup was told not to go ahead.</summary>
@@ -51,8 +51,8 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
 
     private async Task<SetupAnswers> RoleAsync(SetupAnswers answers, CancellationToken ct)
     {
-        Terminal.Part("What is this PC in the shop?");
-        Terminal.Note("A shop has one server's PC, which keeps the shop's data, and any number of workstations.");
+        Terminal.Part("What is this computer in the business?");
+        Terminal.Note("A business has one server's computer, which keeps the business's data, and any number of workstations.");
         var choice = AnsiConsole.Prompt(new SelectionPrompt<string>().AddChoices(Workstation, ServersPc));
         Terminal.Log($"   chose: {choice}");
         var role = choice == ServersPc ? PcRole.Server : PcRole.Workstation;
@@ -68,22 +68,22 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
         }
 
         Terminal.Problem(note);
-        return AnsiConsole.Confirm("   Make this PC the server's PC all the same?", defaultValue: false);
+        return AnsiConsole.Confirm("   Make this computer the server's computer all the same?", defaultValue: false);
     }
 
     private SetupAnswers Change(SetupAnswers answers)
     {
-        Terminal.Part("TinapayanMMS is installed on this PC");
+        Terminal.Part("TinapayanMMS is installed on this computer");
         Terminal.Note(flow.RoleNowText);
         var choices = flow.ChangeOptions.ToDictionary(action => $"{SetupFlow.Describe(action).Title}: {SetupFlow.Describe(action).Detail}");
-        var choice = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("   What's to change?").AddChoices(choices.Keys));
+        var choice = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("   What is to change?").AddChoices(choices.Keys));
         Terminal.Log($"   chose: {choice}");
         return answers with { Change = choices[choice] };
     }
 
     private async Task<SetupAnswers> ServerAsync(SetupAnswers answers, CancellationToken ct)
     {
-        Terminal.Part("Which MMS Server does this PC use?");
+        Terminal.Part("Which MMS Server does this computer use?");
         var toldFirst = ServerAddressRules.TryNormalize(told, out var toldAddress, out _) ? toldAddress : null;
         told = null;
         var answered = toldFirst is null ? (await FoundAsync(ct)).Where(server => server.Answered).ToList() : [];
@@ -101,7 +101,7 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
             var labels = answered.ToDictionary(server => $"{server.Label}, at {server.Address}");
             var choice = labels.Count == 0
                 ? Another
-                : AnsiConsole.Prompt(new SelectionPrompt<string>().Title("   These answered on the shop's network:").AddChoices([.. labels.Keys, Another]));
+                : AnsiConsole.Prompt(new SelectionPrompt<string>().Title("   These answered on the business's network:").AddChoices([.. labels.Keys, Another]));
             if (choice != Another)
             {
                 check = labels[choice];
@@ -110,10 +110,10 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
             {
                 if (labels.Count == 0)
                 {
-                    Terminal.Note("No MMS Server answered on the shop's network.");
+                    Terminal.Note("No MMS Server answered on the business's network.");
                 }
 
-                var typed = AnsiConsole.Prompt(new TextPrompt<string>("   The server's PC's name (office-pc) or its address:")
+                var typed = AnsiConsole.Prompt(new TextPrompt<string>("   The server's computer's name (office-pc) or its address:")
                     .Validate(text => ServerAddressRules.TryNormalize(text, out _, out var problem) ? ValidationResult.Success() : ValidationResult.Error(Markup.Escape(problem!))));
                 ServerAddressRules.TryNormalize(typed, out var address, out _);
                 check = await AnsiConsole.Status().StartAsync(Markup.Escape($"Checking {address}…"), _ => servers.CheckAsync(address!, null, ct));
@@ -124,7 +124,7 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
         if (!check.Answered)
         {
             Terminal.Problem(check.Problem!);
-            return AnsiConsole.Confirm("   Install anyway? The app will reach MMS Server at this address once it answers.", defaultValue: false)
+            return AnsiConsole.Confirm("   Install anyway? The application will reach MMS Server at this address once it answers.", defaultValue: false)
                 ? answers with { Server = check, InstallAnyway = true }
                 : answers;
         }
@@ -135,17 +135,17 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
             Terminal.Problem(note);
         }
 
-        Terminal.Note("Its certificate's fingerprint, as Settings → Server Certificate shows it on the server's PC:");
+        Terminal.Note("Its certificate's fingerprint, as Settings → Server Certificate shows it on the server's computer:");
         Terminal.Note(check.Fingerprint ?? "");
-        var trust = AnsiConsole.Confirm("   Trust this certificate? (Otherwise the app shows it at its first sign-in.)", defaultValue: true);
+        var trust = AnsiConsole.Confirm("   Trust this certificate? (Otherwise the application shows it at its first sign-in.)", defaultValue: true);
         return answers with { Server = check, TrustCertificate = trust };
     }
 
     private async Task<SetupAnswers> PostgresPasswordAsync(SetupAnswers answers, CancellationToken ct)
     {
         Terminal.Part("PostgreSQL's postgres password");
-        Terminal.Note("PostgreSQL 19 was installed on this PC before. Setup needs its postgres account's password, chosen when it was");
-        Terminal.Note("installed, once: it's kept for this PC's administrators alone, so no setup asks for it again.");
+        Terminal.Note("PostgreSQL 19 was installed on this computer before. Setup needs its postgres account's password, chosen when it was");
+        Terminal.Note("installed, once: it is kept for this computer's administrators alone, so no setup asks for it again.");
         var typed = AnsiConsole.Prompt(new TextPrompt<string>("   The postgres account's password:").Secret()
             .Validate(text => PostgresInstallRules.PasswordProblem(text) is { } problem ? ValidationResult.Error(problem) : ValidationResult.Success()));
         if (flow.Needs(answers).Password == PasswordSource.AskUnchecked)
@@ -160,7 +160,7 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
             return answers;
         }
 
-        Terminal.Line("PostgreSQL took it", "right");
+        Terminal.Line("Password accepted", "right");
         return answers with { PostgresPassword = typed, PostgresPasswordChecked = true };
     }
 
@@ -180,13 +180,13 @@ internal sealed class Questions(SetupFlow flow, IServerLookup servers, IPostgres
 
         if (plan.Choices.PasswordSource == PasswordSource.Generate && plan.Prerequisites.Any(step => step.Package == SetupPackages.PostgreSql))
         {
-            Terminal.Note("Setup makes PostgreSQL's postgres password, keeps it for this PC's administrators, and shows it at the end.");
+            Terminal.Note("Setup makes PostgreSQL's postgres password, keeps it for this computer's administrators, and shows it at the end.");
         }
 
-        Terminal.Note("If anything fails, setup puts TinapayanMMS and the shop's data back as they were.");
+        Terminal.Note("If anything fails, setup restores TinapayanMMS and the business's data to their previous state.");
         return AnsiConsole.Confirm("\n   Go ahead?", defaultValue: true);
     }
 
     private async Task<IReadOnlyList<ServerCheck>> FoundAsync(CancellationToken ct) =>
-        found ??= await AnsiConsole.Status().StartAsync("Looking for MMS Server on the shop's network…", _ => servers.FindAsync(ct));
+        found ??= await AnsiConsole.Status().StartAsync("Looking for MMS Server on the business's network…", _ => servers.FindAsync(ct));
 }

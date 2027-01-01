@@ -30,7 +30,7 @@ public class SavedVersionRulesTests
     {
         var saving = () => SavedVersionRules.EnsureNotSavedSince("Flour", Opened.AddMinutes(5), Opened);
 
-        saving.Should().Throw<SavedSinceException>().WithMessage("Someone else saved Flour after you opened it*");
+        saving.Should().Throw<SavedSinceException>().WithMessage("Another user saved Flour after you opened it*");
     }
 
     [Test]

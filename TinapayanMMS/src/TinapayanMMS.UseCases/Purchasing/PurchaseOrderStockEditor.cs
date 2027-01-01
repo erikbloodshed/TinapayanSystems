@@ -34,7 +34,7 @@ internal sealed class PurchaseOrderStockEditor(
     IUnitOfWork unitOfWork, IPurchaseOrderRepository orders, IPurchaseOrderStockRepository lines, IItemRepository items, IStockReturnRepository returns,
     PurchaseOrderStockSettling settling, ICurrentUser current, IChangeFeed changes, TimeProvider clock) : IPurchaseOrderStockEditor
 {
-    public const string NothingTypedText = "Type what came in first: a line for each of the order's items that did.";
+    public const string NothingTypedText = "Enter what was received first: a line for each item received.";
 
     public async Task<PurchaseOrderStock> GetAsync(int orderId, CancellationToken cancellationToken)
     {
@@ -150,7 +150,7 @@ internal sealed class PurchaseOrderStockEditor(
 
         if (order.Number is null)
         {
-            throw new BusinessRuleException("Save the order first: it's numbered as it's saved.");
+            throw new BusinessRuleException("Save the order first: it is numbered as it is saved.");
         }
 
         if (!PurchaseOrderRules.IsOpen(order.Status))

@@ -46,7 +46,7 @@ public static class StockReturnRules
 
         if (toSupplier ? stockReturn.SupplierId is not > 0 : stockReturn.DepartmentId is not > 0)
         {
-            throw new BusinessRuleException(toSupplier ? "Select the supplier the goods go back to." : "Select the department the materials come back from.");
+            throw new BusinessRuleException(toSupplier ? "Select the supplier the goods are returned to." : "Select the department the materials are returned from.");
         }
 
         var lines = stockReturn.Lines.Where(l => !l.Removed).ToList();
@@ -82,7 +82,7 @@ public static class StockReturnRules
 
             if (line.LocationId <= 0)
             {
-                throw new BusinessRuleException(toSupplier ? $"{at}: pick where it goes back from." : $"{at}: pick where it comes back to.");
+                throw new BusinessRuleException(toSupplier ? $"{at}: select where it goes back from." : $"{at}: select where it comes back to.");
             }
 
             line.Sublocation = line.BringsStock ? LocationRules.StoredSublocation(line.Sublocation) : string.Empty;
@@ -145,17 +145,17 @@ public static class StockReturnRules
             var now = typed.FirstOrDefault(l => l.Id == was.Id);
             if (now is null)
             {
-                throw new BusinessRuleException($"What came on line {was.SortOrder} is on {named}: take it off there first.");
+                throw new BusinessRuleException($"What was received on line {was.SortOrder} is on {named}: remove it there first.");
             }
 
             if (back > 0m && now.ItemId != was.ItemId)
             {
-                throw new BusinessRuleException($"Some of what came on line {was.SortOrder} went back on {named}, so its item stays.");
+                throw new BusinessRuleException($"Some of what was received on line {was.SortOrder} was returned on {named}, so its item stays.");
             }
 
             if (now.StandardQuantity < back)
             {
-                throw new BusinessRuleException($"Line {was.SortOrder} can't come down to less than went back of it on {named}: lower the return first.");
+                throw new BusinessRuleException($"Line {was.SortOrder} cannot come down to less than was returned of it on {named}: lower the return first.");
             }
         }
     }

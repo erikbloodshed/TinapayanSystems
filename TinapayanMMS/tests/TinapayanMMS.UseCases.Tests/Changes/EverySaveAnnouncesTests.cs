@@ -21,7 +21,7 @@ namespace TinapayanMMS.UseCases.Tests.Changes;
 
 /// <summary>
 /// Every save tells the other PCs what it changed (docs/adr/0005), or their screens go on showing what was. Each save there is
-/// runs once, in the order a shop would do them, and what the database holds is compared before and after it: each kind
+/// runs once, in the order a business would do them, and what the database holds is compared before and after it: each kind
 /// of record that isn't what it was has to have been announced. A new save fails here until it's added.
 /// </summary>
 [NotInParallel(DatabaseCollection.Name)]
@@ -57,7 +57,7 @@ public class EverySaveAnnouncesTests(DatabaseFixture fixture) : PersistenceTestB
     private static readonly Dictionary<(Type, string), string> TellsNoOne = new()
     {
         [(typeof(ISignIn), nameof(ISignIn.CreateFirstAdministratorAsync))] = "no one else can be signed in yet",
-        [(typeof(ISignIn), nameof(ISignIn.SignInAsync))] = "every sign-in would load Settings' screens on every PC: Sign-Ins shows it when it's next opened",
+        [(typeof(ISignIn), nameof(ISignIn.SignInAsync))] = "every sign-in would load Settings' screens on every computer: Sign-Ins shows it when it is next opened",
         [(typeof(IMyAccount), nameof(IMyAccount.SignOutAsync))] = "as signing in",
         [(typeof(IMyAccount), nameof(IMyAccount.SetDefaultLocationAsync))] = "only its user's own My Account shows it",
     };
@@ -92,10 +92,10 @@ public class EverySaveAnnouncesTests(DatabaseFixture fixture) : PersistenceTestB
         await AccountsAsync(admin);
         await SavesAsync<IMasterReset, string>(nameof(IMasterReset.ResetAsync), e => e.ResetAsync(new MasterResetRequest(TestPassword, "RESET"), Cancellation));
 
-        string.Join("; ", _unsaid).Should().BeEmpty("another PC's screen would go on showing what was");
+        string.Join("; ", _unsaid).Should().BeEmpty("another computer's screen would go on showing what was");
         Saves().Except(_done).Except(TellsNoOne.Keys).Select(save => $"{save.Item1.Name}.{save.Item2}").Should().BeEmpty(
             "every save runs here, or says in TellsNoOne why no one is told");
-        TellsNoOne.Keys.Except(Saves()).Should().BeEmpty("what's gone needs no reason");
+        TellsNoOne.Keys.Except(Saves()).Should().BeEmpty("what has gone needs no reason");
     }
 
     private async Task SettingsAsync()
@@ -110,7 +110,7 @@ public class EverySaveAnnouncesTests(DatabaseFixture fixture) : PersistenceTestB
         await SavesAsync<IStoresSettingsEditor>(nameof(IStoresSettingsEditor.SaveAsync), e => e.SaveAsync(
             new StoresSettingsDetail(new ReceivingFields(Sublocation: true), AllowsNegativeStock: false), Cancellation));
         var print = await Of<IPrintSettingsEditor>().GetAsync(Cancellation);
-        await SavesAsync<IPrintSettingsEditor>(nameof(IPrintSettingsEditor.SaveAsync), e => e.SaveAsync(print with { ShopName = "The shop" }, Cancellation));
+        await SavesAsync<IPrintSettingsEditor>(nameof(IPrintSettingsEditor.SaveAsync), e => e.SaveAsync(print with { ShopName = "The business" }, Cancellation));
     }
 
     private async Task<int> ItemsAsync(int kg, int chiller, int mills)

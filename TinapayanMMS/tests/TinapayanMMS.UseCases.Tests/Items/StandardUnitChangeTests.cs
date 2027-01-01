@@ -69,7 +69,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
         var converting = () => UseCase<IItemEditor>(keeper).SaveAsync(
             new ItemSaveRequest(flour with { StandardUnitId = w.Tonne, PurchasingFactor = 0.025m }, flour.UpdatedAt, new UnitConversionAnswer(w.Gram, 0.000001m)), Cancellation);
 
-        await converting.Should().ThrowAsync<BusinessRuleException>().WithMessage("Flour's standard unit was changed on another PC*");
+        await converting.Should().ThrowAsync<BusinessRuleException>().WithMessage("Flour's standard unit was changed on another computer*");
         (await UseCase<IStockQueries>(keeper).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(12.5m);
     }
 
@@ -106,7 +106,7 @@ public class StandardUnitChangeTests(DatabaseFixture fixture) : PersistenceTestB
 
         var saving = () => orders.SaveAsync(new PurchaseOrderSaveRequest(order with { Lines = [order.Lines.Single() with { Quantity = 3m }] }, order.UpdatedAt), Cancellation);
 
-        await saving.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour isn't counted in that unit*", "sk was never its standard unit");
+        await saving.Should().ThrowAsync<BusinessRuleException>().WithMessage("Line 1: Flour is not counted in that unit*", "sk was never its standard unit");
     }
 
     [Test]

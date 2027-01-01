@@ -116,7 +116,7 @@ public class ReportTablesTests
         await using var context = NewContext((object)new[] { Order(1) with { ExpectedOn = new(2026, 12, 9) } });
         var page = await ShowAsync(context, "purchase-order-status", 1);
 
-        Headings(page).Should().Equal("Order", "Supplier", "Date", "Expected", "Step", "Item", "Ordered", "Received", "Returned", "To Come", "Unit");
+        Headings(page).Should().Equal("Order", "Supplier", "Date", "Expected", "Step", "Item", "Ordered", "Received", "Returned", "Outstanding", "Unit");
         RowsOf(page)[0].Should().Equal("PO-001", "Mills Co", Shown(new DateOnly(2026, 12, 1)), Shown(new DateOnly(2026, 12, 9)), "Open", "Flour", "5", "0", "0", "5", "kg");
     }
 

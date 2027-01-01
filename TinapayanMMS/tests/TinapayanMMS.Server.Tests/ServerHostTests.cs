@@ -8,8 +8,8 @@ namespace TinapayanMMS.Server.Tests;
 
 /// <summary>
 /// ServerHost's settings: what a run sets for itself wins over server.json, so a check can point at a scratch database; a
-/// run given its data folder reads that folder's server.json, never the shop's, so setup's test copy of the server can't
-/// reach the shop's database (docs/adr/0031); the backups go beside the data folder; a server stopped as it starts ends
+/// run given its data folder reads that folder's server.json, never the business's, so setup's test copy of the server can't
+/// reach the business's database (docs/adr/0031); the backups go beside the data folder; a server stopped as it starts ends
 /// as one stopped later, and one failing as it starts still fails.
 /// </summary>
 public class ServerHostTests
@@ -132,7 +132,7 @@ public class ServerHostTests
 
     private sealed class FailsToStart : IHostedService
     {
-        public Task StartAsync(CancellationToken cancellationToken) => throw new InvalidOperationException("It can't start.");
+        public Task StartAsync(CancellationToken cancellationToken) => throw new InvalidOperationException("It cannot start.");
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }

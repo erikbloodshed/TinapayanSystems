@@ -51,7 +51,7 @@
         catch (Exception exception)
         {
             Logger.Warning(exception, "Exporting {Table} failed", Title);
-            Notices.ShowError($"{Title} couldn't be saved: {exception.Message}");
+            Notices.ShowError($"{Title} could not be saved: {exception.Message}");
         }
         finally
         {

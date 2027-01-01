@@ -40,7 +40,7 @@ public class ReportsStateTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         (widened.Count, noError).Should().Be((3, null));
         widened.Should().Equal("PO-NEW", "PO-OLD", "PO-OPEN");
         state.ErrorMessage.Should().Be("The last day comes before the first: select the days again.");
-        (state.OrderStatus.Count, state.OrderStatusDays).Should().Be((3, (Today.AddDays(-31), Today)), "what's printed says the days its rows are of");
+        (state.OrderStatus.Count, state.OrderStatusDays).Should().Be((3, (Today.AddDays(-31), Today)), "what is printed says the days its rows are of");
     });
 
     [Test]

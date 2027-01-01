@@ -43,7 +43,7 @@ public static class VatRules
     /// <summary>What is paid for a price of a type, any VAT in it: what a supplier's last price is kept as (docs/adr/0053).</summary>
     public static decimal Paid(decimal price, VatType type, decimal rate) => Convert(price, type, VatType.Inclusive, rate);
 
-    /// <summary>The rate VAT is added at to a supplier's price that's without it: their scheme's, else the shop's first in use that has one.</summary>
+    /// <summary>The rate VAT is added at to a supplier's price that's without it: their scheme's, else the business's first in use that has one.</summary>
     public static decimal AddedRate(int? supplierSchemeId, IReadOnlyList<TaxingScheme> schemes)
     {
         ArgumentNullException.ThrowIfNull(schemes);

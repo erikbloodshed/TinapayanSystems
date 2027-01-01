@@ -22,7 +22,7 @@ internal static class EndpointMap
         own.MapReports();
         own.MapData();
 
-        // Whoever asks: setup, the shop's other apps with their keys, and an app's line for changes, which has it load again.
+        // Whoever asks: setup, the business's other apps with their keys, and an app's line for changes, which has it load again.
         server.MapStatus();
         server.MapProduction();
         server.MapPriceList();

@@ -34,7 +34,7 @@ public static class AccessRules
     {
         if (!CanView(user, area))
         {
-            throw new NoRightException($"You don't have the right to see {NameOf(area)}. An administrator can give it in Settings → Users.");
+            throw new NoRightException($"You do not have the right to see {NameOf(area)}. An administrator can give it in Settings → Users.");
         }
     }
 
@@ -42,7 +42,7 @@ public static class AccessRules
     {
         if (!CanEdit(user, area))
         {
-            throw new NoRightException($"You don't have the right to change {NameOf(area)}. An administrator can give it in Settings → Users.");
+            throw new NoRightException($"You do not have the right to change {NameOf(area)}. An administrator can give it in Settings → Users.");
         }
     }
 

@@ -56,6 +56,6 @@ public static class SavedVersionRules
 
     /// <summary>The refusal of a save made over another PC's.</summary>
     public static string SavedSinceText(string name) =>
-        $"Someone else saved {name} after you opened it, so your changes weren't saved. They're still on the form: note them, "
-        + $"open {name} again without saving to see what was saved, then make yours again.";
+        $"Another user saved {name} after you opened it, so your changes were not saved. They are still on the form: note them, "
+        + $"open {name} again without saving to see what was saved, then make your changes again.";
 }

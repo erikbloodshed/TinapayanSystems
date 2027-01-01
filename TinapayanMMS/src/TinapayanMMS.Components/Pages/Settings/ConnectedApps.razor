@@ -3,7 +3,7 @@
 @inherits ScreenBase<ConnectedAppsState>
 @implements IReloadsOnChanges
 
-@* Settings → Connected Apps, an administrator's alone (docs/adr/0038): the keys the shop's other apps have, and making one. The key made
+@* Settings → Connected Applications, an administrator's alone (docs/adr/0038): the keys the business's other apps have, and making one. The key made
    shows here once, in a box it can be copied from. *@
 <div class="card-wrap">
     @if (State!.Keys.Count > 0)
@@ -11,7 +11,7 @@
         <section class="card" id="connected-apps">
             <h2 class="section-header">Keys</h2>
             <table class="sheet-table">
-                <thead><tr><th>App</th><th>Opens</th><th>Asks As</th><th>For</th><th>Last Used</th><th></th></tr></thead>
+                <thead><tr><th>Application</th><th>Opens</th><th>Requests As</th><th>For</th><th>Last Used</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var key in State!.Keys)
                     {
@@ -35,12 +35,12 @@
             <FormRow Label="Opens" For="app-key-opens">
                 <PickField ID="app-key-opens" TItem="AppKeyUseChoice" Items="AppKeyUseChoice.All" TextField="Label" @bind-Value="State!.Opens" />
             </FormRow>
-            <FormRow Label="App" For="app-key-name">
+            <FormRow Label="Application" For="app-key-name">
                 <TextField ID="app-key-name" @bind-Value="State!.Name" />
             </FormRow>
             @if (State!.AsksForProduction)
             {
-                <FormRow Label="Asks As" For="app-key-user">
+                <FormRow Label="Requests As" For="app-key-user">
                     <PickField ID="app-key-user" TItem="UserDetail" Items="State!.Users" TextField="FullName" @bind-Value="State!.User"
                                Tooltip="Non-administrator with no rights" />
                 </FormRow>
@@ -57,7 +57,7 @@
             <FormRow Label="The Key" For="app-key-made">
                 <TextField ID="app-key-made" Value="@made" ReadOnly="true" />
             </FormRow>
-            <p class="warning-text">Copy to @State!.MadeFor on each PC. Shown only once.</p>
+            <p class="warning-text">Copy to @State!.MadeFor on each computer. Shown only once.</p>
         }
     </section>
 </div>

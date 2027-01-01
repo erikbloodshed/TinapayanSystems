@@ -2,7 +2,7 @@ using Tinapayan.Shared.Setup.Terminal;
 
 namespace TinapayanMMS.Setup;
 
-/// <summary>Setup's command line (docs/adr/0031): what every app's setup takes, and which PC of the shop's this one is.</summary>
+/// <summary>Setup's command line (docs/adr/0031): what every app's setup takes, and which PC of the business's this one is.</summary>
 internal sealed record SetupOptions : SetupCommandLine
 {
     /// <summary>--server, or --workstation with the server's PC.</summary>
@@ -15,14 +15,14 @@ internal sealed record SetupOptions : SetupCommandLine
     public UnattendedRequest Request => new(Uninstall, Repair, Role, ServerAddress, Fingerprint, PostgresPassword);
 
     public override string Usage => """
-        TinapayanMMS-Setup.exe                         Install, update, or change TinapayanMMS on this PC, asking as it goes.
-        TinapayanMMS-Setup.exe --server --yes          The server's PC, asking nothing.
+        TinapayanMMS-Setup.exe                         Install, update, or change TinapayanMMS on this computer, asking each question in turn.
+        TinapayanMMS-Setup.exe --server --yes          The server's computer, without questions.
         TinapayanMMS-Setup.exe --workstation <pc> [--fingerprint <fingerprint>] --yes
-                                                       A workstation reaching MMS Server on <pc>, asking nothing.
-          --postgres-password <password>               Where someone else installed PostgreSQL 19 and no setup kept its password.
+                                                       A workstation reaching MMS Server on <pc>, without questions.
+          --postgres-password <password>               Where another person installed PostgreSQL 19 and no setup kept its password.
         TinapayanMMS-Setup.exe --repair | --uninstall [--yes]
-        TinapayanMMS-Setup.exe --layout <folder>       Copy setup and every prerequisite into a folder, for a PC with no internet.
-        Exit codes: 0 done, 3010 done and Windows wants a restart, 1602 cancelled, 1603 failed (and put back as it was).
+        TinapayanMMS-Setup.exe --layout <folder>       Copy setup and every prerequisite into a folder, for a computer with no internet.
+        Exit codes: 0 done, 3010 done and Windows requires a restart, 1602 cancelled, 1603 failed (and restored to its previous state).
         The log of each run is in %ProgramData%\TinapayanMMS\Setup\Logs.
         """;
 

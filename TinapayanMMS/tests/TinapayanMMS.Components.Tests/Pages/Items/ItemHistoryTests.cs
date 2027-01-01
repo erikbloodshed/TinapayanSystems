@@ -127,7 +127,7 @@ public class ItemHistoryTests
         await view.InvokeAsync(() => form.SelectedDetailsTab = 2);
         await view.WaitForAssertionAsync(() => Excel(view).HasAttribute("disabled").Should().BeFalse());
         await Excel(view).ClickAsync(new());
-        notices.Should().ContainSingle().Which.Should().Match<(NoticeKind Kind, string? Message)>(n => n.Kind == NoticeKind.Error && n.Message!.StartsWith("Movement History couldn't be saved"));
+        notices.Should().ContainSingle().Which.Should().Match<(NoticeKind Kind, string? Message)>(n => n.Kind == NoticeKind.Error && n.Message!.StartsWith("Movement History could not be saved"));
     }
 
     /// <summary>A Save dialog left open until the test answers it.</summary>

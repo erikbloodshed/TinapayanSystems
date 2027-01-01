@@ -12,7 +12,7 @@ public sealed record InstallChoices
     /// <summary>The server certificate's fingerprint the app trusts from the start, or null for it to ask.</summary>
     public string? ServerFingerprint { get; init; }
 
-    /// <summary>The database MMS Server keeps the shop's data in.</summary>
+    /// <summary>The database MMS Server keeps the business's data in.</summary>
     public string Database { get; init; } = TinapayanMMSApp.Live.Database;
 
     /// <summary>The database MMS had to itself, which the data is moved from where it's still there, when <see cref="Database"/> is the one the apps share.</summary>
@@ -44,12 +44,12 @@ public enum StepKind
     StopService,
 
     /// <summary>
-    /// The database the shop's apps share, and MMS's section in it, made as postgres, and MMS Server's settings pointed at
+    /// The database the business's apps share, and MMS's section in it, made as postgres, and MMS Server's settings pointed at
     /// it, for the update to move the data into (the repository's docs/adr/0004).
     /// </summary>
     MakeSection,
 
-    /// <summary>The shop's database, or MMS's section of it, copied aside, to put back if the update fails.</summary>
+    /// <summary>The business's database, or MMS's section of it, copied aside, to put back if the update fails.</summary>
     CopyDatabase,
 
     /// <summary>MMS Server set up in PostgreSQL: its role and database, settings, password file, certificate, data folder.</summary>
@@ -143,7 +143,7 @@ public static class InstallPlanRules
                 yield break;
 
             case SetupAction.ChangeAddress:
-                yield return Step(StepKind.Settings, $"Pointing the app at MMS Server on {ServerCheck.NameIn(choices.ServerAddress)}");
+                yield return Step(StepKind.Settings, $"Pointing the application at MMS Server on {ServerCheck.NameIn(choices.ServerAddress)}");
                 yield break;
 
             case SetupAction.RemoveServer:
@@ -153,7 +153,7 @@ public static class InstallPlanRules
                 yield return Step(StepKind.CacheSetup, "Keeping a copy of setup, for Apps & features");
                 yield return Step(StepKind.StageFiles, $"Unpacking TinapayanMMS {version}, without MMS Server");
                 yield return Step(StepKind.SwapFolder, $"Putting TinapayanMMS {version} in place");
-                yield return Step(StepKind.Settings, $"Pointing the app at MMS Server on {ServerCheck.NameIn(choices.ServerAddress)}");
+                yield return Step(StepKind.Settings, $"Pointing the application at MMS Server on {ServerCheck.NameIn(choices.ServerAddress)}");
                 yield return Step(StepKind.UninstallEntry, "Its entry in Apps & features");
                 yield break;
         }
@@ -188,20 +188,20 @@ public static class InstallPlanRules
                     yield return Step(StepKind.MakeSection, $"Making MMS's section of the database {choices.Database}");
                 }
 
-                yield return Step(StepKind.CopyDatabase, "Copying the shop's data aside, in case the update fails");
+                yield return Step(StepKind.CopyDatabase, "Copying the business's data aside, in case the update fails");
                 yield return Step(StepKind.UpdateDatabase, choices.MovesData
-                    ? $"Moving the shop's data into {choices.Database}, brought up to this version (a backup first)"
-                    : "Bringing the shop's data up to this version (a backup first)");
+                    ? $"Moving the business's data into {choices.Database}, brought up to this version (a backup first)"
+                    : "Bringing the business's data up to this version (a backup first)");
             }
         }
 
         yield return Step(StepKind.SwapFolder, $"Putting TinapayanMMS {version} in place");
-        yield return Step(StepKind.Settings, server ? "Its settings" : $"Pointing the app at MMS Server on {ServerCheck.NameIn(choices.ServerAddress)}");
+        yield return Step(StepKind.Settings, server ? "Its settings" : $"Pointing the application at MMS Server on {ServerCheck.NameIn(choices.ServerAddress)}");
         yield return Step(StepKind.Shortcuts, "Start menu and Desktop shortcuts");
         yield return Step(StepKind.UninstallEntry, "Its entry in Apps & features");
         if (server)
         {
-            yield return Step(StepKind.FirewallRules, $"Windows Firewall: port {identity.Port} for the shop's other PCs");
+            yield return Step(StepKind.FirewallRules, $"Windows Firewall: port {identity.Port} for the business's other computers");
             yield return Step(StepKind.StartService, "Starting MMS Server");
             yield return Step(StepKind.CheckServer, $"Checking MMS Server answers as {version}");
         }
@@ -213,9 +213,9 @@ public static class InstallPlanRules
         SetupAction.Update => $"Updating TinapayanMMS {machine.InstalledVersion} to {machine.SetupVersion}",
         SetupAction.Repair => $"Repairing TinapayanMMS {machine.InstalledVersion}",
         SetupAction.Uninstall => $"Removing TinapayanMMS {machine.InstalledVersion}",
-        SetupAction.AddServer => "Making this PC the server's",
-        SetupAction.RemoveServer => "Taking MMS Server off this PC",
-        SetupAction.ChangeAddress => "Pointing the app at another MMS Server",
+        SetupAction.AddServer => "Making this computer the server's",
+        SetupAction.RemoveServer => "Removing MMS Server from this computer",
+        SetupAction.ChangeAddress => "Pointing the application at another MMS Server",
         _ => $"Installing TinapayanMMS {machine.SetupVersion}",
     };
 

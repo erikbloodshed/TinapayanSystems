@@ -107,7 +107,7 @@ public static class ServiceRegistration
 
         services.AddScreenReloads<ChangeReloads>();
         services.AddScreenReloads<DayReloads>();
-        services.AddSharedComponents<VimKeysState>("TinapayanMMS", "A form or an item has changes you haven't saved.");
+        services.AddSharedComponents<VimKeysState>("TinapayanMMS", "A form or an item has changes you have not saved.");
         services.AddSettingsDialog(Pages.Settings.SettingsPages.All);
         services.AddAbout(viewStateFile);
         services.AddSingleton<IAboutPart, ServerAboutPart>();

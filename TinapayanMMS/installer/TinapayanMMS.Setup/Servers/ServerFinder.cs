@@ -5,7 +5,7 @@ using System.Net.Sockets;
 namespace TinapayanMMS.Setup.Servers;
 
 /// <summary>
-/// Finds the MMS Servers on the shop's network (docs/adr/0030): broadcasts <see cref="DiscoveryMessage"/>'s question from
+/// Finds the MMS Servers on the business's network (docs/adr/0030): broadcasts <see cref="DiscoveryMessage"/>'s question from
 /// every network card that's up, and to this PC itself, gathers the answers for a moment, then checks each server over
 /// HTTPS. An answer only names a PC to try: what's trusted is the certificate's fingerprint, read by the check.
 /// </summary>

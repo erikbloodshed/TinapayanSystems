@@ -53,7 +53,7 @@
                 <Fact Label="Transfer #" Value="@(State!.Number ?? "Given on saving")" />
                 <Fact Label="Status" Value="@State!.StatusText" Tone="State!.StatusTone" />
                 <Fact Label="Total Cost" Value="@(State!.TotalText ?? "—")" Tooltip="@State!.UncostedText" />
-                <Fact Label="Typed In By" Value="@State!.RaisedText" />
+                <Fact Label="Encoded By" Value="@State!.RaisedText" />
             </Facts>
         </FormHeader>
     </section>
@@ -122,7 +122,7 @@
             },
             new("Unit Cost", l => State!.UnitCostOf(l))
             {
-                CssClass = "col-number col-cost", IsNumber = true, Format = "#,0.00####", ExcelFormat = "#,##0.00####", Tooltip = "Last price paid, with VAT; fixed on Transfer",
+                CssClass = "col-number col-cost", IsNumber = true, Format = "#,0.00####", ExcelFormat = "#,##0.00####", Tooltip = "Last purchase price, VAT-inclusive; fixed on Transfer",
             },
             new("Amount", l => State!.AmountOf(l))
             {
@@ -147,7 +147,7 @@
 
         // A name typed into the Department picker that isn't a department yet: asks whether to add it, starting with the name.
         AddSubscription(State!.PromptForNewDepartment.RegisterHandler(async interaction =>
-            interaction.SetOutput(await Prompts.AskAsync(new TextPromptRequest("New Department", "Name", interaction.Input, $"“{interaction.Input}” isn't a department yet. Add it?")))));
+            interaction.SetOutput(await Prompts.AskAsync(new TextPromptRequest("New Department", "Name", interaction.Input, $"“{interaction.Input}” is not a department yet. Add it?")))));
     }
 
     // Print: the transfer's slip as it shows now.

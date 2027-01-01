@@ -79,7 +79,7 @@ public static class PurchaseOrderReceivingRules
 
         if (!items.TryGetValue(line.ItemId, out var item) || orderLine.ItemId != line.ItemId)
         {
-            throw new BusinessRuleException($"{at}: it isn't the item on that line of {order.Number}.");
+            throw new BusinessRuleException($"{at}: it is not the item on that line of {order.Number}.");
         }
 
         var was = saved is not null && line.Id != 0 ? saved.GetValueOrDefault(line.Id) : null;
@@ -87,7 +87,7 @@ public static class PurchaseOrderReceivingRules
             was is not null && (was.ItemId, was.UnitId) == (line.ItemId, line.UnitId)
                 ? was.UomFactor
                 : item.FactorsByUnit.TryGetValue(line.UnitId, out var ofItem) ? ofItem
-                : throw new BusinessRuleException($"{at}: {item.Name} isn't counted in that unit. Select one of its own.");
+                : throw new BusinessRuleException($"{at}: {item.Name} is not counted in that unit. Select one of its own.");
 
         if (line.Quantity <= 0m || line.Quantity > ItemRules.MaxQuantity)
         {
@@ -96,12 +96,12 @@ public static class PurchaseOrderReceivingRules
 
         if (line.LocationId <= 0)
         {
-            throw new BusinessRuleException($"{at}: pick where {item.Name} is put away.");
+            throw new BusinessRuleException($"{at}: select where {item.Name} is put away.");
         }
 
         if (line.ReceivedOn > today && (was?.ReceivedOn, was?.PurchaseOrderLineId, was?.ItemId) != (line.ReceivedOn, line.PurchaseOrderLineId, line.ItemId))
         {
-            throw new BusinessRuleException($"{at}: {item.Name} can't have come on {DayText(line.ReceivedOn)}: today is {DayText(today)}.");
+            throw new BusinessRuleException($"{at}: {item.Name} cannot have been received on {DayText(line.ReceivedOn)}: today is {DayText(today)}.");
         }
 
         var stocks = BringsStock(line, item, was);

@@ -61,7 +61,7 @@ public class MasterResetTests(DatabaseFixture fixture) : PersistenceTestBase(fix
             (await dbContext.Users.SingleAsync(Cancellation)).Should().BeEquivalentTo(new { admin.Id, IsAdministrator = true, DefaultLocationId = (int?)null });
             (await dbContext.Locations.SingleAsync(Cancellation)).Should().BeEquivalentTo(new { Id = Location.WarehouseId, Name = "Warehouse", IsDefault = true, IsActive = true });
             (await dbContext.TaxingSchemes.OrderBy(t => t.Id).Select(t => new { t.Id, t.Name, t.Rate }).ToListAsync(Cancellation))
-                .Should().BeEquivalentTo([new { Id = TaxingScheme.VatId, Name = "VAT", Rate = 12m }, new { Id = TaxingScheme.NoTaxId, Name = "No Tax", Rate = 0m }], "they're put back as a new database has them");
+                .Should().BeEquivalentTo([new { Id = TaxingScheme.VatId, Name = "VAT", Rate = 12m }, new { Id = TaxingScheme.NoTaxId, Name = "No Tax", Rate = 0m }], "they are put back as a new database has them");
         }
 
         services.GetRequiredService<RecordedChanges>().Published.Select(c => c.Area).Should().Contain(Enum.GetValues<ChangeArea>(), "every open screen reads again");
@@ -88,8 +88,8 @@ public class MasterResetTests(DatabaseFixture fixture) : PersistenceTestBase(fix
         var wrong = () => reset.ResetAsync(new MasterResetRequest("not it at all", "RESET"), Cancellation);
         var notAdministrator = () => UseCase<IMasterReset>(bens).ResetAsync(new MasterResetRequest(TestPassword, "RESET"), Cancellation);
 
-        await unsaid.Should().ThrowAsync<BusinessRuleException>().WithMessage("Type RESET, in capitals, to say you mean to reset everything.");
-        await wrong.Should().ThrowAsync<BusinessRuleException>().WithMessage("Your password isn't right.");
+        await unsaid.Should().ThrowAsync<BusinessRuleException>().WithMessage("Type RESET, in capitals, to confirm that you want to reset everything.");
+        await wrong.Should().ThrowAsync<BusinessRuleException>().WithMessage("Your password is incorrect.");
         await notAdministrator.Should().ThrowAsync<NoRightException>();
         (await RowsAsync()).Should().Contain(new KeyValuePair<string, int>("departments", 1)).And.Contain(new KeyValuePair<string, int>("users", 2));
         services.GetRequiredService<RecordedChanges>().Published.Should().BeEmpty();

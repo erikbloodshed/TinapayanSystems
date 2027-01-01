@@ -9,7 +9,7 @@ namespace TinapayanMMS.Presentation.Settings;
 
 /// <summary>
 /// Settings → My Account: who is signed in, their own password (docs/adr/0004), and their own default location, where their
-/// new forms start ahead of the shop's default.
+/// new forms start ahead of the business's default.
 /// </summary>
 public sealed class MyAccountState : ScreenState
 {
@@ -36,20 +36,20 @@ public sealed class MyAccountState : ScreenState
     /// <summary>The active locations, to pick a default from.</summary>
     public IReadOnlyList<LocationDetail> Locations => [.. _allLocations.Where(l => l.IsActive)];
 
-    /// <summary>The shop's default location, which the user's forms start at while they have none of their own.</summary>
+    /// <summary>The business's default location, which the user's forms start at while they have none of their own.</summary>
     public string ShopDefaultName => _allLocations.FirstOrDefault(l => l.IsDefault)?.Name ?? string.Empty;
 
-    /// <summary>The user's own default location; null for the shop's default.</summary>
+    /// <summary>The user's own default location; null for the business's default.</summary>
     public LocationDetail? DefaultLocation => _allLocations.FirstOrDefault(l => l.IsActive && l.Id == _current.User?.DefaultLocationId);
 
-    /// <summary>Saves <paramref name="location"/> as the user's own default (null for the shop's), and signs them in with it.</summary>
+    /// <summary>Saves <paramref name="location"/> as the user's own default (null for the business's), and signs them in with it.</summary>
     public Task SetDefaultLocationAsync(LocationDetail? location) => RunSafelyAsync(async () =>
     {
         var user = await _account.SetDefaultLocationAsync(new DefaultLocationChange(location?.Id), CancellationToken.None);
         _current.Set(user);
         RaisePropertyChanged(nameof(DefaultLocation));
         SuccessMessage = location is null
-            ? $"Default location: {ShopDefaultName} (shop default)."
+            ? $"Default location: {ShopDefaultName} (business default)."
             : $"Default location: {location.Name}.";
     });
 

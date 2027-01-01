@@ -118,7 +118,7 @@ public class StockControlWireTests(DatabaseFixture fixture) : WireTestBase(fixtu
         (await On<IStockAdjustmentQueries>(store).ListAsync(AdjustmentKind.Wastage, Cancellation)).Single().Should().Match<StockAdjustmentSummary>(
             a => a.Number == "WR-2026-0001" && a.Status == AdjustmentStatus.Posted && a.CreatedBy == "keeper (test)");
         (await On<IStockAdjustmentQueries>(store).GetAsync((int)oldApp.Id, Cancellation)).Should().Match<StockAdjustmentDetail>(
-            a => a.Status == AdjustmentStatus.Draft && a.Number == null, "an app from before submits it, and it's saved a draft");
+            a => a.Status == AdjustmentStatus.Draft && a.Number == null, "an application from before submits it, and it is saved a draft");
         var completed = await On<ICountSheetQueries>(store).GetAsync(cs, Cancellation);
         completed.CompletedOn.Should().Be(Today);
         completed.Posted.Should().Equal(new CountPosted(flour, Location.WarehouseId, "A1", -1m));

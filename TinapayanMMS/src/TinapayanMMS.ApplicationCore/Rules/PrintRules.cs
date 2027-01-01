@@ -103,7 +103,7 @@ public static class PrintRules
             throw new BusinessRuleException("Choose portrait or landscape.");
         }
 
-        EnsureAtMost(settings.ShopName, MaxShopNameLength, "The shop's name");
+        EnsureAtMost(settings.ShopName, MaxShopNameLength, "The business's name");
         EnsureAtMost(settings.ShopAddress, MaxShopAddressLength, "The address line");
         EnsureAtMost(settings.FooterNote, MaxFooterNoteLength, "The note at the foot of each page");
 
@@ -111,7 +111,7 @@ public static class PrintRules
         {
             if (LogoContentTypeOf(logo) != settings.LogoContentType)
             {
-                throw new BusinessRuleException("The logo's picture and its type don't match.");
+                throw new BusinessRuleException("The logo's picture and its type do not match.");
             }
         }
         else if (settings.LogoContentType is not null)

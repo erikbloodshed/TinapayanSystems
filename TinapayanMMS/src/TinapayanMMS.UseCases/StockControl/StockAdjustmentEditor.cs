@@ -60,7 +60,7 @@ public interface IStockAdjustmentEditor
 /// <inheritdoc cref="IStockAdjustmentQueries"/>
 internal sealed class StockAdjustmentQueries(IStockAdjustmentRepository adjustments, IUserRepository users, ICurrentUser current) : IStockAdjustmentQueries
 {
-    public const string GoneText = "That form isn't there any more. It may have been deleted on another PC.";
+    public const string GoneText = "That form no longer exists. It may have been deleted on another computer.";
 
     public async Task<IReadOnlyList<StockAdjustmentSummary>> ListAsync(AdjustmentKind kind, CancellationToken cancellationToken)
     {
@@ -214,7 +214,7 @@ internal sealed class StockAdjustmentEditor(
             // One submitted for approval before (docs/adr/0041) is a draft like any other.
             if (stored.Status is not (AdjustmentStatus.Draft or AdjustmentStatus.Submitted) || stored.Kind != found.Kind)
             {
-                throw new BusinessRuleException($"{stored.Number} is {Words(stored.Status)}, so it can't change.");
+                throw new BusinessRuleException($"{stored.Number} is {Words(stored.Status)}, so it cannot change.");
             }
 
             SavedVersionRules.EnsureNotSavedSince(stored.Number ?? "the draft", stored.UpdatedAt, request.OpenedSavedAt);
@@ -245,7 +245,7 @@ internal sealed class StockAdjustmentEditor(
 
             if (known.GetValueOrDefault(line.ItemId) is not { } item)
             {
-                throw new BusinessRuleException($"Line {line.SortOrder}: that item isn't there any more. Select it again.");
+                throw new BusinessRuleException($"Line {line.SortOrder}: that item no longer exists. Select it again.");
             }
 
             // A non-stocked item's stock from before (docs/adr/0047) can still be taken down, but nothing of it comes in.

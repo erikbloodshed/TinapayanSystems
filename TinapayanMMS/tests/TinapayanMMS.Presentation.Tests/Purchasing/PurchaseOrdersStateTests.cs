@@ -58,7 +58,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         (line.Unit?.Abbreviation, line.UnitPrice).Should().Be(("sk", (decimal?)1250m));
         line.Quantity = 4m;
         form.Total.Should().Be(5000m);
-        (form.ShowsReceiveTab, form.ReceiveNotYetText).Should().Be((false, "Goods come in here once the order is saved."));
+        (form.ShowsReceiveTab, form.ReceiveNotYetText).Should().Be((false, "Goods are received here once the order is saved."));
         await form.SaveCommand.ExecuteAsync();
 
         form.ErrorMessage.Should().BeNull();
@@ -98,7 +98,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await adminForm.DeleteCommand.ExecuteAsync();
         adminForm.ErrorMessage.Should().BeNull();
 
-        asked.Should().Be("Delete PO-2026-0001? Its unsaved receipts go with it. This can't be undone.");
+        asked.Should().Be("Delete PO-2026-0001? Its unsaved receipts go with it. This cannot be undone.");
         adminView.List.Rows.Should().BeEmpty("the order is gone, and its row with it");
         adminView.ErrorMessage.Should().BeNull();
     });
@@ -132,16 +132,16 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         line.Item = null;
         line.Item = form.Choices.Items.Single();
         (line.Unit!.Abbreviation, line.UnitPrice, line.Discount).Should().Be(("sk", (decimal?)1250m, (decimal?)null),
-            "an item picked again starts at its own unit and price, and the amount off the last one doesn't carry over");
+            "an item picked again starts at its own unit and price, and the amount off the last one does not carry over");
         line.UnitPrice = 1300m;
         line.Unit = form.Choices.Units.Single(u => u.Abbreviation == "kg");
         line.UnitPrice.Should().Be(52m, "a price typed is the same one, of another unit");
         line.Item = null;
         line.Item = form.Choices.Items.Single();
         Pick(form, VatType.NoVat);
-        line.UnitPrice.Should().Be(1400m, "filled in, it's what was paid, on an order that adds none");
+        line.UnitPrice.Should().Be(1400m, "filled in, it is what was paid, on an order that adds none");
         Pick(form, VatType.Exclusive);
-        line.UnitPrice.Should().Be(1250m, "the VAT isn't charged twice");
+        line.UnitPrice.Should().Be(1250m, "the VAT is not charged twice");
         line.Unit = form.Choices.Units.Single(u => u.Abbreviation == "sk");
         line.Discount = 10m;
         line.IsDiscountPercent = true;
@@ -218,7 +218,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         view.OpenRecord(id);
         var form = view.Form!;
         await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Status == PurchaseOrderStatus.PartlyReceived);
-        (form.VatType, form.Total, form.HasUnsavedChanges).Should().Be((VatType.NoVat, 5000m, false), "it keeps the 0 it was saved at until it's put on VAT");
+        (form.VatType, form.Total, form.HasUnsavedChanges).Should().Be((VatType.NoVat, 5000m, false), "it keeps the 0 it was saved at until it is put on VAT");
 
         ((IUndoRecorder)form).AsUndoStep(() => Pick(form, VatType.Exclusive));
 
@@ -236,7 +236,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         Pick(form, VatType.NoVat);
         form.VatType.Should().Be(VatType.NoVat);
         Pick(form, VatType.Exclusive);
-        (form.VatType, form.Total).Should().Be((VatType.Exclusive, 5600m), "picked again, it's charged at its rate now");
+        (form.VatType, form.Total).Should().Be((VatType.Exclusive, 5600m), "picked again, it is charged at its rate now");
 
         await form.SaveCommand.ExecuteAsync();
         form.ErrorMessage.Should().BeNull();
@@ -283,7 +283,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         Prices().Should().Equal([(1250m, 112m), (1000m, null)], "a scheme deleted charges nothing");
     });
 
-    // The order's VAT picked, of the shop's one scheme with a rate.
+    // The order's VAT picked, of the business's one scheme with a rate.
     private static void Pick(PurchaseOrderForm form, VatType type) => form.Vat = form.VatChoices.Single(c => c.Type == type);
 
     [Test]
@@ -355,7 +355,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await Settle.UntilAsync(form, () => form.AreDetailsReady && form.Status == PurchaseOrderStatus.Cancelled);
 
         form.Vat.Name.Should().Be("VAT 12% Exclusive");
-        form.VatChoices.Select(c => c.Name).Should().Equal(["No VAT", "VAT 12% Inclusive", "VAT 12% Exclusive"], "No Tax isn't charged at its rate");
+        form.VatChoices.Select(c => c.Name).Should().Equal(["No VAT", "VAT 12% Inclusive", "VAT 12% Exclusive"], "No Tax is not charged at its rate");
     });
 
     private static async Task RateAsync(ServiceProvider buyer, decimal rate)
@@ -502,7 +502,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         Pick(w.Mills);
         Prices().Should().Equal(1250m, 1200m);
         Pick(farm);
-        Prices().Should().Equal([1300m, 1200m], "Farm has no price, so it's as last ordered from anyone");
+        Prices().Should().Equal([1300m, 1200m], "Farm has no price, so it is as last ordered from anyone");
 
         Pick(w.Mills);
         await form.SaveCommand.ExecuteAsync();
@@ -565,15 +565,15 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         (drawnBefore.ReceivedOn, drawnBefore.Reference).Should().Be(((DateOnly?)null, string.Empty), "an empty row shows no day or DR");
         drawnBefore.Quantity = 1m;
         (drawnBefore.ReceivedOn, drawnBefore.Reference).Should().Be(((DateOnly?)new DateOnly(2026, 12, 7), string.Empty),
-            "a new row starts on the day of the row above, as it is when it's typed into");
+            "a new row starts on the day of the row above, as it is when it is typed into");
         second.ReceivedOn = new DateOnly(2027, 12, 7);
         var underOneToCome = form.NewReceiveLine();
         underOneToCome.Quantity = 1m;
-        underOneToCome.ReceivedOn.Should().Be(new DateOnly(2026, 12, 9), "a day well ahead isn't taken: Save refuses it");
+        underOneToCome.ReceivedOn.Should().Be(new DateOnly(2026, 12, 9), "a day well ahead is not taken: Save refuses it");
         second.ReceivedOn = new DateOnly(2026, 12, 10);
         var underTomorrow = form.NewReceiveLine();
         underTomorrow.Quantity = 1m;
-        underTomorrow.ReceivedOn.Should().Be(new DateOnly(2026, 12, 10), "MMS Server's day can be the one after this PC's, so Save judges it");
+        underTomorrow.ReceivedOn.Should().Be(new DateOnly(2026, 12, 10), "MMS Server's day can be the one after this computer's, so Save judges it");
         second.ReceivedOn = new DateOnly(2026, 12, 7);
 
         await form.SaveCommand.ExecuteAsync();
@@ -684,7 +684,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         form.ErrorMessage.Should().Be("Line 3: select the line of PO-2026-0001 it brings in.");
         (await UseCase<IPurchaseOrderStockEditor>(buyer).GetAsync(form.EditingId, Cancellation)).Received.Should().BeEmpty("the save was refused whole");
-        form.ReceiveLines.Should().HaveCount(3, "what's typed stays as it is");
+        form.ReceiveLines.Should().HaveCount(3, "what is typed stays as it is");
 
         form.SelectedReceiveLine = halfTyped;
         await form.RemoveReceiveLineCommand.ExecuteAsync();
@@ -704,7 +704,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         using var buyer = w.Buyer;
         using var view = await ViewAsync(buyer, w.BuyerUser);
         await view.List.NewFormCommand.ExecuteAsync();
-        (view.Form!.OrderLight, view.Form.ReceiveLight).Should().Be((TabLight.Red, TabLight.Red), "nothing's ordered yet");
+        (view.Form!.OrderLight, view.Form.ReceiveLight).Should().Be((TabLight.Red, TabLight.Red), "nothing is ordered yet");
         var form = await OpenTwoLinesAsync(w);
         (form.OrderLight, form.ReceiveLight).Should().Be((TabLight.Green, TabLight.Red));
 
@@ -718,7 +718,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         }
 
         form.ErrorMessage.Should().BeNull();
-        (form.Status, form.ReceiveLight).Should().Be((PurchaseOrderStatus.Received, TabLight.Green), "everything came, and it's completed");
+        (form.Status, form.ReceiveLight).Should().Be((PurchaseOrderStatus.Received, TabLight.Green), "everything came, and it is completed");
         using (form.ConfirmDelete.RegisterHandler(q => q.SetOutput(true)))
         {
             await form.ReopenCommand.ExecuteAsync();
@@ -737,7 +737,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var w = await WorldAsync();
         using var buyer = w.Buyer;
         var form = await OpenTwoLinesAsync(w);
-        (form.CanReopen, form.ReopenCommand.CanExecute()).Should().Be((false, false), "an open order isn't reopened");
+        (form.CanReopen, form.ReopenCommand.CanExecute()).Should().Be((false, false), "an open order is not reopened");
         using (form.AskReason.RegisterHandler(q => q.SetOutput("Bought elsewhere")))
         {
             await form.CancelOrderCommand.ExecuteAsync();
@@ -1026,8 +1026,8 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await view.Reorder.LoadCommand.ExecuteAsync();
         await view.Reorder.MakeCommand.ExecuteAsync();
 
-        view.Reorder.ErrorMessage.Should().Be("No price is known for: Salt, Yeast. Untick what has none, and order it on a new purchase order, where you can type its price.");
-        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Should().BeEmpty("Flour's isn't made either");
+        view.Reorder.ErrorMessage.Should().Be("No price is known for: Salt, Yeast. Clear what has none, and order it on a new purchase order, where you can type its price.");
+        (await UseCase<IPurchaseOrderQueries>(buyer).ListAsync(Cancellation)).Should().BeEmpty("Flour's is not made either");
 
         foreach (var row in view.Reorder.Rows.Where(r => r.Line.UnitPrice is null))
         {
@@ -1143,7 +1143,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         asked.Should().StartWith("More than was ordered: 1 sk of Flour (line 1).");
         form.ErrorMessage.Should().BeNull();
         (form.Status, form.StatusText, form.ReceivedTextOf(form.Lines.Single()))
-            .Should().Be((PurchaseOrderStatus.PartlyReceived, "All received", "5 of 4, 1 back"), "it stays open until it's completed");
+            .Should().Be((PurchaseOrderStatus.PartlyReceived, "All received", "5 of 4, 1 back"), "it stays open until it is completed");
         (await UseCase<IStockQueries>(buyer).GetItemStockAsync(w.Flour, Cancellation)).Total.Should().Be(100m, "two more sacks came in on the same row");
     });
 
@@ -1322,7 +1322,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
 
         form.ErrorMessage.Should().BeNull();
         form.Lines.Should().NotContain(row, "the order was read again");
-        form.Lines.Select(l => (l.Item?.Name, l.UnitPrice)).Should().Equal([("Flour", (decimal?)1250m), ("Yeast", null)], "flour's price isn't yeast's");
+        form.Lines.Select(l => (l.Item?.Name, l.UnitPrice)).Should().Equal([("Flour", (decimal?)1250m), ("Yeast", null)], "flour's price is not yeast's");
     });
 
     [Test]
@@ -1334,7 +1334,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         using var view = await ViewAsync(clerk, Signed(clerkUser));
         await view.List.NewFormCommand.ExecuteAsync();
         var form = view.Form!;
-        using var _ = form.PromptForNewItem.RegisterHandler(question => throw new InvalidOperationException("It isn't asked."));
+        using var _ = form.PromptForNewItem.RegisterHandler(question => throw new InvalidOperationException("It is not asked."));
 
         (form.CanEditOrder, form.CanAddItem, form.CanViewItems).Should().Be((true, false, false));
         await form.AddItemAsync(form.NewLine(), "Yeast");
@@ -1373,7 +1373,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         await list.SortByCommand.ExecuteAsync(FormsColumn.Number);
         Shown().Should().Equal([third, second, first], "a second click turns it about");
         await list.SortByCommand.ExecuteAsync(FormsColumn.Status);
-        Shown().Should().Equal([third, second, first], "what's open first, the newest first within it");
+        Shown().Should().Equal([third, second, first], "what is open first, the newest first within it");
         await list.SortByCommand.ExecuteAsync(FormsColumn.Status);
         Shown().Should().Equal([first, third, second], "only the status is turned about");
 
@@ -1447,7 +1447,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         var form = view.Form!;
         await Settle.UntilAsync(form, () => form.AreDetailsReady && form.EditingId == id);
 
-        form.Remarks = "Thrown away";
+        form.Remarks = "Discarded";
         form.Lines[0].Quantity = 9m;
         await form.CopyCommand.ExecuteAsync();
         (view.Form!.EditingId, view.Form.Remarks, view.Form.Lines.Select(l => l.Quantity).First()).Should().Be((0, "As saved", (decimal?)4m));
@@ -1529,7 +1529,7 @@ public class PurchaseOrdersStateTests(DatabaseFixture fixture) : PersistenceTest
         return new World(buyer, Signed(buyerUser), flour, sack, mills);
     }
 
-    // The Receive tab's Sublocation column turned on, off as a new shop starts: before a form opens, which reads it then.
+    // The Receive tab's Sublocation column turned on, off as a new business starts: before a form opens, which reads it then.
     private static async Task AsksForSublocationAsync(World w) =>
         await UseCase<IStoresSettingsEditor>(w.Buyer).SaveAsync(new StoresSettingsDetail(new ReceivingFields(Sublocation: true), AllowsNegativeStock: false), Cancellation);
 

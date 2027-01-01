@@ -39,7 +39,7 @@ public sealed class DatabaseReset(IDbContextFactory<TinapayanMMSDbContext> dbCon
         {
             if (link.IsRequired)
             {
-                throw new InvalidOperationException($"{link.DeclaringEntityType.DisplayName()} can't keep a row through a reset: it needs a {link.PrincipalEntityType.DisplayName()}.");
+                throw new InvalidOperationException($"{link.DeclaringEntityType.DisplayName()} cannot keep a row through a reset: it needs a {link.PrincipalEntityType.DisplayName()}.");
             }
 
             var columns = string.Join(", ", link.Properties.Select(p => $"{Quoted(p.GetColumnName())} = NULL"));

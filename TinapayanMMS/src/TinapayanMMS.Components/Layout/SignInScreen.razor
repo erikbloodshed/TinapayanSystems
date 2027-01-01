@@ -34,7 +34,7 @@
                 break;
 
             case SignInStep.TrustServer:
-                <p class="caption">@(State.CertificateChanged ? "MMS Server's certificate has changed." : "This PC hasn't met this MMS Server before.") Trust it only if this is the fingerprint Setup-Server.ps1 printed on the server.</p>
+                <p class="caption">@(State.CertificateChanged ? "MMS Server's certificate has changed." : "This computer has not connected to this MMS Server before.") Trust it only if this is the fingerprint Setup-Server.ps1 printed on the server.</p>
                 <p class="sign-in-fingerprint" id="sign-in-fingerprint">@State.Fingerprint</p>
                 @Error()
                 <div class="button-row form-extra">
