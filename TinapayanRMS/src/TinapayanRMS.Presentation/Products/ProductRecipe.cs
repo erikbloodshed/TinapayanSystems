@@ -362,6 +362,7 @@ public sealed class ProductRecipe : ObservableState
         var previousTab = _isRecipeClearedForAnother ? null : SelectedRecipeTab;
         var previousUsage = (previousTab as SubRecipeRecipeTab)?.Usage;
         HashSet<int> previousIds = [.. UsageEdits.Select(u => u.SubRecipeId)];
+        _usageForm.RecipesShown += _isRecipeClearedForAnother ? 1 : 0;
         _isRecipeClearedForAnother = false;
 
         // The section form holds what was saved before. Closed, its tab opens it again on what's saved now: left open over a
@@ -384,15 +385,15 @@ public sealed class ProductRecipe : ObservableState
     }
 
     /// <summary>
-    /// After the form was cleared: a picked product's sub-recipes are on their way (<paramref name="forAnother"/>), and
-    /// pick the tab when they arrive; a blank form opens on its first tab, a composite's on its Products, whatever showed
-    /// before.
+    /// After the form was cleared: a picked product's sub-recipes are on their way (<paramref name="forAnother"/>), and pick
+    /// the tab when they arrive; a blank form opens on its first tab, a composite's Products, whatever showed before.
     /// </summary>
     internal void AfterClear(bool forAnother)
     {
         _isRecipeClearedForAnother = forAnother;
         if (!forAnother)
         {
+            _usageForm.RecipesShown++;
             ReselectRecipeTab(previous: null, previousUsage: null, previousIds: []);
         }
     }
@@ -1235,5 +1236,4 @@ public sealed class ProductRecipe : ObservableState
         // change of tab would think it was leaving a tab that's gone, and apply the wrong form on the way out.
         _shownRecipeTab = SelectedRecipeTab;
     }
-
 }

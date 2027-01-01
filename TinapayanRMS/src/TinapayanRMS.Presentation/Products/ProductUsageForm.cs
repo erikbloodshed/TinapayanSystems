@@ -143,17 +143,19 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
         }
     }
 
-    private ProductUsageEdit? _editingUsage;
+    /// <summary>Goes up as another product's recipe, or a new product's, takes this one's place; a new product's first save isn't another's.</summary>
+    public int RecipesShown { get; internal set; }
+
     /// <summary>
     /// The section the form edits, or null while it adds one. A sub-recipe's tab is its form, so this is the
     /// tab's own section whenever one shows; the form's header reads its name, badges and where it's linked from.
     /// </summary>
     public ProductUsageEdit? EditingUsage
     {
-        get => _editingUsage;
+        get;
         internal set
         {
-            RaiseAndSetIfChanged(ref _editingUsage, value);
+            RaiseAndSetIfChanged(ref field, value);
             RaisePropertyChanged(nameof(IsEditingLinkedUsage));
             RaisePropertyChanged(nameof(IsEditingOwnedUsage));
             RaisePropertyChanged(nameof(CanMoveEditingUsageToInHouse));
@@ -172,17 +174,16 @@ public sealed class ProductUsageForm : ObservableState, IDisposable
     /// </summary>
     public bool IsEditingLinkedUsage => EditingUsage?.IsLinked == true;
 
-    private bool _isChangingLink;
     /// <summary>
     /// The badge's Edit was pressed: a picker of the sub-recipes it could link instead (ChangeLinkOptions) stands in
     /// for the badge until one is picked or the change is cancelled.
     /// </summary>
     public bool IsChangingLink
     {
-        get => _isChangingLink;
+        get;
         internal set
         {
-            RaiseAndSetIfChanged(ref _isChangingLink, value);
+            RaiseAndSetIfChanged(ref field, value);
             RaisePropertyChanged(nameof(IsShowingLinkBadge));
         }
     }

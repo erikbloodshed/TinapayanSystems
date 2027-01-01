@@ -228,6 +228,39 @@ public sealed class DragTests(EdgeBrowser edge)
         (await page.CallsAsync()).Should().NotContain(["Start", "Drop"]);
     }
 
+    /// <summary>A table longer than a low window's form: it scrolls at the form's foot, and then the form does, to the table's own foot and no further.</summary>
+    [Test]
+    public async Task A_line_reaches_the_end_of_a_table_whose_foot_its_form_hides()
+    {
+        var rows = string.Concat(Enumerable.Range(0, 20).Select(i => $"""<tr><td class="row-header" data-drag id="h{i}">=</td><td>{i}</td></tr>"""));
+        await using var page = await ScriptPage.OpenAsync(edge,
+            $"""
+            <style>body {"{ margin: 20px; }"} td {"{ height: 30px; padding: 0 8px; }"} .row-header {"{ width: 20px; user-select: none; }"}</style>
+            <div id="form" style="height: 200px; overflow: auto">
+                <div id="table" style="height: 300px; overflow: auto"><table id="lines"><tbody>{rows}</tbody></table></div>
+                <div style="height: 600px"></div>
+            </div>
+            """);
+        await page.EvaluateAsync("window.lineDrag = tinapayan.watchLineDrag(document.getElementById('lines'), window.dotNet)");
+        var start = await page.MiddleOfAsync("#h1");
+
+        await page.DragAsync("#h1", (start.X, 212), release: false);
+        await page.Page.WaitForFunctionAsync(
+            """
+            () => {
+                const form = document.getElementById("form"), table = document.getElementById("table"), now = `${table.scrollTop} ${form.scrollTop}`;
+                const still = window.was === now;
+                window.was = now;
+                return still && form.scrollTop > 0;
+            }
+            """, null, new() { PollingInterval = 200 });
+        var hidden = await page.EvaluateAsync<double>("document.getElementById('table').getBoundingClientRect().bottom - document.getElementById('form').getBoundingClientRect().bottom");
+        hidden.Should().BeInRange(-32, 0, "the form stops once the table's foot shows");
+        await page.Page.Mouse.UpAsync();
+
+        (await page.CallsOfAsync("MoveLine")).Should().Equal("[1,19]");
+    }
+
     private async Task<ScriptPage> OpenLinesAsync()
     {
         var page = await ScriptPage.OpenAsync(edge, Lines);

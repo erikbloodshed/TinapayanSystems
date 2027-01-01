@@ -286,15 +286,16 @@ document.addEventListener("keydown", e => {
     }, inField ? 100 : 0);
 });
 
-// The pane a drag scrolls: the nearest element from `from` up that scrolls up and down and has more than it shows.
-const scrollingPane = from => {
+// The panes a drag scrolls: each element from `from` up that scrolls up and down and has more than it shows, nearest first.
+const scrollingPanes = from => {
+    const panes = [];
     for (let at = from; at && at !== document.body; at = at.parentElement) {
         const overflow = getComputedStyle(at).overflowY;
         if ((overflow === "auto" || overflow === "scroll") && at.scrollHeight > at.clientHeight) {
-            return at;
+            panes.push(at);
         }
     }
-    return null;
+    return panes;
 };
 
 // Where a flat list's rows are (the RowHeight of a FolderTree, or of a LineGrid, whose tbody is the tree here): the pane that
@@ -320,27 +321,31 @@ const rowsIn = tree => {
 };
 
 // A drag's scrolling, one animation frame at a time, for watchLineDrag and watchTreeDrag: with the pointer within 32
-// pixels of its pane's top or bottom (drag.pane, drag.y), the pane scrolls that way, faster the nearer the edge, and while
-// it moves, moved() tells what's under the pointer now and the next frame is asked for (drag.frame, 0 when none is).
-// currentDrag() is the drag going on.
+// pixels of the top or bottom of what's seen of its pane (drag.panes, drag.y), the pane scrolls that way, faster the nearer
+// the edge, and while it moves, moved() tells what's under the pointer now and the next frame is asked for (drag.frame, 0
+// when none is). Once it can go no further, the pane it's in does, for as long as that one hides its edge (a table longer
+// than a low window's form). currentDrag() is the drag going on.
 const dragScrolling = (currentDrag, moved) => {
     const edge = 32;
     const scroll = () => {
         const drag = currentDrag();
         drag.frame = 0;
-        const pane = drag.pane;
-        if (!pane) {
-            return;
-        }
-        const box = pane.getBoundingClientRect();
-        const step = drag.y < box.top + edge ? -Math.ceil((box.top + edge - drag.y) / 4)
-            : drag.y > box.bottom - edge ? Math.ceil((drag.y - box.bottom + edge) / 4) : 0;
-        if (step !== 0) {
+        const boxes = drag.panes.map(pane => pane.getBoundingClientRect());
+        for (let i = 0; i < boxes.length; i++) {
+            const top = Math.max(...boxes.slice(i).map(box => box.top));
+            const bottom = Math.min(...boxes.slice(i).map(box => box.bottom));
+            const step = drag.y < top + edge ? -Math.ceil((top + edge - drag.y) / 4)
+                : drag.y > bottom - edge ? Math.ceil((drag.y - bottom + edge) / 4) : 0;
+            if (step === 0 || (i > 0 && (step < 0 ? boxes[i - 1].top >= top : boxes[i - 1].bottom <= bottom))) {
+                continue;
+            }
+            const pane = drag.panes[i];
             const before = pane.scrollTop;
             pane.scrollTop += step;
             if (pane.scrollTop !== before) {
                 moved();
                 drag.frame = requestAnimationFrame(scroll);
+                return;
             }
         }
     };
@@ -590,7 +595,29 @@ window.tinapayan = {
         }
     },
 
-    // The same for a row of a flat list (FolderTree's RowHeight), which may not be drawn: by its place in the list. Whoever
+    // Scrolls each pane back to its top: what it shows has been replaced. One that isn't on the page is passed over, and one
+    // that's hidden (on a tab not showing), which can't be scrolled and would come back where it was, goes as it shows.
+    scrollToTop(...ids) {
+        for (const id of ids) {
+            const pane = document.getElementById(id);
+            if (!pane) {
+                continue;
+            }
+            pane.scrollTop = 0;
+            if (pane.getClientRects().length === 0 && !pane.__toTop) {
+                pane.__toTop = new ResizeObserver(() => {
+                    if (pane.getClientRects().length > 0) {
+                        pane.__toTop.disconnect();
+                        pane.__toTop = null;
+                        pane.scrollTop = 0;
+                    }
+                });
+                pane.__toTop.observe(pane);
+            }
+        }
+    },
+
+    // As scrollIntoView, for a row of a flat list (FolderTree's RowHeight), which may not be drawn: by its place in the list. Whoever
     // watches the rows (watchRows) is told at once, not a frame later, so the row is drawn as the list gets there.
     scrollRowIntoView(tree, index, rowHeight) {
         const list = rowsIn(tree);
@@ -778,7 +805,7 @@ window.tinapayan = {
         let drag = null;
 
         const lines = () => [...table.tBodies[0].rows].filter(row => row.querySelector(":scope > td.row-header[data-drag]"));
-        const scroller = () => scrollingPane(table.parentElement);
+        const scroller = () => scrollingPanes(table.parentElement);
         const unmark = () => table.querySelectorAll("tr.drop-above, tr.drop-below, tr.dragging-line")
             .forEach(row => row.classList.remove("drop-above", "drop-below", "dragging-line"));
 
@@ -854,7 +881,7 @@ window.tinapayan = {
             }
             drag = {
                 header, source: header.parentElement, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
-                x: e.clientX, y: e.clientY, moving: false, from: -1, to: -1, frame: 0, pane: null
+                x: e.clientX, y: e.clientY, moving: false, from: -1, to: -1, frame: 0, panes: []
             };
             header.setPointerCapture(e.pointerId);
         };
@@ -876,7 +903,7 @@ window.tinapayan = {
                     return;
                 }
                 drag.moving = true;
-                drag.pane = scroller();
+                drag.panes = scroller();
                 table.classList.add("dragging-lines");
                 document.addEventListener("keydown", onKey, true);
             }
@@ -1086,7 +1113,7 @@ window.tinapayan = {
         const threshold = 4;
         let drag = null;
 
-        const scroller = () => scrollingPane(tree);
+        const scroller = () => scrollingPanes(tree);
 
         const isInside = (x, y) => {
             const box = tree.getBoundingClientRect();
@@ -1226,7 +1253,7 @@ window.tinapayan = {
             }
             drag = {
                 row, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY,
-                moving: false, over: undefined, frame: 0, pane: null, ghost: null
+                moving: false, over: undefined, frame: 0, panes: [], ghost: null
             };
         };
 
@@ -1248,7 +1275,7 @@ window.tinapayan = {
                     return;
                 }
                 drag.moving = true;
-                drag.pane = scroller();
+                drag.panes = scroller();
                 drag.ghost = makeGhost(drag.row);
                 tree.setPointerCapture(drag.pointerId);
                 tree.classList.add("dragging-rows");

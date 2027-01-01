@@ -912,7 +912,7 @@ Each section's tab shows its form:
 
 - **Role**, and an optional **Name**. The name tells apart two sections in the same role, such as *Filling: Ube* and *Filling: Cheese*, here and wherever the saved product shows: Reports, printouts and the Price Simulator.
 - **Existing Sub-Recipe** picker, when you're linking or copying.
-- **The lines table**: **Ingredient**, **Grams**, the Baker's % or Absolute %, **Cost/g**, **Cost** and **Base**. Under it are **Insert Line**, **Remove Line** and the section's cost per piece. The Ingredient list also has the recipe's other sections, such as *Sponge (section)* (see below).
+- **The lines table**: **Ingredient**, **Grams**, the Baker's % or Absolute %, **Cost/g**, **Cost** and **Base**. It shows ten rows, and with more ingredients than fit it has a scrollbar of its own. Under it are **Insert Line**, **Remove Line** and the section's cost per piece. The Ingredient list also has the recipe's other sections, such as *Sponge (section)* (see below).
 - **Batch parameters**:
   - **Weight/piece (g)** and **Yield (pcs)**: type either one.
   - **Total weight**: the batch, including add-ins and any section on its lines, which the pieces share out, less what other sections use of it
@@ -945,7 +945,7 @@ Printouts show the sponge among the dough's lines too. The History tab lists a s
 A linked section has a badge saying where it's from. Click the badge to open the sub-recipe on its own screen. The pencil beside the badge lets you **link another sub-recipe in its place**, keeping this product's piece size and add-ins.
 
 - **Editing the lines** of a linked section changes the sub-recipe itself. Save asks first when other products also use it, because their recipes and costs change too. If its lines have been saved from anywhere else since you opened the product (the Sub-Recipes screen, another product's tab, another PC), Save is refused rather than write over them, and what you typed stays. A new name alone doesn't refuse it.
-- **The Add-Ins table** under the linked recipe's lines holds this product's own extras on top of the linked recipe, such as a colouring, a flavouring or an inclusion. Add-ins go into the batch but don't change the shared sub-recipe. An ingredient the linked recipe already has can't be added as an add-in.
+- **The Add-Ins table** under the linked recipe's lines holds this product's own extras on top of the linked recipe, such as a colouring, a flavouring or an inclusion. It shows four rows, and scrolls past that as the lines table does. Add-ins go into the batch but don't change the shared sub-recipe. An ingredient the linked recipe already has can't be added as an add-in.
 - **The add-ins badge**, over the top right corner of the linked recipe's lines, level with the badge saying where the section is from, tells you whether the product has add-ins: it reads **No add-ins**, or the count, such as **2 add-ins**. When there are some, click the badge (or Tab to it and press Enter) to jump down to the Add-Ins table. The **Go to top** badge over the Add-Ins table's top right corner takes you back up to the linked recipe's lines.
 - **Copy** makes a copy for this product alone, with the same lines, base ticks and typed percentages. Save keeps the copy named after this product and uses it instead. In a product-owned role the copy is the product's own. Otherwise it's saved on the Sub-Recipes screen and linked.
 - **Unlink** makes the section this product's own copy, whatever its role. The original on the Sub-Recipes screen stays as it is.

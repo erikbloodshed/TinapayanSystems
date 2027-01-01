@@ -227,6 +227,33 @@
     flex: 1 0 auto;
 }
 
+/* A section's lines are ten rows under their headings and its add-ins four, in every section and window: fewer leave empty rows,
+   and more scroll in the table itself. The 2px are the line over the headings, the box's, and the one of the row that fills it.
+   Too narrow for the table, it's as much taller as the scrollbar under its rows. */
+.usage-tables {
+    container-type: inline-size;
+}
+
+.usage-tables .form-lines {
+    --rows: 10;
+    --scrollbar: 0px;
+    flex: none;
+    height: calc((var(--rows) + 1) * var(--control-height) + 2px + var(--scrollbar));
+    min-height: 0;
+    box-sizing: border-box;
+}
+
+.usage-tables > .add-ins .form-lines {
+    --rows: 4;
+}
+
+/* The table's least width (app.css's form-lines) and the scrollbar beside it. */
+@container (width < 616px) {
+    .usage-tables .form-lines {
+        --scrollbar: 15px;
+    }
+}
+
 .piece-size {
     align-self: start;
 }

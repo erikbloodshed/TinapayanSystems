@@ -40,6 +40,32 @@ public sealed class ScrollRowTests(EdgeBrowser edge)
     }
 
     [Test]
+    public async Task Panes_go_back_to_their_top_past_one_that_isnt_there()
+    {
+        await using var page = await ScriptPage.OpenAsync(edge, Markup);
+        await page.EvaluateAsync("() => { document.getElementById('sheet').scrollTop = 2000; }");
+
+        await page.EvaluateAsync("tinapayan.scrollToTop('gone', 'sheet')");
+
+        (await page.EvaluateAsync<double>("document.getElementById('sheet').scrollTop")).Should().Be(0);
+    }
+
+    [Test]
+    public async Task A_pane_hidden_on_another_tab_goes_back_to_its_top_as_it_shows()
+    {
+        await using var page = await ScriptPage.OpenAsync(edge, Markup);
+        await page.EvaluateAsync("() => { document.getElementById('sheet').scrollTop = 2000; document.body.style.display = 'none'; }");
+
+        await page.EvaluateAsync("tinapayan.scrollToTop('sheet')");
+        await page.EvaluateAsync("() => { document.body.style.display = ''; return new Promise(done => requestAnimationFrame(() => setTimeout(done, 50))); }");
+        (await page.EvaluateAsync<double>("document.getElementById('sheet').scrollTop")).Should().Be(0);
+
+        // Once: it's the user's to scroll from then on.
+        await page.EvaluateAsync("() => { const sheet = document.getElementById('sheet'); sheet.scrollTop = 500; sheet.style.height = '300px'; return new Promise(done => setTimeout(done, 50)); }");
+        (await page.EvaluateAsync<double>("document.getElementById('sheet').scrollTop")).Should().Be(500);
+    }
+
+    [Test]
     public async Task A_tree_that_scrolls_itself_does_too()
     {
         await using var page = await ScriptPage.OpenAsync(

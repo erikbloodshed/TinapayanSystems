@@ -283,6 +283,41 @@ public class ProductsStateVersionTests(DatabaseFixture fixture) : PersistenceTes
     });
 
     [Test]
+    public Task Undoing_a_restore_that_swapped_the_sections_starts_their_tables_at_the_top() => UiThread.RunAsync(async () =>
+    {
+        var roleId = await AddRoleAsync("Dough", sortOrder: 1);
+        var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
+        var subRecipes = new SubRecipeRepository(CreateDbContextFactory());
+        var oldId = await subRecipes.SaveStandaloneAsync(new SubRecipe { Name = "Old Dough", RoleId = roleId }, [(flourId, 1000m)], Cancellation);
+        var newId = await subRecipes.SaveStandaloneAsync(new SubRecipe { Name = "New Dough", RoleId = roleId }, [(flourId, 900m)], Cancellation);
+        var productId = await AddProductAsync("Ube Roll");
+        await SaveRecipeAsync(productId, new RecipeDraft([], [new LinkedUsageDraft(oldId, UsageAuthoredField.WeightPerPiece, 50m)]));
+        var state = await OpenAsync(productId, vm => vm.Recipe.UsageEdits.Count == 1);
+        Edit(state, () => state.UsageForm.TypeWeightPerPiece(40m));
+        await state.SaveCommand.ExecuteAsync();
+        await SaveRecipeAsync(productId, new RecipeDraft([], [new LinkedUsageDraft(newId, UsageAuthoredField.WeightPerPiece, 50m)]));
+        await state.LoadCommand.ExecuteAsync();
+        state.ConfirmDelete.RegisterHandler(question => question.SetOutput(true));
+        await state.RevertCommand.ExecuteAsync();
+        state.UsageForm.EditingUsage!.SubRecipeId.Should().Be(newId);
+        await state.LoadCommand.ExecuteAsync();
+        state.SelectedDetailsTab = ProductForm.HistoryTab;
+        await Settle.UntilAsync(state, () => state.VersionHistory.Rows.Count > 0, () => "no versions");
+        var shown = new SectionShown();
+        shown.IsAnother(state);
+
+        state.VersionHistory.SelectedRow = state.VersionHistory.Rows[0];
+        await state.VersionHistory.RestoreCommand.ExecuteAsync();
+        state.ErrorMessage.Should().BeNull();
+        state.UsageForm.EditingUsage!.SubRecipeId.Should().Be(oldId);
+        shown.IsAnother(state).Should().BeTrue();
+        state.TryUndo().Should().BeTrue();
+
+        state.UsageForm.EditingUsage!.SubRecipeId.Should().Be(newId);
+        shown.IsAnother(state).Should().BeTrue();
+    });
+
+    [Test]
     public Task Restore_links_a_linked_sub_recipe_again_as_it_is_now() => UiThread.RunAsync(async () =>
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);

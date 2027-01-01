@@ -1041,7 +1041,7 @@ This app's own, in [Shared/](../src/TinapayanRMS.Components/Shared/):
 
 | Component | Use it for | What it takes care of |
 |---|---|---|
-| `IngredientLinesGrid`, `PackagingLinesGrid` | A recipe's ingredient lines; packaging lines | The `LineGrid`s that Sub-Recipes and Products share, ruled with empty rows to the foot of their box, a `table-card-lines form-lines` (and `shared`, for two in one tab). |
+| `IngredientLinesGrid`, `PackagingLinesGrid` | A recipe's ingredient lines; packaging lines | The `LineGrid`s that Sub-Recipes and Products share, ruled with empty rows to the foot of their box, a `table-card-lines form-lines` (and `shared`, for two in one tab); in a product's section ten rows high, and four for its add-ins (`products.css`). |
 | `DependentTiles` | The products or sub-recipes using a record | Each tile opens the record on its screen. |
 
 ### Typing: three rules

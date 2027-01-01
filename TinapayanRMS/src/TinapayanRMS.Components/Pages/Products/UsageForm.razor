@@ -9,7 +9,9 @@
    share out. Insert Line and Insert Add-In put a blank line in above the one picked. A line can be another of the
    recipe's sections, picked from the ingredients' list: among an own or new section's lines, or a linked one's add-ins. A
    section another uses is locked as its ingredient: its tables are read-only and its piece size gives way to Unlock, and
-   once unlocked, Lock puts it back. *@
+   once unlocked, Lock puts it back.
+   The lines show ten rows and the add-ins four, whatever they hold (products.css), and each table scrolls its own past
+   that, starting at its first line when another section shows (SectionShown). *@
 <div class="usage-form">
     @if (State.UsageForm.IsFormPickingSource)
     {
@@ -104,7 +106,7 @@
         <div class="usage-tables">
             @if (State.UsageForm.IsFormShowingLines)
             {
-                <div id="usage-lines" class="table-card-lines form-lines @(State.UsageForm.IsFormShowingAddIns ? "shared" : "")">
+                <div id="usage-lines" class="table-card-lines form-lines">
                     <IngredientLinesGrid @key="TableOf(!State.UsageForm.IsFormLinesEditable)" @ref="_lines" Items="State.UsageForm.FormLines" NewItem="@(State.UsageForm.IsFormLinesEditable ? State.UsageForm.NewFormLine : null)" Ingredients="State.Ingredients"
                                          @bind-SelectedItem="State.UsageForm.SelectedFormLine" PercentHeader="@State.UsageForm.UsageFormPercentHeader"
                                          ReadOnly="!State.UsageForm.IsFormLinesEditable" Picks="@(State.UsageForm.IsFormEditingLines ? State.UsageForm.Sections.Picks : null)" />
@@ -129,7 +131,7 @@
                         <span class="group-heading">Add-Ins</span>
                         <button type="button" class="badge badge-link" @onclick="GoToTopAsync" data-title="Back to linked recipe">Go to top</button>
                     </div>
-                    <div class="table-card-lines form-lines shared">
+                    <div id="usage-add-in-lines" class="table-card-lines form-lines">
                         <IngredientLinesGrid @key="TableOf(State.UsageForm.Sections.IsLocked)" @ref="_addIns" Items="State.UsageForm.FormAddIns" NewItem="@(State.UsageForm.Sections.IsLocked ? null : State.UsageForm.NewFormAddIn)" Ingredients="State.Ingredients"
                                              @bind-SelectedItem="State.UsageForm.SelectedFormAddIn" PercentHeader="@State.UsageForm.UsageFormPercentHeader"
                                              ShowBase="false" Picks="State.UsageForm.Sections.Picks" ReadOnly="State.UsageForm.Sections.IsLocked" />
@@ -216,7 +218,17 @@
     private IngredientLinesGrid? _lines;
     private IngredientLinesGrid? _addIns;
 
+    private readonly SectionShown _shown = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_shown.IsAnother(State))
+        {
+            await GoToTopAsync();
+        }
+    }
+
     private async Task GoToAddInsAsync() => await JS.InvokeVoidAsync("tinapayan.scrollIntoView", "usage-add-ins");
 
-    private async Task GoToTopAsync() => await JS.InvokeVoidAsync("tinapayan.scrollIntoView", "usage-lines");
+    private async Task GoToTopAsync() => await JS.InvokeVoidAsync("tinapayan.scrollToTop", "recipe-form", "usage-lines", "usage-add-in-lines");
 }
