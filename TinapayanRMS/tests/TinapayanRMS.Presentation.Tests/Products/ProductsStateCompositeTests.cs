@@ -492,7 +492,7 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
         var state = await CreateLoadedStateAsync();
 
         state.View.List.TreeMenuFor(null).Select(i => i.Header).Should().StartWith(["New Product", "New Composite Product"]);
-        var here = state.View.List.TreeMenuFor(state.View.List.ProductTree.Folder(breads.Id)).Single(i => i.Header == "New Composite Product Here");
+        var here = state.View.List.TreeMenuFor(state.View.List.ProductTree.Folder(breads.Id)).Single(i => i.Header == "New Composite Product");
 
         await ((ScreenCommand<ProductFolderNode?>)here.Command!).ExecuteAsync((ProductFolderNode?)here.Parameter);
 

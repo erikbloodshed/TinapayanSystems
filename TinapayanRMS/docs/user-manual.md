@@ -826,7 +826,7 @@ Right-click menus:
   - **Delete** (Del)
 
   With several products picked, the menu offers to move them all, to apply the costing defaults to them all, or to print them all (**Print 3 Products**).
-- **One of your folders**: **New Product Here**, **New Composite Product Here**, **New Folder** (a folder inside it), **Move to** (**Products**, the top of the list, or any folder but itself and those inside it), **Cut** (Ctrl+X) and **Paste** (Ctrl+V), **Print Folder** (its products and those of every folder inside it), **Rename** (F2), **Delete** (Del), **Expand All** and **Collapse All**.
+- **One of your folders**: **New Product**, **New Composite Product** (in that folder), **New Folder** (a folder inside it), **Move to** (**Products**, the top of the list, or any folder but itself and those inside it), **Cut** (Ctrl+X) and **Paste** (Ctrl+V), **Print Folder** (its products and those of every folder inside it), **Rename** (F2), **Delete** (Del), **Expand All** and **Collapse All**.
   - **Delete** deletes the folder, never the products in it. It asks first, saying how many products and folders it holds: they all move up into the folder it was in, or to the top of the list. If a folder inside it has the same name as one already there, the delete is refused, and the message says which: rename one of them first.
 - **The empty space**: **New Product**, **New Composite Product**, **New Folder** and **Paste** (each at the top of the list), **Print All Products**, **Expand All** and **Collapse All**. All but Paste are also buttons above the search. Each button shows only its icon; point at it to see its name.
 - **A product in the Deleted folder**: **Restore** and **Delete Permanently** (Del).
@@ -834,8 +834,8 @@ Right-click menus:
 **Names are typed straight into the list**, as in File Explorer:
 
 - **Rename** (or F2, or clicking the product you've already picked once more, slowly: a double-click doesn't rename) turns the product's name into a box with the name selected. Type the new name and press **Enter**, or click away, and it's saved straight away. **Esc** leaves the name as it was. **Rename** on a folder (or F2, or a slow second click, with the folder picked) does the same for the folder.
-- **New Folder** adds a *New folder* row, its name selected, inside the folder you right-clicked. From the button on the toolbar above the search, it goes inside the folder you've picked, or the folder of the product you've picked, or at the top of the list. Type its name and press **Enter**: the folder is saved there and picked. **Esc**, an empty name, or clicking away before you've typed one, adds nothing. Two folders side by side can't have the same name, whatever the capitals; the same name in another folder is fine.
-- **New Product Here**, **New Composite Product Here**, and **New Product** and **New Composite Product** on the toolbar above the search, add a *New product* row, its name selected, to the folder the product goes in. Type its name and press **Enter**: the product is saved there and then, with Settings' costing defaults, and opens on the right for you to fill in its recipe, packaging and price. **Esc**, or clicking away before you've typed a name (on the form, or on another product), adds nothing, so no product called *New product* is saved by accident. Clicking the form leaves it on the new product, for you to fill in, name and **Save**. **New Product** and **New Composite Product** on the toolbar above the search put it where the highlighted row in the list is: in that folder, or in the folder of that product. With nothing highlighted, or the **Deleted** folder or a deleted product, they put it at the top of the list, as the empty space's menu always does. Until the product is saved, a tag in the header says where it will go, such as **Goes in Rolls**, or **Goes in Products** for the top of the list. A product started from a folder has no category until you pick one on its form. New, New Folder and their "Here" forms clear the search and the category filter first, so the new row shows.
+- **New Folder** adds a *New folder* row, its name selected, inside the folder you right-clicked. From the button on the toolbar above the search, it goes in the [folder you're in](#the-folder-youre-in). Type its name and press **Enter**: the folder is saved there and picked. **Esc**, an empty name, or clicking away before you've typed one, adds nothing. Two folders side by side can't have the same name, whatever the capitals; the same name in another folder is fine.
+- **New Product** and **New Composite Product** add a *New product* row, its name selected, to the folder the product goes in: the one whose menu you chose it from, or from the toolbar above the search, the Menu or Home, the [folder you're in](#the-folder-youre-in). Type its name and press **Enter**: the product is saved there and then, with Settings' costing defaults, and opens on the right for you to fill in its recipe, packaging and price. **Esc**, or clicking away before you've typed a name (on the form, or on another product), adds nothing, so no product called *New product* is saved by accident. Clicking the form leaves it on the new product, for you to fill in, name and **Save**. Until the product is saved, a tag in the header says where it will go, such as **Goes in Rolls**, or **Goes in Products** for the top of the list. A product started from a folder has no category until you pick one on its form. New Product, New Composite Product and New Folder clear the search first, so the new row shows.
 - **A composite product can't be saved until it holds two products**, so its name goes into the form instead. Its row keeps the name until you press **Save**.
 
 If the name is already taken, a message says so and the box stays open with what you typed, to change it.
@@ -843,6 +843,17 @@ If the name is already taken, a message says so and the box stays open with what
 **Clone…** and **Create Variant…** put the new product beside the one it came from, in the same folder.
 
 A ⚠ after a product's name means its **Current Price** earns less than the **Markup Metric** on its Costing tab, and less than the [Warn Below %](#costing) if one is set. A section mark (the icon of a recipe section) means one of its recipe sections has neither a **Weight per Piece** nor a **Yield**: that section adds nothing to the product's cost until one is typed, so its costs and suggested price leave it out. The marks are worked out from the products as saved, a moment after the list loads, so a product you've just saved shows its new marks the next time the Products tab opens.
+
+#### The folder you're in
+
+As in File Explorer, you're always in one folder of the list, and a new product or folder goes there. The line under the toolbar shows which, such as **Products › Breads › Holiday**:
+
+- Pick a folder and you're in it. Pick a product and you're in the folder that holds it.
+- Click the empty space under the last row, or **Products** in the line, to go to the top of the list. Click any other folder in the line to go to it.
+- A search doesn't move you, and neither does **Esc** on a new row, or saving the product you have open. Moving the product you've picked takes you along with it, and deleting the folder you're in takes you to the one it was in.
+- In the **Deleted** folder nothing new can be made, so the New buttons are greyed.
+
+A new product with nothing typed in it yet goes where you go. Once you've typed something, it stays in the folder it was started in, which the tag in its header names.
 
 ### The header
 
@@ -1546,7 +1557,7 @@ Right-click the folder in the Products list and choose **Print Folder**: it prin
 
 ### Make a composite product, such as a gift box of several products
 
-1. Under the Products list's search box, press **New Composite Product**. Or right-click a folder in the list and choose **New Composite Product Here**.
+1. Under the Products list's search box, press **New Composite Product**. Or right-click a folder in the list and choose **New Composite Product**.
 2. Type its name into the *New composite product* row the list shows, and press **Enter**. It's saved once you press **Save** in step 6.
 3. On the **Products** tab, add a line for each product: pick the product, then type how many go in under **Qty**.
 4. On the **Packaging** tab, type the box into **Packaging per Piece**, with anything wrapping the pieces inside it, or **Link** a packaging set that has them. The products' own packaging isn't included. If the pieces go in already in their own packaging, tick **Include packaging** under the Products table instead of listing it again.

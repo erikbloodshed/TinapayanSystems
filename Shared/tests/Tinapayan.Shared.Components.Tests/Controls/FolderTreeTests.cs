@@ -633,6 +633,75 @@ public class FolderTreeTests
         tree.FindAll(".tree-expander")[1].HasAttribute("data-opens").Should().BeFalse("an empty folder has no arrow");
     }
 
+    [Test]
+    public async Task A_click_on_the_empty_space_picks_what_the_list_says_it_stands_for()
+    {
+        await using var context = AppServices.NewContext();
+        _breads.IsExpanded = true;
+        var top = new Node("Top/", _breads, _cakes);
+        var tree = Render(context);
+
+        await ClickSpaceAsync(tree);
+        _selected.Should().BeEmpty("this list doesn't say");
+
+        tree.Render(parameters => parameters.Add(t => t.SpaceNode, top));
+        await tree.FindAll(".tree-row")[1].ClickAsync(new MouseEventArgs());
+        _selected.Should().Equal([_breads.Children![0]], "a row's click isn't the empty space's too");
+        await ClickSpaceAsync(tree);
+        _selected.Should().Equal(top);
+
+        // It has no row: the arrows go to the first, and Enter opens nothing.
+        await tree.Find(".folder-tree").KeyDownAsync(Key.Enter);
+        top.IsExpanded.Should().BeFalse();
+        await tree.Find(".folder-tree").KeyDownAsync(Key.Down);
+        _selected.Should().Equal(_breads);
+
+        // Ctrl+click picks rows, not one more beside the empty space.
+        await ClickSpaceAsync(tree);
+        await tree.FindAll(".tree-row")[2].ClickAsync(new MouseEventArgs { CtrlKey = true });
+        _selected.Should().Equal(_breads.Children![1]);
+
+        // Pressed on a row and let go below it, as text is dragged over in its name box: the browser gives the list the click.
+        await tree.FindAll(".tree-row")[1].MouseDownAsync(new MouseEventArgs());
+        await tree.Find(".folder-tree").ClickAsync(new MouseEventArgs());
+        _selected.Should().Equal(_breads.Children![1]);
+    }
+
+    [Test]
+    public async Task The_menu_key_opens_the_picked_rows_menu_and_a_right_click_below_the_rows_the_lists()
+    {
+        await using var context = AppServices.NewContext();
+        List<Node?> asked = [];
+        var top = new Node("Top/", _breads, _cakes);
+        var tree = Render(context);
+        tree.Render(parameters => parameters
+            .Add(t => t.SpaceNode, top)
+            .Add(t => t.MenuFor, node =>
+            {
+                asked.Add(node);
+                return [];
+            }));
+        _selected.Add(_cakes);
+
+        await tree.Find(".folder-tree").KeyDownAsync(new KeyboardEventArgs { Key = "F10", ShiftKey = true });
+        await tree.Find(".folder-tree").ContextMenuAsync(new MouseEventArgs());
+        await tree.Find(".folder-tree").KeyDownAsync(new KeyboardEventArgs { Key = "ContextMenu" });
+        await tree.Find(".folder-tree").ContextMenuAsync(new MouseEventArgs());
+        asked.Should().Equal(_cakes, _cakes);
+        _selected.Should().Equal(_cakes);
+
+        await tree.Find(".folder-tree").MouseDownAsync(new MouseEventArgs { Button = 2 });
+        await tree.Find(".folder-tree").ContextMenuAsync(new MouseEventArgs { Button = 2 });
+        asked.Should().Equal(_cakes, _cakes, null);
+        _selected.Should().Equal(top);
+    }
+
+    private static async Task ClickSpaceAsync(IRenderedComponent<FolderTree<Node>> tree)
+    {
+        await tree.Find(".folder-tree").MouseDownAsync(new MouseEventArgs());
+        await tree.Find(".folder-tree").ClickAsync(new MouseEventArgs());
+    }
+
     private static Task ClickRowAsync(IRenderedComponent<FolderTree<Node>> tree, int row, long detail = 1) =>
         tree.FindAll(".tree-row")[row].ClickAsync(new MouseEventArgs { Detail = detail });
 

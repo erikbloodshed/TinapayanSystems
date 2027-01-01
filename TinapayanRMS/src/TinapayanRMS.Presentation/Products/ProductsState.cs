@@ -85,8 +85,8 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
         // Through the list, which adds the new product's row for its name to be typed into (NewInList), and starts it
         // through the view (StartNew).
-        NewCommand = new ScreenCommand(() => StartInListAsync(() => List.NewInList()));
-        NewCompositeCommand = new ScreenCommand(() => StartInListAsync(() => List.NewInList(isComposite: true)));
+        NewCommand = new ScreenCommand(() => NewInListAsync(isComposite: false));
+        NewCompositeCommand = new ScreenCommand(() => NewInListAsync(isComposite: true));
 
         // The view opens on a blank new product, as the screen always has: the first one picked takes its place.
         OpenBlank();
@@ -162,8 +162,8 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     public override ScreenCommand LoadCommand { get; }
 
     /// <summary>
-    /// New, from a form's header, the list or the Vim keys' <c>:new</c>: a blank new product in place of what
-    /// shows, whose unsaved changes are asked about first.
+    /// New, from the Menu or the Vim keys' <c>:new</c>: a blank new product in place of what shows, whose unsaved changes
+    /// are asked about first, in the list's current folder.
     /// </summary>
     public override ScreenCommand NewCommand { get; }
 
@@ -181,7 +181,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
     protected override RecordList ViewList => List;
 
-    protected override Action<ProductForm> StartBlank => static form => form.StartNew();
+    protected override Action<ProductForm> StartBlank => form => form.StartNew(List.CurrentFolder.FolderId);
 
     protected override ProductForm NewForm() => new(this, _queries, _editor, _categoryEditor, _logger);
 
@@ -194,7 +194,18 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     /// load, which showing the view runs, so the sub-recipe is found as it's saved now: it may have been made or renamed
     /// there since this view last loaded. It starts as New does.
     /// </summary>
-    public void StartNewProductFrom(int subRecipeId) => StartOnLoad(() => StartNewProductLinking(subRecipeId));
+    public void StartNewProductFrom(int subRecipeId)
+    {
+        var folderId = List.CurrentFolder.FolderId;
+        StartOnLoad(() => StartNewProductLinking(subRecipeId, folderId));
+    }
+
+    // In the folder the list is in as New is asked for: a Save of what shows, asked about first, may take the list elsewhere.
+    private Task NewInListAsync(bool isComposite)
+    {
+        var folderId = List.CurrentFolder.FolderId;
+        return StartInListAsync(() => List.NewInList(folderId, isComposite));
+    }
 
     /// <summary>
     /// Flags each product in the list whose current price earns less than its target markup, and each with a recipe section
@@ -435,7 +446,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
     }
 
     /// <summary>Sub-Recipes' New Product, once the load has read the sub-recipe as it's saved now.</summary>
-    private void StartNewProductLinking(int subRecipeId)
+    private void StartNewProductLinking(int subRecipeId, int? folderId)
     {
         if (Linkable.FirstOrDefault(s => s.Id == subRecipeId && s.OwnerProductId is null && s.Role?.IsPackaging != true) is not { } subRecipe)
         {
@@ -443,6 +454,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
             return;
         }
 
+        List.GoTo(folderId);
         OpenDraft(form => form.StartNewProductLinking(subRecipe));
     }
 

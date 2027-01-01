@@ -13,13 +13,21 @@
     </div>
 
     <div class="list-toolbar">
-        <ActionButton Icon="AppIcon.Add" Tooltip="New Product" Flat="true" OnClick="() => Commands.Run(List.NewProductInCommand, null)" />
-        <ActionButton Icon="AppIcon.Composite" Tooltip="New Composite Product" Flat="true" OnClick="() => Commands.Run(List.NewCompositeProductInCommand, null)" />
-        <ActionButton Icon="AppIcon.NewFolder" Tooltip="New Folder" Flat="true" OnClick="() => Commands.Run(List.NewFolderCommand, null)" />
+        <ActionButton Icon="AppIcon.Add" Tooltip="New Product" Flat="true" Disabled="List.CurrentFolder.IsDeleted" OnClick="() => Commands.Run(List.NewProductInCommand, null)" />
+        <ActionButton Icon="AppIcon.Composite" Tooltip="New Composite Product" Flat="true" Disabled="List.CurrentFolder.IsDeleted" OnClick="() => Commands.Run(List.NewCompositeProductInCommand, null)" />
+        <ActionButton Icon="AppIcon.NewFolder" Tooltip="New Folder" Flat="true" Disabled="List.CurrentFolder.IsDeleted" OnClick="() => Commands.Run(List.NewFolderCommand, null)" />
         <CommandButton Command="List.PrintAllCommand" Icon="AppIcon.Print" Tooltip="Print All Products" Flat="true" />
         <ActionButton Icon="AppIcon.ExpandAll" Tooltip="Expand All" Flat="true" OnClick="() => Commands.Run(List.ExpandAllCommand, null)" />
         <ActionButton Icon="AppIcon.CollapseAll" Tooltip="Collapse All" Flat="true" OnClick="() => Commands.Run(List.CollapseAllCommand, null)" />
     </div>
+
+    @* The folder the list is in, where New puts a product, by the folders down to it: a click on one goes there. *@
+    <nav class="folder-path" aria-label="Current folder">
+        @foreach (var folder in List.CurrentFolder.Path)
+        {
+            <button type="button" class="folder-path-step" @key="folder" @onclick="() => List.SelectedTreeNode = folder">@folder.Title</button>
+        }
+    </nav>
 
     @* What the search looks in, then the search, on a row of their own under the buttons. Not the form's boxes: they keep
        the cursor, and what's typed, when another record takes the form, and change nothing to save. *@
@@ -46,6 +54,7 @@
                 RenamesOnSecondClick="n => n is ProductLeafNode { IsDeleted: false, IsNew: false } or ProductFolderNode { IsUserFolder: true }"
                 CanDrop="(dragged, target) => Screen.CanDrop(dragged, target)"
                 SpaceTitle="@ProductFolderRules.TopTitle"
+                SpaceNode="List.ProductTree.Top"
                 OnDrop="(dragged, target) => Screen.DropAsync(dragged, target)"
                 MenuFor="List.TreeMenuFor"
                 Shortcut="List.TreeShortcut">

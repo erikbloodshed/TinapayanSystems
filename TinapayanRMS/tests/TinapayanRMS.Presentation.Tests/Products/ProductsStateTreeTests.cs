@@ -258,7 +258,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var menu = state.View.List.TreeMenuFor(tree.Folder(breadsId));
 
         Headers(menu).Should().Equal(
-            "New Product Here", "New Composite Product Here", "New Folder", "Move to", "Cut", "Paste", "Print Folder",
+            "New Product", "New Composite Product", "New Folder", "Move to", "Cut", "Paste", "Print Folder",
             "Rename", "Delete", "Expand All", "Collapse All");
         var moveTo = menu.Single(i => i.Header == "Move to").Items;
         Headers(moveTo).Should().Equal(["Products", "Cakes"], "not itself, nor the folders in it");
@@ -344,7 +344,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var breadsId = await AddFolderAsync("Breads");
         var bakeryId = await AddFolderAsync("Bakery");
         var state = await LoadedStateAsync();
-        await RunAsync(state.View.List.TreeMenuFor(state.View.List.ProductTree.Folder(breadsId)!).Single(i => i.Header == "New Product Here"));
+        await RunAsync(state.View.List.TreeMenuFor(state.View.List.ProductTree.Folder(breadsId)!).Single(i => i.Header == "New Product"));
         state.View.List.CancelTreeName();
         state.NewProductTag.Should().Be("Goes in Breads");
 
@@ -370,7 +370,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var breads = state.View.List.ProductTree.Folder(breadsId)!;
         state.NewProductTag.Should().Be("Goes in Products", "the blank form is a new product too, at the top");
 
-        await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "New Product Here"));
+        await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "New Product"));
 
         state.SelectedProduct.Should().BeNull();
         state.EditingCategory.Should().BeNull("a folder isn't a category");
@@ -393,7 +393,8 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         breads.Products.Select(l => l.Title).Should().Equal("Pan de Coco");
         state.NewProductTag.Should().BeNull("a saved product shows no tag");
 
-        // The view's New (:new) starts one at the top.
+        // The view's New (:new) starts one where the list is: here at the top, clicked in its empty space.
+        state.View.List.SelectedTreeNode = state.View.List.ProductTree.Top;
         await state.NewCommand.ExecuteAsync();
         state.NewProductTag.Should().Be("Goes in Products");
         state.View.List.CancelTreeName();
@@ -432,11 +433,217 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         (await NewFromToolbarAsync(isComposite: true)).Should().Be("Goes in Breads");
         state.View.Form!.IsEditingComposite.Should().BeTrue();
 
-        // The Deleted folder, or nothing, picked: at the top.
-        list.SelectedTreeNode = list.ProductTree.DeletedFolder;
-        (await NewFromToolbarAsync()).Should().Be("Goes in Products");
+        // Nothing picked any more: where the list still is.
         list.SelectedTreeNode = null;
-        (await NewFromToolbarAsync()).Should().Be("Goes in Products");
+        (await NewFromToolbarAsync()).Should().Be("Goes in Breads");
+
+        // The Deleted folder picked: nowhere, though the view's New, from the Menu, still starts one at the top.
+        list.SelectedTreeNode = list.ProductTree.DeletedFolder;
+        list.NewProductInCommand.CanExecute(null).Should().BeFalse();
+        list.NewCompositeProductInCommand.CanExecute(null).Should().BeFalse();
+        list.NewFolderCommand.CanExecute(null).Should().BeFalse();
+        list.NewFolderCommand.CanExecute(list.ProductTree.Top).Should().BeTrue("the empty space's menu says where");
+        await state.View.NewCommand.ExecuteAsync();
+        state.View.Form!.NewProductTag.Should().Be("Goes in Products");
+        list.CurrentFolder.IsDeleted.Should().BeFalse("its row is at the top");
+    });
+
+    [Test]
+    public Task The_current_folder_follows_the_row_picked_and_stays_when_none_is() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var holidayId = await AddFolderAsync("Holiday", breadsId);
+        var cakesId = await AddFolderAsync("Cakes");
+        var mamonId = await SaveProductAsync("Mamon", cakesId);
+        var state = await LoadedStateAsync();
+        var list = state.View.List;
+        string Path() => string.Join(" › ", list.CurrentFolder.Path.Select(f => f.Title));
+        Path().Should().Be("Products", "it starts at the top");
+
+        list.SelectedTreeNode = list.ProductTree.Folder(holidayId);
+        Path().Should().Be("Products › Breads › Holiday");
+        list.SelectedTreeNode = list.ProductTree.Find(mamonId);
+        Path().Should().Be("Products › Cakes", "a product's is the one it's in");
+
+        // Moved, the product takes the list along; hidden by a search, it leaves it there, and so does a refresh.
+        await DropAsync(state, [list.ProductTree.Find(mamonId)!], list.ProductTree.Folder(breadsId));
+        Path().Should().Be("Products › Breads");
+        list.SearchText = "nothing so named";
+        list.SelectedTreeNode.Should().BeNull();
+        Path().Should().Be("Products › Breads");
+        list.SearchText = string.Empty;
+
+        // The top, picked by a click on the empty space, stays picked though a product shows.
+        list.SelectedTreeNode = list.ProductTree.Top;
+        list.RefreshTree();
+        await state.LoadCommand.ExecuteAsync();
+        Path().Should().Be("Products");
+        list.TreeMenuFor(list.ProductTree.Top).Should().BeEquivalentTo(list.TreeMenuFor(null), "its menu is the empty space's");
+
+        list.SelectedTreeNode = list.ProductTree.DeletedFolder;
+        Path().Should().Be("Products › Deleted");
+        state.ErrorMessage.Should().BeNull();
+    });
+
+    [Test]
+    public Task Ctrl_V_with_the_empty_space_picked_pastes_at_the_top() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var mamonId = await SaveProductAsync("Mamon", breadsId);
+        var state = await LoadedStateAsync();
+        var list = state.View.List;
+        list.SelectedTreeNode = list.ProductTree.Find(mamonId);
+        await RunAsync(list.TreeShortcut("Ctrl+X")!);
+
+        list.SelectedTreeNode = list.ProductTree.Top;
+        await RunAsync(list.TreeShortcut("Ctrl+V")!);
+
+        (await FolderOfAsync(mamonId)).Should().BeNull();
+        list.TreeShortcut("Del").Should().BeNull("the top isn't deleted or renamed");
+        list.TreeShortcut("F2").Should().BeNull();
+    });
+
+    [Test]
+    public Task The_empty_space_is_never_picked_beside_a_row() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var mamonId = await SaveProductAsync("Mamon", breadsId);
+        var state = await OpenedStateAsync(mamonId);
+        var list = state.View.List;
+        await RunAsync(list.TreeShortcut("Ctrl+X")!);
+        list.SelectedTreeNode = list.ProductTree.Top;
+
+        await RunAsync(list.TreeShortcut("Ctrl+V")!);
+
+        (await FolderOfAsync(mamonId)).Should().BeNull();
+        list.SelectedTreeNodes.Should().ContainSingle();
+    });
+
+    [Test]
+    public Task New_goes_where_the_list_was_as_it_was_asked_for_though_the_question_saves_a_product_elsewhere() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var cakesId = await AddFolderAsync("Cakes");
+        var state = await LoadedStateAsync();
+        var view = state.View;
+        var list = view.List;
+        view.OpensInPlace = true;
+        state.ConfirmUnsavedChanges.RegisterHandler(question => question.SetOutput(UnsavedChangesAnswer.Save));
+
+        async Task NewAfterSavingAsync(string typed, Func<Task> newAsync)
+        {
+            list.SelectedTreeNode = list.ProductTree.Folder(cakesId);
+            TypeName(view.Form!, typed);
+            list.SelectedTreeNode = list.ProductTree.Folder(breadsId);
+            await newAsync();
+            (await ProductNamedAsync(typed)).FolderId.Should().Be(cakesId, "it was started there");
+            view.Form!.NewProductTag.Should().Be("Goes in Breads");
+            list.CurrentFolder.FolderId.Should().Be(breadsId);
+            list.CancelTreeName();
+        }
+
+        await NewAfterSavingAsync("Mamon", () => list.NewProductInCommand.ExecuteAsync(null));
+        await NewAfterSavingAsync("Ensaymada", () => view.NewCommand.ExecuteAsync());
+        state.ErrorMessage.Should().BeNull();
+    });
+
+    [Test]
+    public Task Saving_the_product_showing_leaves_the_list_in_the_folder_picked() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var cakesId = await AddFolderAsync("Cakes");
+        var mamonId = await SaveProductAsync("Mamon", cakesId);
+        var state = await OpenedStateAsync(mamonId);
+        var list = state.View.List;
+
+        list.SelectedTreeNode = list.ProductTree.Folder(breadsId);
+        TypeDescription(state, "Toasted");
+        await state.SaveCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().BeNull();
+        list.SelectedTreeNode.Should().BeSameAs(list.ProductTree.Folder(breadsId));
+        list.CurrentFolder.FolderId.Should().Be(breadsId);
+    });
+
+    [Test]
+    public Task A_blank_tab_shown_again_goes_where_the_list_is_now() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var state = await LoadedStateAsync();
+        var view = state.View;
+        var first = view.Tabs.Active!;
+        view.OpensInPlace = true;
+        view.ShowBlank(tab => tab == first).Should().NotBeSameAs(first);
+        view.List.SelectedTreeNode = view.List.ProductTree.Folder(breadsId);
+        await view.List.NewProductInCommand.ExecuteAsync(null);
+        view.List.CancelTreeName();
+        view.List.SelectedTreeNode.Should().BeNull();
+
+        view.Show(first);
+
+        first.Form.NewProductTag.Should().Be("Goes in Breads");
+    });
+
+    [Test]
+    public Task A_blank_new_product_goes_where_the_list_goes_until_something_is_typed() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var cakesId = await AddFolderAsync("Cakes");
+        var state = await LoadedStateAsync();
+        var list = state.View.List;
+        state.NewProductTag.Should().Be("Goes in Products");
+
+        list.SelectedTreeNode = list.ProductTree.Folder(breadsId);
+        state.NewProductTag.Should().Be("Goes in Breads");
+
+        TypeName(state, "Pan de Coco");
+        list.SelectedTreeNode = list.ProductTree.Folder(cakesId);
+        state.NewProductTag.Should().Be("Goes in Breads", "one started stays where it was");
+        await state.SaveCommand.ExecuteAsync();
+
+        state.ErrorMessage.Should().BeNull();
+        (await ProductNamedAsync("Pan de Coco")).FolderId.Should().Be(breadsId);
+        list.CurrentFolder.FolderId.Should().Be(breadsId, "the product saved is the row picked");
+    });
+
+    [Test]
+    public Task A_new_row_being_named_stays_in_its_folder_though_another_is_picked_meanwhile() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var cakesId = await AddFolderAsync("Cakes");
+        var state = await LoadedStateAsync();
+        var list = state.View.List;
+        await RunAsync(list.TreeMenuFor(list.ProductTree.Folder(breadsId)).Single(i => i.Header == "New Product"));
+
+        // Leaving the box for another folder: the name typed is being saved as the click picks it.
+        var saving = list.CommitTreeNameAsync("Pan de Coco");
+        list.SelectedTreeNode = list.ProductTree.Folder(cakesId);
+        await saving;
+
+        state.ErrorMessage.Should().BeNull();
+        (await ProductNamedAsync("Pan de Coco")).FolderId.Should().Be(breadsId);
+    });
+
+    [Test]
+    public Task A_folder_deleted_leaves_the_list_in_the_one_it_was_in() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var holidayId = await AddFolderAsync("Holiday", breadsId);
+        var mamonId = await SaveProductAsync("Mamon", null);
+        var state = await OpenedStateAsync(mamonId);
+        state.ConfirmDelete.RegisterHandler(interaction => interaction.SetOutput(true));
+        var list = state.View.List;
+
+        list.SelectedTreeNode = list.ProductTree.Folder(holidayId);
+        await list.DeleteFolderCommand.ExecuteAsync(list.ProductTree.Folder(holidayId)!);
+        list.CurrentFolder.FolderId.Should().Be(breadsId);
+        list.SelectedTreeNode.Should().BeSameAs(list.ProductTree.Folder(breadsId));
+
+        // Gone since, deleted on another PC: the top.
+        await new ProductFolderRepository(CreateDbContextFactory()).DeleteAsync(breadsId, Cancellation);
+        await state.LoadCommand.ExecuteAsync();
+        list.CurrentFolder.FolderId.Should().BeNull();
+        state.ErrorMessage.Should().BeNull();
     });
 
     [Test]
@@ -698,7 +905,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var breads = state.View.List.ProductTree.Folder(breadsId)!;
         state.View.List.SearchText = "nothing like it";
 
-        await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "New Product Here"));
+        await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "New Product"));
 
         state.View.List.SearchText.Should().BeEmpty("the search is cleared, so the new row shows");
         var row = state.View.List.ProductTree.PendingProduct!;
@@ -774,7 +981,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var breads = state.View.List.ProductTree.Folder(breadsId)!;
         var top = state.View.List.ProductTree.Top;
 
-        await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "New Product Here"));
+        await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "New Product"));
         state.View.List.CancelTreeName();
 
         breads.Children.Should().BeEmpty();
@@ -783,7 +990,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         state.View.List.SelectedTreeNode.Should().BeNull();
         state.SelectedProduct.Should().BeNull("the form stays on the blank new product");
 
-        await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "New Product Here"));
+        await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "New Product"));
         await state.View.List.CommitTreeNameAsync("  ");
         breads.Children.Should().BeEmpty();
 

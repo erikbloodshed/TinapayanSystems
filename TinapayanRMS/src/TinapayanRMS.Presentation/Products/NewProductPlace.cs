@@ -3,9 +3,9 @@ using Tinapayan.Shared.Presentation.Screens;
 namespace TinapayanRMS.Presentation.Products;
 
 /// <summary>
-/// Where Save files the new product the Products screen's form holds (through ProductsState.NewProductPlace): the user's
-/// folder it was started in, or the one that was in once it's deleted. The list's new row starts there, and the header's tag
-/// names it (ProductsState.NewProductTag). Revert keeps it.
+/// Where Save files the new product the Products screen's form holds (through ProductsState.NewProductPlace): the folder the
+/// list was in as it was started (CurrentFolder), following the list until something is typed, or the folder that one was
+/// in once it's deleted. The list's new row starts there, and the header's tag names it (ProductsState.NewProductTag).
 /// </summary>
 public sealed class NewProductPlace : ObservableState
 {
@@ -30,16 +30,4 @@ public sealed class NewProductPlace : ObservableState
             FolderId = parentId;
         }
     }
-
-    /// <summary>
-    /// The folder a row of the Products list puts something new started from it in (the list's New Product, New Composite
-    /// Product and New Folder, from the row picked): itself, or a product's. Null, the top of the list, for the Deleted
-    /// folder, a deleted product, a row still being named, or no row.
-    /// </summary>
-    public static int? Of(object? row) => row switch
-    {
-        ProductFolderNode { IsDeletedFolder: false, IsNewFolder: false } folder => folder.FolderId,
-        ProductLeafNode { IsDeleted: false, IsNew: false } leaf => leaf.Product.FolderId,
-        _ => null,
-    };
 }

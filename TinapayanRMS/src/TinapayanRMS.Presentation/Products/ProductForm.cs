@@ -334,10 +334,11 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         get => _selectedProduct;
         private set
         {
+            var wasId = _selectedProduct?.Id;
             if (RaiseAndSetIfChanged(ref _selectedProduct, value))
             {
                 RaisePropertyChanged(nameof(RecordId));
-                SelectionChanged();
+                SelectionChanged(isReadAgain: value is not null && value.Id == wasId);
             }
         }
     }
@@ -357,14 +358,23 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     /// <summary>
     /// What follows the product showing, a pick's or a load's fresh copy: one opened, by its Save included, ends the new
-    /// product's row, since the form no longer shows the new one; the list's row follows it; a hidden tab can't stay the one
+    /// product's row, since the form no longer shows the new one; the list's row follows it, but for one only read again,
+    /// which leaves the list in the folder the user went to; a hidden tab can't stay the one
     /// showing, so leaving a saved product while on Clone or History goes back to Recipe; and the History tab reads its
     /// versions.
     /// </summary>
-    private void SelectionChanged()
+    private void SelectionChanged(bool isReadAgain)
     {
         // The view's list follows the product showing while this form shows, and one opened ends the new product's row.
-        _view.FormShowsAnother(this, SelectedProduct is not null);
+        if (!isReadAgain)
+        {
+            _view.FormShowsAnother(this, SelectedProduct is not null);
+        }
+        else if (_view.Form == this)
+        {
+            _view.List.SyncUnlessElsewhere();
+        }
+
         RaisePropertyChanged(nameof(TabTitle));
         if (SelectedProduct is null && SelectedDetailsTab is LinksTab or HistoryTab)
         {
@@ -989,7 +999,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     internal void StartNewProductLinking(SubRecipe subRecipe)
     {
         ForgetRecordToOpen();
-        StartNewProduct();
+        StartNewProduct(_view.List.CurrentFolder.FolderId);
         EditingName = subRecipe.Name;
         Recipe.OpenAddSubRecipeTab();
         UsageForm.PickMode(UsageFormMode.Link);
@@ -1518,7 +1528,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
                 _view.List.EndNewRow();
             }
 
-            StartNewProduct(NewProductPlace.FolderId, IsEditingComposite);
+            StartNewProduct(_view.List.CurrentFolder.FolderId, IsEditingComposite);
             return;
         }
 

@@ -18,9 +18,9 @@ public class FileSizeTests
 
     private static readonly Dictionary<string, int> StillOver = new(StringComparer.Ordinal)
     {
-        ["Products/ProductForm.cs"] = 1785,
+        ["Products/ProductForm.cs"] = 1781,
         ["Products/ProductRecipe.cs"] = 1239,
-        ["Products/ProductsList.cs"] = 982,
+        ["Products/ProductsList.cs"] = 979,
         ["RawMaterials/RawMaterialForm.cs"] = 1090,
     };
 

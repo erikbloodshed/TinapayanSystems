@@ -5,6 +5,42 @@
     flex: none;
 }
 
+/* The folder the Products list is in, under its buttons: the folders down to it, each a button, as File Explorer's address. */
+.folder-path {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0 0 8px;
+}
+
+.folder-path-step {
+    max-width: 100%;
+    padding: 1px 4px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--muted-foreground);
+    font: inherit;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.folder-path-step:last-child {
+    color: inherit;
+}
+
+.folder-path-step:hover {
+    background: var(--row-hover);
+}
+
+.folder-path-step:not(:first-child)::before {
+    content: "›";
+    margin-right: 8px;
+    color: var(--muted-foreground);
+}
+
 /* The Products list's search, under its buttons: what it looks in, then the box, as wide as what's left. */
 .list-filter-row {
     display: flex;

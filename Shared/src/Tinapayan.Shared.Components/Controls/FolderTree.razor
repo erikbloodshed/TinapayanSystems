@@ -19,7 +19,7 @@
    what F2 does, as in File Explorer. A row picked from elsewhere (a Save, Back) has its folders opened and is scrolled
    into view. A long list with no folders in it (a table's rows) draws only those in view: RowHeight. *@
 <div @ref="_element" class="folder-tree" data-space-title="@SpaceTitle" data-drop-space="@_dropsOnSpace" tabindex="0" role="tree" aria-multiselectable="true" style="@FlatStyle"
-     @onkeydown="OnKeyDown" @onmousedown="CancelSecondClick" @onfocusout="CancelSecondClick" @oncontextmenu="OnListContextMenu" @oncontextmenu:preventDefault="true">
+     @onkeydown="OnKeyDown" @onclick="OnListClick" @onmousedown="OnListPress" @onfocusout="CancelSecondClick" @oncontextmenu="OnListContextMenu" @oncontextmenu:preventDefault="true">
     @{
         _visible.Clear();
         _redraws?.Drawn();
@@ -50,6 +50,12 @@
     // What the tree last scrolled to, so a pick from elsewhere can be told from one made here.
     private object? _shownSelection;
     private bool _pickedHere;
+
+    // Where the mouse was last pressed, for the click that may follow (OnListPress), and whether the menu asked for next is
+    // the keyboard's (OnListContextMenu).
+    private bool _pressedRow;
+    private bool _pressedSpace;
+    private bool _menuByKey;
 
     // The rename a slow second click on a row is waiting to make.
     private CancellationTokenSource? _secondClick;
@@ -140,6 +146,12 @@
     /// the page's ghost names. The list then keeps some space under its last row. Null when nothing drops there.
     /// </summary>
     [Parameter] public string? SpaceTitle { get; set; }
+
+    /// <summary>
+    /// What a click, or the menu, on the list's empty space picks, as in File Explorer: a node that stands for the top of the
+    /// list, which has no row. Null where the empty space picks nothing.
+    /// </summary>
+    [Parameter] public TNode? SpaceNode { get; set; }
 
     /// <summary>The menu for a row, or for the list's empty space (null).</summary>
     [Parameter] public Func<TNode?, IReadOnlyList<TreeMenuItem>>? MenuFor { get; set; }
@@ -282,6 +294,13 @@
 
         var events = EventsOf(node);
         builder.AddAttribute(seq++, "onclick", events.Click);
+        builder.AddEventStopPropagationAttribute(seq++, "onclick", true); // Or it's the empty space's too (OnListClick).
+        if (SpaceNode is not null)
+        {
+            builder.AddAttribute(seq, "onmousedown", RowPress);
+        }
+
+        seq++;
         if (isFolder ? OpensOnDoubleClick : DoubleClick is not null)
         {
             builder.AddAttribute(seq++, "ondblclick", events.DoubleClick);
@@ -441,6 +460,11 @@
         // Ctrl-click adds a row to the rows picked, or takes it out (Cmd-click too, as the web app took it on a Mac).
         if (e.CtrlKey || e.MetaKey)
         {
+            if (SpaceNode is { } space)
+            {
+                Selected.Remove(space);
+            }
+
             if (!Selected.Remove(node))
             {
                 Selected.Add(node);
@@ -595,18 +619,60 @@
         await _menu.OpenAsync(MenuFor(node), e.ClientX, e.ClientY);
     }
 
-    private async Task OnListContextMenu(MouseEventArgs e)
+    // Every row's, kept so a redraw finds it the same: the press goes on to the list's own (OnListPress).
+    private EventCallback<MouseEventArgs> RowPress => _rowPress ??= EventCallback.Factory.Create<MouseEventArgs>(this, () => _pressedRow = true);
+    private EventCallback<MouseEventArgs>? _rowPress;
+
+    private void OnListPress()
     {
         CancelSecondClick();
-        if (MenuFor is not null && _menu is not null)
+        _pressedSpace = !_pressedRow;
+        _pressedRow = false;
+        _menuByKey = false;
+    }
+
+    // A click on the empty space: a row's, its arrow's and its name box's stop before they get here. But one pressed on a row
+    // and let go off it (text dragged over in the name box) is the list's too, as the browser has it, and picks nothing.
+    private void OnListClick()
+    {
+        CancelSecondClick();
+        if (_pressedSpace)
         {
-            await _menu.OpenAsync(MenuFor(null), e.ClientX, e.ClientY);
+            PickSpace();
         }
     }
 
-    private async Task OnKeyDown(KeyboardEventArgs e)
+    private void PickSpace()
+    {
+        if (SpaceNode is { } space)
+        {
+            _pickedHere = true;
+            PickAlone(space);
+        }
+    }
+
+    private async Task OnListContextMenu(MouseEventArgs e)
     {
         CancelSecondClick();
+
+        // The Menu key's and Shift+F10's come here too, as the list has the focus and no row does: they're for the row picked.
+        var row = _menuByKey && Selected.Count > 0 ? Selected[0] as TNode : null;
+        _menuByKey = false;
+        if (row is null)
+        {
+            PickSpace();
+        }
+
+        if (MenuFor is not null && _menu is not null)
+        {
+            await _menu.OpenAsync(MenuFor(row), e.ClientX, e.ClientY);
+        }
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        CancelSecondClick();
+        _menuByKey = e.Key == "ContextMenu" || e is { Key: "F10", ShiftKey: true };
         var current = Selected.Count > 0 ? Selected[0] as TNode : null;
         var isEditing = current is not null && IsEditing?.Invoke(current) == true;
 
@@ -627,6 +693,12 @@
             return;
         }
 
+        // The top of the list has no row for the keys to move from, open or close.
+        if (ReferenceEquals(current, SpaceNode))
+        {
+            current = null;
+        }
+
         switch (e.Key)
         {
             case "ArrowDown" or "ArrowUp" or "Home" or "End":
@@ -640,9 +712,6 @@
                 break;
             case "Escape" when !isEditing:
                 RunShortcut("Esc");
-                break;
-            case "ContextMenu" when current is not null && MenuFor is not null && _menu is not null:
-                await _menu.OpenAsync(MenuFor(current), 200, 200);
                 break;
         }
     }

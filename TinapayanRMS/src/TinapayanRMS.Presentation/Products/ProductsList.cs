@@ -74,6 +74,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         // The list's folders open as they were left last time, a folder new since included, and the ones closed are written
         // for next time (FolderStateWriter); Dispose writes any change still waiting.
         ProductTree = new ProductTree(FolderMemory.Read(viewStateStore, ClosedFoldersKey, OpenFoldersKey));
+        CurrentFolder = new CurrentFolder(ProductTree, SelectedTreeNodes, CurrentFolderChanged);
         _closedFoldersWriter = new FolderStateWriter(viewStateStore, ClosedFoldersKey, ProductTree.ExpansionChanged, ProductTree.ClosedFolderKeys);
 
         // A product shows when what's searched for is in what the search looks in: its name, its category's or its tags'.
@@ -113,10 +114,8 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         UndoMoveCommand = new ScreenCommand(() => host.RunSafelyAsync(UndoMoveAsync), () => MoveNotice is not null && !IsMoving);
 
         // A new product replaces the one showing, so its unsaved changes are asked about first.
-        NewProductInCommand = new ScreenCommand<ProductFolderNode?>(folder => host.AfterUnsavedChangesAsync(
-            () => NewInPlace(folder, isComposite: false)));
-        NewCompositeProductInCommand = new ScreenCommand<ProductFolderNode?>(folder => host.AfterUnsavedChangesAsync(
-            () => NewInPlace(folder, isComposite: true)));
+        NewProductInCommand = new ScreenCommand<ProductFolderNode?>(folder => NewInPlaceAsync(folder, isComposite: false), CanPutIn);
+        NewCompositeProductInCommand = new ScreenCommand<ProductFolderNode?>(folder => NewInPlaceAsync(folder, isComposite: true), CanPutIn);
         RenameProductCommand = ScreenCommand.Of<ProductLeafNode>(BeginRenameProduct);
         CloneProductCommand = new ScreenCommand<ProductLeafNode>(leaf => MakeFromWithPromptAsync(
             leaf,
@@ -129,7 +128,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         DeleteProductCommand = new ScreenCommand<ProductLeafNode>(leaf => host.DeleteAsync(leaf.Product));
         RestoreProductCommand = new ScreenCommand<ProductLeafNode>(leaf => host.RestoreAsync(leaf.Product));
         DeletePermanentlyCommand = new ScreenCommand<ProductLeafNode>(leaf => host.DeletePermanentlyAsync(leaf.Product));
-        NewFolderCommand = ScreenCommand.Of<ProductFolderNode?>(BeginNewFolder);
+        NewFolderCommand = ScreenCommand.Of<ProductFolderNode?>(BeginNewFolder, CanPutIn);
         RenameFolderCommand = ScreenCommand.Of<ProductFolderNode>(BeginRenameFolder);
         DeleteFolderCommand = new ScreenCommand<ProductFolderNode>(DeleteFolderAsync);
         ExpandAllCommand = ScreenCommand.Of<ProductFolderNode?>(ProductTree.ExpandAll);
@@ -141,6 +140,9 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
 
     /// <summary>The Products list (ProductsListCard): VisibleProducts filed in the user's folders.</summary>
     public ProductTree ProductTree { get; }
+
+    /// <summary>The folder the list is in, which its path line shows, and where what New makes goes.</summary>
+    public CurrentFolder CurrentFolder { get; }
 
     /// <summary>The products the list shows: those whose name, category or tags (Filters) hold SearchText.</summary>
     public ReadOnlyObservableCollection<Product> VisibleProducts => _visibleProducts;
@@ -228,13 +230,13 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     public ScreenCommand UndoMoveCommand { get; }
 
     /// <summary>
-    /// New Product Here on a folder of the list: a new product, as New starts one, filed in that folder. Null, from the
-    /// list's toolbar or empty space, files it where the row picked is (<see cref="NewProductPlace.Of"/>). Like New, it adds
-    /// the product's row to the list for its name to be typed into (TreeNameEdit), and the name typed saves it.
+    /// New Product on a folder of the list, or its empty space: a new product, as New starts one, filed there. Null, from
+    /// the list's toolbar, files it in the <see cref="CurrentFolder"/>. Like New, it adds the product's row to the list for
+    /// its name to be typed into (TreeNameEdit), and the name typed saves it.
     /// </summary>
     public ScreenCommand<ProductFolderNode?> NewProductInCommand { get; }
 
-    /// <summary>New Composite Product Here on a folder of the list, and New Composite Product from its toolbar or empty space, placed as <see cref="NewProductInCommand"/> places a product.</summary>
+    /// <summary>New Composite Product, placed as <see cref="NewProductInCommand"/> places a product.</summary>
     public ScreenCommand<ProductFolderNode?> NewCompositeProductInCommand { get; }
 
     /// <summary>
@@ -312,19 +314,44 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         // several picked, the first left would otherwise become SelectedTreeNode, and its product the one picked.
         var search = SearchText.Trim();
         var picks = Filters.Picks;
-        ListSelection.Quietly(() => ProductTree.Refresh(
-            _host.Folders,
-            VisibleProducts,
-            isFiltered: IsListFiltered,
-            [.. _host.DeletedProducts.Where(p => Matches(p, search, picks))]));
+        CurrentFolder.WhileRefreshing(() =>
+        {
+            ListSelection.Quietly(() => ProductTree.Refresh(
+                _host.Folders,
+                VisibleProducts,
+                isFiltered: IsListFiltered,
+                [.. _host.DeletedProducts.Where(p => Matches(p, search, picks))]));
 
-        // A folder picked stays picked, and so does a deleted product, which the form never shows. Otherwise the row goes
-        // back to the product picked: a product moved to another folder leaves the tree's selection as it goes, and one a
-        // filter hid gets its row back when the filter ends.
+            SyncUnlessElsewhere();
+        });
+    }
+
+    /// <summary>
+    /// The product showing is the one it was, read again (a load, its Save). A folder picked stays picked, the top of the
+    /// list too, and so does a deleted product, which the form never shows. Otherwise the row goes back to the product
+    /// showing: one moved to another folder leaves the tree's selection as it goes, and one a filter hid gets its row back
+    /// when the filter ends.
+    /// </summary>
+    public void SyncUnlessElsewhere()
+    {
         if (SelectedTreeNode is not (ProductFolderNode or ProductLeafNode { IsDeleted: true }))
         {
             SyncTreeSelection();
         }
+    }
+
+    /// <summary>
+    /// The list went to another folder, or its folders were read again. A new product nothing is typed in yet goes along,
+    /// as it goes where the list is; one started stays where it was, and so does one whose row is still being named.
+    /// </summary>
+    private void CurrentFolderChanged()
+    {
+        if (_host is { SelectedProduct: null, IsDirty: false, NewProductPlace: { } place } && ProductTree.PendingProduct is null)
+        {
+            place.StartNew(CurrentFolder.FolderId);
+        }
+
+        RaisePropertyChanged(nameof(CurrentFolder));
     }
 
     /// <summary>Shows every product again: the search cleared, whatever it looks in. For a row the list has to show.</summary>
@@ -352,6 +379,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     {
         ProductLeafNode leaf => ProductTree.Find(leaf.Product.Id) == leaf,
         ProductFolderNode { FolderId: { } id } folder => ProductTree.Folder(id) == folder,
+        ProductFolderNode { IsTop: true } => SelectedTreeNodes.Count == 0, // It has no row to be one of several.
         _ => true,
     };
 
@@ -375,7 +403,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         await ShowMovedAsync(ids, picked);
 
         _moveUndo = isUndo ? null : new MoveUndo.Products(undo);
-        MoveNotice = isUndo ? null : MoveNoticeFor(moves);
+        MoveNotice = isUndo ? null : ProductMoveNotice.For(moves, _host.Folders, id => _productCache.Lookup(id) is { HasValue: true } found ? found.Value.Name : null);
     }
 
     /// <summary>
@@ -452,19 +480,6 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     }
 
     /// <summary>
-    /// What the notice bar says a move did: "Moved Pandesal to Breads › Holiday", "Moved 3 products to Products"
-    /// (the top of the list), or "Moved 3 products" (an Undo's, back to several folders).
-    /// </summary>
-    private string MoveNoticeFor(IReadOnlyList<ProductMove> moves)
-    {
-        var what = moves.Count == 1 && _productCache.Lookup(moves[0].ProductId) is { HasValue: true } one ? one.Value.Name : $"{moves.Count} products";
-        var folderId = moves[0].FolderId;
-        return moves.All(m => m.FolderId == folderId)
-            ? $"Moved {what} to {ProductFolderRules.PathTitle(_host.Folders, folderId)}"
-            : $"Moved {what}";
-    }
-
-    /// <summary>
     /// The menu a right-click opens on the list (ProductsListCard): on <paramref name="node"/>'s row, which the list picks
     /// first (keeping the rows picked with it, when it was one of them), or on the list's empty space when it's null. A
     /// product's menu covers every product picked with it.
@@ -474,8 +489,8 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         ProductLeafNode { IsDeleted: true } leaf => DeletedProductMenu(leaf),
         ProductFolderNode { IsDeletedFolder: true } or ProductFolderNode { IsNewFolder: true } or ProductLeafNode { IsNew: true } => [],
         ProductLeafNode leaf => ProductsMenu(SelectedTreeProducts is var picked && picked.Contains(leaf) ? picked : [leaf]),
+        null or ProductFolderNode { IsTop: true } => EmptySpaceMenu(),
         ProductFolderNode folder => FolderMenu(folder),
-        null => EmptySpaceMenu(),
     };
 
     /// <summary>
@@ -574,7 +589,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
         items.Add(new($"Move {(isOne ? string.Empty : $"{products.Count} Products ")}to")
         {
             Icon = AppIcon.Move,
-            Items = MoveToItems(MoveProductsTo),
+            Items = MoveToMenu.Items(_host.Folders, MoveProductsTo),
         });
         items.Add(new($"Cut{(isOne ? string.Empty : $" {products.Count} Products")}", CutCommand, (IReadOnlyList<ProductTreeNode>)[.. leaves])
         {
@@ -609,40 +624,6 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
             var moves = ProductTree.MovesTo(folderId, products);
             return new(string.Empty, MoveProductsCommand, moves) { IsEnabled = moves.Count > 0 };
         }
-    }
-
-    /// <summary>
-    /// The places in a Move to menu: the top of the list, then the folders there, each holding the folders in it in a submenu
-    /// that starts with the folder itself. <paramref name="itemFor"/> makes what moving to a folder (null for the top) runs;
-    /// <paramref name="leaveOut"/> is a folder not offered, with every folder in it: the one being moved.
-    /// </summary>
-    private List<TreeMenuItem> MoveToItems(Func<int?, TreeMenuItem> itemFor, int? leaveOut = null)
-    {
-        var byParent = _host.Folders.Where(f => f.Id != leaveOut).ToLookup(f => f.ParentId);
-        List<TreeMenuItem> items = [itemFor(null) with { Header = ProductFolderRules.TopTitle }];
-        if (FolderItems(null) is { Count: > 0 } top)
-        {
-            items.Add(TreeMenuItem.Separator);
-            items.AddRange(top);
-        }
-
-        return items;
-
-        // A folder with none in it is an item; one with folders in it a submenu. Only those reached from the top of the
-        // list are offered, so a loop of folders left by an edit outside the app is never walked.
-        List<TreeMenuItem> FolderItems(int? parentId) =>
-        [
-            .. byParent[parentId]
-                .OrderBy(f => f.Name, StringComparer.CurrentCulture)
-                .Select(f =>
-                {
-                    var item = itemFor(f.Id) with { Header = f.Name };
-                    var inside = FolderItems(f.Id);
-                    return inside.Count == 0
-                        ? item
-                        : new TreeMenuItem(f.Name) { Items = [item, TreeMenuItem.Separator, .. inside], IsEnabled = item.IsEnabled || inside.Any(i => i.IsEnabled) };
-                }),
-        ];
     }
 
     /// <summary>
@@ -684,8 +665,8 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     {
         List<TreeMenuItem> items =
         [
-            new("New Product Here", NewProductInCommand, folder) { Icon = AppIcon.Add },
-            new("New Composite Product Here", NewCompositeProductInCommand, folder) { Icon = AppIcon.Composite },
+            new("New Product", NewProductInCommand, folder) { Icon = AppIcon.Add },
+            new("New Composite Product", NewCompositeProductInCommand, folder) { Icon = AppIcon.Composite },
             new("New Folder", NewFolderCommand, folder) { Icon = AppIcon.NewFolder },
             TreeMenuItem.Separator,
         ];
@@ -696,7 +677,8 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
             new("Move to")
             {
                 Icon = AppIcon.Move,
-                Items = MoveToItems(
+                Items = MoveToMenu.Items(
+                    _host.Folders,
                     parentId => new(string.Empty, MoveFolderCommand, new ProductFolderMove(folderId, parentId)) { IsEnabled = parentId != folder.ParentFolderId },
                     leaveOut: folderId),
             },
@@ -766,15 +748,23 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     /// <summary>
     /// The list's New Folder: a "New folder" row inside <paramref name="from"/>, picked, with its name ready to be typed,
     /// as in a file explorer; the name typed adds the folder (<see cref="RecordList.CommitTreeNameAsync"/>). From the
-    /// list's empty space it goes at the top of the list; from its toolbar, in the folder picked, or the folder of the
-    /// product picked, or at the top. The search is cleared first, so the row shows.
+    /// list's toolbar, it goes in the <see cref="CurrentFolder"/>. The search is cleared first, so the row shows.
     /// </summary>
     private void BeginNewFolder(ProductFolderNode? from) =>
-        BeginNewFolderIn(NewProductPlace.Of(from ?? SelectedTreeNode), ProductFolderNode.NewFolderTitle);
+        BeginNewFolderIn(from is null ? CurrentFolder.FolderId : from.FolderId, ProductFolderNode.NewFolderTitle);
 
-    // New Product (Here) and New Composite Product (Here): in the folder, or with none, where the row picked is.
-    private void NewInPlace(ProductFolderNode? folder, bool isComposite) =>
-        NewInList(NewProductPlace.Of(folder ?? SelectedTreeNode), isComposite);
+    // In the folder, or from the toolbar where the list is: now, as the question's Save may take the list elsewhere.
+    private Task NewInPlaceAsync(ProductFolderNode? folder, bool isComposite)
+    {
+        var folderId = folder is null ? CurrentFolder.FolderId : folder.FolderId;
+        return _host.AfterUnsavedChangesAsync(() => NewInList(folderId, isComposite));
+    }
+
+    /// <summary>Picks the user's folder <paramref name="folderId"/>, or the top of the list for none or one gone since: the <see cref="CurrentFolder"/>.</summary>
+    public void GoTo(int? folderId) => SelectedTreeNode = folderId is { } id && ProductTree.Folder(id) is { } folder ? folder : ProductTree.Top;
+
+    // Nothing new goes in the Deleted folder: the toolbar's New buttons are off while the list is there.
+    private bool CanPutIn(ProductFolderNode? folder) => folder is not null || !CurrentFolder.IsDeleted;
 
     private void BeginNewFolderIn(int? parentId, string text)
     {
@@ -784,25 +774,30 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
     }
 
     /// <summary>
-    /// New and New Product Here: the screen's new product (<see cref="IProductsListHost.StartNew"/>), and its row in the
-    /// list, in the folder Save would file it in, picked, with its name ready to be typed, as a new file in a file explorer.
-    /// The name typed saves it (<see cref="RecordList.CommitTreeNameAsync"/>). The search is cleared
-    /// first, so the row shows.
+    /// New: the screen's new product (<see cref="IProductsListHost.StartNew"/>), in the user's folder <paramref
+    /// name="folderId"/>, or at the top of the list for none, and its row there, picked, with its name ready to be typed, as
+    /// a new file in a file explorer. The name typed saves it (<see cref="RecordList.CommitTreeNameAsync"/>). The search is
+    /// cleared first, so the row shows.
     /// </summary>
-    public void NewInList(int? folderId = null, bool isComposite = false)
+    public void NewInList(int? folderId, bool isComposite)
     {
         CancelTreeName();
         ClearListFilters();
-        _host.StartNew(folderId, isComposite);
+        GoTo(folderId);
+        _host.StartNew(CurrentFolder.FolderId, isComposite);
         var row = ProductTree.BeginNewProduct(_host.NewProductPlace!.FolderId, _host.IsEditingComposite);
         ListNaming.Start(row, row.Product.Name);
     }
 
     /// <summary>
     /// Takes the new product's row out of the list (<see cref="NewInList"/>), and the rows picked, and stops the naming in
-    /// it. The form is left as it is.
+    /// it. The form is left as it is, but for a blank one a tab shows now, which goes where the list is.
     /// </summary>
-    public override void EndNewRow() => ListNaming.EndNewRow(ProductTree.PendingProduct, ProductTree.EndNewProduct);
+    public override void EndNewRow()
+    {
+        ListNaming.EndNewRow(ProductTree.PendingProduct, ProductTree.EndNewProduct);
+        CurrentFolderChanged();
+    }
 
     /// <summary>Whether a row of the list is a new product's or a new folder's, still to be named.</summary>
     protected override bool IsNewRow(object node) => node is ProductLeafNode { IsNew: true } or ProductFolderNode { IsNewFolder: true };
@@ -935,7 +930,8 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
 
     /// <summary>
     /// A folder's Delete: once it's confirmed, deletes the folder and nothing in it. Its products (deleted ones too) and
-    /// folders go up into the folder it was in, or the top of the list; a new product started in it goes there with them.
+    /// folders go up into the folder it was in, or the top of the list, where the list goes too; a new product started in it
+    /// goes there with them.
     /// </summary>
     private Task DeleteFolderAsync(ProductFolderNode folder)
     {
@@ -962,6 +958,7 @@ public sealed class ProductsList : RecordList, IListTreeScreen, IDisposable
                 await _editor.DeleteFolderAsync(id, CancellationToken.None);
                 _host.FolderDeleted(id, parentId);
                 await _host.LoadAsync();
+                GoTo(parentId);
             });
 
         static string Counted(int count, string what) => count switch

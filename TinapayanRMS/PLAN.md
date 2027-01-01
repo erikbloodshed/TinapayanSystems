@@ -348,7 +348,7 @@ TinapayanRMS.slnx
   - **Typed in on the header's row of fields** (`ProductHeader`), beside Current Price (a `NumberField` of `int`, at least 1). Undo covers it (`ProductFormSnapshot.QuantityRequired`), a clone and a variant both copy it, and Reports' Product Cost Summary is per unit too, with a Pieces column saying how many.
 - **Composite products** (`Product.IsComposite`): a product made of other products and its own packaging, such as a Pasalubong Box of 6 Ensaymada and 4 Cheese Rolls.
   - **A kind of product holding products and packaging, fixed once saved**, rather than letting any product take in whole products beside its own sub-recipes.
-    - It's picked with New ▸ New composite product, or New Composite Product (Here) in the list.
+    - It's picked with New ▸ New composite product, or New Composite Product in the list.
     - `CompositeProductRules.EnsureKindUnchanged`, in `ProductRepository.UpdateAsync`, refuses a change, as `RawMaterialRules.EnsureTypeUnchanged` does for a raw material.
     - `ProductComponentRepository.SetComponentsAsync` refuses products for a product of sub-recipes.
     - **Its own sections are only in product-owned roles** (`SubRecipeRole.IsProductOwned`, reused rather than a second per-role flag), such as a topping or a filling.
