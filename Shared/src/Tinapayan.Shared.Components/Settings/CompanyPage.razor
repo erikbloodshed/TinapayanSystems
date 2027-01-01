@@ -1,0 +1,47 @@
+@typeparam TState where TState : CompanyFormState
+@inherits ScreenBase<TState>
+
+@* Settings' Company page: the company's name, which the window's title and each printout have, its address, and its logo.
+   Kept with the data, for every PC (docs/adr/0022-the-company-has-a-page-of-its-own.md). *@
+<div class="card-wrap">
+    <section class="card fixed-card">
+        <h2 class="section-header">Company Details</h2>
+
+        <FormRow Label="Company Name" For="company-name">
+            <TextField ID="company-name" @bind-Value="State!.EditingName" />
+        </FormRow>
+        <FormRow Label="Address" For="company-address">
+            <TextField ID="company-address" @bind-Value="State!.EditingAddress" />
+        </FormRow>
+        <FormRow Label="Logo">
+            <div class="company-logo-row">
+                @if (State!.LogoSource is { } logo)
+                {
+                    <img class="company-logo-preview" src="@logo" alt="The company's logo" />
+                }
+                else
+                {
+                    <span class="caption">None</span>
+                }
+                <CommandButton Command="State!.ChooseLogoCommand" Icon="AppIcon.Upload" Label="Choose…" Tooltip="PNG or JPEG, up to 512 KB" />
+                <CommandButton Command="State!.RemoveLogoCommand" Icon="AppIcon.Remove" Label="Remove" />
+            </div>
+        </FormRow>
+    </section>
+</div>
+<SettingsSaveBar Form="State!" />
+
+@code {
+    [Inject] private IFileDialogs Dialogs { get; set; } = null!;
+
+    protected override ScreenCommand LoadCommand => State!.LoadCommand;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+
+        // Choose…: the computer's Open dialog, for a picture.
+        AddSubscription(State!.ChooseLogoFile.RegisterHandler(async interaction =>
+            interaction.SetOutput(await Dialogs.ChooseFileToOpenAsync([".png", ".jpg", ".jpeg"], "Picture"))));
+    }
+}

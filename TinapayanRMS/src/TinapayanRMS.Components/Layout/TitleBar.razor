@@ -81,6 +81,7 @@
         _maximized = Window.IsMaximized;
         Window.StateChanged += OnWindowStateChanged;
         Shell.PropertyChanged += OnShellChanged;
+        Window.SetTitle(Shell.Title);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -102,9 +103,13 @@
         StateHasChanged();
     });
 
-    // The window's title, which the heading is made from, changes as another screen shows: drawn through the gate, as a
-    // screen state's changes are.
-    private void OnShellChanged(object? sender, PropertyChangedEventArgs e) => Redraws.Request();
+    // The company's name changed (Settings → Company): the heading is drawn through the gate, as a screen state's changes are,
+    // and the window's own title, which the taskbar shows, follows.
+    private void OnShellChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        Window.SetTitle(Shell.Title);
+        Redraws.Request();
+    }
 
     private RedrawGate Redraws => _redraws ??= new RedrawGate(InvokeAsync, StateHasChanged);
 

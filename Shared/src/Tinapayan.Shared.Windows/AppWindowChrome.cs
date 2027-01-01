@@ -87,6 +87,8 @@ public sealed partial class AppWindowChrome : IAppWindow
         }
     });
 
+    public void SetTitle(string title) => OnWindowThread(() => _window?.Title = title);
+
     /// <summary>
     /// Asks Windows to close the window, as its own Close button does (SC_CLOSE), so the window's Closing asks about a
     /// form's unsaved changes first (WindowsWindow).

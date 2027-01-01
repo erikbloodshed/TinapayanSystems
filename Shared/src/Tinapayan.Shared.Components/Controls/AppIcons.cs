@@ -98,6 +98,7 @@ public static class AppIcons
         AppIcon.Menu => "list",
         AppIcon.Home => "house",
         AppIcon.Reset => "eraser",
+        AppIcon.Company => "building",
         AppIcon.Account => "person",
         AppIcon.About => "info-circle",
         AppIcon.Preview => "eye",

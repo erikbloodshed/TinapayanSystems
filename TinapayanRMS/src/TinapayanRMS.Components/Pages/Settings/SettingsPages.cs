@@ -1,11 +1,19 @@
 using Tinapayan.Shared.Components.App;
 using Tinapayan.Shared.Components.Settings;
+using TinapayanRMS.Presentation.Settings;
 
 namespace TinapayanRMS.Components.Pages.Settings;
 
 /// <summary>Settings' pages, in the groups every app's Settings has (the repository's docs/adr/0013-settings-in-groups.md).</summary>
 public static class SettingsPages
 {
+    public static SettingsPage Company { get; } = new(
+        "Company", SettingsGroup.Business, typeof(CompanyPage<CompanyState>),
+        "The company's name, address and logo, in the window's title and on each printout.", SettingsReach.Everyone)
+    {
+        Holds = ["Company Name", "Business Name", "Address", "Logo"],
+    };
+
     public static SettingsPage Costing { get; } = new(
         "Costing", SettingsGroup.Business, typeof(CostingDefaults),
         "What a new product's costing starts with, and the rates every product is priced with.", SettingsReach.Everyone)
@@ -19,9 +27,9 @@ public static class SettingsPages
 
     public static SettingsPage Printing { get; } = new(
         "Printing", SettingsGroup.Business, typeof(Printing),
-        "The paper, the business's heading, and what is on each printout.", SettingsReach.Everyone)
+        "The paper, and what is on each printout.", SettingsReach.Everyone)
     {
-        Holds = ["Paper", "Orientation", "Margins", "Business Name", "Address Line", "Logo", "Footer Note", "Type Size", "Export to PDF"],
+        Holds = ["Paper", "Orientation", "Margins", "Footer Note", "Type Size", "Export to PDF"],
     };
 
     public static SettingsPage MaterialCategories { get; } = new(
@@ -90,7 +98,7 @@ public static class SettingsPages
     /// <summary>Every page, in the order its group lists it.</summary>
     public static IReadOnlyList<SettingsPage> All { get; } =
     [
-        Costing, Printing,
+        Company, Costing, Printing,
         MaterialCategories, ProductCategories, ProductTags, RecipeRoles, UnitsOfMeasure,
         Keyboard,
         Mms,

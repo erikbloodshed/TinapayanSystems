@@ -19,7 +19,7 @@
                 <img class="print-business-logo" src="@logo" alt="" />
             }
             <div class="print-business-text">
-                <div class="print-business-name">@BusinessName</div>
+                <div class="print-business-name">@Shell.CompanyName</div>
                 @if (PageSetup.Settings.BusinessAddress is { } address)
                 {
                     <div class="print-business-address">@address</div>
@@ -111,9 +111,6 @@
 
 @code {
     [Parameter, EditorRequired] public Printout Printout { get; set; } = null!;
-
-    // The business's name as Settings → Printing has it, or as the window's title has it before the app's own name.
-    private string BusinessName => PageSetup.Settings.BusinessName ?? Shell.Title.Split(" — ")[0];
 
     // A cell: a figure at the right, a day on one line.
     private static string? CellClass(PrintedColumn column) => (column.IsNumber, column.KeepsToOneLine) switch

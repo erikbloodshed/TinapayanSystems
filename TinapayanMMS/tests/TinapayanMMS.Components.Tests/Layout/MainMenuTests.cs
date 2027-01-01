@@ -148,6 +148,6 @@ public class MainMenuTests
         Entries(menu).Should().Equal(["Item List", "Categories", "Material Transfers"], "New takes the right to change items");
 
         await ShowAsync(menu, "Settings");
-        Entries(menu).Should().Equal("Stock and Purchasing", "Printing", "My Account", "All Settings", "About");
+        Entries(menu).Should().Equal("Company", "Stock and Purchasing", "Printing", "My Account", "All Settings", "About");
     }
 }

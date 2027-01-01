@@ -1,6 +1,7 @@
 using Tinapayan.Shared.Components.App;
 using Tinapayan.Shared.Components.Settings;
 using TinapayanMMS.Presentation.App;
+using TinapayanMMS.Presentation.Settings;
 
 namespace TinapayanMMS.Components.Pages.Settings;
 
@@ -12,6 +13,13 @@ public static class SettingsPages
 {
     private static readonly Func<IServiceProvider, bool> Administrators = services => services.GetRequiredService<CurrentUserState>().IsAdministrator;
 
+    public static SettingsPage Company { get; } = new(
+        "Company", SettingsGroup.Business, typeof(CompanyPage<CompanyState>),
+        "The company's name, address and logo, in the window's title and on each printout.", SettingsReach.Everyone)
+    {
+        Holds = ["Company Name", "Business Name", "Address", "Logo"],
+    };
+
     public static SettingsPage StockAndPurchasing { get; } = new(
         "Stock and Purchasing", SettingsGroup.Business, typeof(Stores),
         "What receiving asks for, and whether stock may go below 0.",
@@ -21,9 +29,9 @@ public static class SettingsPages
     };
 
     public static SettingsPage Printing { get; } = new(
-        "Printing", SettingsGroup.Business, typeof(Printing), "The paper, the business's heading, and what is on each printout.", SettingsReach.Everyone)
+        "Printing", SettingsGroup.Business, typeof(Printing), "The paper, and what is on each printout.", SettingsReach.Everyone)
     {
-        Holds = ["Paper", "Orientation", "Margins", "Business Name", "Address Line", "Logo", "Footer Note", "Type Size"],
+        Holds = ["Paper", "Orientation", "Margins", "Footer Note", "Type Size"],
     };
 
     public static SettingsPage Categories { get; } = new(
@@ -119,7 +127,7 @@ public static class SettingsPages
     /// <summary>Every page, in the order its group lists it.</summary>
     public static IReadOnlyList<SettingsPage> All { get; } =
     [
-        StockAndPurchasing, Printing,
+        Company, StockAndPurchasing, Printing,
         Categories, Departments, Locations, TaxingSchemes, UnitsOfMeasure,
         MyAccount, Keyboard,
         ConnectedApps, ServerCertificate,

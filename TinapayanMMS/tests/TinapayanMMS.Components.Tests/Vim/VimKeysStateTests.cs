@@ -40,7 +40,7 @@ public class VimKeysStateTests
 
         keys.Run("set").Should().Be(new VimCommandResult());
 
-        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsPages.StockAndPurchasing);
+        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsPages.Company);
     }
 
     [Test]

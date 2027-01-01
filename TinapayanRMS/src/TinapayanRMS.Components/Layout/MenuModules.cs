@@ -66,6 +66,7 @@ public static class MenuModules
         new("Settings", AppIcon.Settings,
         [
             [
+                MenuEntry.Setting(SettingsPages.Company, AppIcon.Company),
                 MenuEntry.Setting(SettingsPages.Printing, AppIcon.Print),
                 MenuEntry.Setting(SettingsPages.Mms, AppIcon.Link),
                 MenuEntry.Setting(SettingsPages.PasswordAndLock, AppIcon.Lock),

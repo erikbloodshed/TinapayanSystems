@@ -793,6 +793,24 @@ html, body {
     margin: 0;
 }
 
+/* Settings → Company's logo, then Choose… and Remove, which go under it where the card is too narrow for all three. */
+.company-logo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.company-logo-row > .caption {
+    margin: 0;
+}
+
+.company-logo-preview {
+    max-height: 40px;
+    max-width: 120px;
+    object-fit: contain;
+}
+
 /* On a line across a page's foot, in reach however far it's scrolled: its one Discard and one Save. */
 .settings-save-bar {
     position: sticky;

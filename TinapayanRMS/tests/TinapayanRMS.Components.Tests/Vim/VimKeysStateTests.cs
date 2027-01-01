@@ -41,7 +41,7 @@ public class VimKeysStateTests
 
         keys.Run("set").Should().Be(new VimCommandResult());
 
-        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsPages.Costing);
+        context.Services.GetRequiredService<SettingsSections>().Showing.Should().Be(SettingsPages.Company);
     }
 
     // The record under Settings can't be seen: a :w or :delete there would act on it unseen.

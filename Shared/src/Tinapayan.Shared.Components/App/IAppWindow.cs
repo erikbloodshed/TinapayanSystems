@@ -19,6 +19,9 @@ public interface IAppWindow
     /// <summary>Maximizes the window, or restores it to its size from before when it's maximized.</summary>
     void ToggleMaximize();
 
+    /// <summary>The window's title, which the taskbar and Alt+Tab show: the page's title bar draws its own.</summary>
+    void SetTitle(string title);
+
     /// <summary>Closes the window as Windows' own Close button would, so a form with unsaved changes asks first.</summary>
     void Close();
 

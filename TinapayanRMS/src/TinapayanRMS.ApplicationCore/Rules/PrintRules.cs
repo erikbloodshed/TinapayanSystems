@@ -103,8 +103,8 @@ public static class PrintRules
             throw new BusinessRuleException("Choose portrait or landscape.");
         }
 
-        EnsureAtMost(settings.BusinessName, MaxBusinessNameLength, "The business's name");
-        EnsureAtMost(settings.BusinessAddress, MaxBusinessAddressLength, "The address line");
+        EnsureAtMost(settings.BusinessName, MaxBusinessNameLength, "The company name");
+        EnsureAtMost(settings.BusinessAddress, MaxBusinessAddressLength, "The address");
         EnsureAtMost(settings.FooterNote, MaxFooterNoteLength, "The note at the foot of each page");
 
         if (settings.Logo is { } logo)

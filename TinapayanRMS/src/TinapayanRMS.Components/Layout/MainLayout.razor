@@ -15,6 +15,8 @@
 @inject SettingsSections Settings
 @inject Confirmations Confirmations
 @inject Prompts Prompts
+@inject PrintPage PageSetup
+@inject DatabaseReadiness Readiness
 
 @{
     // This drawing has everything asked for so far; what is asked for while it is drawn is drawn again (RedrawGate.Drawn).
@@ -148,6 +150,18 @@
         });
 
         WatchIdleAsync(_stopping.Token).Forget(Logger);
+        if (!_locked)
+        {
+            ReadCompanyAsync().Forget(Logger);
+        }
+    }
+
+    // The company's name for the window's title (MainWindowState), as another PC may have changed it. Read once signed in, and the
+    // database is ready for this version.
+    private async Task ReadCompanyAsync()
+    {
+        await Readiness.EnsureReadyAsync();
+        await PageSetup.RefreshAsync(_stopping.Token);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -194,6 +208,10 @@
             Window.ClosePrintDialog();
             Confirmations.Dismiss();
             Prompts.Answer(null);
+        }
+        else
+        {
+            ReadCompanyAsync().Forget(Logger);
         }
 
         _redraws.Request();

@@ -10,6 +10,7 @@ using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Pricing;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.Presentation.Tests.Fixtures;
+using TinapayanRMS.Presentation.App;
 using TinapayanRMS.Presentation.Printing;
 using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.UseCases.Printing;
@@ -504,7 +505,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         return new PrintDialogState(
             products.View,
             new PrintQueries(CreateUnitOfWork(), new ProductRepository(factory), new ProductFolderRepository(factory), new ProductCategoryRepository(factory), new ProductTagRepository(factory), CreateReader()),
-            new PrintPage(new PrintSettingsEditor(new PrintSettingsRepository(factory))),
+            new PrintPage(new PrintSettingsEditor(new PrintSettingsRepository(factory)), new MainWindowState(new InMemoryViewStateStore())),
             new LoggerConfiguration().CreateLogger());
     }
 

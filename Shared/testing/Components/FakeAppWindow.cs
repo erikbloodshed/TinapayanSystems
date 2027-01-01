@@ -25,6 +25,10 @@ public sealed class FakeAppWindow : IAppWindow
         StateChanged?.Invoke();
     }
 
+    public string? Title { get; private set; }
+
+    public void SetTitle(string title) => Title = title;
+
     public void Close() => Closed++;
 
     public int Restarted { get; private set; }

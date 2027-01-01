@@ -1,5 +1,6 @@
 using TinapayanMMS.ApplicationCore.Rules;
 using TinapayanMMS.Domain.Entities;
+using TinapayanMMS.Presentation.App;
 using TinapayanMMS.UseCases.Settings;
 
 namespace TinapayanMMS.Presentation.Printing;
@@ -9,16 +10,18 @@ namespace TinapayanMMS.Presentation.Printing;
 /// business's heading and the note at each page's foot, and the type's size. Read again as each printout opens, so a change
 /// saved on another PC is used too, and set at once by Settings' own Save. A4, portrait, normal margins until read.
 /// </summary>
-public sealed class PrintPage(IPrintSettingsEditor settings)
+public sealed class PrintPage(IPrintSettingsEditor settings, MainWindowState window)
 {
     private PrintSettings _settings = new();
 
+    /// <summary>The settings as last read. The window's title takes the company's name from them.</summary>
     public PrintSettings Settings
     {
         get => _settings;
         private set
         {
             _settings = value;
+            window.CompanyName = value.BusinessName;
             LogoSource = value.Logo is { } logo ? $"data:{value.LogoContentType};base64,{Convert.ToBase64String(logo)}" : null;
         }
     }

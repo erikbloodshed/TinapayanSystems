@@ -1,5 +1,3 @@
-using System.Reactive;
-using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Presentation.Settings;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
@@ -11,16 +9,16 @@ using ILogger = Serilog.ILogger;
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Printing page: the paper printouts are laid out for, which way up and the margins; the business's heading (name,
-/// address line, logo) and the note at each page's foot; the type's size; and the columns and parts left out. Kept in the
-/// database (PrintSettings), for every computer the business prints from; Save puts them in use at once (PrintPage).
+/// Settings' Printing page: the paper printouts are laid out for, which way up and the margins; the note at each page's
+/// foot; the type's size; and the columns and parts left out. The heading's name, address and logo are the Company page's.
+/// Kept in the database (PrintSettings), for every computer the business prints from; Save puts them in use at once (PrintPage).
 /// </summary>
 public sealed class PrintingState : SettingsFormState
 {
     private readonly IPrintSettingsEditor _editor;
     private readonly PrintPage _page;
 
-    /// <summary>What the last Save kept, its names tidied: what the printouts use, and what the fields show then.</summary>
+    /// <summary>What the last Save kept, its note tidied: what the printouts use, and what the field shows then.</summary>
     private PrintSettings? _kept;
 
     /// <summary>What the Paper picker offers, each with its size.</summary>
@@ -102,43 +100,12 @@ public sealed class PrintingState : SettingsFormState
         }
     }
 
-    private string? _editingBusinessName;
-    public string? EditingBusinessName
-    {
-        get => _editingBusinessName;
-        set => RaiseAndSetIfChanged(ref _editingBusinessName, value);
-    }
-
-    private string? _editingBusinessAddress;
-    public string? EditingBusinessAddress
-    {
-        get => _editingBusinessAddress;
-        set => RaiseAndSetIfChanged(ref _editingBusinessAddress, value);
-    }
-
     private string? _editingFooterNote;
     public string? EditingFooterNote
     {
         get => _editingFooterNote;
         set => RaiseAndSetIfChanged(ref _editingFooterNote, value);
     }
-
-    private (byte[] Picture, string ContentType)? _editingLogo;
-    /// <summary>The logo picked, with its media type; null for none.</summary>
-    public (byte[] Picture, string ContentType)? EditingLogo
-    {
-        get => _editingLogo;
-        private set
-        {
-            if (RaiseAndSetIfChanged(ref _editingLogo, value))
-            {
-                RaisePropertyChanged(nameof(LogoSource));
-            }
-        }
-    }
-
-    /// <summary>The logo picked as a picture's address the page can show; null for none.</summary>
-    public string? LogoSource => EditingLogo is { } logo ? $"data:{logo.ContentType};base64,{Convert.ToBase64String(logo.Picture)}" : null;
 
     private PrintTypeSize _editingTypeSize;
     public PrintTypeSize EditingTypeSize
@@ -179,39 +146,15 @@ public sealed class PrintingState : SettingsFormState
         set => RaiseAndSetIfChanged(ref _printsPriceComparison, value);
     }
 
-    /// <summary>Choose Logo: a PNG or JPEG picture, through <see cref="ChooseLogoFile"/>, shown until Save keeps it.</summary>
-    public ScreenCommand ChooseLogoCommand { get; }
-
-    /// <summary>Remove Logo: none, once saved.</summary>
-    public ScreenCommand RemoveLogoCommand { get; }
-
-    /// <summary>Answered with the picture file chosen, or null when cancelled.</summary>
-    public Interaction<Unit, string?> ChooseLogoFile { get; } = new();
-
     public PrintingState(IPrintSettingsEditor editor, PrintPage page, ILogger logger)
         : base(logger)
     {
         _editor = editor;
         _page = page;
-
-        ChooseLogoCommand = new ScreenCommand(() => RunSafelyAsync(async () =>
-        {
-            if (await ChooseLogoFile.Handle(Unit.Default) is not { } path)
-            {
-                return;
-            }
-
-            PrintRules.EnsureLogoSize(new FileInfo(path).Length);
-            var picture = await File.ReadAllBytesAsync(path);
-            EditingLogo = (picture, PrintRules.LogoContentTypeOf(picture));
-        }));
-
-        RemoveLogoCommand = ScreenCommand.Of(() => EditingLogo = null, () => EditingLogo is not null);
     }
 
     protected override object Fields =>
-        (EditingPaperSize, EditingOrientation, EditingMargins, Typed(EditingBusinessName), Typed(EditingBusinessAddress), Typed(EditingFooterNote), EditingLogo,
-            EditingTypeSize, PrintsUnitCosts, PrintsPercentages, PrintsFigures, PrintsPriceComparison);
+        (EditingPaperSize, EditingOrientation, EditingMargins, Typed(EditingFooterNote), EditingTypeSize, PrintsUnitCosts, PrintsPercentages, PrintsFigures, PrintsPriceComparison);
 
     protected override async Task ReadAsync()
     {
@@ -219,10 +162,7 @@ public sealed class PrintingState : SettingsFormState
         EditingPaperSize = settings.PaperSize;
         EditingOrientation = settings.Orientation;
         EditingMargins = settings.Margins;
-        EditingBusinessName = settings.BusinessName;
-        EditingBusinessAddress = settings.BusinessAddress;
         EditingFooterNote = settings.FooterNote;
-        EditingLogo = settings.Logo is { } logo ? (logo, settings.LogoContentType!) : null;
         EditingTypeSize = settings.TypeSize;
         PrintsUnitCosts = !settings.OmitUnitCosts;
         PrintsPercentages = !settings.OmitPercentages;
@@ -232,27 +172,29 @@ public sealed class PrintingState : SettingsFormState
 
     protected override async Task WriteAsync()
     {
-        _kept = await _editor.SaveAsync(Editing, CancellationToken.None);
+        var page = Editing;
+
+        // The company's page has these, and may have saved them since this one was read.
+        var company = await _editor.GetAsync(CancellationToken.None);
+        (page.BusinessName, page.BusinessAddress, page.Logo, page.LogoContentType) =
+            (company.BusinessName, company.BusinessAddress, company.Logo, company.LogoContentType);
+        _kept = await _editor.SaveAsync(page, CancellationToken.None);
         _page.Use(_kept);
         SuccessMessage = "Printing saved.";
     }
 
-    protected override void ShowAsKept() =>
-        (EditingBusinessName, EditingBusinessAddress, EditingFooterNote) = (_kept!.BusinessName, _kept.BusinessAddress, _kept.FooterNote);
+    protected override void ShowAsKept() => EditingFooterNote = _kept!.FooterNote;
 
     // A box typed in and emptied again holds an empty text where nothing is kept.
     private static string Typed(string? text) => text ?? string.Empty;
 
+    /// <summary>What the page holds: the company's name, address and logo aren't on it.</summary>
     private PrintSettings Editing => new()
     {
         PaperSize = EditingPaperSize,
         Orientation = EditingOrientation,
         Margins = EditingMargins,
-        BusinessName = EditingBusinessName,
-        BusinessAddress = EditingBusinessAddress,
         FooterNote = EditingFooterNote,
-        Logo = EditingLogo?.Picture,
-        LogoContentType = EditingLogo?.ContentType,
         TypeSize = EditingTypeSize,
         OmitUnitCosts = !PrintsUnitCosts,
         OmitPercentages = !PrintsPercentages,

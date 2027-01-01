@@ -125,6 +125,7 @@ As TinapayanBMS's (the developer manual's "Architecture"): static `*Rules` class
 - **The setup for real**: `Test-Setup.ps1`, then an update over the MSI's install on a PC, which an administrator has to run.
 - **Dependabot's first four pull requests**, on TinapayanSMS's own GitHub repository, wait to be merged or closed; the versions are `../Directory.Packages.props`'s now.
 - **Payments and balances**: what a customer has paid against their orders, and a credit limit checked against what's owed rather than one order.
+- **Settings' Company page** (the repository's [ADR 0022](../docs/adr/0022-the-company-has-a-page-of-its-own.md)): TinapayanRMS and TinapayanMMS have it; here the name, address and logo are still on Printing, and the name in the title is fixed.
 - **The reports as Syncfusion grids.**
 - **Several prices per customer**, by date or quantity, if the business needs them.
 

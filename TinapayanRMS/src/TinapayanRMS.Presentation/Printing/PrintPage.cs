@@ -1,5 +1,6 @@
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
+using TinapayanRMS.Presentation.App;
 using TinapayanRMS.UseCases.Settings;
 
 namespace TinapayanRMS.Presentation.Printing;
@@ -10,16 +11,18 @@ namespace TinapayanRMS.Presentation.Printing;
 /// screen's pages, Export to PDF, the Price Simulator's report), so a change saved on another computer is used too, and
 /// set at once by Settings' own Save. A4, portrait, normal margins and everything printed until read.
 /// </summary>
-public sealed class PrintPage(IPrintSettingsEditor settings)
+public sealed class PrintPage(IPrintSettingsEditor settings, MainWindowState window)
 {
     private PrintSettings _settings = new();
 
+    /// <summary>The settings as last read. The window's title takes the company's name from them.</summary>
     public PrintSettings Settings
     {
         get => _settings;
         private set
         {
             _settings = value;
+            window.CompanyName = value.BusinessName;
             LogoSource = value.Logo is { } logo ? $"data:{value.LogoContentType};base64,{Convert.ToBase64String(logo)}" : null;
         }
     }

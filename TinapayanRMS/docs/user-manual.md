@@ -159,7 +159,7 @@ The column heading changes to show which one you are looking at. Only the grams 
 
 - **The window** opens in the middle of the screen the mouse pointer is on. On a screen too small for it, it opens as large as the screen leaves room for, above the taskbar. Only one copy of the application opens on the computer at a time: opening it again brings the window that is open to the front. If it is open in another Windows sign-in on the computer, it says so and does not open (see [Troubleshooting](#14-troubleshooting-and-questions)).
 - **The window does not zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
-- **The title bar**, along the top, has the application's name on the left (followed, in amber, by the database's name when the application has a database open other than the installed one: see [Databases](#databases)), and **Find** and **Lock**, then **Minimize**, **Maximize** and **Close** on the right. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
+- **The title bar**, along the top, has the [company's name](#company) and the application's on the left (followed, in amber, by the database's name when the application has a database open other than the installed one: see [Databases](#databases)), and **Find** and **Lock**, then **Minimize**, **Maximize** and **Close** on the right. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
 - **Home** is what the application opens on, and the first entry in the Menu. Along the top are shortcuts to what is used most, and under them two tables to look over each day. Click a name in either to open it.
   - **Below Target Markup** has the products whose current price earns less than their target markup, the furthest short first. **Shortfall** is by how many points. All your products are in the [Product Cost Summary](#9-reports).
   - **Recent Price Changes** has the raw materials whose latest price, from the last 30 days, is not what it was before, the newest first. **Change %** is calculated per gram or piece, so two sizes of pack compare. All your materials are in the Raw Materials Price Summary.
@@ -331,7 +331,7 @@ Choose **All Settings** in the Menu, under **Settings**; the Menu has most of th
 
 | Group | Pages |
 |---|---|
-| **Business** | [Costing](#costing), [Printing](#printing) |
+| **Business** | [Company](#company), [Costing](#costing), [Printing](#printing) |
 | **Lists** | [Material Categories](#material-categories), [Product Categories](#product-categories), [Product Tags](#product-tags), [Recipe Roles](#recipe-roles), [Units of Measure](#units-of-measure) |
 | **Personal** | [Keyboard](#keyboard) |
 | **Connections** | [TinapayanMMS](#tinapayanmms) |
@@ -350,6 +350,18 @@ Close Settings with its **✕** at the top right. **Esc** does not close it, so 
 While **Backups**, **Reset Database** or **Databases** is at work, Settings stays open on that page until it is done, as it may have something to ask. As Settings closes, the screen under it reads again what you changed: a new unit or category, a role, a default. Locking the window covers Settings with the rest, and the password restores it.
 
 **The lists** are tables you type into, one row each, with no form beside them. Click any cell and type to change it. To add one, type into the last row, marked **+**: it becomes a row of its own, and a new last row takes its place. To remove one, click its row and press **Remove**. Nothing is saved until you press **Save**, which saves every row added, changed or removed at once, or none of them if one is refused (a row with no name, say, or two with one name in any case, *Breads* and *breads*). When you have removed any, Save first asks whether to delete them. A row you added and left empty is not saved. One added meanwhile from another screen's picker (a product's Category picker, say) joins the table.
+
+### Company
+
+The company's details, kept with the business's data, the same on every computer:
+
+- **Company Name**: the name in the application's title bar and on the Windows taskbar, and in the heading at the top of each printout. It is *Tinapayan Festival Bakeshoppe* until you save another. It cannot be empty.
+- **Address**: printed under the name. It can hold anything that fits on one line, such as an address and a phone number.
+- **Logo**: press **Choose…** to select a PNG or JPEG picture of at most 512 KB. It is printed at the heading's left, at most 16 mm tall. **Remove** takes it away.
+
+Each takes effect when you press **Save**. Another computer shows the new name the next time someone signs in or unlocks the application there.
+
+The heading is at the top of each product's pages, and of a set's contents page, over a thin rule. Until the company's details are saved for the first time, printouts have no heading. To print the name as it is, press **Save**.
 
 ### Costing
 
@@ -392,13 +404,11 @@ Under them, a line says how much of the paper each page prints on, such as *Prin
 
 **On Each Printout**:
 
-- **Business Name** and **Address Line**: a heading at the top of each product's pages, and of a set's contents page, under a thin rule. The address line can hold anything that fits on one line, such as an address and a phone number. Leave both empty for no heading.
-- **Logo**: press **Choose…** to select a PNG or JPEG picture of at most 512 KB. It is printed at the heading's left, at most 16 mm tall. **Remove** takes it away. Either takes effect when you press **Save**.
 - **Footer Note**: a short line, such as *For internal use only*, printed at the bottom left of every page, opposite the page number. It shows only on paper and in the PDF, not in the preview.
 - **Type Size**: **Compact** (a tenth smaller, more rows on each page), **Normal** or **Large** (a fifth larger, easier to read at arm's length in the kitchen).
 - **Print**: clear what you do not want on the paper. **Cost/g and Unit Cost** is each recipe line's cost per gram and each packaging line's unit cost; the lines' costs and totals still print, and a printout with **Sub-recipe total** selected prints them anyway. **Baker's % and Absolute %** is the recipe's percentage column. **Figure tiles** are Material Cost, Base Cost, Current Price and Markup under each product's title. **Suggested vs. current price** is the table of the suggested price's and the current price's markup, VAT and selling price under the costing.
 
-These settings are kept in the database, so every computer the business prints from uses them. Before they are saved, printouts are A4, portrait, with normal margins and normal type, with no heading or note, and with everything printed.
+These settings are kept in the database, so every computer the business prints from uses them. Before they are saved, printouts are A4, portrait, with normal margins and normal type, with no note, and with everything printed. The heading's name, address and logo are on the [Company](#company) page.
 
 ### Material Categories
 

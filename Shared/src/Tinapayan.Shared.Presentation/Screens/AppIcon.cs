@@ -170,6 +170,9 @@ public enum AppIcon
     /// <summary>Puts the app back as it was installed: Master Reset.</summary>
     Reset,
 
+    /// <summary>The company's name, address and logo: Settings' Company.</summary>
+    Company,
+
     /// <summary>The person signed in: My Account.</summary>
     Account,
 

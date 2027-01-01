@@ -24,7 +24,7 @@ public class SettingsDialogTests
     }
 
     [Test]
-    public async Task It_lists_the_pages_by_group_and_opens_on_Costing()
+    public async Task It_lists_the_pages_by_group_and_opens_on_Company()
     {
         await using var context = NewContext();
         var sections = context.Services.GetRequiredService<SettingsSections>();
@@ -32,9 +32,9 @@ public class SettingsDialogTests
 
         await dialog.InvokeAsync(() => sections.Open());
 
-        await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab.active").TextContent.Should().Be("Costing"));
+        await dialog.WaitForAssertionAsync(() => dialog.Find(".settings-tab.active").TextContent.Should().Be("Company"));
         dialog.FindAll(".settings-group, .settings-tab").Select(line => line.TextContent).Should().Equal(
-            "Business", "Costing", "Printing",
+            "Business", "Company", "Costing", "Printing",
             "Lists", "Material Categories", "Product Categories", "Product Tags", "Recipe Roles", "Units of Measure",
             "Personal", "Keyboard",
             "Connections", "TinapayanMMS",
@@ -51,6 +51,7 @@ public class SettingsDialogTests
 
         foreach (var (page, text) in new (SettingsPage, string)[]
                  {
+                     (SettingsPages.Company, "Company Details"),
                      (SettingsPages.Costing, "Every Product's Price"),
                      (SettingsPages.Printing, "On Each Printout"),
                      (SettingsPages.Keyboard, "Vim keys"),

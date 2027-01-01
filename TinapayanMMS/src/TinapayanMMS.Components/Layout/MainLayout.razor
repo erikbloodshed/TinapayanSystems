@@ -10,6 +10,8 @@
 @inject SettingsSections Settings
 @inject Confirmations Confirmations
 @inject Prompts Prompts
+@inject PrintPage PageSetup
+@inject IChangeNotices Changes
 @inject IServerLink Server
 @inject PrintPreviews Previews
 @inject SignInState SignIn
@@ -103,6 +105,8 @@
         Server.SessionEnded += OnSessionEnded;
         SignIn.SwitchedUser += OnSwitchedUser;
         Resets.Announced += OnReset;
+        Changes.Changed += OnServerChange;
+        Changes.Reconnected += ReadCompanySoon;
 
         // No move to another address while locked: Back, Forward, a mouse's back button, a link.
         _navigationGuard = Navigation.RegisterLocationChangingHandler(context =>
@@ -116,7 +120,29 @@
         });
 
         WatchIdleAsync(_stopping.Token).Forget(Logger);
+        if (!_locked)
+        {
+            ReadCompanyAsync().Forget(Logger);
+        }
     }
+
+    // The company's name for the window's title (MainWindowState), as another PC may have changed it. Read once signed in, when the
+    // server answers it, and again as it says they were saved or the line to it is back, a change possibly missed meanwhile.
+    private async Task ReadCompanyAsync()
+    {
+        await PageSetup.RefreshAsync(_stopping.Token);
+    }
+
+    private void OnServerChange(ChangeArea area, long id)
+    {
+        if (area == ChangeArea.PrintSettings)
+        {
+            ReadCompanySoon();
+        }
+    }
+
+    // While it's locked, signing in reads it.
+    private void ReadCompanySoon() => InvokeAsync(() => _locked ? Task.CompletedTask : ReadCompanyAsync()).Forget(Logger);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -163,6 +189,10 @@
             Confirmations.Dismiss();
             Prompts.Answer(null);
         }
+        else
+        {
+            ReadCompanyAsync().Forget(Logger);
+        }
 
         _redraws.Request();
     }).Forget(Logger);
@@ -195,6 +225,8 @@
         Server.SessionEnded -= OnSessionEnded;
         SignIn.SwitchedUser -= OnSwitchedUser;
         Resets.Announced -= OnReset;
+        Changes.Changed -= OnServerChange;
+        Changes.Reconnected -= ReadCompanySoon;
         _navigationGuard?.Dispose();
         await _activity.StopAsync();
         _self?.Dispose();

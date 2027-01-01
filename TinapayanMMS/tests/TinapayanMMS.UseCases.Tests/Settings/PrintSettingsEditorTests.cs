@@ -39,7 +39,7 @@ public class PrintSettingsEditorTests(DatabaseFixture fixture) : PersistenceTest
         after.Logo.Should().Equal(Png);
         await clerkSaving.Should().ThrowAsync<NoRightException>();
         await notAPicture.Should().ThrowAsync<BusinessRuleException>().WithMessage("A logo must be a PNG or JPEG picture.");
-        await tooLong.Should().ThrowAsync<BusinessRuleException>().WithMessage($"The business's name can be at most {PrintRules.MaxBusinessNameLength} characters.");
+        await tooLong.Should().ThrowAsync<BusinessRuleException>().WithMessage($"The company name can be at most {PrintRules.MaxBusinessNameLength} characters.");
         keeper.GetRequiredService<RecordedChanges>().Published.Should().Equal((ChangeArea.PrintSettings, 1L));
     }
 }

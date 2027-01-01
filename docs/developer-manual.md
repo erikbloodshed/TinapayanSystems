@@ -232,6 +232,7 @@ The pages are built from the components in [Tinapayan.Shared.Components](../Shar
 | `MenuButton` | A button that drops a short list of commands | Closes its list once one is clicked. The arrow keys, Home and End move through its buttons, from the button or the list as Enter leaves it (`app.js`; Syncfusion's own keys reach only the items it draws itself). `AppendTo` draws the list inside an element of the page rather than the body; `Label` names a button whose face is only a glyph. |
 | `FormRow` | A label on the left of its field, in a stacked form | Lines the labels up. |
 | `SaveButton` | A screen's Save, and a page of Settings' (`SettingsSaveBar` has one) | A `CommandButton` with the Save icon, which Ctrl+S presses while it's on show (see above). Its tooltip says the key. A row's own Save takes a `ScreenCommand` kept for the row, so it can't run twice at once (TinapayanBMS's Staff). |
+| `CompanyPage<TState>` | Settings → Company: the company's name, address and logo (docs/adr/0022-the-company-has-a-page-of-its-own.md) | `TState` is the app's own `CompanyState`, over `CompanyFormState`: it says where they are kept, what a logo may be, and the name there is until one is saved. The window's own title follows through `IAppWindow.SetTitle` |
 | `UndoKeys` | A record screen | Ctrl+Z and Ctrl+Y (see above). |
 | `Icon`, `AppIcons` | Icons | One of the app's icons; the Bootstrap icon each `AppIcon` is drawn with. |
 

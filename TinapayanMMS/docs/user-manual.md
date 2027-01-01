@@ -107,7 +107,7 @@ TinapayanRMS and TinapayanSMS:
 
 | Group | Pages |
 |---|---|
-| **Business** | Stock and Purchasing, Printing |
+| **Business** | Company, Stock and Purchasing, Printing |
 | **Lists** | Categories, Departments, Locations, Taxing Schemes, Units of Measure |
 | **Personal** | My Account, Keyboard |
 | **Connections** | Connected Applications*, Server Certificate* |
@@ -125,6 +125,17 @@ Close Settings with its **✕** at the top right. **Esc** does not close it, so 
 
 **The lists** are tables you type into: type into any cell, or into the last row to add one, then **Save**. **Remove** takes the selected row out,
 and Save deletes it.
+
+### Company
+
+The company's details, kept with the business's data, the same on every computer. Saving needs the right to edit Settings.
+
+- **Company Name**: the name in the application's title bar and on the Windows taskbar, and at the top of each printout. It is
+  *Tinapayan Festival Bakeshoppe* until you save another. It cannot be empty.
+- **Address**: printed under the name, on one line.
+- **Logo**: **Choose…** a PNG or JPEG picture, at most 512 KB, printed beside them. **Remove** takes it away.
+
+Each takes effect when you press **Save**, on the other computers too.
 
 ### Stock and Purchasing
 
@@ -158,9 +169,8 @@ right to edit Settings.
 
 - **Paper**: A4, Letter (short), Long (8.5 × 13 in) or Legal; **Orientation**, portrait or landscape; **Margins**, normal,
   narrow or wide. Under them it says how much of the paper each page prints on. Choose the same paper in the print window.
-- **On Each Printout**: the **Business Name** and an **Address Line** at the top of each printout (left empty, the business's
-  name as the window's title has it), a **Logo** beside them (**Choose…** a PNG or JPEG picture, at most 512 KB), a **Note
-  at the Foot** of every page, and the **Type Size**.
+- **On Each Printout**: a **Footer Note** at the foot of every page, and the **Type Size**. The name, address and logo at the
+  top are on the **Company** page.
 
 ### Categories
 

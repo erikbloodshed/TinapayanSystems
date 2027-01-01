@@ -21,7 +21,7 @@ public sealed class PrintSettings
 
     public PageMargins Margins { get; set; } = PageMargins.Normal;
 
-    /// <summary>The business's name, at the top of each printout; null for the app's own (the window's title, before its dash).</summary>
+    /// <summary>The business's name, at the top of each printout; null for the one there is until one is saved (MainWindowState.DefaultCompanyName).</summary>
     public string? BusinessName { get; set; }
 
     /// <summary>A line under the name: an address, a phone number; null for none.</summary>

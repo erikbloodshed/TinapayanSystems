@@ -150,6 +150,7 @@ public static class ServiceRegistration
         services.AddScoped<CostingDefaultsState>();
         services.AddScoped<SecurityState>();
         services.AddScoped<PrintingState>();
+        services.AddScoped<CompanyState>();
 
         // Whether the window is locked, one for the process, so the page loading again after a restore keeps it; the
         // sign-in panel's state is the page's.

@@ -1,3 +1,4 @@
+using Tinapayan.Shared.Core.Interfaces;
 using Tinapayan.Shared.Windows;
 using TinapayanMMS.Components;
 using TinapayanMMS.Presentation.App;
@@ -10,7 +11,9 @@ public sealed class App(IServiceProvider services) : Application
     protected override Window CreateWindow(IActivationState? activationState)
     {
         // The window's title, which the taskbar and Alt+Tab show; the page's title bar shows its heading instead.
-        var window = new Window(new MainPage(typeof(Routes))) { Title = new MainWindowState().Title };
+        // With the company's name as this PC last had it: the title bar gives the window the one saved (IAppWindow.SetTitle).
+        var title = new MainWindowState(services.GetRequiredService<IViewStateStore>()).Title;
+        var window = new Window(new MainPage(typeof(Routes))) { Title = title };
 
         // The window closing ends the app, as Windows ending the session does (WindowsWindow).
         window.Destroying += (_, _) => AppStartAndEnd.End(services);

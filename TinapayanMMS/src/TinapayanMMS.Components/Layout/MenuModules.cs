@@ -70,6 +70,7 @@ public static class MenuModules
         new("Settings", AppIcon.Settings,
         [
             [
+                MenuEntry.Setting(SettingsPages.Company, AppIcon.Company),
                 MenuEntry.Setting(SettingsPages.StockAndPurchasing, AppIcon.StockControl),
                 MenuEntry.Setting(SettingsPages.Printing, AppIcon.Print),
                 MenuEntry.Setting(SettingsPages.MyAccount, AppIcon.Account),

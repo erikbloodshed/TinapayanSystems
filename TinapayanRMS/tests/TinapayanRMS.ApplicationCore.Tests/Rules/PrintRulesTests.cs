@@ -83,7 +83,7 @@ public class PrintRulesTests
         var name = () => PrintRules.EnsureValid(new PrintSettings { BusinessName = new string('a', 101) });
         var note = () => PrintRules.EnsureValid(new PrintSettings { FooterNote = new string('a', 151) });
 
-        name.Should().Throw<BusinessRuleException>().WithMessage("The business's name can be at most 100 characters.");
+        name.Should().Throw<BusinessRuleException>().WithMessage("The company name can be at most 100 characters.");
         note.Should().Throw<BusinessRuleException>().WithMessage("The note at the foot of each page can be at most 150 characters.");
     }
 

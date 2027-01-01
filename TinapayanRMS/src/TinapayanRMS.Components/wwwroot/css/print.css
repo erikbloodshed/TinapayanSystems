@@ -100,7 +100,7 @@
     margin-bottom: 10px;
 }
 
-/* The business's heading at the top of each part (Settings → Printing): its logo, then its name over its address line, over
+/* The business's heading at the top of each part (Settings → Company): its logo, then its name over its address line, over
    a rule. */
 .print-business {
     display: flex;
@@ -182,23 +182,7 @@
     display: none;
 }
 
-/* Settings → Printing's logo, beside its buttons, and its tick boxes, one under another. */
-.print-logo-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.print-logo-row > .caption {
-    margin: 0;
-}
-
-.print-logo-preview {
-    max-height: 40px;
-    max-width: 120px;
-    object-fit: contain;
-}
-
+/* Settings → Printing's tick boxes, one under another. */
 .print-parts {
     display: flex;
     flex-direction: column;

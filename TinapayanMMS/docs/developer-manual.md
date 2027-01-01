@@ -284,7 +284,7 @@ link from a kept table to an emptied one stops the reset. `MasterResetTests` fil
 with the address it opens at; `QuickFindState.Match` ranks them as TinapayanRMS's Find does. **Printouts** are built in
 Presentation (`FormPrintouts`, one per form, from the form as it shows; `ReportFiles.Printout` for a report, as its table shows)
 as a `Printout`, which `PrintDocument` lays out on Settings → Printing's page (`PrintPage`, read again each time the Print
-dialog opens: the paper, its margins, the business's heading and logo, the note at each page's foot, the type) and app.js
+dialog opens: the paper, its margins, the heading and logo Settings → Company has, the note at each page's foot, the type) and app.js
 breaks into pages; `PrintPreviews` opens the Print
 dialog, and `FormPrints` says what a form offers, for its Print button and the Vim keys' `:print`. A record view passes
 `:revert` and `:print` to the form it shows (`IRevertScreen`, `IShownForm`).

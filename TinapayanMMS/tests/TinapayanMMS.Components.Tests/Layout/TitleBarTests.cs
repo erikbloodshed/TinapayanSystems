@@ -6,6 +6,7 @@ using Tinapayan.Shared.Components.Workspace;
 using Tinapayan.Shared.Testing.Components;
 using TinapayanMMS.Components.Layout;
 using TinapayanMMS.Components.Tests.Fixtures;
+using TinapayanMMS.Presentation.App;
 
 namespace TinapayanMMS.Components.Tests.Layout;
 
@@ -26,6 +27,20 @@ public class TitleBarTests
         bar.Find(".app-heading").TextContent.Should().Be("TINAPAYAN FESTIVAL BAKESHOPPE — MATERIALS MANAGEMENT");
         bar.FindAll("button").Select(b => b.GetAttribute("aria-label")).Should().Equal(
             "Find", "Lock", "Minimize", "Maximize", "Close");
+    }
+
+    [Test]
+    public async Task The_company_name_saved_shows_in_the_heading_and_is_the_windows_own_title()
+    {
+        await using var context = AppServices.NewContext().RenderingAsTheWebView();
+        var window = context.Services.GetRequiredService<FakeAppWindow>();
+        var bar = context.Render<TitleBar>();
+        window.Title.Should().StartWith("Tinapayan Festival Bakeshoppe — ");
+
+        await bar.InvokeAsync(() => context.Services.GetRequiredService<MainWindowState>().CompanyName = "Riverside Bakery");
+
+        await bar.WaitForAssertionAsync(() => bar.Find(".app-heading").TextContent.Should().Be("RIVERSIDE BAKERY — MATERIALS MANAGEMENT"));
+        window.Title.Should().StartWith("Riverside Bakery — ");
     }
 
     [Test]
