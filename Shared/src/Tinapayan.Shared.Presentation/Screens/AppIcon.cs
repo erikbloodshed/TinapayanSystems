@@ -19,6 +19,10 @@ public enum AppIcon
     Edit,
     Rename,
     Calculate,
+
+    /// <summary>Switches the costs shown between buffered and unbuffered.</summary>
+    CostBasis,
+    UnitsOfMeasure,
     Copy,
     Link,
     Unlink,

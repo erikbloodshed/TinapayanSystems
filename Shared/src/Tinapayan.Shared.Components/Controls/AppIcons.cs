@@ -23,6 +23,8 @@ public static class AppIcons
         AppIcon.Edit => "pencil",
         AppIcon.Rename => "input-cursor-text",
         AppIcon.Calculate => "calculator",
+        AppIcon.CostBasis => "toggles",
+        AppIcon.UnitsOfMeasure => "rulers",
         AppIcon.Copy => "copy",
         AppIcon.Link => "link-45deg",
         // The set has no broken link.

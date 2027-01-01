@@ -32,7 +32,7 @@ public static class MenuModules
             ],
             [
                 MenuEntry.Setting(SettingsPages.MaterialCategories, AppIcon.Folder),
-                MenuEntry.Setting(SettingsPages.UnitsOfMeasure, AppIcon.Calculate),
+                MenuEntry.Setting(SettingsPages.UnitsOfMeasure, AppIcon.UnitsOfMeasure),
             ],
         ]),
         new("Recipes", AppIcon.ProductList,
