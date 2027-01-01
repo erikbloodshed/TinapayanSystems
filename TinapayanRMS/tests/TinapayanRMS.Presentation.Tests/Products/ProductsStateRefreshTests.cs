@@ -2310,7 +2310,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
     {
         var breadsCategoryId = await AddProductCategoryAsync("Breads");
         var breadsId = await AddFolderAsync("Breads");
-        var cakesId = await AddFolderAsync("Cakes", ProductStage.Production);
+        var cakesId = await AddFolderAsync("Cakes");
         var mamonId = await SaveProductInAsync("Mamon", breadsId, breadsCategoryId);
         var state = CreateState();
         await state.LoadCommand.ExecuteAsync();
@@ -2325,7 +2325,6 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         await using (var dbContext = CreateDbContext())
         {
             var saved = await dbContext.Products.SingleAsync(Cancellation);
-            saved.Stage.Should().Be(ProductStage.Production);
             saved.FolderId.Should().Be(cakesId);
             saved.CategoryId.Should().Be(breadsCategoryId, "a folder isn't a category");
             saved.Name.Should().Be("Mamon", "the move saves nothing typed into the form");
@@ -2335,7 +2334,7 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         state.View.List.ProductTree.Folder(cakesId)!.Children.Should().ContainSingle().Which.Should().BeSameAs(leaf);
         state.View.List.ProductTree.Folder(breadsId)!.Children.Should().BeEmpty();
         state.View.List.SelectedTreeNode.Should().BeSameAs(leaf);
-        state.SelectedProduct!.Stage.Should().Be(ProductStage.Production, "the selection is the product as it's saved now");
+        state.SelectedProduct!.FolderId.Should().Be(cakesId, "the selection is the product as it's saved now");
         state.EditingCategory!.Name.Should().Be("Breads", "the Category picker stays as it was");
         state.EditingName.Should().Be("Mamon Special", "what's typed into the form stays");
         state.History.IsDirty.Should().BeTrue("the new name is still to be saved");
@@ -2360,13 +2359,12 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         TypeName(state, "Mamon Special");
 
         var ensaymada = state.Products.Single(p => p.Id == ensaymadaId);
-        var production = state.View.List.ProductTree.StageFolder(ProductStage.Production);
-        var move = ProductTree.MoveTo(production, ensaymada);
+        var tree = state.View.List.ProductTree;
+        var move = ProductTree.MoveTo(tree.Top, ensaymada);
         await state.View.List.MoveProductsCommand.ExecuteAsync([move!]);
 
         state.ErrorMessage.Should().BeNull();
-        production.Children.Should().ContainSingle()
-            .Which.Should().BeSameAs(state.View.List.ProductTree.Find(ensaymadaId), "dropped on the stage's folder, it goes to the top of the stage");
+        tree.Top.Products.Should().Equal([tree.Find(ensaymadaId)!], "it goes to the top of the list");
         state.SelectedProduct!.Id.Should().Be(mamonId);
         state.View.List.SelectedTreeNode.Should().BeSameAs(state.View.List.ProductTree.Find(mamonId));
         state.EditingName.Should().Be("Mamon Special");
@@ -2517,11 +2515,10 @@ public class ProductsStateRefreshTests(DatabaseFixture fixture) : PersistenceTes
         (await dbContext.Products.CountAsync(Cancellation)).Should().Be(1);
     });
 
-    /// <summary>A product with nothing but its name and category, saved through the repository, which files it in Innovation.</summary>
-    /// <summary>A folder of the Products list, at the top of <paramref name="stage"/> (Innovation, as a product saved here is).</summary>
-    private async Task<int> AddFolderAsync(string name, ProductStage stage = ProductStage.Innovation)
+    /// <summary>A folder at the top of the Products list.</summary>
+    private async Task<int> AddFolderAsync(string name)
     {
-        var folder = new ProductFolder { Name = name, Stage = stage };
+        var folder = new ProductFolder { Name = name };
         await new ProductFolderRepository(CreateDbContextFactory()).AddAsync(folder, Cancellation);
         return folder.Id;
     }

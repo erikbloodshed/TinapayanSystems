@@ -1,6 +1,5 @@
 using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 
 namespace TinapayanRMS.ApplicationCore.Rules;
 
@@ -13,8 +12,11 @@ public static class ProductFolderRules
 {
     public const int MaxNameLength = 100;
 
-    /// <summary>What separates the folders of a path: "Production › Breads › Holiday".</summary>
+    /// <summary>What separates the folders of a path: "Breads › Holiday".</summary>
     public const string PathSeparator = " › ";
+
+    /// <summary>What the top of the list is called where a folder's path would be, as a product loose there has none.</summary>
+    public const string TopTitle = "Products";
 
     /// <summary>
     /// A folder's name as it's saved: without spaces at either end, refused when there's nothing else or it's too long.
@@ -59,7 +61,7 @@ public static class ProductFolderRules
     /// <summary>
     /// Whether going up from <paramref name="folderId"/>, parent by parent, comes round to a folder again: a loop of
     /// parents only an edit outside the app can leave, as the database refuses only a folder that's its own parent. The
-    /// list shows such a folder at the top of its stage (ProductTree), and a printout lists it there (<see cref="InListOrder"/>).
+    /// list shows such a folder at the top (ProductTree), and a printout lists it there (<see cref="InListOrder"/>).
     /// </summary>
     public static bool IsInLoop(IReadOnlyDictionary<int, ProductFolder> byId, int folderId)
     {
@@ -92,7 +94,7 @@ public static class ProductFolderRules
     }
 
     /// <summary>
-    /// The names of the folders from the top of the stage down to <paramref name="folderId"/>, itself last: none for null,
+    /// The names of the folders from the top of the list down to <paramref name="folderId"/>, itself last: none for null,
     /// or for a folder that isn't there.
     /// </summary>
     public static IReadOnlyList<string> PathOf(IEnumerable<ProductFolder> folders, int? folderId)
@@ -111,20 +113,34 @@ public static class ProductFolderRules
         return names;
     }
 
-    /// <summary>Where a folder, or the top of a stage, is, as the list's notices and printouts name it: "Production › Breads › Holiday".</summary>
-    public static string PathTitle(ProductStage stage, IEnumerable<string> folderNames) =>
-        string.Join(PathSeparator, folderNames.Prepend(ProductRules.StageTitle(stage)));
-
-    /// <summary><see cref="PathTitle(ProductStage, IEnumerable{string})"/> for <paramref name="folderId"/> in <paramref name="stage"/>.</summary>
-    public static string PathTitle(IEnumerable<ProductFolder> folders, ProductStage stage, int? folderId) =>
-        PathTitle(stage, PathOf(folders, folderId));
+    /// <summary>
+    /// Where a folder is, as the list's notices, the reports and the printouts name it: "Breads › Holiday";
+    /// <see cref="TopTitle"/> for no names, the top of the list.
+    /// </summary>
+    public static string PathTitle(IReadOnlyCollection<string> folderNames) =>
+        folderNames.Count == 0 ? TopTitle : string.Join(PathSeparator, folderNames);
 
     /// <summary>
-    /// <paramref name="products"/> in the order the list shows them with every folder open: Production's, then
-    /// Innovation's; in each folder, and at the top of each stage, its folders first, each with all it holds, then its own
-    /// products; folders and products by name. A product whose folder isn't among <paramref name="folders"/> is at the top
-    /// of its stage, and a folder whose parents come round in a loop is at the top of its stage, as the list shows it
-    /// (<see cref="IsInLoop"/>), so every product given is listed once. The order a set of products prints in.
+    /// <see cref="PathTitle(IReadOnlyCollection{string})"/> for <paramref name="folderId"/>; the top's for null, or a
+    /// folder that isn't there.
+    /// </summary>
+    public static string PathTitle(IEnumerable<ProductFolder> folders, int? folderId) => PathTitle(PathOf(folders, folderId));
+
+    /// <summary>
+    /// Every folder's <see cref="PathTitle(IEnumerable{ProductFolder}, int?)"/>, each worked out once, for naming where many
+    /// products are: a report's or a set of printouts' rows.
+    /// </summary>
+    public static Func<int?, string> PathTitles(IReadOnlyCollection<ProductFolder> folders)
+    {
+        var titles = folders.ToDictionary(f => f.Id, f => PathTitle(folders, f.Id));
+        return folderId => folderId is { } id ? titles.GetValueOrDefault(id, TopTitle) : TopTitle;
+    }
+
+    /// <summary>
+    /// <paramref name="products"/> in the order the list shows them with every folder open: at the top, and in each folder, its
+    /// folders first, each with all it holds, then its own products; folders and products by name. A product whose folder
+    /// isn't among <paramref name="folders"/> is at the top, and so is a folder whose parents come round in a loop, as the
+    /// list shows it (<see cref="IsInLoop"/>), so every product given is listed once. The order a set of products prints in.
     /// </summary>
     public static IReadOnlyList<Product> InListOrder(IEnumerable<Product> products, IEnumerable<ProductFolder> folders)
     {
@@ -137,16 +153,12 @@ public static class ProductFolderRules
 
         List<Product> ordered = [];
         HashSet<int> seen = [];
-        foreach (var stage in (ProductStage[])[ProductStage.Production, ProductStage.Innovation])
+        foreach (var folder in ByName(topFolders))
         {
-            foreach (var folder in ByName(topFolders.Where(f => f.Stage == stage)))
-            {
-                Add(folder);
-            }
-
-            ordered.AddRange(ByProductName(productsIn[null].Where(p => p.Stage == stage)));
+            Add(folder);
         }
 
+        ordered.AddRange(ByProductName(productsIn[null]));
         return ordered;
 
         void Add(ProductFolder folder)
@@ -180,7 +192,7 @@ public static class ProductFolderRules
         }
     }
 
-    /// <summary>The refusal of a name another folder beside it has: "Production › Breads already has a folder named Holiday."</summary>
+    /// <summary>The refusal of a name another folder beside it has: "Breads already has a folder named Holiday."</summary>
     public static BusinessRuleException NameTaken(string parentPath, string name) =>
         new($"{parentPath} already has a folder named {name}.");
 

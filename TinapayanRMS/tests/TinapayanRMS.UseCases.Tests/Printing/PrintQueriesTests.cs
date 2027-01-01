@@ -22,13 +22,13 @@ public class PrintQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         var deletedId = await AddProductAsync("Old Monay");
         await new ProductRepository(CreateDbContextFactory()).DeleteAsync(deletedId, Cancellation);
         await new ProductCategoryRepository(CreateDbContextFactory()).AddAsync(new ProductCategory { Name = "Breads" }, Cancellation);
-        await new ProductFolderRepository(CreateDbContextFactory()).AddAsync(new ProductFolder { Name = "Christmas", Stage = ProductStage.Production }, Cancellation);
+        await new ProductFolderRepository(CreateDbContextFactory()).AddAsync(new ProductFolder { Name = "Christmas" }, Cancellation);
 
         var lists = await CreateQueries().ReadListsAsync(Cancellation);
 
         lists.Products.Select(p => p.Id).Should().BeEquivalentTo([pandesalId, ensaymadaId], "a deleted product isn't printed");
         lists.Categories.Select(c => c.Name).Should().Contain("Breads");
-        lists.Folders.Should().ContainSingle(f => f.Name == "Christmas" && f.Stage == ProductStage.Production);
+        lists.Folders.Should().ContainSingle(f => f.Name == "Christmas");
     }
 
     [Test]

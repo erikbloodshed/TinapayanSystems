@@ -107,6 +107,51 @@ public sealed class DragTests(EdgeBrowser edge)
     }
 
     [Test]
+    public async Task A_row_dragged_over_the_empty_space_says_what_it_stands_for_and_beside_the_list_nothing()
+    {
+        await using var page = await OpenTreeAsync();
+        await page.EvaluateAsync(
+            """
+            () => {
+                const tree = document.getElementById("tree");
+                tree.dataset.spaceTitle = "Products";
+                tree.style.paddingBottom = "60px";
+                window.dotNetAnswers.Over = id => id === null;
+            }
+            """);
+        var last = await page.MiddleOfAsync("#tree-folder-cakes");
+
+        await page.DragAsync("#tree-product-1", (last.X, last.Y + 40), release: false);
+        await page.Page.WaitForSelectorAsync(".tree-drag-ghost-caption:not([hidden])");
+        (await page.EvaluateAsync<string>("document.querySelector('.tree-drag-ghost-caption').textContent")).Should().Be("→ Move to Products");
+
+        await page.Page.Mouse.MoveAsync(last.X + 500, last.Y + 40);
+        await page.Page.WaitForFunctionAsync("() => document.querySelector('.tree-drag-ghost-caption').hidden");
+        (await page.CallsOfAsync("Over"))[^1].Should().Be("[\"\"]", "beside the list isn't its empty space");
+
+        await page.Page.Mouse.MoveAsync(last.X, last.Y + 40);
+        await page.Page.Mouse.UpAsync();
+        (await page.CallsOfAsync("Drop")).Should().Equal("[null]");
+    }
+
+    /// <summary>A drag let go on the scrollbar, which a hand drifts onto, is no drop on the empty space: it would be a move saved at once.</summary>
+    [Test]
+    public async Task A_row_let_go_on_the_lists_scrollbar_or_above_its_rows_isnt_dropped_on_the_empty_space()
+    {
+        await using var page = await OpenTreeAsync();
+
+        // A border as wide stands in for the scrollbar, which a headless browser doesn't draw: neither is the list's inside.
+        await page.EvaluateAsync("() => document.getElementById('tree').setAttribute('style', 'border-right: 16px solid grey; padding-top: 12px')");
+        var list = await page.EvaluateAsync<double[]>("(() => { const b = document.getElementById('tree').getBoundingClientRect(); return [b.right, b.top]; })()");
+        var row = await page.MiddleOfAsync("#tree-product-1");
+
+        await page.DragAsync("#tree-product-1", ((float)list[0] - 5, row.Y));
+        await page.DragAsync("#tree-product-1", (row.X, (float)list[1] + 4));
+
+        (await page.CallsOfAsync("Drop")).Should().Equal("[\"\"]", "[\"\"]");
+    }
+
+    [Test]
     public async Task Several_rows_dragged_together_show_how_many()
     {
         await using var page = await OpenTreeAsync();

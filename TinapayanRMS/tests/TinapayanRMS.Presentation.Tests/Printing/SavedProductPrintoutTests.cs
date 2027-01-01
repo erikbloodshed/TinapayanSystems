@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
@@ -94,7 +95,7 @@ public class SavedProductPrintoutTests(DatabaseFixture fixture) : PersistenceTes
         await AddPackagingAsync(box.Id, "Gift Box", 12m);
         var party = await AddCompositeAsync("Party Package", (box.Id, 2), (ensaymada.Id, 1));
 
-        var printout = (await CreateReader().ReadAsync(party, Cancellation)).ToPrintout(PrintedAt);
+        var printout = (await CreateReader().ReadAsync(party, Cancellation)).ToPrintout(ProductFolderRules.TopTitle, PrintedAt);
 
         printout.CostUnitCaption.Should().Be("Per unit");
         printout.Sections.Should().BeEmpty();
@@ -115,7 +116,7 @@ public class SavedProductPrintoutTests(DatabaseFixture fixture) : PersistenceTes
             [new NewSubRecipeDraft(toppingRoleId, [(icingId, 500m)], UsageAuthoredField.WeightPerPiece, 100m)],
             []) { Components = [(ensaymada.Id, 2), (cheeseRoll.Id, 1)] });
 
-        var printout = (await CreateReader().ReadAsync(box, Cancellation)).ToPrintout(PrintedAt);
+        var printout = (await CreateReader().ReadAsync(box, Cancellation)).ToPrintout(ProductFolderRules.TopTitle, PrintedAt);
 
         printout.Components.Should().HaveCount(2);
         printout.Sections.Select(s => s.Name).Should().Equal("Topping");
@@ -132,10 +133,10 @@ public class SavedProductPrintoutTests(DatabaseFixture fixture) : PersistenceTes
         var party = await AddCompositeAsync("Party Package", includesComponentPackaging: true, (box.Id, 2), (ensaymada.Id, 1));
         var reader = CreateReader();
 
-        (await reader.ReadAsync(box, Cancellation)).ToPrintout(PrintedAt).Components.Should().Equal(
+        (await reader.ReadAsync(box, Cancellation)).ToPrintout(ProductFolderRules.TopTitle, PrintedAt).Components.Should().Equal(
             new PrintedComponent("Ensaymada", 2, 2.50m, 8m, 1.50m),
             new PrintedComponent("Cheese Roll", 1, 5m, 5m, 0m));
-        (await reader.ReadAsync(party, Cancellation)).ToPrintout(PrintedAt).Costs.Packaging.Should().Be(31.50m);
+        (await reader.ReadAsync(party, Cancellation)).ToPrintout(ProductFolderRules.TopTitle, PrintedAt).Costs.Packaging.Should().Be(31.50m);
     }
 
     [Test]
@@ -144,7 +145,7 @@ public class SavedProductPrintoutTests(DatabaseFixture fixture) : PersistenceTes
         var (ensaymada, cheeseRoll) = await AddTwoProductsAsync();
         var box = await AddCompositeAsync("Pasalubong Box", (ensaymada.Id, 1), (cheeseRoll.Id, 2));
 
-        var printout = (await CreateReader().ReadAsync(box, CostBasis.Unbuffered, Cancellation)).ToPrintout(PrintedAt);
+        var printout = (await CreateReader().ReadAsync(box, CostBasis.Unbuffered, Cancellation)).ToPrintout(ProductFolderRules.TopTitle, PrintedAt);
 
         printout.CostBasis.Should().Be(CostBasis.Unbuffered);
         printout.Components!.Select(c => c.Cost).Should().Equal(2.00m, 8m);
@@ -155,7 +156,7 @@ public class SavedProductPrintoutTests(DatabaseFixture fixture) : PersistenceTes
     {
         var (ensaymada, _) = await AddTwoProductsAsync();
 
-        var printout = (await CreateReader().ReadAsync(ensaymada, CostBasis.Unbuffered, Cancellation)).ToPrintout(PrintedAt);
+        var printout = (await CreateReader().ReadAsync(ensaymada, CostBasis.Unbuffered, Cancellation)).ToPrintout(ProductFolderRules.TopTitle, PrintedAt);
 
         printout.Sections.Single().CostPerPiece.Should().Be(2.00m, "50 g of a 1,000 g batch of flour at 0.04 a gram");
     }

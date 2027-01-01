@@ -46,7 +46,7 @@ public interface IProductQueries
     /// <summary>The product categories.</summary>
     Task<IReadOnlyList<ProductCategory>> ReadCategoriesAsync(CancellationToken cancellationToken);
 
-    /// <summary>The list's folders, every stage's.</summary>
+    /// <summary>The list's folders.</summary>
     Task<IReadOnlyList<ProductFolder>> ReadFoldersAsync(CancellationToken cancellationToken);
 
     /// <summary>Every Made category, which Make In-House Ingredient files the new ingredient in.</summary>

@@ -17,11 +17,13 @@ public static class PriceSimulatorReport
     /// same product built from the same detail (SavedProductReader.Build), so their sections, lines, packaging and products
     /// come in the same order, and only their costs differ.
     /// </summary>
+    /// <param name="folderPath">Its folder in the Products list (ProductFolderRules.PathTitle).</param>
     /// <param name="reaching">The price changes that reach the product.</param>
-    public static ProductPrintout Printout(SavedProduct now, SavedProduct simulated, IReadOnlyList<PrintedPriceChange> reaching, DateTime printedAt)
+    public static ProductPrintout Printout(
+        SavedProduct now, SavedProduct simulated, string folderPath, IReadOnlyList<PrintedPriceChange> reaching, DateTime printedAt)
     {
-        var was = now.ToPrintout(printedAt);
-        var printout = simulated.ToPrintout(printedAt);
+        var was = now.ToPrintout(folderPath, printedAt);
+        var printout = simulated.ToPrintout(folderPath, printedAt);
         return printout with
         {
             Sections =

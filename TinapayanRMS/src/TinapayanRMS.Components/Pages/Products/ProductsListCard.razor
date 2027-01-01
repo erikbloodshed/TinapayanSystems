@@ -1,7 +1,7 @@
 @inherits ListCardBase
+@using TinapayanRMS.ApplicationCore.Rules
 @* Products' list: the list's commands as icons, then a search, in the products' names, their categories' or their tags'; the
-   products in a folder for their stage (Production, Innovation), then in the user's own folders, as deep as they go, as
-   in a file explorer; the deleted ones in a Deleted folder at the end; and what the last move did, with Undo. A folder
+   products in the user's own folders, as deep as they go, as in a file explorer; the deleted ones in a Deleted folder at the end; and what the last move did, with Undo. A folder
    isn't a category: a category search finds its products wherever they're filed. Dragging products, or one folder,
    onto a folder moves them there, saved at once, the list scrolling as the pointer nears its top or bottom; so do Cut
    (Ctrl+X) and Paste (Ctrl+V) on a folder, the rows cut faded till then. A deleted product only comes back by Restore,
@@ -44,6 +44,7 @@
                 IsEditing="IsEditing"
                 RenamesOnSecondClick="n => n is ProductLeafNode { IsDeleted: false, IsNew: false }"
                 CanDrop="(dragged, target) => Screen.CanDrop(dragged, target)"
+                SpaceTitle="@ProductFolderRules.TopTitle"
                 OnDrop="(dragged, target) => Screen.DropAsync(dragged, target)"
                 MenuFor="List.TreeMenuFor"
                 Shortcut="List.TreeShortcut">

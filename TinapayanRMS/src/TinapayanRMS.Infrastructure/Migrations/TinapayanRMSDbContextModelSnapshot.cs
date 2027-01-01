@@ -16,7 +16,7 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214183934_DropSuppliers";
+    public override string LastMigrationId => "20270101013448_StagesToFolders";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -108,7 +108,8 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(30)
                     .HasColumnType("character varying(30)")
                     .HasDefaultValue("Production")
-                    .HasColumnName("new_product_stage");
+                    .HasColumnName("new_product_stage")
+                    .UseCollation("case_insensitive");
 
                 b.Property<decimal>("OverheadPercent")
                     .HasPrecision(18, 4)
@@ -588,7 +589,8 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(30)
                     .HasColumnType("character varying(30)")
                     .HasDefaultValue("Production")
-                    .HasColumnName("stage");
+                    .HasColumnName("stage")
+                    .UseCollation("case_insensitive");
 
                 b.Property<DateTime?>("UpdatedAt")
                     .HasColumnType("timestamp without time zone")
@@ -745,9 +747,12 @@ partial class TinapayanRMSDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Stage")
                     .IsRequired()
+                    .ValueGeneratedOnAdd()
                     .HasMaxLength(30)
                     .HasColumnType("character varying(30)")
-                    .HasColumnName("stage");
+                    .HasDefaultValue("Production")
+                    .HasColumnName("stage")
+                    .UseCollation("case_insensitive");
 
                 b.HasKey("Id")
                     .HasName("pk_product_folders");

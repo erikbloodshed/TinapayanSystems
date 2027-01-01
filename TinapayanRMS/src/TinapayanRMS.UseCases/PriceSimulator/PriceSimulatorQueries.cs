@@ -9,8 +9,9 @@ namespace TinapayanRMS.UseCases.PriceSimulator;
 public interface IPriceSimulatorQueries
 {
     /// <summary>
-    /// Every product as it's saved with what prices it (SavedProductReader), every raw material, every made ingredient's BOM
-    /// line, every brand price, the scenarios saved and the products' tags, read side by side, off the calling thread.
+    /// Every product as it's saved with what prices it (SavedProductReader), every raw material, every made ingredient's
+    /// BOM line, every brand price, the scenarios saved, the products' tags and the Products list's folders, read side by
+    /// side, off the calling thread.
     /// </summary>
     Task<PriceSimulatorRead> ReadAsync(CancellationToken cancellationToken);
 
@@ -32,6 +33,9 @@ public sealed record PriceSimulatorRead(
 
     /// <summary>Which tags each product carries.</summary>
     public IReadOnlyList<ProductTagLink> TagLinks { get; init; } = [];
+
+    /// <summary>The Products list's folders, which the printed report names each product's by.</summary>
+    public IReadOnlyList<ProductFolder> Folders { get; init; } = [];
 }
 
 /// <inheritdoc cref="IPriceSimulatorQueries"/>
@@ -43,7 +47,8 @@ public sealed class PriceSimulatorQueries(
     IIngredientBomLineRepository bomLineRepository,
     IRawMaterialBrandPriceRepository brandPriceRepository,
     IPriceScenarioRepository scenarioRepository,
-    IProductTagRepository tagRepository) : IPriceSimulatorQueries
+    IProductTagRepository tagRepository,
+    IProductFolderRepository folderRepository) : IPriceSimulatorQueries
 {
     // Off the calling thread, as of one moment (IUnitOfWork.ReadSnapshotAsync): one read after another on one connection.
     // Read side by side, each in a moment of its own, a made ingredient saved between the materials and the BOM lines would
@@ -62,6 +67,7 @@ public sealed class PriceSimulatorQueries(
                 {
                     Tags = await tagRepository.GetAllAsync(cancellationToken),
                     TagLinks = await tagRepository.GetLinksAsync(cancellationToken),
+                    Folders = await folderRepository.GetAllAsync(cancellationToken),
                 };
             },
             cancellationToken),

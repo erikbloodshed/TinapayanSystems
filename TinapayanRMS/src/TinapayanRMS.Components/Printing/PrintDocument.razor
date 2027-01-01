@@ -83,7 +83,7 @@
                     <tbody>
                         @foreach (var product in Set.Products)
                         {
-                            <tr><td>@product.ProductName</td><td>@product.StageTitle › @product.CategoryName</td><td class="n print-contents-page"></td></tr>
+                            <tr><td>@product.ProductName</td><td>@product.FolderPath</td><td class="n print-contents-page"></td></tr>
                         }
                     </tbody>
                 </table>
@@ -334,7 +334,7 @@
     private RenderFragment ProductPart(ProductPrintout printout) => @<text>
         <header class="print-title">
             <h1>@printout.ProductName</h1>
-            <p class="print-muted">@printout.CategoryName · @printout.StageTitle · @printout.CostUnitCaption@BasisSuffix(printout)@(printout.Simulation is not null ? " · Simulated prices" : "")</p>
+            <p class="print-muted">@printout.FiledUnder · @printout.CostUnitCaption@BasisSuffix(printout)@(printout.Simulation is not null ? " · Simulated prices" : "")</p>
             @if (printout.TagNames.Count > 0)
             {
                 <p class="print-small">Tags: @string.Join(", ", printout.TagNames)</p>

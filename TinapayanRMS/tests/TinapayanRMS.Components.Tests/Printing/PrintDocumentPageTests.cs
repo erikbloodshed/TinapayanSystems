@@ -85,6 +85,6 @@ public class PrintDocumentPageTests
         context.Render<PrintDocument>(parameters => parameters.Add(d => d.Set, ProductPrintSet.Of(Printout())));
 
     private static ProductPrintout Printout() => new(
-        "Pandesal", "Breads", "Production", "Per piece", "—", null, new DateTime(2026, 11, 9, 14, 0, 0), [], null,
+        "Pandesal", "Breads", "Products", "Per piece", "—", null, new DateTime(2026, 11, 9, 14, 0, 0), [], null,
         new ProductCostSummary(new ProductCostInputs { Parts = [("Dough", 100m)], MarkupPercent = 30m, VatPercent = 12m }));
 }

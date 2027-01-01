@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
-using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
@@ -77,16 +76,11 @@ public sealed class ProductCloner(IDbContextFactory<TinapayanRMSDbContext> dbCon
         var sourceBulkSetId = sourceLinks.FirstOrDefault(l => l.IsBulk)?.LinkedSubRecipeId;
         var costing = await dbContext.CostingParameters.AsNoTracking().FirstOrDefaultAsync(c => c.ProductId == sourceProductId, cancellationToken);
 
-        // Not the source's stage: a clone is a new product, so it starts in Innovation, in the folder at the source's
-        // folder's path there (Production › Breads's clone in Innovation › Breads), made if it isn't there.
-        var folders = await dbContext.ProductFolders.AsNoTracking().ToListAsync(cancellationToken);
-        var folderId = await ProductFolderRepository.EnsurePathAsync(
-            dbContext, ProductStage.Innovation, ProductFolderRules.PathOf(folders, source.FolderId), [], cancellationToken);
+        // Beside its source, as a copy made in a file explorer is.
         var newProduct = new Product
         {
             Name = newProductName,
-            Stage = ProductStage.Innovation,
-            FolderId = folderId,
+            FolderId = source.FolderId,
             Description = source.Description,
             CategoryId = source.CategoryId,
             QuantityRequired = source.QuantityRequired,

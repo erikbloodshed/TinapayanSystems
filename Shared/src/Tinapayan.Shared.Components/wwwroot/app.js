@@ -1070,15 +1070,15 @@ window.tinapayan = {
     // Dragging a list's rows onto a folder (FolderTree): by the pointer, as a table's lines are (watchLineDrag), not the
     // browser's own drag and drop, which the Windows web view doesn't hand back to the page, and under which the list
     // never scrolled. A press on a row marked data-drag, moved a few pixels, drags it with the rows picked (the tree says
-    // which: Start); the row under the pointer is told to the tree as it changes (Over, its element's id, or null over the
-    // list's empty space), and the release there drops on it (Drop). Near the top or bottom of the list, it scrolls, so a
+    // which: Start); the row under the pointer is told to the tree as it changes (Over, its element's id, null over the
+    // list's empty space, or "" beside the list or on its scrollbar), and the release there drops on it (Drop). Near the top or bottom of the list, it scrolls, so a
     // folder far below can be reached; the row under the pointer is told again as it scrolls past. A release beside the
     // list, Escape or a lost pointer drops nothing (Cancel). A press let go where the list never saw it (beside the list,
     // the pointer gone before it had moved over it) drags nothing afterwards: the pointer coming back with no button down
     // ends it, and so does the next press. The click a release makes on the row is swallowed, so a drop
     // doesn't pick or open it too. While it drags, a see-through copy of the row follows the pointer, as File Explorer's
     // does: its icon and name, how many rows go with it when there are several, and "Move to Cakes" under it while it's over
-    // a row they can drop on. Returns an object whose dispose() lets go of the list.
+    // a row they can drop on, or the empty space where that's the top of the list (its data-space-title). Returns an object whose dispose() lets go of the list.
     watchTreeDrag(tree, dotNet) {
         if (!tree) {
             return { dispose() { } };
@@ -1093,13 +1093,24 @@ window.tinapayan = {
             return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
         };
 
-        // The row under the pointer, by its element's id; null over the list's empty space or beside the list.
+        // Under the last row, and not on a scrollbar or the border: a drop let go on those by a hand that drifted isn't
+        // one on the empty space.
+        const isEmptySpace = (x, y) => {
+            const box = tree.getBoundingClientRect();
+            const left = box.left + tree.clientLeft;
+            const top = box.top + tree.clientTop;
+            const rows = tree.querySelectorAll(".tree-row");
+            return x >= left && x < left + tree.clientWidth && y >= top && y < top + tree.clientHeight
+                && (rows.length === 0 || y >= rows[rows.length - 1].getBoundingClientRect().bottom);
+        };
+
+        // The row under the pointer, by its element's id; null over the list's empty space, and "" anywhere else.
         const rowAt = (x, y) => {
             if (!isInside(x, y)) {
-                return null;
+                return "";
             }
             const row = document.elementFromPoint(x, y)?.closest(".tree-row");
-            return row && tree.contains(row) ? row.id : null;
+            return row && tree.contains(row) ? row.id : isEmptySpace(x, y) ? null : "";
         };
 
         // The see-through copy of the row pressed that follows the pointer: made as the drag starts, gone as it ends.
@@ -1149,8 +1160,8 @@ window.tinapayan = {
                 dotNet.invokeMethodAsync("Over", over)
                     .then(can => {
                         // Only for the row it's still over: an answer for one left since says nothing.
-                        if (drag === asked && asked.over === over && can && over) {
-                            asked.ghost.caption.textContent = "→ Move to " + titleOf(over);
+                        if (drag === asked && asked.over === over && can) {
+                            asked.ghost.caption.textContent = "→ Move to " + (over ? titleOf(over) : tree.dataset.spaceTitle);
                             asked.ghost.caption.hidden = false;
                         }
                     })

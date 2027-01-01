@@ -9,8 +9,8 @@ using TinapayanRMS.UseCases.Printing;
 namespace TinapayanRMS.Presentation.Printing;
 
 /// <summary>
-/// What a Print on the Products screen asks the Print dialog to print: the product it has open, a folder of its list (a
-/// stage, or one of the user's folders, with the folders in it), the products picked in the list, or every product. The
+/// What a Print on the Products screen asks the Print dialog to print: the product it has open, a folder of its list
+/// (with the folders in it), the products picked in the list, or every product. The
 /// dialog ticks a set's products in its Print list (PrintDialogState.Pick).
 /// </summary>
 public closed record PrintScope
@@ -20,21 +20,17 @@ public closed record PrintScope
 
     /// <summary>
     /// Which products are in the set, with the <paramref name="folders"/> as they're saved now: any product for All
-    /// products; for a stage's folder, every product in that stage; for one of the user's folders, every product in it and
-    /// in the folders in it, however deep, a folder made in it since it was picked included, wherever it's gone since.
+    /// products; for one of the user's folders, every product in it and in the folders in it, however deep, a folder made
+    /// in it since it was picked included, wherever it's gone since.
     /// </summary>
     public Func<Product, bool> Holds(IEnumerable<ProductFolder> folders) => this switch
     {
         ThisProduct => _ => false,
-        Folder { IsStage: true } stage => product => product.Stage == stage.Stage,
-        Folder { FolderId: { } id } => InFolders(ProductFolderRules.SubtreeIds(folders, id)),
-        Folder => _ => false,
+        Folder folder => InFolders(ProductFolderRules.SubtreeIds(folders, folder.FolderId)),
         Products picked => product => picked.ProductIds.Contains(product.Id),
         AllProducts => _ => true,
     };
 
-    // By the folders alone: a product is always in its folder's stage, so a folder moved to the other stage since it was
-    // picked has its products with it there, where the stage it was picked in would find none.
     private static Func<Product, bool> InFolders(IReadOnlySet<int> folderIds) =>
         product => product.FolderId is { } folderId && folderIds.Contains(folderId);
 
@@ -42,22 +38,20 @@ public closed record PrintScope
     public sealed record ThisProduct : PrintScope;
 
     /// <summary>
-    /// A folder of the list: "Production" for a stage's, "Production › Breads › Holiday" for one of the user's
-    /// (<paramref name="FolderId"/>; null for a stage), which prints with every folder in it (Holds).
+    /// A folder of the list, "Breads › Holiday", which prints with every folder in it (Holds).
     /// </summary>
-    public sealed record Folder(string Path, ProductStage Stage, int? FolderId, bool IsStage) : PrintScope
+    public sealed record Folder(string Path, int FolderId) : PrintScope
     {
         /// <summary>The folder <paramref name="folder"/> shows.</summary>
-        public static Folder Of(ProductFolderNode folder) =>
-            new(ProductTree.PathTitle(folder), folder.Stage, folder.FolderId, folder.IsStage);
+        public static Folder Of(ProductFolderNode folder) => new(ProductTree.PathTitle(folder), folder.FolderId!.Value);
 
         /// <summary>
-        /// The same folder, named and staged as <paramref name="folders"/> have it now: "Production › Breads" once Breads
-        /// has gone to Production. Itself for a stage's folder, or one that's gone.
+        /// The same folder, named as <paramref name="folders"/> have it now: "Loaves › Holiday" once Holiday has gone into
+        /// Loaves. Itself for one that's gone.
         /// </summary>
         public Folder AsNow(IReadOnlyList<ProductFolder> folders) =>
-            FolderId is { } id && folders.FirstOrDefault(f => f.Id == id) is { } now
-                ? this with { Path = ProductFolderRules.PathTitle(folders, now.Stage, id), Stage = now.Stage }
+            folders.Any(f => f.Id == FolderId)
+                ? this with { Path = ProductFolderRules.PathTitle(folders, FolderId) }
                 : this;
 
         public override string? Title => Path;
@@ -501,6 +495,7 @@ public sealed class PrintDialogState : ScreenState
         var ticked = _chosenProductIds.ToHashSet();
         var products = ProductFolderRules.InListOrder(allProducts.Where(p => ticked.Contains(p.Id)), folders);
         var printedAt = DateTime.Now;
+        var folderPathOf = ProductFolderRules.PathTitles(folders);
 
         // At the costs the Products screen shows: buffered, unless it's been switched to unbuffered. Read together, in the
         // same dozen or so queries however many products the set holds.
@@ -509,7 +504,7 @@ public sealed class PrintDialogState : ScreenState
         cancellationToken.ThrowIfCancellationRequested();
         List<ProductPrintout> printouts =
         [
-            .. saved.Select(s => s.ToPrintout(printedAt) with
+            .. saved.Select(s => s.ToPrintout(folderPathOf(s.Product.FolderId), printedAt) with
             {
                 TagNames = [.. _tagsOf[s.Product.Id].Select(id => _tagNames.GetValueOrDefault(id)).OfType<string>().Order(StringComparer.CurrentCultureIgnoreCase)],
             }),

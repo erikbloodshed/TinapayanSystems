@@ -291,11 +291,11 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
     }
 
     /// <summary>
-    /// The product as Save writes it, with <paramref name="id"/> (0 for a new one), filed in <paramref name="stage"/> and
+    /// The product as Save writes it, with <paramref name="id"/> (0 for a new one), filed in
     /// <paramref name="folderId"/> (only a new one's is written: a saved one's changes by moving it in the list), as last
     /// saved at <paramref name="savedVersion"/> when the form took it, so a save made since from another PC refuses this one.
     /// </summary>
-    public Product ToProduct(int id, ProductStage stage, int? folderId, DateTime? savedVersion) => new()
+    public Product ToProduct(int id, int? folderId, DateTime? savedVersion) => new()
     {
         Id = id,
         Name = EditingName.Trim(),
@@ -303,7 +303,6 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
         CategoryId = EditingCategory?.Id,
         QuantityRequired = EditingQuantityRequired,
         CurrentPrice = EditingCurrentPrice,
-        Stage = stage,
         FolderId = folderId,
 
         // A new one's to say; a saved one's is the kind it was saved as, which the form never changes.
@@ -315,13 +314,13 @@ public sealed class ProductDraft : ObservableState, IDisposable, IProductPackagi
     /// <summary>
     /// What Print puts on paper: the product as it stands, its details and the names of its tags among
     /// <paramref name="tags"/>, every section in recipe order, its packaging and its costing, filed in
-    /// <paramref name="stageTitle"/>, last saved <paramref name="lastUpdatedText"/>, with <paramref name="note"/> when that
+    /// <paramref name="folderPath"/>, last saved <paramref name="lastUpdatedText"/>, with <paramref name="note"/> when that
     /// isn't what's saved.
     /// </summary>
-    public ProductPrintout ToPrintout(string stageTitle, string lastUpdatedText, IEnumerable<ProductTag> tags, string? note) => new(
+    public ProductPrintout ToPrintout(string folderPath, string lastUpdatedText, IEnumerable<ProductTag> tags, string? note) => new(
         string.IsNullOrWhiteSpace(EditingName) ? (IsEditingComposite ? "New composite product" : "New product") : EditingName.Trim(),
         EditingCategory?.Name ?? "Uncategorized",
-        stageTitle,
+        folderPath,
         Costing.CostUnitCaption,
         lastUpdatedText,
         note,

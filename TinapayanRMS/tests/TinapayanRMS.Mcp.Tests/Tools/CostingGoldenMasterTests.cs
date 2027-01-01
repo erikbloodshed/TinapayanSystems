@@ -90,6 +90,7 @@ public sealed class CostingGoldenMasterTests(DatabaseFixture fixture)
             new RawMaterialRepository(factory),
             new IngredientBomLineRepository(factory),
             new RawMaterialBrandPriceRepository(factory),
+            new ProductFolderRepository(factory),
             new SavedProductReader(
                 new PackagingLinkRepository(factory),
                 new ProductSubRecipeUsageRepository(factory),

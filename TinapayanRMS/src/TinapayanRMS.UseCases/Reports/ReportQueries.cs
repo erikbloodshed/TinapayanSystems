@@ -9,8 +9,8 @@ namespace TinapayanRMS.UseCases.Reports;
 public interface IReportQueries
 {
     /// <summary>
-    /// Every product as it's saved with what prices it (SavedProductReader), every raw material, every price history entry
-    /// and every made ingredient's BOM line, read side by side, off the calling thread.
+    /// Every product as it's saved with what prices it (SavedProductReader), every raw material, every price history entry,
+    /// every made ingredient's BOM line and the Products list's folders, read side by side, off the calling thread.
     /// </summary>
     Task<ReportsRead> ReadAsync(CancellationToken cancellationToken);
 
@@ -18,13 +18,17 @@ public interface IReportQueries
     Task<IReadOnlyList<ProductVersion>> ReadVersionsAsOfAsync(DateTime asOf, CancellationToken cancellationToken);
 }
 
-/// <summary>What a visit to Reports reads: the products with their details (by product id), the materials, their price history and the BOM lines.</summary>
+/// <summary>
+/// What a visit to Reports reads: the products with their details (by product id), the materials, their price history,
+/// the BOM lines and the Products list's folders.
+/// </summary>
 public sealed record ReportsRead(
     IReadOnlyList<Product> Products,
     IReadOnlyDictionary<int, ProductDetail> Details,
     IReadOnlyList<RawMaterial> Materials,
     IReadOnlyList<RawMaterialPriceHistory> PriceHistory,
-    IReadOnlyList<IngredientBomLine> BomLines);
+    IReadOnlyList<IngredientBomLine> BomLines,
+    IReadOnlyList<ProductFolder> Folders);
 
 /// <inheritdoc cref="IReportQueries"/>
 public sealed class ReportQueries(
@@ -34,6 +38,7 @@ public sealed class ReportQueries(
     IRawMaterialRepository rawMaterialRepository,
     IRawMaterialPriceHistoryRepository priceHistoryRepository,
     IIngredientBomLineRepository bomLineRepository,
+    IProductFolderRepository folderRepository,
     IProductVersionRepository versionRepository) : IReportQueries
 {
     // Off the calling thread, as the screens read their details: the products and their details in the same dozen or so
@@ -50,7 +55,8 @@ public sealed class ReportQueries(
                     details,
                     await rawMaterialRepository.GetAllAsync(cancellationToken),
                     await priceHistoryRepository.GetAllAsync(cancellationToken),
-                    await bomLineRepository.GetAllAsync(cancellationToken));
+                    await bomLineRepository.GetAllAsync(cancellationToken),
+                    await folderRepository.GetAllAsync(cancellationToken));
             },
             cancellationToken),
         cancellationToken);

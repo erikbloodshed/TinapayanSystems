@@ -6,8 +6,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
-using TinapayanRMS.Infrastructure.Configurations;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -138,16 +136,12 @@ public partial class ProductEntityType
 
         var stage = runtimeEntityType.AddProperty(
             "Stage",
-            typeof(ProductStage),
-            propertyInfo: typeof(Product).GetProperty("Stage", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(Product).GetField("<Stage>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            typeof(string),
             valueGenerated: ValueGenerated.OnAdd,
-            maxLength: 30,
-            valueConverter: new ProductStageConverter());
-        stage.SetSentinelFromProviderValue("-1");
+            maxLength: 30);
         stage.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         stage.AddAnnotation("Relational:ColumnName", "stage");
-        stage.AddAnnotation("Relational:DefaultValue", ProductStage.Production);
+        stage.AddAnnotation("Relational:DefaultValue", "Production");
 
         var updatedAt = runtimeEntityType.AddProperty(
             "UpdatedAt",

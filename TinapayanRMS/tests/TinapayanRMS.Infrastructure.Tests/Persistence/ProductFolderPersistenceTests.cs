@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Infrastructure.Tests.Fixtures;
 using TinapayanRMS.Tests.Common.Fixtures;
@@ -11,8 +10,8 @@ using TinapayanRMS.Tests.Common.Fixtures;
 namespace TinapayanRMS.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// The Products list's folders (ProductFolder): made, named, nested, moved and deleted as in a file explorer, each in one
-/// stage with everything in it, a name unique beside it, and never inside itself. Deleting one deletes no product.
+/// The Products list's folders (ProductFolder): made, named, nested, moved and deleted as in a file explorer, a
+/// name unique beside it, and never inside itself. Deleting one deletes no product.
 /// </summary>
 [NotInParallel(DatabaseCollection.D)]
 [ClassDataSource<DatabaseFixture>(Shared = SharedType.Keyed, Key = DatabaseCollection.D)]
@@ -20,16 +19,16 @@ public class ProductFolderPersistenceTests(DatabaseFixture fixture) : Persistenc
 {
     private ProductFolderRepository CreateRepository() => new(CreateDbContextFactory());
 
-    private async Task<int> AddFolderAsync(string name, ProductStage stage = ProductStage.Production, int? parentId = null)
+    private async Task<int> AddFolderAsync(string name, int? parentId = null)
     {
-        var folder = new ProductFolder { Name = name, Stage = stage, ParentId = parentId };
+        var folder = new ProductFolder { Name = name, ParentId = parentId };
         await CreateRepository().AddAsync(folder, Cancellation);
         return folder.Id;
     }
 
-    private Task<int> AddProductInAsync(string name, int? folderId, ProductStage stage = ProductStage.Production) =>
+    private Task<int> AddProductInAsync(string name, int? folderId) =>
         new ProductRepository(CreateDbContextFactory()).SaveAsync(
-            new Product { Name = name, FolderId = folderId, Stage = stage }, recipe: null, packagingLink: null, packagingLines: null, costing: null, Cancellation);
+            new Product { Name = name, FolderId = folderId }, recipe: null, packagingLink: null, packagingLines: null, costing: null, Cancellation);
 
     private async Task<Product> ProductAsync(int id)
     {
@@ -41,17 +40,16 @@ public class ProductFolderPersistenceTests(DatabaseFixture fixture) : Persistenc
         (await CreateRepository().GetAllAsync(Cancellation)).SingleOrDefault(f => f.Id == id);
 
     [Test]
-    public async Task A_folder_is_added_at_the_top_of_a_stage_or_inside_another_in_that_ones_stage_its_name_trimmed()
+    public async Task A_folder_is_added_at_the_top_or_inside_another_its_name_trimmed()
     {
         var breadsId = await AddFolderAsync("  Breads ");
-        var holiday = new ProductFolder { Name = "Holiday", Stage = ProductStage.Innovation, ParentId = breadsId };
+        var holiday = new ProductFolder { Name = "Holiday", ParentId = breadsId };
 
         await CreateRepository().AddAsync(holiday, Cancellation);
 
-        holiday.Stage.Should().Be(ProductStage.Production, "a folder is in its parent's stage");
+        holiday.Id.Should().BePositive();
         var folders = await CreateRepository().GetAllAsync(Cancellation);
-        folders.Select(f => (f.Name, f.Stage, f.ParentId)).Should().Equal(
-            ("Breads", ProductStage.Production, (int?)null), ("Holiday", ProductStage.Production, breadsId));
+        folders.Select(f => (f.Name, f.ParentId)).Should().Equal(("Breads", (int?)null), ("Holiday", breadsId));
     }
 
     [Test]
@@ -60,27 +58,26 @@ public class ProductFolderPersistenceTests(DatabaseFixture fixture) : Persistenc
         var breadsId = await AddFolderAsync("Breads");
 
         var sameCase = () => AddFolderAsync("breads");
-        await sameCase.Should().ThrowAsync<BusinessRuleException>().WithMessage("Production already has a folder named breads.");
+        await sameCase.Should().ThrowAsync<BusinessRuleException>().WithMessage("Products already has a folder named breads.");
 
-        await AddFolderAsync("Breads", ProductStage.Innovation);
         var inside = await AddFolderAsync("Breads", parentId: breadsId);
         var insideAgain = () => AddFolderAsync("BREADS", parentId: breadsId);
-        await insideAgain.Should().ThrowAsync<BusinessRuleException>().WithMessage("Production › Breads already has a folder named BREADS.");
+        await insideAgain.Should().ThrowAsync<BusinessRuleException>().WithMessage("Breads already has a folder named BREADS.");
 
         var empty = () => AddFolderAsync("   ");
         await empty.Should().ThrowAsync<BusinessRuleException>().WithMessage("Every folder needs a name.");
         var orphan = () => AddFolderAsync("Lost", parentId: inside + 999);
         await orphan.Should().ThrowAsync<BusinessRuleException>();
-        (await CreateRepository().GetAllAsync(Cancellation)).Should().HaveCount(3);
+        (await CreateRepository().GetAllAsync(Cancellation)).Should().HaveCount(2);
     }
 
     [Test]
-    public async Task The_database_holds_a_name_unique_at_the_top_of_a_stage_too()
+    public async Task The_database_holds_a_name_unique_at_the_top_too()
     {
         // The repository checks first; the unique index is there for what gets past it, a null parent included.
         await AddFolderAsync("Breads");
         await using var dbContext = CreateDbContext();
-        dbContext.ProductFolders.Add(new ProductFolder { Name = "BREADS", Stage = ProductStage.Production });
+        dbContext.ProductFolders.Add(new ProductFolder { Name = "BREADS" });
 
         var save = () => dbContext.SaveChangesAsync(Cancellation);
 
@@ -97,7 +94,7 @@ public class ProductFolderPersistenceTests(DatabaseFixture fixture) : Persistenc
         await CreateRepository().RenameAsync(breadsId, " Bread ", Cancellation);
         var taken = () => CreateRepository().RenameAsync(breadsId, "cakes", Cancellation);
 
-        await taken.Should().ThrowAsync<BusinessRuleException>().WithMessage("Production already has a folder named cakes.");
+        await taken.Should().ThrowAsync<BusinessRuleException>().WithMessage("Products already has a folder named cakes.");
         (await FolderAsync(breadsId))!.Name.Should().Be("Bread");
         (await ProductAsync(pandesalId)).FolderId.Should().Be(breadsId);
         await CreateRepository().RenameAsync(breadsId, "BREAD", Cancellation);
@@ -105,7 +102,7 @@ public class ProductFolderPersistenceTests(DatabaseFixture fixture) : Persistenc
     }
 
     [Test]
-    public async Task A_move_within_a_stage_moves_the_folder_and_changes_no_product()
+    public async Task A_move_moves_the_folder_and_changes_no_product()
     {
         var clock = new TestClock(new DateTime(2026, 11, 12, 9, 0, 0));
         var breadsId = await AddFolderAsync("Breads");
@@ -113,60 +110,29 @@ public class ProductFolderPersistenceTests(DatabaseFixture fixture) : Persistenc
         var pandesalId = await AddProductInAsync("Pandesal", breadsId);
         var before = (await ProductAsync(pandesalId)).UpdatedAt;
 
-        var restaged = await new ProductFolderRepository(CreateDbContextFactory(clock)).MoveAsync(
-            new ProductFolderMove(breadsId, ProductStage.Production, cakesId), Cancellation);
+        await new ProductFolderRepository(CreateDbContextFactory(clock)).MoveAsync(new ProductFolderMove(breadsId, cakesId), Cancellation);
 
-        restaged.Should().BeEmpty();
         (await FolderAsync(breadsId))!.ParentId.Should().Be(cakesId);
         var pandesal = await ProductAsync(pandesalId);
         (pandesal.FolderId, pandesal.UpdatedAt).Should().Be((breadsId, before));
     }
 
     [Test]
-    public async Task A_move_to_the_other_stage_takes_every_folder_and_product_in_it_deleted_ones_too()
-    {
-        var clock = new TestClock(new DateTime(2026, 11, 12, 9, 0, 0));
-        var breadsId = await AddFolderAsync("Breads");
-        var holidayId = await AddFolderAsync("Holiday", parentId: breadsId);
-        var cakesId = await AddFolderAsync("Cakes");
-        var pandesalId = await AddProductInAsync("Pandesal", breadsId);
-        var bibingkaId = await AddProductInAsync("Bibingka", holidayId);
-        var mamonId = await AddProductInAsync("Mamon", cakesId);
-        await new ProductRepository(CreateDbContextFactory()).DeleteAsync(bibingkaId, Cancellation);
-        clock.Advance(TimeSpan.FromDays(1));
-
-        var restaged = await new ProductFolderRepository(CreateDbContextFactory(clock)).MoveAsync(
-            new ProductFolderMove(breadsId, ProductStage.Innovation, null), Cancellation);
-
-        restaged.Should().BeEquivalentTo([pandesalId, bibingkaId]);
-        (await FolderAsync(breadsId))!.Stage.Should().Be(ProductStage.Innovation);
-        (await FolderAsync(holidayId))!.Should().Match<ProductFolder>(f => f.Stage == ProductStage.Innovation && f.ParentId == breadsId);
-        var pandesal = await ProductAsync(pandesalId);
-        (pandesal.Stage, pandesal.FolderId, pandesal.UpdatedAt).Should().Be((ProductStage.Innovation, breadsId, (DateTime?)clock.Now));
-        (await ProductAsync(bibingkaId)).Stage.Should().Be(ProductStage.Innovation, "a deleted one stays in its folder's stage");
-        (await ProductAsync(mamonId)).Stage.Should().Be(ProductStage.Production, "one in another folder isn't touched");
-        (await FolderAsync(cakesId))!.Stage.Should().Be(ProductStage.Production);
-    }
-
-    [Test]
-    public async Task A_move_inside_itself_onto_a_name_taken_or_into_a_folder_gone_or_of_the_other_stage_is_refused()
+    public async Task A_move_inside_itself_onto_a_name_taken_or_into_a_folder_gone_is_refused()
     {
         var breadsId = await AddFolderAsync("Breads");
         var holidayId = await AddFolderAsync("Holiday", parentId: breadsId);
         var otherHolidayId = await AddFolderAsync("holiday");
-        var trialsId = await AddFolderAsync("Trials", ProductStage.Innovation);
 
-        var intoItself = () => CreateRepository().MoveAsync(new ProductFolderMove(breadsId, ProductStage.Production, breadsId), Cancellation);
-        var intoItsOwn = () => CreateRepository().MoveAsync(new ProductFolderMove(breadsId, ProductStage.Production, holidayId), Cancellation);
-        var nameTaken = () => CreateRepository().MoveAsync(new ProductFolderMove(holidayId, ProductStage.Production, null), Cancellation);
-        var gone = () => CreateRepository().MoveAsync(new ProductFolderMove(holidayId, ProductStage.Production, trialsId + 999), Cancellation);
-        var otherStage = () => CreateRepository().MoveAsync(new ProductFolderMove(holidayId, ProductStage.Production, trialsId), Cancellation);
+        var intoItself = () => CreateRepository().MoveAsync(new ProductFolderMove(breadsId, breadsId), Cancellation);
+        var intoItsOwn = () => CreateRepository().MoveAsync(new ProductFolderMove(breadsId, holidayId), Cancellation);
+        var nameTaken = () => CreateRepository().MoveAsync(new ProductFolderMove(holidayId, null), Cancellation);
+        var gone = () => CreateRepository().MoveAsync(new ProductFolderMove(holidayId, otherHolidayId + 999), Cancellation);
 
         await intoItself.Should().ThrowAsync<BusinessRuleException>().WithMessage("A folder can't go inside itself.");
         await intoItsOwn.Should().ThrowAsync<BusinessRuleException>().WithMessage("A folder can't go inside itself.");
-        await nameTaken.Should().ThrowAsync<BusinessRuleException>().WithMessage("Production already has a folder named Holiday.");
+        await nameTaken.Should().ThrowAsync<BusinessRuleException>().WithMessage("Products already has a folder named Holiday.");
         await gone.Should().ThrowAsync<BusinessRuleException>().WithMessage("The folder to move it to no longer exists.");
-        await otherStage.Should().ThrowAsync<BusinessRuleException>().WithMessage("That folder is in Innovation, not Production.");
         (await FolderAsync(holidayId))!.ParentId.Should().Be(breadsId);
         (await FolderAsync(otherHolidayId))!.ParentId.Should().BeNull();
     }
@@ -189,7 +155,7 @@ public class ProductFolderPersistenceTests(DatabaseFixture fixture) : Persistenc
         (await ProductAsync(oldId)).FolderId.Should().Be(breadsId, "a deleted one too, for its restore");
 
         await CreateRepository().DeleteAsync(breadsId, Cancellation);
-        (await ProductAsync(bibingkaId)).Should().Match<Product>(p => p.FolderId == null && p.Stage == ProductStage.Production && !p.IsDeleted);
+        (await ProductAsync(bibingkaId)).Should().Match<Product>(p => p.FolderId == null && !p.IsDeleted);
         (await FolderAsync(sameNameId))!.ParentId.Should().BeNull();
     }
 
@@ -203,23 +169,9 @@ public class ProductFolderPersistenceTests(DatabaseFixture fixture) : Persistenc
 
         var delete = () => CreateRepository().DeleteAsync(breadsId, Cancellation);
 
-        await delete.Should().ThrowAsync<BusinessRuleException>().WithMessage("Production already has a folder named holiday.");
+        await delete.Should().ThrowAsync<BusinessRuleException>().WithMessage("Products already has a folder named holiday.");
         (await FolderAsync(breadsId)).Should().NotBeNull();
         (await FolderAsync(innerId))!.ParentId.Should().Be(breadsId);
         (await ProductAsync(pandesalId)).FolderId.Should().Be(breadsId);
-    }
-
-    [Test]
-    public async Task DeleteIfEmptyAsync_deletes_the_empty_ones_deepest_first_and_leaves_any_holding_something()
-    {
-        var breadsId = await AddFolderAsync("Breads");
-        var holidayId = await AddFolderAsync("Holiday", parentId: breadsId);
-        var cakesId = await AddFolderAsync("Cakes");
-        var keptId = await AddFolderAsync("Kept");
-        await AddProductInAsync("Mamon", cakesId);
-
-        await CreateRepository().DeleteIfEmptyAsync([breadsId, holidayId, cakesId, keptId + 999], Cancellation);
-
-        (await CreateRepository().GetAllAsync(Cancellation)).Select(f => f.Id).Should().BeEquivalentTo([cakesId, keptId]);
     }
 }

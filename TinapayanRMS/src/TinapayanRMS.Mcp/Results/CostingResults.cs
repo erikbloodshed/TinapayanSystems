@@ -12,7 +12,7 @@ namespace TinapayanRMS.Mcp.Results;
 public sealed record ProductListing(
     string Name,
     string Category,
-    string Stage,
+    string Folder,
     bool IsComposite,
     int QuantityRequired,
     decimal BaseCost,
@@ -22,10 +22,10 @@ public sealed record ProductListing(
     decimal? CurrentMarkupPercent,
     bool IsBelowTargetMarkup)
 {
-    public static ProductListing From(SavedProduct saved) => new(
+    public static ProductListing From(SavedProduct saved, Func<int?, string> folderPathOf) => new(
         saved.Product.Name,
         CategoryOf(saved.Product),
-        ProductRules.StageTitle(saved.Product.Stage),
+        folderPathOf(saved.Product.FolderId),
         saved.Product.IsComposite,
         saved.Product.QuantityRequired,
         saved.Costs.BaseCost,
@@ -42,7 +42,7 @@ public sealed record ProductListing(
 public sealed record ProductCostSheet(
     string Name,
     string Category,
-    string Stage,
+    string Folder,
     bool IsComposite,
     int QuantityRequired,
     string CostBasis,
@@ -55,10 +55,10 @@ public sealed record ProductCostSheet(
     /// <summary>Its bulk packaging: what one bulk pack takes, how many products it holds, and each one's share; null with none.</summary>
     public BulkPackagingCosting? BulkPackaging { get; init; }
 
-    public static ProductCostSheet From(SavedProduct saved) => new(
+    public static ProductCostSheet From(SavedProduct saved, Func<int?, string> folderPathOf) => new(
         saved.Product.Name,
         ProductListing.CategoryOf(saved.Product),
-        ProductRules.StageTitle(saved.Product.Stage),
+        folderPathOf(saved.Product.FolderId),
         saved.Product.IsComposite,
         saved.Product.QuantityRequired,
         saved.CostBasis.ToString(),

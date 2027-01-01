@@ -17,7 +17,7 @@ using TinapayanRMS.UseCases.Products;
 namespace TinapayanRMS.Presentation.Products;
 
 /// <summary>
-/// The Products view: every product in its stage and the user's folders (<see cref="List"/>) beside the form of the one
+/// The Products view: every product in the user's folders (<see cref="List"/>) beside the form of the one
 /// showing. Each product open has a form of its own (<see cref="ProductForm"/>, through <see cref="RecordViewState{TForm, TCheck}.Tabs"/>)
 /// and a tab of the window, so several can be open at once, each with its edits and its undo. What's picked in the list
 /// takes the place of the one showing, once its unsaved changes are dealt with (<see cref="RecordViewState{TForm, TCheck}.OpensInPlace"/>);
@@ -92,7 +92,7 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
         OpenBlank();
     }
 
-    /// <summary>The list: every product in its stage and the user's folders, searched, filtered, its menus, moves and folders.</summary>
+    /// <summary>The list: every product in the user's folders, searched, filtered, its menus, moves and folders.</summary>
     public ProductsList List { get; }
 
     /// <summary>Every product in use (none of the deleted), for the packaging link and clone pickers.</summary>
@@ -106,21 +106,19 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
     private IReadOnlyList<ProductFolder> _folders = [];
     /// <summary>
-    /// The Products list's folders (ProductFolder), in both stages, as last read: the user's own, holding products and other
-    /// folders, apart from the categories. A new product started in one of them goes to its stage with it, should it have
-    /// moved to the other since (ProductForm.TakeFolders), as Save would file it there.
+    /// The Products list's folders (ProductFolder), as last read: the user's own, holding products and other folders,
+    /// apart from the categories. Each form names its new product's by them (ProductForm.TakeFolders).
     /// </summary>
     public IReadOnlyList<ProductFolder> Folders
     {
         get => _folders;
         private set
         {
+            RaiseAndSetIfChanged(ref _folders, value);
             foreach (var tab in Tabs.All)
             {
-                tab.Form.TakeFolders(value);
+                tab.Form.TakeFolders();
             }
-
-            RaiseAndSetIfChanged(ref _folders, value);
         }
     }
 
@@ -623,8 +621,8 @@ public sealed class ProductsState : RecordViewState<ProductForm>, IProductsListH
 
     void IProductsListHost.Pick(Product product) => OpenFromList(product);
 
-    void IProductsListHost.StartNew(ProductStage? stage, int? folderId, bool isComposite) =>
-        OpenDraft(form => form.StartNew(stage, folderId, isComposite));
+    void IProductsListHost.StartNew(int? folderId, bool isComposite) =>
+        OpenDraft(form => form.StartNew(folderId, isComposite));
 
     Task IProductsListHost.SaveNewAsync(string name) => Form?.SaveNewAsync(name) ?? Task.CompletedTask;
 

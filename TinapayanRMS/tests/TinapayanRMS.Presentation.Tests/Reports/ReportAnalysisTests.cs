@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Microsoft.EntityFrameworkCore;
 using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
@@ -17,15 +16,14 @@ namespace TinapayanRMS.Presentation.Tests.Reports;
 public class ReportAnalysisTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     [Test]
-    public Task Cost_drivers_rank_the_purchased_materials_by_what_the_products_in_Production_spend_on_them() => UiThread.RunAsync(async () =>
+    public Task Cost_drivers_rank_the_purchased_materials_by_what_the_products_spend_on_them() => UiThread.RunAsync(async () =>
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var sugarId = await AddIngredientAsync("Sugar", costPerGram: 0.09m);
         var syrupId = await AddMadeIngredientAsync("Syrup", [(sugarId, 1000m)]);
-        var (ensaymadaId, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 900m), (syrupId, 100m)], weightPerPiece: 10m);
+        var (_, _) = await AddProductWithSubRecipeAsync("Ensaymada", doughRoleId, [(flourId, 900m), (syrupId, 100m)], weightPerPiece: 10m);
         var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [(flourId, 1000m)], weightPerPiece: 10m);
-        await SetStageAsync([ensaymadaId, pandesalId], ProductStage.Production);
 
         var rows = await AnalyseCostDriversAsync();
 
@@ -39,13 +37,15 @@ public class ReportAnalysisTests(DatabaseFixture fixture) : PersistenceTestBase(
     });
 
     [Test]
-    public Task Cost_drivers_leave_out_products_not_in_Production() => UiThread.RunAsync(async () =>
+    public Task Cost_drivers_leave_out_deleted_products() => UiThread.RunAsync(async () =>
     {
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
-        await AddProductWithSubRecipeAsync("Test Bun", doughRoleId, [(flourId, 1000m)], weightPerPiece: 10m);
+        var (testBunId, _) = await AddProductWithSubRecipeAsync("Test Bun", doughRoleId, [(flourId, 1000m)], weightPerPiece: 10m);
+        (await AnalyseCostDriversAsync()).Should().ContainSingle();
+        await new ProductRepository(CreateDbContextFactory()).DeleteAsync(testBunId, Cancellation);
 
-        (await AnalyseCostDriversAsync()).Should().BeEmpty("a product still in Innovation isn't counted");
+        (await AnalyseCostDriversAsync()).Should().BeEmpty("a deleted product isn't counted");
     });
 
     [Test]
@@ -76,7 +76,7 @@ public class ReportAnalysisTests(DatabaseFixture fixture) : PersistenceTestBase(
 
         var saved = await reader.ReadAllAsync(await products.GetAllAsync(Cancellation), CostBasis.Buffered, Cancellation);
         var versions = (await new ProductVersionRepository(CreateDbContextFactory()).GetLatestAsOfAsync(monthAgo.AddDays(1), Cancellation)).ToDictionary(v => v.ProductId);
-        var row = MarginErosionAnalysis.Analyse(saved, versions).Should().ContainSingle().Subject;
+        var row = MarginErosionAnalysis.Analyse(saved, versions, _ => "Breads").Should().ContainSingle().Subject;
 
         row.ProductName.Should().Be("Pandesal");
         row.BaseCostThen.Should().BeLessThan(row.BaseCostNow);
@@ -92,7 +92,6 @@ public class ReportAnalysisTests(DatabaseFixture fixture) : PersistenceTestBase(
         var doughRoleId = await AddRoleAsync("Dough", sortOrder: 1);
         var flourId = await AddIngredientAsync("Flour", costPerGram: 0.05m);
         var (pandesalId, _) = await AddProductWithSubRecipeAsync("Pandesal", doughRoleId, [(flourId, 1000m)], weightPerPiece: 10m);
-        await SetStageAsync([pandesalId], ProductStage.Production);
         await using (var dbContext = CreateDbContext())
         {
             dbContext.Products.Single(p => p.Id == pandesalId).CurrentPrice = 1m;
@@ -152,17 +151,6 @@ public class ReportAnalysisTests(DatabaseFixture fixture) : PersistenceTestBase(
         var materials = (await new RawMaterialRepository(factory).GetAllAsync(Cancellation)).ToDictionary(m => m.Id);
         var bomLines = await new IngredientBomLineRepository(factory).GetAllAsync(Cancellation);
         return CostDriverAnalysis.Analyse(products, details, materials, [.. bomLines]);
-    }
-
-    private async Task SetStageAsync(IReadOnlyList<int> productIds, ProductStage stage)
-    {
-        await using var dbContext = CreateDbContext();
-        foreach (var product in dbContext.Products.Where(p => productIds.Contains(p.Id)))
-        {
-            product.Stage = stage;
-        }
-
-        await dbContext.SaveChangesAsync(Cancellation);
     }
 
     private SavedProductReader SavedProducts()

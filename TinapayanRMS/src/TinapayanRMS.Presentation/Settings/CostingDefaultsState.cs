@@ -3,15 +3,14 @@ using Tinapayan.Shared.Presentation.Settings;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 using ILogger = Serilog.ILogger;
 using TinapayanRMS.UseCases.Settings;
 
 namespace TinapayanRMS.Presentation.Settings;
 
 /// <summary>
-/// Settings' Costing page: the stage New files a new product in, the labor, overhead, administrative,
-/// markup and VAT percentages its costing starts with, the Cost Buffer % a new raw material starts with
+/// Settings' Costing page: the labor, overhead, administrative, markup and VAT percentages a new
+/// product's costing starts with, the Cost Buffer % a new raw material starts with
 /// (RawMaterialsState), the shop-wide Wastage % every product is priced with, and the Warn Below % every product's
 /// short-of-target flag waits for. Saving the defaults changes no saved product or material, but the wastage reprices every
 /// product. Its second card works every stored cost out again
@@ -20,18 +19,6 @@ namespace TinapayanRMS.Presentation.Settings;
 public sealed class CostingDefaultsState : SettingsFormState
 {
     private readonly ICostingDefaultsEditor _editor;
-
-    /// <summary>What the New Products In picker offers, Production first, each with its folder's title.</summary>
-    public IReadOnlyList<KeyValuePair<ProductStage, string>> Stages { get; } =
-        [.. new[] { ProductStage.Production, ProductStage.Innovation }.Select(s => KeyValuePair.Create(s, ProductRules.StageTitle(s)))];
-
-    private ProductStage _editingNewProductStage = CostingDefaults.DefaultNewProductStage;
-    /// <summary>The stage the Products screen's New files a product in.</summary>
-    public ProductStage EditingNewProductStage
-    {
-        get => _editingNewProductStage;
-        set => RaiseAndSetIfChanged(ref _editingNewProductStage, value);
-    }
 
     private decimal _editingLaborPercent;
     public decimal EditingLaborPercent
@@ -129,13 +116,12 @@ public sealed class CostingDefaultsState : SettingsFormState
     }
 
     protected override object Fields =>
-        (EditingNewProductStage, EditingLaborPercent, EditingOverheadPercent, EditingAdministrativePercent, EditingMarkupPercent,
+        (EditingLaborPercent, EditingOverheadPercent, EditingAdministrativePercent, EditingMarkupPercent,
             EditingVatPercent, EditingWastagePercent, EditingCostBufferPercent, EditingPriceRounding, EditingMarkupFloorPercent);
 
     protected override async Task ReadAsync()
     {
         var defaults = await _editor.GetAsync(CancellationToken.None);
-        EditingNewProductStage = defaults.NewProductStage;
         EditingLaborPercent = defaults.LaborPercent;
         EditingOverheadPercent = defaults.OverheadPercent;
         EditingAdministrativePercent = defaults.AdministrativePercent;
@@ -153,7 +139,6 @@ public sealed class CostingDefaultsState : SettingsFormState
         await _editor.SaveAsync(
             new CostingDefaults
             {
-                NewProductStage = EditingNewProductStage,
                 LaborPercent = EditingLaborPercent,
                 OverheadPercent = EditingOverheadPercent,
                 AdministrativePercent = EditingAdministrativePercent,

@@ -3,6 +3,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Mcp.Results;
@@ -21,6 +22,7 @@ public sealed class CostingTools(
     IRawMaterialRepository rawMaterialRepository,
     IIngredientBomLineRepository bomLineRepository,
     IRawMaterialBrandPriceRepository brandPriceRepository,
+    IProductFolderRepository folderRepository,
     SavedProductReader savedProducts)
 {
     private const string UnbufferedDescription =
@@ -39,7 +41,8 @@ public sealed class CostingTools(
             var products = await productRepository.GetAllAsync(cancellationToken);
             List<Product> matching = [.. products.Where(p => search is null || p.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase))];
             var priced = await savedProducts.ReadAllAsync(matching, BasisOf(unbuffered), cancellationToken);
-            return [.. priced.Select(ProductListing.From)];
+            var folderPathOf = ProductFolderRules.PathTitles(await folderRepository.GetAllAsync(cancellationToken));
+            return [.. priced.Select(p => ProductListing.From(p, folderPathOf))];
         });
 
     [McpServerTool(Name = "get_product_costing", ReadOnly = true, Idempotent = true, OpenWorld = false)]
@@ -54,7 +57,8 @@ public sealed class CostingTools(
         RefusingRulesAsync(async () =>
         {
             var found = Named(await productRepository.GetAllAsync(cancellationToken), p => p.Name, product, "product");
-            return ProductCostSheet.From(await savedProducts.ReadAsync(found, BasisOf(unbuffered), cancellationToken));
+            var folderPathOf = ProductFolderRules.PathTitles(await folderRepository.GetAllAsync(cancellationToken));
+            return ProductCostSheet.From(await savedProducts.ReadAsync(found, BasisOf(unbuffered), cancellationToken), folderPathOf);
         });
 
     [McpServerTool(Name = "simulate_price_changes", ReadOnly = true, Idempotent = true, OpenWorld = false)]

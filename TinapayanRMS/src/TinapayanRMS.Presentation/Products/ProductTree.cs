@@ -6,18 +6,14 @@ using Tinapayan.Shared.Presentation.Trees;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 
 namespace TinapayanRMS.Presentation.Products;
 
 /// <summary>A row of the Products list's tree (ProductTree): a folder, or a product in one.</summary>
 public closed class ProductTreeNode : ListTreeNode
 {
-    /// <summary>One of the two top-level folders, Production and Innovation, which hold the user's folders.</summary>
-    public abstract bool IsStage { get; }
-
-    /// <summary>A row at the top of the list, shown in bold: a stage's folder, or the Deleted folder.</summary>
-    public virtual bool IsTopLevel => IsStage;
+    /// <summary>The Deleted folder's row, shown in bold, as it's the list's own and none of the user's.</summary>
+    public virtual bool IsTopLevel => false;
 
     private bool _isBelowTargetMarkup;
     /// <summary>
@@ -43,18 +39,17 @@ public closed class ProductTreeNode : ListTreeNode
 }
 
 /// <summary>
-/// A folder of the Products list: a stage's (Production, Innovation), or one of the user's (ProductFolder) inside a stage
-/// or inside another of theirs, as deep as wanted; or the Deleted folder after the stages, holding the deleted products.
-/// The list finds its rows in <see cref="Children"/>: its folders first, by name, then its products, by name. A product has
-/// no children at all.
+/// A folder of the Products list: one of the user's (ProductFolder), at the top of the list or inside another of theirs, as
+/// deep as wanted; the Deleted folder after them all, holding the deleted products; or the top of the list itself
+/// (<see cref="IsTop"/>), which has no row of its own. The list finds its rows in <see cref="Children"/>: its folders first,
+/// by name, then its products, by name. A product has no children at all.
 /// </summary>
 public sealed class ProductFolderNode : ProductTreeNode, ITreeFolder<ProductTreeNode>
 {
-    private ProductFolderNode(ProductStage stage, int? folderId, bool isStage, string title, bool isDeletedFolder = false, bool isNewFolder = false)
+    private ProductFolderNode(int? folderId, string title, bool isTop = false, bool isDeletedFolder = false, bool isNewFolder = false)
     {
-        _stage = stage;
         FolderId = folderId;
-        IsStage = isStage;
+        IsTop = isTop;
         IsDeletedFolder = isDeletedFolder;
         IsNewFolder = isNewFolder;
         _title = title;
@@ -62,88 +57,76 @@ public sealed class ProductFolderNode : ProductTreeNode, ITreeFolder<ProductTree
     }
 
     /// <summary>
-    /// The row New Folder adds inside <paramref name="parent"/> (a stage's folder or one of the user's) while its name is
+    /// The row New Folder adds inside <paramref name="parent"/> (the top of the list or one of the user's) while its name is
     /// typed into it (ProductTree.BeginNewFolder): no folder yet, until the name typed saves one, and none at all if it's
     /// cancelled.
     /// </summary>
     public static ProductFolderNode NewFolder(ProductFolderNode parent) =>
-        new(parent.Stage, null, isStage: false, NewFolderTitle, isNewFolder: true) { ParentFolder = parent };
+        new(null, NewFolderTitle, isNewFolder: true) { ParentFolder = parent };
 
     public const string NewFolderTitle = "New folder";
 
     /// <summary>The row New Folder adds, named in the list before it's a folder: nothing is dropped on it, and it has no menu.</summary>
     public bool IsNewFolder { get; }
 
-    /// <summary>A stage's folder.</summary>
-    public static ProductFolderNode ForStage(ProductStage stage) => new(stage, null, isStage: true, ProductRules.StageTitle(stage));
+    /// <summary>
+    /// The top of the list, holding the user's folders there and the products loose there; always open, as it has no row.
+    /// </summary>
+    public static ProductFolderNode Top() => new(null, ProductFolderRules.TopTitle, isTop: true) { IsExpanded = true };
 
     /// <summary>One of the user's folders.</summary>
-    public static ProductFolderNode ForFolder(ProductFolder folder) => new(folder.Stage, folder.Id, isStage: false, folder.Name);
+    public static ProductFolderNode ForFolder(ProductFolder folder) => new(folder.Id, folder.Name);
 
     /// <summary>
-    /// The Deleted folder, holding the deleted products by name, whatever their stage and folder, until each is restored
-    /// or deleted permanently. Closed the first time the list shows, as every other folder is open. Its Stage means nothing.
+    /// The Deleted folder, holding the deleted products by name, whatever their folder, until each is restored or
+    /// deleted permanently. Closed the first time the list shows, as every other folder is open.
     /// </summary>
-    public static ProductFolderNode Deleted() => new(default, null, isStage: false, DeletedTitle, isDeletedFolder: true);
+    public static ProductFolderNode Deleted() => new(null, DeletedTitle, isDeletedFolder: true);
 
     public const string DeletedTitle = "Deleted";
 
-    private ProductStage _stage;
-    /// <summary>The stage it's in: a folder moved to the other stage keeps its row, in its new place.</summary>
-    public ProductStage Stage
-    {
-        get => _stage;
-        internal set => RaiseAndSetIfChanged(ref _stage, value);
-    }
-
-    /// <summary>The user's folder (ProductFolder) it shows, or null for a stage's folder, Deleted, and a new folder's row.</summary>
+    /// <summary>
+    /// The user's folder (ProductFolder) it shows, or null for the top of the list, Deleted, and a new folder's row.
+    /// </summary>
     public int? FolderId { get; }
 
-    /// <summary>One of the user's folders: it can be renamed, moved and deleted, as a stage's and Deleted can't.</summary>
+    /// <summary>One of the user's folders: it can be renamed, moved and deleted, as Deleted can't.</summary>
     public bool IsUserFolder => FolderId is not null;
 
-    /// <summary>The folder it's in: its stage's, or another of the user's; null for a stage and for Deleted.</summary>
+    /// <summary>
+    /// The folder it's in: another of the user's, or the top of the list; null for the top itself and for Deleted.
+    /// </summary>
     public ProductFolderNode? ParentFolder { get; internal set; }
 
-    /// <summary>The user's folder it's in, or null at the top of its stage: where a folder made in it, or moved beside it, goes.</summary>
+    /// <summary>
+    /// The user's folder it's in, or null at the top of the list: where a folder made in it, or moved beside it, goes.
+    /// </summary>
     public int? ParentFolderId => ParentFolder?.FolderId;
 
-    public override bool IsStage { get; }
+    /// <summary>
+    /// The top of the list, which the list draws no row for: its rows are the list's own (ProductTree.Roots).
+    /// </summary>
+    public bool IsTop { get; }
 
-    /// <summary>The Deleted folder, after the stages: its products are dragged nowhere and nothing is dropped on it.</summary>
+    /// <summary>The Deleted folder, last in the list: its products are dragged nowhere and nothing is dropped on it.</summary>
     public bool IsDeletedFolder { get; }
 
-    public override bool IsTopLevel => IsStage || IsDeletedFolder;
+    public override bool IsTopLevel => IsDeletedFolder;
 
     /// <summary>
-    /// What names the folder from one run to the next, for remembering whether it was left closed: "Production",
-    /// "Innovation", "Folder/12" for the user's folder 12, and "Deleted".
+    /// What names the folder from one run to the next, for remembering whether it was left closed: "Folder/12"
+    /// for the user's folder 12, and "Deleted".
     /// </summary>
     public string Key =>
         IsDeletedFolder ? DeletedTitle
-        : IsStage ? Stage.ToString()
         : IsNewFolder ? "Folder/New"
         : $"Folder/{FolderId?.ToString(CultureInfo.InvariantCulture)}";
-
-    /// <summary>
-    /// A folder's <see cref="Key"/> as kept before Innovation was renamed on 2026-11-09 ("ResearchAndDevelopment"), as its
-    /// key now ("Innovation"); any other key as it is. Read as kept, Innovation left closed would open again
-    /// (FolderMemory.Read). The category folders' keys kept before folders were the user's own ("Production/12") match no
-    /// folder now, and are forgotten.
-    /// </summary>
-    public static string CurrentFolderKey(string key)
-    {
-        const string former = ProductRules.FormerInnovationName;
-        return key == former ? nameof(ProductStage.Innovation)
-            : key.StartsWith(former + "/", StringComparison.Ordinal) ? nameof(ProductStage.Innovation) + key[former.Length..]
-            : key;
-    }
 
     /// <summary>The products it shows itself, not those in the folders in it.</summary>
     public IEnumerable<ProductLeafNode> Products => Children.OfType<ProductLeafNode>();
 
-    /// <summary>The folders it shows.</summary>
-    public IEnumerable<ProductFolderNode> Folders => Children.OfType<ProductFolderNode>();
+    /// <summary>The folders it shows, without Deleted at the top of the list.</summary>
+    public IEnumerable<ProductFolderNode> Folders => Children.OfType<ProductFolderNode>().Where(f => !f.IsDeletedFolder);
 
     /// <summary>The products it shows, and those every folder in it shows, however deep.</summary>
     public IEnumerable<ProductLeafNode> AllProducts => Products.Concat(Folders.SelectMany(f => f.AllProducts));
@@ -235,8 +218,6 @@ public sealed class ProductLeafNode(Product product) : ProductTreeNode
 
     public override bool IsFolder => false;
 
-    public override bool IsStage => false;
-
     /// <summary>It's in the Deleted folder: it can be restored or deleted permanently, and nothing else.</summary>
     public bool IsDeleted => Product.IsDeleted;
 
@@ -258,11 +239,10 @@ public closed record TreeDrop
 }
 
 /// <summary>
-/// The Products list as a tree, as a file explorer shows folders: a folder for each stage, Production then Innovation,
-/// holding the user's folders (ProductFolder), as deep as they go, and the products filed at the top of the stage; each of
-/// those folders its own folders first, by name, then its products, by name. Then the Deleted folder, holding the deleted
-/// products (by name). Refresh merges rather than rebuilds: every folder and product keeps its node, which the tree's
-/// selection and open folders are tied to, through a rename, a move or a move to the other stage.
+/// The Products list as a tree, as a file explorer shows folders: the user's folders (ProductFolder), as deep as they go,
+/// then the products loose at the top; each of those folders its own folders first, by name, then its products, by name.
+/// Then the Deleted folder, holding the deleted products (by name). Refresh merges rather than rebuilds: every folder and
+/// product keeps its node, which the tree's selection and open folders are tied to, through a rename or a move.
 /// </summary>
 public sealed class ProductTree : IDisposable
 {
@@ -276,7 +256,8 @@ public sealed class ProductTree : IDisposable
 
     /// <summary>
     /// A Refresh with something in it has made the folders, so <see cref="ClosedFolderKeys"/> reads the folders. The
-    /// screen refreshes its tree, empty, as it's made, which doesn't count: disposed before a load, it would keep the stages alone.
+    /// screen refreshes its tree, empty, as it's made, which doesn't count: disposed before a load, it would keep Deleted
+    /// alone.
     /// </summary>
     private bool _isFilled;
 
@@ -287,18 +268,20 @@ public sealed class ProductTree : IDisposable
     public ProductTree(FolderMemory? memory = null)
     {
         _memory = memory ?? new FolderMemory();
-        Stages = [_memory.Track(ProductFolderNode.ForStage(ProductStage.Production)), _memory.Track(ProductFolderNode.ForStage(ProductStage.Innovation))];
         DeletedFolder = _memory.Track(ProductFolderNode.Deleted(), startsOpen: false);
-        Roots = [.. Stages, DeletedFolder];
+        Top.Children.Add(DeletedFolder);
     }
 
-    /// <summary>The list's top-level folders: the two stages, Production first, then Deleted. They're always there.</summary>
-    public IReadOnlyList<ProductFolderNode> Roots { get; }
+    /// <summary>
+    /// The list's top-level rows: the user's folders there, the products loose there, then Deleted, which is always
+    /// there.
+    /// </summary>
+    public ObservableCollection<ProductTreeNode> Roots => Top.Children;
 
-    /// <summary>The two stage folders, Production first.</summary>
-    public IReadOnlyList<ProductFolderNode> Stages { get; }
+    /// <summary>The top of the list, whose rows are <see cref="Roots"/>.</summary>
+    public ProductFolderNode Top { get; } = ProductFolderNode.Top();
 
-    /// <summary>The Deleted folder, after the stages, holding the deleted products.</summary>
+    /// <summary>The Deleted folder, last in the list, holding the deleted products.</summary>
     public ProductFolderNode DeletedFolder { get; }
 
     /// <summary>A folder opened or closed, by a click, a search or Expand All: for remembering them (ClosedFolderKeys).</summary>
@@ -307,46 +290,41 @@ public sealed class ProductTree : IDisposable
     /// <summary>The product's row, or null while it isn't listed (a filter hides it, or it isn't loaded).</summary>
     public ProductLeafNode? Find(int productId) => _leaves.Find(productId);
 
-    /// <summary>The stage's folder.</summary>
-    public ProductFolderNode StageFolder(ProductStage stage) => Stages.Single(r => r.Stage == stage);
-
     /// <summary>The user's folder's row, shown or not; null for one the list hasn't been given.</summary>
     public ProductFolderNode? Folder(int folderId) => _folders.GetValueOrDefault(folderId);
 
     /// <summary>
-    /// The row a product of <paramref name="stage"/> filed in <paramref name="folderId"/> shows in: that folder's, or the
-    /// stage's for none, or one the list hasn't been given.
+    /// The folder a product filed in <paramref name="folderId"/> shows in: that one, or the top of the list for none, or one
+    /// the list hasn't been given.
     /// </summary>
-    public ProductFolderNode FolderOf(ProductStage stage, int? folderId) =>
-        folderId is { } id && _folders.TryGetValue(id, out var folder) ? folder : StageFolder(stage);
+    public ProductFolderNode FolderOf(int? folderId) =>
+        folderId is { } id && _folders.TryGetValue(id, out var folder) ? folder : Top;
 
-    /// <summary>Where a folder of the list is, as the notices name it: "Production › Breads › Holiday", or "Production" for a stage.</summary>
+    /// <summary>Where a folder of the list is, as the notices name it: "Breads › Holiday", or "Products" for the top.</summary>
     public static string PathTitle(ProductFolderNode folder)
     {
         List<string> names = [];
-        ProductFolderNode? at = folder;
-        for (; at is { IsStage: false, IsDeletedFolder: false }; at = at.ParentFolder)
+        for (var at = folder; at is { IsTop: false, IsDeletedFolder: false }; at = at.ParentFolder)
         {
             names.Add(at.Title);
         }
 
         names.Reverse();
-        return ProductFolderRules.PathTitle(at?.Stage ?? folder.Stage, names);
+        return ProductFolderRules.PathTitle(names);
     }
 
     /// <summary>
-    /// Every folder closed now, stages, the user's folders and Deleted, by <see cref="ProductFolderNode.Key"/>: what to start
+    /// Every folder closed now, the user's and Deleted, by <see cref="ProductFolderNode.Key"/>: what to start
     /// with next time. Before the first Refresh, which makes the folders, the ones it was given.
     /// </summary>
-    public IReadOnlyList<string> ClosedFolderKeys() => _memory.ClosedKeys(Roots.Concat(_folders.Values), _isFilled);
+    public IReadOnlyList<string> ClosedFolderKeys() => _memory.ClosedKeys(_folders.Values.Append(DeletedFolder), _isFilled);
 
     /// <summary>
-    /// Opens <paramref name="from"/> and every folder in it, however deep: a stage's or one of the user's; both stages and the
-    /// Deleted folder when it's null.
+    /// Opens <paramref name="from"/> and every folder in it, however deep; every folder, Deleted included, when it's null.
     /// </summary>
     public void ExpandAll(ProductFolderNode? from)
     {
-        foreach (var folder in FoldersFrom(from).Concat(from is null ? Stages : [from]))
+        foreach (var folder in FoldersFrom(from).Concat(from is null ? [] : [from]))
         {
             folder.IsExpanded = true;
         }
@@ -358,8 +336,8 @@ public sealed class ProductTree : IDisposable
     }
 
     /// <summary>
-    /// Closes every folder in <paramref name="from"/>, however deep, or in both stages, and the Deleted folder, when it's
-    /// null. <paramref name="from"/> stays open, and so do the stages, so the folders in them show, closed.
+    /// Closes every folder in <paramref name="from"/>, however deep, which itself stays open, so the folders in it show,
+    /// closed; every folder, Deleted included, when it's null.
     /// </summary>
     public void CollapseAll(ProductFolderNode? from)
     {
@@ -374,7 +352,7 @@ public sealed class ProductTree : IDisposable
         }
     }
 
-    /// <summary>The user's folders inside <paramref name="from"/> (a stage's or one of theirs), shown or not; all of them for null.</summary>
+    /// <summary>The user's folders inside <paramref name="from"/>, shown or not; all of them for null.</summary>
     private IEnumerable<ProductFolderNode> FoldersFrom(ProductFolderNode? from) =>
         from is null || from.IsDeletedFolder
             ? (from is null ? _folders.Values : [])
@@ -388,17 +366,16 @@ public sealed class ProductTree : IDisposable
 
     /// <summary>
     /// Adds a "New folder" row inside the user's folder <paramref name="parentFolderId"/>, or at the top of
-    /// <paramref name="stage"/> for none, after the folders there and before the products, for its name to be typed into;
-    /// the folders it's in open to show it. A refresh keeps it there until <see cref="EndNewFolder"/>. Any earlier one goes
+    /// the list for none, after the folders there and before the products, for its name to be typed into; the folders it's
+    /// in open to show it. A refresh keeps it there until <see cref="EndNewFolder"/>. Any earlier one goes
     /// first: there's one at a time.
     /// </summary>
-    public ProductFolderNode BeginNewFolder(ProductStage stage, int? parentFolderId)
+    public ProductFolderNode BeginNewFolder(int? parentFolderId)
     {
         EndNewFolder();
-        var parent = FolderOf(stage, parentFolderId);
+        var parent = FolderOf(parentFolderId);
         var folder = PendingFolder = ProductFolderNode.NewFolder(parent);
-        var at = parent.Children.TakeWhile(row => row is ProductFolderNode).Count();
-        parent.Children.Insert(at, folder);
+        parent.Children.Insert(parent.Folders.Count(), folder);
         OpenDownTo(parent);
         return folder;
     }
@@ -414,22 +391,22 @@ public sealed class ProductTree : IDisposable
     }
 
     /// <summary>
-    /// Adds a "New product" row to the user's folder <paramref name="folderId"/>, or the top of <paramref name="stage"/> for
-    /// none (or one the list hasn't been given), last, for its name to be typed into; the folders it's in open to show it.
-    /// A refresh keeps it there, uncounted, until <see cref="EndNewProduct"/>. Any earlier one goes first: there's one at a time.
+    /// Adds a "New product" row to the user's folder <paramref name="folderId"/>, or the top of the list for none (or one
+    /// the list hasn't been given), after the products there, for its name to be typed into; the folders it's in open to
+    /// show it. A refresh keeps it there, uncounted, until <see cref="EndNewProduct"/>. Any earlier one goes first:
+    /// there's one at a time.
     /// </summary>
-    public ProductLeafNode BeginNewProduct(ProductStage stage, int? folderId, bool isComposite)
+    public ProductLeafNode BeginNewProduct(int? folderId, bool isComposite)
     {
         EndNewProduct();
-        var folder = FolderOf(stage, folderId);
+        var folder = FolderOf(folderId);
         var row = PendingProduct = new ProductLeafNode(new Product
         {
             Name = isComposite ? NewCompositeProductTitle : NewProductTitle,
-            Stage = folder.Stage,
             FolderId = folder.FolderId,
             IsComposite = isComposite,
         });
-        folder.Children.Add(row);
+        folder.Children.Insert(folder.Folders.Count() + folder.Products.Count(), row);
         OpenDownTo(folder);
         return row;
     }
@@ -444,7 +421,7 @@ public sealed class ProductTree : IDisposable
         if (PendingProduct is { } row)
         {
             PendingProduct = null;
-            foreach (var folder in Stages.Concat(_folders.Values))
+            foreach (var folder in _folders.Values.Append(Top))
             {
                 folder.Children.Remove(row);
             }
@@ -463,26 +440,30 @@ public sealed class ProductTree : IDisposable
     public void Dispose() => _memory.Dispose();
 
     /// <summary>
-    /// Where dropping <paramref name="product"/> on <paramref name="target"/> files it: a stage's folder at the top of that
-    /// stage, one of the user's folders in that folder (and its stage), and another product in the folder that one is in.
-    /// Null when that's where it is already, or there's nothing to drop on. A deleted product goes nowhere, and nothing goes
-    /// into the Deleted folder by a move: Delete and Restore do that.
+    /// Where dropping <paramref name="product"/> on <paramref name="target"/> files it: one of the user's folders in that
+    /// folder, and another product in the folder that one is in. Null when that's where it is already, or there's nothing
+    /// to drop on. A deleted product goes nowhere, and nothing goes into the Deleted folder by a move: Delete and Restore
+    /// do that.
     /// </summary>
     public static ProductMove? MoveTo(ProductTreeNode? target, Product product)
     {
-        (ProductStage Stage, int? FolderId)? place = product.IsDeleted || product.Id == 0 ? null : target switch
+        var into = product.IsDeleted || product.Id == 0 ? null : target switch
         {
             ProductFolderNode { IsDeletedFolder: true } or ProductLeafNode { IsDeleted: true } => null,
             ProductFolderNode { IsNewFolder: true } or ProductLeafNode { IsNew: true } => null,
-            ProductFolderNode folder => (folder.Stage, folder.FolderId),
-            ProductLeafNode leaf => (leaf.Product.Stage, leaf.Product.FolderId),
+            ProductFolderNode folder => new Place(folder.FolderId),
+            ProductLeafNode leaf => new Place(leaf.Product.FolderId),
             null => null,
         };
 
-        return place is { } to && (to.Stage != product.Stage || to.FolderId != product.FolderId)
-            ? new ProductMove(product.Id, to.Stage, to.FolderId)
-            : null;
+        return into is { } place && place.FolderId != product.FolderId ? new ProductMove(product.Id, place.FolderId) : null;
     }
+
+    /// <summary>
+    /// A place to file something: in one of the user's folders, or for null at the top of the list, unlike no place at
+    /// all.
+    /// </summary>
+    private sealed record Place(int? FolderId);
 
     /// <summary>
     /// What dropping several products on <paramref name="target"/> does: <see cref="MoveTo(ProductTreeNode?, Product)"/>
@@ -493,16 +474,16 @@ public sealed class ProductTree : IDisposable
 
     /// <summary>
     /// Filing each of <paramref name="products"/> in the user's folder <paramref name="folderId"/>, or at the top of
-    /// <paramref name="stage"/> for none, leaving out any that are there already: the list's Move to.
+    /// the list for none, leaving out any that are there already: the list's Move to.
     /// </summary>
-    public static IReadOnlyList<ProductMove> MovesTo(ProductStage stage, int? folderId, IEnumerable<Product> products) =>
+    public static IReadOnlyList<ProductMove> MovesTo(int? folderId, IEnumerable<Product> products) =>
         [.. from product in products
-            where product.Stage != stage || product.FolderId != folderId
-            select new ProductMove(product.Id, stage, folderId)];
+            where product.FolderId != folderId
+            select new ProductMove(product.Id, folderId)];
 
     /// <summary>
-    /// Where dropping the user's <paramref name="folder"/> on <paramref name="target"/> puts it: in a stage's folder, at
-    /// the top of that stage; in another of the user's folders, inside it; on a product, beside it, in the folder it's in.
+    /// Where dropping the user's <paramref name="folder"/> on <paramref name="target"/> puts it: on another of the
+    /// user's folders, inside it; on a product, beside it, in the folder it's in.
     /// Null for itself or a folder inside it, where it is already, the Deleted folder or a row being named.
     /// </summary>
     public static ProductFolderMove? FolderMoveTo(ProductTreeNode? target, ProductFolderNode folder)
@@ -512,19 +493,16 @@ public sealed class ProductTree : IDisposable
             return null;
         }
 
-        (ProductStage Stage, int? ParentId)? place = target switch
+        var into = target switch
         {
             ProductFolderNode { IsDeletedFolder: true } or ProductLeafNode { IsDeleted: true } => null,
             ProductFolderNode { IsNewFolder: true } or ProductLeafNode { IsNew: true } => null,
-            ProductFolderNode { IsStage: true } stage => (stage.Stage, null),
-            ProductFolderNode into when !into.IsInside(folder) => (into.Stage, into.FolderId),
-            ProductLeafNode leaf when leaf.Product.FolderId is not { } id || !Holds(folder, id) => (leaf.Product.Stage, leaf.Product.FolderId),
+            ProductFolderNode other when !other.IsInside(folder) => new Place(other.FolderId),
+            ProductLeafNode leaf when leaf.Product.FolderId is not { } id || !Holds(folder, id) => new Place(leaf.Product.FolderId),
             ProductFolderNode or ProductLeafNode or null => null,
         };
 
-        return place is { } to && (to.Stage != folder.Stage || to.ParentId != folder.ParentFolderId)
-            ? new ProductFolderMove(folderId, to.Stage, to.ParentId)
-            : null;
+        return into is { } place && place.FolderId != folder.ParentFolderId ? new ProductFolderMove(folderId, place.FolderId) : null;
 
         // A folder dropped on a product inside it would go inside itself. A product shows only with every folder it's in,
         // so the folders the dragged one shows are enough to look in.
@@ -532,7 +510,7 @@ public sealed class ProductTree : IDisposable
     }
 
     /// <summary>
-    /// What dropping <paramref name="dragged"/> on <paramref name="target"/> (or the list's empty space, null) does:
+    /// What dropping <paramref name="dragged"/> on <paramref name="target"/> (<see cref="Top"/> for the empty space) does:
     /// products move into the folder (<see cref="MovesTo(ProductTreeNode?, IEnumerable{Product})"/>), and one folder of
     /// the user's moves with all it holds (<see cref="FolderMoveTo"/>). Null when nothing would move, or what's dragged is
     /// neither: products and folders together, or several folders.
@@ -557,22 +535,19 @@ public sealed class ProductTree : IDisposable
         _leaves.Merge(products.Concat(deleted));
         MergeFolders(folders);
 
-        // Each product's row goes in its folder, or the top of its stage for none, or a folder the list hasn't been given.
+        // Each product's row goes in its folder, or the top of the list for none, or a folder the list hasn't been given.
         var productsIn = products
-            .Select(p => (Row: _leaves[p.Id], In: FolderOf(p.Stage, p.FolderId)))
+            .Select(p => (Row: _leaves[p.Id], In: FolderOf(p.FolderId)))
             .ToLookup(p => p.In, p => p.Row);
 
         // How many products each folder holds, the folders in it included: whether it shows while the list is filtered.
         Dictionary<ProductFolderNode, int> counts = [];
-        foreach (var stage in Stages)
-        {
-            Count(stage);
-        }
+        Count(Top);
 
         // Each folder's rows as they should show: its folders, then the new folder's row, then its products, then the new
         // product's row; the rows being named stay where they were added.
         Dictionary<ProductFolderNode, List<ProductTreeNode>> wanted = [];
-        foreach (var container in Stages.Concat(_folders.Values))
+        foreach (var container in _folders.Values.Append(Top))
         {
             List<ProductTreeNode> rows =
             [
@@ -584,9 +559,14 @@ public sealed class ProductTree : IDisposable
             }
 
             rows.AddRange(productsIn[container].OrderBy(l => l.Product.Name, StringComparer.CurrentCulture).ThenBy(l => l.Product.Id));
-            if (PendingProduct is { } newProduct && ReferenceEquals(FolderOf(newProduct.Product.Stage, newProduct.Product.FolderId), container))
+            if (PendingProduct is { } newProduct && ReferenceEquals(FolderOf(newProduct.Product.FolderId), container))
             {
                 rows.Add(newProduct);
+            }
+
+            if (container.IsTop)
+            {
+                rows.Add(DeletedFolder);
             }
 
             wanted[container] = rows;
@@ -601,8 +581,8 @@ public sealed class ProductTree : IDisposable
             TreeRows.RemoveMissing(container.Children, rows);
         }
 
-        // Deleted holds its products straight, whatever their stage and folder. It opens on a filter's matches, as the
-        // stages' folders do, and the tree is told again when it gets its first rows open (ITreeFolder.AnnounceExpanded).
+        // Deleted holds its products straight, whatever their folder. It opens on a filter's matches, as the
+        // user's folders do, and the tree is told again when it gets its first rows open (ITreeFolder.AnnounceExpanded).
         var deletedWasEmpty = DeletedFolder.Children.Count == 0;
         TreeRows.Arrange(DeletedFolder.Children, deletedRows);
         DeletedFolder.ShowCount(deletedRows.Count);
@@ -616,14 +596,11 @@ public sealed class ProductTree : IDisposable
             DeletedFolder.AnnounceExpanded();
         }
 
-        // Each stage, from the top down. An open folder just shown, or just given its first rows, is announced once
+        // From the top of the list down. An open folder just shown, or just given its first rows, is announced once
         // everything is in place, each before the folders in it: the screen showing at startup binds its tree before the
         // first load has filled it, and the tree holds an empty folder closed however it's set.
         List<ProductFolderNode> toAnnounce = [];
-        foreach (var stage in Stages)
-        {
-            Lay(stage, isAdded: false);
-        }
+        Lay(Top, isAdded: false);
 
         foreach (var folder in toAnnounce)
         {
@@ -666,9 +643,9 @@ public sealed class ProductTree : IDisposable
         _folders.Values.Where(f => ReferenceEquals(f.ParentFolder, container));
 
     /// <summary>
-    /// Gives each of the user's folders its row, made once and kept, renamed, re-staged and put in its parent as it is now;
+    /// Gives each of the user's folders its row, made once and kept, renamed and put in its parent as it is now;
     /// a folder gone loses its row. A folder whose parent the list hasn't been given, or one in a loop of parents left by an
-    /// edit outside the app, shows at the top of its stage.
+    /// edit outside the app, shows at the top of the list.
     /// </summary>
     private void MergeFolders(IReadOnlyList<ProductFolder> folders)
     {
@@ -697,24 +674,9 @@ public sealed class ProductTree : IDisposable
         foreach (var folder in folders)
         {
             var node = _folders[folder.Id];
-            var parent = folder.ParentId is { } parentId && byId.ContainsKey(parentId) && !ProductFolderRules.IsInLoop(byId, folder.Id)
+            node.ParentFolder = folder.ParentId is { } parentId && byId.ContainsKey(parentId) && !ProductFolderRules.IsInLoop(byId, folder.Id)
                 ? _folders[parentId]
-                : null;
-
-            // A folder is in its parent's stage; one at the top in its own.
-            node.Stage = parent is null ? folder.Stage : TopOf(folder.Id).Stage;
-            node.ParentFolder = parent ?? StageFolder(node.Stage);
-        }
-
-        ProductFolder TopOf(int id)
-        {
-            var at = byId[id];
-            while (at.ParentId is { } parentId && byId.TryGetValue(parentId, out var parent))
-            {
-                at = parent;
-            }
-
-            return at;
+                : Top;
         }
     }
 }

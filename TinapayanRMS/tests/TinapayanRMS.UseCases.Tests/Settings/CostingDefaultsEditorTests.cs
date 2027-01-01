@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Tests.Common.Fixtures;
@@ -25,13 +24,12 @@ public class CostingDefaultsEditorTests(DatabaseFixture fixture) : PersistenceTe
         var editor = CreateEditor();
 
         var defaults = Defaults(labor: 25m);
-        defaults.NewProductStage = ProductStage.Innovation;
         defaults.VatPercent = 12m;
 
         await editor.SaveAsync(defaults, Cancellation);
 
         var saved = await editor.GetAsync(Cancellation);
-        (saved.LaborPercent, saved.NewProductStage, saved.VatPercent).Should().Be((25m, ProductStage.Innovation, 12m));
+        (saved.LaborPercent, saved.VatPercent).Should().Be((25m, 12m));
     }
 
     [Test]

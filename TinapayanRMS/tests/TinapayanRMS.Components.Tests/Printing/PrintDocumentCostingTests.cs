@@ -73,7 +73,7 @@ public class PrintDocumentCostingTests
         [.. document.FindAll($"{selector} tr").Select(row => string.Join(" | ", row.Children.Select(cell => cell.TextContent.Trim())))];
 
     private static ProductPrintout Printout(decimal? currentPrice) =>
-        new("Pandesal", "Breads", "Production", "Per piece", "—", null, new DateTime(2026, 11, 9, 14, 0, 0), [], null, Costs(currentPrice));
+        new("Pandesal", "Breads", "Products", "Per piece", "—", null, new DateTime(2026, 11, 9, 14, 0, 0), [], null, Costs(currentPrice));
 
     /// <summary>One section at 100.00 a piece, at a 30% markup and 12% VAT, rounded up to the next 0.25.</summary>
     private static ProductCostSummary Costs(decimal? currentPrice) =>

@@ -14,7 +14,7 @@ namespace TinapayanRMS.Presentation.Printing;
 /// </summary>
 /// <param name="ProductName">The header's title: the product's name, or "New product" for one not named yet.</param>
 /// <param name="CategoryName">Its category, or "Uncategorized".</param>
-/// <param name="StageTitle">"Production" or "Innovation" (ProductRules.StageTitle).</param>
+/// <param name="FolderPath">Its folder in the Products list, "Breads › Holiday", or "Products" at the top (ProductFolderRules.PathTitle).</param>
 /// <param name="CostUnitCaption">What the costing is for: "Per piece", or "Per unit of 8 pieces".</param>
 /// <param name="LastUpdatedText">When it was last saved, "Sep 14, 2026, 6:27 PM", or "—".</param>
 /// <param name="SaveNote"><see cref="NotSavedNote"/>, <see cref="UnsavedChangesNote"/>, or null when it's the product as saved.</param>
@@ -25,7 +25,7 @@ namespace TinapayanRMS.Presentation.Printing;
 public sealed record ProductPrintout(
     string ProductName,
     string CategoryName,
-    string StageTitle,
+    string FolderPath,
     string CostUnitCaption,
     string LastUpdatedText,
     string? SaveNote,
@@ -52,6 +52,15 @@ public sealed record ProductPrintout(
 
     /// <summary>A composite: its recipe is the products it holds (<see cref="Components"/>).</summary>
     public bool IsComposite => Components is not null;
+
+    /// <summary>
+    /// What its header says it's under: its category, then its folder when that says more, not a folder named as the
+    /// category is, nor the top of the list.
+    /// </summary>
+    public string FiledUnder =>
+        FolderPath == ProductFolderRules.TopTitle || string.Equals(FolderPath, CategoryName, StringComparison.OrdinalIgnoreCase)
+            ? CategoryName
+            : $"{CategoryName} · {FolderPath}";
 
     /// <summary>The tags it carries, by name, which its header lists; none for a product with none.</summary>
     public IReadOnlyList<string> TagNames { get; init; } = [];
@@ -314,11 +323,11 @@ public sealed record PrintedSimulation(ProductCostSummary Now, IReadOnlyList<Pri
 /// <summary>What Print puts on paper for a saved product.</summary>
 public static class SavedProductPrintout
 {
-    /// <summary>The product as saved, so with no save note.</summary>
-    public static ProductPrintout ToPrintout(this SavedProduct saved, DateTime printedAt) => new(
+    /// <summary>The product as saved, so with no save note, in the folder <paramref name="folderPath"/> names.</summary>
+    public static ProductPrintout ToPrintout(this SavedProduct saved, string folderPath, DateTime printedAt) => new(
         saved.Product.Name,
         saved.Product.Category?.Name ?? ProductRules.UncategorizedTitle,
-        ProductRules.StageTitle(saved.Product.Stage),
+        folderPath,
         ProductPrintout.CostUnitCaptionFor(saved.Product.QuantityRequired, saved.Product.IsComposite),
         ProductPrintout.LastUpdatedTextFor(saved.Product.UpdatedAt),
         null,

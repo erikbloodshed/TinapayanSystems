@@ -17,7 +17,7 @@
    arrows move through the rows. Where the screen says (RenamesOnSecondClick), a slow second click on the row picked does
    what F2 does, as in File Explorer. A row picked from elsewhere (a Save, Back) has its folders opened and is scrolled
    into view. A long list with no folders in it (a table's rows) draws only those in view: RowHeight. *@
-<div @ref="_element" class="folder-tree" tabindex="0" role="tree" aria-multiselectable="true" style="@FlatStyle"
+<div @ref="_element" class="folder-tree" data-space-title="@SpaceTitle" data-drop-space="@_dropsOnSpace" tabindex="0" role="tree" aria-multiselectable="true" style="@FlatStyle"
      @onkeydown="OnKeyDown" @onfocusout="CancelSecondClick" @oncontextmenu="OnListContextMenu" @oncontextmenu:preventDefault="true">
     @{
         _visible.Clear();
@@ -57,6 +57,10 @@
     // and on a flat list's rows (watchRows), and what they call, let go with the tree.
     private IReadOnlyList<TNode> _dragging = [];
     private TNode? _dropTarget;
+
+    // Whether they're over the list's empty space, and can drop there. An attribute marks it, not a class: the page adds
+    // one of its own to the list as it drags, which a class drawn here would take away.
+    private bool _dropsOnSpace;
     private PageCalls? _calls;
     private DotNetObjectReference<PageCalls>? _callsReference;
     private IJSObjectReference? _dragWatch;
@@ -66,6 +70,7 @@
     // The folders' and rows' changes this tree listens to, so it redraws when a folder opens, a title changes or a
     // folder's rows change; added as rows appear, removed with the tree.
     private readonly Dictionary<object, Action> _watched = new(ReferenceEqualityComparer.Instance);
+    private INotifyCollectionChanged? _watchedRoots;
     private RedrawGate? _redraws;
 
     // Each row's handlers, made the first time it's drawn and kept with the tree, as _watched is. Made afresh on every
@@ -127,6 +132,12 @@
     [Parameter] public Func<IReadOnlyList<TNode>, TNode?, bool>? CanDrop { get; set; }
 
     [Parameter] public Func<IReadOnlyList<TNode>, TNode?, Task>? OnDrop { get; set; }
+
+    /// <summary>
+    /// What the list's empty space stands for, where rows can be dropped on it: the top of the list ("Products"), which
+    /// the page's ghost names. The list then keeps some space under its last row. Null when nothing drops there.
+    /// </summary>
+    [Parameter] public string? SpaceTitle { get; set; }
 
     /// <summary>The menu for a row, or for the list's empty space (null).</summary>
     [Parameter] public Func<TNode?, IReadOnlyList<TreeMenuItem>>? MenuFor { get; set; }
@@ -284,6 +295,7 @@
 
     protected override void OnParametersSet()
     {
+        WatchRoots();
         var first = Selected.Count > 0 ? Selected[0] : null;
         if (!ReferenceEquals(first, _shownSelection) && first is TNode node && !_pickedHere)
         {
@@ -670,21 +682,29 @@
     }
 
     /// <summary>
-    /// The rows dragged are over this row (null: the list's empty space): it's marked when they can drop there. Returns
-    /// whether they can, which the page's ghost says ("Move to Cakes").
+    /// The rows dragged are over this row (null: the list's empty space; an id no row has: neither): it's marked when they
+    /// can drop there. Returns whether they can, which the page's ghost says ("Move to Cakes").
     /// </summary>
     internal bool DragOver(string? elementId)
     {
         var over = RowOf(elementId);
-        var target = over is not null && _dragging.Count > 0 && CanDrop?.Invoke(_dragging, over) == true ? over : null;
-        if (!ReferenceEquals(target, _dropTarget))
+        var can = CanDropOn(_dragging, elementId, over);
+        var target = can ? over : null;
+        var onSpace = can && over is null;
+        if (!ReferenceEquals(target, _dropTarget) || onSpace != _dropsOnSpace)
         {
             _dropTarget = target;
+            _dropsOnSpace = onSpace;
             StateHasChanged();
         }
 
-        return target is not null;
+        return can;
     }
+
+    // An id no row has is a row gone since, or beside the list: never taken for the empty space, which has none, and only
+    // takes a drop where the list says what it stands for (SpaceTitle).
+    private bool CanDropOn(IReadOnlyList<TNode> dragging, string? elementId, TNode? row) =>
+        dragging.Count > 0 && (row is not null || (elementId is null && SpaceTitle is not null)) && CanDrop?.Invoke(dragging, row) == true;
 
     /// <summary>The rows dragged let go on this row, or on the list's empty space (null): they move, if they can.</summary>
     internal async Task DropAsync(string? elementId)
@@ -692,7 +712,7 @@
         var dragging = _dragging;
         var target = RowOf(elementId);
         EndDrag();
-        if (dragging.Count > 0 && OnDrop is not null && CanDrop?.Invoke(dragging, target) == true)
+        if (OnDrop is not null && CanDropOn(dragging, elementId, target))
         {
             await OnDrop(dragging, target);
         }
@@ -701,10 +721,11 @@
     /// <summary>The drag ends with nothing dropped: let go beside the list, Escape, or the pointer lost.</summary>
     internal void EndDrag()
     {
-        if (_dragging.Count > 0 || _dropTarget is not null)
+        if (_dragging.Count > 0 || _dropTarget is not null || _dropsOnSpace)
         {
             _dragging = [];
             _dropTarget = null;
+            _dropsOnSpace = false;
             StateHasChanged();
         }
     }
@@ -767,6 +788,20 @@
         }
     }
 
+    // The top rows themselves, as a folder's are: a list that files records at its top adds and takes them there.
+    private void WatchRoots()
+    {
+        var roots = Roots as INotifyCollectionChanged;
+        if (ReferenceEquals(roots, _watchedRoots))
+        {
+            return;
+        }
+
+        _watchedRoots?.CollectionChanged -= OnRowsChanged;
+        _watchedRoots = roots;
+        _watchedRoots?.CollectionChanged += OnRowsChanged;
+    }
+
     // Many rows can change at once (a refresh); they're drawn once, after the last, unless the screen has drawn the tree
     // by then.
     private void OnNodeChanged(object? sender, PropertyChangedEventArgs e) => Redraws.Request();
@@ -785,6 +820,8 @@
         }
 
         _watched.Clear();
+        _watchedRoots?.CollectionChanged -= OnRowsChanged;
+        _watchedRoots = null;
         _rowEvents.Clear();
         await _rowsWatch.StopAsync();
         await _dragWatch.StopAsync();

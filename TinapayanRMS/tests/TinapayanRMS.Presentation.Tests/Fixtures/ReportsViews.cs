@@ -30,6 +30,7 @@ internal static class ReportsViews
             new RawMaterialRepository(factory),
             new RawMaterialPriceHistoryRepository(factory),
             new IngredientBomLineRepository(factory),
+            new ProductFolderRepository(factory),
             new ProductVersionRepository(factory));
 
         return new(

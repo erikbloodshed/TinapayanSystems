@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 
 namespace TinapayanRMS.Infrastructure.Configurations;
 
@@ -34,15 +33,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             t.HasCheckConstraint("CK_Products_BulkPackagingQuantity", "bulk_packaging_quantity IS NULL OR bulk_packaging_quantity >= 1");
         });
 
-        // The database default is only for the products there before stages were: the column is added to them as
-        // Production. A new one is Innovation, the CLR default, so HasSentinel moves the "leave it to
-        // the database" value off that: EF always writes the stage the product holds. It's stored by name, reading
-        // Innovation's former name too (ProductStageConverter).
-        builder.Property(p => p.Stage)
-            .HasConversion<ProductStageConverter>()
-            .HasMaxLength(30)
-            .HasDefaultValue(ProductStage.Production)
-            .HasSentinel((ProductStage)(-1));
+        builder.HasFormerStage();
 
         // A category is optional, so deleting one leaves its products uncategorized rather than being refused.
         builder.HasOne(p => p.Category)
@@ -50,7 +41,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasForeignKey(p => p.CategoryId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        // A folder deleted outside the app leaves its products at the top of their stage. The app moves them up into the
+        // A folder deleted outside the app leaves its products at the top of the list. The app moves them up into the
         // folder it was in first (ProductFolderRepository.DeleteAsync).
         builder.HasOne<ProductFolder>()
             .WithMany()

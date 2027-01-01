@@ -57,12 +57,14 @@ public class DeletedProductPersistenceTests(DatabaseFixture fixture) : Persisten
     }
 
     [Test]
-    public async Task A_deleted_product_comes_back_uncategorized_when_its_category_has_gone()
+    public async Task A_deleted_product_comes_back_to_its_folder_uncategorized_when_its_category_has_gone()
     {
         var cakes = new ProductCategory { Name = "Cakes" };
         await new ProductCategoryRepository(CreateDbContextFactory()).AddAsync(cakes, Cancellation);
         var productId = await AddProductAsync("Mamon");
-        await CreateRepository().MoveAsync([new ProductMove(productId, ProductStage.Production, null)], Cancellation);
+        var breads = new ProductFolder { Name = "Breads" };
+        await new ProductFolderRepository(CreateDbContextFactory()).AddAsync(breads, Cancellation);
+        await CreateRepository().MoveAsync([new ProductMove(productId, breads.Id)], Cancellation);
         await CreateRepository().UpdateAsync(new Product { Id = productId, Name = "Mamon", CategoryId = cakes.Id }, Cancellation);
         await CreateRepository().DeleteAsync(productId, Cancellation);
         await new ProductCategoryRepository(CreateDbContextFactory()).DeleteAsync(cakes.Id, Cancellation);
@@ -70,7 +72,7 @@ public class DeletedProductPersistenceTests(DatabaseFixture fixture) : Persisten
         await CreateRepository().RestoreAsync(productId, Cancellation);
 
         var restored = (await CreateRepository().GetByIdAsync(productId, Cancellation))!;
-        restored.Should().Match<Product>(p => p.Stage == ProductStage.Production && p.CategoryId == null && !p.IsDeleted);
+        restored.Should().Match<Product>(p => p.FolderId == breads.Id && p.CategoryId == null && !p.IsDeleted);
     }
 
     [Test]

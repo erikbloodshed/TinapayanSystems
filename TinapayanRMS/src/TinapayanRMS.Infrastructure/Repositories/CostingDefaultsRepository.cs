@@ -38,7 +38,6 @@ public sealed class CostingDefaultsRepository(IDbContextFactory<TinapayanRMSDbCo
         existing.MarkupPercent = defaults.MarkupPercent;
         existing.VatPercent = defaults.VatPercent;
         existing.WastagePercent = defaults.WastagePercent;
-        existing.NewProductStage = defaults.NewProductStage;
         existing.CostBufferPercent = defaults.CostBufferPercent;
         existing.PriceRoundingStep = defaults.PriceRoundingStep;
         existing.MarkupFloorPercent = defaults.MarkupFloorPercent;

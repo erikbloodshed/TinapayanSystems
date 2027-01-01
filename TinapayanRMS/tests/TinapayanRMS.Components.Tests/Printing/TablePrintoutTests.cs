@@ -95,7 +95,7 @@ public class TablePrintoutTests
     public void A_products_costing_workbook_has_its_costing_recipe_and_packaging_sheets()
     {
         var printout = new ProductPrintout(
-            "Ube/Roll", "Breads", "Production", "Per piece", "—", null, new DateTime(2026, 11, 19),
+            "Ube/Roll", "Breads", "Products", "Per piece", "—", null, new DateTime(2026, 11, 19),
             [new PrintedSection("Dough", null, "Baker's %", [new PrintedLine("Flour", 1000m, 100m, 0.052m, 52m)], [],
                 1000m, 100m, 52m, 50m, 20m, 2.6m, true)],
             new PrintedPackaging(null, [new PrintedPackagingLine("Glassine", 1m, "pc", 0.43m, 0.43m)], 0.43m),

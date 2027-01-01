@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
@@ -29,7 +30,7 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
         await dbContext.Database.MigrateAsync(Cancellation);
 
         (await dbContext.DataUpgrades.Select(u => u.Id).ToListAsync(Cancellation)).Should().Contain(
-            ["2026-11-05 section names", "2026-11-05 target buffers", "2026-11-09 innovation stage", "2026-11-12 product folders", "2026-11-26 roles into other sections", "2026-12-03 brand price packs", "2026-12-03 suppliers", "2026-12-04 packaging line units"]);
+            ["2026-11-05 section names", "2026-11-05 target buffers", "2026-11-09 innovation stage", "2026-11-12 product folders", "2026-11-26 roles into other sections", "2026-12-03 brand price packs", "2026-12-03 suppliers", "2026-12-04 packaging line units", "2027-01-01 stages to folders"]);
     }
 
     // The upgrades of 2026-12-03 and 2026-12-04 went with their columns, so one that has had upgrades but not them is from
@@ -192,83 +193,114 @@ public class DataUpgradesTests(DatabaseFixture fixture) : PersistenceTestBase(fi
     }
 
     [Test]
-    public async Task The_innovation_stage_upgrade_renames_the_stage_stored_by_its_former_name()
+    public async Task The_product_folders_upgrade_files_the_products_by_category_and_the_stages_one_puts_innovations_in_a_folder()
     {
-        var testLoafId = await AddProductAsync("Test Loaf");
-        var pandesalId = await AddProductAsync("Pandesal");
-        await new CostingDefaultsRepository(CreateDbContextFactory()).SetAsync(new CostingDefaults { NewProductStage = ProductStage.Innovation }, Cancellation);
         await using (var dbContext = CreateDbContext())
         {
-            // As stored before the rename, or by a copy of the app built before it.
-            await dbContext.Database.ExecuteSqlAsync($"UPDATE products SET stage = 'ResearchAndDevelopment' WHERE id = {testLoafId}", Cancellation);
-            await dbContext.Database.ExecuteSqlAsync($"UPDATE products SET stage = 'Production' WHERE id = {pandesalId}", Cancellation);
-            await dbContext.Database.ExecuteSqlAsync($"UPDATE costing_defaults SET new_product_stage = 'ResearchAndDevelopment'", Cancellation);
+            // As saved before folders were the user's own, each category a folder in each stage, and before Innovation was
+            // called that.
+            var breads = new ProductCategory { Name = "Breads" };
+            var cakes = new ProductCategory { Name = "Cakes" };
+            dbContext.ProductCategories.AddRange(breads, cakes, new ProductCategory { Name = "Pastries" });
+            var deletedAt = new DateTime(2026, 11, 1, 9, 0, 0);
+            dbContext.Products.AddRange(
+                new Product { Name = "Pandesal", Category = breads },
+                new Product { Name = "Ensaymada", Category = breads },
+                new Product { Name = "Test Bun", Category = breads },
+                new Product { Name = "Mamon", Category = cakes },
+                new Product { Name = "Loaf" },
+                new Product { Name = "Old Bread", Category = breads, DeletedAt = deletedAt },
+                new Product { Name = "Old Cake", Category = cakes, DeletedAt = deletedAt });
+            await dbContext.SaveChangesAsync(Cancellation);
+            await dbContext.Database.ExecuteSqlAsync($"UPDATE products SET stage = 'ResearchAndDevelopment' WHERE name IN ('Test Bun', 'Old Cake')", Cancellation);
         }
 
-        await using (var dbContext = CreateDbContext())
-        {
-            (await dbContext.Products.SingleAsync(p => p.Id == testLoafId, Cancellation)).Stage.Should().Be(ProductStage.Innovation, "the former name still reads as Innovation");
-            (await dbContext.CostingDefaults.SingleAsync(Cancellation)).NewProductStage.Should().Be(ProductStage.Innovation);
-            await DataUpgrades.RunAsync(dbContext, Cancellation);
-        }
+        await UpgradeAsync();
 
-        (await StoredAsync($"SELECT stage AS \"Value\" FROM products WHERE id = {testLoafId}")).Should().Be("Innovation");
-        (await StoredAsync($"SELECT stage AS \"Value\" FROM products WHERE id = {pandesalId}")).Should().Be("Production");
-        (await StoredAsync($"SELECT new_product_stage AS \"Value\" FROM costing_defaults")).Should().Be("Innovation");
-        await using (var dbContext = CreateDbContext())
+        (await FoldersAsync()).Should().BeEquivalentTo(["Breads", "Cakes", "Innovation", "Innovation/Breads"], "a folder for each category with a product in that stage: none for Pastries, none in Innovation for a deleted cake alone");
+        (await FiledAsync()).Should().BeEquivalentTo(new Dictionary<string, string>
         {
-            (await dbContext.Products.CountAsync(p => p.Stage == ProductStage.Innovation, Cancellation)).Should().Be(1, "EF's queries find it by its new name");
-        }
+            ["Pandesal"] = "Breads",
+            ["Ensaymada"] = "Breads",
+            ["Test Bun"] = "Innovation/Breads",
+            ["Mamon"] = "Cakes",
+            ["Loaf"] = string.Empty,
+            ["Old Bread"] = "Breads",
+            ["Old Cake"] = "Innovation",
+        });
     }
 
     [Test]
-    public async Task The_product_folders_upgrade_files_the_products_in_a_folder_per_category_with_products_in_each_stage()
+    public async Task The_stages_upgrade_puts_what_was_in_innovation_in_a_folder_of_that_name_and_leaves_productions_at_the_top()
     {
         await using (var dbContext = CreateDbContext())
         {
-            // As saved before folders were the user's own: each category a folder in each stage.
-            var breads = new ProductCategory { Name = "Breads" };
-            var cakes = new ProductCategory { Name = "Cakes" };
-            var empty = new ProductCategory { Name = "Pastries" };
-            dbContext.ProductCategories.AddRange(breads, cakes, empty);
-            var deletedAt = new DateTime(2026, 11, 1, 9, 0, 0);
-            dbContext.Products.AddRange(
-                new Product { Name = "Pandesal", Stage = ProductStage.Production, Category = breads },
-                new Product { Name = "Ensaymada", Stage = ProductStage.Production, Category = breads },
-                new Product { Name = "Test Bun", Stage = ProductStage.Innovation, Category = breads },
-                new Product { Name = "Mamon", Stage = ProductStage.Production, Category = cakes },
-                new Product { Name = "Loaf", Stage = ProductStage.Production },
-                new Product { Name = "Old Bread", Stage = ProductStage.Production, Category = breads, DeletedAt = deletedAt },
-                new Product { Name = "Old Cake", Stage = ProductStage.Innovation, Category = cakes, DeletedAt = deletedAt });
-            await dbContext.SaveChangesAsync(Cancellation);
+            await new CostingDefaultsRepository(CreateDbContextFactory()).SetAsync(new CostingDefaults { LaborPercent = 5m }, Cancellation);
+            await dbContext.Database.ExecuteSqlAsync(
+                $"""
+                INSERT INTO product_folders (id, name, stage, parent_id) OVERRIDING SYSTEM VALUE VALUES
+                    (901, 'Breads', 'Production', NULL), (902, 'Holiday', 'Production', 901), (903, 'innovation', 'Production', NULL),
+                    (911, 'Breads', 'Innovation', NULL), (912, 'Trials', 'Innovation', 911);
+                INSERT INTO products (name, stage, folder_id, is_composite, includes_component_packaging, deleted_at, updated_at) VALUES
+                    ('Pandesal', 'Production', 901, false, false, NULL, '2026-12-01'), ('Bibingka', 'Production', 902, false, false, NULL, NULL),
+                    ('Loaf', 'Production', NULL, false, false, NULL, NULL), ('Test Bun', 'Innovation', 911, false, false, NULL, '2026-12-01'),
+                    ('Ube Trial', 'Innovation', 912, false, false, NULL, NULL), ('Loose Trial', 'Innovation', NULL, false, false, NULL, NULL),
+                    ('Old Trial', 'Innovation', NULL, false, false, '2026-12-02', NULL);
+                UPDATE costing_defaults SET new_product_stage = 'Innovation';
+                """,
+                Cancellation);
         }
 
-        await using (var dbContext = CreateDbContext())
+        await UpgradeAsync();
+
+        (await FoldersAsync()).Should().BeEquivalentTo(
+            ["Breads", "Breads/Holiday", "innovation", "Innovation (2)", "Innovation (2)/Breads", "Innovation (2)/Breads/Trials"], "Production had a folder of that name, whatever its case");
+        (await FiledAsync()).Should().BeEquivalentTo(new Dictionary<string, string>
         {
-            await DataUpgrades.RunAsync(dbContext, Cancellation);
-        }
+            ["Pandesal"] = "Breads",
+            ["Bibingka"] = "Breads/Holiday",
+            ["Loaf"] = string.Empty,
+            ["Test Bun"] = "Innovation (2)/Breads",
+            ["Ube Trial"] = "Innovation (2)/Breads/Trials",
+            ["Loose Trial"] = "Innovation (2)",
+            ["Old Trial"] = "Innovation (2)",
+        });
+        (await StoredAsync($"SELECT string_agg(DISTINCT stage, ',') AS \"Value\" FROM (SELECT stage FROM products UNION ALL SELECT stage FROM product_folders UNION ALL SELECT new_product_stage FROM costing_defaults) s"))
+            .Should().Be("Production");
+        await using var after = CreateDbContext();
+        (await after.Products.SingleAsync(p => p.Name == "Test Bun", Cancellation)).UpdatedAt.Should().Be(new DateTime(2026, 12, 1), "it's no edit of the product");
+    }
 
-        await using (var dbContext = CreateDbContext())
-        {
-            var folders = await dbContext.ProductFolders.OrderBy(f => f.Stage).ThenBy(f => f.Name).ToListAsync(Cancellation);
-            folders.Select(f => (f.Stage, f.Name)).Should().Equal(
-                [(ProductStage.Innovation, "Breads"), (ProductStage.Production, "Breads"), (ProductStage.Production, "Cakes")],
-                "a folder for each category with a product in that stage: none for Pastries, none in Innovation for a deleted cake alone");
-            folders.Should().OnlyContain(f => f.ParentId == null);
+    [Test]
+    public async Task The_stages_upgrade_makes_no_folder_with_nothing_in_innovation()
+    {
+        await new ProductFolderRepository(CreateDbContextFactory()).AddAsync(new ProductFolder { Name = "Breads" }, Cancellation);
+        await AddProductAsync("Pandesal");
 
-            var products = await dbContext.Products.ToListAsync(Cancellation);
-            string? FolderOf(string name) =>
-                folders.FirstOrDefault(f => f.Id == products.Single(p => p.Name == name).FolderId) is { } folder ? $"{folder.Stage}/{folder.Name}" : null;
+        await UpgradeAsync();
 
-            FolderOf("Pandesal").Should().Be("Production/Breads");
-            FolderOf("Ensaymada").Should().Be("Production/Breads");
-            FolderOf("Test Bun").Should().Be("Innovation/Breads");
-            FolderOf("Mamon").Should().Be("Production/Cakes");
-            FolderOf("Loaf").Should().BeNull("an uncategorized product stays at the top of its stage");
-            FolderOf("Old Bread").Should().Be("Production/Breads", "a deleted one goes in its category's folder when there's one, for its restore");
-            FolderOf("Old Cake").Should().BeNull();
-            (await dbContext.DataUpgrades.Select(u => u.Id).ToListAsync(Cancellation)).Should().Contain("2026-11-12 product folders");
-        }
+        (await FoldersAsync()).Should().Equal("Breads");
+    }
+
+    private async Task UpgradeAsync()
+    {
+        await using var dbContext = CreateDbContext();
+        await DataUpgrades.RunAsync(dbContext, Cancellation);
+    }
+
+    /// <summary>Every folder by its path, "Innovation/Breads".</summary>
+    private async Task<IReadOnlyList<string>> FoldersAsync()
+    {
+        var folders = await new ProductFolderRepository(CreateDbContextFactory()).GetAllAsync(Cancellation);
+        return [.. folders.Select(f => string.Join('/', ProductFolderRules.PathOf(folders, f.Id)))];
+    }
+
+    /// <summary>Every product's folder by its path, deleted ones too; empty for one at the top.</summary>
+    private async Task<Dictionary<string, string>> FiledAsync()
+    {
+        var folders = await new ProductFolderRepository(CreateDbContextFactory()).GetAllAsync(Cancellation);
+        await using var dbContext = CreateDbContext();
+        return await dbContext.Products.ToDictionaryAsync(p => p.Name, p => string.Join('/', ProductFolderRules.PathOf(folders, p.FolderId)), Cancellation);
     }
 
     /// <summary>The one text <paramref name="sql"/> reads, as stored.</summary>

@@ -155,7 +155,7 @@
     private static readonly IReadOnlyList<LineColumn<ProductCostRow>> ProductCostColumns =
     [
         new("Product", r => r.ProductName) { CssClass = "col-name", Filters = true, AlwaysShows = true },
-        new("Stage", r => r.Stage) { CssClass = "col-stage", Filters = true },
+        new("Folder", r => r.Folder) { CssClass = "col-folder", Filters = true },
         new("Category", r => r.Category) { CssClass = "col-category", Filters = true },
         FigureColumn.Count<ProductCostRow>("Pieces", r => r.Pieces),
         FigureColumn.Money<ProductCostRow>("Ingredients Cost", r => r.IngredientsCost),
@@ -213,7 +213,7 @@
     private static readonly IReadOnlyList<LineColumn<MarginErosionRow>> MarginErosionColumns =
     [
         new("Product", r => r.ProductName) { CssClass = "col-name", Filters = true },
-        new("Stage", r => r.Stage) { Filters = true },
+        new("Folder", r => r.Folder) { Filters = true },
         new("Category", r => r.Category) { Filters = true },
         FigureColumn.Count<MarginErosionRow>("Version", r => r.VersionNumber),
         new("Saved", r => r.VersionSavedAt) { CssClass = "col-on", Format = DayFormat },
@@ -230,7 +230,7 @@
     private const string ProductCostsCaption = "Every product as it's saved, costed at today's prices, for one sellable unit of the pieces shown.";
     private const string RawMaterialPricesCaption = "Every purchased material's latest price, from its price history.";
     private const string CostBuffersCaption = "Every purchased material's buffered cost against the brand it's costed at now.";
-    private const string CostDriversCaption = "The purchased materials that make up most of the material cost of the products in Production, at buffered costs.";
+    private const string CostDriversCaption = "The purchased materials that make up most of the material cost of every product, at buffered costs.";
     private string MarginErosionCaption => $"Each product's markup at its Current Price on {State!.MarginErosionSince:MMM d, yyyy}, against now, in percentage points.";
 
     [Inject] private PrintPreviews Previews { get; set; } = null!;

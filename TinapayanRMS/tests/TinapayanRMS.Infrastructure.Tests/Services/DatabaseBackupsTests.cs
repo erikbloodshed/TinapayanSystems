@@ -457,7 +457,7 @@ public sealed class DatabaseBackupsTests(DatabaseFixture fixture) : IAsyncDispos
     {
         await using (var dbContext = _database.CreateDbContext())
         {
-            dbContext.Products.Add(new Product { Name = "Ube Pandesal", Stage = ProductStage.Innovation });
+            dbContext.Products.Add(new Product { Name = "Ube Pandesal" });
             await dbContext.SaveChangesAsync(Cancellation);
         }
 

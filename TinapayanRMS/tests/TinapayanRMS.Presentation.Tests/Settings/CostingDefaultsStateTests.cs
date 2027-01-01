@@ -4,7 +4,6 @@ using Serilog;
 using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Validators;
-using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Tests.Common.Fixtures;
@@ -40,7 +39,6 @@ public class CostingDefaultsStateTests(DatabaseFixture fixture) : PersistenceTes
         state.EditingMarkupPercent = 40m;
         state.EditingVatPercent = 12m;
         state.EditingWastagePercent = 4.5m;
-        state.EditingNewProductStage = ProductStage.Innovation;
         state.EditingCostBufferPercent = 8m;
         state.EditingPriceRounding = state.PriceRoundingOptions.Single(o => o.Step == 0.25m);
 
@@ -53,7 +51,6 @@ public class CostingDefaultsStateTests(DatabaseFixture fixture) : PersistenceTes
         (reloaded.EditingLaborPercent, reloaded.EditingOverheadPercent, reloaded.EditingAdministrativePercent, reloaded.EditingMarkupPercent, reloaded.EditingVatPercent)
             .Should().Be((25m, 10m, 5m, 40m, 12m));
         reloaded.EditingWastagePercent.Should().Be(4.5m);
-        reloaded.EditingNewProductStage.Should().Be(ProductStage.Innovation);
         reloaded.EditingCostBufferPercent.Should().Be(8m);
         reloaded.EditingPriceRounding.Should().Be(new PriceRoundingOption(0.25m, "Up to the next 0.25"));
         reloaded.PriceRoundingOptions[0].Label.Should().Be("None", "rounding is off until it's chosen");
@@ -73,18 +70,6 @@ public class CostingDefaultsStateTests(DatabaseFixture fixture) : PersistenceTes
 
         state.ErrorMessage.Should().Be("Cost buffer must be at least 0 and at most 100 percent.");
         (await new CostingDefaultsRepository(CreateDbContextFactory()).GetAsync(Cancellation)).CostBufferPercent.Should().Be(10m);
-    });
-
-    [Test]
-    public Task Load_files_new_products_in_Production_before_anything_is_saved_and_offers_both_stages() => UiThread.RunAsync(async () =>
-    {
-        var state = CreateState();
-        state.EditingNewProductStage = ProductStage.Innovation;
-
-        await state.LoadCommand.ExecuteAsync();
-
-        state.EditingNewProductStage.Should().Be(ProductStage.Production);
-        state.Stages.Select(s => s.Value).Should().Equal("Production", "Innovation");
     });
 
     [Test]

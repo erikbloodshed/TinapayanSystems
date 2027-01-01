@@ -69,10 +69,10 @@ public class ReportsTests
         var page = await ShowAsync(context);
 
         Headings(page, "product-costs").Should().Equal(
-            "Product", "Stage", "Category", "Pieces", "Ingredients Cost", "Wastage Cost", "Packaging Cost", "Labor Cost", "Overhead Cost", "Admin Cost", "Base Cost",
+            "Product", "Folder", "Category", "Pieces", "Ingredients Cost", "Wastage Cost", "Packaging Cost", "Labor Cost", "Overhead Cost", "Admin Cost", "Base Cost",
             "Suggested Price", "Rounded Price", "Current Price", "Markup %", "Target Markup %", "Short By", "No Piece Size");
         RowsOf(page, "product-costs")[1].Should().Equal(
-            "Ensaymada", "Production", "Breads", "1", "0.00", "0.00", "21.00", "0.00", "0.00", "0.00", "21.00", "21.00", "21.00", "28.00", "33.33", "0.00", "", "");
+            "Ensaymada", "Breads", "Breads", "1", "0.00", "0.00", "21.00", "0.00", "0.00", "0.00", "21.00", "21.00", "21.00", "28.00", "33.33", "0.00", "", "");
     }
 
     [Test]
@@ -92,13 +92,13 @@ public class ReportsTests
 
         await ShowReportAsync(page, "cost-drivers");
         Headings(page, "cost-drivers").Should().Equal("Raw Material", "Category", "Products", "Cost in Products", "Share %", "Cumulative %", "Largest Share %", "Largest In");
-        RowsOf(page, "cost-drivers")[0].Should().Equal("Gift Box", "Boxes", "1", "21.00", "90.52", "90.52", "100.00", "Ensaymada");
+        RowsOf(page, "cost-drivers")[0].Should().Equal("Gift Box", "Boxes", "1", "21.00", "86.71", "86.71", "100.00", "Ensaymada");
 
         await ShowReportAsync(page, "margin-erosion");
         Headings(page, "margin-erosion").Should().Equal(
-            "Product", "Stage", "Category", "Version", "Saved", "Base Cost Then", "Base Cost Now", "Price Then", "Price Now", "Markup % Then", "Markup % Now", "Change");
+            "Product", "Folder", "Category", "Version", "Saved", "Base Cost Then", "Base Cost Now", "Price Then", "Price Now", "Markup % Then", "Markup % Now", "Change");
         RowsOf(page, "margin-erosion").Should().ContainSingle().Which.Should().Equal(
-            "Ensaymada", "Production", "Breads", "2", "Nov 20, 2026", "16.00", "21.00", "28.00", "28.00", "75.00", "33.33", "-41.67");
+            "Ensaymada", "Breads", "Breads", "2", "Nov 20, 2026", "16.00", "21.00", "28.00", "28.00", "75.00", "33.33", "-41.67");
     }
 
     [Test]

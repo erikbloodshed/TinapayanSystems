@@ -2157,6 +2157,12 @@ input.e-input {
     background: var(--accent-row);
 }
 
+/* A list whose empty space is a place to drop (FolderTree's SpaceTitle) keeps some under its last row, however long. */
+.folder-tree[data-space-title] {
+    padding-bottom: 32px;
+}
+
+.folder-tree[data-drop-space],
 .tree-row.drop-target {
     outline: 2px solid var(--color-sf-primary);
     outline-offset: -2px;

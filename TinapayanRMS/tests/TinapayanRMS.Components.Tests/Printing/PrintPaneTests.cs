@@ -80,7 +80,7 @@ public class PrintPaneTests
     private static ProductPrintSet Set()
     {
         var printout = new ProductPrintout(
-            "Pandesal", "Breads", "Production", "Per piece", "—", null, new DateTime(2026, 11, 9, 14, 0, 0),
+            "Pandesal", "Breads", "Products", "Per piece", "—", null, new DateTime(2026, 11, 9, 14, 0, 0),
             [new PrintedSection("Dough", null, "Baker's %", [new PrintedLine("Flour", 1000m, 100m, 0.052m, 52m)], [],
                 1000m, 100m, 52m, 50m, 20m, 2.6m, true)],
             null,

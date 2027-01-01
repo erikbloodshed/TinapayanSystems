@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Infrastructure.Tests.Fixtures;
 using TinapayanRMS.Tests.Common.Fixtures;
@@ -31,7 +30,6 @@ public class CostingDefaultsPersistenceTests(DatabaseFixture fixture) : Persiste
         new[] { defaults.LaborPercent, defaults.OverheadPercent, defaults.AdministrativePercent, defaults.MarkupPercent, defaults.VatPercent }
             .Should().OnlyContain(p => p == 0m);
         defaults.WastagePercent.Should().Be(3m);
-        defaults.NewProductStage.Should().Be(ProductStage.Production);
         defaults.CostBufferPercent.Should().Be(10m);
     }
 
@@ -69,17 +67,6 @@ public class CostingDefaultsPersistenceTests(DatabaseFixture fixture) : Persiste
 
         await CreateRepository().SetAsync(new CostingDefaults { MarkupFloorPercent = null }, Cancellation);
         (await CreateRepository().GetAsync(Cancellation)).MarkupFloorPercent.Should().BeNull("blank flags any shortfall again");
-    }
-
-    [Test]
-    public async Task SetAsync_keeps_the_stage_picked_for_new_products_even_Innovation()
-    {
-        await CreateRepository().SetAsync(new CostingDefaults { NewProductStage = ProductStage.Innovation }, Cancellation);
-        (await CreateRepository().GetAsync(Cancellation)).NewProductStage.Should().Be(
-            ProductStage.Innovation, "the CLR default isn't left for the store default to make Production");
-
-        await CreateRepository().SetAsync(new CostingDefaults { NewProductStage = ProductStage.Production }, Cancellation);
-        (await CreateRepository().GetAsync(Cancellation)).NewProductStage.Should().Be(ProductStage.Production);
     }
 
     [Test]

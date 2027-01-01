@@ -9,7 +9,7 @@ namespace TinapayanRMS.Components.Tests.Fixtures;
 
 /// <summary>
 /// A bakery as the database gives it to the screens that price every product (Reports, the Price Simulator), with no database.
-/// Each product is only its packaging, so its base cost is that: Cheese Roll two glassines (1.02), in Innovation and with no
+/// Each product is only its packaging, so its base cost is that: Cheese Roll two glassines (1.02), in no folder and with no
 /// price; Ensaymada a gift box (21.00) at 28.00; Pandesal a paper cup (2.20) at 3.00. The box's and the glassine's buffers are
 /// below their 10% target, and the box was cheaper when Ensaymada's version 2 was saved.
 /// </summary>
@@ -20,6 +20,8 @@ internal sealed class SavedBakery : IReportQueries, IPriceSimulatorQueries
     public const int PandesalId = 13;
     public const int GiftBoxId = 1;
     public const int GlassineId = 2;
+
+    private const int BreadsFolderId = 21;
 
     private static readonly UnitOfMeasure Piece = new() { Id = 1, Name = "piece", Abbreviation = "pc" };
 
@@ -32,9 +34,9 @@ internal sealed class SavedBakery : IReportQueries, IPriceSimulatorQueries
 
     private readonly List<Product> _products =
     [
-        Product(CheeseRollId, "Cheese Roll", "Rolls", ProductStage.Innovation, null),
-        Product(EnsaymadaId, "Ensaymada", "Breads", ProductStage.Production, 28m),
-        Product(PandesalId, "Pandesal", "Breads", ProductStage.Production, 3m),
+        Product(CheeseRollId, "Cheese Roll", "Rolls", null, null),
+        Product(EnsaymadaId, "Ensaymada", "Breads", BreadsFolderId, 28m),
+        Product(PandesalId, "Pandesal", "Breads", BreadsFolderId, 3m),
     ];
 
     private Dictionary<int, ProductDetail> Details => new()
@@ -50,8 +52,8 @@ internal sealed class SavedBakery : IReportQueries, IPriceSimulatorQueries
         BaseUnitId = Piece.Id, BaseUnit = Piece, CostPerBaseUnit = cost, BufferedCostPerBaseUnit = buffered, CostBufferPercent = 10m,
     };
 
-    private static Product Product(int id, string name, string category, ProductStage stage, decimal? price) =>
-        new() { Id = id, Name = name, Category = new ProductCategory { Name = category }, Stage = stage, QuantityRequired = 1, CurrentPrice = price };
+    private static Product Product(int id, string name, string category, int? folderId, decimal? price) =>
+        new() { Id = id, Name = name, Category = new ProductCategory { Name = category }, FolderId = folderId, QuantityRequired = 1, CurrentPrice = price };
 
     private static ProductDetail PackedIn(RawMaterial material, decimal pieces) => new(
         null, [], [new PackagingLine { PackagingMaterialId = material.Id, PackagingMaterial = material, AuthoredField = PackagingLineAuthoredField.QtyPerUnit, QtyPerUnit = pieces }], null, [], []);
@@ -64,7 +66,8 @@ internal sealed class SavedBakery : IReportQueries, IPriceSimulatorQueries
             new() { RawMaterialId = GiftBoxId, Date = new(2026, 12, 1), Price = 20m },
             new() { RawMaterialId = GiftBoxId, Date = new(2026, 11, 1), Price = 16m },
         ],
-        []));
+        [],
+        [new ProductFolder { Id = BreadsFolderId, Name = "Breads" }]));
 
     public Task<IReadOnlyList<ProductVersion>> ReadVersionsAsOfAsync(DateTime asOf, CancellationToken cancellationToken)
     {

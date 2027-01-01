@@ -43,7 +43,7 @@ public sealed record VersionComparison(string Label, int? VersionId = null)
 /// A version as History's Restore puts it into the form (<see cref="ProductVersionHistory.RestoreCommand"/>): its
 /// sections, packaging, products, costing, quantity required and price, worked out against what the screen has now, for
 /// the screen to put in place as one undo step (<see cref="IProductVersionHistoryHost.ApplyVersion"/>). The name,
-/// description, category and stage aren't in it: a restore leaves them as they are.
+/// description, category and folder aren't in it: a restore leaves them as they are.
 /// </summary>
 public sealed record RestoredVersion(
     bool IsComposite,
@@ -439,7 +439,7 @@ public sealed class ProductVersionHistory : ObservableState
     /// <summary>
     /// Puts <paramref name="row"/>'s version into the form as unsaved edits, in one undo step: its sections, packaging,
     /// products, costing percentages, quantity required, current price and whether a composite includes its products'
-    /// packaging. The name, description, category and stage stay. The sections are put back as the recipe stands now
+    /// packaging. The name, description, category and folder stay. The sections are put back as the recipe stands now
     /// (<see cref="VersionSections"/>): a linked one linked again as it is now, or the product's own if its role was made
     /// product-owned since. Packaging links what it linked while that's still there, else takes the lines it showed as the
     /// product's own. Refused, with nothing changed, while a material, role or product it needs is gone.
@@ -617,17 +617,16 @@ public sealed class ProductVersionHistory : ObservableState
     /// <summary>
     /// <paramref name="row"/>'s version on paper, for Print on the History tab: its sections, packaging and costing as that
     /// Save left them, priced at its costs then, as the table's Then columns are, at the screen's cost basis. Titled with the
-    /// version, dated when it was saved, and marked in the footer as from the history; the category and stage are
+    /// version, dated when it was saved, and marked in the footer as from the history; the category and folder are
     /// <paramref name="product"/>'s now, which a version doesn't keep.
     /// </summary>
-    public ProductPrintout PrintoutOf(ProductVersionRow row, Product product)
+    public ProductPrintout PrintoutOf(ProductVersionRow row, Product product, string folderPath)
     {
         var (versionProduct, detail) = ProductVersionSnapshot.ToDetail(product.Id, row.Content);
-        return SavedProductReader.Build(versionProduct, detail, _host.CostBasis).ToPrintout(DateTime.Now) with
+        return SavedProductReader.Build(versionProduct, detail, _host.CostBasis).ToPrintout(folderPath, DateTime.Now) with
         {
             ProductName = $"{row.Content.ProductName} ({row.Title})",
             CategoryName = product.Category?.Name ?? ProductRules.UncategorizedTitle,
-            StageTitle = ProductRules.StageTitle(product.Stage),
             LastUpdatedText = row.SavedText,
             SaveNote = ProductPrintout.VersionNote,
         };

@@ -23,7 +23,7 @@ public class HomeTests
         var home = await ShowAsync(context);
 
         home.FindAll(".home-below-target tbody a").Select(a => (a.TextContent, a.GetAttribute("href"))).Should().Equal(
-            [("Pandesal", "products/2"), ("Ensaymada", "products/1")], "one on its target, one with no price and one in Innovation aren't there");
+            [("Pandesal", "products/2"), ("Ensaymada", "products/1")], "one on its target, and one with no price aren't there");
         RowsOf(home, ".home-below-target")[0].Should().Equal("Pandesal", "11.00", "10.00", "50.00", "40.00");
     }
 
@@ -81,7 +81,6 @@ public class HomeTests
         private readonly List<Product> _products =
         [
             Product(1, "Ensaymada", 14m), Product(2, "Pandesal", 11m), Product(3, "Monay", 15m), Product(4, "Pan de Coco", null),
-            Product(5, "Cheese Roll", 11m, ProductStage.Innovation),
         ];
 
         public Task<ReportsRead> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(new ReportsRead(
@@ -90,6 +89,7 @@ public class HomeTests
                 Price(1, 0, 20m), Price(1, 40, 16m), Price(2, HomeState.RecentDays, 2m), Price(2, 60, 3m), Price(3, HomeState.RecentDays + 1, 2m), Price(3, 60, 1m),
                 Price(4, 0, 5m), Price(4, 60, 5m), Price(5, 0, 1m),
             ],
+            [],
             []));
 
         public Task<IReadOnlyList<ProductVersion>> ReadVersionsAsOfAsync(DateTime asOf, CancellationToken cancellationToken) =>
@@ -101,8 +101,8 @@ public class HomeTests
             CostPerBaseUnit = 10m, BufferedCostPerBaseUnit = 10m,
         };
 
-        private static Product Product(int id, string name, decimal? price, ProductStage stage = ProductStage.Production) =>
-            new() { Id = id, Name = name, Stage = stage, QuantityRequired = 1, CurrentPrice = price };
+        private static Product Product(int id, string name, decimal? price) =>
+            new() { Id = id, Name = name, QuantityRequired = 1, CurrentPrice = price };
 
         private static ProductDetail Packed(RawMaterial box) => new(
             null, [], [new PackagingLine { PackagingMaterialId = box.Id, PackagingMaterial = box, AuthoredField = PackagingLineAuthoredField.QtyPerUnit, QtyPerUnit = 1m }],

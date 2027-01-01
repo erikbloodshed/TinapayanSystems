@@ -7,7 +7,6 @@ using Tinapayan.Shared.Presentation.Trees;
 using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Tests.Common.Fixtures;
 using TinapayanRMS.Presentation.Tests.Fixtures;
@@ -25,12 +24,12 @@ namespace TinapayanRMS.Presentation.Tests.Products;
 public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBase(fixture)
 {
     [Test]
-    public Task A_products_menu_moves_it_to_the_other_stage_or_any_folder_and_offers_what_else_can_be_done_with_it() => UiThread.RunAsync(async () =>
+    public Task A_products_menu_moves_it_to_any_folder_or_the_top_and_offers_what_else_can_be_done_with_it() => UiThread.RunAsync(async () =>
     {
         var breadsId = await AddFolderAsync("Breads");
         await AddFolderAsync("Cakes");
-        var bakeryId = await AddFolderAsync("Bakery", ProductStage.Production);
-        await AddFolderAsync("Rolls", ProductStage.Production, bakeryId);
+        var bakeryId = await AddFolderAsync("Bakery");
+        var rollsId = await AddFolderAsync("Rolls", bakeryId);
         var mamonId = await SaveProductAsync("Mamon", breadsId);
         var state = await LoadedStateAsync();
         var leaf = state.View.List.ProductTree.Find(mamonId)!;
@@ -38,25 +37,26 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         var menu = state.View.List.TreeMenuFor(leaf);
 
-        Headers(menu).Should().Equal("Promote to Production", "Move to", "Cut", "Paste", "Apply Costing Defaults…", "Add Tags…", "Remove Tags…", "Print", "Rename", "Clone…", "Create Variant…", "Delete");
+        Headers(menu).Should().Equal("Move to", "Cut", "Paste", "Apply Costing Defaults…", "Add Tags…", "Remove Tags…", "Print", "Rename", "Clone…", "Create Variant…", "Delete");
         menu.Single(i => i.Header == "Cut").Gesture.Should().Be("Ctrl+X");
         menu.Single(i => i.Header == "Paste").Should().Match<TreeMenuItem>(i => i.Gesture == "Ctrl+V" && !i.IsEnabled, "nothing is cut yet");
         menu.Single(i => i.Header == "Rename").Gesture.Should().Be("F2");
         menu.Single(i => i.Header == "Delete").Gesture.Should().Be("Del");
         var moveTo = menu.Single(i => i.Header == "Move to").Items;
-        moveTo.Select(i => i.Header).Should().Equal("Production", "Innovation");
-        Headers(moveTo[0].Items).Should().Equal("Production", "Bakery");
-        Headers(moveTo[0].Items.Single(i => i.Header == "Bakery").Items).Should().Equal(["Bakery", "Rolls"], "a folder with folders in it is a submenu, itself first");
-        Headers(moveTo[1].Items).Should().Equal("Innovation", "Breads", "Cakes");
-        moveTo[1].Items.Single(i => i.Header == "Breads").IsEnabled.Should().BeFalse("it's in that folder already");
-        moveTo[1].Items.Single(i => i.Header == "Innovation").IsEnabled.Should().BeTrue("the top of the stage is a place too");
+        Headers(moveTo).Should().Equal("Products", "Bakery", "Breads", "Cakes");
+        Headers(moveTo.Single(i => i.Header == "Bakery").Items).Should().Equal(["Bakery", "Rolls"], "a folder with folders in it is a submenu, itself first");
+        moveTo.Single(i => i.Header == "Breads").IsEnabled.Should().BeFalse("it's in that folder already");
+        moveTo[0].IsEnabled.Should().BeTrue("the top of the list is a place too");
 
-        await RunAsync(moveTo[0].Items.Single(i => i.Header == "Bakery").Items.Single(i => i.Header == "Rolls"));
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Production, await FolderIdAsync("Rolls")));
-        state.View.List.MoveNotice.Should().Be("Moved Mamon to Production › Bakery › Rolls");
+        await RunAsync(moveTo.Single(i => i.Header == "Bakery").Items.Single(i => i.Header == "Rolls"));
+        (await FolderOfAsync(mamonId)).Should().Be(rollsId);
+        state.View.List.MoveNotice.Should().Be("Moved Mamon to Bakery › Rolls");
 
-        state.View.List.TreeMenuFor(state.View.List.ProductTree.Find(mamonId))[0].Header
-            .Should().Be("Send Back to Innovation", "in Production it can only go back");
+        // To the top, then it's the top that's greyed.
+        await RunAsync(state.View.List.TreeMenuFor(state.View.List.ProductTree.Find(mamonId)).Single(i => i.Header == "Move to").Items[0]);
+        (await FolderOfAsync(mamonId)).Should().BeNull();
+        state.View.List.MoveNotice.Should().Be("Moved Mamon to Products");
+        state.View.List.TreeMenuFor(state.View.List.ProductTree.Find(mamonId)).Single(i => i.Header == "Move to").Items[0].IsEnabled.Should().BeFalse();
     });
 
     [Test]
@@ -70,38 +70,37 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var mamon = state.View.List.ProductTree.Find(mamonId)!;
         var breads = state.View.List.ProductTree.Folder(breadsId)!;
         var cakes = state.View.List.ProductTree.Folder(cakesId)!;
-        var production = state.View.List.ProductTree.StageFolder(ProductStage.Production);
+        var top = state.View.List.ProductTree.Top;
 
         screen.CanDrag(mamon).Should().BeTrue();
         screen.CanDrag(cakes).Should().BeTrue("one folder is dragged with all it holds");
-        screen.CanDrop([mamon, cakes], production).Should().BeFalse("not a folder and products together");
-        screen.CanDrag(production).Should().BeFalse("a stage is fixed");
+        screen.CanDrop([mamon, cakes], top).Should().BeFalse("not a folder and products together");
+        screen.CanDrag(state.View.List.ProductTree.DeletedFolder).Should().BeFalse("Deleted is fixed");
         screen.CanDrop([mamon], breads).Should().BeFalse("it's there already");
         screen.CanDrop([mamon], state.View.List.ProductTree.DeletedFolder).Should().BeFalse("nothing is dropped into Deleted");
         screen.CanDrop([mamon], cakes).Should().BeTrue();
 
         (await DropAsync(state, [mamon], cakes)).Should().BeSameAs(mamon, "its row keeps its node, in its new folder");
 
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Innovation, cakesId));
+        (await FolderOfAsync(mamonId)).Should().Be(cakesId);
         cakes.Products.Should().ContainSingle();
-        state.View.List.MoveNotice.Should().Be("Moved Mamon to Innovation › Cakes");
+        state.View.List.MoveNotice.Should().Be("Moved Mamon to Cakes");
         (await DropAsync(state, [mamon], cakes)).Should().BeNull("a drop that moves nothing has no row to show");
 
-        // A folder dropped in the other stage takes what it holds there.
+        // A folder dropped in another takes what it holds there.
         screen.CanDrop([cakes], cakes).Should().BeFalse("a folder doesn't go inside itself");
-        (await DropAsync(state, [cakes], production)).Should().BeSameAs(cakes);
+        (await DropAsync(state, [cakes], breads)).Should().BeSameAs(cakes);
 
         state.ErrorMessage.Should().BeNull();
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Production, cakesId), "a product goes with its folder");
-        state.View.List.MoveNotice.Should().Be("Moved Cakes to Production");
-        production.Folders.Should().Contain(cakes);
-        cakes.Stage.Should().Be(ProductStage.Production);
+        (await FolderOfAsync(mamonId)).Should().Be(cakesId, "a product goes with its folder");
+        state.View.List.MoveNotice.Should().Be("Moved Cakes to Breads");
+        breads.Folders.Should().Contain(cakes);
 
         await state.View.List.UndoMoveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Innovation, cakesId));
-        state.View.List.ProductTree.StageFolder(ProductStage.Innovation).Folders.Should().Contain(cakes, "Undo puts the folder back with it");
+        (await FolderOfAsync(mamonId)).Should().Be(cakesId);
+        state.View.List.ProductTree.Top.Folders.Should().Contain(cakes, "Undo puts the folder back with it");
     });
 
     [Test]
@@ -109,87 +108,27 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         var breadsId = await AddFolderAsync("Breads");
         var cakesId = await AddFolderAsync("Cakes");
+        var pastriesId = await AddFolderAsync("Pastries");
         var mamonId = await SaveProductAsync("Mamon", breadsId);
         var state = await LoadedStateAsync();
         IListTreeScreen screen = state.View.List;
 
-        // Breads to Production: it saves, then reads the list again. A drop meanwhile would be judged against the list as
+        // Breads into Pastries: it saves, then reads the list again. A drop meanwhile would be judged against the list as
         // it was, and the two would take each other's Undo.
-        var folderMove = state.View.List.MoveFolderCommand.ExecuteAsync(new ProductFolderMove(breadsId, ProductStage.Production, null));
+        var folderMove = state.View.List.MoveFolderCommand.ExecuteAsync(new ProductFolderMove(breadsId, pastriesId));
         state.View.List.MoveProductsCommand.CanExecute([]).Should().BeFalse("the folder's move is under way, as a drop would find it");
         (await screen.DropAsync([state.View.List.ProductTree.Find(mamonId)!], state.View.List.ProductTree.Folder(cakesId))).Should().BeNull("a move is still saving");
         await folderMove;
 
         state.ErrorMessage.Should().BeNull();
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Production, breadsId), "the drop did nothing: Mamon went with its folder alone");
-    });
-
-    [Test]
-    public Task Promote_files_it_at_the_same_path_in_Production_and_Undo_takes_away_the_folders_it_made() => UiThread.RunAsync(async () =>
-    {
-        var breadsId = await AddFolderAsync("Breads");
-        var holidayId = await AddFolderAsync("Holiday", ProductStage.Innovation, breadsId);
-        var productionBreadsId = await AddFolderAsync("Breads", ProductStage.Production);
-        var mamonId = await SaveProductAsync("Mamon", holidayId);
-        var state = await LoadedStateAsync();
-
-        await RunAsync(state.View.List.TreeMenuFor(state.View.List.ProductTree.Find(mamonId)).Single(i => i.Header == "Promote to Production"));
-
-        state.ErrorMessage.Should().BeNull();
-        var (stage, folderId) = await PlaceOfAsync(mamonId);
-        stage.Should().Be(ProductStage.Production);
-        var made = state.View.List.ProductTree.Folder(folderId!.Value)!;
-        made.Title.Should().Be("Holiday", "Holiday was made in Production's Breads, which was there already");
-        made.ParentFolderId.Should().Be(productionBreadsId);
-        made.Products.Should().ContainSingle();
-        state.View.List.MoveNotice.Should().Be("Moved Mamon to Production › Breads › Holiday");
-
-        await state.View.List.UndoMoveCommand.ExecuteAsync();
-
-        state.ErrorMessage.Should().BeNull();
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Innovation, holidayId));
-        state.View.List.ProductTree.Folder(holidayId)!.Products.Should().ContainSingle();
-        state.View.List.ProductTree.Folder(made.FolderId!.Value).Should().BeNull("the folder the Promote made goes, empty again");
-        state.View.List.ProductTree.Folder(productionBreadsId).Should().NotBeNull("one it found there stays");
-        state.View.List.MoveNotice.Should().BeNull("an undone move leaves nothing to undo");
-        state.View.List.UndoMoveCommand.CanExecute().Should().BeFalse();
-    });
-
-    [Test]
-    public Task A_Promote_counts_only_what_the_database_moved_when_another_computer_moved_one_first() => UiThread.RunAsync(async () =>
-    {
-        var breadsId = await AddFolderAsync("Breads");
-        var mamonId = await SaveProductAsync("Mamon", breadsId);
-        var pandesalId = await SaveProductAsync("Pandesal", breadsId);
-        var state = await LoadedStateAsync();
-        state.View.List.SelectedTreeNode = state.View.List.ProductTree.Find(mamonId);
-        state.View.List.SelectedTreeNodes.Add(state.View.List.ProductTree.Find(pandesalId)!);
-        var promote = state.View.List.TreeMenuFor(state.View.List.ProductTree.Find(mamonId)).Single(i => i.Header == "Promote 2 Products to Production");
-
-        // Promoted elsewhere while this list still shows them in Innovation.
-        await new ProductRepository(CreateDbContextFactory()).MoveToStageAsync([pandesalId], ProductStage.Production, Cancellation);
-        await RunAsync(promote);
-
-        state.ErrorMessage.Should().BeNull();
-        state.View.List.MoveNotice.Should().Be("Moved Mamon to Production › Breads");
-        await state.View.List.UndoMoveCommand.ExecuteAsync();
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Innovation, breadsId));
-        (await PlaceOfAsync(pandesalId)).Stage.Should().Be(ProductStage.Production, "Undo puts back only what this Promote moved");
-
-        // With nothing left to move, nothing is said and there's nothing to undo.
-        var again = state.View.List.TreeMenuFor(state.View.List.ProductTree.Find(mamonId)).Single(i => i.Header.StartsWith("Promote", StringComparison.Ordinal));
-        await new ProductRepository(CreateDbContextFactory()).MoveToStageAsync([mamonId], ProductStage.Production, Cancellation);
-        await RunAsync(again);
-
-        state.ErrorMessage.Should().BeNull();
-        state.View.List.MoveNotice.Should().BeNull();
+        (await FolderOfAsync(mamonId)).Should().Be(breadsId, "the drop did nothing: Mamon went with its folder alone");
     });
 
     [Test]
     public Task Cut_marks_the_products_picked_and_Paste_on_a_folder_moves_them_there_with_Undo() => UiThread.RunAsync(async () =>
     {
         var breadsId = await AddFolderAsync("Breads");
-        var cakesId = await AddFolderAsync("Cakes", ProductStage.Production);
+        var cakesId = await AddFolderAsync("Cakes");
         var mamonId = await SaveProductAsync("Mamon", breadsId);
         var pandesalId = await SaveProductAsync("Pandesal", breadsId);
         var ensaymadaId = await SaveProductAsync("Ensaymada", breadsId);
@@ -203,7 +142,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         await RunAsync(state.View.List.TreeShortcut("Ctrl+X")!);
 
         state.View.List.CutNodes.Should().Equal(tree.Find(mamonId)!, tree.Find(pandesalId)!);
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Innovation, breadsId), "nothing moves until the paste");
+        (await FolderOfAsync(mamonId)).Should().Be(breadsId, "nothing moves until the paste");
         state.View.List.TreeMenuFor(tree.Find(ensaymadaId)).Single(i => i.Header == "Paste").IsEnabled.Should().BeFalse("they're in that folder already");
         var paste = state.View.List.TreeMenuFor(cakes).Single(i => i.Header == "Paste");
         paste.IsEnabled.Should().BeTrue();
@@ -214,15 +153,15 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         await RunAsync(paste);
 
         state.ErrorMessage.Should().BeNull();
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Production, cakesId));
-        (await PlaceOfAsync(pandesalId)).Should().Be((ProductStage.Production, cakesId));
-        (await PlaceOfAsync(ensaymadaId)).Should().Be((ProductStage.Innovation, breadsId));
+        (await FolderOfAsync(mamonId)).Should().Be(cakesId);
+        (await FolderOfAsync(pandesalId)).Should().Be(cakesId);
+        (await FolderOfAsync(ensaymadaId)).Should().Be(breadsId);
         state.View.List.CutNodes.Should().BeEmpty("a paste uses up the cut");
-        state.View.List.MoveNotice.Should().Be("Moved 2 products to Production › Cakes");
+        state.View.List.MoveNotice.Should().Be("Moved 2 products to Cakes");
         state.View.List.TreeMenuFor(cakes).Single(i => i.Header == "Paste").IsEnabled.Should().BeFalse();
 
         await state.View.List.UndoMoveCommand.ExecuteAsync();
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Innovation, breadsId));
+        (await FolderOfAsync(mamonId)).Should().Be(breadsId);
         await MovesOfferedAgainAsync(state);
 
         // A folder is cut with all it holds, alone; Esc forgets a cut.
@@ -233,13 +172,13 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         state.View.List.SelectedTreeNode = breads;
         await RunAsync(state.View.List.TreeShortcut("Esc")!);
         state.View.List.CutNodes.Should().BeEmpty();
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Innovation, breadsId));
+        (await FolderOfAsync(mamonId)).Should().Be(breadsId);
 
         await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "Cut"));
         await RunAsync(state.View.List.TreeMenuFor(cakes).Single(i => i.Header == "Paste"));
         state.ErrorMessage.Should().BeNull();
         breads.ParentFolder.Should().BeSameAs(cakes);
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Production, breadsId), "its products go with it, to the other stage");
+        (await FolderOfAsync(mamonId)).Should().Be(breadsId, "its products go with it");
         state.View.List.TreeShortcut("Esc").Should().BeNull("there's nothing cut to forget");
     });
 
@@ -247,10 +186,10 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     public Task Several_products_picked_move_together_and_the_one_showing_stays_on_the_form() => UiThread.RunAsync(async () =>
     {
         var breadsId = await AddFolderAsync("Breads");
-        var cakesId = await AddFolderAsync("Cakes", ProductStage.Production);
+        var cakesId = await AddFolderAsync("Cakes");
         var mamonId = await SaveProductAsync("Mamon", breadsId);
         var pandesalId = await SaveProductAsync("Pandesal", breadsId);
-        var sansRivalId = await SaveProductAsync("Sans Rival", cakesId, ProductStage.Production);
+        var sansRivalId = await SaveProductAsync("Sans Rival", cakesId);
         var state = await OpenedStateAsync(mamonId);
         var tree = state.View.List.ProductTree;
 
@@ -263,16 +202,15 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var menu = state.View.List.TreeMenuFor(tree.Find(pandesalId));
 
         Headers(menu).Should().Equal(
-            "Promote 2 Products to Production", "Send 1 Product Back to Innovation", "Move 3 Products to", "Cut 3 Products", "Paste",
+            "Move 3 Products to", "Cut 3 Products", "Paste",
             "Apply Costing Defaults to 3 Products…", "Add Tags to 3 Products…", "Remove Tags from 3 Products…", "Print 3 Products");
-        await RunAsync(menu[0]);
+        await RunAsync(menu[0].Items.Single(i => i.Header == "Cakes"));
 
         state.ErrorMessage.Should().BeNull();
-        var productionBreadsId = await FolderIdAsync("Breads", ProductStage.Production);
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Production, productionBreadsId));
-        (await PlaceOfAsync(pandesalId)).Should().Be(((ProductStage, int?))(ProductStage.Production, productionBreadsId), "one folder is made for both");
-        (await PlaceOfAsync(sansRivalId)).Should().Be((ProductStage.Production, cakesId), "it was in Production already");
-        state.View.List.MoveNotice.Should().Be("Moved 2 products to Production › Breads");
+        (await FolderOfAsync(mamonId)).Should().Be(cakesId);
+        (await FolderOfAsync(pandesalId)).Should().Be(cakesId);
+        (await FolderOfAsync(sansRivalId)).Should().Be(cakesId, "it was there already");
+        state.View.List.MoveNotice.Should().Be("Moved 2 products to Cakes");
         state.View.List.SelectedTreeProducts.Select(l => l.Product.Id).Should().Equal(mamonId, pandesalId, sansRivalId);
         state.SelectedProduct!.Id.Should().Be(mamonId);
     });
@@ -308,62 +246,67 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     });
 
     [Test]
-    public Task A_folders_menu_adds_to_it_promotes_all_it_holds_moves_renames_or_deletes_it() => UiThread.RunAsync(async () =>
+    public Task A_folders_menu_adds_to_it_moves_renames_or_deletes_it() => UiThread.RunAsync(async () =>
     {
         var breadsId = await AddFolderAsync("Breads");
-        var holidayId = await AddFolderAsync("Holiday", ProductStage.Innovation, breadsId);
-        var cakesId = await AddFolderAsync("Cakes", ProductStage.Production);
-        var mamonId = await SaveProductAsync("Mamon", breadsId);
+        var holidayId = await AddFolderAsync("Holiday", breadsId);
+        var cakesId = await AddFolderAsync("Cakes");
         var bibingkaId = await SaveProductAsync("Bibingka", holidayId);
-        var testLoafId = await SaveProductAsync("Test Loaf", null);
         var state = await LoadedStateAsync();
-        var breads = state.View.List.ProductTree.Folder(breadsId)!;
+        var tree = state.View.List.ProductTree;
 
-        var menu = state.View.List.TreeMenuFor(breads);
+        var menu = state.View.List.TreeMenuFor(tree.Folder(breadsId));
 
         Headers(menu).Should().Equal(
-            "New Product Here", "New Composite Product Here", "New Folder", "Promote All to Production", "Move to", "Cut", "Paste", "Print Folder",
+            "New Product Here", "New Composite Product Here", "New Folder", "Move to", "Cut", "Paste", "Print Folder",
             "Rename", "Delete", "Expand All", "Collapse All");
-        Headers(state.View.List.TreeMenuFor(state.View.List.ProductTree.Folder(cakesId)))
-            .Should().NotContain("Promote All to Production", "there's nothing in it to promote");
         var moveTo = menu.Single(i => i.Header == "Move to").Items;
-        Headers(moveTo.Single(i => i.Header == "Innovation").Items).Should().Equal(["Innovation"], "not itself, nor the folders in it");
-        Headers(moveTo.Single(i => i.Header == "Production").Items).Should().Equal("Production", "Cakes");
+        Headers(moveTo).Should().Equal(["Products", "Cakes"], "not itself, nor the folders in it");
+        moveTo[0].IsEnabled.Should().BeFalse("it's at the top already");
 
-        await RunAsync(menu.Single(i => i.Header == "Promote All to Production"));
+        await RunAsync(moveTo.Single(i => i.Header == "Cakes"));
 
         state.ErrorMessage.Should().BeNull();
-        var productionBreadsId = await FolderIdAsync("Breads", ProductStage.Production);
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Production, productionBreadsId));
-        (await PlaceOfAsync(bibingkaId)).Stage.Should().Be(ProductStage.Production, "the folders in it go too");
-        state.View.List.ProductTree.Find(bibingkaId)!.Should().Match<ProductLeafNode>(l => state.View.List.ProductTree.Folder(l.Product.FolderId!.Value)!.Title == "Holiday");
-        (await PlaceOfAsync(testLoafId)).Should().Be((ProductStage.Innovation, (int?)null));
-        state.View.List.MoveNotice.Should().Be("Moved 2 products to Production");
+        tree.Folder(breadsId)!.ParentFolderId.Should().Be(cakesId);
+        tree.Folder(holidayId)!.ParentFolderId.Should().Be(breadsId, "the folders in it go too");
+        (await FolderOfAsync(bibingkaId)).Should().Be(holidayId);
+        state.View.List.MoveNotice.Should().Be("Moved Breads to Cakes");
+
+        await RunAsync(state.View.List.TreeMenuFor(tree.Folder(breadsId)).Single(i => i.Header == "Move to").Items[0]);
+        tree.Folder(breadsId)!.ParentFolderId.Should().BeNull("the top of the list is a place too");
     });
 
     [Test]
-    public Task The_stage_and_list_menus_add_products_and_folders_and_open_or_close_every_folder() => UiThread.RunAsync(async () =>
+    public Task The_lists_own_menu_adds_pastes_at_the_top_and_opens_or_closes_every_folder() => UiThread.RunAsync(async () =>
     {
-        var breadsId = await AddFolderAsync("Breads", ProductStage.Production);
-        await AddFolderAsync("Holiday", ProductStage.Production, breadsId);
-        await AddFolderAsync("Trials");
+        var breadsId = await AddFolderAsync("Breads");
+        var holidayId = await AddFolderAsync("Holiday", breadsId);
+        var trialsId = await AddFolderAsync("Trials");
+        await AddFolderAsync("Ube", trialsId);
+        var mamonId = await SaveProductAsync("Mamon", holidayId);
         var state = await LoadedStateAsync();
-        var production = state.View.List.ProductTree.StageFolder(ProductStage.Production);
-        var innovation = state.View.List.ProductTree.StageFolder(ProductStage.Innovation);
+        var tree = state.View.List.ProductTree;
 
-        Headers(state.View.List.TreeMenuFor(production)).Should().Equal("New Product Here", "New Composite Product Here", "New Folder", "Paste", "Print Stage", "Expand All", "Collapse All");
-        Headers(state.View.List.TreeMenuFor(null)).Should().Equal("New Product", "New Composite Product", "New Folder", "Print All Products", "Expand All", "Collapse All");
+        Headers(state.View.List.TreeMenuFor(null)).Should().Equal(
+            "New Product", "New Composite Product", "New Folder", "Paste", "Print All Products", "Expand All", "Collapse All");
 
         await RunAsync(state.View.List.TreeMenuFor(null).Single(i => i.Header == "Collapse All"));
-        state.Folders.Select(f => state.View.List.ProductTree.Folder(f.Id)!).Should().OnlyContain(f => !f.IsExpanded);
-        state.View.List.ProductTree.Stages.Should().OnlyContain(r => r.IsExpanded);
+        state.Folders.Select(f => tree.Folder(f.Id)!).Should().OnlyContain(f => !f.IsExpanded);
 
-        await RunAsync(state.View.List.TreeMenuFor(production).Single(i => i.Header == "Expand All"));
-        state.Folders.Where(f => f.Stage == ProductStage.Production).Select(f => state.View.List.ProductTree.Folder(f.Id)!).Should().OnlyContain(f => f.IsExpanded, "however deep");
-        innovation.Folders.Should().OnlyContain(f => !f.IsExpanded, "the other stage's folders are left as they were");
+        await RunAsync(state.View.List.TreeMenuFor(tree.Folder(breadsId)).Single(i => i.Header == "Expand All"));
+        new[] { breadsId, holidayId }.Select(id => tree.Folder(id)!).Should().OnlyContain(f => f.IsExpanded, "however deep");
+        tree.Folder(trialsId)!.IsExpanded.Should().BeFalse("the folders beside it are left as they were");
 
         await RunAsync(state.View.List.TreeMenuFor(null).Single(i => i.Header == "Expand All"));
-        state.Folders.Select(f => state.View.List.ProductTree.Folder(f.Id)!).Should().OnlyContain(f => f.IsExpanded);
+        state.Folders.Select(f => tree.Folder(f.Id)!).Should().OnlyContain(f => f.IsExpanded);
+
+        // What was cut is pasted at the top from the empty space.
+        state.View.List.TreeMenuFor(null).Single(i => i.Header == "Paste").IsEnabled.Should().BeFalse("nothing is cut yet");
+        await RunAsync(state.View.List.TreeMenuFor(tree.Find(mamonId)).Single(i => i.Header == "Cut"));
+        await RunAsync(state.View.List.TreeMenuFor(null).Single(i => i.Header == "Paste"));
+        state.ErrorMessage.Should().BeNull();
+        (await FolderOfAsync(mamonId)).Should().BeNull();
+        state.View.List.MoveNotice.Should().Be("Moved Mamon to Products");
     });
 
     [Test]
@@ -371,17 +314,17 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         var breadsId = await AddFolderAsync("Breads");
         var cakesId = await AddFolderAsync("Cakes");
+        var pastriesId = await AddFolderAsync("Pastries");
         var mamonId = await SaveProductAsync("Mamon", breadsId);
         var state = await LoadedStateAsync();
-        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(mamonId, ProductStage.Innovation, cakesId)]);
+        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(mamonId, cakesId)]);
         state.View.List.MoveNotice.Should().NotBeNull("there's a move to undo");
         static bool CanRun(ICommand command) => command.CanExecute(null);
 
-        // Breads to Production: it saves, then reads the list again. Meanwhile a menu's Promote, Send Back or Move to, a
-        // folder's own move, and the notice's Undo are all off, as each would be judged against the list as it was.
-        var folderMove = state.View.List.MoveFolderCommand.ExecuteAsync(new ProductFolderMove(breadsId, ProductStage.Production, null));
-        state.View.List.MoveFolderCommand.CanExecute(new ProductFolderMove(breadsId, ProductStage.Production, null)).Should().BeFalse();
-        CanRun(state.View.List.MoveToStageCommand).Should().BeFalse();
+        // Breads into Pastries: it saves, then reads the list again. Meanwhile a menu's Move to, a folder's own move,
+        // and the notice's Undo are all off, as each would be judged against the list as it was.
+        var folderMove = state.View.List.MoveFolderCommand.ExecuteAsync(new ProductFolderMove(breadsId, pastriesId));
+        state.View.List.MoveFolderCommand.CanExecute(new ProductFolderMove(breadsId, pastriesId)).Should().BeFalse();
         CanRun(state.View.List.MoveProductsCommand).Should().BeFalse();
         CanRun(state.View.List.MoveFolderCommand).Should().BeFalse();
         CanRun(state.View.List.UndoMoveCommand).Should().BeFalse();
@@ -390,34 +333,32 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         state.ErrorMessage.Should().BeNull();
 
         // The moves are free again once the folder's move has ended.
-        CanRun(state.View.List.MoveToStageCommand).Should().BeTrue();
         CanRun(state.View.List.MoveProductsCommand).Should().BeTrue();
         CanRun(state.View.List.MoveFolderCommand).Should().BeTrue();
         CanRun(state.View.List.UndoMoveCommand).Should().BeTrue("the folder's move has a notice to undo");
     });
 
     [Test]
-    public Task A_new_products_place_follows_its_folder_renamed_and_moved_to_the_other_stage_before_its_Save() => UiThread.RunAsync(async () =>
+    public Task A_new_products_place_follows_its_folder_renamed_and_moved_before_its_Save() => UiThread.RunAsync(async () =>
     {
         var breadsId = await AddFolderAsync("Breads");
+        var bakeryId = await AddFolderAsync("Bakery");
         var state = await LoadedStateAsync();
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.ProductTree.Folder(breadsId)!).Single(i => i.Header == "New Product Here"));
         state.View.List.CancelTreeName();
-        state.NewProductTag.Should().Be("Goes in Innovation › Breads");
+        state.NewProductTag.Should().Be("Goes in Breads");
 
-        // Renamed and sent to Production, from another computer, then read again here.
+        // Renamed and moved into Bakery, from another computer, then read again here.
         var folders = new ProductFolderRepository(CreateDbContextFactory());
         await folders.RenameAsync(breadsId, "Bread Rolls", Cancellation);
-        await folders.MoveAsync(new ProductFolderMove(breadsId, ProductStage.Production, null), Cancellation);
+        await folders.MoveAsync(new ProductFolderMove(breadsId, bakeryId), Cancellation);
         await state.LoadCommand.ExecuteAsync();
 
-        state.NewProductTag.Should().Be("Goes in Production › Bread Rolls", "the header says where Save will file it now");
-        state.NewProductPlace.Stage.Should().Be(ProductStage.Production);
+        state.NewProductTag.Should().Be("Goes in Bakery › Bread Rolls", "the header says where Save will file it now");
         TypeName(state, "Pan de Coco");
         await state.SaveCommand.ExecuteAsync();
         state.ErrorMessage.Should().BeNull();
-        var saved = await ProductNamedAsync("Pan de Coco");
-        (saved.Stage, saved.FolderId).Should().Be((ProductStage.Production, breadsId));
+        (await ProductNamedAsync("Pan de Coco")).FolderId.Should().Be(breadsId);
     });
 
     [Test]
@@ -427,13 +368,13 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var state = await LoadedStateAsync();
         state.ConfirmDelete.RegisterHandler(interaction => interaction.SetOutput(true));
         var breads = state.View.List.ProductTree.Folder(breadsId)!;
-        state.NewProductTag.Should().Be("Goes in Production", "the blank form is a new product too, in Settings' stage");
+        state.NewProductTag.Should().Be("Goes in Products", "the blank form is a new product too, at the top");
 
         await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "New Product Here"));
 
         state.SelectedProduct.Should().BeNull();
         state.EditingCategory.Should().BeNull("a folder isn't a category");
-        state.NewProductTag.Should().Be("Goes in Innovation › Breads", "the header says where Save will file it");
+        state.NewProductTag.Should().Be("Goes in Breads", "the header says where Save will file it");
         state.History.IsDirty.Should().BeFalse("nothing is typed yet");
 
         // Revert keeps the folder it was started from.
@@ -441,65 +382,33 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         TypeName(state, "Something Else");
         await state.RevertCommand.ExecuteAsync();
         state.EditingName.Should().BeEmpty();
-        state.NewProductTag.Should().Be("Goes in Innovation › Breads");
+        state.NewProductTag.Should().Be("Goes in Breads");
 
         TypeName(state, "Pan de Coco");
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
         var saved = await ProductNamedAsync("Pan de Coco");
-        (saved.Stage, saved.FolderId, saved.CategoryId).Should().Be((ProductStage.Innovation, breadsId, (int?)null));
+        (saved.FolderId, saved.CategoryId).Should().Be((breadsId, (int?)null));
         breads.Products.Select(l => l.Title).Should().Equal("Pan de Coco");
         state.NewProductTag.Should().BeNull("a saved product shows no tag");
 
-        // The view's New (:new) starts one in the stage Settings gives a new product: Production, to start with.
+        // The view's New (:new) starts one at the top.
         await state.NewCommand.ExecuteAsync();
-        state.NewProductTag.Should().Be("Goes in Production");
+        state.NewProductTag.Should().Be("Goes in Products");
         state.View.List.CancelTreeName();
         TypeName(state, "Test Loaf");
         await state.SaveCommand.ExecuteAsync();
 
-        var plain = await ProductNamedAsync("Test Loaf");
-        (plain.Stage, plain.FolderId).Should().Be((ProductStage.Production, (int?)null));
-    });
-
-    [Test]
-    public Task New_files_a_product_in_the_stage_Settings_gives_a_new_one_and_follows_it_when_it_changes() => UiThread.RunAsync(async () =>
-    {
-        var defaults = new CostingDefaultsRepository(CreateDbContextFactory());
-        await defaults.SetAsync(new CostingDefaults { NewProductStage = ProductStage.Innovation }, Cancellation);
-        var state = await LoadedStateAsync();
-        state.ConfirmDelete.RegisterHandler(interaction => interaction.SetOutput(true));
-
-        state.NewProductTag.Should().Be("Goes in Innovation");
-        TypeName(state, "Test Loaf");
-        await state.SaveCommand.ExecuteAsync();
-        state.ErrorMessage.Should().BeNull();
-        (await ProductNamedAsync("Test Loaf")).Stage.Should().Be(ProductStage.Innovation);
-
-        // Changed in Settings while a new product is being typed: its stage was never picked, so it follows. Revert keeps it.
-        await state.NewCommand.ExecuteAsync();
-        TypeName(state, "Pan de Coco");
-        await defaults.SetAsync(new CostingDefaults { NewProductStage = ProductStage.Production }, Cancellation);
-        await state.LoadCommand.ExecuteAsync();
-        state.NewProductTag.Should().Be("Goes in Production");
-        state.EditingName.Should().Be("Pan de Coco", "only the stage follows the setting");
-        await state.RevertCommand.ExecuteAsync();
-        state.NewProductTag.Should().Be("Goes in Production");
-
-        // A product started from a folder keeps that folder's stage whatever the setting says.
-        await RunAsync(state.View.List.TreeMenuFor(state.View.List.ProductTree.StageFolder(ProductStage.Innovation)).Single(i => i.Header == "New Product Here"));
-        await defaults.SetAsync(new CostingDefaults { NewProductStage = ProductStage.Production }, Cancellation);
-        await state.LoadCommand.ExecuteAsync();
-        state.NewProductTag.Should().Be("Goes in Innovation");
+        (await ProductNamedAsync("Test Loaf")).FolderId.Should().BeNull();
     });
 
     [Test]
     public Task The_toolbars_New_files_a_product_where_the_row_picked_in_the_list_is() => UiThread.RunAsync(async () =>
     {
         var breadsId = await AddFolderAsync("Breads");
-        var cakesId = await AddFolderAsync("Cakes", ProductStage.Production);
-        var mamonId = await SaveProductAsync("Mamon", cakesId, ProductStage.Production);
+        var cakesId = await AddFolderAsync("Cakes");
+        var mamonId = await SaveProductAsync("Mamon", cakesId);
         var state = await OpenedStateAsync(mamonId);
         var list = state.View.List;
 
@@ -510,26 +419,24 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
             return state.View.Form!.NewProductTag;
         }
 
-        // The product showing is the row picked: the new one goes in its folder, in its stage.
+        // The product showing is the row picked: the new one goes in its folder.
         list.SelectedTreeNode.Should().BeSameAs(list.ProductTree.Find(mamonId));
-        (await NewFromToolbarAsync()).Should().Be("Goes in Production › Cakes");
+        (await NewFromToolbarAsync()).Should().Be("Goes in Cakes");
 
-        // A folder picked: inside it. A stage's folder: at its top.
+        // A folder picked: inside it.
         list.SelectedTreeNode = list.ProductTree.Folder(breadsId);
-        (await NewFromToolbarAsync()).Should().Be("Goes in Innovation › Breads");
-        list.SelectedTreeNode = list.ProductTree.StageFolder(ProductStage.Innovation);
-        (await NewFromToolbarAsync()).Should().Be("Goes in Innovation");
+        (await NewFromToolbarAsync()).Should().Be("Goes in Breads");
 
         // A composite product the same way.
         list.SelectedTreeNode = list.ProductTree.Folder(breadsId);
-        (await NewFromToolbarAsync(isComposite: true)).Should().Be("Goes in Innovation › Breads");
+        (await NewFromToolbarAsync(isComposite: true)).Should().Be("Goes in Breads");
         state.View.Form!.IsEditingComposite.Should().BeTrue();
 
-        // The Deleted folder, or nothing, picked: where New puts it, Settings' stage (Production) at the top.
+        // The Deleted folder, or nothing, picked: at the top.
         list.SelectedTreeNode = list.ProductTree.DeletedFolder;
-        (await NewFromToolbarAsync()).Should().Be("Goes in Production");
+        (await NewFromToolbarAsync()).Should().Be("Goes in Products");
         list.SelectedTreeNode = null;
-        (await NewFromToolbarAsync()).Should().Be("Goes in Production");
+        (await NewFromToolbarAsync()).Should().Be("Goes in Products");
     });
 
     [Test]
@@ -637,17 +544,17 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "Rename"));
         await state.View.List.CommitTreeNameAsync("cakes");
 
-        state.ErrorMessage.Should().Be("Innovation already has a folder named cakes.");
+        state.ErrorMessage.Should().Be("Products already has a folder named cakes.");
         state.View.List.TreeNameEdit!.Node.Should().BeSameAs(breads);
         state.View.List.TreeNameEdit.InitialText.Should().Be("cakes");
         state.Folders.Select(f => f.Name).Should().Equal("Breads", "Cakes");
     });
 
     [Test]
-    public Task Clone_and_Create_Variant_ask_for_the_new_products_name_and_then_show_it_in_Innovation_at_its_folders_path() => UiThread.RunAsync(async () =>
+    public Task Clone_and_Create_Variant_ask_for_the_new_products_name_and_then_show_it_beside_the_one_it_came_from() => UiThread.RunAsync(async () =>
     {
-        var breadsId = await AddFolderAsync("Breads", ProductStage.Production);
-        var mamonId = await SaveProductAsync("Mamon", breadsId, ProductStage.Production);
+        var breadsId = await AddFolderAsync("Breads");
+        var mamonId = await SaveProductAsync("Mamon", breadsId);
         var state = await LoadedStateAsync();
         var answer = (string?)"Mamon Mini";
         TextPromptRequest? asked = null;
@@ -665,8 +572,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         asked.InitialValue.Should().Be("Mamon Copy");
         var clone = state.View.Form!;
         clone.SelectedProduct!.Name.Should().Be("Mamon Mini");
-        clone.SelectedProduct.Stage.Should().Be(ProductStage.Innovation);
-        clone.SelectedProduct.FolderId.Should().Be(await FolderIdAsync("Breads", ProductStage.Innovation), "a Breads folder is made in Innovation for it");
+        clone.SelectedProduct.FolderId.Should().Be(breadsId, "a copy goes beside the original, as in a file explorer");
         state.View.List.SelectedTreeNode.Should().BeSameAs(state.View.List.ProductTree.Find(clone.SelectedProduct.Id));
 
         answer = null;
@@ -679,8 +585,8 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task New_Folder_names_a_folder_in_place_inside_the_one_it_was_asked_on_and_picks_it() => UiThread.RunAsync(async () =>
     {
-        var breadsId = await AddFolderAsync("Breads", ProductStage.Production);
-        var pandesalId = await SaveProductAsync("Pandesal", breadsId, ProductStage.Production);
+        var breadsId = await AddFolderAsync("Breads");
+        var pandesalId = await SaveProductAsync("Pandesal", breadsId);
         var state = await LoadedStateAsync();
         var breads = state.View.List.ProductTree.Folder(breadsId)!;
 
@@ -702,26 +608,62 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         state.ErrorMessage.Should().BeNull();
         state.View.List.ProductTree.PendingFolder.Should().BeNull();
         var holiday = await SingleFolderAsync("Holiday");
-        (holiday.Stage, holiday.ParentId).Should().Be((ProductStage.Production, breadsId));
+        holiday.ParentId.Should().Be(breadsId);
         TitlesIn(breads).Should().Equal("Holiday", "Pandesal");
         state.View.List.SelectedTreeNode.Should().BeSameAs(state.View.List.ProductTree.Folder(holiday.Id));
         state.Categories.Should().BeEmpty("a folder adds no category");
 
-        // From the list's empty space, in the folder of the product picked; a name taken there is refused.
+        // From the list's toolbar, in the folder of the product picked; a name taken there is refused.
         state.View.List.SelectedTreeNode = state.View.List.ProductTree.Find(pandesalId);
-        await RunAsync(state.View.List.TreeMenuFor(null).Single(i => i.Header == "New Folder"));
+        await state.View.List.NewFolderCommand.ExecuteAsync(null);
         state.View.List.ProductTree.PendingFolder!.ParentFolderId.Should().Be(breadsId);
         await state.View.List.CommitTreeNameAsync("holiday");
 
-        state.ErrorMessage.Should().Be("Production › Breads already has a folder named holiday.");
+        state.ErrorMessage.Should().Be("Breads already has a folder named holiday.");
         state.View.List.TreeNameEdit!.InitialText.Should().Be("holiday", "the box comes back with it");
         state.View.List.ProductTree.PendingFolder!.ParentFolderId.Should().Be(breadsId);
         state.View.List.CancelTreeName();
 
-        // With a stage picked, at the top of that stage.
-        state.View.List.SelectedTreeNode = state.View.List.ProductTree.StageFolder(ProductStage.Innovation);
+        // From the list's empty space, at the top, whatever is picked.
+        state.View.List.SelectedTreeNode = state.View.List.ProductTree.Find(pandesalId);
         await RunAsync(state.View.List.TreeMenuFor(null).Single(i => i.Header == "New Folder"));
-        state.View.List.ProductTree.PendingFolder!.Should().Match<ProductFolderNode>(f => f.Stage == ProductStage.Innovation && f.ParentFolderId == null);
+        state.View.List.ProductTree.PendingFolder!.Should().Match<ProductFolderNode>(f => f.ParentFolderId == null);
+    });
+
+    [Test]
+    [Arguments("New Product", false)]
+    [Arguments("New Composite Product", true)]
+    public Task The_empty_spaces_new_product_goes_at_the_top_whatever_is_picked(string item, bool isComposite) => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var state = await OpenedStateAsync(await SaveProductAsync("Mamon", breadsId));
+        var list = state.View.List;
+        list.SelectedTreeNode = list.ProductTree.Folder(breadsId);
+
+        await RunAsync(list.TreeMenuFor(null).Single(i => i.Header == item));
+
+        list.ProductTree.PendingProduct!.Product.Should().Match<Product>(p => p.FolderId == null && p.IsComposite == isComposite);
+        list.ProductTree.Top.Children.Should().Contain(list.ProductTree.PendingProduct);
+    });
+
+    [Test]
+    public Task Products_and_a_folder_dropped_on_the_empty_space_go_to_the_top() => UiThread.RunAsync(async () =>
+    {
+        var breadsId = await AddFolderAsync("Breads");
+        var holidayId = await AddFolderAsync("Holiday", breadsId);
+        var mamonId = await SaveProductAsync("Mamon", breadsId);
+        var state = await OpenedStateAsync(mamonId);
+        IListTreeScreen screen = state.View.List;
+        var (mamon, holiday) = (state.View.List.ProductTree.Find(mamonId)!, state.View.List.ProductTree.Folder(holidayId)!);
+
+        screen.CanDrop([mamon], null).Should().BeTrue();
+        (await DropAsync(state, [mamon], null)).Should().BeSameAs(mamon);
+        (await DropAsync(state, [holiday], null)).Should().BeSameAs(holiday);
+
+        (await FolderOfAsync(mamonId)).Should().BeNull();
+        (await SingleFolderAsync("Holiday")).ParentId.Should().BeNull();
+        screen.CanDrop([mamon], null).Should().BeFalse("it's there already");
+        screen.CanDrop([holiday], null).Should().BeFalse();
     });
 
     [Test]
@@ -777,7 +719,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.ErrorMessage.Should().BeNull();
         var saved = await ProductNamedAsync("Pan de Coco");
-        (saved.Stage, saved.FolderId, saved.IsComposite).Should().Be((ProductStage.Innovation, breadsId, false));
+        (saved.FolderId, saved.IsComposite).Should().Be((breadsId, false));
         await using (var dbContext = CreateDbContext())
         {
             (await dbContext.ProductVersions.CountAsync(v => v.ProductId == saved.Id, Cancellation)).Should().Be(1, "it's saved as Save saves it");
@@ -795,12 +737,12 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     public Task A_new_composite_named_in_the_list_keeps_its_row_and_the_name_on_the_form_until_it_can_be_saved() => UiThread.RunAsync(async () =>
     {
         var state = await LoadedStateAsync();
-        var production = state.View.List.ProductTree.StageFolder(ProductStage.Production);
+        var tree = state.View.List.ProductTree;
 
         await state.NewCompositeCommand.ExecuteAsync();
 
         var row = state.View.List.ProductTree.PendingProduct!;
-        production.Children.Should().Equal(row);
+        tree.Roots.Should().Equal(row, tree.DeletedFolder);
         row.Product.IsComposite.Should().BeTrue();
         state.IsEditingComposite.Should().BeTrue();
 
@@ -821,7 +763,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         await state.RevertCommand.ExecuteAsync();
 
         state.View.List.ProductTree.PendingProduct.Should().BeNull("put back blank, it has no row");
-        production.Children.Should().BeEmpty();
+        tree.Roots.Should().Equal(tree.DeletedFolder);
     });
 
     [Test]
@@ -830,7 +772,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var breadsId = await AddFolderAsync("Breads");
         var state = await LoadedStateAsync();
         var breads = state.View.List.ProductTree.Folder(breadsId)!;
-        var innovation = state.View.List.ProductTree.StageFolder(ProductStage.Innovation);
+        var top = state.View.List.ProductTree.Top;
 
         await RunAsync(state.View.List.TreeMenuFor(breads).Single(i => i.Header == "New Product Here"));
         state.View.List.CancelTreeName();
@@ -845,15 +787,15 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         await state.View.List.CommitTreeNameAsync("  ");
         breads.Children.Should().BeEmpty();
 
-        await RunAsync(state.View.List.TreeMenuFor(innovation).Single(i => i.Header == "New Folder"));
+        await RunAsync(state.View.List.TreeMenuFor(null).Single(i => i.Header == "New Folder"));
         state.View.List.CancelTreeName();
-        TitlesIn(innovation).Should().Equal("Breads");
+        TitlesIn(top).Should().Equal("Breads", "Deleted");
         state.View.List.ProductTree.PendingFolder.Should().BeNull();
         state.View.List.SelectedTreeNode.Should().BeNull();
 
-        await RunAsync(state.View.List.TreeMenuFor(innovation).Single(i => i.Header == "New Folder"));
+        await RunAsync(state.View.List.TreeMenuFor(null).Single(i => i.Header == "New Folder"));
         await state.View.List.CommitTreeNameAsync(string.Empty);
-        TitlesIn(innovation).Should().Equal("Breads");
+        TitlesIn(top).Should().Equal("Breads", "Deleted");
 
         state.ErrorMessage.Should().BeNull();
         await using var dbContext = CreateDbContext();
@@ -865,7 +807,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     public Task Delete_on_a_folder_asks_first_then_moves_what_it_holds_up_a_level_with_nothing_on_the_form_to_save() => UiThread.RunAsync(async () =>
     {
         var breadsId = await AddFolderAsync("Breads");
-        var holidayId = await AddFolderAsync("Holiday", ProductStage.Innovation, breadsId);
+        var holidayId = await AddFolderAsync("Holiday", breadsId);
         var mamonId = await SaveProductAsync("Mamon", breadsId);
         var bibingkaId = await SaveProductAsync("Bibingka", holidayId);
         var state = await OpenedStateAsync(mamonId);
@@ -879,11 +821,11 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         await RunAsync(state.View.List.TreeMenuFor(state.View.List.ProductTree.Folder(breadsId)).Single(i => i.Header == "Delete"));
 
         state.ErrorMessage.Should().BeNull();
-        question.Should().Be("Delete the 'Breads' folder? Its 1 product and 1 folder move up to Innovation.");
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Innovation, (int?)null));
-        (await PlaceOfAsync(bibingkaId)).Should().Be((ProductStage.Innovation, holidayId));
+        question.Should().Be("Delete the 'Breads' folder? Its 1 product and 1 folder move up to Products.");
+        (await FolderOfAsync(mamonId)).Should().Be((int?)null);
+        (await FolderOfAsync(bibingkaId)).Should().Be(holidayId);
         state.View.List.ProductTree.Folder(breadsId).Should().BeNull();
-        TitlesIn(state.View.List.ProductTree.StageFolder(ProductStage.Innovation)).Should().Equal("Holiday", "Mamon");
+        TitlesIn(state.View.List.ProductTree.Top).Should().Equal("Holiday", "Mamon", "Deleted");
         state.SelectedProduct!.Id.Should().Be(mamonId);
         state.History.IsDirty.Should().BeFalse("the folder went in the database: there's nothing to save");
     });
@@ -921,8 +863,8 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task A_deleted_products_row_leaves_the_form_as_it_is_and_its_menu_restores_it_or_deletes_it_permanently() => UiThread.RunAsync(async () =>
     {
-        var breadsId = await AddFolderAsync("Breads", ProductStage.Production);
-        var mamonId = await SaveProductAsync("Mamon", breadsId, ProductStage.Production);
+        var breadsId = await AddFolderAsync("Breads");
+        var mamonId = await SaveProductAsync("Mamon", breadsId);
         var pandesalId = await SaveProductAsync("Pandesal", null);
         await new ProductRepository(CreateDbContextFactory()).DeleteAsync(mamonId, Cancellation);
         var state = await OpenedStateAsync(pandesalId);
@@ -991,13 +933,13 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     {
         var breadsCategory = await AddProductCategoryAsync("Breads");
         var cakesCategory = await AddProductCategoryAsync("Cakes");
-        var bakeryId = await AddFolderAsync("Bakery", ProductStage.Production);
-        var holidayId = await AddFolderAsync("Holiday", ProductStage.Production, bakeryId);
+        var bakeryId = await AddFolderAsync("Bakery");
+        var holidayId = await AddFolderAsync("Holiday", bakeryId);
         var trialsId = await AddFolderAsync("Trials");
-        var pandesalId = await SaveProductAsync("Pandesal", bakeryId, ProductStage.Production, breadsCategory);
-        var bibingkaId = await SaveProductAsync("Bibingka", holidayId, ProductStage.Production, cakesCategory);
+        var pandesalId = await SaveProductAsync("Pandesal", bakeryId, breadsCategory);
+        var bibingkaId = await SaveProductAsync("Bibingka", holidayId, cakesCategory);
         var testBunId = await SaveProductAsync("Test Bun", trialsId, categoryId: breadsCategory);
-        await SaveProductAsync("Loose Loaf", null, ProductStage.Production);
+        await SaveProductAsync("Loose Loaf", null);
         var oldBunId = await SaveProductAsync("Old Bun", null, categoryId: breadsCategory);
         await new ProductRepository(CreateDbContextFactory()).DeleteAsync(oldBunId, Cancellation);
         var state = await LoadedStateAsync();
@@ -1010,7 +952,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         list.SearchText = "BREAD";
 
         list.VisibleProducts.Select(p => p.Id).Should().BeEquivalentTo([pandesalId, testBunId], "a category's name holds it, in any case");
-        TitlesIn(tree.StageFolder(ProductStage.Production)).Should().Equal(["Bakery"], "only the folders holding a match show");
+        TitlesIn(tree.Top).Should().Equal(["Bakery", "Trials", "Deleted"], "only the folders holding a match show");
         TitlesIn(tree.Folder(bakeryId)!).Should().Equal("Pandesal");
         TitlesIn(tree.Folder(trialsId)!).Should().Equal("Test Bun");
         TitlesIn(tree.DeletedFolder).Should().Equal(["Old Bun"], "the Deleted folder is searched too");
@@ -1031,9 +973,9 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         list.VisibleProducts.Select(p => p.Id).Should().Equal(bibingkaId);
 
         // New Folder clears the search, so its row shows.
-        await RunAsync(list.TreeMenuFor(tree.StageFolder(ProductStage.Production)).Single(i => i.Header == "New Folder"));
+        await RunAsync(list.TreeMenuFor(null).Single(i => i.Header == "New Folder"));
         list.SearchText.Should().BeEmpty();
-        TitlesIn(tree.StageFolder(ProductStage.Production)).Should().Contain("New folder");
+        tree.PendingFolder.Should().NotBeNull();
     });
 
     [Test]
@@ -1054,8 +996,8 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         state.View.List.TreeShortcut("F2")!.Command.Should().BeSameAs(state.View.List.RenameFolderCommand);
         state.View.List.TreeShortcut("Del")!.Command.Should().BeSameAs(state.View.List.DeleteFolderCommand);
 
-        state.View.List.SelectedTreeNode = state.View.List.ProductTree.StageFolder(ProductStage.Production);
-        state.View.List.TreeShortcut("F2").Should().BeNull("a stage can't be renamed");
+        state.View.List.SelectedTreeNode = state.View.List.ProductTree.DeletedFolder;
+        state.View.List.TreeShortcut("F2").Should().BeNull("Deleted can't be renamed");
         state.View.List.TreeShortcut("Del").Should().BeNull("nor deleted");
 
         state.View.List.SelectedTreeNode = mamon;
@@ -1086,20 +1028,20 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         var mamonId = await SaveProductAsync("Mamon", breadsId);
         var state = await LoadedStateAsync();
         var moveTo = state.View.List.TreeMenuFor(state.View.List.ProductTree.Find(mamonId)).Single(i => i.Header == "Move to");
-        await RunAsync(moveTo.Items.Single(i => i.Header == "Innovation").Items.Single(i => i.Header == "Cakes"));
+        await RunAsync(moveTo.Items.Single(i => i.Header == "Cakes"));
         await new ProductFolderRepository(CreateDbContextFactory()).DeleteAsync(breadsId, Cancellation);
 
         await state.View.List.UndoMoveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().Be("The folder to move it to no longer exists.");
-        (await PlaceOfAsync(mamonId)).Should().Be((ProductStage.Innovation, cakesId));
+        (await FolderOfAsync(mamonId)).Should().Be(cakesId);
     });
 
     [Test]
     public Task The_folders_left_closed_stay_closed_next_time_and_a_new_folder_opens() => UiThread.RunAsync(async () =>
     {
-        var breadsId = await AddFolderAsync("Breads", ProductStage.Production);
-        var cakesId = await AddFolderAsync("Cakes", ProductStage.Production);
+        var breadsId = await AddFolderAsync("Breads");
+        var cakesId = await AddFolderAsync("Cakes");
         var store = new InMemoryViewStateStore();
         (await LoadedStateAsync(store)).View.Dispose();
         store.WriteCount.Should().Be(0, "nothing opened or closed is nothing to remember");
@@ -1112,7 +1054,7 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
             () => string.Join(", ", store.ReadList(ProductsList.ClosedFoldersKey) ?? []));
         first.View.Dispose();
 
-        var pastriesId = await AddFolderAsync("Pastries", ProductStage.Production);
+        var pastriesId = await AddFolderAsync("Pastries");
         var next = await LoadedStateAsync(store);
         next.View.List.ProductTree.Folder(breadsId)!.IsExpanded.Should().BeFalse();
         next.View.List.ProductTree.Folder(cakesId)!.IsExpanded.Should().BeTrue();
@@ -1127,8 +1069,8 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
     [Test]
     public Task The_folders_the_list_kept_open_before_open_again_and_the_rest_start_closed() => UiThread.RunAsync(async () =>
     {
-        var breadsId = await AddFolderAsync("Breads", ProductStage.Production);
-        var cakesId = await AddFolderAsync("Cakes", ProductStage.Production);
+        var breadsId = await AddFolderAsync("Breads");
+        var cakesId = await AddFolderAsync("Cakes");
         var store = new InMemoryViewStateStore();
         store.WriteList(ProductsList.OpenFoldersKey, ["Production", $"Folder/{breadsId}"]);
 
@@ -1136,28 +1078,10 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
 
         state.View.List.ProductTree.Folder(breadsId)!.IsExpanded.Should().BeTrue();
         state.View.List.ProductTree.Folder(cakesId)!.IsExpanded.Should().BeFalse();
-        state.View.List.ProductTree.StageFolder(ProductStage.Innovation).IsExpanded.Should().BeFalse();
 
         // Kept as closed folders from then on.
         state.View.Dispose();
         store.ReadList(ProductsList.ClosedFoldersKey).Should().Contain($"Folder/{cakesId}").And.NotContain($"Folder/{breadsId}");
-    });
-
-    [Test]
-    public Task Innovation_left_closed_under_its_former_name_stays_closed() => UiThread.RunAsync(async () =>
-    {
-        await AddFolderAsync("Breads");
-        var store = new InMemoryViewStateStore();
-        store.WriteList(ProductsList.ClosedFoldersKey, ["Deleted", "ResearchAndDevelopment"]);
-
-        var state = await LoadedStateAsync(store);
-
-        state.View.List.ProductTree.StageFolder(ProductStage.Innovation).IsExpanded.Should().BeFalse("it was left closed before the rename");
-
-        // Kept by its key now once a folder is opened or closed.
-        state.View.List.ProductTree.StageFolder(ProductStage.Production).IsExpanded = false;
-        state.View.Dispose();
-        store.ReadList(ProductsList.ClosedFoldersKey).Should().Contain("Innovation").And.NotContain("ResearchAndDevelopment");
     });
 
     private static IEnumerable<string> Headers(IEnumerable<TreeMenuItem> menu) => menu.Where(i => !i.IsSeparator).Select(i => i.Header);
@@ -1427,9 +1351,6 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
             case ScreenCommand<IReadOnlyList<ProductMove>> move:
                 await move.ExecuteAsync((IReadOnlyList<ProductMove>)item.Parameter!);
                 break;
-            case ScreenCommand<StageMoveRequest> toStage:
-                await toStage.ExecuteAsync((StageMoveRequest)item.Parameter!);
-                break;
             case ScreenCommand<ProductFolderMove> moveFolder:
                 await moveFolder.ExecuteAsync((ProductFolderMove)item.Parameter!);
                 break;
@@ -1482,21 +1403,12 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         return category.Id;
     }
 
-    /// <summary>A folder of the list, in <paramref name="stage"/> (Innovation, as a product saved here is), inside <paramref name="parentId"/> or at the top.</summary>
-    private async Task<int> AddFolderAsync(string name, ProductStage stage = ProductStage.Innovation, int? parentId = null)
+    /// <summary>A folder of the list, inside <paramref name="parentId"/> or at the top.</summary>
+    private async Task<int> AddFolderAsync(string name, int? parentId = null)
     {
-        var folder = new ProductFolder { Name = name, Stage = stage, ParentId = parentId };
+        var folder = new ProductFolder { Name = name, ParentId = parentId };
         await new ProductFolderRepository(CreateDbContextFactory()).AddAsync(folder, Cancellation);
         return folder.Id;
-    }
-
-    private async Task<int?> FolderIdAsync(string name, ProductStage? stage = null)
-    {
-        await using var dbContext = CreateDbContext();
-        return await dbContext.ProductFolders
-            .Where(f => f.Name == name && (stage == null || f.Stage == stage))
-            .Select(f => (int?)f.Id)
-            .SingleAsync(Cancellation);
     }
 
     private async Task<ProductFolder> SingleFolderAsync(string name)
@@ -1505,16 +1417,15 @@ public class ProductsStateTreeTests(DatabaseFixture fixture) : PersistenceTestBa
         return await dbContext.ProductFolders.SingleAsync(f => f.Name == name, Cancellation);
     }
 
-    /// <summary>A product with nothing but its name, folder, stage and category, saved as the Products screen saves a new one.</summary>
-    private Task<int> SaveProductAsync(string name, int? folderId, ProductStage stage = ProductStage.Innovation, int? categoryId = null) =>
+    /// <summary>A product with nothing but its name, folder and category, saved as the Products screen saves a new one.</summary>
+    private Task<int> SaveProductAsync(string name, int? folderId, int? categoryId = null) =>
         new ProductRepository(CreateDbContextFactory()).SaveAsync(
-            new Product { Name = name, FolderId = folderId, CategoryId = categoryId, Stage = stage }, recipe: null, packagingLink: null, packagingLines: null, costing: null, Cancellation);
+            new Product { Name = name, FolderId = folderId, CategoryId = categoryId }, recipe: null, packagingLink: null, packagingLines: null, costing: null, Cancellation);
 
-    private async Task<(ProductStage Stage, int? FolderId)> PlaceOfAsync(int productId)
+    private async Task<int?> FolderOfAsync(int productId)
     {
         await using var dbContext = CreateDbContext();
-        var product = await dbContext.Products.SingleAsync(p => p.Id == productId, Cancellation);
-        return (product.Stage, product.FolderId);
+        return await dbContext.Products.Where(p => p.Id == productId).Select(p => p.FolderId).SingleAsync(Cancellation);
     }
 
     private async Task<Product> ProductNamedAsync(string name)

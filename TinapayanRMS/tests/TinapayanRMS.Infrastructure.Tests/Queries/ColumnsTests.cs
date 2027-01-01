@@ -39,7 +39,8 @@ public class ColumnsTests
             var columns = Columns.ByEntity.GetValueOrDefault(entityType.ClrType) ?? [];
 
             columns.Should().BeEquivalentTo(
-                entityType.GetProperties().Select(p => p.GetColumnName(table)), $"Columns lists {entityType.ClrType.Name}'s columns");
+                entityType.GetProperties().Where(p => !p.IsShadowProperty()).Select(p => p.GetColumnName(table)),
+                $"Columns lists {entityType.ClrType.Name}'s columns; a column kept with no property (HasFormerStage) is read into nothing");
             columns.FirstOrDefault().Should().Be("id", $"a multi-mapped read splits {entityType.ClrType.Name} on its id");
         }
     }

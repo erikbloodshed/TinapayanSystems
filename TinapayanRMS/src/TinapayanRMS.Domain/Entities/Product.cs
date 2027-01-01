@@ -1,5 +1,3 @@
-using TinapayanRMS.Domain.Enums;
-
 namespace TinapayanRMS.Domain.Entities;
 
 public sealed class Product
@@ -20,15 +18,8 @@ public sealed class Product
     public ProductCategory? Category { get; set; }
 
     /// <summary>
-    /// Whether it's under development or in production: the Products list's top-level folder for it. A new product
-    /// starts in the stage Settings gives it (CostingDefaults.NewProductStage), a clone or variant in Innovation;
-    /// dragging it to another folder in the list moves it (IProductRepository.MoveAsync).
-    /// </summary>
-    public ProductStage Stage { get; set; }
-
-    /// <summary>
-    /// The Products list's folder it's filed in (ProductFolder), in its stage; null for one loose at the top of its stage.
-    /// Only a move changes a saved product's (IProductRepository.MoveAsync), as only a move changes its stage.
+    /// The Products list's folder it's filed in (ProductFolder); null for one loose at the top of the list. Only a move
+    /// changes a saved product's (IProductRepository.MoveAsync). A clone or variant starts in its source's.
     /// </summary>
     public int? FolderId { get; set; }
 
@@ -76,7 +67,7 @@ public sealed class Product
 
     /// <summary>
     /// When it was deleted, in local time; null while it's in use. A deleted product waits in the Products list's Deleted
-    /// folder, whole, to be restored or deleted permanently: it keeps its stage, category, recipe, packaging and costing,
+    /// folder, whole, to be restored or deleted permanently: it keeps its folder, category, recipe, packaging and costing,
     /// and still holds what it uses (IProductRepository.DeleteAsync). Nothing else lists it.
     /// </summary>
     public DateTime? DeletedAt { get; set; }

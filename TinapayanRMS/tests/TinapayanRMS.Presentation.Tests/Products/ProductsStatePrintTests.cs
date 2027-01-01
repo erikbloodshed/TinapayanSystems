@@ -40,7 +40,8 @@ public class ProductsStatePrintTests(DatabaseFixture fixture) : PersistenceTestB
 
         printout.ProductName.Should().Be("Ube Roll");
         printout.CategoryName.Should().Be("Uncategorized");
-        printout.StageTitle.Should().Be("Innovation");
+        printout.FolderPath.Should().Be("Products");
+        printout.FiledUnder.Should().Be("Uncategorized", "the top of the list says nothing more");
         printout.CostUnitCaption.Should().Be("Per piece");
         printout.SaveNote.Should().BeNull("nothing was changed since it was saved");
 

@@ -206,16 +206,10 @@ public sealed record BulkPackagingDraft(
 }
 
 /// <summary>
-/// A product filed under another folder of the Products list: the stage and the folder (ProductFolder) it goes in from now
-/// on. <paramref name="FolderId"/> null files it at the top of the stage. Its category stays as it is.
+/// A product filed under another folder of the Products list: the folder (ProductFolder) it goes in from now on, or null
+/// for the top of the list. Its category stays as it is.
 /// </summary>
-public sealed record ProductMove(int ProductId, ProductStage Stage, int? FolderId);
-
-/// <summary>
-/// What a Promote or a Send Back did (IProductRepository.MoveToStageAsync): each product's move, and the folders made for
-/// them in the other stage, which an Undo takes away again if they're still empty.
-/// </summary>
-public sealed record StageMove(IReadOnlyList<ProductMove> Moves, IReadOnlyList<int> MadeFolderIds);
+public sealed record ProductMove(int ProductId, int? FolderId);
 
 public interface IProductRepository
 {
@@ -264,8 +258,8 @@ public interface IProductRepository
     Task AddAsync(Product product, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Changes the name, description, category, quantity required and current price, and stamps UpdatedAt. The stage and
-    /// folder stay as they are; whether it's a composite can't change (a different IsComposite is refused).
+    /// Changes the name, description, category, quantity required and current price, and stamps UpdatedAt. The
+    /// folder stays as it is; whether it's a composite can't change (a different IsComposite is refused).
     /// </summary>
     Task UpdateAsync(Product product, CancellationToken cancellationToken);
 
@@ -276,25 +270,13 @@ public interface IProductRepository
     Task StampSavedAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Files each product under another folder of the Products list, all in one save: sets its stage and folder,
-    /// nothing else, and stamps UpdatedAt. Refused, with nothing moved, if a product or a folder doesn't exist, or a
-    /// folder is in the other stage.
+    /// Files each product under another folder of the Products list, all in one save: sets its folder, nothing
+    /// else, and stamps UpdatedAt. Refused, with nothing moved, if a product or a folder doesn't exist.
     /// </summary>
     Task MoveAsync(IReadOnlyCollection<ProductMove> moves, CancellationToken cancellationToken);
 
     /// <summary>The same from the Products list: refused, with nothing moved, over a save made since a tab holding one of its products with unsaved changes opened it (<paramref name="checks"/>, one a tab).</summary>
     Task MoveAsync(IReadOnlyCollection<ProductMove> moves, IReadOnlyCollection<SavedVersionCheck> checks, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Promote and Send Back: files each product in <paramref name="stage"/>, in the folder at the same path as its own
-    /// (Innovation › Breads › Holiday to Production › Breads › Holiday), making the folders that aren't there yet; one at
-    /// the top of its stage goes to the top of the other. A product in <paramref name="stage"/> already is left out. All in
-    /// one save, stamping UpdatedAt.
-    /// </summary>
-    Task<StageMove> MoveToStageAsync(IReadOnlyCollection<int> productIds, ProductStage stage, CancellationToken cancellationToken);
-
-    /// <summary>The same from the Products list: refused, with nothing moved, over a save made since a tab holding one of its products with unsaved changes opened it (<paramref name="checks"/>, one a tab).</summary>
-    Task<StageMove> MoveToStageAsync(IReadOnlyCollection<int> productIds, ProductStage stage, IReadOnlyCollection<SavedVersionCheck> checks, CancellationToken cancellationToken);
 
     /// <summary>
     /// Renames the product and nothing else, stamping UpdatedAt; its own sub-recipes, named after it, take the new
@@ -313,9 +295,8 @@ public interface IProductRepository
     /// </summary>
     /// <param name="product">
     /// Only its Id, Name, Description, CategoryId, QuantityRequired, CurrentPrice and IsComposite are read, and a new one's
-    /// Stage and FolderId; it's never given an id. A new product goes in the stage and folder it holds (Innovation unless
-    /// it's set; the folder's stage when they differ, and the top of the stage when the folder is gone), and a saved one
-    /// keeps its stage and folder. Whether it's a composite is a new one's to say; a saved one's can't change.
+    /// FolderId; it's never given an id. A new product goes in the folder it holds (the top of the list when the folder is
+    /// gone), and a saved one keeps its folder. Whether it's a composite is a new one's to say; a saved one's can't change.
     /// </param>
     /// <param name="recipe">
     /// The product's complete recipe of sub-recipes, or null to leave it as it is. One of its own it no longer lists is
@@ -362,7 +343,7 @@ public interface IProductRepository
     Task DeleteAsync(int id, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Takes the product out of the Deleted folder, back to its stage and category (Uncategorized if that category has
+    /// Takes the product out of the Deleted folder, back to its folder and category (Uncategorized if that category has
     /// gone since). Nothing else changes, UpdatedAt included.
     /// </summary>
     Task RestoreAsync(int id, CancellationToken cancellationToken);

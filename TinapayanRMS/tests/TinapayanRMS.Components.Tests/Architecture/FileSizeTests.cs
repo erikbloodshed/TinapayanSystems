@@ -20,9 +20,8 @@ public class FileSizeTests
     {
         ["Products/ProductForm.cs"] = 1785,
         ["Products/ProductRecipe.cs"] = 1239,
-        ["Products/ProductsList.cs"] = 1110,
+        ["Products/ProductsList.cs"] = 982,
         ["RawMaterials/RawMaterialForm.cs"] = 1090,
-        ["Products/ProductTree.cs"] = 721,
     };
 
     [Test]

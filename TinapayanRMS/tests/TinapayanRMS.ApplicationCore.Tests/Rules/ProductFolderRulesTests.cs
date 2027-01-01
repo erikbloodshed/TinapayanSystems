@@ -2,21 +2,20 @@ using AwesomeAssertions;
 using Tinapayan.Shared.Core.Rules;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 
 namespace TinapayanRMS.ApplicationCore.Tests.Rules;
 
 /// <summary>The Products list's folders: their names, where each sits, and the order the list shows and prints products in.</summary>
 public class ProductFolderRulesTests
 {
-    // Production › Breads › Holiday › Christmas, Production › Cakes, Innovation › Trials.
+    // Breads › Holiday › Christmas, Cakes, Trials.
     private static readonly ProductFolder[] Folders =
     [
-        new() { Id = 1, Name = "Breads", Stage = ProductStage.Production },
-        new() { Id = 2, Name = "Cakes", Stage = ProductStage.Production },
-        new() { Id = 3, Name = "Holiday", Stage = ProductStage.Production, ParentId = 1 },
-        new() { Id = 4, Name = "Christmas", Stage = ProductStage.Production, ParentId = 3 },
-        new() { Id = 5, Name = "Trials", Stage = ProductStage.Innovation },
+        new() { Id = 1, Name = "Breads" },
+        new() { Id = 2, Name = "Cakes" },
+        new() { Id = 3, Name = "Holiday", ParentId = 1 },
+        new() { Id = 4, Name = "Christmas", ParentId = 3 },
+        new() { Id = 5, Name = "Trials" },
     ];
 
     [Test]
@@ -81,49 +80,53 @@ public class ProductFolderRulesTests
     }
 
     [Test]
-    public void PathOf_and_PathTitle_name_where_a_folder_is_from_the_top_of_its_stage()
+    public void PathOf_and_PathTitle_name_where_a_folder_is_from_the_top_of_the_list()
     {
         ProductFolderRules.PathOf(Folders, 4).Should().Equal("Breads", "Holiday", "Christmas");
         ProductFolderRules.PathOf(Folders, null).Should().BeEmpty();
         ProductFolderRules.PathOf(Folders, 99).Should().BeEmpty();
-        ProductFolderRules.PathTitle(Folders, ProductStage.Production, 4).Should().Be("Production › Breads › Holiday › Christmas");
-        ProductFolderRules.PathTitle(Folders, ProductStage.Innovation, null).Should().Be("Innovation");
+        ProductFolderRules.PathTitle(Folders, 4).Should().Be("Breads › Holiday › Christmas");
+        ProductFolderRules.PathTitle(Folders, null).Should().Be("Products");
+        ProductFolderRules.PathTitle(Folders, 99).Should().Be("Products", "a product in a folder that's gone shows at the top");
+
+        var titles = ProductFolderRules.PathTitles(Folders);
+        new int?[] { 4, 2, null, 99 }.Select(titles).Should().Equal("Breads › Holiday › Christmas", "Cakes", "Products", "Products");
     }
 
     [Test]
-    public void InListOrder_is_each_stage_top_down_a_folders_folders_before_its_products_all_by_name()
+    public void InListOrder_is_top_down_a_folders_folders_before_its_products_all_by_name()
     {
-        Product Of(int id, string name, ProductStage stage, int? folderId) => new() { Id = id, Name = name, Stage = stage, FolderId = folderId };
+        Product Of(int id, string name, int? folderId) => new() { Id = id, Name = name, FolderId = folderId };
         Product[] products =
         [
-            Of(1, "Pandesal", ProductStage.Production, 1),
-            Of(2, "Bibingka", ProductStage.Production, 3),
-            Of(3, "Fruitcake", ProductStage.Production, 4),
-            Of(4, "Mamon", ProductStage.Production, 2),
-            Of(5, "Apple Pie", ProductStage.Production, null),
-            Of(6, "Test Bun", ProductStage.Innovation, 5),
-            Of(7, "Loose Bun", ProductStage.Innovation, null),
-            Of(8, "Ensaymada", ProductStage.Production, 1),
-            Of(9, "Lost", ProductStage.Innovation, 99),
+            Of(1, "Pandesal", 1),
+            Of(2, "Bibingka", 3),
+            Of(3, "Fruitcake", 4),
+            Of(4, "Mamon", 2),
+            Of(5, "Apple Pie", null),
+            Of(6, "Test Bun", 5),
+            Of(7, "Loose Bun", null),
+            Of(8, "Ensaymada", 1),
+            Of(9, "Lost", 99),
         ];
 
         ProductFolderRules.InListOrder(products, Folders).Select(p => p.Name).Should().Equal(
-            "Fruitcake", "Bibingka", "Ensaymada", "Pandesal", "Mamon", "Apple Pie", "Test Bun", "Loose Bun", "Lost");
+            "Fruitcake", "Bibingka", "Ensaymada", "Pandesal", "Mamon", "Test Bun", "Apple Pie", "Loose Bun", "Lost");
     }
 
     [Test]
-    public void InListOrder_lists_the_products_of_folders_whose_parents_come_round_in_a_loop_at_the_top_of_their_stage()
+    public void InListOrder_lists_the_products_of_folders_whose_parents_come_round_in_a_loop_at_the_top()
     {
-        // A and B each other's parent, left by an edit outside the app, and C in A: the list shows all three at the top of
-        // Production, as their parents never reach it (ProductTree).
+        // A and B each other's parent, left by an edit outside the app, and C in A: the list shows all three at the
+        // top, as their parents never reach it (ProductTree).
         ProductFolder[] folders =
         [
-            new() { Id = 1, Name = "A", Stage = ProductStage.Production, ParentId = 2 },
-            new() { Id = 2, Name = "B", Stage = ProductStage.Production, ParentId = 1 },
-            new() { Id = 3, Name = "C", Stage = ProductStage.Production, ParentId = 1 },
-            new() { Id = 4, Name = "Breads", Stage = ProductStage.Production },
+            new() { Id = 1, Name = "A", ParentId = 2 },
+            new() { Id = 2, Name = "B", ParentId = 1 },
+            new() { Id = 3, Name = "C", ParentId = 1 },
+            new() { Id = 4, Name = "Breads" },
         ];
-        Product Of(int id, string name, int? folderId) => new() { Id = id, Name = name, Stage = ProductStage.Production, FolderId = folderId };
+        Product Of(int id, string name, int? folderId) => new() { Id = id, Name = name, FolderId = folderId };
         Product[] products = [Of(1, "In A", 1), Of(2, "In B", 2), Of(3, "In C", 3), Of(4, "In Breads", 4), Of(5, "Loose", null)];
 
         ProductFolderRules.IsInLoop(folders.ToDictionary(f => f.Id), 1).Should().BeTrue();

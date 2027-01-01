@@ -16,7 +16,7 @@ namespace TinapayanRMS.Presentation.Reports;
 public sealed record MarginErosionRow(
     int ProductId,
     string ProductName,
-    string Stage,
+    string Folder,
     string Category,
     int VersionNumber,
     DateTime VersionSavedAt,
@@ -40,7 +40,9 @@ public static class MarginErosionAnalysis
 {
     /// <param name="now">Every product as saved today, priced at buffered costs.</param>
     /// <param name="versionsAsOf">Each product's latest version saved on or before the date, by product.</param>
-    public static IReadOnlyList<MarginErosionRow> Analyse(IReadOnlyList<SavedProduct> now, IReadOnlyDictionary<int, ProductVersion> versionsAsOf)
+    /// <param name="folderPathOf">Where a folder of the Products list is (ProductFolderRules.PathTitles).</param>
+    public static IReadOnlyList<MarginErosionRow> Analyse(
+        IReadOnlyList<SavedProduct> now, IReadOnlyDictionary<int, ProductVersion> versionsAsOf, Func<int?, string> folderPathOf)
     {
         List<MarginErosionRow> rows = [];
         foreach (var saved in now.Where(s => !s.Product.IsDeleted))
@@ -60,7 +62,7 @@ public static class MarginErosionAnalysis
             rows.Add(new MarginErosionRow(
                 saved.Product.Id,
                 saved.Product.Name,
-                ProductRules.StageTitle(saved.Product.Stage),
+                folderPathOf(saved.Product.FolderId),
                 saved.Product.Category?.Name ?? ProductRules.UncategorizedTitle,
                 version.Number,
                 version.SavedAt,

@@ -4,7 +4,6 @@ using TinapayanRMS.ApplicationCore.Interfaces;
 using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.ApplicationCore.Validators;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Infrastructure.Services;
 using TinapayanRMS.Tests.Common.Fixtures;
@@ -134,43 +133,33 @@ public class ProductEditorTests(DatabaseFixture fixture) : PersistenceTestBase(f
     {
         var listEditor = CreateListEditor();
         var queries = CreateQueries();
-        var breads = new ProductFolder { Name = "Breads", Stage = ProductStage.Production };
-        var rolls = new ProductFolder { Name = "Rolls", Stage = ProductStage.Production };
+        var breads = new ProductFolder { Name = "Breads" };
+        var rolls = new ProductFolder { Name = "Rolls" };
 
         await listEditor.AddFolderAsync(breads, Cancellation);
         await listEditor.AddFolderAsync(rolls, Cancellation);
         breads.Id.Should().BePositive("the folder is given its saved id");
         await listEditor.RenameFolderAsync(breads.Id, "Bread", Cancellation);
-        await listEditor.MoveFolderAsync(new ProductFolderMove(rolls.Id, ProductStage.Production, breads.Id), [], Cancellation);
+        await listEditor.MoveFolderAsync(new ProductFolderMove(rolls.Id, breads.Id), Cancellation);
         (await queries.ReadFoldersAsync(Cancellation)).Select(f => (f.Name, f.ParentId)).Should().BeEquivalentTo([("Bread", (int?)null), ("Rolls", breads.Id)]);
 
         // Deleting a folder deletes nothing in it: what it held goes up into the folder it was in.
         await listEditor.DeleteFolderAsync(breads.Id, Cancellation);
         (await queries.ReadFoldersAsync(Cancellation)).Select(f => (f.Name, f.ParentId)).Should().Equal(("Rolls", (int?)null));
-
-        await listEditor.DeleteFoldersIfEmptyAsync([rolls.Id], Cancellation);
-        (await queries.ReadFoldersAsync(Cancellation)).Should().BeEmpty();
     }
 
     [Test]
-    public async Task A_product_moved_to_a_folder_and_promoted_is_filed_as_the_list_reads_it()
+    public async Task A_product_moved_to_a_folder_is_filed_as_the_list_reads_it()
     {
         var listEditor = CreateListEditor();
         var queries = CreateQueries();
         var id = await AddProductAsync("Ube Pandesal");
-        var folder = new ProductFolder { Name = "Breads", Stage = ProductStage.Innovation };
+        var folder = new ProductFolder { Name = "Breads" };
         await listEditor.AddFolderAsync(folder, Cancellation);
 
-        await listEditor.MoveAsync([new ProductMove(id, ProductStage.Innovation, folder.Id)], [], Cancellation);
+        await listEditor.MoveAsync([new ProductMove(id, folder.Id)], [], Cancellation);
+
         (await queries.ReadAsync(id, Cancellation))!.FolderId.Should().Be(folder.Id);
-
-        var promoted = await listEditor.MoveToStageAsync([id], ProductStage.Production, [], Cancellation);
-
-        promoted.Moves.Select(m => m.ProductId).Should().Equal(id);
-        promoted.MadeFolderIds.Should().ContainSingle("Production had no Breads folder, so the Promote made one");
-        var moved = (await queries.ReadAsync(id, Cancellation))!;
-        moved.Stage.Should().Be(ProductStage.Production);
-        moved.FolderId.Should().Be(promoted.MadeFolderIds[0]);
     }
 
     [Test]

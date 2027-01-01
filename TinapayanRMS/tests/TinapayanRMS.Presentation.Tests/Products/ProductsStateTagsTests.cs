@@ -2,7 +2,6 @@ using AwesomeAssertions;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
 using TinapayanRMS.Presentation.Products;
 using TinapayanRMS.Presentation.Tests.Fixtures;
@@ -227,7 +226,7 @@ public class ProductsStateTagsTests(DatabaseFixture fixture) : PersistenceTestBa
 
     private Task<int> SaveProductAsync(string name, int? categoryId = null) =>
         new ProductRepository(CreateDbContextFactory()).SaveAsync(
-            new Product { Name = name, CategoryId = categoryId, Stage = ProductStage.Production }, recipe: null, packagingLink: null, packagingLines: null, costing: null, Cancellation);
+            new Product { Name = name, CategoryId = categoryId }, recipe: null, packagingLink: null, packagingLines: null, costing: null, Cancellation);
 
     private async Task<ProductForm> LoadedStateAsync()
     {

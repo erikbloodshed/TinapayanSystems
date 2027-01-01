@@ -3,6 +3,7 @@ using Serilog;
 using Tinapayan.Shared.Presentation.Screens;
 using Tinapayan.Shared.Testing.Screens;
 using TinapayanRMS.ApplicationCore.Interfaces;
+using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Entities;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Infrastructure.Repositories;
@@ -36,7 +37,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         tab.Pick(PrintScope.Folder.Of(products.View.List.ProductTree.Folder(breads.Id)!));
         await tab.LoadCommand.ExecuteAsync();
 
-        tab.PrintSet!.Title.Should().Be("Production › Breads");
+        tab.PrintSet!.Title.Should().Be("Breads");
         tab.PrintSet.Products.Select(p => p.ProductName).Should().Equal("Cheese Roll", "Pan de Coco");
         tab.PrintSet.Products.Should().OnlyContain(p => p.SaveNote == null, "a set prints as saved");
         tab.Note.Should().BeNull();
@@ -44,24 +45,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
     });
 
     [Test]
-    public Task A_stage_holds_every_product_in_it_whatever_its_folder() => UiThread.RunAsync(async () =>
-    {
-        await AddCatalogueAsync();
-        var products = await OpenProductsAsync();
-        var tab = CreatePrintTab(products);
-
-        tab.Pick(PrintScope.Folder.Of(products.View.List.ProductTree.StageFolder(ProductStage.Production)));
-        await tab.LoadCommand.ExecuteAsync();
-        tab.PrintSet!.Products.Select(p => p.ProductName).Should().Equal("Cheese Roll", "Pan de Coco", "Mocha Roll", "Loaf");
-
-        tab.Pick(PrintScope.Folder.Of(products.View.List.ProductTree.StageFolder(ProductStage.Innovation)));
-        await tab.LoadCommand.ExecuteAsync();
-        tab.PrintSet!.Title.Should().Be("Innovation");
-        tab.PrintSet.Products.Select(p => p.ProductName).Should().Equal("Test Bread");
-    });
-
-    [Test]
-    public Task All_products_print_Production_first_folder_by_folder() => UiThread.RunAsync(async () =>
+    public Task All_products_print_folder_by_folder_then_those_at_the_top() => UiThread.RunAsync(async () =>
     {
         await AddCatalogueAsync();
         var tab = CreatePrintTab(await OpenProductsAsync());
@@ -70,7 +54,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         await tab.LoadCommand.ExecuteAsync();
 
         tab.PrintSet!.Title.Should().Be("All Products");
-        tab.PrintSet.Products.Select(p => p.ProductName).Should().Equal("Cheese Roll", "Pan de Coco", "Mocha Roll", "Loaf", "Test Bread");
+        tab.PrintSet.Products.Select(p => p.ProductName).Should().Equal("Cheese Roll", "Pan de Coco", "Mocha Roll", "Test Bread", "Loaf");
         tab.ChosenProductIds.Should().HaveCount(5);
     });
 
@@ -107,7 +91,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         List<PrintScope> asked = [];
         using var _ = products.View.PrintRequests.Subscribe(asked.Add);
 
-        // Ctrl+clicks, from three folders and both stages, in an order of their own.
+        // Ctrl+clicks, from three places, in an order of their own.
         var tree = products.View.List.ProductTree;
         products.View.List.SelectedTreeNodes.Add(tree.Find(IdOf(products, "Test Bread"))!);
         products.View.List.SelectedTreeNodes.Add(tree.Find(IdOf(products, "Cheese Roll"))!);
@@ -119,9 +103,9 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         await tab.LoadCommand.ExecuteAsync();
 
         tab.PrintSet!.Title.Should().Be("Selected Products");
-        tab.PrintSet.Products.Select(p => p.ProductName).Should().Equal("Cheese Roll", "Loaf", "Test Bread");
+        tab.PrintSet.Products.Select(p => p.ProductName).Should().Equal("Cheese Roll", "Test Bread", "Loaf");
         tab.PrintSet.Products.Should().OnlyContain(p => p.SaveNote == null, "a set prints as saved");
-        tab.ChosenProductIds.Should().Equal([IdOf(products, "Cheese Roll"), IdOf(products, "Loaf"), IdOf(products, "Test Bread")],
+        tab.ChosenProductIds.Should().Equal([IdOf(products, "Cheese Roll"), IdOf(products, "Test Bread"), IdOf(products, "Loaf")],
             "the Print list ticks them, in its order, which its box names them in");
     });
 
@@ -147,7 +131,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var tab = CreatePrintTab(products);
         tab.Pick(PrintScope.Folder.Of(products.View.List.ProductTree.Folder(breads.Id)!));
         await tab.LoadCommand.ExecuteAsync();
-        tab.PrintSet!.Title.Should().Be("Production › Breads");
+        tab.PrintSet!.Title.Should().Be("Breads");
 
         tab.ChosenProductIds = [.. tab.ChosenProductIds, IdOf(products, "Loaf")];
         await Settle.UntilAsync(tab, () => tab.PrintSet?.Products.Count == 3, () => $"pages: {tab.PrintSet?.Products.Count}");
@@ -173,7 +157,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
 
         await tab.LoadCommand.ExecuteAsync();
 
-        tab.ProductChoices.Select(c => c.Name).Should().Equal("Cheese Roll", "Pan de Coco", "Mocha Roll", "Loaf", "Test Bread");
+        tab.ProductChoices.Select(c => c.Name).Should().Equal("Cheese Roll", "Pan de Coco", "Mocha Roll", "Test Bread", "Loaf");
         tab.CategoryChoices.Select(c => c.Name).Should().Equal("Baked", "Cakes", "No category");
         tab.CategoryChoices[^1].Id.Should().Be(PrintableCategory.None);
     });
@@ -191,7 +175,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         tab.ChosenCategoryIds = [tab.CategoryChoices.Single(c => c.Name == "Baked").Id, PrintableCategory.None];
         await Settle.UntilAsync(tab, () => tab.PrintSet?.Products.Count == 2, () => $"pages: {tab.PrintSet?.Products.Count}");
 
-        tab.ProductChoices.Select(c => c.Name).Should().Equal("Cheese Roll", "Pan de Coco", "Loaf", "Test Bread");
+        tab.ProductChoices.Select(c => c.Name).Should().Equal("Cheese Roll", "Pan de Coco", "Test Bread", "Loaf");
         tab.ChosenProductIds.Should().Equal([IdOf(products, "Pan de Coco"), IdOf(products, "Loaf")], "Mocha Roll is a cake");
         tab.PrintSet!.Title.Should().Be("Selected Products");
 
@@ -242,7 +226,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         tab.ChosenTagIds = [PrintableTag.None];
         await Settle.UntilAsync(tab, () => tab.ChosenProductIds.Length == 0 && tab.PrintSet?.Products.Count == 1,
             () => $"ticked: {tab.ChosenProductIds.Length}");
-        tab.ProductChoices.Select(c => c.Name).Should().Equal("Cheese Roll", "Loaf", "Test Bread");
+        tab.ProductChoices.Select(c => c.Name).Should().Equal("Cheese Roll", "Test Bread", "Loaf");
     });
 
     [Test]
@@ -298,11 +282,11 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var tab = CreatePrintTab(products);
         tab.Pick(PrintScope.Folder.Of(products.View.List.ProductTree.Folder(breads.Id)!));
 
-        var holiday = new ProductFolder { Name = "Holiday", Stage = ProductStage.Production, ParentId = breads.Id };
+        var holiday = new ProductFolder { Name = "Holiday", ParentId = breads.Id };
         await new ProductFolderRepository(CreateDbContextFactory()).AddAsync(holiday, Cancellation);
         await using (var dbContext = CreateDbContext())
         {
-            dbContext.Products.Add(new Product { Name = "Bibingka", Stage = ProductStage.Production, FolderId = holiday.Id });
+            dbContext.Products.Add(new Product { Name = "Bibingka", FolderId = holiday.Id });
             await dbContext.SaveChangesAsync(Cancellation);
         }
 
@@ -320,11 +304,11 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var tab = CreatePrintTab(products);
 
         // Made and filed in from another computer: this one's Products list hasn't read it.
-        var holiday = new ProductFolder { Name = "Holiday", Stage = ProductStage.Production, ParentId = breads.Id };
+        var holiday = new ProductFolder { Name = "Holiday", ParentId = breads.Id };
         await new ProductFolderRepository(CreateDbContextFactory()).AddAsync(holiday, Cancellation);
         await using (var dbContext = CreateDbContext())
         {
-            dbContext.Products.Add(new Product { Name = "Bibingka", Stage = ProductStage.Production, FolderId = holiday.Id });
+            dbContext.Products.Add(new Product { Name = "Bibingka", FolderId = holiday.Id });
             await dbContext.SaveChangesAsync(Cancellation);
         }
 
@@ -335,23 +319,23 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         tab.Pick(new PrintScope.AllProducts());
         await tab.LoadCommand.ExecuteAsync();
         tab.PrintSet!.Products.Select(p => p.ProductName).Should().Equal(
-            ["Bibingka", "Cheese Roll", "Pan de Coco", "Mocha Roll", "Loaf", "Test Bread"], "in its folder's place, not loose at the top of Production");
+            ["Bibingka", "Cheese Roll", "Pan de Coco", "Mocha Roll", "Test Bread", "Loaf"], "in its folder's place, not loose at the top");
     });
 
     [Test]
-    public Task A_folder_moved_to_the_other_stage_since_it_was_picked_prints_its_products_under_its_new_path() => UiThread.RunAsync(async () =>
+    public Task A_folder_moved_into_another_since_it_was_picked_prints_its_products_under_its_new_path() => UiThread.RunAsync(async () =>
     {
-        var (_, cakes) = await AddCatalogueAsync();
+        var (breads, cakes) = await AddCatalogueAsync();
         var products = await OpenProductsAsync();
         var tab = CreatePrintTab(products);
         tab.Pick(PrintScope.Folder.Of(products.View.List.ProductTree.Folder(cakes.Id)!));
 
         // Its products go with it (ProductFolderRepository.MoveAsync).
-        await new ProductFolderRepository(CreateDbContextFactory()).MoveAsync(new ProductFolderMove(cakes.Id, ProductStage.Innovation, null), Cancellation);
+        await new ProductFolderRepository(CreateDbContextFactory()).MoveAsync(new ProductFolderMove(cakes.Id, breads.Id), Cancellation);
         await tab.LoadCommand.ExecuteAsync();
 
-        tab.PrintSet!.Products.Select(p => p.ProductName).Should().Equal(["Mocha Roll"], "it went to Innovation with it");
-        tab.PrintSet.Title.Should().Be("Innovation › Cakes", "the title says where it is now");
+        tab.PrintSet!.Products.Select(p => p.ProductName).Should().Equal(["Mocha Roll"], "it went with it");
+        tab.PrintSet.Title.Should().Be("Breads › Cakes", "the title says where it is now");
     });
 
     [Test]
@@ -396,7 +380,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var products = await OpenProductsAsync("Ube Roll", vm => vm.Recipe.UsageEdits.Count == 2 && vm.Packaging.LineEdits.Count > 0);
 
         var screen = products.PreparePrintout().Value.Should().BeOfType<ProductPrintout>().Subject;
-        var saved = (await CreateReader().ReadAsync(products.SelectedProduct!, Cancellation)).ToPrintout(screen.PrintedAt);
+        var saved = (await CreateReader().ReadAsync(products.SelectedProduct!, Cancellation)).ToPrintout(ProductFolderRules.TopTitle, screen.PrintedAt);
 
         saved.Should().BeEquivalentTo(screen);
         saved.Costs.SellingPrice.Should().BePositive();
@@ -447,7 +431,7 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
         var products = await OpenProductsAsync("Pasalubong Box", vm => vm.ComponentsTable.ComponentEdits.Count == 2 && vm.Packaging.LineEdits.Count > 0);
 
         var screen = products.PreparePrintout().Value.Should().BeOfType<ProductPrintout>().Subject;
-        var saved = (await CreateReader().ReadAsync(products.SelectedProduct!, Cancellation)).ToPrintout(screen.PrintedAt);
+        var saved = (await CreateReader().ReadAsync(products.SelectedProduct!, Cancellation)).ToPrintout(ProductFolderRules.TopTitle, screen.PrintedAt);
 
         saved.Should().BeEquivalentTo(screen);
         saved.Components.Should().HaveCount(2);
@@ -456,30 +440,29 @@ public class PrintDialogStateTests(DatabaseFixture fixture) : PersistenceTestBas
     });
 
     /// <summary>
-    /// Production › Breads (Pan de Coco) › Rolls (Cheese Roll), Production › Cakes (Mocha Roll), Loaf at the top of
-    /// Production, and Innovation › Breads (Test Bread), named out of order, so the list's order is the test's. Categories:
-    /// Baked (Pan de Coco, Cheese Roll, Test Bread), Cakes (Mocha Roll), and none for Loaf.
+    /// Breads (Pan de Coco) › Rolls (Cheese Roll), Cakes (Mocha Roll), Trials (Test Bread), and Loaf at the top, named
+    /// out of order, so the list's order is the test's. Categories: Baked (Pan de Coco, Cheese Roll, Test Bread), Cakes (Mocha Roll), and none for Loaf.
     /// </summary>
     private async Task<(ProductFolder Breads, ProductFolder Cakes)> AddCatalogueAsync()
     {
         await using var dbContext = CreateDbContext();
         var category = new ProductCategory { Name = "Baked" };
         var cakeCategory = new ProductCategory { Name = "Cakes" };
-        var breads = new ProductFolder { Name = "Breads", Stage = ProductStage.Production };
-        var cakes = new ProductFolder { Name = "Cakes", Stage = ProductStage.Production };
-        var newBreads = new ProductFolder { Name = "Breads", Stage = ProductStage.Innovation };
+        var breads = new ProductFolder { Name = "Breads" };
+        var cakes = new ProductFolder { Name = "Cakes" };
+        var trials = new ProductFolder { Name = "Trials" };
         dbContext.ProductCategories.AddRange(cakeCategory, category);
-        dbContext.ProductFolders.AddRange(breads, cakes, newBreads);
+        dbContext.ProductFolders.AddRange(breads, cakes, trials);
         await dbContext.SaveChangesAsync(Cancellation);
-        var rolls = new ProductFolder { Name = "Rolls", Stage = ProductStage.Production, ParentId = breads.Id };
+        var rolls = new ProductFolder { Name = "Rolls", ParentId = breads.Id };
         dbContext.ProductFolders.Add(rolls);
         await dbContext.SaveChangesAsync(Cancellation);
         dbContext.Products.AddRange(
-            new Product { Name = "Pan de Coco", Stage = ProductStage.Production, FolderId = breads.Id, Category = category },
-            new Product { Name = "Test Bread", Stage = ProductStage.Innovation, FolderId = newBreads.Id, Category = category },
-            new Product { Name = "Mocha Roll", Stage = ProductStage.Production, FolderId = cakes.Id, Category = cakeCategory },
-            new Product { Name = "Loaf", Stage = ProductStage.Production },
-            new Product { Name = "Cheese Roll", Stage = ProductStage.Production, FolderId = rolls.Id, Category = category });
+            new Product { Name = "Pan de Coco", FolderId = breads.Id, Category = category },
+            new Product { Name = "Test Bread", FolderId = trials.Id, Category = category },
+            new Product { Name = "Mocha Roll", FolderId = cakes.Id, Category = cakeCategory },
+            new Product { Name = "Loaf" },
+            new Product { Name = "Cheese Roll", FolderId = rolls.Id, Category = category });
         await dbContext.SaveChangesAsync(Cancellation);
         return (breads, cakes);
     }

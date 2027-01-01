@@ -552,11 +552,13 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
         List<ProductPrintout> printouts = [];
         if (_data is { } data)
         {
+            var folderPathOf = ProductFolderRules.PathTitles(data.Folders);
             foreach (var row in rows)
             {
                 var materialIds = PriceSimulatorReport.MaterialIdsOf(row.ProductId, data.Details);
                 IReadOnlyList<PrintedPriceChange> reaching = [.. _tried.Where(t => t.Reaches.Overlaps(materialIds)).Select(t => t.Change)];
-                printouts.Add(PriceSimulatorReport.Printout(_now[row.ProductId], _simulated[row.ProductId], reaching, printedAt));
+                printouts.Add(PriceSimulatorReport.Printout(
+                    _now[row.ProductId], _simulated[row.ProductId], folderPathOf(_now[row.ProductId].Product.FolderId), reaching, printedAt));
             }
         }
 
@@ -567,7 +569,10 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
     private static PrintedPriceChange Printed(SimulatedPriceChange change) =>
         new(change.Material!.Name, change.UnitName, change.CurrentPrice, change.ChangePercent, change.NewPrice!.Value);
 
-    /// <summary>What a load read (IPriceSimulatorQueries: every product as saved, and every material, BOM line, brand price, scenario and tag), each product priced as saved at both bases.</summary>
+    /// <summary>
+    /// What a load read (IPriceSimulatorQueries: every product as saved, and every material, BOM line, brand price,
+    /// scenario, tag and folder), each product priced as saved at both bases.
+    /// </summary>
     private static Data DataOf(PriceSimulatorRead read)
     {
         var (products, details) = (read.Products, read.Details);
@@ -581,7 +586,8 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
             read.BrandPrices.ToLookup(p => p.RawMaterialId),
             read.Scenarios,
             read.Tags,
-            read.TagLinks.ToLookup(l => l.ProductId, l => l.TagId));
+            read.TagLinks.ToLookup(l => l.ProductId, l => l.TagId),
+            read.Folders);
     }
 
     /// <summary>A purchased material by id, with what it's bought in; null for one that's gone or isn't purchased.</summary>
@@ -635,7 +641,8 @@ public sealed class PriceSimulatorState : ScreenState, IDisposable
         ILookup<int, RawMaterialBrandPrice> Prices,
         IReadOnlyList<PriceScenario> Scenarios,
         IReadOnlyList<ProductTag> Tags,
-        ILookup<int, int> TagsOf)
+        ILookup<int, int> TagsOf,
+        IReadOnlyList<ProductFolder> Folders)
     {
         /// <summary>Every product as saved, priced at <paramref name="basis"/>.</summary>
         public IReadOnlyDictionary<int, SavedProduct> NowAt(CostBasis basis) => basis == CostBasis.Unbuffered ? NowUnbuffered : NowBuffered;

@@ -1,13 +1,11 @@
-using TinapayanRMS.Domain.Enums;
-
 namespace TinapayanRMS.Domain.Entities;
 
 /// <summary>
-/// The stage a new product is filed in, the labor, overhead, administrative and markup percentages its costing starts
+/// The labor, overhead, administrative and markup percentages its costing starts
 /// with, the cost buffer a new raw material starts with, and the shop's VAT and wastage, which every product is priced
-/// with, set in Settings. One row at most (Id 1); none until they're first saved, which reads as new products in
-/// <see cref="DefaultNewProductStage"/>, the costing and VAT at zero, the buffer at <see cref="DefaultCostBufferPercent"/>
-/// and the wastage at <see cref="DefaultWastagePercent"/>. A product keeps its own stage and CostingParameters and a
+/// with, set in Settings. One row at most (Id 1); none until they're first saved, which reads as the
+/// costing and VAT at zero, the buffer at <see cref="DefaultCostBufferPercent"/>
+/// and the wastage at <see cref="DefaultWastagePercent"/>. A product keeps its own CostingParameters and a
 /// material its own buffer: changing those defaults never touches a saved one. A product category can set its own
 /// costing percentages in place of these (ProductCategory.LaborPercent…, CostingRules.DefaultCostingFor). The VAT and the
 /// wastage are different: they aren't starting values but the figures every product is priced with, so changing either
@@ -23,9 +21,6 @@ public sealed class CostingDefaults
 
     /// <summary>The cost buffer a new raw material starts with until Settings says otherwise.</summary>
     public const decimal DefaultCostBufferPercent = 10m;
-
-    /// <summary>The stage a new product goes in until Settings says otherwise.</summary>
-    public const ProductStage DefaultNewProductStage = ProductStage.Production;
 
     public int Id { get; set; } = SingletonId;
 
@@ -53,12 +48,6 @@ public sealed class CostingDefaults
     /// linked ingredient takes the buffer of the one it's linked to, and a made one has none of its own.
     /// </summary>
     public decimal CostBufferPercent { get; set; } = DefaultCostBufferPercent;
-
-    /// <summary>
-    /// Where the Products screen's New files a product (Production or Innovation). New Product Here keeps
-    /// its folder's stage, and a clone or variant starts in Innovation whatever this is.
-    /// </summary>
-    public ProductStage NewProductStage { get; set; } = DefaultNewProductStage;
 
     /// <summary>
     /// What a suggested price is rounded up to a multiple of, such as 0.25 or 1: a price the shop would charge.

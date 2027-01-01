@@ -562,7 +562,8 @@ public class PriceSimulatorStateTests(DatabaseFixture fixture) : PersistenceTest
                 new IngredientBomLineRepository(factory),
                 new RawMaterialBrandPriceRepository(factory),
                 new PriceScenarioRepository(factory),
-                new ProductTagRepository(factory)),
+                new ProductTagRepository(factory),
+                new ProductFolderRepository(factory)),
             new PriceScenarioEditor(new PriceScenarioRepository(factory)),
             new LoggerConfiguration().CreateLogger());
     }

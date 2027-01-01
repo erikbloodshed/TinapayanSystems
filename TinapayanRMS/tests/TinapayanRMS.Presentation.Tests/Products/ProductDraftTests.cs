@@ -57,10 +57,10 @@ public class ProductDraftTests
         world.Apply(new PickCategory(1));
 
         var saved = DateTime.Now;
-        var product = world.Draft.ToProduct(9, ProductStage.Innovation, folderId: 3, saved);
+        var product = world.Draft.ToProduct(9, folderId: 3, saved);
 
-        (product.Id, product.Name, product.Description, product.QuantityRequired, product.CategoryId, product.Stage, product.FolderId, product.UpdatedAt)
-            .Should().Be((9, "Ube Loaf", null, 4, 62, ProductStage.Innovation, 3, saved));
+        (product.Id, product.Name, product.Description, product.QuantityRequired, product.CategoryId, product.FolderId, product.UpdatedAt)
+            .Should().Be((9, "Ube Loaf", null, 4, 62, 3, saved));
         (product.IsComposite, product.IncludesComponentPackaging).Should().Be((false, false));
     }
 
@@ -349,14 +349,14 @@ public class ProductDraftTests
                 return false;
             }
 
-            var written = Draft.ToProduct(7, ProductStage.Production, folderId: null, DateTime.Now);
+            var written = Draft.ToProduct(7, folderId: null, DateTime.Now);
             History.Clear();
             _restoring = true;
             Draft.ShowFields(written, _categories, Draft.EditingTagIds);
             _restoring = false;
             History.MarkClean();
 
-            Fields(Draft.ToProduct(7, ProductStage.Production, folderId: null, written.UpdatedAt)).Should().Be(Fields(written), "the product shown again as saved writes what was saved");
+            Fields(Draft.ToProduct(7, folderId: null, written.UpdatedAt)).Should().Be(Fields(written), "the product shown again as saved writes what was saved");
             _model.Saved(Capture());
             return true;
         }

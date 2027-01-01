@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Reflection;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Components.Web;
 using Tinapayan.Shared.Components.Controls;
@@ -271,6 +272,40 @@ public class FolderTreeTests
     }
 
     [Test]
+    public async Task A_row_added_or_taken_at_the_top_is_drawn_until_the_tree_is_left()
+    {
+        await using var context = AppServices.NewContext();
+        ObservableCollection<Node> roots = [_breads];
+        var tree = context.Render<FolderTree<Node>>(parameters => parameters
+            .Add(t => t.Roots, roots)
+            .Add(t => t.ChildrenOf, node => node.Children)
+            .Add(t => t.IsExpanded, node => node.IsExpanded)
+            .Add(t => t.SetExpanded, (node, open) => node.IsExpanded = open)
+            .Add(t => t.Selected, _selected)
+            .Add(t => t.KeyOf, node => node.Name)
+            .Add(t => t.RowTemplate, node => $"<span class=\"title\">{node.Name}</span>"));
+
+        await tree.InvokeAsync(() => roots.Add(_cakes));
+        await tree.WaitForAssertionAsync(() => Titles(tree).Should().Equal("Breads/", "Cakes/"));
+
+        await tree.InvokeAsync(() => roots.Remove(_breads));
+        await tree.WaitForAssertionAsync(() => Titles(tree).Should().Equal("Cakes/"));
+
+        // Another list in its place is the one watched from then on.
+        ObservableCollection<Node> others = [_breads];
+        tree.Render(parameters => parameters.Add(t => t.Roots, others));
+        await tree.InvokeAsync(() => others.Add(_cakes));
+        await tree.WaitForAssertionAsync(() => Titles(tree).Should().Equal("Breads/", "Cakes/"));
+        HandlersOf(roots).Should().Be(0);
+
+        await context.DisposeComponentsAsync();
+        HandlersOf(others).Should().Be(0, "the list outlives the tree");
+    }
+
+    private static int HandlersOf(ObservableCollection<Node> rows) =>
+        (typeof(ObservableCollection<Node>).GetField("CollectionChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(rows) as Delegate)?.GetInvocationList().Length ?? 0;
+
+    [Test]
     public async Task Enter_opens_or_closes_the_folder_picked()
     {
         await using var context = AppServices.NewContext();
@@ -438,6 +473,56 @@ public class FolderTreeTests
         await drags.Drop("tree-Cakes");
         await drags.Start("tree-Gone");
         await drags.Drop("tree-Cakes");
+        drops.Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task Rows_drop_on_the_empty_space_only_where_the_list_says_what_it_stands_for()
+    {
+        await using var context = AppServices.NewContext();
+        _breads.IsExpanded = true;
+        List<Node?> drops = [];
+        var tree = context.Render<FolderTree<Node>>(parameters => parameters
+            .Add(t => t.Roots, [_breads, _cakes])
+            .Add(t => t.ChildrenOf, node => node.Children)
+            .Add(t => t.IsExpanded, node => node.IsExpanded)
+            .Add(t => t.SetExpanded, (node, open) => node.IsExpanded = open)
+            .Add(t => t.Selected, _selected)
+            .Add(t => t.KeyOf, node => node.Name.TrimEnd('/'))
+            .Add(t => t.CanDrag, node => node.Children is null)
+            .Add(t => t.CanDrop, (_, _) => true)
+            .Add(t => t.OnDrop, (_, target) =>
+            {
+                drops.Add(target);
+                return Task.CompletedTask;
+            })
+            .Add(t => t.SpaceTitle, "Products")
+            .Add(t => t.RowTemplate, node => $"<span class=\"title\">{node.Name}</span>"));
+        var drags = new FolderTree<Node>.PageCalls(tree.Instance);
+        bool IsMarked() => tree.Find(".folder-tree").HasAttribute("data-drop-space");
+        tree.Find(".folder-tree").GetAttribute("data-space-title").Should().Be("Products", "the page's ghost names it");
+
+        await drags.Start("tree-Pandesal");
+        IsMarked().Should().BeFalse();
+        (await drags.Over(null)).Should().BeTrue();
+        IsMarked().Should().BeTrue();
+        (await drags.Over("")).Should().BeFalse("beside the list is no place to drop");
+        IsMarked().Should().BeFalse();
+        await drags.Over(null);
+        await drags.Drop(null);
+        drops.Should().Equal((Node?)null);
+        IsMarked().Should().BeFalse();
+
+        // A row gone as the drop arrives isn't the empty space.
+        await drags.Start("tree-Pandesal");
+        await drags.Drop("tree-Gone");
+        drops.Should().ContainSingle();
+
+        // A list that doesn't say takes nothing there, though its rows would go.
+        tree.Render(parameters => parameters.Add(t => t.SpaceTitle, null));
+        await drags.Start("tree-Pandesal");
+        (await drags.Over(null)).Should().BeFalse();
+        await drags.Drop(null);
         drops.Should().ContainSingle();
     }
 

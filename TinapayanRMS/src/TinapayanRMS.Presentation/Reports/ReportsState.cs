@@ -16,14 +16,16 @@ namespace TinapayanRMS.Presentation.Reports;
 /// A row of the Product Cost Summary: a product's cost and price for one sellable unit, computed live from today's data,
 /// never historized.
 /// </summary>
+/// <param name="folderPath">Its folder in the Products list (ProductFolderRules.PathTitle).</param>
 /// <param name="sectionsWithoutPieceSize">Its sections with no weight per piece or yield (SavedProduct.SectionsWithoutPieceSize), by name.</param>
-public sealed class ProductCostRow(Product product, ProductCostSummary costs, IReadOnlyList<string>? sectionsWithoutPieceSize = null)
+public sealed class ProductCostRow(Product product, ProductCostSummary costs, string folderPath, IReadOnlyList<string>? sectionsWithoutPieceSize = null)
 {
     public int ProductId => product.Id;
 
     public string ProductName => product.Name;
 
-    public string Stage => ProductRules.StageTitle(product.Stage);
+    /// <summary>Its folder in the Products list, "Breads › Holiday", or "Products" at the top.</summary>
+    public string Folder => folderPath;
 
     public string Category => product.Category?.Name ?? ProductRules.UncategorizedTitle;
 
@@ -204,7 +206,7 @@ public sealed class ReportsState : ScreenState, IDisposable
         ("cost-drivers", CostDriversTitle), ("margin-erosion", MarginErosionTitle),
     ];
 
-    /// <summary>The purchased materials that make up most of what the products in Production cost, the most first.</summary>
+    /// <summary>The purchased materials that make up most of what the products cost, the most first.</summary>
     public TableRows<CostDriverRow> CostDrivers { get; } = [];
 
     private IReadOnlyList<MarginErosionRow> _allMarginErosion = [];
@@ -343,22 +345,23 @@ public sealed class ReportsState : ScreenState, IDisposable
             _allCostBuffers = read.CostBuffers;
             ShowCostBuffers();
             CostDrivers.ReplaceWith(read.CostDrivers);
-            _priced = read.Priced;
+            (_priced, _folderPathOf) = (read.Priced, read.FolderPathOf);
             _marginErosionWanted.OnNext(Unit.Default);
         }));
     }
 
     /// <summary>
-    /// What a visit read (IReportQueries: every product as it's saved, and every material with its price history and the
-    /// BOM lines) worked into every table but Margin Erosion, each product priced as the Products screen prices it once
-    /// opened (SavedProductReader, which the screen and Print read through too). The products are read once for the Product
-    /// Cost Summary, Cost Drivers and Margin Erosion together: each read them for itself, three times a visit, before
-    /// 2026-11-13.
+    /// What a visit read (IReportQueries: every product as it's saved, and every material with its price history, the BOM
+    /// lines and the folders) worked into every table but Margin Erosion, each product priced as the Products screen
+    /// prices it once opened (SavedProductReader, which the screen and Print read through too). The products are read
+    /// once for the Product Cost Summary, Cost Drivers and Margin Erosion together: each read them for itself, three
+    /// times a visit, before 2026-11-13.
     /// </summary>
     private static Read Tabulate(ReportsRead read)
     {
         var (products, details, materials) = (read.Products, read.Details, read.Materials);
         var history = read.PriceHistory.ToLookup(h => h.RawMaterialId);
+        var folderPathOf = ProductFolderRules.PathTitles(read.Folders);
 
         // The products in the list's order, by name; the purchased materials, ingredients and packaging alike, by name: a
         // made or linked ingredient has no price history. Cost Buffers takes those with a price and a buffered cost.
@@ -366,7 +369,8 @@ public sealed class ReportsState : ScreenState, IDisposable
         List<RawMaterial> purchased = [.. materials.Where(m => m.Source == RawMaterialSource.Purchased).OrderBy(m => m.Name)];
         return new Read(
             priced,
-            [.. priced.Select(s => new ProductCostRow(s.Product, s.Costs, s.SectionsWithoutPieceSize))],
+            folderPathOf,
+            [.. priced.Select(s => new ProductCostRow(s.Product, s.Costs, folderPathOf(s.Product.FolderId), s.SectionsWithoutPieceSize))],
             [.. purchased.Select(m => new RawMaterialPriceSummaryRow(m, [.. history[m.Id]]))],
             [.. purchased.Where(m => RawMaterialRules.CurrentBufferPercentOf(m) is not null).Select(m => new CostBufferRow(m))],
             CostDriverAnalysis.Analyse(products, details, materials.ToDictionary(m => m.Id), [.. read.BomLines]));
@@ -375,6 +379,7 @@ public sealed class ReportsState : ScreenState, IDisposable
     /// <summary>What a visit reads, priced and worked into its tables.</summary>
     private sealed record Read(
         IReadOnlyList<SavedProduct> Priced,
+        Func<int?, string> FolderPathOf,
         List<ProductCostRow> ProductCosts,
         List<RawMaterialPriceSummaryRow> RawMaterialPrices,
         List<CostBufferRow> CostBuffers,
@@ -383,19 +388,22 @@ public sealed class ReportsState : ScreenState, IDisposable
     /// <summary>Every product as the last visit read and priced it: what Margin Erosion compares, whatever day it compares with.</summary>
     private IReadOnlyList<SavedProduct> _priced = [];
 
+    /// <summary>Where each folder of the Products list is, as the last visit read them.</summary>
+    private Func<int?, string> _folderPathOf = _ => ProductFolderRules.TopTitle;
+
     /// <summary>
     /// Margin Erosion: every product as saved today, as the visit read it, against its latest version by the end of
     /// <see cref="MarginErosionSince"/>. A new day to compare with reads only the versions.
     /// </summary>
     private async Task LoadMarginErosionAsync(CancellationToken cancellationToken)
     {
-        var priced = _priced;
+        var (priced, folderPathOf) = (_priced, _folderPathOf);
         var asOf = MarginErosionSince.AddDays(1).AddTicks(-1);
         var rows = await Task.Run(
             async () =>
             {
                 var versions = (await _queries.ReadVersionsAsOfAsync(asOf, cancellationToken)).ToDictionary(v => v.ProductId);
-                return MarginErosionAnalysis.Analyse(priced, versions);
+                return MarginErosionAnalysis.Analyse(priced, versions, folderPathOf);
             },
             cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();

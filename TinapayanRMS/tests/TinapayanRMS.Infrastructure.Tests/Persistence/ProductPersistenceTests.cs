@@ -414,7 +414,7 @@ public class ProductPersistenceTests(DatabaseFixture fixture) : PersistenceTestB
         renamed.Description.Should().Be("Soft chiffon cake");
         renamed.QuantityRequired.Should().Be(6);
         renamed.CurrentPrice.Should().Be(120m);
-        renamed.Stage.Should().Be(before.Stage);
+        renamed.FolderId.Should().Be(before.FolderId);
         before.UpdatedAt.Should().Be(clock.Now - TimeSpan.FromHours(1));
         renamed.UpdatedAt.Should().Be(clock.Now, "a rename is a change to the product");
     }

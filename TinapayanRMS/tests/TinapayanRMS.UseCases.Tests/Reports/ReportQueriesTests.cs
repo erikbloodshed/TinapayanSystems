@@ -52,6 +52,7 @@ public class ReportQueriesTests(DatabaseFixture fixture) : PersistenceTestBase(f
             new RawMaterialRepository(factory),
             new RawMaterialPriceHistoryRepository(factory),
             new IngredientBomLineRepository(factory),
+            new ProductFolderRepository(factory),
             new ProductVersionRepository(factory));
     }
 }

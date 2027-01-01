@@ -1,4 +1,5 @@
 using Tinapayan.Shared.Presentation.Screens;
+using TinapayanRMS.ApplicationCore.Rules;
 using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Presentation.Reports;
 using TinapayanRMS.Pricing;
@@ -29,7 +30,7 @@ public sealed class HomeState : ScreenState
 
     public ScreenCommand LoadCommand { get; }
 
-    /// <summary>The products in Production whose current price earns less than their target markup, the furthest short first.</summary>
+    /// <summary>The products whose current price earns less than their target markup, the furthest short first.</summary>
     public TableRows<ProductCostRow> BelowTargetMarkup { get; } = [];
 
     /// <summary>The purchased materials whose latest price, up to <see cref="RecentDays"/> old, changed their cost, the newest first.</summary>
@@ -51,9 +52,9 @@ public sealed class HomeState : ScreenState
 
     private static List<ProductCostRow> BelowTargetIn(ReportsRead read) =>
     [
-        .. read.Products.Where(product => product.Stage == ProductStage.Production)
+        .. read.Products
             .Select(product => SavedProductReader.Build(product, read.Details[product.Id], CostBasis.Buffered))
-            .Select(saved => new ProductCostRow(saved.Product, saved.Costs, saved.SectionsWithoutPieceSize))
+            .Select(saved => new ProductCostRow(saved.Product, saved.Costs, ProductFolderRules.PathTitle(read.Folders, saved.Product.FolderId), saved.SectionsWithoutPieceSize))
             .Where(row => row.ShortOfTargetMarkup is not null)
             .OrderByDescending(row => row.ShortOfTargetMarkup)
             .ThenBy(row => row.ProductName),

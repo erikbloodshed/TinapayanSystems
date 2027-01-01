@@ -244,11 +244,19 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
         await act.Should().ThrowAsync<SavedSinceException>();
     }
 
+    private async Task<int> AddFolderAsync(string name)
+    {
+        var folder = new ProductFolder { Name = name };
+        await new ProductFolderRepository(CreateDbContextFactory(_clock)).AddAsync(folder, Cancellation);
+        return folder.Id;
+    }
+
     [Test]
     public async Task A_products_rename_and_moves_from_the_list_are_refused_over_a_save_made_since_the_form_opened_it()
     {
-        var id = await SaveAsync(new Product { Name = "Mamon", Stage = ProductStage.Innovation });
-        var otherId = await SaveAsync(new Product { Name = "Ensaymada", Stage = ProductStage.Innovation });
+        var id = await SaveAsync(new Product { Name = "Mamon" });
+        var otherId = await SaveAsync(new Product { Name = "Ensaymada" });
+        var breadsId = await AddFolderAsync("Breads");
         SavedVersionCheck[] showing = [new(id, (await ProductAsync(id)).UpdatedAt!.Value)];
 
         AMinuteLater();
@@ -257,16 +265,14 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
         await SaveAsync(theirs);
 
         var rename = () => Products.RenameAsync(id, "Mamon Tostado", showing, Cancellation);
-        var move = () => Products.MoveAsync([new ProductMove(otherId, ProductStage.Production, null), new ProductMove(id, ProductStage.Production, null)], showing, Cancellation);
-        var promote = () => Products.MoveToStageAsync([otherId, id], ProductStage.Production, showing, Cancellation);
+        var move = () => Products.MoveAsync([new ProductMove(otherId, breadsId), new ProductMove(id, breadsId)], showing, Cancellation);
 
         await rename.Should().ThrowAsync<SavedSinceException>().WithMessage(SavedVersionRules.SavedSinceText("Mamon Classic"));
         await move.Should().ThrowAsync<SavedSinceException>();
-        await promote.Should().ThrowAsync<SavedSinceException>();
 
         var stored = await ProductAsync(id);
-        (stored.Name, stored.Stage).Should().Be(("Mamon Classic", ProductStage.Innovation));
-        (await ProductAsync(otherId)).Stage.Should().Be(ProductStage.Innovation, "a move refused moves nothing");
+        (stored.Name, stored.FolderId).Should().Be(("Mamon Classic", (int?)null));
+        (await ProductAsync(otherId)).FolderId.Should().BeNull( "a move refused moves nothing");
 
         // Another product isn't checked, and the one showing is once the form has the time it's saved at.
         await Products.RenameAsync(otherId, "Ensaymada Especial", showing, Cancellation);
@@ -279,8 +285,9 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
     [Test]
     public async Task A_move_of_products_two_tabs_hold_with_changes_is_refused_over_a_save_of_either()
     {
-        var firstId = await SaveAsync(new Product { Name = "Mamon", Stage = ProductStage.Innovation });
-        var secondId = await SaveAsync(new Product { Name = "Ensaymada", Stage = ProductStage.Innovation });
+        var firstId = await SaveAsync(new Product { Name = "Mamon" });
+        var secondId = await SaveAsync(new Product { Name = "Ensaymada" });
+        var breadsId = await AddFolderAsync("Breads");
         SavedVersionCheck[] tabs =
         [
             new(firstId, (await ProductAsync(firstId)).UpdatedAt!.Value),
@@ -293,61 +300,11 @@ public class SavedVersionPersistenceTests(DatabaseFixture fixture) : Persistence
         await SaveAsync(theirs);
 
         var move = () => Products.MoveAsync(
-            [new ProductMove(firstId, ProductStage.Production, null), new ProductMove(secondId, ProductStage.Production, null)], tabs, Cancellation);
+            [new ProductMove(firstId, breadsId), new ProductMove(secondId, breadsId)], tabs, Cancellation);
 
         await move.Should().ThrowAsync<SavedSinceException>().WithMessage(SavedVersionRules.SavedSinceText("Ensaymada"));
-        (await ProductAsync(firstId)).Stage.Should().Be(ProductStage.Innovation, "a move refused moves nothing");
-        (await ProductAsync(secondId)).Stage.Should().Be(ProductStage.Innovation);
-    }
-
-    [Test]
-    public async Task A_folder_moved_to_the_other_stage_is_refused_over_a_save_of_the_product_the_form_shows_in_it()
-    {
-        var folders = new ProductFolderRepository(CreateDbContextFactory(_clock));
-        var folder = new ProductFolder { Name = "Breads", Stage = ProductStage.Innovation };
-        await folders.AddAsync(folder, Cancellation);
-        var id = await SaveAsync(new Product { Name = "Mamon", Stage = ProductStage.Innovation, FolderId = folder.Id });
-        SavedVersionCheck[] showing = [new(id, (await ProductAsync(id)).UpdatedAt!.Value)];
-
-        AMinuteLater();
-        var theirs = await ProductAsync(id);
-        theirs.Description = "Saved on the other PC";
-        await SaveAsync(theirs);
-
-        var act = () => folders.MoveAsync(new ProductFolderMove(folder.Id, ProductStage.Production, null), showing, Cancellation);
-
-        await act.Should().ThrowAsync<SavedSinceException>();
-        (await ProductAsync(id)).Stage.Should().Be(ProductStage.Innovation);
-    }
-
-    // A folder's move takes every tab's check, as its products aren't known before it: each it restages is checked against
-    // its own tab's, so a save from another PC of any of them refuses it.
-    [Test]
-    public async Task A_folder_moved_to_the_other_stage_is_refused_over_a_save_of_any_product_a_tab_holds_in_it()
-    {
-        var folders = new ProductFolderRepository(CreateDbContextFactory(_clock));
-        var folder = new ProductFolder { Name = "Breads", Stage = ProductStage.Innovation };
-        await folders.AddAsync(folder, Cancellation);
-        var firstId = await SaveAsync(new Product { Name = "Mamon", Stage = ProductStage.Innovation, FolderId = folder.Id });
-        var secondId = await SaveAsync(new Product { Name = "Ensaymada", Stage = ProductStage.Innovation, FolderId = folder.Id });
-        var elsewhereId = await SaveAsync(new Product { Name = "Pandesal", Stage = ProductStage.Innovation });
-        SavedVersionCheck[] tabs =
-        [
-            new(elsewhereId, (await ProductAsync(elsewhereId)).UpdatedAt!.Value),
-            new(firstId, (await ProductAsync(firstId)).UpdatedAt!.Value),
-            new(secondId, (await ProductAsync(secondId)).UpdatedAt!.Value),
-        ];
-
-        AMinuteLater();
-        var theirs = await ProductAsync(secondId);
-        theirs.Description = "Saved on the other PC";
-        await SaveAsync(theirs);
-
-        var act = () => folders.MoveAsync(new ProductFolderMove(folder.Id, ProductStage.Production, null), tabs, Cancellation);
-
-        await act.Should().ThrowAsync<SavedSinceException>().WithMessage(SavedVersionRules.SavedSinceText("Ensaymada"));
-        (await ProductAsync(firstId)).Stage.Should().Be(ProductStage.Innovation);
-        (await ProductAsync(secondId)).Stage.Should().Be(ProductStage.Innovation);
+        (await ProductAsync(firstId)).FolderId.Should().BeNull("a move refused moves nothing");
+        (await ProductAsync(secondId)).FolderId.Should().BeNull();
     }
 
     [Test]

@@ -112,7 +112,7 @@ A **product** is something the shop sells. It is made from:
 Other terms you'll see on a product:
 
 - **Quantity Required** is how many finished pieces make one sellable unit. It's 1 for a product sold by the piece, and 8 for a "Box of 8". The recipe is always written per piece. The costing is per sellable unit.
-- **Stage**: every product is either in **Innovation** (still being worked out) or in **Production** (made and sold). A new product goes in Production, unless you change that in Settings → Costing.
+- **Folder**: where a product is in the Products list. The folders are yours to make, as in File Explorer, and a product can also sit in none, at the top of the list.
 - **Clone** and **Create Variant** start a new product from an existing one. See [Clone tab](#clone-tab).
 - **Versions**: each Save that changes a product's recipe or price is kept as a version you can compare with and go back to. See [History tab](#history-tab).
 
@@ -161,7 +161,7 @@ The column heading changes to show which one you're looking at. Only the grams a
 - **The window doesn't zoom**: Ctrl with the mouse wheel, Ctrl with **+**, **-** or **0**, and a pinch on a touchpad leave it as it is. To make everything larger, change the scale in Windows' display settings.
 - **The title bar**, along the top, has the app's name on the left (followed, in amber, by the database's name when the app has a database open other than the installed one: see [Databases](#databases)), and **Find** and **Lock**, then **Minimize**, **Maximize** and **Close** on the right. Drag the title bar by any empty part of it to move the window, drag it to the top of the screen or double-click it to make the window fill the screen, and right-click it for Windows' own window menu. While the window fills the screen, **Maximize** becomes **Restore Down**.
 - **Home** is what the app opens on, and the first entry in the Menu. Along the top are shortcuts to what's used most, and under them two tables to look over each day. Click a name in either to open it.
-  - **Below Target Markup** has the products in Production whose current price earns less than their target markup, the furthest short first. **Short By** is by how many points. All your products are in the [Product Cost Summary](#9-reports).
+  - **Below Target Markup** has the products whose current price earns less than their target markup, the furthest short first. **Short By** is by how many points. All your products are in the [Product Cost Summary](#9-reports).
   - **Recent Price Changes** has the raw materials whose latest price, from the last 30 days, isn't what it was before, the newest first. **Change %** is worked out per gram or piece, so two sizes of pack compare. All your materials are in the Raw Materials Price Summary.
 - **The Menu** (the three lines at the left, under the title bar, or **F10** anywhere) has everything the app does, by module: **General**, **Materials**, **Recipes**, **Pricing**, **Reports** and **Settings**. It opens on the module of the screen you're on. Point at a module to see what's in it, and click an entry to open it. From the keyboard, Up and Down move, Right goes to the entries, Left goes back, **Enter** opens one and **Esc** closes the Menu; so does a click anywhere else. A **New** entry starts a blank record from whatever screen you're on, with its name ready to be typed in the list. An entry that's a page of Settings, such as **Units of Measure**, opens it over the screen you're on.
 - **Tabs.** The tabs are along the top, beside the Menu. Whatever you pick, in the Menu, in Find, on Home or in a list, opens in the tab you're on, in place of what it shows. To keep what's there and open something else, click the **+** after the last tab first: it adds a tab with **Home** in it, to pick from. Click a tab to go to it: each stays as you left it, with what you've typed and its **Undo**.
@@ -312,7 +312,7 @@ On a new database, the app first asks you to set its password (see [Signing in a
 2. **Material categories** (Settings → Material Categories): how raw materials are grouped, such as Flour, Dairy, In-House, Boxes and Ribbons. Each category is for ingredients, made ingredients or packaging.
 3. **Product categories** (Settings → Product Categories): how products are grouped, such as Breads, Cakes and Pastries.
 4. **Roles** (Settings → Recipe Roles): the parts of a recipe. Dough, Filling, Topping, Inclusion, Finishing and Packaging are there from the start.
-5. **Costing defaults** (Settings → Costing): the stage a new product goes in, the labour, overhead, administrative and markup percentages that it starts with, the cost buffer a new raw material starts with, and the shop's VAT and wastage.
+5. **Costing defaults** (Settings → Costing): the labour, overhead, administrative and markup percentages that a new product starts with, the cost buffer a new raw material starts with, and the shop's VAT and wastage.
 6. **Raw materials**: every purchased ingredient and packaging material with its prices, then the linked ingredients.
 7. **Sub-recipes**: the doughs, fillings and packaging sets shared by more than one product, and the recipes of the shop's made ingredients, such as a syrup or an icing.
 8. **Made ingredients**, on the Raw Materials screen, each made from one of those sub-recipes.
@@ -354,16 +354,14 @@ Two cards: **Costing Defaults** is what a new product or raw material starts wit
 
 **Costing Defaults**
 
-**New Products In** is where **New** on the Products screen files a product when you name it: **Production** (the default) or **Innovation**. That's the blank form shown while no product is open, and **New Product** under the list's search box while nothing in the list is highlighted. Like **Type** on Material Categories, it's a picker you can type into to narrow its list, as on the screens. **New Product Here**, and **New Product** with a folder or product highlighted, still file it in that folder, and a clone or variant still goes in Innovation, in the folder with the same path as its source's.
-
-Under it are the four percentages a **new** product's costing starts with, unless its category sets its own (Settings → [Product Categories](#product-categories)):
+These are the four percentages a **new** product's costing starts with, unless its category sets its own (Settings → [Product Categories](#product-categories)):
 
 - **Labor %**, **Overhead %** and **Administrative %** (office, permits, bookkeeping): each is a percentage of the product's sub-recipes (ingredients) cost.
 - **Markup %**: added on the base cost (materials, wastage, labour, overhead and administrative).
 
 **Cost Buffer %** is what a new raw material's [cost buffer](#cost-buffer) starts with on the Raw Materials screen. It starts at 10%, and can be anything from 0 to 100. It only matters for a purchased material: a linked ingredient takes the buffer of the one it's linked to, and a made ingredient has none of its own.
 
-Each product keeps its own stage and percentages, and each raw material its own cost buffer, from its first Save. Changing those defaults doesn't change anything saved. Changing the Wastage % does: it reprices every product. A new product you haven't saved yet moves to the new stage, since you didn't pick one for it, and to the new percentages unless you've typed into them. A new raw material you haven't saved moves to the new cost buffer, unless you've typed one. **Undo** never brings the old defaults back on either: undoing your typing goes back to the new ones.
+Each product keeps its own percentages, and each raw material its own cost buffer, from its first Save. Changing those defaults doesn't change anything saved. Changing the Wastage % does: it reprices every product. A new product you haven't saved yet moves to the new percentages unless you've typed into them. A new raw material you haven't saved moves to the new cost buffer, unless you've typed one. **Undo** never brings the old defaults back on either: undoing your typing goes back to the new ones.
 
 **Every Product's Price**
 
@@ -801,23 +799,22 @@ Choose **Product List** in the Menu, under **Recipes**. The products are listed 
 
 ### The list
 
-The top-level folders are **Production** and **Innovation**. Inside them you make your own folders, as in File Explorer, and put products in them however suits you: by kind, by season, by who makes them. A folder can hold other folders, as deep as you like, and products can also sit loose at the top of a stage. In each folder, its folders come first, then its products, each by name. Each folder shows how many products it holds, counting the folders inside it.
+You make your own folders, as in File Explorer, and put products in them however suits you: by kind, by season, by who makes them, or a folder for the ones still being worked out. A folder can hold other folders, as deep as you like, and products can also sit loose at the top of the list, which messages and reports call **Products**. In each folder, its folders come first, then its products, each by name. Each folder shows how many products it holds, counting the folders inside it.
 
 **A folder isn't a category.** A product's category is set on its form, and it still sets the product's Wastage % and prints on its page, whichever folder the product is in. **The search**, on a row of its own under the buttons, looks in what the picker beside it says: **Products** (as it starts) for the products' names, **Categories** for their categories' names, or **Tags** for their [tags](#product-tags)' names. Type part of a name, in any case: with **Categories**, *bread* shows every product in a category whose name holds it, such as *Breads*; with **Tags**, *holi* shows every product carrying a tag such as *Holiday*. The list shows them in their folders, and only the folders that hold one, the Deleted folder's included. Clear the search to see everything again. Changing the picker searches the same text again in the new place. A product you tag or untag, or a category or tag renamed in Settings, shows or goes once the list reads it again.
 
-When the app was first updated to have its own folders, it made a folder in each stage for each category that had products there, and put those products in it, so the list looked as it did. From then on you can rename, move or delete those folders like any other: changing a folder changes no product's category.
+Until January 2027 every product was in one of two fixed folders, **Production** or **Innovation**. They're gone: Production's folders and products are at the top of the list now, and what was in Innovation is in an ordinary folder of that name, which you can rename, move or delete like any other. Changing a folder changes no product's category.
 
-**Drag** products onto a folder, or onto a product in it, to move them there. Dropped on **Production** or **Innovation** itself, they go loose at the top of that stage. Moving into the other stage changes the product's stage. You can also drag **one folder** at a time onto another folder or a stage: it moves with everything in it, and moved into the other stage, every product in it changes stage too. A folder can't be dropped inside itself or a folder of its own, and a drop that would leave things where they are does nothing. A notice under the list says what moved, with **Undo**. One move happens at a time: until a move has finished saving, the menus' moves and **Undo** are greyed, and a drag or a paste does nothing.
+**Drag** products onto a folder, or onto a product in it, to move them there. Drop them on the space under the last row to put them at the top of the list. You can also drag **one folder** at a time onto another folder: it moves with everything in it. A folder can't be dropped inside itself or a folder of its own, and a drop that would leave things where they are does nothing. A notice under the list says what moved, with **Undo**. One move happens at a time: until a move has finished saving, the menus' moves and **Undo** are greyed, and a drag or a paste does nothing.
 
-**Cut and paste** move them too, as in File Explorer, without dragging: pick one or more products (Ctrl+click or Shift+click for several), or one folder, and press **Ctrl+X** (or right-click → **Cut**). They fade, and nothing moves yet. Then right-click the folder they should go in, or Production or Innovation, or a product in that folder, and choose **Paste**, or pick it and press **Ctrl+V**. They move there straight away, as a drag would, with the same notice and **Undo**. **Esc** in the list forgets what was cut, which stays where it is. Paste is greyed where nothing would move, such as the folder they're in already, or a folder inside the one cut.
+**Cut and paste** move them too, as in File Explorer, without dragging: pick one or more products (Ctrl+click or Shift+click for several), or one folder, and press **Ctrl+X** (or right-click → **Cut**). They fade, and nothing moves yet. Then right-click the folder they should go in, or a product in that folder, and choose **Paste**, or pick it and press **Ctrl+V**. To put them at the top of the list, right-click its empty space and choose **Paste**. They move there straight away, as a drag would, with the same notice and **Undo**. **Esc** in the list forgets what was cut, which stays where it is. Paste is greyed where nothing would move, such as the folder they're in already, or a folder inside the one cut.
 
 Below them is the **Deleted** folder 🗑, where deleted products wait, by name, until you restore them or delete them permanently. Clicking a deleted product doesn't open it. It can't be dragged, and nothing can be dropped on the folder. A deleted product keeps its folder, and goes back to it when you restore it.
 
 Right-click menus:
 
 - **A product**:
-  - **Promote to Production** or **Send Back to Innovation**: puts the product in the other stage, in the folder with the same path there (Innovation › Breads › Holiday goes to Production › Breads › Holiday). Any of those folders that isn't there yet is made. **Undo** on the notice moves the product back, and takes away any folder the move made, if nothing else has gone in it since.
-  - **Move to**: any stage, then the top of the stage or any folder in it. A folder that holds others opens a further menu, starting with the folder itself. The place the product is in already is greyed.
+  - **Move to**: **Products** (the top of the list) or any folder. A folder that holds others opens a further menu, starting with the folder itself. The place the product is in already is greyed.
   - **Cut** (Ctrl+X) and **Paste** (Ctrl+V): see Cut and paste above. Paste on a product moves what was cut into that product's folder.
   - **Apply Costing Defaults…**: sets the product's Labor, Overhead, Admin and Markup percentages to Settings' Costing Defaults, each in place of which its category sets its own (Settings → Product Categories), once you confirm. The question names the percentages; when the products' categories come to different ones, it has a line for each, such as *Cakes: labor 50%, …*. Each product it changes gets a version noted "Costing defaults applied". If a tab holds one of the products with unsaved changes, it shows, and you're asked to save or discard them first.
   - **Add Tags…**: adds [tags](#product-tags) to the product, beside the ones it carries, saved at once. A window asks which: pick them in its box, or type a new one and press **Enter** to add it there and then (a tag with that name, in any case, is picked instead). Press **Add**. With several products picked (Ctrl-click each, or Shift-click a run), it reads **Add Tags to 3 Products…** and adds them to each. A product open in a tab shows them straight away on its Extra Info tab, and keeps anything you'd typed there; they aren't changes to save, and **Undo** doesn't take them back.
@@ -827,23 +824,22 @@ Right-click menus:
   - **Clone…** and **Create Variant…** (both ask for the new product's name)
   - **Delete** (Del)
 
-  With several products picked, the menu offers to promote or move them all, to apply the costing defaults to them all, or to print them all (**Print 3 Products**).
-- **A stage's folder**: **New Product Here**, **New Composite Product Here**, **New Folder**, **Paste** (Ctrl+V; to the top of the stage), **Print Stage**, **Expand All** and **Collapse All**.
-- **One of your folders**: **New Product Here**, **New Composite Product Here**, **New Folder** (a folder inside it), **Promote All to Production** (in Innovation, for everything in it and its folders; with a search or filter on, what it shows), **Move to** (any stage, then the top of the stage or any folder but itself and those inside it), **Cut** (Ctrl+X) and **Paste** (Ctrl+V), **Print Folder** (its products and those of every folder inside it), **Rename** (F2), **Delete** (Del), **Expand All** and **Collapse All**.
-  - **Delete** deletes the folder, never the products in it. It asks first, saying how many products and folders it holds: they all move up into the folder it was in, or to the top of the stage. If a folder inside it has the same name as one already there, the delete is refused, and the message says which: rename one of them first.
-- **The empty space**: **New Product**, **New Composite Product**, **New Folder**, **Print All Products**, **Expand All** and **Collapse All**. These are also buttons above the search. Each button shows only its icon; point at it to see its name.
+  With several products picked, the menu offers to move them all, to apply the costing defaults to them all, or to print them all (**Print 3 Products**).
+- **One of your folders**: **New Product Here**, **New Composite Product Here**, **New Folder** (a folder inside it), **Move to** (**Products**, the top of the list, or any folder but itself and those inside it), **Cut** (Ctrl+X) and **Paste** (Ctrl+V), **Print Folder** (its products and those of every folder inside it), **Rename** (F2), **Delete** (Del), **Expand All** and **Collapse All**.
+  - **Delete** deletes the folder, never the products in it. It asks first, saying how many products and folders it holds: they all move up into the folder it was in, or to the top of the list. If a folder inside it has the same name as one already there, the delete is refused, and the message says which: rename one of them first.
+- **The empty space**: **New Product**, **New Composite Product**, **New Folder** and **Paste** (each at the top of the list), **Print All Products**, **Expand All** and **Collapse All**. All but Paste are also buttons above the search. Each button shows only its icon; point at it to see its name.
 - **A product in the Deleted folder**: **Restore** and **Delete Permanently** (Del).
 
 **Names are typed straight into the list**, as in File Explorer:
 
 - **Rename** (or F2, or clicking the product you've already picked once more, slowly: a double-click doesn't rename) turns the product's name into a box with the name selected. Type the new name and press **Enter**, or click away, and it's saved straight away. **Esc** leaves the name as it was. **Rename** on a folder (or F2 with the folder picked) does the same for the folder.
-- **New Folder** adds a *New folder* row, its name selected, inside the folder or stage you right-clicked. From the button on the toolbar above the search, it goes inside the folder you've picked, or the folder of the product you've picked, or at the top of Production. Type its name and press **Enter**: the folder is saved there and picked. **Esc**, an empty name, or clicking away before you've typed one, adds nothing. Two folders side by side can't have the same name, whatever the capitals; the same name in another folder is fine.
-- **New Product Here**, **New Composite Product Here**, and **New Product** and **New Composite Product** on the toolbar above the search, add a *New product* row, its name selected, to the folder the product goes in. Type its name and press **Enter**: the product is saved there and then, with Settings' costing defaults, and opens on the right for you to fill in its recipe, packaging and price. **Esc**, or clicking away before you've typed a name (on the form, or on another product), adds nothing, so no product called *New product* is saved by accident. Clicking the form leaves it on the new product, for you to fill in, name and **Save**. **New Product** and **New Composite Product** on the toolbar above the search (or in the empty space's menu) put it where the highlighted row in the list is: in that folder (**Production** or **Innovation** itself: at the top of that stage), or in the folder of that product. With nothing highlighted, or the **Deleted** folder or a deleted product, they put it in the stage set in Settings → Costing, Production unless you change it, at the top of the stage. Until the product is saved, a tag in the header says where it will go, such as **Goes in Production** or **Goes in Production › Rolls**. A product started from a folder has no category until you pick one on its form. New, New Folder and their "Here" forms clear the search and the category filter first, so the new row shows.
+- **New Folder** adds a *New folder* row, its name selected, inside the folder you right-clicked. From the button on the toolbar above the search, it goes inside the folder you've picked, or the folder of the product you've picked, or at the top of the list. Type its name and press **Enter**: the folder is saved there and picked. **Esc**, an empty name, or clicking away before you've typed one, adds nothing. Two folders side by side can't have the same name, whatever the capitals; the same name in another folder is fine.
+- **New Product Here**, **New Composite Product Here**, and **New Product** and **New Composite Product** on the toolbar above the search, add a *New product* row, its name selected, to the folder the product goes in. Type its name and press **Enter**: the product is saved there and then, with Settings' costing defaults, and opens on the right for you to fill in its recipe, packaging and price. **Esc**, or clicking away before you've typed a name (on the form, or on another product), adds nothing, so no product called *New product* is saved by accident. Clicking the form leaves it on the new product, for you to fill in, name and **Save**. **New Product** and **New Composite Product** on the toolbar above the search put it where the highlighted row in the list is: in that folder, or in the folder of that product. With nothing highlighted, or the **Deleted** folder or a deleted product, they put it at the top of the list, as the empty space's menu always does. Until the product is saved, a tag in the header says where it will go, such as **Goes in Rolls**, or **Goes in Products** for the top of the list. A product started from a folder has no category until you pick one on its form. New, New Folder and their "Here" forms clear the search and the category filter first, so the new row shows.
 - **A composite product can't be saved until it holds two products**, so its name goes into the form instead. Its row keeps the name until you press **Save**.
 
 If the name is already taken, a message says so and the box stays open with what you typed, to change it.
 
-**Clone…** and **Create Variant…** put the new product in Innovation, in the folder with the same path as the source's (made if it isn't there).
+**Clone…** and **Create Variant…** put the new product beside the one it came from, in the same folder.
 
 A ⚠ after a product's name means its **Current Price** earns less than the **Markup Metric** on its Costing tab, and less than the [Warn Below %](#costing) if one is set. A section mark (the icon of a recipe section) means one of its recipe sections has neither a **Weight per Piece** nor a **Yield**: that section adds nothing to the product's cost until one is typed, so its costs and suggested price leave it out. The marks are worked out from the products as saved, a moment after the list loads, so a product you've just saved shows its new marks the next time the Products tab opens.
 
@@ -876,7 +872,7 @@ A **Priced below cost** badge in the header means prices have risen past the buf
 
 A **No piece size** badge in the header means a section of the recipe has neither a **Weight per Piece** nor a **Yield**, so it adds nothing to the product's cost. Point at the badge to see which sections. Open each one's tab and type either figure; the badge goes once every section has one and you've moved off its tab, as the header's costs take the section in then.
 
-Deleting a product asks first, then moves it to the **Deleted** folder at the bottom of the list. Nothing of it is lost there: its recipe, packaging, costing, stage, folder and category are all kept. Until you restore it, no picker, report, print or Price Simulator includes it, and the copy the shop's other apps keep through the Recipe API leaves it out.
+Deleting a product asks first, then moves it to the **Deleted** folder at the bottom of the list. Nothing of it is lost there: its recipe, packaging, costing, folder and category are all kept. Until you restore it, no picker, report, print or Price Simulator includes it, and the copy the shop's other apps keep through the Recipe API leaves it out.
 
 - **Restore** (right-click it in the Deleted folder) puts it back in its folder and opens it. If its folder was deleted in the meantime, it comes back where that folder's products went. If its category was deleted, it comes back uncategorized.
 - **Delete Permanently** asks first and can't be undone. The product's own sub-recipes are deleted with it. Its linked sub-recipes stay on the Sub-Recipes screen. Deleting a composite product leaves the products it holds as they are.
@@ -1062,7 +1058,7 @@ A section that's this product's own shows in the variant with a badge such as "E
 
 While a variant links one of this product's own sub-recipes, this product can't remove that sub-recipe and can't be deleted. Make a copy of it in the variant, or remove it there, first.
 
-The category, Quantity Required, Current Price and costing percentages are copied with both. The new product starts in Innovation and opens in place of the one it came from, and you can change its piece sizes. Both copy the product as saved: if it has changes you haven't saved, you're asked about them first. Its History tab starts with one version that says where it came from (see [History tab](#history-tab)).
+The category, Quantity Required, Current Price and costing percentages are copied with both. The new product goes in the same folder and opens in place of the one it came from, and you can change its piece sizes. Both copy the product as saved: if it has changes you haven't saved, you're asked about them first. Its History tab starts with one version that says where it came from (see [History tab](#history-tab)).
 
 A composite product's clone or variant is a composite too, holding the same products at the same quantities. A clone copies its own sections and a variant links them, as for any product.
 
@@ -1103,7 +1099,7 @@ The figures follow the screen's buffered or unbuffered costs, as the Costing tab
 
 **Print Version** shows the picked version's whole recipe in the **Print** tab: every section with its ingredients, the packaging and the costing, at what its materials cost when it was saved. The title says which version it is ("Almond Cheese Bread (Version 2)"), and the footer says it's from the version history. You can print it from there, or just read it. **Print** in the header does the same while the History tab is showing. Nothing in the form changes.
 
-**Restore** puts the picked version's sections, packaging, products (for a composite), costing percentages, Quantity Required and Current Price back into the form. The product's name, description, category and stage stay as they are. Nothing is saved yet: press **Save** to keep it, or **Undo** to put the form back as it was. Saving a restored version records it as a new version.
+**Restore** puts the picked version's sections, packaging, products (for a composite), costing percentages, Quantity Required and Current Price back into the form. The product's name, description, category and folder stay as they are. Nothing is saved yet: press **Save** to keep it, or **Undo** to put the form back as it was. Saving a restored version records it as a new version.
 
 - A section that was the product's own comes back with its old lines.
 - A section that links a sub-recipe links it again **as it is now**. Restore never changes a sub-recipe that other products may share. If its lines have changed since, the green notice says so.
@@ -1169,7 +1165,7 @@ Click a heading to sort by it, again to turn the order about, and once more to p
 
 One row for every product, as it's saved:
 
-- **Product**, its **Stage** (Production or Innovation) and its **Category**.
+- **Product**, the **Folder** it's in (such as *Breads › Holiday*, or *Products* at the top of the list) and its **Category**.
 - **Pieces**: how many pieces make one sellable unit (1 for a product sold by the piece). Every amount after it is for one sellable unit. Blank for a composite product, which is one unit made of other products.
 - **Ingredients Cost**: the recipe's cost, the **Sub-recipes (ingredients)** row of the product's Costing tab. For a composite product, it's what its products bring (and its own sub-recipes).
 - **Wastage Cost**: the Costing tab's **Wastage** row, the product's Wastage % (its category's, or the shop's) of the ingredients cost.
@@ -1185,7 +1181,7 @@ One row for every product, as it's saved:
 
 Sort by **Markup %** to see which products earn the least, or by **Short By** to see which fall furthest short of what you're aiming for. Sort by **No Piece Size** to bring the products missing a piece size together.
 
-To show only some products, use the funnel in the **Product**, **Stage**, **Category** or **No Piece Size** heading. Filters in more than one column work together: **Stage** set to Production and **Category** set to Breads shows only the breads in production.
+To show only some products, use the funnel in the **Product**, **Folder**, **Category** or **No Piece Size** heading. Filters in more than one column work together: **Folder** set to Holiday and **Category** set to Breads shows only the breads in that folder.
 
 To choose which columns show, click **Columns** at the top right and untick the ones you don't need, such as **Labor Cost**, **Overhead Cost** and **Admin Cost**. Tick one again to bring it back, or **All** for every one. The table changes with each tick, and a click elsewhere closes the list. **Product** is always shown, so it isn't in the list. A hidden column's filter still applies: you can filter **Stage** to Production and then hide the Stage column. Your choice of columns is kept like the order and the filters.
 
@@ -1222,9 +1218,9 @@ Every purchased material with a price, and how its fixed **buffered cost** stand
 
 ### Cost Drivers
 
-The purchased materials that make up most of what the products in **Production** cost, one sellable unit of each, at buffered costs. A material counts however it gets into a product: in a recipe, as an add-in, inside a made ingredient, as the ingredient a linked part is cut from, or as packaging.
+The purchased materials that make up most of what your products cost, one sellable unit of each, at buffered costs. A material counts however it gets into a product: in a recipe, as an add-in, inside a made ingredient, as the ingredient a linked part is cut from, or as packaging.
 
-- **Products**: how many products in Production use it.
+- **Products**: how many products use it.
 - **Cost in Products**: what one of each of those products spends on it, added up.
 - **Share %**: that, as a share of all their material costs, one of each.
 - **Cumulative %**: this row's share and every one above it. Where it passes 80%, the materials above are the few that matter most when prices rise.
@@ -1490,10 +1486,6 @@ Open the **Deleted** folder at the bottom of the Products list, right-click the 
 2. Pick the version, and read its **Changes** to check it's the one you want. Set **Compare With** to **The product as saved now** to see everything that would change, or press **Print Version** to see its whole recipe.
 3. Press **Restore**. The version is now in the form, not yet saved.
 4. Check the Recipe and Costing tabs, then press **Save**. Or press **Undo** to put the form back.
-
-### Move a product into production
-
-Right-click it in the Products list and choose **Promote to Production**, or drag it into a Production folder. It goes in the folder with the same path in Production, made if it isn't there. Right-click an Innovation folder and choose **Promote All to Production** to promote every product in that folder and the folders in it.
 
 ### Plan a day's baking
 

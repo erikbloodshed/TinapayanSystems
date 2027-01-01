@@ -277,13 +277,12 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     public IReadOnlyList<Product> DeletedProducts => _view.DeletedProducts;
 
     /// <summary>
-    /// The Products list's folders, the view's, as last read. A new product started in one of them goes to its stage with it,
-    /// should it have moved to the other since (NewProductPlace.FoldersRead, <see cref="TakeFolders"/>), as Save would file
-    /// it there; the header names its place as it is now (NewProductTag).
+    /// The Products list's folders, the view's, as last read: the header names a new product's place by them, as it
+    /// is now (NewProductTag), and a printout a product's.
     /// </summary>
     public IReadOnlyList<ProductFolder> Folders => _view.Folders;
 
-    /// <summary>Where Save files a new product: its stage and folder, as New, New Product Here and Settings decide them.</summary>
+    /// <summary>Where Save files a new product: the folder New started it in.</summary>
     public NewProductPlace NewProductPlace { get; } = new();
 
     /// <summary>What the Category picker lists, the view's. A name that isn't one of them is added by typing it (CategoryPicker).</summary>
@@ -298,12 +297,8 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// <summary>The packaging materials only, the view's: ingredients never go on a packaging line.</summary>
     public ObservableCollection<RawMaterial> PackagingMaterials => _view.Materials.PackagingMaterials;
 
-    /// <summary>The view read the folders again: a new product's place follows a folder moved to the other stage, and the header's tag its path.</summary>
-    internal void TakeFolders(IReadOnlyList<ProductFolder> folders)
-    {
-        NewProductPlace.FoldersRead(folders);
-        RaisePropertyChanged(nameof(Folders));
-    }
+    /// <summary>The view read the folders again: the header's tag names a new product's folder as it is now.</summary>
+    internal void TakeFolders() => RaisePropertyChanged(nameof(Folders));
 
     /// <summary>What the view's last load read, for a form opened after it: Settings' defaults, the folders and the packaging sets.</summary>
     private void TakeViewsLastLoad()
@@ -311,10 +306,8 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         if (_view.CostingDefaults is { } defaults)
         {
             Costing.SetDefaults(defaults, Categories);
-            NewProductPlace.TakeDefault(defaults.NewProductStage, formIsNew: true);
         }
 
-        NewProductPlace.FoldersRead(_view.Folders);
         Packaging.TakePackagingSets(_view.PackagingSets);
     }
 
@@ -451,11 +444,11 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
     /// <summary>
     /// The tag beside the header's title while the form holds a product not saved yet: where Save will file it, "Goes in
-    /// Production" or "Goes in Innovation", its folder's path as it is now (renamed or moved since New Product Here, it says
-    /// so). Null while a saved product is showing.
+    /// Breads › Holiday" or "Goes in Products", its folder's path as it is now (renamed or moved since New, it says so).
+    /// Null while a saved product is showing.
     /// </summary>
     public string? NewProductTag =>
-        SelectedProduct is null ? $"Goes in {ProductFolderRules.PathTitle(Folders, NewProductPlace.Stage, NewProductPlace.FolderId)}" : null;
+        SelectedProduct is null ? $"Goes in {ProductFolderRules.PathTitle(Folders, NewProductPlace.FolderId)}" : null;
 
     /// <summary>When the product was last saved, e.g. "Sep 14, 2026, 6:27 PM", or "—".</summary>
     private string _lastUpdatedText = "—";
@@ -1039,21 +1032,21 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// New, from the list, or as nothing is open in the view, in this form. A product still waiting for the load to open it no longer is: it
     /// would load over the new form, and a name typed into it since would then be saved as that product's.
     /// </summary>
-    internal void StartNew(ProductStage? stage = null, int? folderId = null, bool isComposite = false)
+    internal void StartNew(int? folderId = null, bool isComposite = false)
     {
         ForgetRecordToOpen();
-        StartNewProduct(stage, folderId, isComposite);
+        StartNewProduct(folderId, isComposite);
     }
 
     /// <summary>
-    /// A new product: no name, recipe, packaging or links, its costing at the defaults, and nothing selected. Save files it
-    /// in <paramref name="stage"/>, or Settings' stage for a new product when it's null, in the user's folder
-    /// <paramref name="folderId"/>, or at the top of the stage for none; it has no category until one is picked.
+    /// A new product: no name, recipe, packaging or links, its costing at the defaults, and nothing selected. Save files
+    /// it in the user's folder <paramref name="folderId"/>, or at the top of the list for none; it has no category until
+    /// one is picked.
     /// <paramref name="isComposite"/> makes it a composite, which opens on its empty Products table.
     /// </summary>
-    private void StartNewProduct(ProductStage? stage = null, int? folderId = null, bool isComposite = false)
+    private void StartNewProduct(int? folderId = null, bool isComposite = false)
     {
-        NewProductPlace.StartNew(stage, folderId);
+        NewProductPlace.StartNew(folderId);
         Pick(null);
         FormVersion++;
         EditingId = 0;
@@ -1198,7 +1191,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
 
         // Filed where New put it (only a new product's place is written), as last saved when the form took it: a save
         // since, from another PC, refuses this one (SavedVersionRules).
-        var product = Draft.ToProduct(_editingId, NewProductPlace.Stage, NewProductPlace.FolderId, SavedVersionToSend);
+        var product = Draft.ToProduct(_editingId, NewProductPlace.FolderId, SavedVersionToSend);
 
         // Refused before anything's asked: the product's fields, then its costing's percentages.
         _editor.EnsureValid(product);
@@ -1353,13 +1346,11 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// <summary>
     /// Takes up the defaults as LoadCommand read them. A new product still showing the ones it started with (the first load,
     /// or ones changed in Settings or in its category since) takes the new ones; one whose costing was typed into keeps it.
-    /// A new product started by New goes in the new stage whatever was typed, since its stage was never picked.
     /// </summary>
     internal void RefreshCostingDefaults(CostingDefaults defaults)
     {
         // Every product is priced with the shop's wastage, VAT and price rounding, the one open included: its Costing tab
         // follows them; and a new product still showing the defaults it started with takes the new ones (TakeDefaults).
-        NewProductPlace.TakeDefault(defaults.NewProductStage, formIsNew: EditingId == 0);
         if (Costing.TakeDefaults(defaults, Categories, EditingCategory?.Id, isNewProduct: EditingId == 0) is { } moved)
         {
             // New defaults on a new product (on the first load, over a blank form costed at nothing) aren't the user's change,
@@ -1410,7 +1401,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
         if (SelectedDetailsTab == HistoryTab)
         {
             return VersionHistory.SelectedRow is { } row && SelectedProduct is { } product
-                ? VersionHistory.PrintoutOf(row, product)
+                ? VersionHistory.PrintoutOf(row, product, ProductFolderRules.PathTitle(Folders, product.FolderId))
                 : default(PreparedPrintout);
         }
 
@@ -1432,7 +1423,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// packaging and its costing, with a note when that isn't what's saved (ProductDraft.ToPrintout).
     /// </summary>
     private ProductPrintout CurrentPrintout() => Draft.ToPrintout(
-        ProductRules.StageTitle(SelectedProduct?.Stage ?? NewProductPlace.Stage),
+        ProductFolderRules.PathTitle(Folders, SelectedProduct is { } saved ? saved.FolderId : NewProductPlace.FolderId),
         LastUpdatedText, _view.Tags,
         _detailProductId is null ? ProductPrintout.NotSavedNote : History.IsDirty ? ProductPrintout.UnsavedChangesNote : null);
 
@@ -1527,7 +1518,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
                 _view.List.EndNewRow();
             }
 
-            StartNewProduct(NewProductPlace.ChosenStage, NewProductPlace.FolderId, IsEditingComposite);
+            StartNewProduct(NewProductPlace.FolderId, IsEditingComposite);
             return;
         }
 
@@ -1718,7 +1709,7 @@ public sealed class ProductForm : RecordScreenState<ProductFormSnapshot>, IDispo
     /// <summary>
     /// A version Restore worked out (ProductVersionHistory.RestoreCommand), into the form as unsaved edits in one undo step:
     /// its sections, packaging, products, costing, quantity required and price, over the form as it stands, so the name,
-    /// description, category and stage stay.
+    /// description, category and folder stay.
     /// </summary>
     void IProductVersionHistoryHost.ApplyVersion(RestoredVersion version) => AsUndoStep(() =>
     {

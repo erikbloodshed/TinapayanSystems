@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 
 namespace TinapayanRMS.Infrastructure.Configurations;
 
@@ -16,17 +15,9 @@ public sealed class CostingDefaultsConfiguration : IEntityTypeConfiguration<Cost
         // app, reads the column too, and would stop reading costs until reinstalled if the app renamed it.
         builder.Property(d => d.MarkupPercent).HasColumnName("margin_percent");
 
-        // The database default is only for the row saved before this was: the column is added to it as Production. As on
-        // Products.Stage, HasSentinel moves the "leave it to the database" value off Innovation, the CLR
-        // default, so EF always writes the stage picked. It's stored by name, reading Innovation's former name too
-        // (ProductStageConverter).
-        builder.Property(d => d.NewProductStage)
-            .HasConversion<ProductStageConverter>()
-            .HasMaxLength(30)
-            .HasDefaultValue(CostingDefaults.DefaultNewProductStage)
-            .HasSentinel((ProductStage)(-1));
+        builder.HasFormerStage("NewProductStage");
 
-        // The same again for the row saved before this was: it's given 10%. HasSentinel moves the "leave it to the database"
+        // The database default is only for the row saved before this was: it's given 10%. HasSentinel moves the "leave it to the database"
         // value off 0, so a buffer of none is written as typed rather than replaced by the store default.
         builder.Property(d => d.CostBufferPercent)
             .HasDefaultValue(CostingDefaults.DefaultCostBufferPercent)

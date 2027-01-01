@@ -1,6 +1,5 @@
 using Tinapayan.Shared.Presentation.Screens;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
 using TinapayanRMS.Presentation.Printing;
 using TinapayanRMS.Presentation.Trees;
 
@@ -19,7 +18,7 @@ public interface IProductsListHost : IRecordListHost
     /// <summary>The products in the Deleted folder, as last loaded.</summary>
     IReadOnlyList<Product> DeletedProducts { get; }
 
-    /// <summary>The user's folders, in both stages, as last read: the list reads them again after a change of its own.</summary>
+    /// <summary>The user's folders, as last read: the list reads them again after a change of its own.</summary>
     IReadOnlyList<ProductFolder> Folders { get; set; }
 
     /// <summary>The form showing is a composite product's.</summary>
@@ -34,8 +33,11 @@ public interface IProductsListHost : IRecordListHost
     /// <summary>A product's row picked in the list: it shows in the tab that has it, or takes the place of the one showing.</summary>
     void Pick(Product product);
 
-    /// <summary>A fresh form for a new product (a composite one with <paramref name="isComposite"/>), filed in <paramref name="stage"/> and <paramref name="folderId"/>, or Settings' stage for none, in place of what shows.</summary>
-    void StartNew(ProductStage? stage, int? folderId, bool isComposite);
+    /// <summary>
+    /// A fresh form for a new product (a composite one with <paramref name="isComposite"/>), filed in <paramref
+    /// name="folderId"/>, or at the top of the list for none, in place of what shows.
+    /// </summary>
+    void StartNew(int? folderId, bool isComposite);
 
     /// <summary>The name typed into the new product's row: the form showing, as New left it, is saved under it, and opened.</summary>
     Task SaveNewAsync(string name);

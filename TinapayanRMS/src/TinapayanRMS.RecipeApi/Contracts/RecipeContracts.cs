@@ -38,9 +38,16 @@ public sealed record BomLineInfo(int IngredientId, int ComponentIngredientId, de
 /// <summary>An ingredient category (Type Ingredient) or a made ingredients' one (Type Made).</summary>
 public sealed record CategoryInfo(int Id, string Name, string Type);
 
-/// <summary>A product, not deleted. Stage is Production or Innovation (ResearchAndDevelopment until 2026-11-09).</summary>
+/// <summary>
+/// A product, not deleted. Stage is always <see cref="InProduction"/>: products have had none since 2027-01-01, and the
+/// apps reading this take only those in Production.
+/// </summary>
 /// <param name="QuantityRequired">How many pieces make one sellable unit.</param>
-public sealed record ProductInfo(int Id, string Name, string? Category, string Stage, bool IsComposite, int QuantityRequired);
+public sealed record ProductInfo(int Id, string Name, string? Category, string Stage, bool IsComposite, int QuantityRequired)
+{
+    /// <summary>The stage every product is given.</summary>
+    public const string InProduction = "Production";
+}
 
 /// <summary>
 /// A mix: a sub-recipe with ingredients (a dough, a filling, a topping, …), never a packaging set. One a product owns

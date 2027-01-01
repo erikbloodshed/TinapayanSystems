@@ -559,27 +559,29 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
     public Task A_move_from_the_screens_own_list_doesnt_refuse_what_is_typed() => UiThread.RunAsync(async () =>
     {
         var id = await SaveProductAsync("Mamon");
+        var breadsId = await AddFolderAsync("Breads");
         var state = await OpenedStateAsync(id);
         TypeDescription(state, "Toasted and sugared");
 
-        // Promoting it, then moving it back: the two ways a product moves, neither of which loads the screen again.
-        await state.View.List.MoveToStageCommand.ExecuteAsync(new StageMoveRequest([state.SelectedProduct!], ProductStage.Production));
-        (await StoredStageAsync(id)).Should().Be(ProductStage.Production);
-        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(id, ProductStage.Innovation, null)]);
+        // Into a folder, then back: neither loads the screen again.
+        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(id, breadsId)]);
+        (await StoredFolderAsync(id)).Should().Be(breadsId);
+        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(id, null)]);
         await state.SaveCommand.ExecuteAsync();
 
         state.ErrorMessage.Should().BeNull();
         (await StoredAsync(id)).Should().Be(("Mamon", "Toasted and sugared"));
-        (await StoredStageAsync(id)).Should().Be(ProductStage.Innovation);
+        (await StoredFolderAsync(id)).Should().BeNull();
     });
 
     [Test]
     public Task What_is_typed_after_a_move_from_the_screens_own_list_saves() => UiThread.RunAsync(async () =>
     {
         var id = await SaveProductAsync("Mamon");
+        var breadsId = await AddFolderAsync("Breads");
         var state = await OpenedStateAsync(id);
 
-        await state.View.List.MoveToStageCommand.ExecuteAsync(new StageMoveRequest([state.SelectedProduct!], ProductStage.Production));
+        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(id, breadsId)]);
         await ShowingAsync(state, id);
         TypeDescription(state, "Toasted");
         await state.SaveCommand.ExecuteAsync();
@@ -613,15 +615,16 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
     public Task A_move_from_the_list_is_refused_over_a_save_from_another_pc_and_nothing_moves() => UiThread.RunAsync(async () =>
     {
         var id = await SaveProductAsync("Mamon");
+        var breadsId = await AddFolderAsync("Breads");
         var state = await OpenedStateAsync(id);
         TypeDescription(state, "Toasted and sugared");
 
         await AnotherPcRenamesAsync(id, "Mamon Classic");
-        await state.View.List.MoveToStageCommand.ExecuteAsync(new StageMoveRequest([state.SelectedProduct!], ProductStage.Production));
+        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(id, breadsId)]);
 
         state.ErrorMessage.Should().Be(SavedVersionRules.SavedSinceText("Mamon Classic"));
         state.EditingDescription.Should().Be("Toasted and sugared");
-        (await StoredStageAsync(id)).Should().Be(ProductStage.Innovation);
+        (await StoredFolderAsync(id)).Should().BeNull();
     });
 
     [Test]
@@ -629,8 +632,7 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
     {
         var id = await SaveProductAsync("Mamon");
         var otherId = await SaveProductAsync("Ensaymada");
-        var folder = new ProductFolder { Name = "Breads", Stage = ProductStage.Innovation };
-        await new ProductFolderRepository(CreateDbContextFactory()).AddAsync(folder, Cancellation);
+        var breadsId = await AddFolderAsync("Breads");
         var state = await OpenedStateAsync(id);
         state.ConfirmDelete.RegisterHandler(context => context.SetOutput(true));
         TypeDescription(state, "Toasted and sugared");
@@ -638,9 +640,9 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
         await AnotherPcRenamesAsync(id, "Mamon Classic");
 
         // Another product moved, and a folder deleted, which reads the screen's lists again.
-        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(otherId, ProductStage.Production, null)]);
+        await state.View.List.MoveProductsCommand.ExecuteAsync([new ProductMove(otherId, breadsId)]);
         state.ErrorMessage.Should().BeNull("the move is of another product, which nobody has saved");
-        await state.View.List.DeleteFolderCommand.ExecuteAsync(state.View.List.ProductTree.Folder(folder.Id)!);
+        await state.View.List.DeleteFolderCommand.ExecuteAsync(state.View.List.ProductTree.Folder(breadsId)!);
         state.ErrorMessage.Should().BeNull();
 
         await state.SaveCommand.ExecuteAsync();
@@ -742,12 +744,20 @@ public class ProductsStateSavedVersionTests(DatabaseFixture fixture) : Persisten
 
     private Task<int> SaveProductAsync(string name) =>
         new ProductRepository(CreateDbContextFactory()).SaveAsync(
-            new Product { Name = name, Stage = ProductStage.Innovation }, recipe: null, packagingLink: null, packagingLines: null, costing: null, Cancellation);
+            new Product { Name = name }, recipe: null, packagingLink: null, packagingLines: null, costing: null, Cancellation);
 
-    private async Task<ProductStage> StoredStageAsync(int id)
+    /// <summary>A folder at the top of the Products list.</summary>
+    private async Task<int> AddFolderAsync(string name)
+    {
+        var folder = new ProductFolder { Name = name };
+        await new ProductFolderRepository(CreateDbContextFactory()).AddAsync(folder, Cancellation);
+        return folder.Id;
+    }
+
+    private async Task<int?> StoredFolderAsync(int id)
     {
         await using var dbContext = CreateDbContext();
-        return await dbContext.Products.Where(p => p.Id == id).Select(p => p.Stage).SingleAsync(Cancellation);
+        return await dbContext.Products.Where(p => p.Id == id).Select(p => p.FolderId).SingleAsync(Cancellation);
     }
 
     /// <summary>A save from another PC on this database: its own read of the product, its own Save.</summary>

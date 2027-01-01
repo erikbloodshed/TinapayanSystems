@@ -216,6 +216,7 @@ public class CostingToolsTests(DatabaseFixture fixture) : PersistenceTestBase(fi
             new RawMaterialRepository(factory),
             new IngredientBomLineRepository(factory),
             new RawMaterialBrandPriceRepository(factory),
+            new ProductFolderRepository(factory),
             new SavedProductReader(
                 new PackagingLinkRepository(factory),
                 new ProductSubRecipeUsageRepository(factory),

@@ -51,7 +51,7 @@ public static class CatalogEndpoints
         api.MapGet("/products", async (string? search, IProductRepository products, CancellationToken cancellationToken) =>
             (await products.GetAllAsync(cancellationToken))
                 .Where(p => string.IsNullOrWhiteSpace(search) || p.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase))
-                .Select(p => new ProductInfo(p.Id, p.Name, p.Category?.Name, p.Stage.ToString(), p.IsComposite, p.QuantityRequired))
+                .Select(p => new ProductInfo(p.Id, p.Name, p.Category?.Name, ProductInfo.InProduction, p.IsComposite, p.QuantityRequired))
                 .ToList());
     }
 }

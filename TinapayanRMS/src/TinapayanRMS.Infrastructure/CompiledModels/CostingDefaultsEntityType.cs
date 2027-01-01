@@ -5,8 +5,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using TinapayanRMS.Domain.Entities;
-using TinapayanRMS.Domain.Enums;
-using TinapayanRMS.Infrastructure.Configurations;
 
 #pragma warning disable 219, 612, 618
 #nullable disable
@@ -94,16 +92,12 @@ public partial class CostingDefaultsEntityType
 
         var newProductStage = runtimeEntityType.AddProperty(
             "NewProductStage",
-            typeof(ProductStage),
-            propertyInfo: typeof(CostingDefaults).GetProperty("NewProductStage", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-            fieldInfo: typeof(CostingDefaults).GetField("<NewProductStage>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+            typeof(string),
             valueGenerated: ValueGenerated.OnAdd,
-            maxLength: 30,
-            valueConverter: new ProductStageConverter());
-        newProductStage.SetSentinelFromProviderValue("-1");
+            maxLength: 30);
         newProductStage.AddAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.None);
         newProductStage.AddAnnotation("Relational:ColumnName", "new_product_stage");
-        newProductStage.AddAnnotation("Relational:DefaultValue", ProductStage.Production);
+        newProductStage.AddAnnotation("Relational:DefaultValue", "Production");
 
         var overheadPercent = runtimeEntityType.AddProperty(
             "OverheadPercent",

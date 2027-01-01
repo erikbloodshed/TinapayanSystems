@@ -11,13 +11,12 @@ public sealed class ProductFolderConfiguration : IEntityTypeConfiguration<Produc
     {
         builder.Property(f => f.Name).HasMaxLength(ProductFolderRules.MaxNameLength).IsRequired();
 
-        // Stored by name, as a product's stage is (ProductStageConverter). Always written: no database default.
-        builder.Property(f => f.Stage).HasConversion<ProductStageConverter>().HasMaxLength(30);
+        builder.HasFormerStage();
 
-        // A name is unique beside the folders in the same place, the top of a stage included (a null parent counts as one
+        // A name is unique beside the folders in the same place, the top of the list included (a null parent counts as one
         // place, not as each its own); the collation makes it so whatever the case. The repository checks first, to say
-        // where (ProductFolderRules.NameTaken).
-        builder.HasIndex(f => new { f.Stage, f.ParentId, f.Name }).IsUnique().AreNullsDistinct(false);
+        // where (ProductFolderRules.NameTaken). The former stage, the same on every folder, goes from it with the column.
+        builder.HasIndex(FormerStage.Column, nameof(ProductFolder.ParentId), nameof(ProductFolder.Name)).IsUnique().AreNullsDistinct(false);
 
         // A folder is deleted with what it holds moved up first (ProductFolderRepository.DeleteAsync), so one still
         // holding folders is refused rather than taking them with it.

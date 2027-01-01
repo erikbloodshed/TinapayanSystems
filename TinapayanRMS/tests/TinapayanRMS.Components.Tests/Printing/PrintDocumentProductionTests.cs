@@ -57,7 +57,7 @@ public class PrintDocumentProductionTests
         context.Render<PrintDocument>(parameters => parameters.Add(d => d.Set, ProductPrintSet.Of(printout)));
 
     private static ProductPrintout Printout(string? saveNote) => new(
-        "Pandesal", "Breads", "Production", "Per piece", "—", saveNote, new DateTime(2026, 11, 9, 14, 0, 0),
+        "Pandesal", "Breads", "Products", "Per piece", "—", saveNote, new DateTime(2026, 11, 9, 14, 0, 0),
         [new PrintedSection("Dough", null, "Baker's %",
             [new PrintedLine("Flour", 1000m, 100m, 0.052m, 52m), new PrintedLine("Water", 600m, 60m, 0.001m, 0.6m)], [],
             1600m, 160m, 52.6m, 50m, 32m, 1.64m, true)],

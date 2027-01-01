@@ -7,8 +7,8 @@ using TinapayanRMS.Presentation.PriceSimulator;
 namespace TinapayanRMS.Presentation.Reports;
 
 /// <summary>
-/// A row of Reports' Cost Drivers: a purchased material, and what it makes up of the products in Production,
-/// one sellable unit of each.
+/// A row of Reports' Cost Drivers: a purchased material, and what it makes up of the products, one sellable unit
+/// of each.
 /// </summary>
 /// <param name="CostInProducts">What one of each product using it spends on it, added up: its share of their material costs, in pesos.</param>
 /// <param name="ShareOfAll">That, of all the products' material costs, one of each, in percent.</param>
@@ -26,14 +26,14 @@ public sealed record CostDriverRow(
     string LargestIn);
 
 /// <summary>
-/// Works out Cost Drivers: for each purchased material, every product in Production priced with it at no cost against as
+/// Works out Cost Drivers: for each purchased material, every product priced with it at no cost against as
 /// it is, at buffered costs, the way the Price Simulator prices a change (IngredientCostRules.Reprice, SavedProductReader.Build),
 /// so it counts however the material gets in. Only the products it reaches are priced again (IngredientCostRules.ReachedBy,
 /// PriceSimulatorReport.MaterialIdsOf), which keeps it to a few thousand pricings for a shop's worth of products.
 /// </summary>
 public static class CostDriverAnalysis
 {
-    /// <param name="products">Every product as saved; those in Production that aren't deleted are counted.</param>
+    /// <param name="products">Every product as saved; those not deleted are counted.</param>
     /// <param name="details">Their details, and those of every product a composite among them holds.</param>
     public static IReadOnlyList<CostDriverRow> Analyse(
         IReadOnlyList<Product> products,
@@ -45,7 +45,7 @@ public static class CostDriverAnalysis
         Dictionary<int, decimal> materialCostNow = [];
         foreach (var product in products)
         {
-            if (product.Stage == ProductStage.Production && !product.IsDeleted && details.TryGetValue(product.Id, out var detail))
+            if (!product.IsDeleted && details.TryGetValue(product.Id, out var detail))
             {
                 counted.Add(product);
                 materialCostNow[product.Id] = SavedProductReader.Build(product, detail).Costs.Material;

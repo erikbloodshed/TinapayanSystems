@@ -487,17 +487,18 @@ public class ProductsStateCompositeTests(DatabaseFixture fixture) : PersistenceT
     public Task The_lists_menus_offer_a_new_composite_product_where_they_offer_a_new_product() => UiThread.RunAsync(async () =>
     {
         await AddTwoProductsAsync();
+        var breads = new ProductFolder { Name = "Breads" };
+        await new ProductFolderRepository(CreateDbContextFactory()).AddAsync(breads, Cancellation);
         var state = await CreateLoadedStateAsync();
-        var production = state.View.List.ProductTree.StageFolder(ProductStage.Production);
 
         state.View.List.TreeMenuFor(null).Select(i => i.Header).Should().StartWith(["New Product", "New Composite Product"]);
-        var here = state.View.List.TreeMenuFor(production).Single(i => i.Header == "New Composite Product Here");
+        var here = state.View.List.TreeMenuFor(state.View.List.ProductTree.Folder(breads.Id)).Single(i => i.Header == "New Composite Product Here");
 
         await ((ScreenCommand<ProductFolderNode?>)here.Command!).ExecuteAsync((ProductFolderNode?)here.Parameter);
 
         state.IsEditingComposite.Should().BeTrue();
-        state.NewProductPlace.Stage.Should().Be(ProductStage.Production);
-        state.NewProductTag.Should().Be("Goes in Production");
+        state.NewProductPlace.FolderId.Should().Be(breads.Id);
+        state.NewProductTag.Should().Be("Goes in Breads");
     });
 
     /// <summary>Whether the Save button would be enabled: the command's own CanExecute, as the page's button reads it.</summary>

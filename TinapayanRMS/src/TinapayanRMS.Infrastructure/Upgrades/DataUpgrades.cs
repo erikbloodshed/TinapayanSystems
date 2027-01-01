@@ -28,6 +28,7 @@ internal static class DataUpgrades
         ("2026-11-09 innovation stage", MigrationId<InitialCreate>(), InnovationStageUpgrade.RunAsync),
         ("2026-11-12 product folders", MigrationId<_20261112122740_ProductFolders>(), ProductFoldersUpgrade.RunAsync),
         ("2026-11-26 roles into other sections", MigrationId<_20261126144828_RoleCanGoIntoOtherSections>(), RolesIntoOtherSectionsUpgrade.RunAsync),
+        ("2027-01-01 stages to folders", MigrationId<_20270101013448_StagesToFolders>(), StagesToFoldersUpgrade.RunAsync),
     ];
 
     /// <summary>
